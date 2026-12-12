@@ -55,20 +55,19 @@ body.swap #pad{right:auto;left:0}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:1}
 #left{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
 body.swap #left{left:auto;right:max(14px,env(safe-area-inset-right))}
-#lrow{display:flex;gap:8px;align-items:flex-end}
+#lrow{display:flex;gap:8px;align-items:stretch}
 body.swap #lrow{flex-direction:row-reverse}
-#btns{display:grid;grid-template-columns:repeat(2,62px);gap:6px}
-#btns button{pointer-events:auto;min-height:46px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:12px;padding:0}
-#btns .wide{grid-column:span 2;min-height:52px;font-size:14px}
+#btns{display:grid;grid-template-columns:104px;grid-auto-rows:1fr;gap:6px}
+#btns button{pointer-events:auto;min-height:46px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:14px;padding:0}
 #btns button.act{background:var(--red);border-color:#fff}
 #btns button.ok{background:#2c8a43;border-color:#9ff0b0}
 #btns button.mov{background:#c7871a;border-color:#ffd27a}
-#rud{position:relative;margin-top:14px;height:46px;border-radius:23px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
+#rud{position:relative;margin-top:12px;height:46px;border-radius:23px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
 #rud span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;font-weight:700;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #rud span i{font-style:normal}
 #rud::before{content:"rudder";position:absolute;left:0;right:0;bottom:100%;margin-bottom:2px;text-align:center;font-size:11px;font-weight:700;opacity:.8;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 #rudknob{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:1}
-#thr{position:relative;width:68px;height:min(212px,46vh);min-height:150px;border-radius:16px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
+#thr{position:relative;width:68px;min-height:max(150px,min(212px,46vh));border-radius:16px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
 #thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffc935,#e9902a)}
 #thrlab{position:absolute;left:0;right:0;top:6px;text-align:center;font:15px "Russo One",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #thr .k{position:absolute;left:0;right:0;bottom:5px;text-align:center;color:#fff;opacity:1;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -98,9 +97,9 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 .note{font-size:13px;opacity:.75}
 .reward{display:flex;flex-direction:column;gap:2px;margin:8px 0}
 .reward span{color:var(--gold);font-weight:700}
-@media (orientation:landscape){#pad{top:64px;height:auto}#msg{top:19%}#stall{top:15%}}
-@media (max-height:420px){#btns button{min-height:40px}#btns .wide{min-height:44px}#thr{min-height:130px}#rud{height:40px}}
-@media (max-width:380px){.cell{padding:0 4px}.val{font-size:16px}#adi{display:none}#btns{grid-template-columns:repeat(2,56px)}#thr{width:60px}}
+@media (orientation:landscape){#pad{top:64px;height:auto}#msg{top:19%;width:min(520px,max(300px,calc(100vw - 430px)))}#stall{top:15%}}
+@media (max-height:420px){#btns button{min-height:38px}#thr{min-height:130px}#rud{height:40px}}
+@media (max-width:380px){.cell{padding:0 4px}.val{font-size:16px}#adi{display:none}#btns{grid-template-columns:96px}#thr{width:60px}}
 </style>
 </head>
 <body>
@@ -117,11 +116,11 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
   <div id="msg"></div>
   <div id="pad"><div id="ring"><div id="knob"></div><span>Steer</span></div></div>
   <div id="left">
-    <div id="rud"><div id="rudknob"></div><span><i>◀</i><i>▶</i></span></div>
     <div id="lrow">
       <div id="thr"><div id="thrfill"></div><div id="thrlab">0%</div><div class="k" id="rpmlab">idle</div></div>
-      <div id="btns"><button id="bView">View</button><button id="bGear" class="ok">Gear ▼</button><button id="bFlap">Flaps 0</button><button id="bSpoil">Air brake</button><button id="bBrake" class="wide">Brake</button></div>
+      <div id="btns"><button id="bGear" class="ok">Gear ▼</button><button id="bFlap">Flaps 0</button><button id="bSpoil">Air brake</button><button id="bBrake">Brake</button></div>
     </div>
+    <div id="rud"><div id="rudknob"></div><span><i>◀</i><i>▶</i></span></div>
   </div>
 </div>
 
@@ -1201,7 +1200,6 @@ rudEl.addEventListener("pointerdown", e => { rudId = e.pointerId; rudEl.setPoint
 rudEl.addEventListener("pointermove", e => { if (e.pointerId !== rudId) return; rudIn = clamp((e.clientX - rudX0) / 60, -1, 1); rudKnob.style.transform = `translateX(${rudIn * (rudEl.clientWidth / 2 - 24)}px)`; });
 const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0; rudKnob.style.transform = ""; };
 rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
-$("bView").addEventListener("click", () => toggleView());
 $("pause").addEventListener("click", () => pauseGame());
 function cycleFlaps() { st.flaps = (st.flaps + 1) % 3; $("bFlap").textContent = "Flaps " + ["0", "10°", "30°"][st.flaps]; $("bFlap").classList.toggle("act", st.flaps > 0); }
 let view = 0;

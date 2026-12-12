@@ -36,7 +36,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 
 ## Controls
 
-**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the rudder bar, the throttle, and the Gear, Flaps, Air brake and Brake buttons. *Stick: left* in the menu mirrors the layout.
+**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle, a column of Gear, Flaps, Air brake and Brake buttons beside it, and the rudder bar along the bottom. *Stick: left* in the menu mirrors the layout. The cockpit view is on the keyboard only.
 
 **Keyboard:**
 
