@@ -18,6 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#7fc4ea;font:15px/1.35 Barlow,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 canvas{display:block}
+#view{position:fixed;inset:0;width:100%;height:100%}
 button{font:16px "Russo One",sans-serif;color:#fff;border:0;border-radius:12px;cursor:pointer;min-height:44px;touch-action:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .on{display:block!important}
@@ -273,7 +274,8 @@ function tileNoise(size, octaves, seed) {
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.domElement.id = "view";
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -985,7 +987,6 @@ function drawPanel(kt, alt, fpm, pitch, roll) {
 function applyGfx() {
     const hq = save.gfx === "high";
     renderer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1.3));
-    renderer.setSize(innerWidth, innerHeight);
     const s = hq ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     clouds.forEach((c, i) => c.visible = hq || i % 3 !== 0);
@@ -1442,6 +1443,7 @@ function hud(dt) {
 const camF = new V3(0, 0, -1), _c = new V3(), _l = new V3();
 let last = performance.now(), cloudsPlaced = false, panelT = 0;
 function frame(now) {
+    fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (state === "fly") gameTick(dt);
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(island(save.at)); dressPlane(); }
@@ -1512,9 +1514,20 @@ function frame(now) {
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
 }
-function fitFov() { camera.fov = innerWidth < innerHeight ? 74 : 62; camera.updateProjectionMatrix(); }
-fitFov();
-addEventListener("resize", () => { fitFov(); restRing(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+// The 3D view takes its size from its own full-screen box, checked every frame: on Android, turning the
+// phone or going full screen can fire "resize" while the window still reports the old size, and no
+// correction follows, which left the view covering only part of the screen.
+let viewW = 0, viewH = 0;
+function fitView() {
+    const el = renderer.domElement, w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h || (w === viewW && h === viewH)) return;
+    viewW = w; viewH = h;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix();
+    restRing();
+}
+fitView();
+addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
 window.__sky = { st, save, island, groundAt, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); } };
 requestAnimationFrame(frame);
