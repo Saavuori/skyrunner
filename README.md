@@ -2,7 +2,7 @@
 
 An island-hopping flight game in the browser, built with [three.js](https://threejs.org/).
 
-Take off, fly to the next island, land and stop on its airstrip to refuel, and spend the coins you earn on engine, fuel tank, propeller, wing and landing gear upgrades. Every hop is longer than the last.
+Take off, fly to the next island, land and stop on its airstrip to refuel, and fly cargo between islands. Spend the coins you earn on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades. Every hop is longer than the last.
 
 **Play:** https://saavuori.github.io/skyrunner/
 
@@ -18,9 +18,24 @@ On Android and computers the app shares its saved progress with the browser. On 
 
 ## Flying
 
-- **Physics:** lift, drag and stall, spring-loaded wheels, engine spool-up, P-factor and adverse yaw, ground effect, and gusty wind.
-- **Equipment:** retractable gear, flaps, air brakes (spoilers) and wheel brakes. Hold the brakes at full power for a quicker take-off run.
-- **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path.
+- **Physics:** lift, drag and stall, fixed gear on sprung legs, engine spool-up, P-factor and adverse yaw, ground effect, and gusty wind.
+- **Equipment:** flaps, and one Brake button. In the air it raises the air brakes (spoilers); on the ground it raises them to dump lift and works the wheel brakes. Hold the brakes at full power for a quicker take-off run.
+- **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path. In the last 15 m a sink-rate meter shows how fast you are coming down.
+- **Touchdowns:** green on the meter is soft, yellow is firm, orange is a heavy landing (the gear bottoms out and needs repairs) and red breaks the gear. The plane settles on its springs and the camera jolts more the harder you land.
+
+## Distances
+
+Every take-off run is measured from where the wheels start rolling to where they leave the ground. Every landing is measured from where you touch down past the threshold to where you stop. Each is graded by how much of the runway it used: short-field, good or long. The island screen shows both, with your best take-off run and landing roll.
+
+## Cargo
+
+At each airstrip the island screen offers jobs to the nearest islands in range: mail, fresh fish, medicine and more, each paying per 50 kg crate. Pick a job and choose how many crates to load. More crates pay more, but the plane gets heavier:
+
+- a longer take-off run and higher rotate and approach speeds (the island screen gives both, with an estimate of the take-off run on that runway)
+- slower climbs and more sluggish controls
+- a gear that takes less sink rate before a landing counts as heavy
+
+Deliver by landing and stopping on the destination's runway. A gentle touchdown and a short-field landing add a bonus. A firm touchdown breaks some crates, and a heavy one breaks half of them. The hold starts with room for 4 crates; the *Cargo hold* upgrade adds more, but your engine has to be able to lift them: a heavier load needs engine upgrades too.
 
 ## Look
 
@@ -28,7 +43,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 - **Sea:** moving ripples with sun glint, sky reflections, calm and choppy patches, and see-through turquoise shallows around the islands.
 - **Islands:** smooth terrain with beaches, grass, forest and rock, plus palms along the coast and trees inland.
 - **Airstrips:** runway markings and numbers, tyre marks, edge and threshold lights, an arched hangar, a fuel tank and a small terminal.
-- **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, folding gear, and navigation, strobe and beacon lights.
+- **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, sprung gear legs, and navigation, strobe and beacon lights.
 - **Cockpit view:** a working instrument panel with airspeed, attitude, altimeter, vertical speed, rpm and fuel.
 - **Clouds and effects:** soft cumulus clouds, tyre smoke on touchdown, and fire and smoke in a crash.
 
@@ -36,7 +51,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 
 ## Controls
 
-**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle, a column of Gear, Flaps, Air brake and Brake buttons beside it, and the rudder bar along the bottom. *Stick: left* in the menu mirrors the layout. The cockpit view is on the keyboard only.
+**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle, the Flaps and Brake buttons beside it, and the rudder bar along the bottom. *Stick: left* in the menu mirrors the layout. The cockpit view is on the keyboard only.
 
 **Keyboard:**
 
@@ -46,10 +61,8 @@ On Android and computers the app shares its saved progress with the browser. On 
 | A/D or ←/→ | Bank |
 | Q/E | Rudder |
 | Shift/Ctrl | Throttle up/down |
-| G | Gear |
 | F | Flaps |
-| X | Air brake |
-| B | Toggle brake (hold Space) |
+| B or X | Brake and air brake on or off (hold Space) |
 | C | Switch view (chase or cockpit) |
 | P | Pause |
 

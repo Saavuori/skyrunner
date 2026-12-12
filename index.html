@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea. Take off, navigate to the next airstrip, land and stop to refuel, then spend coins in the hangar on engine, fuel tank, propeller, wing and landing gear upgrades. Engine spool-up, P-factor, adverse yaw, ground effect and gusty wind; retractable gear, flaps, air brakes and wheel brakes for brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint and see-through shallows, textured islands with palms and forest, detailed airstrips with markings, numbers and lights, soft cumulus clouds, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then spend coins in the hangar on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Engine spool-up, P-factor, adverse yaw, ground effect and gusty wind; flaps, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint and see-through shallows, textured islands with palms and forest, detailed airstrips with markings, numbers and lights, soft cumulus clouds, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +43,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes blink{50%{opacity:.35}}
 #msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(520px,84vw);text-align:center;font:600 16px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .35s}
 #msg b{display:block;font:22px "Russo One",sans-serif;color:var(--gold)}
+#sinkm{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 66px);transform:translateX(-50%);width:230px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#sinkm.on{opacity:1}
+#sinkbar{position:relative;height:10px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.5);background:linear-gradient(90deg,#2fbf5a 0 var(--g),#f2c230 var(--g) var(--y),#f07a2a var(--y) var(--o),#e0352b var(--o) 100%)}
+#sinkmark{position:absolute;top:-5px;left:0;width:5px;height:20px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.7)}
+#sinklab{display:block;margin-top:4px;font:700 14px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #pad{position:fixed;right:0;bottom:0;width:50%;height:48%;pointer-events:auto;touch-action:none}
 body.swap #pad{right:auto;left:0}
 #ring{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(11,34,54,.3);opacity:.5;transition:opacity .25s;pointer-events:none}
@@ -58,7 +63,7 @@ body.swap #left{left:auto;right:max(14px,env(safe-area-inset-right))}
 #lrow{display:flex;gap:8px;align-items:stretch}
 body.swap #lrow{flex-direction:row-reverse}
 #btns{display:grid;grid-template-columns:104px;grid-auto-rows:1fr;gap:6px}
-#btns button{pointer-events:auto;min-height:46px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:14px;padding:0}
+#btns button{pointer-events:auto;min-height:46px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:15px;padding:0}
 #btns button.act{background:var(--red);border-color:#fff}
 #btns button.ok{background:#2c8a43;border-color:#9ff0b0}
 #btns button.mov{background:#c7871a;border-color:#ffd27a}
@@ -90,14 +95,28 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 .pips{display:flex;gap:4px}
 .pips i{width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
 .pips i.f{background:var(--gold)}
-.up p{margin:0;font-size:14px;opacity:.85}
+.up p{margin:0;font-size:14px;color:rgba(255,255,255,.85)}
 .up button{background:var(--gold);color:var(--navy);margin-top:4px}
 .up button:disabled{background:rgba(255,255,255,.15);color:rgba(255,255,255,.55);cursor:default}
 .coins{color:var(--gold);font:20px "Russo One",sans-serif}
-.note{font-size:13px;opacity:.75}
+.note{font-size:13px;color:rgba(255,255,255,.75)}
 .reward{display:flex;flex-direction:column;gap:2px;margin:8px 0}
 .reward span{color:var(--gold);font-weight:700}
-@media (orientation:landscape){#pad{top:64px;height:auto}#msg{top:19%;width:min(520px,max(300px,calc(100vw - 430px)))}#stall{top:15%}}
+.reward span.neg{color:#ff8a7a}
+#hangarCard .go{position:sticky;bottom:-14px;z-index:1;background:var(--navy);margin:12px -20px 0;padding:10px 20px 12px;border-radius:0 0 16px 16px;box-shadow:0 -8px 16px rgba(11,34,54,.6)}
+.flight{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.best{color:var(--gold);font-weight:700}
+.sec{margin:14px 0 6px;font:17px "Russo One",sans-serif}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+.job{background:rgba(255,255,255,.08);border:2px solid transparent;padding:7px 10px;text-align:left;font:14px/1.3 Barlow,sans-serif;display:flex;flex-direction:column;justify-content:center}
+.job b{font:15px "Russo One",sans-serif}
+.job span{color:rgba(255,255,255,.8)}
+.job.sel{border-color:var(--gold);background:rgba(255,201,53,.16)}
+.load{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.load button{width:50px;background:rgba(255,255,255,.14);font-size:24px;line-height:1}
+.load button:disabled{color:rgba(255,255,255,.3);background:rgba(255,255,255,.06);cursor:default}
+.load .pay{color:var(--gold);font:18px "Russo One",sans-serif}
+@media (orientation:landscape){#sinkm{top:auto;bottom:max(16px,env(safe-area-inset-bottom))}#pad{top:64px;height:auto}#msg{top:19%;width:min(520px,max(300px,calc(100vw - 430px)))}#stall{top:15%}}
 @media (max-height:420px){#btns button{min-height:38px}#thr{min-height:130px}#rud{height:40px}}
 @media (max-width:380px){.cell{padding:0 4px}.val{font-size:16px}#adi{display:none}#btns{grid-template-columns:96px}#thr{width:60px}}
 </style>
@@ -114,11 +133,12 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
   </div>
   <div id="stall">STALL</div>
   <div id="msg"></div>
+  <div id="sinkm"><div id="sinkbar"><i id="sinkmark"></i></div><span id="sinklab"></span></div>
   <div id="pad"><div id="ring"><div id="knob"></div><span>Steer</span></div></div>
   <div id="left">
     <div id="lrow">
       <div id="thr"><div id="thrfill"></div><div id="thrlab">0%</div><div class="k" id="rpmlab">idle</div></div>
-      <div id="btns"><button id="bGear" class="ok">Gear ▼</button><button id="bFlap">Flaps 0</button><button id="bSpoil">Air brake</button><button id="bBrake">Brake</button></div>
+      <div id="btns"><button id="bFlap">Flaps 0</button><button id="bBrake">Brake</button></div>
     </div>
     <div id="rud"><div id="rudknob"></div><span><i>◀</i><i>▶</i></span></div>
   </div>
@@ -126,15 +146,16 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 
 <div class="panel on" id="pMenu"><div class="card">
   <h1>Sky Runner</h1>
-  <p>Hop from island to island. Take off, find the next airstrip, land and stop on it to refuel. Every new island pays coins for hangar upgrades, and every leg is longer than the last.</p>
+  <p>Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
   <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bFull">Full screen</button><span class="note" id="progress"></span></div>
   <div class="tips">
-    <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt and raise the gear once climbing.</div>
+    <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more when loaded. Your take-off run is measured.</div>
     <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
-    <div><b>Land</b> Into the wind (watch the windsock). Gear down until the Gear button turns green, flaps 30°, about 60 kt. Two red and two white lights means you are on the glide path.</div>
-    <div><b>Stop</b> Touch down softly, throttle to idle, Air brake to dump lift, then Brake.</div>
+    <div><b>Land</b> Into the wind (watch the windsock). Flaps 30°, about 60 kt, more when loaded. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
+    <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
+    <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the rudder bar, throttle and the Gear, Flaps, Air brake and Brake buttons. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, G gear, F flaps, X air brake, B brake (Space to hold), C cockpit or chase view, P pause.</p>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, B brake and air brake (Space to hold), C cockpit or chase view, P pause.</p>
   <div class="row"><button class="alt" id="bInv1">Invert pitch: off</button><button class="alt" id="bAss1">Assists: on</button><button class="alt" id="bHand1">Stick: right</button><button class="alt" id="bGfx1">Graphics: High</button></div>
 </div></div>
 
@@ -171,9 +192,9 @@ const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed
 
 // ---------- progress ----------
 const KEY = "skyrunner-islands-v1";
-const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right" };
+const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 } };
 let save = JSON.parse(JSON.stringify(DEF));
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") save = Object.assign(save, s, { up: Object.assign({}, DEF.up, s.up) }); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") save = Object.assign(save, s, { up: Object.assign({}, DEF.up, s.up), best: Object.assign({}, DEF.best, s.best) }); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
 const UPS = [
@@ -182,11 +203,12 @@ const UPS = [
     { id: "eff", name: "Propeller & tuning", desc: "Burns 10% less fuel per level.", cost: [150, 280, 450, 700, 1050] },
     { id: "wing", name: "Wings", desc: "+10% wing area: lower stall speed, slower and easier landings.", cost: [180, 350, 600, 950] },
     { id: "gear", name: "Landing gear", desc: "Survives harder touchdowns and brakes harder.", cost: [100, 220, 400, 650] },
+    { id: "hold", name: "Cargo hold", desc: "Room for one more crate (50 kg) of cargo per level.", cost: [140, 280, 450, 700] },
 ];
 let SP;
 function spec() {
     const u = save.up;
-    SP = { thrust: 3000 * (1 + 0.18 * u.engine), cap: 30 * (1 + 0.25 * u.tank), burn: 0.22 * (1 - 0.1 * u.eff), S: 16 * (1 + 0.1 * u.wing), span: 1 + 0.07 * u.wing, sink: 3 + 0.8 * u.gear, brake: 0.8 + 0.05 * u.gear };
+    SP = { thrust: 3000 * (1 + 0.18 * u.engine), cap: 30 * (1 + 0.25 * u.tank), burn: 0.22 * (1 - 0.1 * u.eff), S: 16 * (1 + 0.1 * u.wing), span: 1 + 0.07 * u.wing, sink: 3 + 0.8 * u.gear, brake: 0.8 + 0.05 * u.gear, crates: 4 + u.hold };
 }
 spec();
 
@@ -234,6 +256,41 @@ function landH(is, x, z) {
     if (is.rw) h = is.rw.elev + (h - is.rw.elev) * rwBlend(is.rw, x, z);
     return h;
 }
+// ---------- cargo ----------
+const CRATE = 50;
+const GOODS = [["mail", 1], ["fresh fish", 1.25], ["spare parts", 1.1], ["medicine", 1.4], ["coconuts", 0.9], ["tools", 1.05], ["ice cream", 1.3], ["timber", 0.95]];
+const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
+// jobs from an island: the nearest airstrips already reached (or the next new one) that a full tank reaches with fuel to spare;
+// the goods change after every delivery
+function jobsAt(is) {
+    const r = rng(911 + is.n * 131 + save.trips * 977), out = [];
+    for (let k = 0; k <= save.max + 1; k++) {
+        if (k === is.n) continue;
+        const to = island(k), d = Math.hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
+        if (d < rangeEst() * 0.8) out.push({ to: k, d });
+    }
+    return out.sort((a, b) => a.d - b.d).slice(0, 3).map(j => {
+        const [goods, f] = GOODS[Math.floor(r() * GOODS.length)];
+        return { to: j.to, d: j.d, goods, rate: Math.round((8 + 10 * j.d / 1000) * f) };
+    });
+}
+// speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
+const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + 0.3 * flaps)));
+const kts = v => Math.round(v * 1.944 / 5) * 5;
+const rotateKt = m => kts(stallV(m, 0) * 1.05), approachKt = m => kts(stallV(m, 2) * 1.4);
+// a 1-D take-off roll at full power from a braked run-up, without flaps, lifting off a little above the stall
+function runEstimate(m) {
+    const vlo = stallV(m, 0) * 1.03, h = 0.02;
+    let v = 0, x = 0;
+    for (let i = 0; i < 5000 && v < vlo; i++) {
+        const qd = 0.6125 * v * v, a = (SP.thrust * (1 - v / 95) - qd * SP.S * 0.05 - 0.02 * Math.max(0, m * 9.81 - qd * SP.S * 0.6)) / m;
+        v += a * h; x += v * h;
+    }
+    return x + vlo * 0.5;
+}
+// the heaviest load that still leaves thrust of a quarter of the weight, enough to climb away over the hills
+const liftCrates = () => Math.max(0, Math.min(SP.crates, Math.floor((SP.thrust / (0.25 * 9.81) - MASS) / CRATE)));
+
 let land = [];
 function groundAt(x, z) { let h = -25; for (const is of land) { const v = landH(is, x, z); if (v > h) h = v; } return h; }
 
@@ -644,6 +701,9 @@ function refreshLand(rebuild) {
     const want = new Set();
     for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); }
     want.add(island(save.at));
+    const dest = jobsAt(island(save.at)).map(j => j.to);
+    if (save.job) dest.push(save.job.to);
+    for (const k of dest) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     land = [...want];
     for (const is of land) if (!is.mesh) buildLand(is);
@@ -865,16 +925,16 @@ const prop = new THREE.Group(); prop.position.set(0, -0.05, -3.86); plane.add(pr
 }
 const discMat = new THREE.MeshBasicMaterial({ map: (() => { const [c, g] = canvas(128, 128), gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, "rgba(40,40,44,0.5)"); gr.addColorStop(0.85, "rgba(40,40,44,0.32)"); gr.addColorStop(0.9, "rgba(240,200,60,0.5)"); gr.addColorStop(1, "rgba(240,200,60,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return canvasTex(c, true, false); })(), transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
 const disc = new THREE.Mesh(new THREE.CircleGeometry(0.98, 40), discMat); disc.position.copy(prop.position); disc.userData.live = true; plane.add(disc);
-// retractable gear: each leg hangs from a hinge and folds backwards into the belly
+// fixed tricycle gear: each leg hangs from a hinge on the belly and slides up as its spring compresses
+const gearPiv = [];
 const tyreGeo = new THREE.TorusGeometry(0.21, 0.09, 10, 20); tyreGeo.rotateY(Math.PI / 2);
 const hubGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.14, 14); hubGeo.rotateZ(Math.PI / 2);
-const gearLegs = [];
 for (const [x, z] of [[1.2, 0.1], [-1.2, 0.1], [0, -2.4]]) {
     const px = x * 0.45, dx = x - px, piv = hinge(plane, px, -0.6, z);
+    gearPiv.push(piv);
     const leg = mesh(new THREE.CylinderGeometry(0.035, 0.06, Math.hypot(dx, 0.65), 8), PM.metal, piv); leg.position.set(dx / 2, -0.325, 0); leg.rotation.z = Math.atan2(dx, 0.65);
     mesh(tyreGeo, PM.tyre, piv).position.set(dx, -0.65, 0);
     mesh(hubGeo, PM.metal, piv).position.set(dx, -0.65, 0);
-    gearLegs.push(piv);
 }
 // navigation lights, strobes and the beacon
 const glow = (color, size, parent, x, y, z) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: lin(color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.set(size, size, 1); s.position.set(x, y, z); s.userData.live = true; parent.add(s); return s; };
@@ -979,7 +1039,7 @@ function drawPanel(kt, alt, fpm, pitch, roll) {
     ticks(xs[4], cy, R, -2.4, 2.4, 12, i => i * 2.5 | 0);
     needle(xs[4], cy, R * 0.8, rA(st.fuel > 0 ? 600 + st.rpm * 2100 : 0));
     g.fillStyle = st.fuel < SP.cap * 0.2 ? "#ff5a4a" : "#f2f2f2"; g.font = "bold 18px Arial"; g.fillText("FUEL " + st.fuel.toFixed(1) + " L", xs[4], cy + R * 0.8);
-    for (const [x, on, lab, col] of [[318, st.gearPos > 0.98, "GEAR", "#2fdc5a"], [512, st.flaps > 0, "FLAPS", "#ffb020"], [706, st.brake, "BRAKE", "#ff5a4a"]]) { g.fillStyle = on ? col : "#3a3d42"; g.fillRect(x - 40, 276, 80, 20); g.fillStyle = "#111"; g.font = "bold 14px Arial"; g.fillText(lab, x, 287); }
+    for (const [x, on, lab, col] of [[318, st.cargo > 0, "CARGO", "#ffc935"], [512, st.flaps > 0, "FLAPS", "#ffb020"], [706, st.brake, "BRAKE", "#ff5a4a"]]) { g.fillStyle = on ? col : "#3a3d42"; g.fillRect(x - 40, 276, 80, 20); g.fillStyle = "#111"; g.font = "bold 14px Arial"; g.fillText(lab, x, 287); }
     panelTex.needsUpdate = true;
 }
 
@@ -1032,10 +1092,11 @@ function chime(freqs) {
 // Control moments scale with dynamic pressure (plus prop wash on the tail), so the
 // controls go soft when slow and the wing stalls past ~15° angle of attack.
 const MASS = 1000, INERTIA = new V3(1300, 2300, 1000);
-const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true }, { p: new V3(-1.2, -1.55, 0.1), main: true }, { p: new V3(0, -1.55, -2.4), nose: true }, { p: new V3(0, -0.55, 4.3), skid: true }];
-const BELLY = "The gear was up. Lower it on the approach: the Gear button turns green when it is down and locked.";
-const HARD = [["Belly landing", new V3(0, -0.68, -0.6), BELLY], ["Belly landing", new V3(0, -0.5, 2.2), BELLY], ["Prop strike", new V3(0, -1.05, -4.08)], ["Wingtip strike", new V3(5.1, 0.72, -0.5)], ["Wingtip strike", new V3(-5.1, 0.72, -0.5)], ["Flipped over", new V3(0, 1.65, 3.95)], ["Flipped over", new V3(0, 0.75, -1.4)], ["Nosed in", new V3(0, -0.6, -3.6)]];
-const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, gearCmd: 1, gearPos: 1, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, tdSink: 0, parked: true, t: 0, lastSink: 9 };
+// the touchdown sink rate the gear is rated for: less when it carries more
+const sinkLimit = () => SP.sink * Math.sqrt(MASS / (MASS + st.cargo));
+const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];
+const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the ground. Touch down on the main wheels with the nose a little up."], ["Tail strike", new V3(0, -0.5, 2.2), "The tail hit the ground: too much nose-up. Rotate gently on take-off and don't over-flare."], ["Prop strike", new V3(0, -1.05, -4.08)], ["Wingtip strike", new V3(5.1, 0.72, -0.5)], ["Wingtip strike", new V3(-5.1, 0.72, -0.5)], ["Flipped over", new V3(0, 1.65, 3.95)], ["Flipped over", new V3(0, 0.75, -1.4)], ["Nosed in", new V3(0, -0.6, -3.6)]];
+const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9 };
 const windV = new V3(), _va = new V3();
 let wind = { from: 0, spd: 0 };
 const _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
@@ -1046,6 +1107,9 @@ function CLof(a) {
 }
 function physics(dt, c) {
     const { pos, vel, q, w } = st;
+    // cargo adds mass (longer runs, faster stalls, slower climbs) and inertia (slower to respond),
+    // and the gear takes a softer touchdown when it carries more
+    const M = MASS + st.cargo, kI = MASS / (MASS + 0.5 * st.cargo), sinkMax = sinkLimit();
     _f.set(0, 0, -1).applyQuaternion(q); _r.set(1, 0, 0).applyQuaternion(q);
     _qi.copy(q).invert();
     _va.copy(vel).sub(windV);   // the wing feels the air, not the ground
@@ -1058,8 +1122,8 @@ function physics(dt, c) {
     // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
     const hg = Math.max(0.3, pos.y + 0.7 - Math.max(0, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
     const cl = (CLof(alpha) + st.flapPos * 0.3) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
-    const cd = 0.020 + 0.008 * st.gearPos + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
-    _F.set(0, -9.81 * MASS, 0);
+    const cd = 0.020 + 0.005 + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
+    _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
         _a.copy(_va).divideScalar(V);
         _b.crossVectors(_r, _a);
@@ -1082,20 +1146,21 @@ function physics(dt, c) {
     _T.set(0, 0, 0);
     _ww.copy(w).applyQuaternion(q);
     let wheels = 0, sink = 0;
-    const locked = st.gearPos > 0.98;
     for (const wh of WHEELS) {
-        if (!wh.skid && st.gearPos < 0.05) continue;   // retracted: the wheels are inside the belly
         _rp.copy(wh.p).applyQuaternion(q);
         _wp.copy(_rp).add(pos);
         const gh = groundAt(_wp.x, _wp.z), pen = Math.max(gh, 0) - _wp.y;
-        if (pen <= 0) continue;
+        wh.comp = Math.max(0, pen);
+        if (pen <= 0) { wh.on = false; continue; }
         if (gh < 0) return crash("Ditched in the sea", "Wheels and salt water don't mix. Only the airstrips are safe to land on.");
-        if (!wh.skid && !locked) return crash("Gear collapsed", "The gear was still moving when you touched down. Lower it early: the Gear button turns green when it is locked.");
         _pv.crossVectors(_ww, _rp).add(vel);
         const vn = _pv.y;
-        if (-vn > SP.sink) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s; the gear takes ${SP.sink.toFixed(1)}. Flare: ease back just above the runway so you settle on.`);
+        // the sink rate as each wheel meets the ground; past the gear's rating it bottoms out, far past it the gear breaks
+        if (!wh.on) { wh.on = true; st.impact = Math.max(st.impact, -vn); }
+        if (-vn > sinkMax * 1.4) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s and the gear broke. It is rated for ${sinkMax.toFixed(1)} m/s${st.cargo ? " with this load" : ""}. Flare: ease back just above the runway so you settle on.`);
         if (!wh.skid) { wheels++; sink = Math.max(sink, -vn); }
-        const N = Math.max(0, 70000 * pen - 6000 * vn);
+        // sprung legs with about 30 cm of travel, then a stiff stop when the gear bottoms out
+        const N = Math.max(0, 38000 * pen + (pen > 0.3 ? 500000 * (pen - 0.3) : 0) - 4200 * vn);
         _d.copy(_f); _d.y = 0;
         if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1);
         _d.normalize();
@@ -1115,18 +1180,16 @@ function physics(dt, c) {
         const gh = groundAt(_wp.x, _wp.z);
         if (_wp.y >= Math.max(gh, 0)) continue;
         if (gh < 0) return crash("Ditched in the sea", "The sea came up to meet you.");
-        if (!locked && (why === "Prop strike" || why === "Belly landing")) return crash("Belly landing", BELLY);
         return crash(why, txt || "Keep the wings level and the nose up on the ground.");
     }
     st.wheels = wheels;
-    if (st.tdT > 0) st.tdSink = Math.max(st.tdSink, sink);
 
-    vel.addScaledVector(_F, dt / MASS);
+    vel.addScaledVector(_F, dt / M);
     pos.addScaledVector(vel, dt);
     _T.applyQuaternion(_qi);
-    w.x += (aX + _T.x / INERTIA.x) * dt;
-    w.y += (aY + _T.y / INERTIA.y) * dt;
-    w.z += (aZ + _T.z / INERTIA.z) * dt;
+    w.x += (aX + _T.x / INERTIA.x) * kI * dt;
+    w.y += (aY + _T.y / INERTIA.y) * kI * dt;
+    w.z += (aZ + _T.z / INERTIA.z) * kI * dt;
     const wl = w.length();
     if (wl > 1e-6) { _dq.setFromAxisAngle(_a.copy(w).divideScalar(wl), wl * dt); q.multiply(_dq).normalize(); }
     if (pos.y > 3000) { pos.y = 3000; vel.y = Math.min(vel.y, 0); }
@@ -1141,9 +1204,7 @@ addEventListener("keydown", e => {
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (state === "fly") {
         if (e.code === "KeyF") cycleFlaps();
-        if (e.code === "KeyG") toggleGear();
-        if (e.code === "KeyX") toggleSpoil();
-        if (e.code === "KeyB") brakeOn = !brakeOn;
+        if (e.code === "KeyB" || e.code === "KeyX") brakeOn = !brakeOn;
         if (e.code === "KeyC" || e.code === "KeyV") toggleView();
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
     } else if (state === "menu" && e.code === "Enter") play();
@@ -1185,14 +1246,6 @@ thrEl.addEventListener("pointerup", () => thrId = null); thrEl.addEventListener(
 const bBrake = $("bBrake");
 bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
 $("bFlap").addEventListener("click", () => cycleFlaps());
-$("bGear").addEventListener("click", () => toggleGear());
-$("bSpoil").addEventListener("click", () => toggleSpoil());
-function toggleGear() {
-    if (st.gearCmd === 1 && st.wheels > 0) return flash("Gear locked", "The gear can't come up while the plane is on the ground.", 2.5);
-    st.gearCmd = 1 - st.gearCmd;
-    noiseBurst(0.5, 0.1, 260);
-}
-function toggleSpoil() { st.spoil = 1 - st.spoil; $("bSpoil").classList.toggle("act", st.spoil === 1); }
 // rudder bar: slide left or right from wherever you touch it; it springs back to centre
 const rudEl = $("rud"), rudKnob = $("rudknob");
 let rudId = null, rudX0 = 0, rudIn = 0;
@@ -1217,18 +1270,38 @@ function readControls(dt) {
     if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
     if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
     st.brake = brakeOn || !!k.Space;
+    st.spoil = st.brake ? 1 : 0;
     // auto-trim: a pitch input held for a while becomes the new hands-off attitude
     const V = st.vel.length();
     if (save.assist && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
     else if (st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
     bBrake.classList.toggle("act", st.brake);
+    const air = st.wheels === 0 && st.airT > 1;
+    if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.textContent = air ? "Air brake" : "Brake"; }
 }
 
 // ---------- game flow ----------
 let state = "menu";
 const panels = ["pMenu", "pHangar", "pCrash", "pPause"];
 function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
-const target = () => island(save.max + 1);
+const target = () => save.job ? island(save.job.to) : island(save.max + 1);
+// take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
+const meas = { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null };
+const flight = { to: 0, toLen: 0 };
+function runwayUnder() { return land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; }); }
+function pastThreshold(is) { const rw = is.rw, [a] = rwLocal(rw, st.pos.x, st.pos.z), dir = st.vel.x * rw.dx + st.vel.z * rw.dz >= 0 ? 1 : -1; return dir * a + rw.len / 2; }
+const pct = (a, b) => Math.round(a / b * 100) + "%";
+const touchWord = sk => sk < 0.9 ? "Butter!" : sk < 1.6 ? "Nice touchdown" : sk <= sinkLimit() ? "Firm touchdown" : "Heavy landing";
+const jolt = { a: 0, t: 0 };
+let meterT = 0;
+function tookOff() {
+    const d = Math.round(Math.hypot(meas.lift.x - meas.from.x, meas.lift.z - meas.from.z)), len = meas.strip ? Math.round(meas.strip.rw.len) : 0;
+    meas.kind = "air"; flight.to = d; flight.toLen = len;
+    const best = save.best.to, isBest = !best || d < best;
+    if (isBest) { save.best.to = d; persist(); }
+    flash(!len ? "Airborne" : d <= len * 0.4 ? "Short-field take-off" : d <= len * 0.7 ? "Good take-off" : "Long take-off",
+        `${d} m run${len ? `, ${pct(d, len)} of the ${len} m runway` : ""}${st.cargo ? ` with ${st.cargo} kg of cargo` : ""}. ${isBest ? "New best!" : `Best: ${best} m.`}`, 4);
+}
 function spawnOn(is) {
     const rw = is.rw, t = target();
     wind = t.wind;
@@ -1236,12 +1309,14 @@ function spawnOn(is) {
     const wx = -Math.sin(wind.from), wz = Math.cos(wind.from);
     const s = wind.spd > 2.5 ? (rw.dx * wx + rw.dz * wz <= 0 ? 1 : -1) : (t.x - rw.x) * rw.dx + (t.z - rw.z) * rw.dz >= 0 ? 1 : -1;
     const fx = rw.dx * s, fz = rw.dz * s;
-    st.pos.set(rw.x - fx * (rw.len / 2 - 25), rw.elev + 1.53, rw.z - fz * (rw.len / 2 - 25));
+    st.pos.set(rw.x - fx * (rw.len / 2 - 25), rw.elev + 1.45, rw.z - fz * (rw.len / 2 - 25));
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz));
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0;
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; brakeOn = false; brakeHinted = false; runT = 0;
-    st.gearCmd = 1; st.gearPos = 1; st.spoil = 1; toggleSpoil(); st.spoilPos = 0;
-    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.parked = true; st.wheels = 3;
+    st.spoil = 0; st.spoilPos = 0;
+    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
+    st.cargo = save.job ? save.job.crates * CRATE : 0;
+    Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
     plane.visible = true;
 }
@@ -1251,7 +1326,8 @@ function play() {
     spawnOn(island(save.at));
     dressPlane();
     state = "fly"; show(null);
-    if (save.max === 0) flash("Take off", "Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about 50 knots, gear up once climbing.", 8);
+    if (save.max === 0) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
+    else if (save.job) flash(island(save.at).name, `Deliver ${st.cargo} kg of ${save.job.goods} to ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away. Follow the gold beam.`, 5);
     else flash(island(save.at).name, `Next stop: ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km. Follow the gold beam.`, 5);
 }
 const dist2 = is => Math.hypot(is.rw.x - st.pos.x, is.rw.z - st.pos.z);
@@ -1265,49 +1341,94 @@ function crash(why, txt) {
     $("crashTxt").textContent = txt + ` You'll restart at ${island(save.at).name} with a full tank.`;
     setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
 }
+let pick = { job: -1, crates: 2 }, arrival = { lines: [], ld: null, to: 0, toLen: 0 };
 function arrive(is) {
     const first = is.n > save.max, lines = [];
+    const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
+    if (ld) ld.used = ld.past + ld.roll;
     if (first) {
-        const reward = 120 + 80 * is.n;
-        lines.push(["New island", reward]);
+        lines.push(["New island", 120 + 80 * is.n]);
         if (st.lastSink < 0.9) lines.push(["Butter-smooth landing", 60]);
         else if (st.lastSink < 1.6) lines.push(["Smooth landing", 25]);
-        lines.forEach(l => save.coins += l[1]);
         save.max = is.n;
-        chime([523, 659, 784, 1047]);
-    } else chime([523, 784]);
+    }
+    const job = save.job;
+    if (job && job.to === is.n) {
+        const base = job.crates * job.rate;
+        lines.push([`Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
+        if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * 0.5)]);
+        else if (st.lastSink >= 1.6) lines.push(["Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
+        else if (st.lastSink < 0.9) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
+        if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * 0.15)]);
+        save.job = null; save.trips++;
+    }
+    if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -30]);
+    lines.forEach(l => save.coins += l[1]);
+    save.coins = Math.max(0, save.coins);
+    if (ld && (!save.best.ld || ld.roll < save.best.ld)) { ld.best = true; save.best.ld = ld.roll; }
+    chime(lines.length ? [523, 659, 784, 1047] : [523, 784]);
     save.at = is.n;
     persist();
     refreshLand();
     st.fuel = SP.cap;
     state = "hangar";
-    hangar(is, lines);
+    arrival = { lines, ld, to: flight.to, toLen: flight.toLen };
+    pick = { job: -1, crates: Math.max(1, Math.ceil(liftCrates() / 2)) };
+    hangar(is);
 }
-function hangar(is, lines) {
-    const t = target(), d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = SP.cap / (SP.burn * 0.7) * 50;
+function hangar(is) {
+    const { lines, ld } = arrival, jobs = jobsAt(is), job = save.job, sel = job ? null : jobs[pick.job];
+    const kg = job ? job.crates * CRATE : sel ? pick.crates * CRATE : 0, m = MASS + kg;
+    const t = job ? island(job.to) : sel ? island(sel.to) : island(save.max + 1);
+    const d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = rangeEst();
     const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360;
+    const est = Math.round(runEstimate(m) / 10) * 10, len = Math.round(is.rw.len), maxCrates = liftCrates();
+    const flightRep = [];
+    if (arrival.to) flightRep.push(`Take-off run <b>${arrival.to} m</b>${arrival.toLen ? `, ${pct(arrival.to, arrival.toLen)} of that runway` : ""}.`);
+    if (ld) flightRep.push(`${ld.used <= ld.len * 0.5 ? "Short-field landing" : ld.used <= ld.len * 0.8 ? "Good landing" : "Long landing"}: touched down <b>${ld.past} m</b> past the threshold at ${ld.sink.toFixed(1)} m/s and stopped after <b>${ld.roll} m</b>${ld.best ? ` <span class="best">new best</span>` : save.best.ld ? ` (best ${save.best.ld} m)` : ""}, using ${pct(ld.used, ld.len)} of the ${ld.len} m runway.`);
+    const cargo = job
+        ? `<p>Aboard: <b>${kg} kg of ${job.goods}</b> for <b>${t.name}</b>, paying ${job.crates * job.rate} coins on delivery. <button class="alt" data-unload="1">Unload</button></p>`
+        : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${island(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${j.goods}</span><span>${j.rate} coins a crate</span></button>`).join("")}</div>
+            ${sel ? `<div class="load"><button data-load="-1" aria-label="One crate less" ${pick.crates <= 1 ? "disabled" : ""}>−</button><span><b>${pick.crates}</b> of ${maxCrates} crates · ${kg} kg</span><button data-load="1" aria-label="One crate more" ${pick.crates >= maxCrates ? "disabled" : ""}>+</button><span class="pay">pays ${pick.crates * sel.rate}</span></div>${maxCrates < SP.crates ? `<p class="note">The hold takes ${SP.crates} crates, but your engine can lift ${maxCrates}. Upgrade the engine to carry more.</p>` : ""}` : ""}`
+        : `<p class="note">No airstrip is in range for cargo yet.</p>`;
+    const weight = kg
+        ? `Loaded: ${m} kg, ${pct(kg, MASS)} over empty. Rotate at about ${rotateKt(m)} kt and approach at about ${approachKt(m)} kt (empty: ${rotateKt(MASS)} and ${approachKt(MASS)}). Take-off run about ${est} m on this ${len} m runway${est > len * 0.75 ? `: <span style="color:var(--gold)">tight. Use the brake run-up and 10° of flaps, or carry less</span>` : ""}. Heavier means slower climbs, sluggish controls and a softer touchdown needed.`
+        : `Every crate pays, but makes the plane heavier: longer take-off runs, faster stalls, slower climbs and harder landings. Empty, the take-off run is about ${est} m.`;
     $("hangarCard").innerHTML = `
         <h2>${is.name}</h2>
-        ${lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span>+${l[1]}</span></div>`).join("")}</div>` : `<p class="note">Refuelled. You've been here before, so no reward this time.</p>`}
-        <p>Tank full. Next: <b>${t.name}</b>, wind ${windText(t.wind)}, ${(d / 1000).toFixed(1)} km on heading ${String(Math.round(brg)).padStart(3, "0")}°. Your range at cruise is about <b>${(range / 1000).toFixed(1)} km</b>${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</p>
-        <div class="row"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span><span class="note">Islands reached: ${save.max + 1}</span></div>
+        ${lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span class="${l[1] < 0 ? "neg" : ""}">${l[1] < 0 ? "−" : "+"}${Math.abs(l[1])}</span></div>`).join("")}</div>` : `<p class="note">Refuelled. You've been here before, so no reward this time.</p>`}
+        ${flightRep.length ? `<div class="flight">${flightRep.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
+        <h3 class="sec">Cargo</h3>
+        ${cargo}
+        <p class="note">${weight}</p>
+        <p>Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, wind ${windText(t.wind)}, ${(d / 1000).toFixed(1)} km on heading ${String(Math.round(brg)).padStart(3, "0")}°. Your range at cruise is about <b>${(range / 1000).toFixed(1)} km</b>${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</p>
+        <div class="row go"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span><span class="note">Islands reached: ${save.max + 1}</span></div>
         <div class="ups">${UPS.map(u => {
             const lv = save.up[u.id], max = u.cost.length, cost = u.cost[lv];
             return `<div class="up"><h3>${u.name}</h3><div class="pips">${u.cost.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div><p>${u.desc}</p>
                 <button data-up="${u.id}" ${lv >= max || save.coins < cost ? "disabled" : ""}>${lv >= max ? "Maxed" : `Upgrade · ${cost}`}</button></div>`;
         }).join("")}</div>`;
     show("pHangar");
-    $("bTakeoff").onclick = () => { spawnOn(is); state = "fly"; show(null); flash("Cleared for take-off", `Heading for ${t.name}. Follow the gold beam.`, 4); };
+    $("bTakeoff").onclick = () => {
+        if (sel && pick.crates > 0) { save.job = { to: sel.to, crates: pick.crates, rate: sel.rate, goods: sel.goods }; persist(); }
+        spawnOn(is); state = "fly"; show(null);
+        flash("Cleared for take-off", save.job ? `${st.cargo} kg of ${save.job.goods} for ${t.name}. Follow the gold beam.` : `Heading for ${t.name}. Follow the gold beam.`, 4);
+    };
 }
 $("hangarCard").addEventListener("click", e => {
-    const id = e.target.dataset && e.target.dataset.up;
+    const b = e.target.closest("button"), ds = b ? b.dataset : {}, here = island(save.at);
+    if (ds.job !== undefined) { pick.job = +ds.job; return hangar(here); }
+    if (ds.load) { pick.crates = clamp(pick.crates + +ds.load, 1, liftCrates()); return hangar(here); }
+    if (ds.unload) { save.job = null; persist(); return hangar(here); }
+    const id = ds.up;
     if (!id) return;
     const u = UPS.find(x => x.id === id), lv = save.up[id], cost = u.cost[lv];
     if (lv >= u.cost.length || save.coins < cost) return;
     save.coins -= cost; save.up[id]++;
     spec(); dressPlane(); st.fuel = SP.cap; persist();
     chime([659, 880]);
-    hangar(island(save.at), []);
+    refreshLand();
+    hangar(here);
 });
 let msgT = 0;
 function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
@@ -1361,7 +1482,6 @@ function gameTick(dt) {
     // engine spools up slowly and down a bit faster
     const rt = st.fuel > 0 ? st.thr : 0;
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
-    st.gearPos = clamp(st.gearPos + clamp(st.gearCmd - st.gearPos, -dt / 4, dt / 4), 0, 1);
     st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
     st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
     // gusty wind, lighter near the ground, with a little vertical turbulence aloft
@@ -1372,16 +1492,36 @@ function gameTick(dt) {
     if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;
     if (st.fuel > 0) { st.fuel -= dt * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     const V = st.vel.length();
-    // touchdown: measure the sink rate over the first moments of contact
+    // take-off run: from where the wheels start rolling to where they leave the ground for good
+    if (st.wheels > 0) {
+        if (meas.kind === "takeoff") { if (V > 0.5) { if (!meas.from) { meas.from = st.pos.clone(); meas.strip = runwayUnder(); } } else meas.from = null; }
+        meas.lift = null;
+    } else if (!meas.lift) meas.lift = st.pos.clone();
+    if (meas.kind === "takeoff" && meas.from && meas.lift && st.airT > 1.5) tookOff();
+    // touchdown: measure the sink rate over the first moments of contact, and where on the runway it happened
     if (st.wheels > 0) {
         if (st.airT > 1.5) {
-            st.tdT = 0.35; st.tdSink = 0; noiseBurst(0.25, 0.25, 2600);
+            const sk = st.impact;
+            st.tdT = 0.35;
+            noiseBurst(0.25, 0.12 + 0.08 * Math.min(3, sk), 2600);
+            if (sk > 1.2) noiseBurst(0.35, Math.min(0.6, 0.14 * sk), 180);   // the gear's thump
+            jolt.a = 0.1 * sk ** 1.5; jolt.t = 0; meterT = 3.8;
+            const on = runwayUnder();
+            Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
             // a puff of tyre smoke from each main wheel
-            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 4, color: "#e4e4e2", size: 0.7, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: 0.45 });
+            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sk * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
         }
         st.airT = 0;
-    } else st.airT += dt;
-    if (st.tdT > 0) { st.tdT -= dt; if (st.tdT <= 0) { st.lastSink = st.tdSink; flash(st.tdSink < 0.9 ? "Butter!" : st.tdSink < 1.6 ? "Nice touchdown" : "Firm touchdown", `${st.tdSink.toFixed(1)} m/s sink. Throttle idle, tap Brake to stop.`, 3); } }
+    } else { st.airT += dt; if (st.airT > 1.5) st.impact = 0; }
+    if (st.tdT > 0) {
+        st.tdT -= dt;
+        if (st.tdT <= 0) {
+            const sk = st.lastSink = st.impact, past = meas.past != null ? `, ${Math.max(0, Math.round(meas.past))} m past the threshold` : "";
+            st.lastHeavy = sk > sinkLimit();
+            if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
+            else flash(touchWord(sk), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
+        }
+    }
     if (V > 4) st.parked = false;
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
         st.parked = true;
@@ -1390,11 +1530,11 @@ function gameTick(dt) {
         flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
     }
     const t = target(), td = dist2(t);
-    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash("Approach", `Wind ${windText(wind)}: land into it (watch the windsock). Gear down, flaps 30°, about 60 knots. Two red, two white lights = on the glide path.`, 8); }
+    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash("Approach", `Wind ${windText(wind)}: land into it (watch the windsock). Flaps 30°, about ${approachKt(MASS + st.cargo)} knots. Two red, two white lights = on the glide path.`, 8); }
 }
 
 // ---------- HUD ----------
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "bGear"].forEach(id => H[id] = $(id));
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab"].forEach(id => H[id] = $(id));
 let hudT = 0;
 function hud(dt) {
     _f.set(0, 0, -1).applyQuaternion(st.q); _r.set(1, 0, 0).applyQuaternion(st.q); _u.set(0, 1, 0).applyQuaternion(st.q);
@@ -1404,20 +1544,26 @@ function hud(dt) {
     const pitch = Math.asin(clamp(_f.y, -1, 1)), roll = Math.atan2(-_r.y, _u.y);
     H.horizon.style.transform = `rotate(${-roll}rad) translateY(${pitch * 40}px)`;
     const stalling = st.airT > 0.5 && st.ias > 8 && st.alpha > 0.22;
-    const gearWarn = !stalling && st.gearPos < 0.98 && st.airT > 1 && agl < 90 && st.thr < 0.3 && st.vel.y < 0;
-    H.stall.style.display = stalling || gearWarn ? "block" : "none";
-    H.stall.textContent = stalling ? "STALL" : "GEAR UP";
+    H.stall.style.display = stalling ? "block" : "none";
     if (hornGain) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
-        hornGain.gain.setTargetAtTime(stalling || (gearWarn && st.t % 0.5 < 0.25) ? 0.04 : 0, ac.currentTime, 0.02);
+        hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.bGear.textContent = st.gearPos > 0.98 ? "Gear ▼" : st.gearPos < 0.02 ? "Gear ▲" : "Gear ···";
-    H.bGear.className = st.gearPos > 0.98 ? "ok" : st.gearPos < 0.02 ? "" : "mov";
     H.rpmlab.textContent = st.fuel > 0 ? Math.round(600 + st.rpm * 2100) + " rpm" : "engine off";
     if (engGain) {
         const run = st.fuel > 0 && state === "fly";
         engGain.gain.setTargetAtTime(run ? 0.03 + 0.05 * st.rpm : 0, ac.currentTime, 0.15);
         eng.frequency.setTargetAtTime(40 + st.rpm * 80 + V * 0.4, ac.currentTime, 0.15);
+    }
+    // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds
+    const lim = sinkLimit(), scale = lim * 1.6;
+    let mv = -1;
+    if (meterT > 0) { meterT -= dt; mv = st.tdT > 0 ? st.impact : st.lastSink; H.sinklab.textContent = st.tdT > 0 ? `Touchdown ${mv.toFixed(1)} m/s` : `${touchWord(mv).replace("!", "")} · ${mv.toFixed(1)} m/s`; }
+    else if (st.airT > 1 && agl < 15 && st.vel.y < 0.3) { mv = Math.max(0, -st.vel.y); H.sinklab.textContent = `Sink ${mv.toFixed(1)} m/s · rated ${lim.toFixed(1)}`; }
+    H.sinkm.classList.toggle("on", mv >= 0);
+    if (mv >= 0) {
+        H.sinkmark.style.left = Math.min(100, mv / scale * 100) + "%";
+        H.sinkbar.style.cssText = `--g:${1.6 / scale * 100}%;--y:${lim / scale * 100}%;--o:${1.4 * lim / scale * 100}%`;
     }
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
     H.ias.textContent = Math.round(st.ias * 1.944);
@@ -1428,7 +1574,7 @@ function hud(dt) {
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
     H.tdist.textContent = (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
-    H.tname.textContent = t.name;
+    H.tname.textContent = st.cargo ? `${t.name} · ${st.cargo} kg` : t.name;
     H.fuelL.textContent = Math.round(st.fuel) + " L";
     H.fuelbar.firstChild.style.width = (st.fuel / SP.cap * 100) + "%";
     H.fuelbar.classList.toggle("low", st.fuel < SP.cap * 0.2);
@@ -1439,7 +1585,7 @@ function hud(dt) {
 
 // ---------- render loop ----------
 const camF = new V3(0, 0, -1), _c = new V3(), _l = new V3();
-let last = performance.now(), cloudsPlaced = false, panelT = 0;
+let last = performance.now(), cloudsPlaced = false, panelT = 0, camY = null;
 function frame(now) {
     fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -1460,7 +1606,7 @@ function frame(now) {
     elev.rotation.x = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
     rudder.rotation.y = ctl.r * 0.4;
     spL.rotation.x = spR.rotation.x = -st.spoilPos * 0.9;
-    for (const g of gearLegs) g.rotation.x = -(1 - st.gearPos) * 1.5;
+    gearPiv.forEach((g, i) => g.position.y = -0.6 + Math.min(0.32, WHEELS[i].comp));
     const wl = Math.hypot(windV.x, windV.z) || 0.01;
     for (const k of socks) { k.p.rotation.y = Math.atan2(-windV.z / wl, windV.x / wl) - k.gr; k.p.rotation.z = -(1 - Math.min(1, wl / 7)) * 0.9; }
 
@@ -1478,11 +1624,20 @@ function frame(now) {
     } else {
         camF.lerp(_f, 1 - Math.exp(-dt * 3)).normalize();
         const tall = camera.aspect < 1;
-        _c.copy(st.pos).addScaledVector(camF, tall ? -19 : -17); _c.y += tall ? 3.2 : 4.5;
+        camY = camY === null || Math.abs(camY - st.pos.y) > 20 ? st.pos.y : camY + (st.pos.y - camY) * (1 - Math.exp(-dt * 6));
+        const lag = camY - st.pos.y;
+        _c.copy(st.pos).addScaledVector(camF, tall ? -19 : -17); _c.y += (tall ? 3.2 : 4.5) + lag;
         _c.y = Math.max(_c.y, Math.max(0, groundAt(_c.x, _c.z)) + 1.2);
         camera.position.copy(_c);
         camera.up.set(0, 1, 0).lerp(_u, 0.25).normalize();
-        camera.lookAt(_l.copy(st.pos).addScaledVector(camF, 30).add(_b.set(0, tall ? -5 : 1.5, 0)));
+        camera.lookAt(_l.copy(st.pos).addScaledVector(camF, 30).add(_b.set(0, (tall ? -5 : 1.5) + lag, 0)));
+    }
+    // touchdown jolt: a short shake that grows with the sink rate
+    if (jolt.a > 0.003 && state === "fly") {
+        jolt.t += dt;
+        const j = jolt.a * Math.exp(-jolt.t * 7) * Math.cos(jolt.t * 24);
+        camera.position.y += j * (view ? 0.25 : 0.6); camera.rotateX(j * (view ? 0.12 : 0.08));
+        if (jolt.t > 1) jolt.a = 0;
     }
     plane.visible = state !== "crashed";
     cockpit.visible = view === 1 && state !== "crashed" && state !== "menu";
@@ -1527,7 +1682,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { st, save, island, groundAt, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); } };
+window.__sky = { st, WHEELS, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); } };
 requestAnimationFrame(frame);
 }
 </script>
