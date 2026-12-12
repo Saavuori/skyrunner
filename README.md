@@ -23,6 +23,37 @@ On Android and computers the app shares its saved progress with the browser. On 
 - **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path. In the last 15 m a sink-rate meter shows how fast you are coming down.
 - **Touchdowns:** green on the meter is soft, yellow is firm, orange is a heavy landing (the gear bottoms out and needs repairs) and red breaks the gear. The plane settles on its springs and the camera jolts more the harder you land.
 
+## Finding the runway
+
+The next airstrip shows its direction from far away, and tells you which end to land on (into the wind, or in calm air the end facing the island you came from):
+
+- **Two beams:** a bright gold beam over the end to land on and a pale one over the far end. Line them up, bright one nearer, and you are on the runway's line.
+- **Lead-in lights:** a row of gold light bars runs 840 m out from the landing end along the centre line, with a white flash racing towards the runway every second. The runway's edge lights, green threshold and red far end stay visible as dots from several kilometres out.
+- **Approach map:** a small heading-up map under the instruments draws the runway the way it lies, the gold lead-in line on the end to land on, and where the wind comes from. Below it: the runway number to land on (*RWY 04* means landing heading 040°) and the wind.
+
+The island screen, the take-off call and the approach call name the runway too.
+
+## The hangar
+
+Landing at an airstrip rolls your plane into the hangar. Drag the picture to look around it. The panel beside it (below it on a phone held upright) has three tabs:
+
+- **Report:** the coins you earned, your take-off and landing distances, and your bests.
+- **Cargo:** the jobs on offer and how many crates to load; the crates appear on the pallet beside the plane.
+- **Upgrades:** tap one to fly the camera to that part and see its next level on the plane before you buy it.
+
+Every level of every upgrade changes how the plane looks:
+
+| Upgrade | Levels |
+|---|---|
+| Engine | exhaust stacks, chin air scoop and red spinner, cooling louvres, chrome exhausts and spinner, gold nose band |
+| Fuel tank | small tip tanks, full-size tip tanks, gold tip tanks, drop tanks under the wings, gold drop tanks |
+| Propeller & tuning | wider blades, three blades, swept scimitar blades, four blades, polished blades and a long spinner |
+| Wings | each level longer; leading-edge cuffs, vortex generators, wing fences with bigger flaps and long red tips, gold stripes |
+| Landing gear | bigger tyres, gold hubs and sturdier legs, red wheel spats, chrome legs and spats |
+| Cargo hold | a belly pod, a bigger pod, cargo doors, a long pod with a gold band |
+
+On *Graphics: High* a stock sister ship stands on each apron for comparison.
+
 ## Distances
 
 Every take-off run is measured from where the wheels start rolling to where they leave the ground. Every landing is measured from where you touch down past the threshold to where you stop. Each is graded by how much of the runway it used: short-field, good or long. The island screen shows both, with your best take-off run and landing roll.
@@ -43,7 +74,8 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 - **Sea:** moving ripples with sun glint, sky reflections, calm and choppy patches, and see-through turquoise shallows around the islands.
 - **Islands:** smooth terrain with beaches, grass, forest and rock, plus palms along the coast and trees inland.
 - **Airstrips:** runway markings and numbers, tyre marks, edge and threshold lights, an arched hangar, a fuel tank and a small terminal.
-- **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, sprung gear legs, and navigation, strobe and beacon lights.
+- **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, sprung gear legs, and navigation, strobe and beacon lights, that gains new parts with every upgrade.
+- **Hangar:** an arched hangar with a polished floor, work lamps, tools and a pallet for your cargo.
 - **Cockpit view:** a working instrument panel with airspeed, attitude, altimeter, vertical speed, rpm and fuel.
 - **Clouds and effects:** soft cumulus clouds, tyre smoke on touchdown, and fire and smoke in a crash.
 
