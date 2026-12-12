@@ -6,6 +6,16 @@ Take off, fly to the next island, land and stop on its airstrip to refuel, and s
 
 **Play:** https://saavuori.github.io/skyrunner/
 
+## Install it as an app
+
+Sky Runner can be installed like an app. It then opens full screen from its own icon and works offline once it has been opened.
+
+- **Android (Chrome):** open the game, tap the ⋮ menu, then *Add to Home screen* (or *Install app*) and choose *Install*.
+- **iPhone or iPad (Safari):** tap Share, then *Add to Home Screen*.
+- **Computer (Chrome or Edge):** click the install icon at the right end of the address bar.
+
+On Android and computers the app shares its saved progress with the browser. On iPhone and iPad it keeps its own.
+
 ## Flying
 
 - **Physics:** lift, drag and stall, spring-loaded wheels, engine spool-up, P-factor and adverse yaw, ground effect, and gusty wind.
@@ -47,4 +57,6 @@ Progress is saved in your browser.
 
 ## Running it
 
-It is a single `index.html` with no build step. Open it in a browser, or serve the folder with any static server. three.js r128 and the fonts load from public CDNs.
+The game is a single `index.html` with no build step. Open it in a browser, or serve the folder with any static server. three.js r128 and the fonts load from public CDNs.
+
+`manifest.webmanifest`, `icons/` and the service worker `sw.js` make it installable and playable offline. The service worker fetches the game's own files fresh whenever there is a connection, so updates arrive on the next launch. Change `CACHE` in `sw.js` when you change the icons or the list of cached files.

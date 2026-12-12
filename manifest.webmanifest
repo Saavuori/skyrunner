@@ -1,0 +1,18 @@
+{
+    "name": "Sky Runner",
+    "short_name": "Sky Runner",
+    "description": "Island-hopping flight simulator: fly a small propeller plane from island to island, land to refuel and upgrade your plane.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "fullscreen",
+    "display_override": ["fullscreen", "standalone"],
+    "orientation": "any",
+    "background_color": "#0b2236",
+    "theme_color": "#0b2236",
+    "categories": ["games"],
+    "icons": [
+        { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

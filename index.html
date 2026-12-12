@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b2236">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
 <meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea. Take off, navigate to the next airstrip, land and stop to refuel, then spend coins in the hangar on engine, fuel tank, propeller, wing and landing gear upgrades. Engine spool-up, P-factor, adverse yaw, ground effect and gusty wind; retractable gear, flaps, air brakes and wheel brakes for brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint and see-through shallows, textured islands with palms and forest, detailed airstrips with markings, numbers and lights, soft cumulus clouds, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1318,6 +1322,10 @@ $("bFull").onclick = () => {
     if (!req) { $("bFull").textContent = "Not available here"; return; }
     Promise.resolve(req.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => { $("bFull").textContent = "Not available here"; });
 };
+// installed as an app it already runs full screen
+if (matchMedia("(display-mode: fullscreen)").matches) $("bFull").style.display = "none";
+// the service worker makes the game installable and playable offline; it is absent in a sandboxed preview
+try { if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 function syncToggles() {
     for (const id of ["bInv1", "bInv2"]) $(id).textContent = "Invert pitch: " + (save.invert ? "on" : "off");
     for (const id of ["bAss1", "bAss2"]) $(id).textContent = "Assists: " + (save.assist ? "on" : "off");
