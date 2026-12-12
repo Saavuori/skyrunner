@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Sky Runner</title>
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea. Take off, navigate to the next airstrip, land and stop to refuel, then spend coins in the hangar on engine, fuel tank, propeller, wing and landing gear upgrades. Engine spool-up, P-factor, adverse yaw, ground effect and gusty wind; retractable gear, flaps, air brakes and wheel brakes for brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; low-poly, flat-shaded look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d7322b;--gold:#ffc935;--navy:#0b2236;--glass:rgba(11,34,54,.58)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fc4ea;font:15px/1.35 Barlow,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas{display:block}
+button{font:16px "Russo One",sans-serif;color:#fff;border:0;border-radius:12px;cursor:pointer;min-height:44px;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.on{display:block!important}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#strip{display:flex;align-items:center;gap:2px;background:var(--glass);border-radius:14px;padding:5px 6px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);max-width:640px;margin:0 auto}
+.cell{padding:0 6px;flex:none}
+.cell+.cell,#adi+.cell{border-left:1px solid rgba(255,255,255,.18)}
+.val{font:18px/1.05 "Russo One",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{font-size:11px;font-weight:700;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adi{width:38px;height:38px;border-radius:50%;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.85);flex:none;margin:0 4px}
+#horizon{position:absolute;left:-50%;top:-50%;width:200%;height:200%;background:linear-gradient(#4aa3e0 50%,#9a6a37 50%)}
+#adi::after{content:"";position:absolute;left:8px;right:8px;top:16px;height:2px;border-radius:2px;background:var(--gold)}
+#nav{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
+#nav>div{min-width:0}
+#arrow{width:24px;height:24px;flex:none}
+#fuelc{flex:0 1 96px;min-width:64px}
+#fuelbar{height:7px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin:3px 0 4px}
+#fuelbar i{display:block;height:100%;background:var(--gold)}
+#fuelbar.low i{background:var(--red)}
+#pause{pointer-events:auto;width:40px;min-height:40px;background:rgba(255,255,255,.12);font-size:15px;flex:none;margin-left:4px}
+#stall{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:var(--red);font:18px "Russo One",sans-serif;padding:4px 16px;border-radius:999px;display:none;animation:blink .4s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+#msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(520px,84vw);text-align:center;font:600 16px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .35s}
+#msg b{display:block;font:22px "Russo One",sans-serif;color:var(--gold)}
+#pad{position:fixed;right:0;bottom:0;width:50%;height:48%;pointer-events:auto;touch-action:none}
+body.swap #pad{right:auto;left:0}
+#ring{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(11,34,54,.3);opacity:.5;transition:opacity .25s;pointer-events:none}
+#ring.live{opacity:1;transition:none}
+#ring::before,#ring::after{content:"";position:absolute;background:rgba(255,255,255,.28)}
+#ring::before{left:50%;top:12px;bottom:12px;width:2px}
+#ring::after{top:50%;left:12px;right:12px;height:2px}
+#ring span{position:absolute;top:100%;left:-20px;right:-20px;margin-top:6px;text-align:center;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#ring.live span{display:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:1}
+#left{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+body.swap #left{left:auto;right:max(14px,env(safe-area-inset-right))}
+#lrow{display:flex;gap:8px;align-items:flex-end}
+body.swap #lrow{flex-direction:row-reverse}
+#btns{display:grid;grid-template-columns:repeat(2,62px);gap:6px}
+#btns button{pointer-events:auto;min-height:46px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:12px;padding:0}
+#btns .wide{grid-column:span 2;min-height:52px;font-size:14px}
+#btns button.act{background:var(--red);border-color:#fff}
+#btns button.ok{background:#2c8a43;border-color:#9ff0b0}
+#btns button.mov{background:#c7871a;border-color:#ffd27a}
+#rud{position:relative;height:46px;border-radius:23px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
+#rud span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#rudknob{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:1}
+#thr{position:relative;width:68px;height:min(212px,46vh);min-height:150px;border-radius:16px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
+#thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffc935,#e9902a)}
+#thrlab{position:absolute;left:0;right:0;top:6px;text-align:center;font:15px "Russo One",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#thr .k{position:absolute;left:0;right:0;bottom:5px;text-align:center;color:#fff;opacity:1;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#thr::after{content:"";position:absolute;left:50%;top:34px;bottom:28px;width:2px;margin-left:-1px;background:rgba(255,255,255,.25)}
+.panel{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(5,22,38,.45);touch-action:pan-y}
+.panel.on{display:grid}
+.card{background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px;width:100%;max-width:680px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+h1{font:clamp(40px,8vw,72px)/1 "Russo One",sans-serif;margin:0;text-shadow:0 4px 0 var(--red)}
+h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
+.card p{margin:8px 0}
+.main{background:var(--red);font-size:20px;padding:10px 30px;box-shadow:0 4px 0 #7d1611}
+.main:active{transform:translateY(2px);box-shadow:0 2px 0 #7d1611}
+.alt{background:rgba(255,255,255,.14);padding:8px 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px 16px;margin-top:12px;font-size:14px}
+.tips b{color:var(--gold)}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:12px}
+.up{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.up h3{margin:0;font:17px "Russo One",sans-serif}
+.pips{display:flex;gap:4px}
+.pips i{width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+.pips i.f{background:var(--gold)}
+.up p{margin:0;font-size:14px;opacity:.85}
+.up button{background:var(--gold);color:var(--navy);margin-top:4px}
+.up button:disabled{background:rgba(255,255,255,.15);color:rgba(255,255,255,.55);cursor:default}
+.coins{color:var(--gold);font:20px "Russo One",sans-serif}
+.note{font-size:13px;opacity:.75}
+.reward{display:flex;flex-direction:column;gap:2px;margin:8px 0}
+.reward span{color:var(--gold);font-weight:700}
+@media (orientation:landscape){#pad{top:64px;height:auto}#msg{top:19%}#stall{top:15%}}
+@media (max-height:420px){#btns button{min-height:40px}#btns .wide{min-height:44px}#thr{min-height:130px}#rud{height:40px}}
+@media (max-width:380px){.cell{padding:0 4px}.val{font-size:16px}#adi{display:none}#btns{grid-template-columns:repeat(2,56px)}#thr{width:60px}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="strip">
+    <div class="cell"><div class="val" id="ias">0</div><div class="k">kt</div></div>
+    <div class="cell"><div class="val" id="alt">0</div><div class="k"><span id="altk">ft</span> <span id="vs"></span></div></div>
+    <div id="adi"><div id="horizon"></div></div>
+    <div class="cell" id="nav"><svg id="arrow" viewBox="-15 -15 30 30"><path d="M0-13 L10 10 L0 4 L-10 10Z" fill="#ffc935" stroke="#0b2236" stroke-width="1.5"/></svg><div><div class="val" id="tdist">0 km</div><div class="k" id="tname"></div></div></div>
+    <div class="cell" id="fuelc"><div id="fuelbar"><i></i></div><div class="k"><span id="fuelL"></span> · <span id="range"></span></div></div>
+    <button id="pause" aria-label="Pause">II</button>
+  </div>
+  <div id="stall">STALL</div>
+  <div id="msg"></div>
+  <div id="pad"><div id="ring"><div id="knob"></div><span>Steer</span></div></div>
+  <div id="left">
+    <div id="rud"><div id="rudknob"></div><span>◀ rudder ▶</span></div>
+    <div id="lrow">
+      <div id="thr"><div id="thrfill"></div><div id="thrlab">0%</div><div class="k" id="rpmlab">idle</div></div>
+      <div id="btns"><button id="bView">View</button><button id="bGear" class="ok">Gear ▼</button><button id="bFlap">Flaps 0</button><button id="bSpoil">Air brake</button><button id="bBrake" class="wide">Brake</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel on" id="pMenu"><div class="card">
+  <h1>Sky Runner</h1>
+  <p>Hop from island to island. Take off, find the next airstrip, land and stop on it to refuel. Every new island pays coins for hangar upgrades, and every leg is longer than the last.</p>
+  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bFull">Full screen</button><span class="note" id="progress"></span></div>
+  <div class="tips">
+    <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt and raise the gear once climbing.</div>
+    <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
+    <div><b>Land</b> Into the wind (watch the windsock). Gear down until the Gear button turns green, flaps 30°, about 60 kt. Two red and two white lights means you are on the glide path.</div>
+    <div><b>Stop</b> Touch down softly, throttle to idle, Air brake to dump lift, then Brake.</div>
+  </div>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the rudder bar, throttle and the Gear, Flaps, Air brake and Brake buttons. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, G gear, F flaps, X air brake, B brake (Space to hold), C view, P pause.</p>
+  <div class="row"><button class="alt" id="bInv1">Invert pitch: off</button><button class="alt" id="bAss1">Assists: on</button><button class="alt" id="bHand1">Stick: right</button></div>
+</div></div>
+
+<div class="panel" id="pHangar"><div class="card" id="hangarCard"></div></div>
+
+<div class="panel" id="pCrash"><div class="card">
+  <h2 id="crashWhy">Crashed</h2>
+  <p id="crashTxt"></p>
+  <div class="row"><button class="main" id="bRetry">Try again</button></div>
+</div></div>
+
+<div class="panel" id="pPause"><div class="card">
+  <h2>Paused</h2>
+  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bRespawn">Back to last airstrip</button></div>
+  <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bReset">Reset progress</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const V3 = THREE.Vector3, Q = THREE.Quaternion;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function hash(x, y) { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+function noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y) { let a = 1, s = 0, t = 0, f = 1; for (let i = 0; i < 4; i++) { s += noise(x * f, y * f) * a; t += a; a *= 0.5; f *= 2.03; } return s / t; }
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ---------- progress ----------
+const KEY = "skyrunner-islands-v1";
+const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right" };
+let save = JSON.parse(JSON.stringify(DEF));
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") save = Object.assign(save, s, { up: Object.assign({}, DEF.up, s.up) }); } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+
+const UPS = [
+    { id: "engine", name: "Engine", desc: "+18% thrust: shorter take-offs, faster climbs and cruise.", cost: [150, 300, 500, 800, 1200] },
+    { id: "tank", name: "Fuel tank", desc: "+25% fuel capacity per level.", cost: [120, 240, 400, 650, 1000] },
+    { id: "eff", name: "Propeller & tuning", desc: "Burns 10% less fuel per level.", cost: [150, 280, 450, 700, 1050] },
+    { id: "wing", name: "Wings", desc: "+10% wing area: lower stall speed, slower and easier landings.", cost: [180, 350, 600, 950] },
+    { id: "gear", name: "Landing gear", desc: "Survives harder touchdowns and brakes harder.", cost: [100, 220, 400, 650] },
+];
+let SP;
+function spec() {
+    const u = save.up;
+    SP = { thrust: 3000 * (1 + 0.18 * u.engine), cap: 30 * (1 + 0.25 * u.tank), burn: 0.22 * (1 - 0.1 * u.eff), S: 16 * (1 + 0.1 * u.wing), span: 1 + 0.07 * u.wing, sink: 3 + 0.8 * u.gear, brake: 0.8 + 0.05 * u.gear };
+}
+spec();
+
+// ---------- islands ----------
+const NAMES = ["Home Key", "Gull Rock", "Palmera", "Coral Cay", "Windward", "Saltmarsh", "Pelican Isle", "Driftwood", "Lantern Key", "Tern Island", "Cobalt Cay", "Far Reach", "Whale Back", "Sunset Atoll", "Last Light"];
+const isl = [];
+let chainYaw = 0.5;
+function island(k) {
+    while (isl.length <= k) {
+        const n = isl.length, r = rng(7001 + n * 7919);
+        const is = { n, name: NAMES[n] || "Island " + (n + 1), islets: [], x: 0, z: 0 };
+        const p = isl[n - 1];
+        if (p) {
+            chainYaw += (r() - 0.5) * 1.3;
+            const d = 2600 + (n - 1) * 1000 + r() * 400;
+            is.x = p.x - Math.sin(chainYaw) * d; is.z = p.z - Math.cos(chainYaw) * d;
+        }
+        is.R = n === 0 ? 560 : 430 + r() * 240;
+        is.hill = 50 + r() * 110; is.seed = r() * 100;
+        const hd = r() * Math.PI * 2, len = n === 0 ? 650 : Math.max(340, 600 - n * 22 + r() * 80);
+        is.rw = { x: is.x + (r() - 0.5) * is.R * 0.2, z: is.z + (r() - 0.5) * is.R * 0.2, dx: Math.sin(hd), dz: Math.cos(hd), len, hw: 12, elev: 3 + r() * 3 };
+        if (p) for (let j = 0; j < 2; j++) {
+            const t = 0.35 + r() * 0.3, off = (r() - 0.5) * 1800, R = 110 + r() * 170;
+            const ix = p.x + (is.x - p.x) * t + Math.cos(chainYaw) * off, iz = p.z + (is.z - p.z) * t - Math.sin(chainYaw) * off;
+            const hill = 30 + r() * 90, seed = r() * 100;
+            if (Math.hypot(ix - is.x, iz - is.z) > (is.R + R) * 1.4 && Math.hypot(ix - p.x, iz - p.z) > (p.R + R) * 1.4)
+                is.islets.push({ x: ix, z: iz, R, hill, seed, rw: null });
+        }
+        is.wind = { from: r() * Math.PI * 2, spd: 1.5 + r() * 3 + Math.min(3, n * 0.3) };
+        isl.push(is);
+    }
+    return isl[k];
+}
+function rwLocal(rw, x, z) { const px = x - rw.x, pz = z - rw.z; return [px * rw.dx + pz * rw.dz, px * rw.dz - pz * rw.dx]; }
+function rwBlend(rw, x, z) {
+    const [a, c] = rwLocal(rw, x, z);
+    return smooth(0, 70, Math.hypot(Math.max(0, Math.abs(a) - rw.len / 2 - 40), Math.max(0, Math.abs(c) - rw.hw - 45)));
+}
+function landH(is, x, z) {
+    const dx = x - is.x, dz = z - is.z, lim = is.R * 1.4;
+    if (dx > lim || dx < -lim || dz > lim || dz < -lim) return -25;
+    const r = Math.hypot(dx, dz) / is.R + (noise(x / 150 + is.seed, z / 150 - is.seed) - 0.5) * 0.45;
+    let h = -25 + (1 - smooth(0.55, 1.02, r)) * 28.5;
+    h += Math.max(0, fbm(x / 240 + is.seed, z / 240 + is.seed * 0.7) - 0.38) ** 1.4 * is.hill * 3.2 * smooth(0.05, 0.55, 1 - r);
+    if (is.rw) h = is.rw.elev + (h - is.rw.elev) * rwBlend(is.rw, x, z);
+    return h;
+}
+let land = [];
+function groundAt(x, z) { let h = -25; for (const is of land) { const v = landH(is, x, z); if (v > h) h = v; } return h; }
+
+// ---------- scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const HORIZON = new THREE.Color("#cfe9f6");
+scene.background = HORIZON;
+scene.fog = new THREE.Fog(HORIZON, 1800, 12000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 16000);
+
+const skyGeo = new THREE.SphereGeometry(14000, 24, 12), skyCol = [], top = new THREE.Color("#3f95d6"), sc = new THREE.Color();
+for (let i = 0; i < skyGeo.attributes.position.count; i++) { const y = skyGeo.attributes.position.getY(i) / 14000; sc.copy(HORIZON).lerp(top, clamp(y * 2.2, 0, 1)); skyCol.push(sc.r, sc.g, sc.b); }
+skyGeo.setAttribute("color", new THREE.Float32BufferAttribute(skyCol, 3));
+const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight("#e6f4ff", "#2a6f96", 0.7));
+const sun = new THREE.DirectionalLight("#fff1d6", 0.95);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 500 });
+scene.add(sun, sun.target);
+
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), new THREE.MeshPhongMaterial({ color: "#1f86c0", specular: "#9fd8ff", shininess: 70, transparent: true, opacity: 0.8 }));
+sea.rotation.x = -Math.PI / 2;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), new THREE.MeshLambertMaterial({ color: "#0f4f7c" }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -24.5;
+scene.add(sea, floor);
+
+const landMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const COL = { sand: new THREE.Color("#ecd9a0"), deep: new THREE.Color("#155f8c"), grass: new THREE.Color("#6dbb4c"), grass2: new THREE.Color("#3e8f3b"), rock: new THREE.Color("#8d8275") };
+function landColor(h, x, z, c) {
+    if (h < 0) return c.copy(COL.sand).lerp(COL.deep, clamp(-h / 14, 0, 1));
+    if (h < 2.2) return c.copy(COL.sand);
+    if (h < 45) return c.copy(COL.grass).lerp(COL.grass2, noise(x / 50, z / 50) * 0.9);
+    if (h < 80) return c.copy(COL.grass2).lerp(COL.rock, (h - 45) / 35);
+    return c.copy(COL.rock);
+}
+const mat = (color, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ color, flatShading: true }, o));
+const M = { asphalt: mat("#3d4248"), paint: mat("#f4f4f0"), hangar: mat("#dfe4ea"), roof: mat("#c0392b"), tank: mat("#f2f2f2"), trunk: mat("#8b6a43"), crown: mat("#2f8a3a"), sock: mat("#ff7a1a") };
+const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 7, 5); trunkGeo.translate(0, 3.5, 0);
+const crownGeo = new THREE.IcosahedronGeometry(3.4, 0); crownGeo.scale(1, 0.55, 1); crownGeo.translate(0, 7.4, 0);
+let papis = [], socks = [];
+
+function buildLand(is) {
+    const size = is.R * 2.7, seg = Math.min(130, Math.round(size / 14));
+    const g = new THREE.PlaneGeometry(size, size, seg, seg).toNonIndexed();
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) p.setY(i, landH(is, p.getX(i) + is.x, p.getZ(i) + is.z));
+    for (let i = 0; i < p.count; i += 3) {
+        const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + is.x, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 + is.z;
+        landColor((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, x, z, c);
+        for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const grp = new THREE.Group(), m = new THREE.Mesh(g, landMat);
+    m.position.set(is.x, 0, is.z); m.receiveShadow = true;
+    grp.add(m);
+    const r = rng(Math.floor(is.seed * 1000)), pts = [];
+    for (let i = 0; i < 400 && pts.length < 150; i++) {
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * is.R, x = is.x + Math.cos(a) * d, z = is.z + Math.sin(a) * d, h = landH(is, x, z);
+        if (h < 2.2 || h > 70 || (is.rw && rwBlend(is.rw, x, z) < 0.999)) continue;
+        pts.push([x, h, z, 0.7 + r() * 0.8, r() * 6]);
+    }
+    const tr = new THREE.InstancedMesh(trunkGeo, M.trunk, pts.length), cr = new THREE.InstancedMesh(crownGeo, M.crown, pts.length), dm = new THREE.Object3D();
+    pts.forEach(([x, h, z, s, rot], i) => { dm.position.set(x, h - 0.3, z); dm.scale.setScalar(s); dm.rotation.set(0, rot, 0); dm.updateMatrix(); tr.setMatrixAt(i, dm.matrix); cr.setMatrixAt(i, dm.matrix); });
+    cr.castShadow = true;
+    grp.add(tr, cr);
+    if (is.rw) grp.add(buildRunway(is));
+    scene.add(grp);
+    is.mesh = grp;
+}
+function buildRunway(is) {
+    const rw = is.rw, g = new THREE.Group();
+    g.position.set(rw.x, rw.elev, rw.z);
+    g.rotation.y = Math.atan2(rw.dx, rw.dz);
+    const add = (w, h, d, mt, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); m.position.set(x, y, z); m.receiveShadow = true; g.add(m); return m; };
+    add(rw.hw * 2, 0.4, rw.len, M.asphalt, 0, -0.15, 0);
+    for (let z = -rw.len / 2 + 60; z < rw.len / 2 - 60; z += 30) add(0.9, 0.06, 15, M.paint, 0, 0.06, z);
+    for (const e of [-1, 1]) {
+        for (let k = 0; k < 8; k++) if (k !== 3 && k !== 4) add(1.5, 0.06, 22, M.paint, -rw.hw + 2 + k * (rw.hw * 2 - 4) / 7, 0.06, e * (rw.len / 2 - 16));
+        const lights = [];
+        for (let k = 0; k < 4; k++) { const m = add(3, 1.2, 1.5, new THREE.MeshBasicMaterial({ color: "#fff" }), 0, 0.8, e * (rw.len / 2 - 90)); m.userData.own = true; lights.push(m); }
+        const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyAxisAngle(new V3(0, 1, 0), g.rotation.y).add(g.position);
+        papis.push({ lights, at, is, hw: rw.hw });
+    }
+    const hx = rw.hw + 32;
+    add(18, 8, 26, M.hangar, hx, 4, 0).castShadow = true;
+    add(19.5, 1, 27.5, M.roof, hx, 8.4, 0);
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 5, 10), M.tank); tank.position.set(hx - 2, 2.5, 26); g.add(tank);
+    add(0.25, 7, 0.25, M.paint, rw.hw + 14, 3.5, -rw.len / 2 + 40);
+    const sockP = new THREE.Group(); sockP.position.set(rw.hw + 14, 6.6, -rw.len / 2 + 40); g.add(sockP);
+    const sock = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3, 6), M.sock); sock.rotation.z = -Math.PI / 2; sock.position.x = 1.5; sockP.add(sock);
+    socks.push({ p: sockP, gr: g.rotation.y, is });
+    return g;
+}
+function refreshLand() {
+    const want = new Set();
+    for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); }
+    want.add(island(save.at));
+    for (const is of land) if (!want.has(is) && is.mesh) {
+        scene.remove(is.mesh);
+        is.mesh.traverse(o => { if (o.geometry && o.geometry !== trunkGeo && o.geometry !== crownGeo) o.geometry.dispose(); if (o.userData.own) o.material.dispose(); });
+        is.mesh = null;
+        papis = papis.filter(p => p.is !== is); socks = socks.filter(p => p.is !== is);
+    }
+    land = [...want];
+    for (const is of land) if (!is.mesh) buildLand(is);
+}
+
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 1400, 14, 1, true), new THREE.MeshBasicMaterial({ color: "#ffc935", transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+scene.add(beam);
+
+// clouds
+const cloudMat = new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#aebdca", flatShading: true, transparent: true, opacity: 0.9 });
+const cloudGeo = new THREE.IcosahedronGeometry(1, 0);
+const clouds = [];
+for (let i = 0; i < 34; i++) {
+    const c = new THREE.Group(), n = 3 + Math.floor(Math.random() * 4);
+    for (let j = 0; j < n; j++) {
+        const b = new THREE.Mesh(cloudGeo, cloudMat);
+        b.position.set(j * 40 - n * 20, Math.random() * 18, (Math.random() - 0.5) * 40);
+        b.scale.set(40 + Math.random() * 30, 24 + Math.random() * 16, 34 + Math.random() * 24);
+        c.add(b);
+    }
+    clouds.push(c); scene.add(c);
+}
+function placeCloud(c, px, pz, far) {
+    const a = Math.random() * Math.PI * 2, d = far ? 4500 + Math.random() * 1500 : Math.random() * 6000;
+    c.position.set(px + Math.cos(a) * d, 650 + Math.random() * 450, pz + Math.sin(a) * d);
+}
+
+// ---------- the aeroplane (metres; forward is -Z) ----------
+const plane = new THREE.Group();
+function box(w, h, d, mt, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); m.position.set(x, y, z); m.castShadow = true; plane.add(m); return m; }
+const P = { red: mat("#d7322b"), cream: mat("#f2e6cf"), dark: mat("#2b2f36"), glass: mat("#8fd0ff"), gold: mat("#ffc935") };
+box(1.2, 1.3, 4.2, P.red, 0, 0, -1.0);
+box(0.8, 0.9, 3.2, P.red, 0, 0.15, 2.7);
+box(1.1, 1.0, 0.6, P.cream, 0, -0.05, -3.4);
+box(0.35, 0.35, 0.4, P.dark, 0, -0.05, -3.85);
+box(1.24, 0.5, 1.4, P.glass, 0, 0.42, -1.4);
+const wing = new THREE.Group(); plane.add(wing);
+const wm = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.22, 1.5), P.cream); wm.position.set(0, 0.72, -0.5); wm.castShadow = true; wing.add(wm);
+const tips = [-1, 1].map(s => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.24, 1.52), P.red); t.position.set(s * 4.7, 0.72, -0.5); wing.add(t); return t; });
+const tipTanks = [-1, 1].map(s => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.8, 8), P.gold); t.rotation.x = Math.PI / 2; t.position.set(s * 5.2, 0.72, -0.5); wing.add(t); return t; });
+function hinge(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+function part(parent, w, h, d, mt, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+const P_spoil = mat("#b9b2a0");
+const flapL = hinge(wing, -1.75, 0.66, 0.25), flapR = hinge(wing, 1.75, 0.66, 0.25);
+part(flapL, 2.0, 0.1, 0.45, P.cream, 0, 0, 0.22); part(flapR, 2.0, 0.1, 0.45, P.cream, 0, 0, 0.22);
+const ailL = hinge(wing, -3.75, 0.7, 0.25), ailR = hinge(wing, 3.75, 0.7, 0.25);
+part(ailL, 1.7, 0.1, 0.4, P.red, 0, 0, 0.2); part(ailR, 1.7, 0.1, 0.4, P.red, 0, 0, 0.2);
+const spL = hinge(wing, -2.1, 0.85, -0.75), spR = hinge(wing, 2.1, 0.85, -0.75);
+part(spL, 1.6, 0.05, 0.4, P_spoil, 0, 0, 0.2); part(spR, 1.6, 0.05, 0.4, P_spoil, 0, 0, 0.2);
+for (const s of [-1, 1]) { const st = box(0.08, 1.4, 0.1, P.dark, s * 1.4, 0.05, -0.6); st.rotation.z = s * 0.75; }
+box(3.4, 0.12, 1.0, P.cream, 0, 0.35, 3.9);
+box(0.1, 1.3, 1.1, P.red, 0, 1.0, 3.95);
+const elev = hinge(plane, 0, 0.35, 4.4); part(elev, 3.2, 0.08, 0.45, P.cream, 0, 0, 0.22);
+const rudder = hinge(plane, 0, 1.0, 4.5); part(rudder, 0.08, 1.2, 0.5, P.red, 0, 0, 0.25);
+const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10); wheelGeo.rotateZ(Math.PI / 2);
+// each leg hangs from a hinge and folds backwards into the belly
+const gearLegs = [];
+for (const [x, z] of [[1.2, 0.1], [-1.2, 0.1], [0, -2.4]]) {
+    const px = x * 0.45, dx = x - px, piv = hinge(plane, px, -0.6, z);
+    part(piv, 0.09, Math.hypot(dx, 0.65), 0.09, P.dark, dx / 2, -0.325, 0).rotation.z = Math.atan2(dx, 0.65);
+    const wh = new THREE.Mesh(wheelGeo, P.dark); wh.position.set(dx, -0.65, 0); wh.castShadow = true; piv.add(wh);
+    gearLegs.push(piv);
+}
+const prop = new THREE.Group(); prop.position.set(0, -0.05, -4.08);
+const bladeMat = new THREE.MeshLambertMaterial({ color: "#2b2f36", transparent: true, opacity: 0.85 });
+prop.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.0, 0.06), bladeMat));
+plane.add(prop);
+scene.add(plane);
+function dressPlane() {
+    wing.scale.x = SP.span;
+    tipTanks.forEach(t => t.visible = save.up.tank >= 2);
+    tips.forEach(t => t.material = save.up.engine >= 3 ? P.gold : P.red);
+}
+
+// ---------- sparks ----------
+const sparks = [], sparkGeo = new THREE.TetrahedronGeometry(0.6);
+function burst(at, color, n, speed) {
+    const m = new THREE.MeshBasicMaterial({ color });
+    for (let i = 0; i < n; i++) {
+        const s = new THREE.Mesh(sparkGeo, m);
+        s.position.copy(at);
+        s.userData.v = new V3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar(speed * (0.3 + Math.random()));
+        s.userData.life = 1 + Math.random() * 0.8;
+        scene.add(s); sparks.push(s);
+    }
+}
+
+// ---------- sound ----------
+let ac = null, eng, engGain, horn, hornGain;
+function startAudio() {
+    try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        ac.resume();
+        if (!eng) {
+            eng = ac.createOscillator(); eng.type = "sawtooth";
+            const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 380;
+            engGain = ac.createGain(); engGain.gain.value = 0;
+            eng.connect(f).connect(engGain).connect(ac.destination); eng.start();
+            horn = ac.createOscillator(); horn.type = "square"; horn.frequency.value = 640;
+            hornGain = ac.createGain(); hornGain.gain.value = 0;
+            horn.connect(hornGain).connect(ac.destination); horn.start();
+        }
+    } catch (e) { ac = null; }
+}
+function noiseBurst(len, gain, freq) {
+    if (!ac) return;
+    const n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+    f.type = "bandpass"; f.frequency.value = freq; g.gain.value = gain;
+    s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start();
+}
+function chime(freqs) {
+    if (!ac) return;
+    freqs.forEach((fr, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.12;
+        o.type = "triangle"; o.frequency.value = fr;
+        g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+        o.connect(g).connect(ac.destination); o.start(); o.stop(t + 0.55);
+    });
+}
+
+// ---------- flight model ----------
+// Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels.
+// Control moments scale with dynamic pressure (plus prop wash on the tail), so the
+// controls go soft when slow and the wing stalls past ~15° angle of attack.
+const MASS = 1000, INERTIA = new V3(1300, 2300, 1000), UP = new V3(0, 1, 0);
+const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true }, { p: new V3(-1.2, -1.55, 0.1), main: true }, { p: new V3(0, -1.55, -2.4), nose: true }, { p: new V3(0, -0.55, 4.3), skid: true }];
+const BELLY = "The gear was up. Lower it on the approach: the Gear button turns green when it is down and locked.";
+const HARD = [["Belly landing", new V3(0, -0.68, -0.6), BELLY], ["Belly landing", new V3(0, -0.5, 2.2), BELLY], ["Prop strike", new V3(0, -1.05, -4.08)], ["Wingtip strike", new V3(5.1, 0.72, -0.5)], ["Wingtip strike", new V3(-5.1, 0.72, -0.5)], ["Flipped over", new V3(0, 1.65, 3.95)], ["Flipped over", new V3(0, 0.75, -1.4)], ["Nosed in", new V3(0, -0.6, -3.6)]];
+const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, gearCmd: 1, gearPos: 1, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, tdSink: 0, parked: true, t: 0, lastSink: 9 };
+const windV = new V3(), _va = new V3();
+let wind = { from: 0, spd: 0 };
+const _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
+function CLof(a) {
+    if (a > 0.27) return Math.max(1.6 - (a - 0.27) * 3.5, 0.9 * Math.sin(2 * a));
+    if (a < -0.2) return Math.min(-0.75 + (-0.2 - a) * 3.5, 0.9 * Math.sin(2 * a));
+    return 0.25 + 5 * a;
+}
+function physics(dt, c) {
+    const { pos, vel, q, w } = st;
+    _f.set(0, 0, -1).applyQuaternion(q); _r.set(1, 0, 0).applyQuaternion(q);
+    _qi.copy(q).invert();
+    _va.copy(vel).sub(windV);   // the wing feels the air, not the ground
+    _vb.copy(_va).applyQuaternion(_qi);
+    const V = _va.length(), u = -_vb.z;
+    const alpha = V > 2 ? Math.atan2(-_vb.y, u) : 0, beta = V > 2 ? Math.asin(clamp(_vb.x / V, -1, 1)) : 0;
+    st.alpha = alpha; st.ias = V;
+    const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
+    const stalled = alpha > 0.27 || alpha < -0.2;
+    // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
+    const hg = Math.max(0.3, pos.y + 0.7 - Math.max(0, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
+    const cl = (CLof(alpha) + st.flapPos * 0.3) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
+    const cd = 0.020 + 0.008 * st.gearPos + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
+    _F.set(0, -9.81 * MASS, 0);
+    if (V > 0.5) {
+        _a.copy(_va).divideScalar(V);
+        _b.crossVectors(_r, _a);
+        if (_b.lengthSq() > 1e-6) _F.addScaledVector(_b.normalize(), qd * SP.S * cl);
+        _F.addScaledVector(_a, -qd * SP.S * cd);
+        _F.addScaledVector(_r, -qd * 3 * beta);
+    }
+    const pw = st.rpm;
+    _F.addScaledVector(_f, pw * SP.thrust * Math.max(0, 1 - Math.max(u, 0) / 95));
+
+    // control and stability moments as angular accelerations (body axes: x pitch, y yaw (+ = nose left), z roll (+ = left))
+    const qe = qn + pw * 0.35;   // the rudder and elevator sit in the propeller's slipstream
+    const E = clamp(c.e + st.trim, -1, 1), wash = pw * 0.3 * Math.max(0, 1 - V / 30);
+    // P-factor and engine torque: at high power and low speed the nose swings left and the plane rolls left
+    const pf = pw * Math.max(0, 1 - V / 45) * (save.assist ? 0.15 : 1);
+    const aX = 12 * qn * (0.07 + 0.35 * E - alpha) + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x;
+    const aY = -6 * qn * beta - 2.5 * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y;
+    const aZ = -5 * qn * c.a + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z + (stalled && V > 10 ? (noise(st.t * 1.7, 4.2) - 0.5) * qn * 9 : 0);
+
+    _T.set(0, 0, 0);
+    _ww.copy(w).applyQuaternion(q);
+    let wheels = 0, sink = 0;
+    const locked = st.gearPos > 0.98;
+    for (const wh of WHEELS) {
+        if (!wh.skid && st.gearPos < 0.05) continue;   // retracted: the wheels are inside the belly
+        _rp.copy(wh.p).applyQuaternion(q);
+        _wp.copy(_rp).add(pos);
+        const gh = groundAt(_wp.x, _wp.z), pen = Math.max(gh, 0) - _wp.y;
+        if (pen <= 0) continue;
+        if (gh < 0) return crash("Ditched in the sea", "Wheels and salt water don't mix. Only the airstrips are safe to land on.");
+        if (!wh.skid && !locked) return crash("Gear collapsed", "The gear was still moving when you touched down. Lower it early: the Gear button turns green when it is locked.");
+        _pv.crossVectors(_ww, _rp).add(vel);
+        const vn = _pv.y;
+        if (-vn > SP.sink) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s; the gear takes ${SP.sink.toFixed(1)}. Flare: ease back just above the runway so you settle on.`);
+        if (!wh.skid) { wheels++; sink = Math.max(sink, -vn); }
+        const N = Math.max(0, 70000 * pen - 6000 * vn);
+        _d.copy(_f); _d.y = 0;
+        if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1);
+        _d.normalize();
+        if (wh.nose) _d.applyAxisAngle(UP, -c.r * 0.55 / (1 + V / 8));   // nosewheel steers with the rudder pedals
+        _lat.set(-_d.z, 0, _d.x);
+        const vl = _pv.dot(_d), vt = _pv.dot(_lat);
+        const braking = wh.main && st.brake;
+        const mu = wh.skid ? 0.4 : braking ? SP.brake : 0.02;
+        // a stiff hold when braking so a full-power run-up doesn't creep
+        _Fc.set(0, N, 0).addScaledVector(_d, -clamp(vl * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * 5000, -0.85 * N, 0.85 * N));
+        _F.add(_Fc);
+        _T.add(_tq.crossVectors(_rp, _Fc));
+    }
+    for (const [why, p, txt] of HARD) {
+        _wp.copy(p); _wp.x *= SP.span;
+        _wp.applyQuaternion(q).add(pos);
+        const gh = groundAt(_wp.x, _wp.z);
+        if (_wp.y >= Math.max(gh, 0)) continue;
+        if (gh < 0) return crash("Ditched in the sea", "The sea came up to meet you.");
+        if (!locked && (why === "Prop strike" || why === "Belly landing")) return crash("Belly landing", BELLY);
+        return crash(why, txt || "Keep the wings level and the nose up on the ground.");
+    }
+    st.wheels = wheels;
+    if (st.tdT > 0) st.tdSink = Math.max(st.tdSink, sink);
+
+    vel.addScaledVector(_F, dt / MASS);
+    pos.addScaledVector(vel, dt);
+    _T.applyQuaternion(_qi);
+    w.x += (aX + _T.x / INERTIA.x) * dt;
+    w.y += (aY + _T.y / INERTIA.y) * dt;
+    w.z += (aZ + _T.z / INERTIA.z) * dt;
+    const wl = w.length();
+    if (wl > 1e-6) { _dq.setFromAxisAngle(_a.copy(w).divideScalar(wl), wl * dt); q.multiply(_dq).normalize(); }
+    if (pos.y > 3000) { pos.y = 3000; vel.y = Math.min(vel.y, 0); }
+}
+
+// ---------- input ----------
+const keys = {}, ctl = { e: 0, a: 0, r: 0 }, stick = { x: 0, y: 0, id: null };
+let brakeOn = false;
+addEventListener("keydown", e => {
+    if (e.repeat) { keys[e.code] = true; return; }
+    keys[e.code] = true;
+    if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+    if (state === "fly") {
+        if (e.code === "KeyF") cycleFlaps();
+        if (e.code === "KeyG") toggleGear();
+        if (e.code === "KeyX") toggleSpoil();
+        if (e.code === "KeyB") brakeOn = !brakeOn;
+        if (e.code === "KeyC" || e.code === "KeyV") toggleView();
+        if (e.code === "KeyP" || e.code === "Escape") pauseGame();
+    } else if (state === "menu" && e.code === "Enter") play();
+});
+addEventListener("keyup", e => { keys[e.code] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+// steering: a floating stick anywhere in the steering zone; the touch point becomes the centre
+const padEl = $("pad"), ring = $("ring"), knob = $("knob"), STICK_R = 52;
+let stickO = { x: 0, y: 0 };
+function restRing() {
+    const b = padEl.getBoundingClientRect(), right = save.hand !== "left";
+    const x = right ? b.width - Math.min(110, b.width * 0.45) : Math.min(110, b.width * 0.45), y = b.height - 96;
+    ring.style.transform = `translate(${x}px,${y}px)`;
+}
+function moveStick(e) {
+    let x = (e.clientX - stickO.x) / STICK_R, y = (e.clientY - stickO.y) / STICK_R;
+    const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    stick.x = x; stick.y = y;
+    knob.style.transform = `translate(${x * STICK_R}px,${y * STICK_R}px)`;
+}
+padEl.addEventListener("pointerdown", e => {
+    if (stick.id !== null) return;
+    stick.id = e.pointerId; padEl.setPointerCapture(e.pointerId);
+    const b = padEl.getBoundingClientRect();
+    stickO = { x: e.clientX, y: e.clientY };
+    ring.style.transform = `translate(${e.clientX - b.left}px,${e.clientY - b.top}px)`;
+    ring.classList.add("live");
+    moveStick(e); e.preventDefault();
+});
+padEl.addEventListener("pointermove", e => { if (e.pointerId === stick.id) moveStick(e); });
+const releaseStick = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ""; ring.classList.remove("live"); restRing(); };
+padEl.addEventListener("pointerup", releaseStick); padEl.addEventListener("pointercancel", releaseStick);
+// throttle: drag up or down from wherever you touch it, so the thumb never has to find the fill edge
+const thrEl = $("thr");
+let thrId = null, thrY0 = 0, thr0 = 0;
+thrEl.addEventListener("pointerdown", e => { thrId = e.pointerId; thrEl.setPointerCapture(e.pointerId); thrY0 = e.clientY; thr0 = st.thr; e.preventDefault(); });
+thrEl.addEventListener("pointermove", e => { if (e.pointerId === thrId) st.thr = clamp(thr0 + (thrY0 - e.clientY) / (thrEl.clientHeight * 0.85), 0, 1); });
+thrEl.addEventListener("pointerup", () => thrId = null); thrEl.addEventListener("pointercancel", () => thrId = null);
+const bBrake = $("bBrake");
+bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
+$("bFlap").addEventListener("click", () => cycleFlaps());
+$("bGear").addEventListener("click", () => toggleGear());
+$("bSpoil").addEventListener("click", () => toggleSpoil());
+function toggleGear() {
+    if (st.gearCmd === 1 && st.wheels > 0) return flash("Gear locked", "The gear can't come up while the plane is on the ground.", 2.5);
+    st.gearCmd = 1 - st.gearCmd;
+    noiseBurst(0.5, 0.1, 260);
+}
+function toggleSpoil() { st.spoil = 1 - st.spoil; $("bSpoil").classList.toggle("act", st.spoil === 1); }
+// rudder bar: slide left or right from wherever you touch it; it springs back to centre
+const rudEl = $("rud"), rudKnob = $("rudknob");
+let rudId = null, rudX0 = 0, rudIn = 0;
+rudEl.addEventListener("pointerdown", e => { rudId = e.pointerId; rudEl.setPointerCapture(e.pointerId); rudX0 = e.clientX; rudIn = 0; e.preventDefault(); });
+rudEl.addEventListener("pointermove", e => { if (e.pointerId !== rudId) return; rudIn = clamp((e.clientX - rudX0) / 60, -1, 1); rudKnob.style.transform = `translateX(${rudIn * (rudEl.clientWidth / 2 - 24)}px)`; });
+const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0; rudKnob.style.transform = ""; };
+rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
+$("bView").addEventListener("click", () => toggleView());
+$("pause").addEventListener("click", () => pauseGame());
+function cycleFlaps() { st.flaps = (st.flaps + 1) % 3; $("bFlap").textContent = "Flaps " + ["0", "10°", "30°"][st.flaps]; $("bFlap").classList.toggle("act", st.flaps > 0); }
+let view = 0;
+function toggleView() { view = 1 - view; camera.near = view ? 0.1 : 0.5; camera.updateProjectionMatrix(); }
+function readControls(dt) {
+    const k = keys, inv = save.invert ? -1 : 1;
+    const ke = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
+    const ka = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0);
+    const curve = v => Math.sign(v) * Math.abs(v) ** 1.6;
+    const te = clamp(ke + curve(stick.y), -1, 1) * inv, ta = clamp(ka + curve(stick.x), -1, 1);
+    // assists coordinate the rudder with the stick (and steer the nosewheel with it on the ground)
+    const tr = clamp((k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + (save.assist ? ta * (st.wheels > 0 ? 0.8 : 0.35) : 0), -1, 1);
+    const s = Math.min(1, dt * 7);
+    ctl.e += (te - ctl.e) * s; ctl.a += (ta - ctl.a) * s; ctl.r += (tr - ctl.r) * s;
+    if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
+    if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
+    st.brake = brakeOn || !!k.Space;
+    // auto-trim: a pitch input held for a while becomes the new hands-off attitude
+    const V = st.vel.length();
+    if (save.assist && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
+    else if (st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
+    bBrake.classList.toggle("act", st.brake);
+}
+
+// ---------- game flow ----------
+let state = "menu";
+const panels = ["pMenu", "pHangar", "pCrash", "pPause"];
+function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
+const target = () => island(save.max + 1);
+function spawnOn(is) {
+    const rw = is.rw, t = target();
+    wind = t.wind;
+    // take off into the wind when there is any, otherwise towards the next island
+    const wx = -Math.sin(wind.from), wz = Math.cos(wind.from);
+    const s = wind.spd > 2.5 ? (rw.dx * wx + rw.dz * wz <= 0 ? 1 : -1) : (t.x - rw.x) * rw.dx + (t.z - rw.z) * rw.dz >= 0 ? 1 : -1;
+    const fx = rw.dx * s, fz = rw.dz * s;
+    st.pos.set(rw.x - fx * (rw.len / 2 - 25), rw.elev + 1.53, rw.z - fz * (rw.len / 2 - 25));
+    st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz));
+    st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0;
+    st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; brakeOn = false; brakeHinted = false; runT = 0;
+    st.gearCmd = 1; st.gearPos = 1; st.spoil = 1; toggleSpoil(); st.spoilPos = 0;
+    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.parked = true; st.wheels = 3;
+    camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
+    plane.visible = true;
+}
+function play() {
+    startAudio();
+    refreshLand();
+    spawnOn(island(save.at));
+    dressPlane();
+    state = "fly"; show(null);
+    if (save.max === 0) flash("Take off", "Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about 50 knots, gear up once climbing.", 8);
+    else flash(island(save.at).name, `Next stop: ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km. Follow the gold beam.`, 5);
+}
+const dist2 = is => Math.hypot(is.rw.x - st.pos.x, is.rw.z - st.pos.z);
+function crash(why, txt) {
+    if (state !== "fly") return;
+    state = "crashed";
+    plane.visible = false;
+    burst(st.pos, "#ff7a2f", 40, 22); burst(st.pos, "#3a3a3a", 20, 14);
+    noiseBurst(0.9, 0.6, 400);
+    $("crashWhy").textContent = why;
+    $("crashTxt").textContent = txt + ` You'll restart at ${island(save.at).name} with a full tank.`;
+    setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
+}
+function arrive(is) {
+    const first = is.n > save.max, lines = [];
+    if (first) {
+        const reward = 120 + 80 * is.n;
+        lines.push(["New island", reward]);
+        if (st.lastSink < 0.9) lines.push(["Butter-smooth landing", 60]);
+        else if (st.lastSink < 1.6) lines.push(["Smooth landing", 25]);
+        lines.forEach(l => save.coins += l[1]);
+        save.max = is.n;
+        chime([523, 659, 784, 1047]);
+    } else chime([523, 784]);
+    save.at = is.n;
+    persist();
+    refreshLand();
+    st.fuel = SP.cap;
+    state = "hangar";
+    hangar(is, lines);
+}
+function hangar(is, lines) {
+    const t = target(), d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = SP.cap / (SP.burn * 0.7) * 50;
+    const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360;
+    $("hangarCard").innerHTML = `
+        <h2>${is.name}</h2>
+        ${lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span>+${l[1]}</span></div>`).join("")}</div>` : `<p class="note">Refuelled. You've been here before, so no reward this time.</p>`}
+        <p>Tank full. Next: <b>${t.name}</b>, wind ${windText(t.wind)}, ${(d / 1000).toFixed(1)} km on heading ${String(Math.round(brg)).padStart(3, "0")}°. Your range at cruise is about <b>${(range / 1000).toFixed(1)} km</b>${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</p>
+        <div class="row"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span><span class="note">Islands reached: ${save.max + 1}</span></div>
+        <div class="ups">${UPS.map(u => {
+            const lv = save.up[u.id], max = u.cost.length, cost = u.cost[lv];
+            return `<div class="up"><h3>${u.name}</h3><div class="pips">${u.cost.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div><p>${u.desc}</p>
+                <button data-up="${u.id}" ${lv >= max || save.coins < cost ? "disabled" : ""}>${lv >= max ? "Maxed" : `Upgrade · ${cost}`}</button></div>`;
+        }).join("")}</div>`;
+    show("pHangar");
+    $("bTakeoff").onclick = () => { spawnOn(is); state = "fly"; show(null); flash("Cleared for take-off", `Heading for ${t.name}. Follow the gold beam.`, 4); };
+}
+$("hangarCard").addEventListener("click", e => {
+    const id = e.target.dataset && e.target.dataset.up;
+    if (!id) return;
+    const u = UPS.find(x => x.id === id), lv = save.up[id], cost = u.cost[lv];
+    if (lv >= u.cost.length || save.coins < cost) return;
+    save.coins -= cost; save.up[id]++;
+    spec(); dressPlane(); st.fuel = SP.cap; persist();
+    chime([659, 880]);
+    hangar(island(save.at), []);
+});
+let msgT = 0;
+function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
+function pauseGame() { if (state !== "fly") return; state = "paused"; show("pPause"); }
+$("bResume").onclick = () => { state = "fly"; show(null); };
+$("bRespawn").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); };
+$("bRetry").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); flash(island(save.at).name, "Full tank. Have another go.", 3); };
+$("bPlay").onclick = play;
+$("bFull").onclick = () => {
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) { $("bFull").textContent = "Not available here"; return; }
+    Promise.resolve(req.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => { $("bFull").textContent = "Not available here"; });
+};
+function syncToggles() {
+    for (const id of ["bInv1", "bInv2"]) $(id).textContent = "Invert pitch: " + (save.invert ? "on" : "off");
+    for (const id of ["bAss1", "bAss2"]) $(id).textContent = "Assists: " + (save.assist ? "on" : "off");
+    for (const id of ["bHand1", "bHand2"]) $(id).textContent = "Stick: " + (save.hand === "left" ? "left" : "right");
+    document.body.classList.toggle("swap", save.hand === "left");
+    restRing();
+    $("progress").textContent = save.max ? `${save.max + 1} islands reached · ${save.coins} coins` : "";
+    $("bPlay").textContent = save.max ? "Continue" : "Fly";
+}
+for (const id of ["bInv1", "bInv2"]) $(id).onclick = () => { save.invert = !save.invert; persist(); syncToggles(); };
+for (const id of ["bHand1", "bHand2"]) $(id).onclick = () => { save.hand = save.hand === "left" ? "right" : "left"; persist(); syncToggles(); };
+for (const id of ["bAss1", "bAss2"]) $(id).onclick = () => { save.assist = !save.assist; persist(); syncToggles(); };
+let resetArm = false;
+$("bReset").onclick = () => {
+    if (!resetArm) { resetArm = true; $("bReset").textContent = "Tap again to erase everything"; return; }
+    const keep = { invert: save.invert, assist: save.assist };
+    save = Object.assign(JSON.parse(JSON.stringify(DEF)), keep); persist(); spec(); dressPlane();
+    resetArm = false; $("bReset").textContent = "Reset progress";
+    refreshLand(); spawnOn(island(0)); state = "fly"; show(null);
+};
+syncToggles();
+
+// ---------- per-frame game logic ----------
+let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
+const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
+function gameTick(dt) {
+    readControls(dt);
+    const n = Math.ceil(dt / (1 / 240));
+    for (let i = 0; i < n && state === "fly"; i++) physics(dt / n, ctl);
+    if (state !== "fly") return;
+    st.t += dt;
+    // engine spools up slowly and down a bit faster
+    const rt = st.fuel > 0 ? st.thr : 0;
+    st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
+    st.gearPos = clamp(st.gearPos + clamp(st.gearCmd - st.gearPos, -dt / 4, dt / 4), 0, 1);
+    st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
+    st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
+    // gusty wind, lighter near the ground, with a little vertical turbulence aloft
+    const gust = 1 + (noise(st.t * 0.35, 11) - 0.5) * 0.7, wdir = wind.from + (noise(st.t * 0.2, 27) - 0.5) * 0.35;
+    const shear = clamp(0.45 + st.pos.y / 60, 0.45, 1), ws = wind.spd * gust * shear;
+    windV.set(-Math.sin(wdir) * ws, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1), Math.cos(wdir) * ws);
+    if (st.flaps > 0 && st.ias > 100 / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", "Above 100 knots the flaps blow back. Slow down before lowering them.", 3); }
+    if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;
+    if (st.fuel > 0) { st.fuel -= dt * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
+    const V = st.vel.length();
+    // touchdown: measure the sink rate over the first moments of contact
+    if (st.wheels > 0) {
+        if (st.airT > 1.5) { st.tdT = 0.35; st.tdSink = 0; noiseBurst(0.25, 0.25, 2600); }
+        st.airT = 0;
+    } else st.airT += dt;
+    if (st.tdT > 0) { st.tdT -= dt; if (st.tdT <= 0) { st.lastSink = st.tdSink; flash(st.tdSink < 0.9 ? "Butter!" : st.tdSink < 1.6 ? "Nice touchdown" : "Firm touchdown", `${st.tdSink.toFixed(1)} m/s sink. Throttle idle, tap Brake to stop.`, 3); } }
+    if (V > 4) st.parked = false;
+    if (!st.parked && st.wheels >= 3 && V < 1.0) {
+        st.parked = true;
+        const on = land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; });
+        if (on) return arrive(on);
+        flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+    }
+    const t = target(), td = dist2(t);
+    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash("Approach", `Wind ${windText(wind)}: land into it (watch the windsock). Gear down, flaps 30°, about 60 knots. Two red, two white lights = on the glide path.`, 8); }
+}
+
+// ---------- HUD ----------
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "bGear"].forEach(id => H[id] = $(id));
+let hudT = 0;
+function hud(dt) {
+    _f.set(0, 0, -1).applyQuaternion(st.q); _r.set(1, 0, 0).applyQuaternion(st.q); _u.set(0, 1, 0).applyQuaternion(st.q);
+    const V = st.vel.length(), agl = st.pos.y - 1.53 - Math.max(0, groundAt(st.pos.x, st.pos.z));
+    H.thrfill.style.height = st.thr * 100 + "%";
+    H.thrlab.textContent = Math.round(st.thr * 100) + "%";
+    const pitch = Math.asin(clamp(_f.y, -1, 1)), roll = Math.atan2(-_r.y, _u.y);
+    H.horizon.style.transform = `rotate(${-roll}rad) translateY(${pitch * 40}px)`;
+    const stalling = st.airT > 0.5 && st.ias > 8 && st.alpha > 0.22;
+    const gearWarn = !stalling && st.gearPos < 0.98 && st.airT > 1 && agl < 90 && st.thr < 0.3 && st.vel.y < 0;
+    H.stall.style.display = stalling || gearWarn ? "block" : "none";
+    H.stall.textContent = stalling ? "STALL" : "GEAR UP";
+    if (hornGain) {
+        horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
+        hornGain.gain.setTargetAtTime(stalling || (gearWarn && st.t % 0.5 < 0.25) ? 0.04 : 0, ac.currentTime, 0.02);
+    }
+    H.bGear.textContent = st.gearPos > 0.98 ? "Gear ▼" : st.gearPos < 0.02 ? "Gear ▲" : "Gear ···";
+    H.bGear.className = st.gearPos > 0.98 ? "ok" : st.gearPos < 0.02 ? "" : "mov";
+    H.rpmlab.textContent = st.fuel > 0 ? Math.round(600 + st.rpm * 2100) + " rpm" : "engine off";
+    if (engGain) {
+        const run = st.fuel > 0 && state === "fly";
+        engGain.gain.setTargetAtTime(run ? 0.03 + 0.05 * st.rpm : 0, ac.currentTime, 0.15);
+        eng.frequency.setTargetAtTime(40 + st.rpm * 80 + V * 0.4, ac.currentTime, 0.15);
+    }
+    hudT -= dt; if (hudT > 0) return; hudT = 0.1;
+    H.ias.textContent = Math.round(st.ias * 1.944);
+    if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
+    else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
+    const vsr = Math.round(st.vel.y * 196.85 / 50) * 50; H.vs.textContent = vsr ? (vsr > 0 ? "▲" : "▼") + Math.abs(vsr) : "";
+    const t = target(), dx = t.rw.x - st.pos.x, dz = t.rw.z - st.pos.z;
+    const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
+    H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
+    H.tdist.textContent = (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
+    H.tname.textContent = t.name;
+    H.fuelL.textContent = Math.round(st.fuel) + " L";
+    H.fuelbar.firstChild.style.width = (st.fuel / SP.cap * 100) + "%";
+    H.fuelbar.classList.toggle("low", st.fuel < SP.cap * 0.2);
+    const burn = SP.burn * (0.12 + 0.88 * st.rpm);
+    const range = st.airT > 1 && V > 15 && st.rpm > 0.05 ? st.fuel / burn * V : st.fuel / (SP.burn * 0.7) * 50;
+    H.range.textContent = (range / 1000).toFixed(1) + " km";
+}
+
+// ---------- render loop ----------
+const camF = new V3(0, 0, -1), _c = new V3(), _l = new V3();
+let last = performance.now(), cloudsPlaced = false;
+function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state === "fly") gameTick(dt);
+    if (state === "menu" && !land.length) { refreshLand(); spawnOn(island(save.at)); dressPlane(); }
+    if (!cloudsPlaced) { clouds.forEach(c => placeCloud(c, st.pos.x, st.pos.z, false)); cloudsPlaced = true; }
+
+    plane.position.copy(st.pos); plane.quaternion.copy(st.q);
+    prop.rotation.z += (state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3) * dt;
+    flapL.rotation.x = flapR.rotation.x = st.flapPos * 0.28;
+    ailR.rotation.x = -ctl.a * 0.35; ailL.rotation.x = ctl.a * 0.35;
+    elev.rotation.x = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
+    rudder.rotation.y = ctl.r * 0.4;
+    spL.rotation.x = spR.rotation.x = -st.spoilPos * 0.9;
+    for (const g of gearLegs) g.rotation.x = -(1 - st.gearPos) * 1.5;
+    const wl = Math.hypot(windV.x, windV.z) || 0.01;
+    for (const k of socks) { k.p.rotation.y = Math.atan2(-windV.z / wl, windV.x / wl) - k.gr; k.p.rotation.z = -(1 - Math.min(1, wl / 7)) * 0.9; }
+
+    _f.set(0, 0, -1).applyQuaternion(st.q); _u.set(0, 1, 0).applyQuaternion(st.q);
+    if (state === "menu") {
+        const a = now / 7000;
+        camera.position.set(st.pos.x + Math.sin(a) * 16, st.pos.y + 3.5, st.pos.z + Math.cos(a) * 16);
+        camera.up.set(0, 1, 0);
+        camera.lookAt(st.pos.x, st.pos.y + 1, st.pos.z);
+    } else if (view === 1 && state !== "crashed") {
+        camera.position.set(0, 0.45, -1.2).applyQuaternion(st.q).add(st.pos);
+        camera.quaternion.copy(st.q);
+    } else {
+        camF.lerp(_f, 1 - Math.exp(-dt * 3)).normalize();
+        const tall = camera.aspect < 1;
+        _c.copy(st.pos).addScaledVector(camF, tall ? -19 : -17); _c.y += tall ? 3.2 : 4.5;
+        _c.y = Math.max(_c.y, Math.max(0, groundAt(_c.x, _c.z)) + 1.2);
+        camera.position.copy(_c);
+        camera.up.set(0, 1, 0).lerp(_u, 0.25).normalize();
+        camera.lookAt(_l.copy(st.pos).addScaledVector(camF, 30).add(_b.set(0, tall ? -5 : 1.5, 0)));
+    }
+    plane.visible = state !== "crashed";
+
+    sky.position.copy(camera.position);
+    sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
+    sun.position.copy(st.pos).add(_c.set(120, 260, 90)); sun.target.position.copy(st.pos);
+    for (const c of clouds) {
+        c.position.x += dt * 3;
+        if (Math.hypot(c.position.x - st.pos.x, c.position.z - st.pos.z) > 6500) placeCloud(c, st.pos.x, st.pos.z, true);
+    }
+    const t = target();
+    beam.position.set(t.rw.x, 700, t.rw.z);
+    // PAPI: each light shows white above its angle (3.5°, 3.17°, 2.83°, 2.5°), red below
+    for (const p of papis) {
+        const dx = st.pos.x - p.at.x, dz = st.pos.z - p.at.z, hd = Math.hypot(dx, dz);
+        const ang = Math.atan2(st.pos.y - p.at.y, hd) * 180 / Math.PI, s = clamp(hd / 450, 1, 6);
+        p.lights.forEach((m, k) => { m.material.color.set(ang > [3.5, 3.17, 2.83, 2.5][k] ? "#ffffff" : "#ff2a1a"); m.scale.setScalar(s); m.position.x = -(p.hw + 8 + k * 6 * s); });
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.userData.life -= dt; s.userData.v.y -= 9.8 * dt;
+        s.position.addScaledVector(s.userData.v, dt);
+        s.rotation.x += dt * 5; s.scale.setScalar(Math.max(0.01, s.userData.life));
+        if (s.userData.life <= 0) { scene.remove(s); sparks.splice(i, 1); }
+    }
+    if (msgT > 0) { msgT -= dt; if (msgT <= 0) $("msg").style.opacity = 0; }
+    if (state === "fly" || state === "crashed") hud(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+}
+function fitFov() { camera.fov = innerWidth < innerHeight ? 74 : 62; camera.updateProjectionMatrix(); }
+fitFov();
+addEventListener("resize", () => { fitFov(); restRing(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+window.__sky = { st, save, island, groundAt, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); } };
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
