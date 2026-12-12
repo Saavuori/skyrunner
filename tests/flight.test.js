@@ -1,0 +1,155 @@
+// Flight-model checks: run the real game in headless Chromium and step its simulation directly.
+//   node tests/flight.test.js
+// Needs Playwright (with its Chromium) and network access to load three.js from its CDN.
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+
+function serve() {
+    const srv = http.createServer((req, res) => {
+        const file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
+        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+        fs.createReadStream(file).pipe(res);
+    });
+    return new Promise(ok => srv.listen(0, () => ok(srv)));
+}
+
+// runs inside the page: helpers that drive the game's own simulation
+function helpers() {
+    const s = window.__sky, KT = 1.944;
+    const bank = () => { const r = { x: 1, y: 0, z: 0 }, q = s.st.q; const v = new s.st.pos.constructor(r.x, r.y, r.z).applyQuaternion(q); return Math.asin(Math.max(-1, Math.min(1, -v.y))); };
+    function reset({ cargo = 0, assist = true } = {}) {
+        s.save.assist = assist;
+        s.respawn();
+        s.setWind(0);
+        s.st.cargo = cargo;
+        s.st.ias = 0;   // respawning leaves the last run's airspeed until the first physics step
+        s.st.t = 0;     // and the gusts follow the flight clock, so every run meets the same air
+        for (const k in s.keys) delete s.keys[k];
+        s.stick.x = s.stick.y = 0;
+        s.ctl.e = s.ctl.a = s.ctl.r = 0;
+    }
+    // level flight, wings level, heading north, at the given height and speed
+    function inAir(y, v) {
+        s.st.pos.set(0, y, 0); s.st.vel.set(0, 0, -v); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0);
+        s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
+    }
+    window.T = {
+        takeoff(dt) {
+            reset();
+            s.st.thr = 1;
+            // the game's own measurement: from where the wheels start rolling to where they leave the ground for good
+            s.flight.to = 0;
+            for (let t = 0; t < 60; t += dt) {
+                if (s.st.ias * KT > 50) s.stick.y = 0.45;
+                s.tick(dt);
+                if (s.flight.to) return { m: s.flight.to, s: t };
+            }
+            return null;
+        },
+        // idle power, hold the height with the elevator until the wing stalls; returns the speed in knots
+        stall({ cargo = 0 } = {}) {
+            reset({ cargo });
+            inAir(500, 45);
+            s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60;
+            for (let t = 0; t < 120; t += dt) {
+                // a gentle pilot: hold the height, and damp the pitch rate so no gust or overshoot stalls the wing early
+                s.stick.y = Math.max(-1, Math.min(1, -0.15 * s.st.vel.y + 0.01 * (500 - s.st.pos.y) - 1.2 * s.st.w.x + 0.2));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.st.alpha > 0.27) return s.st.ias * KT;
+            }
+            return null;
+        },
+        // stick held back with hands off the ailerons for `secs`: the largest bank reached, in degrees
+        pullAndHold({ v, pull, secs = 3, assist = false }) {
+            reset({ assist });
+            inAir(600, v);
+            s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60;
+            let worst = 0;
+            for (let t = 0; t < secs; t += dt) {
+                s.stick.y = pull; s.stick.x = 0;
+                s.tick(dt);
+                worst = Math.max(worst, Math.abs(bank()));
+            }
+            return worst * 180 / Math.PI;
+        },
+        // stall with the stick fully back, then recover: stick forward and level the wings with the ailerons
+        recover() {
+            reset({ assist: false });
+            inAir(600, 30);
+            s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60;
+            for (let t = 0; t < 2.5; t += dt) { s.stick.y = 1; s.tick(dt); }
+            const lost = s.st.pos.y;
+            for (let t = 0; t < 6; t += dt) {
+                s.stick.y = s.st.alpha > 0.12 ? -0.4 : Math.max(-1, Math.min(1, 0.3 - 0.2 * s.st.vel.y));
+                s.stick.x = Math.max(-1, Math.min(1, -2 * bank() + 0.6 * s.st.w.z));
+                s.st.thr = 1;
+                s.tick(dt);
+            }
+            return { alpha: s.st.alpha * 180 / Math.PI, bank: bank() * 180 / Math.PI, lost: 600 - Math.min(lost, s.st.pos.y) };
+        },
+        // pitch acceleration from one physics step with no stick input, at 6° angle of attack
+        pitchKick(cargo) {
+            reset({ cargo, assist: false });
+            inAir(500, 40);
+            s.st.vel.set(0, -40 * Math.sin(0.1), -40 * Math.cos(0.1));
+            s.st.thr = s.st.rpm = 0.5;
+            s.physics(1 / 240, { e: 0, a: 0, r: 0 });
+            return s.st.w.x * 240;
+        },
+    };
+}
+
+const results = [];
+function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`); }
+
+(async () => {
+    const srv = await serve();
+    const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    // hold the render loop: run one frame to build the world, then step the simulation by hand
+    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    await page.goto(`http://localhost:${srv.address().port}/index.html`);
+    await page.waitForFunction(() => window.__raf && window.__sky);
+    await page.evaluate(() => window.__raf(performance.now()));
+    await page.evaluate(helpers);
+
+    const slow = await page.evaluate(() => T.takeoff(1 / 30)), fast = await page.evaluate(() => T.takeoff(1 / 144));
+    check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
+    check("same physics at any frame rate", slow && fast && Math.abs(slow.m - fast.m) / slow.m < 0.03, `${slow && slow.m} m at 30 fps, ${fast && fast.m} m at 144 fps`);
+
+    const vs = await page.evaluate(() => T.stall()), vsLoaded = await page.evaluate(() => T.stall({ cargo: 400 }));
+    check("clean stall speed", vs && vs > 35 && vs < 60, `${vs && vs.toFixed(1)} kt`);
+    check("cargo raises the stall speed", vs && vsLoaded && vsLoaded / vs > 1.08 && vsLoaded / vs < 1.3, `${vsLoaded && vsLoaded.toFixed(1)} kt with 400 kg (${(vsLoaded / vs).toFixed(2)}×)`);
+
+    const calm = await page.evaluate(() => T.pullAndHold({ v: 45, pull: 0.25 }));
+    const drop = await page.evaluate(() => T.pullAndHold({ v: 30, pull: 1, secs: 4 }));
+    const dropAssist = await page.evaluate(() => T.pullAndHold({ v: 30, pull: 1, secs: 4, assist: true }));
+    check("wings stay level in an unstalled pull", calm < 5, `${calm.toFixed(1)}° of bank`);
+    check("a wing drops in a full stall", drop > 15, `${drop.toFixed(1)}° of bank`);
+    check("assists soften the wing drop", dropAssist < drop, `${dropAssist.toFixed(1)}° with assists on`);
+
+    const rec = await page.evaluate(() => T.recover());
+    check("a stall is recoverable", rec.alpha < 12 && Math.abs(rec.bank) < 15, `${rec.alpha.toFixed(1)}° angle of attack and ${rec.bank.toFixed(1)}° of bank 6 s into the recovery, ${rec.lost.toFixed(0)} m of height lost`);
+
+    const k0 = await page.evaluate(() => T.pitchKick(0)), k1 = await page.evaluate(() => T.pitchKick(400));
+    check("a loaded hold pitches the nose up", k1 > k0 + 0.05, `pitch acceleration ${k0.toFixed(3)} → ${k1.toFixed(3)} rad/s² with 400 kg`);
+
+    check("no page errors", errors.length === 0, errors.join(" | ") || "none");
+    await browser.close();
+    srv.close();
+    const failed = results.filter(r => !r).length;
+    console.log(failed ? `${failed} of ${results.length} failed` : `all ${results.length} passed`);
+    process.exit(failed ? 1 : 0);
+})();
