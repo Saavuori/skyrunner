@@ -399,6 +399,40 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
+    const mi = await page.evaluate(() => {
+        const s = __sky, out = {}, max = s.save.max, at = s.save.at, kinds = {};
+        s.save.max = 5;
+        for (let t = 0; t < 40; t++) { s.save.trips = t; for (const j of s.jobsAt(s.island(3))) kinds[j.kind] = (kinds[j.kind] || 0) + 1; }
+        s.save.trips = 0; out.kinds = kinds;
+        const fly = (job, setup, secs, steer) => {
+            s.save.at = 0; s.save.job = job; T.reset ? 0 : 0; s.respawn(); s.setWeather("calm"); s.setWind(0);
+            setup(); const dt = 1 / 60;
+            for (let t = 0; t < secs; t += dt) { if (steer) steer(); s.tick(dt); if (s.state !== "fly") break; }
+        };
+        const to = 1, tgt = s.island(to);
+        // the examiner cuts the engine once the strip is within an easy glide
+        fly({ to, crates: 1, rate: 10, kind: "glide", bonus: 150, goods: "an examiner" }, () => {
+            const dx = tgt.rw.x - s.st.pos.x, dz = tgt.rw.z - s.st.pos.z, L = Math.hypot(dx, dz);
+            s.st.pos.set(tgt.rw.x - dx / L * 2000, 420, tgt.rw.z - dz / L * 2000); s.st.vel.set(dx / L * 45, 0, dz / L * 45);
+            s.st.q.setFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.atan2(-dx, -dz)); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.7;
+        }, 8);
+        out.glide = { out: s.st.engineOut, rpm: s.st.rpm };
+        // passengers: a 60° bank for six seconds costs comfort, level flight does not
+        const pax = bankTo => fly({ to, crates: 2, rate: 10, kind: "passengers", goods: "passengers" }, () => {
+            s.st.pos.set(0, 500, 0); s.st.vel.set(0, 0, -50); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.7;
+        }, 8, () => { const r = new s.st.pos.constructor(1, 0, 0).applyQuaternion(s.st.q), b = Math.asin(Math.max(-1, Math.min(1, -r.y))); s.stick.x = Math.max(-1, Math.min(1, -3 * (b - bankTo))); s.stick.y = bankTo ? 0.25 : 0; });
+        pax(0); out.calm = s.mis.comfort; pax(1.05); out.steep = s.mis.comfort; s.stick.x = s.stick.y = 0;
+        // medicine: in time pays a bonus, late costs
+        const pay = t => { s.save.job = { to, crates: 2, rate: 20, kind: "medical", limit: 150, goods: "medicine" }; s.mis.t = t; s.st.vel.set(0, 0, 0); const c = s.save.coins; s.arrive(to); return s.save.coins - c; };
+        out.inTime = pay(100); out.late = pay(260);
+        s.save.max = max; s.save.at = at; s.save.job = null;
+        return out;
+    });
+    check("missions come up among the jobs", ["cargo", "passengers", "medical", "glide"].every(k => mi.kinds[k] > 0), Object.entries(mi.kinds).map(([k, v]) => `${v} ${k}`).join(", "));
+    check("the examiner cuts the engine on the way in", mi.glide.out && mi.glide.rpm < 0.2, `engine out: ${mi.glide.out}, rpm ${(mi.glide.rpm * 100).toFixed(0)}% after the cut`);
+    check("passengers mind steep banks", mi.calm > 99 && mi.steep < 90, `comfort ${mi.calm.toFixed(0)}% flying level, ${mi.steep.toFixed(0)}% after a 60° bank`);
+    check("medicine pays for being on time", mi.inTime > mi.late + 20, `${mi.inTime} coins in time, ${mi.late} late`);
+
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 

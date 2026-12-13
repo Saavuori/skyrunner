@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar, buy a short-field bush plane or a twin, and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, volcanic, rocky and coral-atoll islands with clifftop strips and approach valleys, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar, buy a short-field bush plane or a twin, and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs and missions (passengers who want a smooth ride, medicine against the clock, check flights with an engine cut) to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, volcanic, rocky and coral-atoll islands with clifftop strips and approach valleys, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -395,7 +395,14 @@ function landH(is, x, z) {
     if (is.rw) { const e = rwElevAt(is.rw, x, z); h = e + (h - e) * rwBlend(is.rw, x, z); }
     return h;
 }
-// ---------- cargo ----------
+// ---------- cargo and missions ----------
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const MISSION = {
+    cargo: j => j.goods,
+    passengers: () => "passengers: a smooth ride pays",
+    medical: j => `medicine: ${mmss(j.limit)} limit`,
+    glide: j => `check flight: engine cut, +${j.bonus}`,
+};
 const CRATE = 50;
 const GOODS = [["mail", 1], ["fresh fish", 1.25], ["spare parts", 1.1], ["medicine", 1.4], ["coconuts", 0.9], ["tools", 1.05], ["ice cream", 1.3], ["timber", 0.95]];
 const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
@@ -409,8 +416,14 @@ function jobsAt(is) {
         if (d < rangeEst() * 0.8) out.push({ to: id, d });
     }
     return out.sort((a, b) => a.d - b.d).slice(0, 3).map(j => {
-        const [goods, f] = GOODS[Math.floor(r() * GOODS.length)];
-        return { to: j.to, d: j.d, goods, rate: Math.round((8 + 10 * j.d / 1000) * f) };
+        const [goods, f] = GOODS[Math.floor(r() * GOODS.length)], q = r(), base = Math.round((8 + 10 * j.d / 1000) * f);
+        // missions: passengers who mind a rough ride, medicine against the clock, and a check flight where the
+        // examiner cuts the engine on the way in; plain cargo the rest of the time
+        const kind = save.max >= 1 && q < 0.2 ? "passengers" : save.max >= 2 && q < 0.33 ? "medical" : save.max >= 3 && q < 0.42 ? "glide" : "cargo";
+        if (kind === "passengers") return { to: j.to, d: j.d, kind, goods: "passengers", rate: Math.round(base * 1.35) };
+        if (kind === "medical") return { to: j.to, d: j.d, kind, goods: "medicine", rate: Math.round(base * 1.2), limit: Math.round(j.d / 38 + 75) };
+        if (kind === "glide") return { to: j.to, d: j.d, kind, goods: "an examiner", rate: base, bonus: 150 };
+        return { to: j.to, d: j.d, kind, goods, rate: base };
     });
 }
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
@@ -2065,6 +2078,8 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
 const windV = new V3(), _va = new V3();
 let wind = { from: 0, spd: 0 };
+// the mission in flight: time since take-off, the passengers' comfort, and whether the examiner has cut the engine
+const mis = { t: 0, comfort: 100, cool: 0, cut: false, pv: new V3() };
 const _n = new V3(), _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
 function CLof(a) {
     if (a > 0.27) return Math.max(1.6 - (a - 0.27) * 3.5, 0.9 * Math.sin(2 * a));
@@ -2077,6 +2092,26 @@ function CLof(a) {
 const CHT = { green: 120, red: 245 };
 const chtTarget = (rpm, V) => 70 + 170 * rpm ** 1.3 * (1.25 - 0.45 * Math.min(1, V / 50));
 let hotWarned = false;
+function missionTick(dt) {
+    const job = save.job, kind = job ? job.kind : null;
+    if (st.wheels === 0 || mis.t > 0) mis.t += dt;
+    mis.cool -= dt;
+    if (kind === "passengers" && st.airT > 1 && mis.primed) {
+        // how hard the seats push: the plane's acceleration plus gravity, along its up axis
+        _u.set(0, 1, 0).applyQuaternion(st.q);
+        const gz = ((st.vel.y - mis.pv.y) / dt + 9.81) * _u.y / 9.81 + ((st.vel.x - mis.pv.x) * _u.x + (st.vel.z - mis.pv.z) * _u.z) / dt / 9.81;
+        _r.set(1, 0, 0).applyQuaternion(st.q);
+        const bankD = Math.abs(Math.asin(clamp(_r.y, -1, 1))) * 57.3, rough = bankD > 40 ? 4 : 0, hard = gz > 1.8 || gz < 0.3 ? 10 : 0, stall = st.alpha > 0.22 ? 15 : 0;
+        const loss = rough + hard + stall;
+        if (loss) { mis.comfort = Math.max(0, mis.comfort - loss * dt); if (mis.cool <= 0) { mis.cool = 6; flash("Passengers", stall ? "Screams from the cabin: the stall horn scared them." : hard ? "Coffee everywhere: ease the stick, smoother pulls and pushes." : "Steep turns make them queasy: keep the bank under 40°.", 3); } }
+    }
+    mis.pv.copy(st.vel); mis.primed = true;
+    if (kind === "glide" && !mis.cut && st.airT > 5) {
+        // the examiner pulls the throttle once the strip is within an easy glide
+        const t = target(), d = Math.hypot(t.rw.x - st.pos.x, t.rw.z - st.pos.z), agl = st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z));
+        if (d < Math.min(2600, agl * 7) && d > 700) { mis.cut = st.engineOut = true; flash("Engine failure!", `The examiner has cut the engine. Glide at about ${approachKt(MASS + st.cargo) + 5} kt, flaps up until the landing is made, and put it down on the strip ahead.`, 6); }
+    }
+}
 function engineHeat(dt) {
     const T = st.fuel > 0 ? chtTarget(st.rpm, st.ias) : 30;
     st.cht += (T - st.cht) * Math.min(1, dt / (T > st.cht ? 30 : 20));
@@ -2348,6 +2383,7 @@ function spawnOn(is) {
     st.spoil = 0; st.spoilPos = 0;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
     st.cargo = save.job ? save.job.crates * CRATE : 0;
+    mis.t = 0; mis.comfort = 100; mis.cool = 0; st.engineOut = false; mis.cut = false; mis.primed = false;
     appr = { n: t.n, s: landingSense(t, rw.x, rw.z) };
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
@@ -2389,7 +2425,10 @@ function arrive(is) {
     const job = save.job;
     if (job && job.to === is.n) {
         const base = job.crates * job.rate;
-        lines.push([`Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
+        lines.push([job.kind === "passengers" ? `Flew ${job.crates} passengers` : `Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
+        if (job.kind === "passengers") { const c = Math.round(mis.comfort - (st.lastHeavy ? 30 : firmTouch(st.lastSink, st.lastDrift) ? 10 : 0)); lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= 95 ? Math.round(base * 0.2) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
+        if (job.kind === "medical") lines.push(mis.t <= job.limit ? [`Medicine in time: ${mmss(mis.t)} of ${mmss(job.limit)}`, Math.round(base * 0.5)] : [`Late by ${mmss(mis.t - job.limit)}: the clinic had to wait`, -Math.round(base * 0.4)]);
+        if (job.kind === "glide") lines.push(mis.cut ? ["Check flight passed: dead-stick landing", job.bonus] : ["The examiner never got to cut the engine", 0]);
         if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * 0.5)]);
         else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
         else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
@@ -2434,7 +2473,7 @@ function hangar(is) {
     } else if (htab === "cargo") {
         const cargo = job
             ? `<p>Aboard: <b>${kg} kg of ${job.goods}</b> for <b>${t.name}</b>, paying ${job.crates * job.rate} coins on delivery. <button class="alt" data-unload="1">Unload</button></p>`
-            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${island(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${j.goods}${island(j.to).easy ? " · easy strip" : ""}</span><span>${j.rate} coins a crate</span></button>`).join("")}</div>
+            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${island(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${MISSION[j.kind || "cargo"](j)}${island(j.to).easy ? " · easy strip" : ""}</span><span>${j.rate} coins a ${j.kind === "passengers" ? "seat" : "crate"}</span></button>`).join("")}</div>
                 ${sel ? `<div class="load"><button data-load="-1" aria-label="One crate less" ${pick.crates <= 1 ? "disabled" : ""}>−</button><span><b>${pick.crates}</b> of ${maxCrates} crates · ${kg} kg</span><button data-load="1" aria-label="One crate more" ${pick.crates >= maxCrates ? "disabled" : ""}>+</button><span class="pay">pays ${pick.crates * sel.rate}</span></div>${maxCrates < SP.crates ? `<p class="note">The hold takes ${SP.crates} crates, but your engine can lift ${maxCrates}. Upgrade the engine to carry more.</p>` : ""}` : ""}`
             : `<p class="note">No airstrip is in range for cargo yet.</p>`;
         const weight = kg
@@ -2468,7 +2507,7 @@ function hangar(is) {
     show("pHangar");
     if ($("bWait")) $("bWait").onclick = () => { save.clock = clock = 6.2; persist(); hangar(is); };
     $("bTakeoff").onclick = () => {
-        if (sel && pick.crates > 0) { save.job = { to: sel.to, crates: pick.crates, rate: sel.rate, goods: sel.goods }; persist(); }
+        if (sel && pick.crates > 0) { save.job = { to: sel.to, crates: pick.crates, rate: sel.rate, goods: sel.goods, kind: sel.kind || "cargo", limit: sel.limit, bonus: sel.bonus }; persist(); }
         leaveHangar();
         spawnOn(is); state = "fly"; show(null);
         const tt = target();
@@ -2576,10 +2615,11 @@ function gameTick(dt) {
     if (state !== "fly") return;
     st.t += dt;
     // engine spools up slowly and down a bit faster
-    const rt = st.fuel > 0 ? st.thr : 0;
+    const rt = st.fuel > 0 && !st.engineOut ? st.thr : 0;
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
     engineHeat(dt);
     clock += dt * 12 / 3600; applySky(false);
+    missionTick(dt);
     st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
     st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
     // gusty wind, lighter near the ground, with a little vertical turbulence aloft; on top of it the weather's own air:
@@ -2691,7 +2731,7 @@ function hud(dt) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.rpmlab.textContent = st.fuel > 0 ? (st.cht > 230 ? Math.round(st.cht) + "°C hot" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
+    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.cht > 230 ? Math.round(st.cht) + "°C hot" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
     H.rpmlab.classList.toggle("hot", st.fuel > 0 && st.cht > 230);
     H.aoamark.style.bottom = (st.airT > 0.3 && st.ias > 8 ? clamp(st.alpha / 0.3, 0, 1) * 100 : 0) + "%";
     H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
@@ -2731,7 +2771,8 @@ function hud(dt) {
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
     H.tdist.textContent = (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
-    H.tname.textContent = st.cargo ? `${t.name} · ${st.cargo} kg` : t.name;
+    const job = save.job;
+    H.tname.textContent = job && job.kind === "medical" ? `${t.name} · ${mis.t <= job.limit ? mmss(job.limit - mis.t) + " left" : "late"}` : job && job.kind === "passengers" ? `${t.name} · comfort ${Math.round(mis.comfort)}%` : st.cargo ? `${t.name} · ${st.cargo} kg` : t.name;
     H.fuelL.textContent = Math.round(st.fuel) + " L";
     H.fuelbar.firstChild.style.width = (st.fuel / SP.cap * 100) + "%";
     H.fuelbar.classList.toggle("low", st.fuel < SP.cap * 0.2);
@@ -2858,7 +2899,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
