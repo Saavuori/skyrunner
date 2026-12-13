@@ -117,7 +117,7 @@ Progress is saved in your browser.
 
 ## Running it
 
-There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js is in `vendor/`; only the fonts come from a CDN.
+There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js (r187) is in `vendor/`; only the fonts come from a CDN.
 
 The code is in ES modules under `src/`, loaded by `src/main.js`:
 

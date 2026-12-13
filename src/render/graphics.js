@@ -6,6 +6,14 @@ import { save } from "../progress.js";
 // High on desktops, Balanced on touch devices, until changed in the menu
 if (save.gfx !== "high" && save.gfx !== "balanced") save.gfx = matchMedia("(pointer: coarse)").matches ? "balanced" : "high";
 export const UP = new V3(0, 1, 0);
+// Colours are written as sRGB hex throughout. Those that light or tint lit materials are converted to linear
+// with lin(); the sky, sea and cloud shaders take theirs in sRGB on purpose and mix them as they are. So three.js
+// should not convert colours behind our back.
+THREE.ColorManagement.enabled = false;
+// three.js measures light in physical units since r155. The intensities here were tuned in the old units,
+// where the renderer multiplied every light by π, so they are given in those and scaled by LIGHT_UNIT. Spot and point lights use decay 0, whose falloff
+// (a smooth fade to nothing at their range) is closest to the old one.
+export const LIGHT_UNIT = Math.PI;
 export const lin = h => new THREE.Color(h).convertSRGBToLinear();
 export const std = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(hex), roughness: 0.8, metalness: 0 }, o));
 export const phys = (hex, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: lin(hex), roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }, o));
@@ -14,7 +22,7 @@ export const SKY = { zenith: new THREE.Color("#2a68ae"), horizon: new THREE.Colo
 export function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; }
 export function canvasTex(c, srgb = true, repeat = true) {
     const t = new THREE.CanvasTexture(c);
-    if (srgb) t.encoding = THREE.sRGBEncoding;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 4;
     return t;
@@ -40,11 +48,11 @@ export function tileNoise(size, octaves, seed) {
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // soft PCF is gone since r180; plain PCF filters as well now
 document.body.prepend(renderer.domElement);
 export const scene = new THREE.Scene();
 scene.background = SKY.horizon.clone();

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { $, V3, clamp, rng } from "../util.js";
-import { camera, canvas, canvasTex, glowTex, lin, phys, renderer, scene, std, tileNoise } from "../render/graphics.js";
+import { LIGHT_UNIT, camera, canvas, canvasTex, glowTex, lin, phys, renderer, scene, std, tileNoise } from "../render/graphics.js";
 import { PM, ailL, ailR, beacon, cockpit, discMat, elev, flapL, flapR, gearPiv, plane, rudder, spL, spR, strobes } from "../plane/model.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
 import { htab, lookChip, state } from "../game.js";
@@ -127,11 +127,11 @@ const crates = [];
     const cm = std("#ffffff", { map: crateTexture(), roughness: 0.8 }), cgeo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
     for (let i = 0; i < 8; i++) { const m = add(cgeo, cm, (i % 2 - 0.5) * 0.86, 0.55 + Math.floor(i / 4) * 0.81, ((i >> 1) % 2 - 0.5) * 0.86, true, pallet); m.rotation.y = (i * 0.37) % 0.12; m.visible = false; crates.push(m); }
     // light: a big work lamp overhead that casts the plane's shadow, sky light, daylight from the door
-    const spot = new THREE.SpotLight(lin("#fff3df"), 2.6, 60, 0.8, 0.55, 1);
+    const spot = new THREE.SpotLight(lin("#fff3df"), 2.6 * LIGHT_UNIT, 60, 0.8, 0.55, 0);
     spot.position.set(1.5, 12, 2); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.camera.near = 4; spot.shadow.camera.far = 30;
-    const doorLight = new THREE.DirectionalLight(lin("#e8f2ff"), 0.9); doorLight.position.set(0, 6, 30);
-    const fill = new THREE.PointLight(lin("#ffd9a8"), 0.5, 40, 1); fill.position.set(-8, 7, -12);
-    hs.add(spot, spot.target, doorLight, new THREE.HemisphereLight(lin("#dbe6f0"), lin("#5a5650"), 0.55), fill);
+    const doorLight = new THREE.DirectionalLight(lin("#e8f2ff"), 0.9 * LIGHT_UNIT); doorLight.position.set(0, 6, 30);
+    const fill = new THREE.PointLight(lin("#ffd9a8"), 0.5 * LIGHT_UNIT, 40, 0); fill.position.set(-8, 7, -12);
+    hs.add(spot, spot.target, doorLight, new THREE.HemisphereLight(lin("#dbe6f0"), lin("#5a5650"), 0.55 * LIGHT_UNIT), fill);
 }
 export const setCrates = n => crates.forEach((c, i) => c.visible = i < n);
 // the camera circles the plane; an upgrade being looked at brings it to that part

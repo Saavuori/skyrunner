@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { V3 } from "../util.js";
-import { SKY, SUN, lin, renderer, scene } from "./graphics.js";
+import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene } from "./graphics.js";
 
 // ---------- sky: one gradient + sun function shared by the sky dome, the sea's reflections and the lighting ----------
 const SKY_FN = `
@@ -50,18 +50,18 @@ float cloudShade(vec3 P) {
     // live uniforms, not constants: the time of day and the weather move the sun and change the sky
     const consts = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;";
     const SC = THREE.ShaderChunk;
-    SC.fog_pars_vertex = "#ifdef USE_FOG\n varying float fogDepth; varying vec3 vFogW;\n#endif";
+    SC.fog_pars_vertex = "#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogW;\n#endif";
     // the world-space ray from the camera to this point (the view matrix's rotation, transposed)
-    SC.fog_vertex = "#ifdef USE_FOG\n fogDepth = - mvPosition.z; vFogW = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif";
-    SC.fog_pars_fragment = SC.fog_pars_fragment.replace("varying float fogDepth;", "varying float fogDepth; varying vec3 vFogW;\n" + consts + SKY_FN + CLOUD_GLSL);
+    SC.fog_vertex = "#ifdef USE_FOG\n vFogDepth = - mvPosition.z; vFogW = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif";
+    SC.fog_pars_fragment = SC.fog_pars_fragment.replace("varying float vFogDepth;", "varying float vFogDepth; varying vec3 vFogW;\n" + consts + SKY_FN + CLOUD_GLSL);
     SC.fog_fragment = `#ifdef USE_FOG
     #if defined(STANDARD) || defined(PHONG) || defined(TOON)
         gl_FragColor.rgb *= 1.0 - 0.32 * cloudShade(cameraPosition + vFogW);
     #endif
     #ifdef FOG_EXP2
-        float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogDepth * fogDepth);
+        float fogFactor = 1.0 - exp(- fogDensity * fogDensity * vFogDepth * vFogDepth);
     #else
-        float fogFactor = smoothstep(fogNear, fogFar, fogDepth);
+        float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
     #endif
     gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(vFogW)), fogFactor);
 #endif`;
@@ -98,9 +98,9 @@ export function bakeEnv() {
     pmrem.dispose(); if (old) old.dispose();
 }
 bakeEnv();
-export const sun = new THREE.DirectionalLight(lin("#fff1dc"), 2.4);
+export const sun = new THREE.DirectionalLight(lin("#fff1dc"), 2.4 * LIGHT_UNIT);
 sun.castShadow = true;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 900 });
-export const hemi = new THREE.HemisphereLight(lin("#cfe2f4"), lin("#4d5d3a"), 0.15);
+export const hemi = new THREE.HemisphereLight(lin("#cfe2f4"), lin("#4d5d3a"), 0.15 * LIGHT_UNIT);
 scene.add(sun, sun.target, hemi);

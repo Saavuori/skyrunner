@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { V3, clamp, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
-import { SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
+import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
 import { MOON, bakeEnv, hemi, skyUniforms, sun } from "../render/sky.js";
 import { seaU } from "../render/sea.js";
 import { GREY, RAIN_N, SKY0, cloudMat, cloudMatDark, clouds, rain, rainMat, shaftMat, shafts, wx } from "./weather.js";
@@ -50,9 +50,9 @@ export function applySky(force) {
     // sunlight warms and weakens towards the horizon; moonlight is faint and blue
     const warm = smooth(18, 2, e) * smooth(-7, -1, e);
     sun.color.copy(lin("#fff1dc")).lerp(lin("#ff9a52"), warm);
-    sun.intensity = day > 0.02 ? 2.4 * day * W.sun : 0.32 * nk * (1 - 0.6 * W.grey);
+    sun.intensity = (day > 0.02 ? 2.4 * day * W.sun : 0.32 * nk * (1 - 0.6 * W.grey)) * LIGHT_UNIT;
     if (day <= 0.02) sun.color.copy(lin("#8ea6d8"));
-    hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk);
+    hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk) * LIGHT_UNIT;
     renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);
     seaU.uSunI.value = W.sun * W.sun * smooth(-2, 6, e);
     seaU.uSunC.value.setRGB(1, 0.92 - 0.3 * warm, 0.78 - 0.45 * warm);
@@ -63,7 +63,7 @@ export function applySky(force) {
     cloudMatDark.uniforms.uLit.value.set("#8f98a2").multiplyScalar(L); cloudMatDark.uniforms.uShade.value.set("#4c5560").multiplyScalar(L);
     shaftMat.uniforms.uLight.value = rainMat.uniforms.uLight.value = 0.2 + 0.8 * L;
     rwGlowMat.uniforms.uK.value = smooth(4, -2, e);
-    landLight.intensity = 3 * smooth(3, -3, e);
+    landLight.intensity = 3 * smooth(3, -3, e) * LIGHT_UNIT;
     // the image-based light is a baked sky: bake it again when the sky has changed enough to see
     if (force || Math.abs(e - bakedAt) > 1.5) { bakedAt = e; bakeEnv(); }
 }

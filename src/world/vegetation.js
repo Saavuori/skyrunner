@@ -54,7 +54,7 @@ VEG.bushGeo = new THREE.SphereGeometry(1, 12, 9);
 const frondTex = frondTexture(), leafTex = leafTexture(); leafTex.repeat.set(3, 2);
 VEG.trunkMat = std("#7d6a52", { roughness: 0.95 });
 VEG.frondMat = new THREE.MeshStandardMaterial({ map: frondTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
-VEG.frondMat.onBeforeCompile = sh => { withClouds(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 geometryNormal = normal;"); };
+VEG.frondMat.onBeforeCompile = sh => { withClouds(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;"); };
 VEG.frondDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: frondTex, alphaTest: 0.45 });
 VEG.bushMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.95 });
 const bushCols = ["#3f6b2a", "#4f7d31", "#355a24", "#5a8436", "#44702c"].map(lin);

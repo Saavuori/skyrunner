@@ -198,7 +198,7 @@ glow("#ff2a20", 0.7, wing, -5.12, 0.83, -0.55); glow("#2aff5a", 0.7, wing, 5.12,
 export const strobes = [glow("#ffffff", 1.8, wing, -5.12, 0.83, -0.35), glow("#ffffff", 1.8, wing, 5.12, 0.83, -0.35)];
 export const beacon = glow("#ff3020", 0.9, plane, 0, 1.72, 4.3);
 // a landing light in the left wing, on from dusk to dawn: it lights the runway in front of you on the way in
-export const landLight = new THREE.SpotLight(lin("#fff4e0"), 0, 420, 0.32, 0.55, 1);
+export const landLight = new THREE.SpotLight(lin("#fff4e0"), 0, 420, 0.32, 0.55, 0);
 landLight.position.set(-1.6, 0.6, -1.2); landLight.target.position.set(-1.6, -14, -80);
 plane.add(landLight, landLight.target);
 // cockpit: cabin lining, glare shield and an instrument panel drawn live; only shown in the cockpit view

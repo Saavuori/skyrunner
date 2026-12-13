@@ -39,6 +39,7 @@ Much of the "next level" list is already in the game:
 - **Easy islands:** a small companion island beside every main island with a long, level, paved strip along a light wind and fair weather; short cargo jobs to them, and 60 coins for the first landing on each.
 - **Polish:** replays of the last 30 s after every landing and crash, watched through a long lens from beside the strip; an engine with a second, rasping voice and wind noise that rises with airspeed; adaptive resolution that renders fewer pixels when frames slow below about 40 a second and more when they recover.
 - **Code layout:** the game is split into 28 ES modules under `src/` (`world/`, `render/`, `plane/`, `flight/`, `ui/`), with no build step; three.js now ships in `vendor/` instead of loading from a CDN.
+- **three.js r187:** upgraded from r128. The game keeps its colours as before (it converts them itself, so three.js's own colour management is off), light intensities are scaled to the new physical units, and the fog and foliage shader patches follow the renamed shader chunks. Screenshots of seven scenes match the r128 ones.
 - **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches, each aircraft, the missions, replays and adaptive resolution.
 
 ## Next
@@ -47,5 +48,4 @@ Everything on the roadmap is done. What is left is to fly it on real phones, mea
 
 ## Later, if needed
 
-- **three.js upgrade:** r128 does everything the game needs today. Upgrade when a feature needs a newer one; color management and light units change between versions, so the look has to be re-tuned.
 - **WebGPU:** not before the WebGL version runs well on mid-range phones.
