@@ -264,6 +264,20 @@ async function addonCheck() {
     run("gtao", p => { p.setMRT(TSL.mrt({ output: TSL.output, normal: TSL.normalView })); return p.getTextureNode().mul(D("GTAO").ao(p.getTextureNode("depth"), p.getTextureNode("normal"), g.camera).getTextureNode().r); });
     run("traa", p => { p.setMRT(TSL.mrt({ output: TSL.output, velocity: TSL.velocity })); return D("TRAA").traa(p.getTextureNode(), p.getTextureNode("depth"), p.getTextureNode("velocity"), g.camera); });
     window.__raf(performance.now() + 100);
+    // the game's own chain (render/post.js) in each setting, and in the hangar: it draws, and doesn't fall back
+    out.chain = {};
+    const keep = { gfx: s.save.gfx, fx: { ...s.save.fx } };
+    for (const [name, gfx, fx] of [["high", "high", {}], ["balanced", "balanced", {}], ["smaa+ao", "balanced", { aa: "smaa", ao: true, bloom: true }], ["off", "balanced", { aa: "off", lens: false }]]) {
+        s.save.gfx = gfx; Object.assign(s.save.fx, { aa: null, ao: null, bloom: null, lens: null }, fx); s.applyGfx();
+        const f0 = s.POST.frames;
+        for (let i = 0; i < 3; i++) window.__raf(performance.now() + 200 + i * 16);
+        out.chain[name] = s.POST.on && !s.POST.failed && s.POST.frames >= f0 + 3 ? "ok" : (s.POST.failed || "not drawn");
+    }
+    s.save.gfx = keep.gfx; Object.assign(s.save.fx, keep.fx); s.applyGfx();
+    s.arrive(); const f1 = s.POST.frames;
+    for (let i = 0; i < 3; i++) window.__raf(performance.now() + 300 + i * 16);
+    out.chain.hangar = s.state === "hangar" && s.POST.on && s.POST.frames >= f1 + 3 && s.POST.hangar ? "ok" : (s.POST.failed || "not drawn in the hangar");
+    s.respawn();
     out.webgpu = g.usingWebGPU;
     return out;
 }
@@ -327,6 +341,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     await page.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250 });
     await page.evaluate(() => window.__raf(performance.now()));
     await page.evaluate(helpers);
+    // the post effects cost SwiftShader a lot per frame: off for the game's tests (addonCheck draws each chain)
+    await page.evaluate(() => Object.assign(window.__sky.save.fx, { aa: "off", ao: false, bloom: false, lens: false }));
 
     const slow = await page.evaluate(() => T.takeoff(1 / 30)), fast = await page.evaluate(() => T.takeoff(1 / 144));
     check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
@@ -624,9 +640,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.on = on.profile;
         return out;
     });
-    check("assists become control profiles (save version 3)", mig.slot.profile === "pilot" && !mig.slot.assist && mig.slot.version === 3 && mig.prefs.profile === "pilot" && !mig.prefs.assist && mig.prefs.version === 3 && mig.prefs.hand === "left"
-        && mig.loaded.profile === "pilot" && mig.loaded.assist === false && mig.loaded.invert === true && mig.loaded.coins === 7 && mig.loaded.sens === 1 && mig.loaded.motion === 1 && mig.stored.version === 3 && mig.stored.profile === "pilot" && !("assist" in mig.stored) && mig.on === "arcade",
+    check("assists become control profiles (save version 3)", mig.slot.profile === "pilot" && !mig.slot.assist && mig.slot.version === 3 && mig.prefs.profile === "pilot" && !mig.prefs.assist && mig.prefs.version === 4 && mig.prefs.hand === "left"
+        && mig.loaded.profile === "pilot" && mig.loaded.assist === false && mig.loaded.invert === true && mig.loaded.coins === 7 && mig.loaded.sens === 1 && mig.loaded.motion === 1 && mig.stored.version === 4 && mig.stored.profile === "pilot" && !("assist" in mig.stored) && mig.on === "arcade",
         `assists off → ${mig.loaded.profile}, on → ${mig.on}; the settings file is rewritten as version ${mig.stored.version}; new input settings filled from the defaults`);
+
+    // version 4: the graphics effects (render/post.js) are settings of the device, filled in for an older one
+    const fxm = await page.evaluate(async () => {
+        const S = await import("/src/save.js");
+        const p = S.migratePrefs({ version: 3, slot: 0, gfx: "high", hand: "left" });
+        const store = S.memoryStore({ [S.slotKey(0)]: JSON.stringify({ version: 3, coins: 9, max: 1, at: 1, trips: 0, clock: 9, profile: "pilot" }), [S.PREFS_KEY]: JSON.stringify({ version: 3, slot: 0, gfx: "balanced" }) });
+        const s3 = S.saveStore(store), g = s3.load().save;
+        g.fx.bloom = true; s3.persist(g);
+        return { prefs: p, slot: S.MIGRATE[3]({ version: 3, coins: 1 }), loaded: { coins: g.coins, gfx: g.gfx, fx: g.fx }, stored: JSON.parse(store.getItem(S.PREFS_KEY)), slotHasFx: "fx" in JSON.parse(store.getItem(S.slotKey(0))) };
+    });
+    check("graphics effects become settings (save version 4)", fxm.prefs.version === 4 && JSON.stringify(fxm.prefs.fx) === '{"aa":null,"ao":null,"bloom":null,"lens":null}' && fxm.prefs.hand === "left" && fxm.slot.version === 4 && fxm.slot.coins === 1
+        && fxm.loaded.coins === 9 && fxm.loaded.gfx === "balanced" && fxm.stored.version === 4 && fxm.stored.fx.bloom === true && fxm.stored.fx.aa === null && !fxm.slotHasFx,
+        `version-3 settings gain fx ${JSON.stringify(fxm.prefs.fx)}; a version-3 slot loads (${fxm.loaded.coins} coins); a changed effect is kept with the settings (bloom ${fxm.stored.fx.bloom}), not in the slot`);
 
     // the stick's curve: dead zone, softer centre, sensitivity
     const cv = await page.evaluate(() => {
@@ -710,7 +739,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const s = window.__sky, out = { modes: {} };
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
         s.respawn(); s.st.pos.y += 200; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
-        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(4); out.modes[m] = { cockpit: s.cockpit.visible, landing: s.cam.landing }; }
+        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(4); out.modes[m] = { cockpit: s.AIR.cockpitView, landing: s.cam.landing }; }
         s.setCam("chase", true);
         const seen = [];
         for (let i = 0; i < s.CAM_ORDER.length; i++) { dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); seen.push(s.cam.mode); }
@@ -750,10 +779,104 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const bat = await page.evaluate(() => {
         const s = window.__sky, P = s.plane;
         const count = () => { let n = 0; P.traverse(o => { if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return; n++; }); return n; };
-        const baked = count(); s.unbake(P); const ms = []; P.traverse(o => { if (o.userData.moves) ms.push(o); }); ms.forEach(o => s.unbake(o)); const loose = count(); s.dress();
-        return { baked, loose, again: count() };
+        const R = s.modelRoot(), baked = count(); s.unbake(R); const ms = []; R.traverse(o => { if (o.userData.moves) ms.push(o); }); ms.forEach(o => s.unbake(o)); const loose = count(); s.dress();
+        return { baked, loose, again: count(), rig: !!s.AIR.rig };
     });
-    check("the plane's static parts are batched", bat.baked < bat.loose * 0.75 && bat.again === bat.baked, `${bat.loose} meshes drawn separately → ${bat.baked} batched (dressing the plane again gives ${bat.again})`);
+    // (an authored model comes merged by material already: batching must not add to it)
+    check("the plane's static parts are batched", (bat.rig ? bat.baked <= bat.loose && bat.baked <= 40 : bat.baked < bat.loose * 0.75) && bat.again === bat.baked, `${bat.loose} meshes drawn separately → ${bat.baked} batched (dressing the plane again gives ${bat.again})`);
+
+    // the authored aircraft (assets/aircraft/*.glb, plane/rig.js): every part the game moves is found in each model and
+    // its far copy, moves, and the upgrade parts follow the levels
+    const ac = await page.evaluate(async () => {
+        const s = window.__sky, out = {}, keep = s.save.plane, V = s.st.pos.constructor;
+        const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+        for (const id of ["runner", "bush", "twin"]) {
+            await s.wantModels(id);
+            const R = s.rigFor(id), F = s.lodFor(id), o = out[id] = {};
+            if (!R) { o.loaded = false; continue; }
+            o.loaded = true; o.missing = R.missing; o.farMissing = F ? F.missing : ["(no far model)"];
+            o.counts = { surfaces: Object.values(R.surf).filter(Boolean).length, props: R.props.length, gear: R.gear.length, lights: Object.values(R.lights).filter(Boolean).length, ups: R.ups.length };
+            // fly it: dress it, and pose every part
+            s.save.plane = id; s.dress(s.save.up);
+            o.flown = s.AIR.rig === R && R.root.parent === s.plane && !s.plane.children.find(c => c !== R.root && c.visible && c.isGroup && c.children.length > 20);
+            const before = { ail: R.surf.ailL.rotation.x, elev: R.surf.elev.rotation.x, rud: R.surf.rud.rotation.y, flap: R.surf.flapL.rotation.x, leg: R.gear[0].node.position.y, wheel: R.gear[0].wheel.rotation.x, props: R.props.map(p => p.node.rotation.z) };
+            const P = { ...s.REST, flap: 0.28, ailL: 0.3, ailR: -0.3, elev: -0.2, rud: 0.3, spoil: -0.5, comp: [0.2, 0.2, 0.2], roll: 10, spin: 40, blur: 1, strobe: true, beacon: true, lamps: 1 };
+            for (let i = 0; i < 5; i++) s.poseAircraft(P, 1 / 60);
+            o.moved = { ail: R.surf.ailL.rotation.x !== before.ail && R.surf.ailR.rotation.x === -R.surf.ailL.rotation.x, elev: R.surf.elev.rotation.x !== before.elev, rud: R.surf.rud.rotation.y !== before.rud, flap: R.surf.flapL.rotation.x !== before.flap,
+                spoil: R.surf.spL.rotation.x === -0.5, leg: Math.abs(R.gear[0].node.position.y - R.gear[0].y0 - 0.2) < 1e-6, wheel: R.gear[0].wheel.rotation.x < before.wheel, blur: R.bladeMats.every(m => m.opacity < 0.2),
+                props: R.props.map((p, i) => Math.sign(p.node.rotation.z - before.props[i])), strobes: R.glow.strobes.every(g => g.visible) && R.glow.strobes.length === 2, beacon: R.glow.beacon.visible, lamps: R.glow.land.visible };
+            s.poseAircraft(s.REST, 0);
+            // the instruments are drawn on the panel, which is lit by nothing but itself
+            o.panel = !!(R.panel && R.panel.material.map && R.panel.material.map.isCanvasTexture);
+            // upgrade parts: none at level 0, some at full, the floats never; the wing tips carry the nav lights out
+            const vis = () => R.ups.filter(u => u.node.visible).length, navX = () => Math.abs(R.lights.NavL.position.x);
+            const zero = { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, full = { engine: 5, tank: 3, eff: 5, wing: 5, gear: 5, hold: 5 };
+            s.dressRig(R, zero); o.ups0 = vis(); const nav0 = navX();
+            s.dressRig(R, full); o.upsFull = vis(); o.navOut = navX() > nav0 + 0.1; o.floats = R.n.Floats ? R.n.Floats.visible : false;
+            o.bigWheels = R.gear[0].wheel.scale.x > 1.1;
+            s.dressRig(R, { ...zero, tank: 1 }); o.tank1 = R.ups.filter(u => u.node.visible).map(u => u.node.name).sort();
+            s.dress(s.save.up);
+        }
+        // on the strip at rest, the tyres touch the ground, and the cockpit view sits behind the panel
+        // (with each leg pushed up as far as its spring is at rest, each tyre's bottom is where the physics puts that
+        // wheel's contact with the ground, in the plane's frame)
+        const box = new (await import("three")).Box3();
+        out.tyres = {};
+        for (const id of ["runner", "bush", "twin"]) {
+            s.save.plane = id; s.dress(s.save.up);
+            const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
+            P.position.set(0, 0, 0); P.quaternion.identity();
+            const comp = s.WHEELS.slice(0, 3).map(w => w.comp);
+            s.poseAircraft({ ...s.REST, comp }, 0); P.updateMatrixWorld(true);
+            out.tyres[id] = R.gear.map((x, i) => { box.setFromObject(x.wheel, true); return +(box.min.y - (s.WHEELS[i].p.y + comp[i])).toFixed(3); });
+            P.position.copy(keepP); P.quaternion.copy(keepQ);
+        }
+        s.save.plane = "runner"; s.dress(s.save.up); s.respawn(); s.setCam("chase", true);
+        run(2);
+        const R = s.AIR.rig;
+        s.setCam("cockpit", true); run(3);
+        const cam = (await import("/src/render/graphics.js")).camera, panel = R.panel, pw = new V(); panel.getWorldPosition(pw);
+        const local = R.root.worldToLocal(cam.getWorldPosition(new V())), pl = R.root.worldToLocal(pw.clone());
+        out.eye = { behindPanel: local.z > pl.z + 0.2, abovePanel: local.y > pl.y, z: +local.z.toFixed(2), y: +local.y.toFixed(2), panelZ: +pl.z.toFixed(2) };
+        // from the seat, in each aircraft: the nose propeller's spinner is behind the cowling and the panel (rays from
+        // the eye to points over it meet something else drawn first), the propeller's blur disc isn't drawn, and nor is
+        // the procedural cockpit
+        out.seat = {};
+        const T = await import("three"), rc = new T.Raycaster();
+        const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+        for (const id of ["runner", "bush", "twin"]) {
+            s.save.plane = id; s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
+            const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
+            const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
+            if (R.props[0].side === "") {
+                const sp = R.props[0].spinner, box = new T.Box3().setFromObject(sp, true), c = box.getCenter(new V());
+                const pts = [c, ...[[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, -1, 0]].map(([x, y, z]) => c.clone().add(box.getSize(new V()).multiply(new V(x * 0.45, y * 0.45, z))))];
+                for (const p of pts) {
+                    const d = p.clone().sub(e).normalize(); rc.set(e, d); rc.far = e.distanceTo(p) + 0.5;
+                    const first = rc.intersectObjects(meshes, false).find(h => h.object.material.side === T.DoubleSide || h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(d) < 0);
+                    if (first && (first.object === sp || first.object.parent === sp || /^(Spinner|Blades)/.test(first.object.name))) o.seen.push(first.object.name);
+                    o.first = o.first || (first ? first.object.name : "nothing");
+                }
+            }
+            out.seat[id] = o;
+        }
+        s.setCam("chase", true);
+        s.save.plane = keep; s.dress(s.save.up);
+        return out;
+    });
+    for (const id of ["runner", "bush", "twin"]) {
+        const o = ac[id], m = o.moved || {};
+        check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : 1) && o.panel && o.flown,
+            o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
+        check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "twin" ? "1,-1" : "1"),
+            `${JSON.stringify(m)}`);
+        check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
+            `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
+    }
+    check("the models' tyres sit on the ground at rest", Object.values(ac.tyres).every(t => t.length === 3 && t.every(d => Math.abs(d) < 0.06)), Object.entries(ac.tyres).map(([k, t]) => `${k} ${t.join(", ")}`).join("; ") + " m from the physics' wheel contacts (right, left, nose)");
+    check("from the seat the spinner is hidden and no propeller disc hangs in the windscreen", Object.values(ac.seat).every(o => o.seen.length === 0 && o.discs && o.proc),
+        Object.entries(ac.seat).map(([k, o]) => `${k}: ${o.seen.length ? "spinner seen" : o.first ? `spinner behind ${o.first}` : "propellers on the wings"}, disc ${o.discs ? "hidden" : "drawn"}, procedural cockpit ${o.proc ? "hidden" : "drawn"}`).join("; "));
+    check("the cockpit camera sits behind the panel", ac.eye.behindPanel && ac.eye.abovePanel, `eye at y ${ac.eye.y}, z ${ac.eye.z} in the model; the panel at z ${ac.eye.panelZ}`);
 
     // ---------- content, the fixed step, saves, assets and add-ons ----------
     // all the content in src/data/ passes its checks, and the checks do catch mistakes
@@ -827,7 +950,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.kept && sv.version === 3 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.kept && sv.version === 4 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept, now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     check("a damaged save comes back from its backup", [sv.cut, sv.nonsense].every(r => r.coins === 100 && r.healed === 100 && r.bad && /backup/.test(r.note) && r.quiet) && sv.none.coins === 0 && sv.none.bad && /starts over/.test(sv.none.note),
         `cut-off file → ${sv.cut.coins} coins from the backup; coins "lots" → ${sv.nonsense.coins}; no backup → a new game; the damaged text is always kept ("${sv.cut.note}")`);
@@ -866,10 +989,40 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             const imp = await sp.evaluate(() => ({ coins: window.__sky.save.coins, label: document.getElementById("bSlot0").textContent, bak: JSON.parse(localStorage.getItem("skyrunner-v2-slot0.bak")).coins }));
             check("the menu's save slots", ui.coins === 1375 && ui.plane === "bush" && ui.menu && /6 islands · 1375 coins/.test(ui.label) && ui.other.coins === 0 && ui.other.sel === "bSlot1" && ui.other.hand === "left" && ui.back.coins === 1375 && ui.back.sel === "bSlot0" && ui.keys.includes("skyrunner-islands-v1") && ui.keys.includes("skyrunner-v2-slot0") && perr.length === 0,
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 3 && file.save.max === 5 && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 4 && file.save.max === 5 && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
+    }
+
+    // the aircraft models fail to download: the game starts with the procedural plane, which flies and is dressed
+    {
+        const fp = await browser.newPage({ viewport: { width: 640, height: 360 } }), ferr = [];
+        fp.on("pageerror", e => ferr.push(e.message));
+        await fp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await fp.route(/\/assets\/aircraft\/.*\.glb(\?|$)/, r => r.abort());
+        const why = await openGame(fp, `http://localhost:${srv.address().port}/index.html`);
+        if (why) check("without the aircraft models the procedural plane flies", false, why);
+        else {
+            const fb = await fp.evaluate(async () => {
+                const s = window.__sky; await s.ready;
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                const LV = { engine: 2, tank: 1, eff: 1, wing: 2, gear: 1, hold: 1 };
+                run(2); s.respawn(); s.dress(LV); run(3);
+                let meshes = 0; s.modelRoot().traverse(o => { if (o.isMesh) meshes++; });
+                // the procedural plane's fixed parts are batched: fewer draws than its separate meshes
+                const M = s.modelRoot(), count = () => { let k = 0; M.traverse(o => { if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return; k++; }); return k; };
+                const baked = count(); s.unbake(M); const ms = []; M.traverse(o => { if (o.userData.moves) ms.push(o); }); ms.forEach(o => s.unbake(o)); const loose = count(); s.dress(LV); const again = count();
+                s.setCam("cockpit", true); run(2); const cockpit = s.cockpit.visible; s.setCam("chase", true);
+                for (let i = 0; i < 60; i++) s.tick(1 / 60);
+                run(2);
+                return { rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+            });
+            check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
+            check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
+                `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
+        }
+        await fp.close();
     }
 
     // assets: the loading screen waits for the required files, but never for ever and never for a broken one
@@ -903,7 +1056,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         })()]));
         if (!on) check("the service worker caches assets by version", false, why || "the service worker never took control of the page");
         else {
-            const keys = () => sp.evaluate(async () => (await (await caches.open("skyrunner-assets-v1")).keys()).map(r => new URL(r.url).pathname + new URL(r.url).search));
+            const keys = () => sp.evaluate(async () => (await (await caches.open("skyrunner-assets-v1")).keys()).map(r => new URL(r.url).pathname + new URL(r.url).search).filter(k => k.startsWith("/assets/__probe")));   // the probe's (the game caches its own models too)
             const get = u => sp.evaluate(async u => (await (await fetch(u)).arrayBuffer()).byteLength, u);
             const h0 = hits["/assets/__probe.bin"] || 0;
             await get("assets/__probe.bin?v=1"); await get("assets/__probe.bin?v=1");
@@ -921,8 +1074,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     // the vendored add-ons on WebGL2
     const addGL = await page.evaluate(addonCheck);
-    check("the add-ons load and the post effects render on WebGL2", !addGL.webgpu && addGL.bad.length === 0 && Object.values(addGL.post).every(v => v === "ok"),
-        `${addGL.n - addGL.bad.length} of ${addGL.n} modules; ${Object.entries(addGL.post).map(([k, v]) => `${k} ${v}`).join(", ")}${addGL.bad.length ? "; " + addGL.bad.join(" | ") : ""}`);
+    check("the add-ons load and the post effects render on WebGL2", !addGL.webgpu && addGL.bad.length === 0 && Object.values(addGL.post).every(v => v === "ok") && Object.values(addGL.chain).every(v => v === "ok"),
+        `${addGL.n - addGL.bad.length} of ${addGL.n} modules; ${Object.entries(addGL.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGL.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGL.bad.length ? "; " + addGL.bad.join(" | ") : ""}`);
 
     // this browser has no WebGPU, so the renderer must have fallen back to WebGL2
     const backend = await page.evaluate(async () => (await import("/src/render/graphics.js")).usingWebGPU);
@@ -960,8 +1113,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
-            check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && gerr.length === 0,
-                `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
+                `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const ap = await gpuBrowser.newPage({ viewport: { width: 480, height: 270 } }), aerr = [];
             ap.on("pageerror", e => aerr.push(e.message));
             await ap.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });

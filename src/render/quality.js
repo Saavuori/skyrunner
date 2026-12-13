@@ -3,6 +3,7 @@ import { renderer } from "./graphics.js";
 import { sun } from "./sky.js";
 import { clouds } from "../world/weather.js";
 import { setViewW } from "../main.js";
+import { applyPost } from "./post.js";
 
 // ---------- graphics quality ----------
 // The graphics setting: pixel ratio, shadow detail and how many clouds
@@ -14,6 +15,8 @@ export function applyGfx() {
     const s = hq ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     clouds.forEach((c, i) => c.visible = hq || i % 3 !== 0);
+    // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
+    applyPost();
 }
 
 // When frames come slower than about 40 a second, render fewer pixels; when they are quick

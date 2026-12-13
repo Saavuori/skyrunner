@@ -93,13 +93,13 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 
 ## Look
 
-- **Sky and light:** a sky with sun glow and horizon haze, sun shadows, filmic tone mapping, and reflections of the sky on the plane's paint and glass. Distant islands and clouds fade into the sky behind them, warmer towards the sun.
+- **Sky and light:** a sky with sun glow and horizon haze, soft sun shadows, and reflections of the sky (as it is at that hour and in that weather) on the plane's paint and glass. Lights and the sun glow, creases and the ground under the plane darken softly, and the sun throws a faint glare into the lens (*High*). Distant islands and clouds fade into the sky behind them, warmer towards the sun.
 - **Sea:** moving ripples with sun glint, sky reflections, calm and choppy patches, see-through turquoise shallows around the islands, and lines of surf rolling in over the shallows and washing up the beaches.
 - **Islands:** smooth terrain with beaches, grass, forest and rock, plus palms along the coast and trees inland.
 - **Airstrips:** asphalt runways with markings and numbers, mown grass and gravel strips edged with white marker boards and worn wheel tracks, tyre marks, edge and threshold lights, an arched hangar, a fuel tank and a small terminal.
-- **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, sprung gear legs, and navigation, strobe and beacon lights, that gains new parts with every upgrade.
+- **The planes:** detailed models of the Sky Runner, Bush Runner and Twin Runner, with worn paint, a furnished cabin behind reflective glass, propellers that blur at speed (the twin's turn opposite ways), control surfaces, flaps and spoilers that move with your controls, gear legs that work on their springs, wheels that roll, and navigation, strobe, beacon, landing and taxi lights. Each gains new parts with every upgrade: longer wing tips that carry the lights out, tip tanks, spinners, exhaust stacks, sturdier legs and bigger tyres. On a slow connection you fly a simpler plane until its model has arrived.
 - **Hangar:** an arched hangar with a polished floor, work lamps, tools and a pallet for your cargo.
-- **Cockpit view:** a working instrument panel with airspeed, attitude, altimeter, vertical speed, rpm and fuel.
+- **Cockpit view:** you sit in the pilot's (left) seat of the cabin, with a working instrument panel (airspeed, attitude, altimeter, vertical speed, rpm and fuel) and the wings and the propeller through the glass.
 - **Sound:** an engine that rises with rpm and airspeed, wind noise that grows with speed, rain, and the stall horn.
 - **Frame rate:** when frames slow below about 40 a second the game renders fewer pixels, and more again when they recover, up to what the graphics setting allows.
 - **Clouds and effects:** soft cumulus clouds whose shadows drift over the islands, the sea and the plane, tyre smoke on touchdown, and fire and smoke in a crash.
@@ -115,7 +115,7 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 - *Controls:* stick sensitivity, the curve (how soft the centre is), the dead zone of the touch stick and of a gamepad, with a live graph of the curve; invert pitch; stick on the left or right hand.
 - *Touch:* *Edit touch layout* lets you drag the throttle, the buttons, the rudder bar and the stick's zone to where your thumbs want them, and resize them by their corner handle. Landscape and portrait, and each stick side, keep their own layout. *Tilt steering* banks the plane as you turn the device like a steering wheel and pitches it as you tip it (iPhones ask for permission first); hold the device as you like and tap *Calibrate*. *Vibration* buzzes as the wheels touch down, while the stall warning sounds and when the gear takes damage (on phones that can; iPhones can't).
 - *Gamepad:* shows the pad that is connected and what each control does.
-- *Graphics:* High or Balanced, the frame-stats readout, and the renderer.
+- *Graphics:* High or Balanced, the frame-stats readout, and the renderer. Each effect can also be set on its own (or left on *auto* to follow High or Balanced): *Smoothing* of jagged edges (TAA, SMAA, FXAA or off), *Contact shadows* (on by themselves on High only with WebGPU: on the WebGL renderer they are slow), *Glow* around lights and the sun, and *Lens* (a vignette and the sun's glare).
 
 Settings belong to the device and are shared by all three save slots.
 

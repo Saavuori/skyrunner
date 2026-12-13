@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { $, V3, clamp, rng } from "../util.js";
 import { LIGHT_UNIT, camera, canvas, canvasTex, glowTex, lin, phys, renderer, scene, std, tileNoise } from "../render/graphics.js";
-import { PM, ailL, ailR, beacon, cockpit, discMat, elev, flapL, flapR, gearPiv, plane, rudder, spL, spR, strobes } from "../plane/model.js";
+import { PM, discMat, plane } from "../plane/model.js";
+import { REST, poseAircraft, showCockpit } from "../plane/aircraft.js";
+import { drawFrame } from "../render/post.js";
+import { OUT } from "../render/sky.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
 import { spanOf } from "../progress.js";
 import { htab, lookChip, state } from "../game.js";
@@ -10,6 +13,7 @@ import { _c, _l, fitView, setViewW, viewH, viewW } from "../main.js";
 // ---------- the hangar: the island stop, with the plane under work lights ----------
 // A scene of its own; the plane moves into it on arrival and back out for take-off.
 const hs = new THREE.Scene();
+OUT.scenes.push(hs);
 hs.background = lin("#15191d");
 const HG = { R: 16, L: 40, yaw: Math.PI - 0.45 };
 {
@@ -129,7 +133,9 @@ const crates = [];
     for (let i = 0; i < 8; i++) { const m = add(cgeo, cm, (i % 2 - 0.5) * 0.86, 0.55 + Math.floor(i / 4) * 0.81, ((i >> 1) % 2 - 0.5) * 0.86, true, pallet); m.rotation.y = (i * 0.37) % 0.12; m.visible = false; crates.push(m); }
     // light: a big work lamp overhead that casts the plane's shadow, sky light, daylight from the door
     const spot = new THREE.SpotLight(lin("#fff3df"), 2.6 * LIGHT_UNIT, 60, 0.8, 0.55, 0);
-    spot.position.set(1.5, 12, 2); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.camera.near = 4; spot.shadow.camera.far = 30;
+    // a 2048 map and a soft edge: the plane shadows itself (wing on cabin, tail on fuselage) without stair-steps
+    spot.position.set(1.5, 12, 2); spot.castShadow = true; spot.shadow.mapSize.set(2048, 2048); spot.shadow.bias = -0.0003; spot.shadow.normalBias = 0.02; spot.shadow.radius = 4; spot.shadow.camera.near = 4; spot.shadow.camera.far = 30;
+    // daylight from the door, which shades the side of the plane away from it (no shadow of its own: the lamp's is the one)
     const doorLight = new THREE.DirectionalLight(lin("#e8f2ff"), 0.9 * LIGHT_UNIT); doorLight.position.set(0, 6, 30);
     const fill = new THREE.PointLight(lin("#ffd9a8"), 0.5 * LIGHT_UNIT, 40, 0); fill.position.set(-8, 7, -12);
     hs.add(spot, spot.target, doorLight, new THREE.HemisphereLight(lin("#dbe6f0"), lin("#5a5650"), 0.55 * LIGHT_UNIT), fill);
@@ -154,10 +160,8 @@ const focusPoint = (id, out) => { const f = FOCUS[id || "all"], span = spanOf(dr
 export function enterHangar() {
     hs.add(plane);
     plane.position.set(0, 1.45, 0); plane.rotation.set(0, HG.yaw, 0); plane.updateMatrixWorld(true);
-    gearPiv.forEach(g => g.position.y = -0.5);
-    flapL.rotation.x = flapR.rotation.x = ailL.rotation.x = ailR.rotation.x = elev.rotation.x = spL.rotation.x = spR.rotation.x = rudder.rotation.y = 0;
-    PM.blade.opacity = 1; discMat.opacity = 0;
-    strobes.forEach(s => s.visible = false); beacon.visible = false; cockpit.visible = false;
+    // the parts at rest, the propeller still
+    discMat.opacity = 0; poseAircraft(REST, 0); showCockpit(false);
     focus = null; preview = false; boughtT = 0; hintT = 7;
     Object.assign(orbit, { az: HG.yaw + Math.PI + FOCUS.all.az + 0.9, el: 0.42, dist: 19, seek: true, drag: null, idle: 0 });
     focusPoint(null, orbit.tgt);
@@ -206,7 +210,7 @@ export function hangarFrame(dt) {
     }
     if (boughtT > 0 && (boughtT -= dt) <= 0) lookChip();
     if (hintT > 0 && (hintT -= dt) <= 0) lookChip();
-    renderer.render(hs, camera);
+    drawFrame(hs, camera);
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters

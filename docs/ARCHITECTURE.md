@@ -40,14 +40,18 @@ Sizes are lines, to show where the weight is. `src/` has 47 modules, about 4,600
 | | `world/weather.js` (160) | Cumulus clouds (frustum-culled, with bounds padded by the largest puff), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` (131) | The clock, sun and moon, sky colours, night lighting, rain and air movement at a point (`airAt`). |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
-| | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (tone mapping, sRGB, haze, cloud shadows) that every lit material uses, the sun and fill light. |
+| | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
+| | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
+| | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `render/sea.js` (97) | The sea shader and the shore map (an orthographic height render around the camera). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
 | | `render/cameras.js` (289) | Every view: chase, cockpit, wing, tail, nose, orbit, landing (a long lens beside the destination strip within 4 km); free-look by drag or the gamepad's right stick, springing back; sway under g, shake in turbulence, the stall buffet and rough strips, the touchdown jolt (scaled by *Camera motion*); the menu circle; the replay director (`directorStart/Frame/Next`), which plans seeded cuts between angles and ends on the long lens. |
 | | `render/batch.js` (80) | Static batching: `bake(root)` merges every visible, non-moving mesh under root per material and shadow setting and hides the originals; `unbake`, `cloneBaked`. Used for the plane (and within each moving part), the replay ghost and each airfield's detail. |
-| Aircraft | `plane/model.js` (218) | The procedural aircraft: lofted fuselage, aerofoil wings, control surfaces, gear, props, cockpit. |
-| | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress, bake again). |
+| Aircraft | `plane/model.js` (218) | The procedural aircraft under `proc` (the fallback): lofted fuselage, aerofoil wings, control surfaces, gear, props, cockpit. |
+| | `plane/rig.js` | An authored aircraft model (`assets/aircraft/*.glb`) by its node names (`assets/aircraft/README.md`): control surfaces, propellers with blade sets and blur discs, gear legs and wheels, light anchors with glows, the cockpit panel showing the instruments, glass, upgrade parts (`dressRig`), the pose of the moving parts (`poseRig`). |
+| | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
+| | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, bake again). |
 | Interface | `ui/input.js` (147), `ui/hud.js` (81), `ui/map.js` (39), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help; the HUD; the approach map; the cockpit instrument panel (canvas); the hangar scene and its camera; the frame-stats readout. |
 | | `ui/settings.js` (120), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons; tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
@@ -104,7 +108,8 @@ whenever a panel is up.
    `lerp/slerp(previous, current, stepAcc)`, so it moves evenly even when one frame holds one step and the next two;
    a jump of more than 30 m in a step is a teleport and is drawn at once. The plane, both cameras and the shadow box
    follow the drawn pose; the HUD and instruments read the physics state.
-5. Propeller blur, strobes, control surfaces, gear legs and windsocks from the state.
+5. The plane's moving parts from the state (`poseAircraft`: control surfaces, gear legs on their springs, wheels rolling
+   with the ground speed, propellers and their blur, strobes, beacon, landing-light glow), and the windsocks.
 6. The camera (`render/cameras.js`): the menu circle; in a replay the director; otherwise the view picked (chase:
    direction smoothed over ~0.3 s, height over ~0.15 s, kept above the ground; cameras fixed to the airframe;
    orbit; landing), turned by free-look, moved by g, turbulence and the touchdown jolt. `pollInput` reads the
@@ -112,7 +117,9 @@ whenever a panel is up.
 7. Scenery that follows the camera: sky dome, sea, shore map (redrawn after 1 km), the sun's shadow box (14 m ahead
    of the plane along the view), clouds drifting and wrapping at 7.2 km, the weather, cloud-shadow uniforms, the
    beams and lead-in lights, the PAPI, particles, forest thinning.
-8. HUD, then `renderer.render(scene, camera)`.
+8. HUD, then `drawFrame(scene, camera)` (`render/post.js`): the scene into a half-float target in linear light, then
+   the post chain to the screen. The hangar draws its own scene the same way, with its own pipeline (SMAA: TRAA's
+   jitter would undo the hangar's view offset).
 9. `statsFrame` (the ?stats readout) and, when a test asks, a per-frame log (`__sky.PERF.log`).
 
 ## Save
@@ -164,8 +171,13 @@ the required ones for at most the manifest's `wait` (20 s); the rest load after 
 or is late is `null` and the code that wanted it keeps drawing its procedural model. URLs carry the file's version
 (`?v=`); the service worker keeps `assets/` in its own cache, cache-first, newest version only, and fetches the
 manifest fresh. The loaders (`GLTFLoader` with `DRACOLoader`, `KTX2Loader`, the meshopt decoder) are vendored under
-`vendor/addons/` and fetched only when a file needs them. The shipped manifest is empty: no part of the game uses a
-loaded model yet.
+`vendor/addons/` and fetched only when a file needs them. `wantAsset(id)` starts a file that isn't required early.
+
+The aircraft: each has a full model (`aircraft.<id>`, about 5 MB with its textures) and a far one
+(`aircraft.<id>.lod1`, about 1.2 MB, no cockpit or upgrade parts). The loading screen waits up to 15 s more for the
+models of the aircraft flown; the others load when the player switches to them. Until a model is in (or if it
+fails), the procedural plane flies; when it arrives `dressPlane` swaps it in, and the airfields are built again with
+the far model as the parked sister ship.
 
 ## Preserve, refactor, replace
 
@@ -176,6 +188,8 @@ loaded model yet.
 - The fixed 240 Hz step and the drawn pose between steps.
 - Seeded world generation and the rule that new randomness gets its own seed.
 - The TSL shading (sky, sea, terrain, clouds, output stage) and the WebGPU-with-WebGL-fallback renderer.
+- The post chain and its tone curve with an exact inverse: materials that set their own display colour (sky, sea,
+  clouds, lights) go back to light through the inverse, so the curve gives them their colour again.
 - The test harness: the real game in a real browser through `window.__sky`, plus GPU screenshots.
 - The save format's rules: versioned, migrated, backed up, never silently lost.
 
@@ -191,10 +205,6 @@ loaded model yet.
   for. It is always 0, 1, 2… today; make each island's place a function of its index.
 
 **Replace**
-- The procedural aircraft (`plane/model.js`) with authored glTF models through the asset system, keeping the
-  procedural one as the fallback.
-- The material output stage that tone maps inside every material: move tone mapping, haze and sRGB to a post chain
-  (`RenderPipeline`) so bloom, GTAO and anti-aliasing can work on linear HDR colour.
 - `Math.random` cloud placement, with seeded placement, so screenshots and replays repeat exactly.
 
 ## Technical debt and known limits
@@ -209,8 +219,11 @@ loaded model yet.
 - Terrain is one mesh per island at a fixed resolution; level of detail is limited to thinning far forests and
   dropping far palm trunks and far airfield detail.
 - Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must
-  unbake first and bake again, as `dressPlane` does. The plane still draws about 20 meshes (its moving parts and
-  their shadows).
+  unbake first and bake again, as `dressPlane` does. The plane still draws its moving parts separately.
+- The haze and cloud shadows are still mixed in each material, in display colours (the inverse tone curve takes them
+  back to light). Moving them into the post chain needs the depth there, which only the High chain has.
+- The aircraft models are over the 1 MB budget (about 5 MB each with textures); they load after the menu for the
+  aircraft not flown.
 - `save.assist` is an accessor over `save.profile` (not stored); new code should read `profile()`.
 - Simulation has extension points (`flight/systems.js`) but no systems yet, so it flies as Pilot.
 - Most of a frame's CPU time is three.js's own work in `renderer.render()`, per object drawn (`tests/perf.js`

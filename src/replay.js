@@ -8,7 +8,7 @@ import { setProjKey } from "./ui/hangar.js";
 import { st } from "./flight/physics.js";
 import { hangar, panels, setState, show, state } from "./game.js";
 import { fitView, setViewW } from "./main.js";
-import { bake, cloneBaked, unbake } from "./render/batch.js";
+import { dropGhost, ghostLod, ghostOf } from "./plane/aircraft.js";
 import { directorFrame, directorNext, directorStart, resetLens } from "./render/cameras.js";
 
 // ---------- replays ----------
@@ -29,9 +29,8 @@ export function startReplay(back) {
     if (REC.len < 20) return;
     rp.on = true; rp.t = 0; rp.back = back; rp.prev = state;
     if (rp.ghost) scene.remove(rp.ghost);
-    rp.ghost = cloneBaked(plane); rp.ghost.visible = true; scene.add(rp.ghost);
-    rp.ghost.traverse(o => { if (o.userData.live) o.visible = false; });
-    bake(rp.ghost);
+    // a copy of the plane as dressed (its far copy takes over beyond 140 m, where the detail can't be seen)
+    rp.ghost = ghostOf(); rp.ghost.visible = true; scene.add(rp.ghost);
     rp.planeVis = plane.visible; plane.visible = false;
     // the camera stands beside the strip nearest the end of the recording, or beside the plane's last position
     const o = recAt(REC.len - 1), end = new V3(REC.buf[o], REC.buf[o + 1], REC.buf[o + 2]);
@@ -50,7 +49,7 @@ export function startReplay(back) {
 }
 export function endReplay() {
     if (!rp.on) return;
-    rp.on = false; if (rp.ghost) { scene.remove(rp.ghost); unbake(rp.ghost); rp.ghost = null; }
+    rp.on = false; if (rp.ghost) { scene.remove(rp.ghost); dropGhost(rp.ghost); rp.ghost = null; }
     plane.visible = rp.planeVis; $("rpskip").classList.remove("on");
     resetLens(); setProjKey(""); setViewW(0);
     setState(rp.prev);
@@ -65,6 +64,7 @@ export function replayFrame(dt) {
     rp.q0.set(B[a + 3], B[a + 4], B[a + 5], B[a + 6]); rp.q1.set(B[b + 3], B[b + 4], B[b + 5], B[b + 6]);
     rp.ghost.quaternion.copy(rp.q0).slerp(rp.q1, k);
     directorFrame(dt, rp.t, rp.ghost);
+    ghostLod(rp.ghost, camera.position);
 }
 // the recording at t seconds from its start: position, and the attitude if q is given
 function sampleAt(t, pos, q) {

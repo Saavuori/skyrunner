@@ -94,6 +94,16 @@ const SCENES = [
     // the settings screen (Controls tab, with the curve) and the touch-layout editor
     { name: "16-settings", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("controls"); SH.frames(30); } },
     { name: "17-touch-layout", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.startEdit(null); SH.frames(4); } },
+    // the authored aircraft (step 4a): close up on the strip, each one in the hangar, the evening and night light
+    { name: "18-chase-close", run: () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.12, dist: 11 }); SH.frames(60); } },
+    { name: "19-hangar-bush", run: () => { const s = __sky; s.clock = 12; s.save.plane = "bush"; s.spec(); s.dress(); s.respawn(); s.arrive(); SH.frames(240); } },
+    { name: "20-hangar-twin", run: () => { const s = __sky; s.clock = 12; s.save.plane = "twin"; s.spec(); s.dress(); s.respawn(); s.arrive(); SH.frames(240); } },
+    { name: "21-golden-close", run: () => { const s = __sky; s.clock = 18.2; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.9, pitch: 0.1, dist: 12 }); SH.frames(60); } },
+    { name: "22-night-close", run: () => { const s = __sky; s.clock = 21.6; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 3.6, pitch: 0.1, dist: 13 }); SH.frames(60); } },
+    { name: "23-upgraded", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); s.dress({ engine: 5, tank: 3, eff: 5, wing: 5, gear: 5, hold: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.2, pitch: 0.25, dist: 15 }); SH.frames(60); s.dress(); s.setCam("chase", true); } },
+    { name: "25-cockpit-bush", run: () => { const s = __sky; s.clock = 11; s.save.plane = "bush"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 75, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); } },
+    { name: "26-cockpit-twin", run: () => { const s = __sky; s.clock = 11; s.save.plane = "twin"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 85, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); s.setCam("chase", true); s.save.plane = "runner"; s.spec(); s.dress(); } },
+    { name: "24-settings-graphics", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("gfx"); SH.frames(30); } },
 ];
 
 (async () => {
@@ -115,6 +125,8 @@ const SCENES = [
     await page.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 60000, polling: 250 });
     // let any asset loading finish: the game may expose a promise for it
     await page.evaluate(() => window.__sky && window.__sky.ready).catch(() => {});
+    // and every aircraft's models, for the scenes that switch aircraft
+    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
     const info = await page.evaluate(async () => {
         const out = { webgpu: !!navigator.gpu };

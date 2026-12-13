@@ -11,8 +11,12 @@ import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, forecast, placeCloud, setWeather, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
-import { PM, ailL, ailR, beacon, cockpit, discMat, elev, flapL, flapR, gearPiv, landLight, plane, prop, rudder, spL, spR, strobes, twinProps } from "./plane/model.js";
+import { cockpit, discMat, landLight, plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
+import { AIR, REST, lodFor, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
+import { dressRig } from "./plane/rig.js";
+import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
+import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
@@ -43,6 +47,8 @@ import "./ui/map.js";
 export { camF };
 export const _c = new V3(), _l = new V3();   // scratch vectors (the hangar camera uses them)
 const _pm = new THREE.Matrix4(), _pp = new V3(), _pq = new Q(), _ps = new V3();
+// the plane's moving parts this frame (plane/aircraft.js poseAircraft)
+const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0 };
 let last = performance.now(), cloudsPlaced = false, panelT = 0;
 // the frame, timed for the stats readout (and for tests/perf.js, which collects every frame's numbers in PERF.log:
 // when, the frame's time, the part of it in renderer.render(), draw calls, triangles, pixel ratio)
@@ -69,17 +75,18 @@ function frame0(now) {
     plane.position.copy(pos); plane.quaternion.copy(q);
     // the blades fade into a blurred disc as the propeller speeds up
     const ps = state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
-    prop.rotation.z += ps * dt; twinProps[0].rotation.z += ps * dt; twinProps[1].rotation.z -= ps * dt;
-    PM.blade.opacity = 1 - blur * 0.88; discMat.opacity = blur * 0.85;
+    discMat.opacity = blur * 0.85;
     const tt = now / 1000;
-    strobes.forEach(s => s.visible = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19));
-    beacon.visible = tt % 1.1 < 0.16;
-    flapL.rotation.x = flapR.rotation.x = st.flapPos * 0.28;
-    ailR.rotation.x = -ctl.a * 0.35; ailL.rotation.x = ctl.a * 0.35;
-    elev.rotation.x = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
-    rudder.rotation.y = ctl.r * 0.4;
-    spL.rotation.x = spR.rotation.x = -st.spoilPos * 0.9;
-    gearPiv.forEach((g, i) => g.position.y = -0.6 + Math.min(0.32, WHEELS[i].comp));
+    // control surfaces, gear legs on their springs, wheels rolling, propellers, strobes and beacon, the lamps' glow
+    const S = POSE;
+    S.flap = st.flapPos * 0.28; S.ailL = ctl.a * 0.35; S.ailR = -ctl.a * 0.35; S.elev = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
+    S.rud = ctl.r * 0.4; S.spoil = -st.spoilPos * 0.9;
+    for (let i = 0; i < 3; i++) S.comp[i] = Math.min(0.32, WHEELS[i].comp);
+    _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
+    S.spin = ps; S.blur = blur;
+    S.strobe = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19); S.beacon = tt % 1.1 < 0.16;
+    S.lamps = clamp(landLight.intensity / (3 * LIGHT_UNIT), 0, 1);
+    poseAircraft(S, state === "paused" ? 0 : dt);
     const wl = Math.hypot(windV.x, windV.z) || 0.01;
     for (const k of socks) { k.p.rotation.y = Math.atan2(-windV.z / wl, windV.x / wl) - k.gr; k.p.rotation.z = -(1 - Math.min(1, wl / 7)) * 0.9; }
 
@@ -95,7 +102,7 @@ function frame0(now) {
         }
     }
     plane.visible = state !== "crashed";
-    cockpit.visible = cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay";
+    showCockpit(cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay");
 
     sky.position.copy(camera.position);
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
@@ -144,7 +151,7 @@ function frame0(now) {
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     const r0 = performance.now();
-    renderer.render(scene, camera);
+    drawFrame(scene, camera);
     PERF.draw = performance.now() - r0;
 }
 // The 3D view takes its size from its own full-screen box, checked every frame: on Android, turning the
@@ -169,11 +176,19 @@ const ready = loadAssets(L => {
     if (!L.total) return;
     $("loadbar").classList.add("known"); $("loadfill").style.width = `${Math.round(100 * L.done / L.total)}%`;
     $("loadTxt").textContent = `Loading ${L.done} of ${L.total}…`;
+}).then(() => {
+    // the aircraft you fly is worth the wait (at most 15 s more): the menu shows it parked, in the authored model
+    const id = AC[save.plane] ? save.plane : "runner";
+    if (rigFor(id)) return;
+    $("loadTxt").textContent = "Loading the aircraft…";
+    return Promise.race([wantModels(id), new Promise(ok => setTimeout(ok, 15000))]);
 }).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
 window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b)
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
-    plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics };
+    plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
+    // the authored aircraft and the post-processing (step 4a)
+    AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft };
 // the renderer runs the loop: it updates its own per-frame values (lights, timers) and then calls frame()
 renderer.setAnimationLoop(frame);
 

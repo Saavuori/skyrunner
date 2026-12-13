@@ -80,18 +80,21 @@ export const PM = {
     bladeSolid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }),
     gold: std("#c9952f", { metalness: 0.85, roughness: 0.28 }),
 };
-export const plane = new THREE.Group();
+// plane: what the game moves about; proc: the procedural model in it, the fallback when the authored model (plane/rig.js)
+// hasn't loaded, which plane/aircraft.js puts beside it
+export const plane = new THREE.Group(), proc = new THREE.Group();
+plane.add(proc);
 // fuselage stations: z, half width, half height, centre height
 export const FUS = [[-3.72, 0.3, 0.28, -0.09], [-3.5, 0.45, 0.39, -0.11], [-3.0, 0.54, 0.48, -0.12], [-2.3, 0.58, 0.53, -0.11], [-1.6, 0.61, 0.68, 0.03], [-0.4, 0.62, 0.685, 0.035], [0.6, 0.57, 0.63, 0.05], [1.6, 0.44, 0.5, 0.08], [2.8, 0.29, 0.35, 0.15], [3.9, 0.17, 0.23, 0.25], [4.7, 0.04, 0.07, 0.31]];
-export function mesh(geo, m, parent = plane, shadow = true) { const o = new THREE.Mesh(geo, m); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o; }
+export function mesh(geo, m, parent = proc, shadow = true) { const o = new THREE.Mesh(geo, m); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o; }
 mesh(loft(FUS), PM.paint);
 // windscreen and side windows sit just proud of the skin
-mesh(loft(FUS, { z0: -2.25, z1: -1.58, t0: 0.55, t1: Math.PI - 0.55, seg: 18, steps: 10, grow: 0.012 }), PM.glass, plane, false);
+mesh(loft(FUS, { z0: -2.25, z1: -1.58, t0: 0.55, t1: Math.PI - 0.55, seg: 18, steps: 10, grow: 0.012 }), PM.glass, proc, false);
 for (const [a, b] of [[0.15, 1.0], [Math.PI - 1.0, Math.PI - 0.15]]) {
-    mesh(loft(FUS, { z0: -1.5, z1: -0.45, t0: a, t1: b, seg: 8, steps: 8, grow: 0.012 }), PM.glass, plane, false);
-    mesh(loft(FUS, { z0: -0.32, z1: 0.42, t0: a + 0.1, t1: b - 0.1, seg: 6, steps: 6, grow: 0.012 }), PM.glass, plane, false);
+    mesh(loft(FUS, { z0: -1.5, z1: -0.45, t0: a, t1: b, seg: 8, steps: 8, grow: 0.012 }), PM.glass, proc, false);
+    mesh(loft(FUS, { z0: -0.32, z1: 0.42, t0: a + 0.1, t1: b - 0.1, seg: 6, steps: 6, grow: 0.012 }), PM.glass, proc, false);
 }
-export const wing = new THREE.Group(); plane.add(wing);
+export const wing = new THREE.Group(); proc.add(wing);
 const WHITE = lin("#f4f3ef"), RED = lin("#b5261d"), CUFF = lin("#7f878e"), STRIPE = lin("#d9a13a");
 export const wingChord = X => (X = Math.abs(X), X < 2.6 ? 1.5 : 1.5 - (X - 2.6) * 0.13 - (X > 4.95 ? 0.15 : 0));
 export const wingLE = X => -1.25 + (Math.abs(X) < 2.6 ? 0 : (Math.abs(X) - 2.6) * 0.04);
@@ -128,14 +131,14 @@ for (const s of [-1, 1]) {
     m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
 }
 mesh(aerofoilSurface([-1.75, -1.6, -1.0, 0, 1.0, 1.6, 1.75], X => 0.82 - Math.abs(X) * 0.08, X => 3.6 + Math.abs(X) * 0.05, () => 0.36, 0.09, 0, (X, c) => c.copy(WHITE)), PM.white);
-export const elev = hinge(plane, 0, 0.36, 4.42); slab(elev, 3.1, 0.05, 0.36, PM.solid, 0, 0, 0.17);
+export const elev = hinge(proc, 0, 0.36, 4.42); slab(elev, 3.1, 0.05, 0.36, PM.solid, 0, 0, 0.17);
 {
     const sh = new THREE.Shape(); sh.moveTo(3.35, 0.42); sh.lineTo(4.45, 0.42); sh.lineTo(4.45, 1.6); sh.lineTo(4.12, 1.66); sh.quadraticCurveTo(3.7, 0.95, 3.35, 0.42);
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2, steps: 1 });
     geo.rotateY(-Math.PI / 2); geo.translate(0.04, 0, 0);
     mesh(geo, PM.red);
 }
-export const rudder = hinge(plane, 0, 0.42, 4.47);
+export const rudder = hinge(proc, 0, 0.42, 4.47);
 { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.38, 0.06); sh.lineTo(0.34, 1.12); sh.lineTo(0, 1.18); sh.lineTo(0, 0); const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 }); geo.rotateY(-Math.PI / 2); geo.translate(0.025, 0, 0); mesh(geo, PM.red, rudder); }
 // spinner and two-blade propeller, with a blur disc that takes over as the engine spins up
 export let spinner;
@@ -144,7 +147,7 @@ export let spinner;
     const geo = new THREE.LatheGeometry(pts, 24); geo.rotateX(-Math.PI / 2);
     spinner = mesh(geo, PM.spinner); spinner.position.set(0, -0.05, -3.72);
 }
-export const prop = new THREE.Group(); prop.position.set(0, -0.05, -3.86); plane.add(prop);
+export const prop = new THREE.Group(); prop.position.set(0, -0.05, -3.86); proc.add(prop);
 // a twisted blade, narrowing to the tip; sweep bends it back into a scimitar
 function bladeGeo(w, sweep, body) {
     const geo = new THREE.BoxGeometry(w, 0.92, 0.035, 1, 12, 1); geo.translate(0, 0.52, 0);
@@ -165,11 +168,11 @@ export function setProp(lv) {
 }
 setProp(0);
 export const discMat = new THREE.MeshBasicMaterial({ map: (() => { const [c, g] = canvas(128, 128), gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, "rgba(40,40,44,0.5)"); gr.addColorStop(0.85, "rgba(40,40,44,0.32)"); gr.addColorStop(0.9, "rgba(240,200,60,0.5)"); gr.addColorStop(1, "rgba(240,200,60,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return canvasTex(c, true, false); })(), transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
-export const disc = new THREE.Mesh(new THREE.CircleGeometry(0.98, 40), discMat); disc.position.copy(prop.position); disc.userData.live = true; plane.add(disc);
+export const disc = new THREE.Mesh(new THREE.CircleGeometry(0.98, 40), discMat); disc.position.copy(prop.position); disc.userData.live = true; proc.add(disc);
 // the twin's engines: a nacelle under each wing with its own spinner, three-blade propeller and blur disc
 export const twinParts = [], twinProps = [];
 for (const sd of [-1, 1]) {
-    const g = new THREE.Group(); g.position.set(sd * 2.05, 0.5, -1.1); g.visible = false; plane.add(g);
+    const g = new THREE.Group(); g.position.set(sd * 2.05, 0.5, -1.1); g.visible = false; proc.add(g);
     const body = mesh(new THREE.CylinderGeometry(0.27, 0.2, 2.2, 18).rotateX(Math.PI / 2), PM.solid, g); body.castShadow = true;
     const sp = mesh(spinner.geometry, PM.spinner, g); sp.position.set(0, 0, -1.1); sp.scale.setScalar(0.72);
     const pr = new THREE.Group(); pr.position.z = -1.22; g.add(pr);
@@ -184,7 +187,7 @@ const hubGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.14, 14); hubGeo.rotateZ(
 // a teardrop wheel spat, open enough at the bottom for the tyre to show
 const spatGeo = (() => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.36 * Math.sin(Math.PI * Math.min(1, t * 1.25)) ** 0.7 * (1 - t * 0.35), -0.5 + t * 1.15)); } const g = new THREE.LatheGeometry(pts, 18); g.rotateX(Math.PI / 2); g.scale(0.45, 0.85, 1); return g; })();
 for (const [x, z] of [[1.2, 0.1], [-1.2, 0.1], [0, -2.4]]) {
-    const px = x * 0.45, dx = x - px, piv = hinge(plane, px, -0.6, z);
+    const px = x * 0.45, dx = x - px, piv = hinge(proc, px, -0.6, z);
     gearPiv.push(piv);
     const leg = mesh(new THREE.CylinderGeometry(0.035, 0.06, Math.hypot(dx, 0.65), 8), PM.metal, piv); leg.position.set(dx / 2, -0.325, 0); leg.rotation.z = Math.atan2(dx, 0.65);
     const tyre = mesh(tyreGeo, PM.tyre, piv); tyre.position.set(dx, -0.65, 0);
@@ -193,16 +196,16 @@ for (const [x, z] of [[1.2, 0.1], [-1.2, 0.1], [0, -2.4]]) {
     gearParts.push({ leg, tyre, hub, spat });
 }
 // navigation lights, strobes and the beacon
-const glow = (color, size, parent, x, y, z) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: lin(color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.set(size, size, 1); s.position.set(x, y, z); s.userData.live = true; parent.add(s); return s; };
+const glow = (color, size, parent, x, y, z) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: lin(color).multiplyScalar(0.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.set(size, size, 1); s.position.set(x, y, z); s.userData.live = true; parent.add(s); return s; };
 glow("#ff2a20", 0.7, wing, -5.12, 0.83, -0.55); glow("#2aff5a", 0.7, wing, 5.12, 0.83, -0.55);
 export const strobes = [glow("#ffffff", 1.8, wing, -5.12, 0.83, -0.35), glow("#ffffff", 1.8, wing, 5.12, 0.83, -0.35)];
-export const beacon = glow("#ff3020", 0.9, plane, 0, 1.72, 4.3);
+export const beacon = glow("#ff3020", 0.9, proc, 0, 1.72, 4.3);
 // a landing light in the left wing, on from dusk to dawn: it lights the runway in front of you on the way in
 export const landLight = new THREE.SpotLight(lin("#fff4e0"), 0, 420, 0.32, 0.55, 0);
 landLight.position.set(-1.6, 0.6, -1.2); landLight.target.position.set(-1.6, -14, -80);
 plane.add(landLight, landLight.target);
 // cockpit: cabin lining, glare shield and an instrument panel drawn live; only shown in the cockpit view
-export const cockpit = new THREE.Group(); cockpit.userData.live = true; cockpit.visible = false; plane.add(cockpit);
+export const cockpit = new THREE.Group(); cockpit.userData.live = true; cockpit.visible = false; proc.add(cockpit);
 export const [panelCanvas, pctx] = canvas(1024, 300);
 export const panelTex = canvasTex(panelCanvas, true, false);
 {
@@ -219,3 +222,5 @@ scene.add(plane);
 // the parts that move (control surfaces, propellers, gear legs): render/batch.js leaves them out when it merges the
 // rest of the airframe into one mesh per material
 for (const o of [flapL, flapR, ailL, ailR, spL, spR, elev, rudder, prop, ...twinProps, ...gearPiv]) o.userData.moves = true;
+// the landing light belongs to the plane, whichever model is drawn: plane/aircraft.js moves it to the model's lamp
+landLight.userData.live = true;
