@@ -362,6 +362,30 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         easy.bad.join("; ") || `12 islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island, paved, level, into a light wind, never showers`);
     check("easy islands get cargo jobs", easy.jobs.some(j => j.includes("(easy)")), `jobs from Home Key: ${easy.jobs.join(", ")}`);
 
+    const types = await page.evaluate(() => {
+        const s = __sky, count = {}, bad = [], high = [];
+        for (let n = 0; n < 40; n++) {
+            const is = s.island(n), rw = is.rw;
+            count[is.type] = (count[is.type] || 0) + 1;
+            if (n < 4 && is.type !== "tropical") bad.push(`${is.name} is ${is.type}`);
+            if (is.type === "rocky") high.push(rw.elev);
+            // the strip is flat land at its own height, and both approaches are clear: on a 3° path from 1.5 km out
+            // to the threshold the ground stays well below it: half the path's height, and at least 15 m once that is reached
+            for (const f of [-0.45, 0, 0.45]) for (const c of [-rw.hw + 2, 0, rw.hw - 2]) {
+                const x = rw.x + rw.dx * f * rw.len + rw.dz * c, z = rw.z + rw.dz * f * rw.len - rw.dx * c;
+                if (Math.abs(s.landH(is, x, z) - s.rwElevAt(rw, x, z)) > 0.3) { bad.push(`${is.name}: strip not flat`); break; }
+            }
+            for (const e of [-1, 1]) for (let d = 200; d <= 1500; d += 50) {
+                const x = rw.x + rw.dx * e * (rw.len / 2 + d), z = rw.z + rw.dz * e * (rw.len / 2 + d);
+                if (Math.max(s.landH(is, x, z), ...is.islets.map(t => s.landH(t, x, z))) > rw.elev + d * 0.0524 - Math.min(15, d * 0.0262)) { bad.push(`${is.name} (${is.type}): ground in the approach ${d} m out`); break; }
+            }
+            if (is.type === "atoll") for (let k = 0; k < 200; k++) { const a = k * 2.4, d = (k % 20) / 20 * is.R * 1.3; if (s.landH(is, is.x + Math.cos(a) * d, is.z + Math.sin(a) * d) > 6) { bad.push(`${is.name}: atoll too high`); break; } }
+        }
+        return { count, bad, high };
+    });
+    check("island types", Object.keys(types.count).length === 4 && types.bad.length === 0 && types.high.every(h => h > 30),
+        types.bad.join("; ") || `40 islands: ${Object.entries(types.count).map(([k, v]) => `${v} ${k}`).join(", ")}; clifftop strips at ${types.high.map(h => Math.round(h)).join(", ")} m; every strip flat and both approaches clear`);
+
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 

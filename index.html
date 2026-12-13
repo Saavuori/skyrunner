@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, volcanic, rocky and coral-atoll islands with clifftop strips and approach valleys, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -274,7 +274,7 @@ function island(k) {
             const ix = p.x + (is.x - p.x) * t + Math.cos(chainYaw) * off, iz = p.z + (is.z - p.z) * t - Math.sin(chainYaw) * off;
             const hill = 30 + r() * 90, seed = r() * 100;
             if (Math.hypot(ix - is.x, iz - is.z) > (is.R + R) * 1.4 && Math.hypot(ix - p.x, iz - p.z) > (p.R + R) * 1.4)
-                is.islets.push({ x: ix, z: iz, R, hill, seed, rw: null });
+                is.islets.push({ x: ix, z: iz, R, hill, seed, rw: null, cut: [p.rw, is.rw] });
         }
         is.wind = is.wind0 = { from: r() * Math.PI * 2, spd: 1.5 + r() * 3 + Math.min(3, n * 0.3) };
         // the strip's surface and slope come from their own (hashed) seed, so the islands, winds and saves stay as
@@ -287,9 +287,39 @@ function island(k) {
         is.rw.slope = n >= 4 && sl < 0.45 ? up * (0.01 + mag * 0.015) : 0;
         // a sloped strip sits high enough that its low end is still well above the sea
         is.rw.elev = Math.max(is.rw.elev, 2.5 + Math.abs(is.rw.slope) * is.rw.len / 2);
+        islandType(is);
         isl.push(is);
     }
     return isl[k];
+}
+// island types, from the fifth island on: green tropical islands (as before), volcanic cones, rocky plateaus with
+// the strip on top, and flat coral atolls with a lagoon. Each comes from its own hashed seed, so the rest of the
+// island (its place, size, strip and wind) stays as it was
+const TYPE_NAMES = { tropical: "", volcanic: "volcanic", rocky: "rocky", atoll: "coral atoll" };
+function islandType(is) {
+    const n = is.n, r = rng(Math.imul(n + 7, 0x27d4eb2d) ^ 0x165667b1); r();
+    const p = r();
+    is.type = n < 4 ? "tropical" : p < 0.34 ? "tropical" : p < 0.58 ? "volcanic" : p < 0.8 ? "rocky" : "atoll";
+    const rw = is.rw, px = rw.dz, pz = -rw.dx;   // across the strip
+    if (is.type === "volcanic") {
+        // a cone beside the strip, never over it or its approaches; a crater at the top
+        const side = r() < 0.5 ? -1 : 1;
+        is.cone = { R: is.R * 0.38, h: 140 + r() * 90 };
+        const off = is.cone.R + rw.hw + 70;
+        is.cone.x = rw.x + px * side * off; is.cone.z = rw.z + pz * side * off;
+        is.hill *= 0.5;
+    } else if (is.type === "rocky") {
+        // a mesa: cliffs all round and a high, flat top with the strip on it
+        is.plateau = 35 + r() * 45; is.hill *= 0.25;
+        rw.len = Math.min(rw.len, is.R * 1.15);
+        rw.slope = 0;
+        rw.elev = is.plateau + 1;
+    } else if (is.type === "atoll") {
+        // low and flat: sand, palms and a shallow lagoon beside the strip
+        const side = r() < 0.5 ? -1 : 1, LR = is.R * 0.36;
+        is.lagoon = { R: LR, x: rw.x + px * side * (LR + rw.hw + 55), z: rw.z + pz * side * (LR + rw.hw + 55) };
+        is.hill = 0; rw.slope = 0; rw.elev = 2.2;
+    }
 }
 // easy islands: a small, low companion beside every main island, 1.5 to 2.4 km off the chain, with a long, level,
 // paved strip laid along its gentle prevailing wind and fair weather: short hops to practise on, and short, modest
@@ -315,6 +345,7 @@ function easyIsland(m) {
     is.wind = is.wind0 = { from, spd: Math.min(3, w0.spd * 0.6) };
     // the strip lies along the wind, so the approach is nearly always straight into it
     is.rw = { x: x + (r() - 0.5) * 30, z: z + (r() - 0.5) * 30, dx: Math.sin(from), dz: Math.cos(from), len: 720, hw: 12, elev: 3, surf: "paved", slope: 0 };
+    is.cut = [prev, base, next].filter(Boolean).map(o => o.rw);
     return easyIsl[m] = is;
 }
 function rwLocal(rw, x, z) { const px = x - rw.x, pz = z - rw.z; return [px * rw.dx + pz * rw.dz, px * rw.dz - pz * rw.dx]; }
@@ -324,12 +355,30 @@ function rwBlend(rw, x, z) {
     const [a, c] = rwLocal(rw, x, z);
     return smooth(0, 70, Math.hypot(Math.max(0, Math.abs(a) - rw.len / 2 - 40), Math.max(0, Math.abs(c) - rw.hw - 45)));
 }
+// a valley along each approach: beyond either end of a strip, in a corridor that widens with distance, the ground
+// stays under a 1.7° slope up from the strip, so a 3° approach clears it by a safe margin, hills or not
+function approachCut(rw, x, z, h) {
+    const [a, c] = rwLocal(rw, x, z), d = Math.abs(a) - rw.len / 2;
+    if (d <= 0 || d > 2200) return h;
+    const w = rw.hw + 55 + d * 0.16, k = smooth(w + 90, w, Math.abs(c)), cap = rw.elev + d * 0.03 - 4;
+    return h > cap ? h - k * (h - cap) : h;
+}
 function landH(is, x, z) {
     const dx = x - is.x, dz = z - is.z, lim = is.R * 1.4;
     if (dx > lim || dx < -lim || dz > lim || dz < -lim) return -25;
     const r = Math.hypot(dx, dz) / is.R + (noise(x / 150 + is.seed, z / 150 - is.seed) - 0.5) * 0.45;
     let h = -25 + (1 - smooth(0.55, 1.02, r)) * 28.5;
+    if (is.type === "atoll") h = Math.min(h, 2.6 + (noise(x / 60, z / 60) - 0.5) * 1.2);
     h += Math.max(0, fbm(x / 240 + is.seed, z / 240 + is.seed * 0.7) - 0.38) ** 1.4 * is.hill * 3.2 * smooth(0.05, 0.55, 1 - r);
+    if (is.plateau) h += (is.plateau + (fbm(x / 70, z / 70) - 0.5) * 10) * smooth(0.86, 0.74, r);
+    if (is.cone) {
+        const c = is.cone, q = Math.hypot(x - c.x, z - c.z) / c.R + (noise(x / 50, z / 50) - 0.5) * 0.12;
+        if (q < 1) h = Math.max(h, h * q + c.h * (1 - q) ** 1.5 - c.h * 0.35 * smooth(0.22, 0.05, q));
+    }
+    if (is.lagoon) { const L = is.lagoon, q = Math.hypot(x - L.x, z - L.z) / L.R + (noise(x / 45, z / 45) - 0.5) * 0.15; h = Math.min(h, h + (-2.6 - h) * smooth(1.05, 0.8, q)); }
+    if (is.rw) h = approachCut(is.rw, x, z, h);
+    // islets and easy islands keep out of their neighbours' approaches too
+    if (is.cut) for (const rw of is.cut) h = approachCut(rw, x, z, h);
     if (is.rw) { const e = rwElevAt(is.rw, x, z); h = e + (h - e) * rwBlend(is.rw, x, z); }
     return h;
 }
@@ -661,8 +710,14 @@ landMat.onBeforeCompile = sh => {
         float wash = smoothstep(-0.3, 0.0, hh) * (1.0 - smoothstep(0.05, 0.35, hh)) * (0.3 + 0.7 * smoothstep(0.5, 0.95, ph)) * smoothstep(0.25, 0.55, brk2 + brk * 0.3);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 0.96), clamp(wash * 0.7, 0.0, 0.85));`);
 };
+const TC_TYPE = { volcanic: { sand: lin("#4a4541"), rock: lin("#4d4642"), rock2: lin("#3a3532") }, rocky: { sand: lin("#a39c8e"), grass: lin("#6c7a45"), grass2: lin("#56653a"), rock: lin("#8a857c"), rock2: lin("#6a655d") }, atoll: { sand: lin("#efe6cb") } };
 const TC = { sand: lin("#d8c69c"), wet: lin("#a08c68"), foam: lin("#e6eeee"), shallow: lin("#7fc2b4"), deep: lin("#25627a"), abyss: lin("#062236"), grass: lin("#5a8537"), grass2: lin("#3d6a29"), dry: lin("#938f57"), mown: lin("#668e3c"), forest: lin("#3a6229"), rock: lin("#7b7267"), rock2: lin("#5d574f") };
 function terrainColor(is, h, ny, x, z, c) {
+    const T = TC_TYPE[is.type];
+    if (T) { const keep = {}; for (const k in T) { keep[k] = TC[k]; TC[k] = T[k]; } try { return terrainColor0(is, h, ny, x, z, c); } finally { Object.assign(TC, keep); } }
+    return terrainColor0(is, h, ny, x, z, c);
+}
+function terrainColor0(is, h, ny, x, z, c) {
     if (h < -0.6) return c.copy(TC.shallow).lerp(TC.deep, smooth(0.6, 9, -h)).lerp(TC.abyss, smooth(9, 22, -h));
     if (h < 0.3) return c.copy(TC.shallow).lerp(TC.foam, smooth(-0.6, -0.15, h)).lerp(TC.wet, smooth(-0.1, 0.3, h));
     const sandTop = 2.4 + (noise(x / 40, z / 40) - 0.5) * 2;
@@ -672,7 +727,7 @@ function terrainColor(is, h, ny, x, z, c) {
     if (h < sandTop + 1.2) c.lerp(TC.sand, 1 - (h - sandTop) / 1.2);
     if (is.rw) c.lerp(TC.mown, (1 - rwBlend(is.rw, x, z)) * 0.8);
     c.lerp(TC.forest, smooth(0.55, 0.8, noise(x / 140 - 5, z / 140 + 2)) * smooth(10, 25, h) * 0.8);
-    c.lerp(TC.rock, smooth(55, 95, h) * 0.9);
+    c.lerp(TC.rock, smooth(is.cone ? 18 : 55, is.cone ? 45 : 95, h) * (is.cone ? 0.97 : 0.9));
     c.lerp(n2 > 0.5 ? TC.rock : TC.rock2, smooth(0.86, 0.66, ny));
     return c;
 }
@@ -756,12 +811,13 @@ function buildLand(is) {
     grp.add(m);
     // palms along the coast, broadleaf trees inland; none on or near the airfield
     const r = rng(Math.floor(is.seed * 1000) + 17), palms = [], bushes = [];
-    const nP = Math.round((hq ? 300 : 130) * (is.R / 560) ** 2), nB = Math.round((hq ? 360 : 150) * (is.R / 560) ** 2);
+    const kP = is.type === "rocky" ? 0 : is.type === "atoll" ? 1.4 : 1, kB = is.type === "atoll" ? 0.25 : is.type === "rocky" ? 0.7 : 1;
+    const nP = Math.round((hq ? 300 : 130) * (is.R / 560) ** 2 * kP), nB = Math.round((hq ? 360 : 150) * (is.R / 560) ** 2 * kB);
     for (let i = 0; i < 4000 && (palms.length < nP || bushes.length < nB); i++) {
         const a = r() * Math.PI * 2, d = Math.sqrt(r()) * is.R * 1.05, x = is.x + Math.cos(a) * d, z = is.z + Math.sin(a) * d, h = landH(is, x, z);
-        if (h < 1.6 || h > 85 || (is.rw && rwBlend(is.rw, x, z) < 0.999)) continue;
+        if (h < 1.6 || h > (is.plateau ? is.plateau + 20 : is.cone ? 30 : 85) || (is.rw && rwBlend(is.rw, x, z) < 0.999)) continue;
         if (slopeY(is, x, z) < 0.8) continue;
-        if (h < 22 && palms.length < nP && r() < (h < 9 ? 0.95 : 0.4)) palms.push([x, h, z, 0.75 + r() * 0.55, r() * 6.28, (r() - 0.5) * 0.2]);
+        if ((h < 22 || is.type === "atoll") && palms.length < nP && r() < (h < 9 ? 0.95 : 0.4)) palms.push([x, h, z, 0.75 + r() * 0.55, r() * 6.28, (r() - 0.5) * 0.2]);
         else if (h > 5 && bushes.length < nB) bushes.push([x, h, z, 2 + r() * 3.2, r() * 6.28, r()]);
     }
     const dm = new THREE.Object3D(), R = is.R * 1.2 + 20;
@@ -772,7 +828,9 @@ function buildLand(is) {
     const bu = new THREE.InstancedMesh(shareGeo(VEG.bushGeo, is.x, is.z, R), VEG.bushMat, bushes.length);
     bushes.forEach(([x, h, z, s, rot, k], i) => { dm.position.set(x, h - 0.4, z); dm.scale.set(s, s * (0.8 + k * 0.5), s); dm.rotation.set(0, rot, 0); dm.updateMatrix(); bu.setMatrixAt(i, dm.matrix); bu.setColorAt(i, bushCols[Math.floor(k * bushCols.length)]); });
     bu.castShadow = bu.receiveShadow = true;
-    grp.add(tr, fr, bu);
+    // an island with no palms (or no bushes) adds no empty instanced meshes: an empty one has no colours for the shared shader
+    if (palms.length) grp.add(tr, fr);
+    if (bushes.length) grp.add(bu);
     if (is.rw) grp.add(buildRunway(is));
     scene.add(grp);
     is.mesh = grp;
@@ -974,8 +1032,10 @@ function takeoffSense(rw, t, w) {
 // what to know about a strip, landing in direction s: its surface and which way it slopes
 function stripText(rw, s, short) {
     const S = SURF[rw.surf] || SURF.paved, g = (rw.slope || 0) * s, pc = Math.round(Math.abs(g) * 100);
-    if (short) return [rw.surf !== "paved" ? rw.surf : "", pc ? `${g > 0 ? "uphill" : "downhill"} ${pc}%` : ""].filter(Boolean).join(", ");
+    const ft = Math.round(rw.elev * 3.28 / 10) * 10, high = rw.elev > 20;
+    if (short) return [rw.surf !== "paved" ? rw.surf : "", pc ? `${g > 0 ? "uphill" : "downhill"} ${pc}%` : "", high ? `clifftop, ${ft} ft` : ""].filter(Boolean).join(", ");
     let out = rw.surf === "grass" ? " A grass strip: the wheels drag and the brakes grip poorly, so land short and slow." : rw.surf === "gravel" ? " A gravel strip: bumpy, and the brakes grip less than on asphalt." : "";
+    if (high) out += ` The strip is on a clifftop ${ft} ft above the sea: fly the approach at its height and don't sink below it before the threshold.`;
     if (pc) out += g > 0 ? ` The strip rises ${pc}% ahead: it will look steep on final, so flare a little early, and it stops you sooner.` : ` The strip falls ${pc}% ahead: you'll roll further, so touch down early.`;
     return out;
 }
@@ -2368,7 +2428,7 @@ function hangar(is) {
     const fc = planFlight(t), ls = landingSense(t, is.rw.x, is.rw.z), W = WEATHER[fc.kind];
     card.innerHTML = `<div class="tabs">${tab("report", "Report")}${tab("cargo", job ? `Cargo <i>${kg} kg</i>` : "Cargo")}${tab("up", `Upgrades${can ? ` <i>${can}</i>` : ""}`)}</div>
         <div id="hbody" data-tab="${htab}">${body}</div>
-        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Weather ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, visibility ${Math.round(visKm(W.vis))} km${W.nCells ? ", cloud base " + Math.round(W.base * 3.28 / 100) * 100 + " ft: expect sinking air and gusts under the showers" : ""}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}. Departing at ${clockText(clock)}${isNight() ? ": <b>night</b>. The runways are lit and the gold beams still show the way; your landing light comes on by itself" : isNight(clock + 1.2) ? ": the light will be going soon" : ""}.</div>
+        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${TYPE_NAMES[t.type] ? ` (${TYPE_NAMES[t.type]})` : ""}${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Weather ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, visibility ${Math.round(visKm(W.vis))} km${W.nCells ? ", cloud base " + Math.round(W.base * 3.28 / 100) * 100 + " ft: expect sinking air and gusts under the showers" : ""}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}. Departing at ${clockText(clock)}${isNight() ? ": <b>night</b>. The runways are lit and the gold beams still show the way; your landing light comes on by itself" : isNight(clock + 1.2) ? ": the light will be going soon" : ""}.</div>
         <div class="row go"><button class="main" id="bTakeoff">Take off</button>${isNight() || isNight(clock + 1.2) ? `<button class="alt" id="bWait">Wait for morning</button>` : ""}<span class="coins">${save.coins} coins</span></div></div>`;
     $("hbody").scrollTop = keep;
     $("hName").textContent = is.name;
@@ -2762,7 +2822,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { EASY, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
