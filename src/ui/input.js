@@ -1,11 +1,19 @@
 import { $, clamp, smooth } from "../util.js";
-import { save } from "../progress.js";
+import { profile, save } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
-import { camera } from "../render/graphics.js";
 import { _f, st } from "../flight/physics.js";
-import { pauseGame, play, state } from "../game.js";
+import { pauseGame, play, resumeGame, state } from "../game.js";
+import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
+import { shape, shape2 } from "./curves.js";
+import { pad, pollPad } from "./gamepad.js";
+import { tilt } from "./tilt.js";
+import { edit } from "./layout.js";
 
 // ---------- input ----------
+// Keyboard, the touch controls, a gamepad (ui/gamepad.js) and tilt (ui/tilt.js), mixed into one set of control
+// inputs `ctl` for the physics. The stick, gamepad and tilt go through the curve in the settings (ui/curves.js:
+// dead zone, softer centre, sensitivity); the control profile (src/data/profiles.js) decides what the game adds on
+// top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim.
 export const keys = {}, ctl = { e: 0, a: 0, r: 0 }, stick = { x: 0, y: 0, id: null };
 export let brakeOn = false;
 addEventListener("keydown", e => {
@@ -15,7 +23,7 @@ addEventListener("keydown", e => {
     if (state === "fly") {
         if (e.code === "KeyF") cycleFlaps();
         if (e.code === "KeyB" || e.code === "KeyX") brakeOn = !brakeOn;
-        if (e.code === "KeyC" || e.code === "KeyV") toggleView();
+        if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
     } else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
 });
@@ -51,7 +59,7 @@ padEl.addEventListener("pointerup", releaseStick); padEl.addEventListener("point
 const thrEl = $("thr");
 let thrId = null, thrY0 = 0, thr0 = 0;
 thrEl.addEventListener("pointerdown", e => { thrId = e.pointerId; thrEl.setPointerCapture(e.pointerId); thrY0 = e.clientY; thr0 = st.thr; e.preventDefault(); });
-thrEl.addEventListener("pointermove", e => { if (e.pointerId === thrId) st.thr = clamp(thr0 + (thrY0 - e.clientY) / (thrEl.clientHeight * 0.85), 0, 1); });
+thrEl.addEventListener("pointermove", e => { if (e.pointerId === thrId) st.thr = clamp(thr0 + (thrY0 - e.clientY) / (thrEl.getBoundingClientRect().height * 0.85), 0, 1); });
 thrEl.addEventListener("pointerup", () => thrId = null); thrEl.addEventListener("pointercancel", () => thrId = null);
 const bBrake = $("bBrake");
 bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
@@ -72,20 +80,40 @@ const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0
 rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
 $("pause").addEventListener("click", () => pauseGame());
 export function cycleFlaps() { st.flaps = (st.flaps + 1) % 3; $("bFlap").textContent = "Flaps " + ["0", "10°", "30°"][st.flaps]; $("bFlap").classList.toggle("act", st.flaps > 0); }
-export let view = 0;
-function toggleView() { view = 1 - view; camera.near = view ? 0.15 : 1; camera.updateProjectionMatrix(); }
+$("bCam").addEventListener("click", () => { if (state === "fly" || state === "paused") cycleCam(1); });
+// once a frame in every state: the gamepad's buttons (pause and resume work in the menu and paused too)
+export function pollInput() {
+    const P = pollPad(), dz = v => Math.abs(v) < 0.18 ? 0 : v;
+    lookPad(P.connected && state === "fly" ? dz(P.lookX) : 0, P.connected && state === "fly" ? dz(P.lookY) : 0);
+    for (const a of P.pressed) {
+        if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
+        else if (state === "fly") {
+            if (a === "flaps") cycleFlaps();
+            else if (a === "brake") brakeOn = !brakeOn;
+            else if (a === "camera") cycleCam(1);
+            else if (a === "cameraBack") cycleCam(-1);
+        } else if (state === "replay" && a === "camera") directorNext();
+    }
+}
 export function readControls(dt) {
-    const k = keys, inv = save.invert ? -1 : 1;
+    const k = keys, inv = save.invert ? -1 : 1, P = profile(), I = save.input, editing = edit.on;
     const ke = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
     const ka = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0);
-    const curve = v => Math.sign(v) * Math.abs(v) ** 1.6;
-    const te = clamp(ke + curve(stick.y), -1, 1) * inv, ta = clamp(ka + curve(stick.x), -1, 1);
-    // assists coordinate the rudder with the stick (and steer the nosewheel with it on the ground)
-    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + (save.assist ? ta * (st.wheels > 0 ? 0.8 : 0.35) : 0);
-    // assists kick out the crab: in the last few metres before touchdown the rudder turns the nose onto the
+    // the touch stick, the gamepad's left stick and the tilt, each through the curve (the keys stay all or nothing)
+    const C = { dead: I.dead, expo: I.expo, sens: I.sens };
+    const [sx, sy] = editing ? [0, 0] : shape2(stick.x, stick.y, C);
+    const [gx, gy] = pad.connected ? shape2(pad.x, pad.y, Object.assign({}, C, { dead: I.padDead })) : [0, 0];
+    const tk = I.tiltSens || 1, tx = tilt.on ? shape(clamp(tilt.x * tk, -1, 1), Object.assign({}, C, { dead: Math.max(0.04, I.dead) })) : 0, ty = tilt.on ? shape(clamp(tilt.y * tk, -1, 1), Object.assign({}, C, { dead: Math.max(0.04, I.dead) })) : 0;
+    const te = clamp(ke + sy + gy + ty, -1, 1) * inv, ta = clamp(ka + sx + gx + tx, -1, 1);
+    // Arcade coordinates the rudder with the stick (and steers the nosewheel with it on the ground)
+    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + pad.rudder + ta * (st.wheels > 0 ? P.groundSteer : P.coordRudder);
+    const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z));
+    // and flies balanced turns by itself: rudder against any sideslip, fading out low down, where de-crabbing takes over
+    if (P.turnCoord && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.5, 0.5) * smooth(8, 15, agl);
+    // and kicks out the crab: in the last few metres before touchdown the rudder turns the nose onto the
     // way the plane is actually moving over the ground, so the wheels meet the runway rolling straight
-    if (save.assist && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {
-        const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z)), gs = Math.hypot(st.vel.x, st.vel.z);
+    if (P.decrab && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {
+        const gs = Math.hypot(st.vel.x, st.vel.z);
         if (agl < 8 && gs > 10) {
             _f.set(0, 0, -1).applyQuaternion(st.q);
             const fl = Math.hypot(_f.x, _f.z) || 1, right = (_f.x * st.vel.z - _f.z * st.vel.x) / (fl * gs);
@@ -97,15 +125,19 @@ export function readControls(dt) {
     ctl.e += (te - ctl.e) * s; ctl.a += (ta - ctl.a) * s; ctl.r += (tr - ctl.r) * s;
     if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
     if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
-    st.brake = brakeOn || !!k.Space;
+    // the gamepad's triggers: throttle up and down, faster the harder they are pressed; the left one held at idle brakes
+    const idle = st.thr <= 0;
+    if (pad.thrUp > 0.05) st.thr = Math.min(1, st.thr + dt * 0.8 * pad.thrUp);
+    if (pad.thrDown > 0.05) st.thr = Math.max(0, st.thr - dt * 0.8 * pad.thrDown);
+    st.brake = brakeOn || !!k.Space || pad.brakeHold || (idle && pad.thrDown > 0.5);
     st.spoil = st.brake ? 1 : 0;
-    // trim sets the angle of attack, and so the speed, the plane flies at hands-off. Assists trim for you: a pitch
+    // trim sets the angle of attack, and so the speed, the plane flies at hands-off. Arcade trims for you: a pitch
     // input held for a while becomes the new hands-off attitude, and the trim winds back to neutral on the ground.
-    // Without assists the trim stays where you leave it, and you wind it yourself.
-    const V = st.vel.length(), tm = (trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0);
+    // In Pilot and Simulation the trim stays where you leave it, and you wind it yourself.
+    const V = st.vel.length(), tm = clamp((trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0) + pad.trim, -1, 1);
     if (tm) st.trim = clamp(st.trim + tm * dt * 0.25, -0.5, 0.3);
-    else if (save.assist && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
-    else if (save.assist && st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
+    else if (P.autoTrim && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
+    else if (P.autoTrim && st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
     bBrake.classList.toggle("act", st.brake);
     const air = st.wheels === 0 && st.airT > 1;
     if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.textContent = air ? "Air brake" : "Brake"; }

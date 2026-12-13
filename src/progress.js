@@ -1,6 +1,7 @@
 import { AIRCRAFT, BASE, START } from "./data/aircraft.js";
 import { UPGRADES } from "./data/upgrades.js";
-import { DEF, memoryStore, saveStore } from "./save.js";
+import { DEF, memoryStore, saveStore, withAssist } from "./save.js";
+import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
 export { DEF };
 
 // ---------- progress ----------
@@ -12,6 +13,8 @@ const first = saves.load();
 // saveNote: what went wrong reading the save, for the menu to say (a damaged save rescued from its backup)
 export let save = first.save, saveNote = first.note;
 export const persist = () => saves.persist(save);
+// the control profile in use (src/data/profiles.js)
+export const profile = () => PROFILES[save.profile] || PROFILES[DEFAULT_PROFILE];
 
 // the aircraft and the upgrades are content: src/data/ holds them, and spec() turns them into flight numbers
 export const UPS = UPGRADES, AC = AIRCRAFT;
@@ -36,4 +39,4 @@ export function spec() {
 spec();
 
 // other modules can read these, but only this one can assign them: they go through these setters
-export function setSave(v, note = "") { save = v; saveNote = note; }
+export function setSave(v, note = "") { save = withAssist(v); saveNote = note; }

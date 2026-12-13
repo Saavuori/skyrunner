@@ -4,7 +4,8 @@ import { groundAt, mmss } from "../world/jobs.js";
 import { appr, rwyNum } from "../world/beacons.js";
 import { ac, eng, eng2, engGain, horn, hornGain, windF, windGain } from "../audio.js";
 import { _f, _r, _u, mis, sinkLimit, st, wind, windOn } from "../flight/physics.js";
-import { view } from "./input.js";
+import { insideView } from "../render/cameras.js";
+import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
 
@@ -20,6 +21,7 @@ export function hud(dt) {
     H.horizon.style.transform = `rotate(${-roll}rad) translateY(${pitch * 40}px)`;
     const stalling = st.airT > 0.5 && st.ias > 8 && st.alpha > 0.22;
     H.stall.style.display = stalling ? "block" : "none";
+    if (stalling) buzzStall();
     if (hornGain) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
@@ -34,7 +36,7 @@ export function hud(dt) {
         const ef = 40 + st.rpm * 80 + V * 0.4;
         eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * 3, ac.currentTime, 0.15);
         const wv = state === "fly" ? V : 0;
-        windGain.gain.setTargetAtTime(Math.min(0.09, (wv / 70) ** 2 * 0.07) * (view ? 0.6 : 1), ac.currentTime, 0.3);
+        windGain.gain.setTargetAtTime(Math.min(0.09, (wv / 70) ** 2 * 0.07) * (insideView() ? 0.6 : 1), ac.currentTime, 0.3);
         windF.frequency.setTargetAtTime(300 + wv * 18, ac.currentTime, 0.3);
     }
     // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds

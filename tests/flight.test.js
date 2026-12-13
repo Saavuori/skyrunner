@@ -534,7 +534,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("slow frames lower the resolution", aq.low < aq.top && aq.back === aq.top, `pixel ratio ${aq.top} → ${aq.low.toFixed(2)} at 20 fps → ${aq.back.toFixed(2)} at 60 fps`);
 
     // the cockpit view draws the full panel
-    await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
+    await page.evaluate(() => { __sky.respawn(); __sky.setCam("cockpit", true); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); __sky.setCam("chase", true); });
 
     // the service worker caches every module, so the game starts offline
     const walk = d => fs.readdirSync(d).flatMap(f => { const p = path.join(d, f); return fs.statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -561,14 +561,199 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const t0 = performance.now(), run = n => { for (let i = 0; i < n; i++) window.__raf(t0 + (i + 1) * 20); };
         run(3);
         const hidden = getComputedStyle(el).display === "none";
-        document.getElementById("bStat2").click();
+        // the switch is on the settings screen's Graphics tab now
+        s.openSettings("pPause"); s.settingsTab("gfx");
+        document.getElementById("sStat").click(); document.getElementById("sBack").click();
         run(60);
         const text = el.textContent, shown = getComputedStyle(el).display !== "none";
-        document.getElementById("bStat2").click();
+        s.openSettings("pPause"); s.settingsTab("gfx");
+        document.getElementById("sStat").click(); document.getElementById("sBack").click();
+        s.state = "fly"; s.respawn();
         return { hidden, shown, text, off: !s.save.stats };
     });
     const sm = /^(\d+) fps[\s\S]*?(\d+) draws/.exec(stats.text);
     check("the frame-stats readout reports fps and draw calls", stats.hidden && stats.shown && stats.off && !!sm && Math.abs(+sm[1] - 50) <= 1 && +sm[2] > 10, stats.text.replace(/\n/g, " | "));
+
+    // ---------- step 1b: control profiles, input, cameras, batching ----------
+    // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
+    const prof = await page.evaluate(() => {
+        const s = window.__sky, out = {};
+        const slip = profile => {
+            s.save.profile = profile; s.respawn(); s.setWeather("calm"); s.setWind(0);
+            for (const k in s.keys) delete s.keys[k];
+            s.st.pos.set(0, 500, 0); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0);
+            s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.7; s.st.t = 0;
+            s.stick.x = 0.5; s.stick.y = 0.15;
+            let sum = 0, n = 0;
+            for (let t = 0; t < 4; t += 1 / 60) { s.tick(1 / 60); if (t > 1) { sum += Math.abs(s.st.beta); n++; } }
+            s.stick.x = s.stick.y = 0;
+            return sum / n * 57.3;
+        };
+        out.arcade = slip("arcade"); out.pilot = slip("pilot");
+        // a system registered for Simulation runs only under Simulation
+        let ran = 0;
+        s.registerSystem({ id: "engine", reset() {}, tick() { ran++; } });
+        s.save.profile = "pilot"; s.respawn(); for (let i = 0; i < 30; i++) s.tick(1 / 60); out.pilotRan = ran;
+        s.save.profile = "simulation"; s.respawn(); for (let i = 0; i < 30; i++) s.tick(1 / 60); out.simRan = ran;
+        s.SYSTEMS.length = 0;
+        // save.assist still reads and sets the profile
+        s.save.profile = "arcade"; out.a1 = s.save.assist;
+        s.save.assist = false; out.p1 = s.save.profile;
+        s.save.profile = "simulation"; s.save.assist = false; out.p2 = s.save.profile;
+        s.save.assist = true; out.p3 = s.save.profile;
+        s.respawn();
+        return out;
+    });
+    check("Arcade coordinates turns, Pilot doesn't", prof.arcade < prof.pilot * 0.6 && prof.pilot > 1, `mean sideslip in a banked turn with no rudder: Arcade ${prof.arcade.toFixed(2)}°, Pilot ${prof.pilot.toFixed(2)}°`);
+    check("Simulation runs its systems, Pilot doesn't", prof.pilotRan === 0 && prof.simRan >= 30, `a registered engine system ticked ${prof.pilotRan} times under Pilot, ${prof.simRan} under Simulation`);
+    check("save.assist maps onto the profiles", prof.a1 === true && prof.p1 === "pilot" && prof.p2 === "simulation" && prof.p3 === "arcade", `Arcade reads assist ${prof.a1}; assist off → ${prof.p1}; off under Simulation keeps ${prof.p2}; on → ${prof.p3}`);
+
+    // saves from before the profiles: the assists switch becomes Arcade or Pilot, in the slot and in the settings
+    const mig = await page.evaluate(async () => {
+        const S = await import("/src/save.js"), out = {};
+        const v2 = { version: 2, coins: 7, max: 1, at: 1, assist: false };
+        const m = S.MIGRATE[2](JSON.parse(JSON.stringify(v2)));
+        out.slot = { profile: m.profile, assist: "assist" in m, version: m.version };
+        const p = S.migratePrefs({ version: 2, slot: 0, assist: false, hand: "left" });
+        out.prefs = { profile: p.profile, assist: "assist" in p, version: p.version, hand: p.hand };
+        const store = S.memoryStore({ [S.slotKey(0)]: JSON.stringify({ version: 2, coins: 7, max: 1, at: 1, trips: 0, clock: 9 }), [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0, assist: false, invert: true }) });
+        const g = S.saveStore(store).load().save;
+        out.loaded = { profile: g.profile, assist: g.assist, invert: g.invert, coins: g.coins, sens: g.input.sens, motion: g.camera.motion };
+        out.stored = JSON.parse(store.getItem(S.PREFS_KEY));
+        const on = S.saveStore(S.memoryStore({ [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0, assist: true }) })).load().save;
+        out.on = on.profile;
+        return out;
+    });
+    check("assists become control profiles (save version 3)", mig.slot.profile === "pilot" && !mig.slot.assist && mig.slot.version === 3 && mig.prefs.profile === "pilot" && !mig.prefs.assist && mig.prefs.version === 3 && mig.prefs.hand === "left"
+        && mig.loaded.profile === "pilot" && mig.loaded.assist === false && mig.loaded.invert === true && mig.loaded.coins === 7 && mig.loaded.sens === 1 && mig.loaded.motion === 1 && mig.stored.version === 3 && mig.stored.profile === "pilot" && !("assist" in mig.stored) && mig.on === "arcade",
+        `assists off → ${mig.loaded.profile}, on → ${mig.on}; the settings file is rewritten as version ${mig.stored.version}; new input settings filled from the defaults`);
+
+    // the stick's curve: dead zone, softer centre, sensitivity
+    const cv = await page.evaluate(() => {
+        const { shape, shape2 } = window.__sky;
+        return { inDead: shape(0.08, { dead: 0.1 }), edge: shape(0.1001, { dead: 0.1 }), full: shape(1, { dead: 0.1 }), lin: shape(0.5, { expo: 0 }), soft: shape(0.5, { expo: 0.6 }), neg: shape(-0.5, { expo: 0.6 }),
+            hot: shape(0.75, { expo: 0.6, sens: 2 }), round: shape2(0.06, 0.06, { dead: 0.1 }), diag: shape2(0.5, 0.5, { dead: 0, expo: 0.6 }) };
+    });
+    check("input curves", cv.inDead === 0 && cv.edge < 0.01 && cv.full === 1 && Math.abs(cv.lin - 0.5) < 1e-9 && Math.abs(cv.soft - 0.5 ** 1.6) < 1e-9 && cv.neg === -cv.soft && cv.hot === 1 && cv.round.join() === "0,0" && Math.abs(cv.diag[0] - 0.5 ** 1.6) < 1e-9,
+        `dead zone ${cv.inDead}, full travel ${cv.full}, half travel ${cv.lin} linear / ${cv.soft.toFixed(3)} soft, 75% at double sensitivity ${cv.hot}; a small diagonal inside the round dead zone gives ${cv.round.join(", ")}`);
+
+    // input settings and the touch layout are saved with the settings, shared by every slot, and survive a reload
+    const sp1 = await page.evaluate(() => {
+        const s = window.__sky, I = s.save.input, keep = JSON.stringify(I);
+        I.sens = 1.4; I.expo = 0.3; I.dead = 0.08; s.save.camera.motion = 0.5;
+        // drag the throttle 60 px up in the layout editor, then reset
+        s.startEdit(null);
+        const el = document.getElementById("thr"), b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+        const ev = (t, yy) => el.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: x, clientY: yy, bubbles: true, cancelable: true }));
+        ev("pointerdown", y); ev("pointermove", y - 60); ev("pointerup", y - 60);
+        s.stopEdit();
+        const moved = el.getBoundingClientRect().top - b.top, lay = s.currentLayout().thr;
+        const back = s.saves.load().save, other = s.saves.load((s.saves.slot + 1) % 3).save;
+        const out = { moved, lay: !!lay, sens: back.input.sens, expo: back.input.expo, dead: back.input.dead, motion: back.camera.motion, other: other.input.sens, layout: !!(back.input.layout && Object.values(back.input.layout).some(l => l.thr)),
+            inSlot: Object.keys(JSON.parse(localStorage.getItem("skyrunner-v2-slot" + s.saves.slot) || "{}")).filter(k => ["input", "camera", "profile"].includes(k)) };
+        Object.assign(I, JSON.parse(keep)); I.layout = {}; s.save.camera.motion = 1; s.applyLayout(); s.saves.persist(s.save);
+        out.reset = Math.abs(el.getBoundingClientRect().top - b.top) < 1;
+        return out;
+    });
+    check("input settings and the touch layout persist", Math.abs(sp1.moved + 60) < 2 && sp1.lay && sp1.sens === 1.4 && sp1.expo === 0.3 && sp1.dead === 0.08 && sp1.motion === 0.5 && sp1.other === 1.4 && sp1.layout && sp1.inSlot.length === 0 && sp1.reset,
+        `throttle dragged ${sp1.moved.toFixed(0)} px; after a reload sensitivity ${sp1.sens}, curve ${sp1.expo}, dead zone ${sp1.dead}, camera motion ${sp1.motion}, the layout kept; the other slots share them; none of it in the slot`);
+
+    // a gamepad (a fake navigator.getGamepads): sticks fly, triggers are the throttle, buttons flap, change camera, pause
+    const gp = await page.evaluate(() => {
+        const s = window.__sky, btns = () => Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+        const g = { id: "Test pad (standard)", index: 0, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: btns() };
+        Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [g] });
+        const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+        const press = (b, on = true) => { g.buttons[b] = { pressed: on, value: on ? 1 : 0 }; };
+        s.save.profile = "pilot"; s.respawn(); s.setCam("chase", true);
+        s.st.pos.y += 300; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.3;
+        g.axes = [0.8, -0.6, 0, 0]; press(7); run(30);
+        const out = { connected: s.pad.connected, a: s.ctl.a, e: s.ctl.e, thr: s.st.thr };
+        g.axes = [0, 0, 0, 0]; press(7, false); run(2);
+        const f0 = s.st.flaps; press(0); run(2); press(0, false); run(2); out.flaps = [f0, s.st.flaps];
+        press(3); run(2); press(3, false); run(2); out.cam = s.cam.mode;
+        press(8); run(2); press(8, false); run(2); out.camBack = s.cam.mode;
+        press(9); run(2); press(9, false); run(2); out.paused = s.state;
+        press(9); run(2); press(9, false); run(2); out.resumed = s.state;
+        press(6); s.st.thr = 0; run(4); out.brake = s.st.brake; press(6, false);
+        Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [] });
+        run(2); out.gone = !s.pad.connected;
+        s.save.profile = "arcade"; s.setCam("chase", true); s.respawn();
+        return out;
+    });
+    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.flaps[1] === (gp.flaps[0] + 1) % 3 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.brake && gp.gone,
+        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; A flaps ${gp.flaps.join("→")}; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT at idle brakes: ${gp.brake}`);
+
+    // vibration: a buzz at touchdown (a stubbed navigator.vibrate), none when the setting is off
+    const hp = await page.evaluate(() => {
+        const s = window.__sky, calls = [];
+        const had = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+        Object.defineProperty(navigator, "vibrate", { configurable: true, value: p => { calls.push(p); return true; } });
+        const land = () => {
+            s.respawn(); s.setWeather("calm"); s.setWind(0);
+            const f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
+            s.st.pos.y += 1.5; s.st.vel.set(f.x * 28, -1.5, f.z * 28); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0;
+            for (let t = 0; t < 2; t += 1 / 60) s.tick(1 / 60);
+        };
+        land(); const on = calls.length;
+        s.save.input.haptics = false; land(); const off = calls.length - on; s.save.input.haptics = true;
+        const gear = s.haptics.buzzGear();
+        if (had) Object.defineProperty(navigator, "vibrate", had); else delete navigator.vibrate;
+        s.respawn();
+        return { on, off, first: calls[0], gear };
+    });
+    check("vibration on touchdown", hp.on >= 1 && hp.off === 0 && typeof hp.first === "number" && hp.gear, `${hp.on} buzz at touchdown (${hp.first} ms), ${hp.off} with vibration off; gear damage buzzes too`);
+
+    // every camera draws without errors; C cycles them; dragging looks round and springs back; the landing camera
+    // takes over near the destination
+    const cams = await page.evaluate(() => {
+        const s = window.__sky, out = { modes: {} };
+        const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+        s.respawn(); s.st.pos.y += 200; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
+        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(4); out.modes[m] = { cockpit: s.cockpit.visible, landing: s.cam.landing }; }
+        s.setCam("chase", true);
+        const seen = [];
+        for (let i = 0; i < s.CAM_ORDER.length; i++) { dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); seen.push(s.cam.mode); }
+        out.cycle = seen;
+        s.setCam("cockpit", true); s.lookBy(-150, 0); run(20); out.looked = s.cam.look.yaw; s.lookRelease(); run(90); out.back = s.cam.look.yaw;
+        // on final for the destination strip
+        const tg = s.target(), rw = tg.rw, sg = s.appr.s, a = -rw.len / 2 - 800;
+        s.st.pos.set(rw.x + rw.dx * sg * a, 60, rw.z + rw.dz * sg * a); s.st.vel.set(rw.dx * sg * 33, -2, rw.dz * sg * 33);
+        s.st.q.set(0, Math.sin(Math.atan2(-rw.dx * sg, -rw.dz * sg) / 2), 0, Math.cos(Math.atan2(-rw.dx * sg, -rw.dz * sg) / 2));
+        s.setCam("landing", true); run(3); out.landingNear = s.cam.landing;
+        s.st.pos.x += rw.dx * sg * -9000; s.st.pos.z += rw.dz * sg * -9000; run(3); out.landingFar = s.cam.landing;
+        s.setCam("chase", true); s.respawn();
+        return out;
+    });
+    const allCams = Object.keys(cams.modes);
+    check("every camera view draws", allCams.length === 7 && cams.modes.cockpit.cockpit && !cams.modes.chase.cockpit && !cams.landingFar && cams.landingNear,
+        `${allCams.join(", ")}; the cockpit shows only in the cockpit view; the landing camera falls back to the chase camera far out and takes over on final`);
+    check("C cycles the cameras, free-look springs back", cams.cycle.join() === "cockpit,wing,tail,nose,orbit,landing,chase" && cams.looked > 0.5 && Math.abs(cams.back) < 0.02,
+        `C: ${cams.cycle.join(" → ")}; dragged the head round ${(cams.looked * 57.3).toFixed(0)}°, ${(cams.back * 57.3).toFixed(1)}° 1.5 s after letting go`);
+
+    // the replay director cuts between angles, and C moves it on
+    const dir = await page.evaluate(() => {
+        const s = window.__sky; s.respawn(); s.setWeather("calm"); s.setWind(0);
+        s.st.pos.y += 150; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.7;
+        for (let t = 0; t < 25; t += 1 / 20) { s.tick(1 / 20); s.recTick(1 / 20); }
+        s.state = "crash"; s.startReplay("crash");
+        const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k && s.rp.on; i++) window.__raf(t0 + ++n * 50); };
+        run(40); const k0 = s.director.kind;
+        dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); run(1); const k1 = s.director.kind;
+        run(600);
+        return { shots: s.director.shots.map(x => x.kind), seen: [...new Set(s.director.seen)], k0, k1, done: !s.rp.on, fov: s.cam.base };
+    });
+    check("the replay director cuts between angles", dir.seen.length >= 3 && dir.k0 !== dir.k1 && dir.done,
+        `${dir.shots.length} shots planned (${dir.shots.join(", ")}); seen ${dir.seen.join(", ")}; C cut from ${dir.k0} to ${dir.k1}`);
+
+    // static batching: the plane's fixed parts are merged, which cuts its draw calls, and it looks the same
+    const bat = await page.evaluate(() => {
+        const s = window.__sky, P = s.plane;
+        const count = () => { let n = 0; P.traverse(o => { if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return; n++; }); return n; };
+        const baked = count(); s.unbake(P); const ms = []; P.traverse(o => { if (o.userData.moves) ms.push(o); }); ms.forEach(o => s.unbake(o)); const loose = count(); s.dress();
+        return { baked, loose, again: count() };
+    });
+    check("the plane's static parts are batched", bat.baked < bat.loose * 0.75 && bat.again === bat.baked, `${bat.loose} meshes drawn separately → ${bat.baked} batched (dressing the plane again gives ${bat.again})`);
 
     // ---------- content, the fixed step, saves, assets and add-ons ----------
     // all the content in src/data/ passes its checks, and the checks do catch mistakes
@@ -579,7 +764,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000";
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
-    check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands and weather all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
+    check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather and control profiles all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
     const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
     check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with five mistakes`);
@@ -637,12 +822,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 3, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 9, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.kept && sv.version === 2 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.kept && sv.version === 3 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept, now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     check("a damaged save comes back from its backup", [sv.cut, sv.nonsense].every(r => r.coins === 100 && r.healed === 100 && r.bad && /backup/.test(r.note) && r.quiet) && sv.none.coins === 0 && sv.none.bad && /starts over/.test(sv.none.note),
         `cut-off file → ${sv.cut.coins} coins from the backup; coins "lots" → ${sv.nonsense.coins}; no backup → a new game; the damaged text is always kept ("${sv.cut.note}")`);
@@ -681,7 +866,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             const imp = await sp.evaluate(() => ({ coins: window.__sky.save.coins, label: document.getElementById("bSlot0").textContent, bak: JSON.parse(localStorage.getItem("skyrunner-v2-slot0.bak")).coins }));
             check("the menu's save slots", ui.coins === 1375 && ui.plane === "bush" && ui.menu && /6 islands · 1375 coins/.test(ui.label) && ui.other.coins === 0 && ui.other.sel === "bSlot1" && ui.other.hand === "left" && ui.back.coins === 1375 && ui.back.sel === "bSlot0" && ui.keys.includes("skyrunner-islands-v1") && ui.keys.includes("skyrunner-v2-slot0") && perr.length === 0,
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 2 && file.save.max === 5 && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 3 && file.save.max === 5 && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();

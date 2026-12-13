@@ -1,5 +1,5 @@
 import { Q, V3, clamp, noise, smooth } from "../util.js";
-import { MASS, SP, save } from "../progress.js";
+import { MASS, SP, profile, save } from "../progress.js";
 import { SURF, approachKt, bumpAt, groundAt, surfaceAt } from "../world/jobs.js";
 import { UP } from "../render/graphics.js";
 import { crash, flash, target } from "../game.js";
@@ -28,8 +28,9 @@ export let wind = { from: 0, spd: 0 };
 // the mission in flight: time since take-off, the passengers' comfort, and whether the examiner has cut the engine
 export const mis = { t: 0, comfort: 100, cool: 0, cut: false, pv: new V3() };
 export const _n = new V3(), _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
-function CLof(a) {
-    if (a > 0.27) return Math.max(1.6 - (a - 0.27) * 3.5, 0.9 * Math.sin(2 * a));
+// lift coefficient at angle of attack a; brk: how fast lift falls away past the stall (the control profile's stallBreak)
+function CLof(a, brk = 3.5) {
+    if (a > 0.27) return Math.max(1.6 - (a - 0.27) * brk, 0.9 * Math.sin(2 * a));
     if (a < -0.2) return Math.min(-0.75 + (-0.2 - a) * 3.5, 0.9 * Math.sin(2 * a));
     return 0.25 + 5 * a;
 }
@@ -78,12 +79,14 @@ export function physics(dt, c) {
     _vb.copy(_va).applyQuaternion(_qi);
     const V = _va.length(), u = -_vb.z;
     const alpha = V > 2 ? Math.atan2(-_vb.y, u) : 0, beta = V > 2 ? Math.asin(clamp(_vb.x / V, -1, 1)) : 0;
-    st.alpha = alpha; st.ias = V;
+    st.alpha = alpha; st.beta = beta; st.ias = V;
+    // the control profile: Arcade tames the engine's swing, the wing drop and the stall's bite (src/data/profiles.js)
+    const P = profile(), brk = P.stallBreak;
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < -0.2;
     // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
     const hg = Math.max(0.3, pos.y + 0.7 - Math.max(0, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
-    const cl = (CLof(alpha) + st.flapPos * SP.flap) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
+    const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
     const cd = 0.025 * SP.drag + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
     _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
@@ -100,7 +103,7 @@ export function physics(dt, c) {
     const qe = qn + pw * 0.35;   // the rudder and elevator sit in the propeller's slipstream
     const E = clamp(c.e + st.trim, -1, 1), wash = pw * 0.3 * Math.max(0, 1 - V / 30);
     // P-factor and engine torque: at high power and low speed the nose swings left and the plane rolls left
-    const pf = pw * Math.max(0, 1 - V / 45) * SP.pf * (save.assist ? 0.15 : 1);
+    const pf = pw * Math.max(0, 1 - V / 45) * SP.pf * P.pFactor;
     // weight and balance: the crates ride in the hold behind the centre of gravity, so a loaded plane
     // wants to pitch up (more so the more the wing lifts) and is less steady in pitch
     const cg = Math.min(1.5, st.cargo / 400);
@@ -109,8 +112,8 @@ export function physics(dt, c) {
     // wing loses lift and keeps dropping, and its extra drag swings the nose after it: a wing drop. Real wings
     // never stall quite evenly, so a slow wander in the two angles decides which wing goes first.
     const dA = V > 10 ? clamp(w.z * 2.2 * SP.span / V, -0.3, 0.3) : 0, wander = (noise(st.t * 0.6, 4.2) - 0.5) * 0.03;
-    const aL = alpha + dA + wander, aR = alpha - dA - wander, wd = save.assist ? 0.5 : 1;
-    const asym = CLof(aL) - CLof(aR) - 5 * (aL - aR), sdrag = a => 0.9 * Math.sin(a) ** 2 * smooth(0.25, 0.32, Math.abs(a));
+    const aL = alpha + dA + wander, aR = alpha - dA - wander, wd = P.wingDrop;
+    const asym = CLof(aL, brk) - CLof(aR, brk) - 5 * (aL - aR), sdrag = a => 0.9 * Math.sin(a) ** 2 * smooth(0.25, 0.32, Math.abs(a));
     // rough air rocks the wings and bobs the nose
     const tb = st.turb * qn, tX = tb ? tb * (noise(st.t * 1.3, 73) - 0.5) * 1.2 : 0, tZ = tb ? tb * (noise(st.t * 1.7, 61) - 0.5) * 2.5 : 0;
     const aX = tX + 12 * qn * (0.07 + 0.35 * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x;

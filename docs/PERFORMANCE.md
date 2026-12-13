@@ -109,7 +109,64 @@ What it says:
   Balanced; the home strip has 185.
 - The low-sea scene draws the most (237 to 340 draws) although it shows the least. Every island in view is drawn in
   full (only far forests are thinned), however far away and hazy, which is the likely reason: culling islands by
-  distance, and plainer far islands, are worth trying first.
+  distance, and plainer far islands, are worth trying first. (Step 1b did that: below.)
+
+## Step 1b: fewer draw calls (13 December 2026)
+
+What changed, none of it visible in the screenshots (`tests/shots.js` scenes 1–9 match step 1a on both backends):
+
+- **Static batching** (`src/render/batch.js`): `bake(root)` merges every visible mesh under a root that doesn't move
+  against it into one mesh per material and shadow setting, and hides the originals. The plane's airframe is merged
+  (and each moving part within itself: gear legs, propeller, control surfaces), so it draws 22 meshes instead
+  of 32; the replay's ghost plane is batched the same way.
+- **Airfields:** each strip is split into the strip with its lights, and a *detail* group (paint, hangar, terminal,
+  tank, windsock mast, parked sister plane, signs) that is merged. The PAPI boxes are one instanced mesh per strip
+  (colours set per instance), the threshold and edge bulbs another, and both runway numbers share one texture and
+  material.
+- **Distance:** an airfield's detail group is dropped beyond 7 km (High) or 5 km (Balanced), where a hangar is a
+  speck in the haze; palm trunks (20 cm thick) beyond 2.5 km. The strip, its lights and the fronds stay.
+- **Clouds** are frustum-culled: their bounding spheres are padded by the largest puff (the puffs are pushed out to
+  their corners in the vertex shader), so the clouds behind you are no longer drawn.
+
+Medians of three runs each side, the same machine and session (the "before" runs were made just before the changes,
+so they differ a little from the step 1a table above, which was another session):
+
+| Backend | Set-up | Scene | Frame, avg ms | Frame, p95 ms | Game ms | of which render() | Draw calls | Triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| WebGPU | High | strip | 3.2 → 1.8 | 4.2 → 2.4 | 2.8 → 1.5 | 2.6 → 1.4 | 226 → 145 | 820k → 788k |
+| WebGPU | High | climbout | 2.9 → 1.8 | 3.8 → 2.3 | 2.4 → 1.5 | 2.3 → 1.4 | 168 → 118 | 756k → 691k |
+| WebGPU | High | low-sea | 4.1 → 2.0 | 5.2 → 2.9 | 3.6 → 1.7 | 3.4 → 1.6 | 340 → 193 | 809k → 749k |
+| WebGPU | Balanced | strip | 2.6 → 1.5 | 4.8 → 2.1 | 2.2 → 1.3 | 2.0 → 1.2 | 185 → 131 | 373k → 356k |
+| WebGPU | Balanced | climbout | 2.1 → 1.3 | 3.2 → 1.9 | 1.7 → 1.0 | 1.6 → 0.9 | 158 → 114 | 350k → 318k |
+| WebGPU | Balanced | low-sea | 2.7 → 1.7 | 4.0 → 2.7 | 2.3 → 1.4 | 2.1 → 1.2 | 236 → 159 | 360k → 333k |
+| WebGPU | Balanced, phone screen, CPU ÷4 | strip | 14.1 → 11.0 | 20.6 → 15.7 | 11.9 → 9.0 | 10.5 → 7.7 | 185 → 132 | 373k → 356k |
+| WebGPU | Balanced, phone screen, CPU ÷4 | climbout | 15.9 → 10.8 | 33.4 → 15.5 | 12.3 → 8.2 | 10.6 → 6.9 | 158 → 114 | 350k → 319k |
+| WebGPU | Balanced, phone screen, CPU ÷4 | low-sea | 22.6 → 10.6 | 32.4 → 14.0 | 19.0 → 8.5 | 17.3 → 7.7 | 238 → 162 | 376k → 351k |
+| WebGL2 | High | strip | 3.3 → 2.3 | 6.4 → 3.4 | 3.0 → 2.0 | 2.8 → 1.9 | 226 → 145 | 820k → 788k |
+| WebGL2 | High | climbout | 2.8 → 3.1 | 4.3 → 2.7 | 2.3 → 2.8 | 2.2 → 2.7 | 168 → 118 | 756k → 696k |
+| WebGL2 | High | low-sea | 4.3 → 2.0 | 5.8 → 2.9 | 3.9 → 1.7 | 3.7 → 1.6 | 340 → 185 | 810k → 742k |
+| WebGL2 | Balanced | strip | 2.4 → 1.5 | 3.1 → 2.1 | 2.1 → 1.3 | 2.0 → 1.2 | 185 → 132 | 373k → 356k |
+| WebGL2 | Balanced | climbout | 2.3 → 1.3 | 3.1 → 1.7 | 2.0 → 1.1 | 1.8 → 1.0 | 158 → 115 | 350k → 319k |
+| WebGL2 | Balanced | low-sea | 3.0 → 2.0 | 4.0 → 3.0 | 2.6 → 1.7 | 2.5 → 1.5 | 237 → 159 | 361k → 332k |
+| WebGL2 | Balanced, phone screen, CPU ÷4 | strip | 19.1 → 14.8 | 33.4 → 28.3 | 16.7 → 12.5 | 15.0 → 11.1 | 185 → 133 | 373k → 356k |
+| WebGL2 | Balanced, phone screen, CPU ÷4 | climbout | 15.6 → 12.4 | 31.3 → 15.6 | 13.0 → 10.1 | 11.5 → 8.7 | 158 → 114 | 349k → 318k |
+| WebGL2 | Balanced, phone screen, CPU ÷4 | low-sea | 21.5 → 16.7 | 35.3 → 33.4 | 18.7 → 14.1 | 17.3 → 13.0 | 239 → 163 | 378k → 349k |
+
+What it says:
+
+- Draw calls fall by 30 to 45% everywhere; the most in the low-sea scene (340 → 190 at High), where far islands with
+  airfields filled the view.
+- On the throttled phone set-up the CPU time per frame falls from 12–19 ms to 8–9 ms on WebGPU, and from 13–19 ms
+  to 10–14 ms on WebGL2: WebGPU is now at or near the 8 ms budget, WebGL2 not yet.
+- `render()` time follows the draw calls almost linearly, as the step 1a analysis predicted; triangles fall a
+  little (far palm trunks and far airfields).
+- The WebGL2 High climbout row went the wrong way (2.8 → 3.1 ms) in the median; its three runs ranged widely and the
+  scene draws fewer objects than before, so it is noise from the busy machine (a Blender job ran alongside).
+- What is left at the home strip (High, 145): the shadow pass (the near scene drawn again), the instanced vegetation (three meshes
+  per island, each drawn in both passes), the plane's moving parts (about 20 with their shadows), the strip lights
+  and markings, the clouds in view and the sky, sea and terrain. Next: fewer shadow casters (vegetation beyond the
+  shadow box, the plane's small parts), one batched mesh for all islands' vegetation (`BatchedMesh`), and render
+  bundles on WebGPU.
 
 ## Download sizes (step 1a)
 

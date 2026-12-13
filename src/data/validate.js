@@ -8,8 +8,9 @@ import * as upgrades from "./upgrades.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
 import * as weather from "./weather.js";
+import * as profiles from "./profiles.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -137,6 +138,20 @@ export function validateContent(C = CONTENT) {
         if (!Array.isArray(t) || !t.length) { bad(`weather.FORECAST.${k}`, "needs at least one entry"); continue; }
         table(`weather.FORECAST.${k}`, t.map(e => e[1]));
         t.forEach(([kind], i) => { if (!WEATHER[kind]) bad(`weather.FORECAST.${k}[${i}]`, `${kind} is not a weather profile`); });
+    }
+
+    // control profiles
+    const PR = C.profiles;
+    for (const k of ["arcade", "pilot", "simulation"]) if (!PR.PROFILES[k]) bad("profiles.PROFILES", `${k} must be there: saves and the settings name it`);
+    if (!PR.PROFILES[PR.DEFAULT_PROFILE]) bad("profiles.DEFAULT_PROFILE", `${PR.DEFAULT_PROFILE} is not a profile`);
+    for (const [id, p] of Object.entries(PR.PROFILES)) {
+        const w = `profiles.${id}`;
+        str(`${w}.name`, p.name); str(`${w}.short`, p.short); str(`${w}.desc`, p.desc);
+        num(`${w}.coordRudder`, p.coordRudder, 0, 1); num(`${w}.groundSteer`, p.groundSteer, 0, 1); num(`${w}.turnCoord`, p.turnCoord, 0, 12);
+        num(`${w}.pFactor`, p.pFactor, 0, 1); num(`${w}.wingDrop`, p.wingDrop, 0, 1); num(`${w}.stallBreak`, p.stallBreak, 1, 6);
+        for (const f of ["decrab", "autoTrim"]) if (typeof p[f] !== "boolean") bad(`${w}.${f}`, "must be true or false");
+        if (!PR.ENGINES.includes(p.engine)) bad(`${w}.engine`, `${p.engine} is not an engine model (${PR.ENGINES.join(", ")})`);
+        if (!Array.isArray(p.systems) || !p.systems.every(x => typeof x === "string")) bad(`${w}.systems`, "must be a list of system ids");
     }
     return errs;
 }

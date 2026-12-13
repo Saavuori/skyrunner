@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { AC, UPS, save, spanOf } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
+import { bake, unbake } from "../render/batch.js";
 import { FUS, PM, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, plane, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
 
 // ---------- what the upgrades look like: every level of every upgrade changes the plane ----------
@@ -50,7 +51,12 @@ const LOOK = {};
 // (the words are content, in src/data/upgrades.js)
 export const LOOKS = Object.fromEntries(UPS.map(u => [u.id, u.looks]));
 export let dressed = save.up;
+// the parts that move against the airframe (marked in plane/model.js)
+let _movers = null;
+const movers = () => _movers || (_movers = (() => { const a = []; plane.traverse(o => { if (o.userData.moves) a.push(o); }); return a; })());
 export function dressPlane(lv = save.up) {
+    // back to the separate parts first: the dressing below switches them on and off (bake() at the end merges again)
+    unbake(plane); movers().forEach(o => unbake(o));
     dressed = lv;
     const A = AC[save.plane] || AC.runner;
     PM.red.color.copy(lin(A.paint));
@@ -79,4 +85,8 @@ export function dressPlane(lv = save.up) {
     const h = lv.hold;
     LOOK.pod.visible = h >= 1; LOOK.pod.scale.set(1, h >= 2 ? 1 : 0.8, [1, 0.72, 1, 1, 1.15][h]); LOOK.podBand.visible = h >= 4;
     LOOK.doors.forEach(m => m.visible = h >= 3);
+    // the airframe's fixed parts, as dressed, merged into a few meshes: a third of the draw calls it had
+    bake(plane);
+    // each moving part (a gear leg with its wheel, the propeller, a control surface) is merged within itself too
+    movers().forEach(o => bake(o));
 }

@@ -1,6 +1,6 @@
 import { $, clamp } from "./util.js";
-import { AC, DEF, MASS, SP, UPS, persist, save, saveNote, saves, setSave, spec } from "./progress.js";
-import { SLOTS } from "./save.js";
+import { AC, DEF, MASS, SP, UPS, persist, profile, save, saveNote, saves, setSave, spec } from "./progress.js";
+import { SETTINGS, SLOTS } from "./save.js";
 import { TYPE_NAMES, island, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, MISSION, SURF, approachKt, jobsAt, land, liftCrates, mmss, rangeEst, rotateKt, runEstimate } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
@@ -19,12 +19,16 @@ import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
 import { setBrakeHinted, setRunT, snapPose, windText } from "./tick.js";
 import { REC, recReset, startReplay } from "./replay.js";
 import { applyGfx } from "./render/quality.js";
-import { camF } from "./main.js";
+import { camF, setCam } from "./render/cameras.js";
+import { systemsReset } from "./flight/systems.js";
+import { buzzGear } from "./ui/haptics.js";
+import { openSettings } from "./ui/settings.js";
+import { applyLayout } from "./ui/layout.js";
 import { MISSIONS, REWARDS } from "./data/missions.js";
 
 // ---------- game flow ----------
 export let state = "menu";
-export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause"];
+export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings"];
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
 export const target = () => save.job ? island(save.job.to) : island(save.max + 1);
 // take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
@@ -69,6 +73,7 @@ export function spawnOn(is) {
     setAppr({ n: t.n, s: landingSense(t, rw.x, rw.z) });
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
+    systemsReset();
     plane.visible = true;
     snapPose();
 }
@@ -88,6 +93,7 @@ export function crash(why, txt) {
     state = "crashed";
     plane.visible = false;
     crashFx(st.pos, why.startsWith("Ditched"));
+    if (/gear|Hard landing/i.test(why)) buzzGear();
     noiseBurst(0.9, 0.6, 400);
     $("crashWhy").textContent = why;
     $("crashTxt").textContent = txt + ` You'll restart at ${island(save.at).name} with a full tank.`;
@@ -247,7 +253,8 @@ $("hangarCard").addEventListener("click", e => {
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
 export function pauseGame() { if (state !== "fly") return; state = "paused"; show("pPause"); }
-$("bResume").onclick = () => { state = "fly"; show(null); };
+export function resumeGame() { if (state !== "paused") return; state = "fly"; show(null); }
+$("bResume").onclick = resumeGame;
 $("bReplayCrash").onclick = () => startReplay("crash");
 $("bRespawn").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); };
 $("bRetry").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); flash(island(save.at).name, "Full tank. Have another go.", 3); };
@@ -261,31 +268,22 @@ $("bFull").onclick = () => {
 if (matchMedia("(display-mode: fullscreen)").matches) $("bFull").style.display = "none";
 // the service worker makes the game installable and playable offline; it is absent in a sandboxed preview
 try { if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
-function syncToggles() {
-    for (const id of ["bInv1", "bInv2"]) $(id).textContent = "Invert pitch: " + (save.invert ? "on" : "off");
-    for (const id of ["bAss1", "bAss2"]) $(id).textContent = "Assists: " + (save.assist ? "on" : "off");
-    for (const id of ["bHand1", "bHand2"]) $(id).textContent = "Stick: " + (save.hand === "left" ? "left" : "right");
-    for (const id of ["bGfx1", "bGfx2"]) $(id).textContent = "Graphics: " + (save.gfx === "high" ? "High" : "Balanced");
-    for (const id of ["bStat1", "bStat2"]) $(id).textContent = "Frame stats: " + (statsOn() ? "on" : "off");
-    // the renderer is picked at start-up, so switching reloads the game; without WebGPU there is nothing to switch to
-    $("bRen").textContent = "Renderer: " + (usingWebGPU ? "WebGPU" : WANT_WEBGL ? "WebGL" : "WebGL (no WebGPU here)");
-    $("bRen").disabled = !usingWebGPU && !WANT_WEBGL;
+// the settings themselves are on the settings screen (ui/settings.js); this keeps the rest of the page in step
+export function syncToggles() {
+    for (const id of ["bSet1", "bSet2"]) $(id).textContent = `Settings · ${profile().name}`;
     document.body.classList.toggle("swap", save.hand === "left");
-    document.body.classList.toggle("manual", !save.assist);
+    document.body.classList.toggle("manual", !profile().autoTrim);
+    applyLayout();
     restRing();
     $("progress").textContent = save.max ? `${save.max + 1} islands reached · ${save.coins} coins` : "";
     $("bPlay").textContent = save.max ? "Continue" : "Fly";
 }
-for (const id of ["bInv1", "bInv2"]) $(id).onclick = () => { save.invert = !save.invert; persist(); syncToggles(); };
-for (const id of ["bHand1", "bHand2"]) $(id).onclick = () => { save.hand = save.hand === "left" ? "right" : "left"; persist(); syncToggles(); };
-for (const id of ["bAss1", "bAss2"]) $(id).onclick = () => { save.assist = !save.assist; persist(); syncToggles(); };
-for (const id of ["bGfx1", "bGfx2"]) $(id).onclick = () => { save.gfx = save.gfx === "high" ? "balanced" : "high"; persist(); applyGfx(); if (land.length) refreshLand(true); syncToggles(); };
-for (const id of ["bStat1", "bStat2"]) $(id).onclick = () => { save.stats = !statsOn(); persist(); syncToggles(); };
-$("bRen").onclick = () => { save.renderer = usingWebGPU ? "webgl" : "webgpu"; persist(); location.replace(location.pathname); };
+$("bSet1").onclick = () => openSettings("pMenu");
+$("bSet2").onclick = () => openSettings("pPause");
 let resetArm = false;
 $("bReset").onclick = () => {
     if (!resetArm) { resetArm = true; $("bReset").textContent = "Tap again to erase everything"; return; }
-    const keep = { invert: save.invert, assist: save.assist, hand: save.hand, gfx: save.gfx, renderer: save.renderer, stats: save.stats };
+    const keep = Object.fromEntries(SETTINGS.filter(k => save[k] !== undefined).map(k => [k, save[k]]));
     setSave(Object.assign(JSON.parse(JSON.stringify(DEF)), keep)); setClock(save.clock); persist(); spec(); dressPlane();
     resetArm = false; $("bReset").textContent = "Reset progress";
     refreshLand(); spawnOn(island(0)); state = "fly"; show(null);

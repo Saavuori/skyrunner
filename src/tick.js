@@ -1,5 +1,7 @@
 import { Q, V3, clamp, noise } from "./util.js";
-import { MASS, SP, save } from "./progress.js";
+import { MASS, SP, profile, save } from "./progress.js";
+import { ENGINES, systemsTick } from "./flight/systems.js";
+import { buzzGear, buzzTouchdown } from "./ui/haptics.js";
 import { rwLocal } from "./world/islands.js";
 import { approachKt, land } from "./world/jobs.js";
 import { appr, rwyNum, slopeRules, stripText } from "./world/beacons.js";
@@ -17,7 +19,7 @@ export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
 function crossText(t) {
     const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
     if (wind.spd <= 2.5 || xk < 4) return "";
-    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${save.assist ? " (assists help with that)" : ""}.`;
+    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${profile().decrab ? " (Arcade helps with that)" : ""}.`;
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 // The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,
@@ -47,10 +49,10 @@ export function gameTick(dt) {
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); physics(STEP, ctl); }
     if (state !== "fly") return;
     st.t += dt;
-    // engine spools up slowly and down a bit faster
-    const rt = st.fuel > 0 && !st.engineOut ? st.thr : 0;
-    st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
-    engineHeat(dt);
+    // the engine model the control profile asks for, then the aircraft systems that profile runs (flight/systems.js)
+    const P = profile();
+    (ENGINES[P.engine] || ENGINES.simple).tick(dt);
+    systemsTick(dt, P);
     setClock(clock + (dt * 12 / 3600)); applySky(false);
     missionTick(dt);
     st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
@@ -81,6 +83,7 @@ export function gameTick(dt) {
             noiseBurst(0.25, 0.12 + 0.08 * Math.min(3, sk), 2600);
             if (sk > 1.2) noiseBurst(0.35, Math.min(0.6, 0.14 * sk), 180);   // the gear's thump
             jolt.a = 0.1 * sk ** 1.5; jolt.t = 0; setMeterT(3.8);
+            buzzTouchdown(sk);
             const on = runwayUnder();
             Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
             // a puff of tyre smoke from each main wheel
@@ -95,6 +98,7 @@ export function gameTick(dt) {
             const sk = st.lastSink = st.impact, past = meas.past != null ? `, ${Math.max(0, Math.round(meas.past))} m past the threshold` : "";
             const dr = st.lastDrift = st.drift, side = dr > sideLimit();
             st.lastHeavy = sk > sinkLimit() || side;
+            if (st.lastHeavy) buzzGear();
             if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: the gear took a side load and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
             else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
             else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
