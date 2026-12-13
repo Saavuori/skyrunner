@@ -97,6 +97,35 @@ function helpers() {
             }
             return { alpha: s.st.alpha * 180 / Math.PI, bank: bank() * 180 / Math.PI, lost: 600 - Math.min(lost, s.st.pos.y) };
         },
+        // a crabbed approach to the home runway in a crosswind from the right (m/s), from 6 m: hold a gentle sink,
+        // the wings level and the speed, and touch down without any rudder of our own. Returns the measured drift.
+        crosswind({ cross, assist }) {
+            reset({ assist });
+            const rw = s.island(s.save.at).rw, fx = rw.dx, fz = rw.dz;
+            s.setWind(cross, Math.atan2(-fz, -fx));
+            const gs = 31;
+            s.st.pos.set(rw.x - fx * (rw.len / 2 - 60), rw.elev + 1.55 + 6, rw.z - fz * (rw.len / 2 - 60));
+            s.st.vel.set(fx * gs, -1, fz * gs);
+            // nose into the wind: heading along the air's motion past the plane, so the track runs down the runway
+            const shear = 0.45 + 6 / 60, ax = fx * gs - fz * cross * shear, az = fz * gs + fx * cross * shear;
+            s.st.q.setFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.atan2(-ax, -az));
+            s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
+            s.st.flaps = 2; s.st.flapPos = 2; s.st.thr = s.st.rpm = 0.3;
+            const dt = 1 / 60;
+            let touched = false;
+            for (let t = 0; t < 15; t += dt) {
+                if (s.st.wheels === 0) {
+                    s.stick.y = Math.max(-1, Math.min(1, -0.5 * (s.st.vel.y + 1.1) - 1.2 * s.st.w.x + 0.1));
+                    s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                    s.st.thr = Math.max(0, Math.min(1, 0.3 + 0.08 * (gs - Math.hypot(s.st.vel.x, s.st.vel.z))));
+                } else { s.stick.y = 0; s.stick.x = 0; s.st.thr = 0; }
+                s.tick(dt);
+                if (s.state !== "fly") return { crashed: true, drift: s.st.drift };
+                if (s.st.wheels > 0) touched = true;
+                if (touched && s.st.tdT <= 0) return { crashed: false, drift: s.st.lastDrift, heavy: s.st.lastHeavy };
+            }
+            return null;
+        },
         // pitch acceleration from one physics step with no stick input, at 6° angle of attack
         pitchKick(cargo) {
             reset({ cargo, assist: false });
@@ -142,6 +171,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     const rec = await page.evaluate(() => T.recover());
     check("a stall is recoverable", rec.alpha < 12 && Math.abs(rec.bank) < 15, `${rec.alpha.toFixed(1)}° angle of attack and ${rec.bank.toFixed(1)}° of bank 6 s into the recovery, ${rec.lost.toFixed(0)} m of height lost`);
+
+    const calmLand = await page.evaluate(() => T.crosswind({ cross: 0, assist: false }));
+    const crabLand = await page.evaluate(() => T.crosswind({ cross: 6, assist: false }));
+    const kickLand = await page.evaluate(() => T.crosswind({ cross: 6, assist: true }));
+    const say = r => !r ? "never touched down" : `${r.drift.toFixed(2)} m/s of drift${r.crashed ? ", gear collapsed" : r.heavy ? ", heavy" : ""}`;
+    check("a straight touchdown in calm air counts as straight", calmLand && !calmLand.crashed && !calmLand.heavy && calmLand.drift < 1, `${say(calmLand)} (engine torque yaws the nose a little with no rudder)`);
+    check("touching down in a crab slides the wheels sideways", crabLand && crabLand.drift >= 1, `12 kt crosswind, no rudder: ${say(crabLand)}`);
+    check("assists straighten the nose before touchdown", kickLand && !kickLand.crashed && crabLand && kickLand.drift < crabLand.drift && kickLand.drift < 1.5, `same approach with assists: ${say(kickLand)}`);
 
     const k0 = await page.evaluate(() => T.pitchKick(0)), k1 = await page.evaluate(() => T.pitchKick(400));
     check("a loaded hold pitches the nose up", k1 > k0 + 0.05, `pitch acceleration ${k0.toFixed(3)} → ${k1.toFixed(3)} rad/s² with 400 kg`);

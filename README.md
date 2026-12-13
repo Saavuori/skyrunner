@@ -24,6 +24,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 - **Equipment:** flaps, and one Brake button. In the air it raises the air brakes (spoilers); on the ground it raises them to dump lift and works the wheel brakes. Hold the brakes at full power for a quicker take-off run.
 - **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path. In the last 15 m a sink-rate meter shows how fast you are coming down.
 - **Touchdowns:** green on the meter is soft, yellow is firm, orange is a heavy landing (the gear bottoms out and needs repairs) and red breaks the gear. The plane settles on its springs and the camera jolts more the harder you land.
+- **Crosswinds:** the wind rarely blows straight down the runway. The island screen, the approach call and the approach map give the crosswind. Point the nose into the wind to track down the centre line (crab), then straighten it with the rudder just before the wheels touch. The meter shows your sideways drift in the last 15 m: touching down drifting more than 1 m/s is a sideways touchdown (some crates break), more than the gear's rating is a heavy landing, and twice that folds the gear. With *Assists: on* the rudder straightens the nose for you in the last few metres. A clean landing in a real crosswind pays a bonus on cargo runs.
 
 ## Finding the runway
 
@@ -106,7 +107,7 @@ Progress is saved in your browser.
 
 The game is a single `index.html` with no build step. Open it in a browser, or serve the folder with any static server. three.js r128 and the fonts load from public CDNs.
 
-`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, and the cargo's pitch-up. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
+`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, and the cargo's pitch-up. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
 
 `ROADMAP.md` lists where the game is going next.
 

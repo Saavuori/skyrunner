@@ -127,7 +127,7 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 #amapw{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 62px);right:max(10px,env(safe-area-inset-right));width:96px;text-align:center;pointer-events:none}
 body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 #amap{width:96px;height:96px}
-#amaplab{font:700 12px/1.2 Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:nowrap}
+#amaplab{font:700 12px/1.2 Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:pre}
 @media (orientation:portrait){#hangarCard{top:auto;left:0;width:auto;height:min(58vh,580px);border-radius:20px 20px 0 0}#hfoot{border-radius:0}#hPrev{bottom:calc(min(58vh,580px) + 10px);max-width:calc(100vw - 32px)}#amapw{top:calc(max(8px,env(safe-area-inset-top)) + 106px);right:auto;left:max(10px,env(safe-area-inset-left))}}
 .flight{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}
 .best{color:var(--gold);font-weight:700}
@@ -1591,9 +1591,17 @@ function chime(freqs) {
 const MASS = 1000, INERTIA = new V3(1300, 2300, 1000);
 // the touchdown sink rate the gear is rated for: less when it carries more
 const sinkLimit = () => SP.sink * Math.sqrt(MASS / (MASS + st.cargo));
+// how fast the main wheels may slide sideways as they touch down: a crabbed or drifting touchdown loads the
+// gear sideways, and past twice this it folds. About a 4° crab at approach speed; stronger gear takes more.
+const sideLimit = () => 0.75 * sinkLimit();
+// the wind across and along a runway landing in direction s: + from the right, + headwind
+function windOn(rw, s, w = wind) {
+    const wx = -Math.sin(w.from) * w.spd, wz = Math.cos(w.from) * w.spd, fx = rw.dx * s, fz = rw.dz * s;
+    return { cross: wx * fz - wz * fx, head: -(wx * fx + wz * fz) };
+}
 const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];
 const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the ground. Touch down on the main wheels with the nose a little up."], ["Tail strike", new V3(0, -0.5, 2.2), "The tail hit the ground: too much nose-up. Rotate gently on take-off and don't over-flare."], ["Prop strike", new V3(0, -1.05, -4.08)], ["Wingtip strike", new V3(5.1, 0.72, -0.5)], ["Wingtip strike", new V3(-5.1, 0.72, -0.5)], ["Flipped over", new V3(0, 1.65, 3.95)], ["Flipped over", new V3(0, 0.75, -1.4)], ["Nosed in", new V3(0, -0.6, -3.6)]];
-const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9 };
+const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
 const windV = new V3(), _va = new V3();
 let wind = { from: 0, spd: 0 };
 const _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
@@ -1658,12 +1666,12 @@ function physics(dt, c) {
         _wp.copy(_rp).add(pos);
         const gh = groundAt(_wp.x, _wp.z), pen = Math.max(gh, 0) - _wp.y;
         wh.comp = Math.max(0, pen);
-        if (pen <= 0) { wh.on = false; continue; }
+        if (pen <= 0) { wh.on = wh.first = false; continue; }
         if (gh < 0) return crash("Ditched in the sea", "Wheels and salt water don't mix. Only the airstrips are safe to land on.");
         _pv.crossVectors(_ww, _rp).add(vel);
         const vn = _pv.y;
         // the sink rate as each wheel meets the ground; past the gear's rating it bottoms out, far past it the gear breaks
-        if (!wh.on) { wh.on = true; st.impact = Math.max(st.impact, -vn); }
+        if (!wh.on) { wh.on = true; wh.first = true; st.impact = Math.max(st.impact, -vn); }
         if (-vn > sinkMax * 1.4) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s and the gear broke. It is rated for ${sinkMax.toFixed(1)} m/s${st.cargo ? " with this load" : ""}. Flare: ease back just above the runway so you settle on.`);
         if (!wh.skid) { wheels++; sink = Math.max(sink, -vn); }
         // sprung legs with about 30 cm of travel, then a stiff stop when the gear bottoms out
@@ -1674,6 +1682,14 @@ function physics(dt, c) {
         if (wh.nose) _d.applyAxisAngle(UP, -c.r * 0.55 / (1 + V / 8));   // nosewheel steers with the rudder pedals
         _lat.set(-_d.z, 0, _d.x);
         const vl = _pv.dot(_d), vt = _pv.dot(_lat);
+        // sideways slide as each main wheel meets the ground (again, after a bounce)
+        // (the plane's own slide across its nose, so a wing rocking as it lands doesn't count)
+        if (wh.main && wh.first && (st.airT > 1.5 || st.tdT > 0)) {
+            wh.first = false;
+            const slide = Math.abs(vel.dot(_lat));
+            st.drift = Math.max(st.drift, slide);
+            if (slide > sideLimit() * 2) return crash("Gear collapsed", `You touched down sliding sideways at ${slide.toFixed(1)} m/s and the gear folded. In a crosswind, crab into the wind on the approach, then straighten the nose with the rudder just before the wheels touch, and lower the upwind wing to stop the drift.`);
+        }
         const braking = wh.main && st.brake;
         const mu = wh.skid ? 0.4 : braking ? SP.brake : 0.02;
         // a stiff hold when braking so a full-power run-up doesn't creep
@@ -1771,7 +1787,18 @@ function readControls(dt) {
     const curve = v => Math.sign(v) * Math.abs(v) ** 1.6;
     const te = clamp(ke + curve(stick.y), -1, 1) * inv, ta = clamp(ka + curve(stick.x), -1, 1);
     // assists coordinate the rudder with the stick (and steer the nosewheel with it on the ground)
-    const tr = clamp((k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + (save.assist ? ta * (st.wheels > 0 ? 0.8 : 0.35) : 0), -1, 1);
+    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + (save.assist ? ta * (st.wheels > 0 ? 0.8 : 0.35) : 0);
+    // assists kick out the crab: in the last few metres before touchdown the rudder turns the nose onto the
+    // way the plane is actually moving over the ground, so the wheels meet the runway rolling straight
+    if (save.assist && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {
+        const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z)), gs = Math.hypot(st.vel.x, st.vel.z);
+        if (agl < 8 && gs > 10) {
+            _f.set(0, 0, -1).applyQuaternion(st.q);
+            const fl = Math.hypot(_f.x, _f.z) || 1, right = (_f.x * st.vel.z - _f.z * st.vel.x) / (fl * gs);
+            tr += clamp(right * 8, -0.8, 0.8) * smooth(8, 3, agl);
+        }
+    }
+    tr = clamp(tr, -1, 1);
     const s = Math.min(1, dt * 7);
     ctl.e += (te - ctl.e) * s; ctl.a += (ta - ctl.a) * s; ctl.r += (tr - ctl.r) * s;
     if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
@@ -1798,7 +1825,10 @@ const flight = { to: 0, toLen: 0 };
 function runwayUnder() { return land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; }); }
 function pastThreshold(is) { const rw = is.rw, [a] = rwLocal(rw, st.pos.x, st.pos.z), dir = st.vel.x * rw.dx + st.vel.z * rw.dz >= 0 ? 1 : -1; return dir * a + rw.len / 2; }
 const pct = (a, b) => Math.round(a / b * 100) + "%";
-const touchWord = sk => sk < 0.9 ? "Butter!" : sk < 1.6 ? "Nice touchdown" : sk <= sinkLimit() ? "Firm touchdown" : "Heavy landing";
+// a touchdown is as good as the worse of its sink rate and its sideways drift
+const DRIFT_OK = 1;
+const touchWord = (sk, dr = 0) => sk > sinkLimit() || dr > sideLimit() ? "Heavy landing" : dr >= DRIFT_OK ? "Sideways touchdown" : sk < 0.9 ? "Butter!" : sk < 1.6 ? "Nice touchdown" : "Firm touchdown";
+const firmTouch = (sk, dr) => sk >= 1.6 || dr >= DRIFT_OK, gentleTouch = (sk, dr) => sk < 0.9 && dr < DRIFT_OK;
 const jolt = { a: 0, t: 0 };
 let meterT = 0;
 function tookOff() {
@@ -1821,7 +1851,7 @@ function spawnOn(is) {
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0;
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; brakeOn = false; brakeHinted = false; runT = 0;
     st.spoil = 0; st.spoilPos = 0;
-    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
+    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
     st.cargo = save.job ? save.job.crates * CRATE : 0;
     appr = { n: t.n, s: landingSense(t, rw.x, rw.z) };
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
@@ -1856,8 +1886,8 @@ function arrive(is) {
     if (ld) ld.used = ld.past + ld.roll;
     if (first) {
         lines.push(["New island", 120 + 80 * is.n]);
-        if (st.lastSink < 0.9) lines.push(["Butter-smooth landing", 60]);
-        else if (st.lastSink < 1.6) lines.push(["Smooth landing", 25]);
+        if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", 60]);
+        else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", 25]);
         save.max = is.n;
     }
     const job = save.job;
@@ -1865,8 +1895,9 @@ function arrive(is) {
         const base = job.crates * job.rate;
         lines.push([`Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
         if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * 0.5)]);
-        else if (st.lastSink >= 1.6) lines.push(["Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
-        else if (st.lastSink < 0.9) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
+        else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
+        else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
+        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > 3) lines.push(["Clean crosswind landing", Math.round(base * 0.1)]);
         if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * 0.15)]);
         save.job = null; save.trips++;
     }
@@ -1926,7 +1957,7 @@ function hangar(is) {
     const ls = landingSense(t, is.rw.x, is.rw.z);
     card.innerHTML = `<div class="tabs">${tab("report", "Report")}${tab("cargo", job ? `Cargo <i>${kg} kg</i>` : "Cargo")}${tab("up", `Upgrades${can ? ` <i>${can}</i>` : ""}`)}</div>
         <div id="hbody" data-tab="${htab}">${body}</div>
-        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>, wind ${windText(t.wind)}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
+        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
         <div class="row go"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span></div></div>`;
     $("hbody").scrollTop = keep;
     $("hName").textContent = is.name;
@@ -2022,6 +2053,12 @@ syncToggles();
 
 // ---------- per-frame game logic ----------
 let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
+// the crosswind on the approach, as a sentence: only when it is strong enough to matter
+function crossText(t) {
+    const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
+    if (wind.spd <= 2.5 || xk < 4) return "";
+    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${save.assist ? " (assists help with that)" : ""}.`;
+}
 const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 function gameTick(dt) {
     readControls(dt);
@@ -2059,17 +2096,21 @@ function gameTick(dt) {
             const on = runwayUnder();
             Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
             // a puff of tyre smoke from each main wheel
-            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sk * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+            const sm = sk + st.drift;
+            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
         }
         st.airT = 0;
-    } else { st.airT += dt; if (st.airT > 1.5) st.impact = 0; }
+    } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }
     if (st.tdT > 0) {
         st.tdT -= dt;
         if (st.tdT <= 0) {
             const sk = st.lastSink = st.impact, past = meas.past != null ? `, ${Math.max(0, Math.round(meas.past))} m past the threshold` : "";
-            st.lastHeavy = sk > sinkLimit();
-            if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
-            else flash(touchWord(sk), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
+            const dr = st.lastDrift = st.drift, side = dr > sideLimit();
+            st.lastHeavy = sk > sinkLimit() || side;
+            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: the gear took a side load and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
+            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
+            else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
+            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
         }
     }
     if (V > 4) st.parked = false;
@@ -2080,7 +2121,7 @@ function gameTick(dt) {
         flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
     }
     const t = target(), td = dist2(t);
-    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd > 2.5 ? `Into the wind, from ${windText(wind).slice(5)}` : "Calm wind"}. Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
+    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${crossText(t)} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
 }
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
@@ -2144,8 +2185,17 @@ function hud(dt) {
     // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds
     const lim = sinkLimit(), scale = lim * 1.6;
     let mv = -1;
-    if (meterT > 0) { meterT -= dt; mv = st.tdT > 0 ? st.impact : st.lastSink; H.sinklab.textContent = st.tdT > 0 ? `Touchdown ${mv.toFixed(1)} m/s` : `${touchWord(mv).replace("!", "")} · ${mv.toFixed(1)} m/s`; }
-    else if (st.airT > 1 && agl < 15 && st.vel.y < 0.3) { mv = Math.max(0, -st.vel.y); H.sinklab.textContent = `Sink ${mv.toFixed(1)} m/s · rated ${lim.toFixed(1)}`; }
+    if (meterT > 0) {
+        meterT -= dt; mv = st.tdT > 0 ? st.impact : st.lastSink;
+        const dr = st.tdT > 0 ? st.drift : st.lastDrift;
+        H.sinklab.textContent = (st.tdT > 0 ? `Touchdown ${mv.toFixed(1)} m/s` : `${touchWord(mv, dr).replace("!", "")} · ${mv.toFixed(1)} m/s`) + (dr >= 0.5 ? ` · drift ${dr.toFixed(1)}` : "");
+    } else if (st.airT > 1 && agl < 15 && st.vel.y < 0.3) {
+        mv = Math.max(0, -st.vel.y);
+        // sideways speed over the ground, across the nose: what the wheels would slide at if they touched now
+        _r.set(1, 0, 0).applyQuaternion(st.q); _r.y = 0;
+        const dr = _r.lengthSq() > 1e-6 ? Math.abs(st.vel.x * _r.x + st.vel.z * _r.z) / _r.length() : 0;
+        H.sinklab.textContent = `Sink ${mv.toFixed(1)} m/s · rated ${lim.toFixed(1)}` + (dr >= 0.5 ? ` · drift ${dr.toFixed(1)}` : "");
+    }
     H.sinkm.classList.toggle("on", mv >= 0);
     if (mv >= 0) {
         H.sinkmark.style.left = Math.min(100, mv / scale * 100) + "%";
@@ -2153,7 +2203,8 @@ function hud(dt) {
     }
     drawMap(target(), appr.s);
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
-    H.amaplab.textContent = `RWY ${rwyNum(target(), appr.s)} · ${wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm"}`;
+    { const xw = windOn(target().rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
+      H.amaplab.textContent = `RWY ${rwyNum(target(), appr.s)} · ${wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm"}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
     H.ias.textContent = Math.round(st.ias * 1.944);
     if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
