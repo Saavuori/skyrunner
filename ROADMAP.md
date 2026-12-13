@@ -33,17 +33,17 @@ Much of the "next level" list is already in the game:
 - **Trim and instruments:** manual trim (buttons, or [ and ]) that stays put when assists are off; cylinder-head temperature that rises with power and falls with airspeed, with power loss past the red line; a cockpit panel row with angle of attack, flap position, trim and temperature, plus cargo, brake and stall lamps; an angle-of-attack bar and trim marker on the HUD.
 - **Weather:** a forecast for each flight (fair, hazy, scattered showers, showers) with visibility and cloud base on the island screen; the wind veers and changes strength between flights; drifting shower cells with rain shafts, dark clouds, rain streaks and sound, thicker haze, sinking air, outflow gusts and turbulence; rising, bumpy air under cumulus; greyer sky, dimmer sun and less glint in poor weather.
 - **Time of day:** a clock that runs in flight and on the ground; the sun moves across the sky, with sky, haze, sea, clouds and light following it through golden hour, sunset and twilight to a moonlit night with stars; glowing runway lights and a landing light at night; *Wait for morning* on the island screen. Built-in materials now read the sky from live uniforms, so the haze matches the weather too.
+- **More aircraft:** the Bush Runner (short-field: bigger wing, stronger flaps, fat tyres, tough gear, less crosswind) and the Twin Runner (two counter-rotating engines, big tank, more crates, more crosswind, heavier and thirstier), bought and switched in the hangar; upgrades fit all of them.
 - **Island types:** volcanic cones beside the strip, rocky plateaus with clifftop strips, and flat coral atolls with lagoons, from the fifth island on; approach valleys cut through hills (and islets) so every 3° approach is clear. That fixed hills that rose 60 m into the approach on some existing islands.
 - **Easy islands:** a small companion island beside every main island with a long, level, paved strip along a light wind and fair weather; short cargo jobs to them, and 60 coins for the first landing on each.
-- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day and the easy islands.
+- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches and each aircraft.
 
 ## Next
 
 In order. Each item is a release you can play.
 
-1. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
-2. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
-3. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
+1. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
+2. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
 
 ## Later, if needed
 

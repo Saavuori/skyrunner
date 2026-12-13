@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, volcanic, rocky and coral-atoll islands with clifftop strips and approach valleys, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar, buy a short-field bush plane or a twin, and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, volcanic, rocky and coral-atoll islands with clifftop strips and approach valleys, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -230,7 +230,7 @@ const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed
 
 // ---------- progress ----------
 const KEY = "skyrunner-islands-v1";
-const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [] };
+const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [], plane: "runner", owned: ["runner"] };
 let save = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") save = Object.assign(save, s, { up: Object.assign({}, DEF.up, s.up), best: Object.assign({}, DEF.best, s.best) }); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
@@ -243,10 +243,23 @@ const UPS = [
     { id: "gear", name: "Landing gear", desc: "Survives harder touchdowns and brakes harder.", cost: [100, 220, 400, 650] },
     { id: "hold", name: "Cargo hold", desc: "Room for one more crate (50 kg) of cargo per level.", cost: [140, 280, 450, 700] },
 ];
-let SP;
+// the aircraft: the upgrades apply to whichever one you fly. Each one's numbers scale the Sky Runner's.
+//   S wing area, flap lift per notch, drag, thrust, burn, tank, crates, gear rating (sink), crosswind limit (side),
+//   P-factor and torque (pf), rolling drag and bumps on rough strips (rough), and how slowly it answers (inertia)
+const AC = {
+    runner: { name: "Sky Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
+        desc: "The all-rounder you started with." },
+    bush: { name: "Bush Runner", cost: 1200, mass: 960, S: 1.22, flap: 0.45, drag: 1.3, thrust: 1.08, burn: 1.05, cap: 1, crates: 0, sink: 1, side: 0.62, pf: 1, rough: 0.5, inertia: 0.95, tyre: 1.5, paint: "#d9930f",
+        desc: "Short-field specialist: a bigger wing and stronger flaps for slow approaches and short runs, fat tyres that roll over grass and gravel, and tough gear. Slower in the cruise, and its light, high wing takes less crosswind." },
+    twin: { name: "Twin Runner", cost: 2600, mass: 1450, S: 1.25, flap: 0.3, drag: 1.15, thrust: 1.75, burn: 1.8, cap: 1.7, crates: 4, sink: 0.5, side: 1.35, pf: 0.15, rough: 1.1, inertia: 1.35, tyre: 1.1, paint: "#2456a8",
+        desc: "Two counter-rotating engines: lots of power with no swing on take-off, a big tank and four more crates. Heavy, slower to answer and thirsty, and it stalls and lands faster, but it shrugs off crosswinds." },
+};
+let SP, MASS = 1000;
 function spec() {
-    const u = save.up;
-    SP = { thrust: 3000 * (1 + 0.18 * u.engine), cap: 30 * (1 + 0.25 * u.tank), burn: 0.22 * (1 - 0.1 * u.eff), S: 16 * (1 + 0.1 * u.wing), span: 1 + 0.07 * u.wing, sink: 3 + 0.8 * u.gear, brake: 0.8 + 0.05 * u.gear, crates: 4 + u.hold };
+    const u = save.up, A = AC[save.plane] || AC.runner;
+    MASS = A.mass;
+    SP = { thrust: 3000 * (1 + 0.18 * u.engine) * A.thrust, cap: 30 * (1 + 0.25 * u.tank) * A.cap, burn: 0.22 * (1 - 0.1 * u.eff) * A.burn, S: 16 * (1 + 0.1 * u.wing) * A.S, span: 1 + 0.07 * u.wing, sink: 3 + 0.8 * u.gear + A.sink, brake: 0.8 + 0.05 * u.gear, crates: 4 + u.hold + A.crates,
+        flap: A.flap, drag: A.drag, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia };
 }
 spec();
 
@@ -401,7 +414,7 @@ function jobsAt(is) {
     });
 }
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
-const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + 0.3 * flaps)));
+const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * flaps)));
 const kts = v => Math.round(v * 1.944 / 5) * 5;
 const rotateKt = m => kts(stallV(m, 0) * 1.05), approachKt = m => kts(stallV(m, 2) * 1.4);
 // a 1-D take-off roll at full power from a braked run-up, without flaps, lifting off a little above the stall
@@ -1542,6 +1555,17 @@ function setProp(lv) {
 setProp(0);
 const discMat = new THREE.MeshBasicMaterial({ map: (() => { const [c, g] = canvas(128, 128), gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, "rgba(40,40,44,0.5)"); gr.addColorStop(0.85, "rgba(40,40,44,0.32)"); gr.addColorStop(0.9, "rgba(240,200,60,0.5)"); gr.addColorStop(1, "rgba(240,200,60,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return canvasTex(c, true, false); })(), transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
 const disc = new THREE.Mesh(new THREE.CircleGeometry(0.98, 40), discMat); disc.position.copy(prop.position); disc.userData.live = true; plane.add(disc);
+// the twin's engines: a nacelle under each wing with its own spinner, three-blade propeller and blur disc
+const twinParts = [], twinProps = [];
+for (const sd of [-1, 1]) {
+    const g = new THREE.Group(); g.position.set(sd * 2.05, 0.5, -1.1); g.visible = false; plane.add(g);
+    const body = mesh(new THREE.CylinderGeometry(0.27, 0.2, 2.2, 18).rotateX(Math.PI / 2), PM.solid, g); body.castShadow = true;
+    const sp = mesh(spinner.geometry, PM.spinner, g); sp.position.set(0, 0, -1.1); sp.scale.setScalar(0.72);
+    const pr = new THREE.Group(); pr.position.z = -1.22; g.add(pr);
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(PROPS[2][0], PM.blade); b.rotation.z = i * 2.094; b.scale.setScalar(0.82); pr.add(b); }
+    const dk = new THREE.Mesh(new THREE.CircleGeometry(0.8, 32), discMat); dk.position.z = -1.22; dk.userData.live = true; g.add(dk);
+    twinParts.push(g); twinProps.push(pr);
+}
 // fixed tricycle gear: each leg hangs from a hinge on the belly and slides up as its spring compresses
 const gearPiv = [], gearParts = [];
 const tyreGeo = new THREE.TorusGeometry(0.21, 0.09, 10, 20); tyreGeo.rotateY(Math.PI / 2);
@@ -1637,6 +1661,9 @@ const LOOKS = {
 let dressed = save.up;
 function dressPlane(lv = save.up) {
     dressed = lv;
+    const A = AC[save.plane] || AC.runner;
+    PM.red.color.copy(lin(A.paint));
+    prop.visible = disc.visible = !A.pf || A.pf > 0.5; twinParts.forEach(g => g.visible = A.pf < 0.5);
     const span = 1 + 0.07 * lv.wing;
     wing.scale.x = span;
     const e = lv.engine;
@@ -1650,7 +1677,7 @@ function dressPlane(lv = save.up) {
     paintWing(lv.wing);
     LOOK.vgs.visible = lv.wing >= 2; LOOK.fences.forEach(m => m.visible = lv.wing >= 3);
     flapSlabs.forEach(m => m.scale.set(lv.wing >= 3 ? 1.12 : 1, 1, lv.wing >= 3 ? 1.3 : 1));
-    const g = lv.gear, k = g >= 1 ? 1.15 : 1;
+    const g = lv.gear, k = (g >= 1 ? 1.15 : 1) * A.tyre;
     gearParts.forEach(w => {
         // bigger tyres keep their bottom where the physics puts the contact point
         w.tyre.scale.setScalar(k); w.hub.scale.setScalar(k); w.tyre.position.y = w.hub.position.y = -0.95 + 0.3 * k;
@@ -2022,12 +2049,12 @@ function chime(freqs) {
 // Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels.
 // Control moments scale with dynamic pressure (plus prop wash on the tail), so the
 // controls go soft when slow and the wing stalls past ~15° angle of attack.
-const MASS = 1000, INERTIA = new V3(1300, 2300, 1000);
+const INERTIA = new V3(1300, 2300, 1000);
 // the touchdown sink rate the gear is rated for: less when it carries more
 const sinkLimit = () => SP.sink * Math.sqrt(MASS / (MASS + st.cargo));
 // how fast the main wheels may slide sideways as they touch down: a crabbed or drifting touchdown loads the
 // gear sideways, and past twice this it folds. About a 4° crab at approach speed; stronger gear takes more.
-const sideLimit = () => 0.75 * sinkLimit();
+const sideLimit = () => 0.75 * SP.side * sinkLimit();
 // the wind across and along a runway landing in direction s: + from the right, + headwind
 function windOn(rw, s, w = wind) {
     const wx = -Math.sin(w.from) * w.spd, wz = Math.cos(w.from) * w.spd, fx = rw.dx * s, fz = rw.dz * s;
@@ -2061,7 +2088,7 @@ function physics(dt, c) {
     const { pos, vel, q, w } = st;
     // cargo adds mass (longer runs, faster stalls, slower climbs) and inertia (slower to respond),
     // and the gear takes a softer touchdown when it carries more
-    const M = MASS + st.cargo, kI = MASS / (MASS + 0.5 * st.cargo), sinkMax = sinkLimit();
+    const M = MASS + st.cargo, kI = MASS / (MASS + 0.5 * st.cargo) / SP.inertia, sinkMax = sinkLimit();
     _f.set(0, 0, -1).applyQuaternion(q); _r.set(1, 0, 0).applyQuaternion(q);
     _qi.copy(q).invert();
     _va.copy(vel).sub(windV);   // the wing feels the air, not the ground
@@ -2073,8 +2100,8 @@ function physics(dt, c) {
     const stalled = alpha > 0.27 || alpha < -0.2;
     // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
     const hg = Math.max(0.3, pos.y + 0.7 - Math.max(0, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
-    const cl = (CLof(alpha) + st.flapPos * 0.3) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
-    const cd = 0.020 + 0.005 + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
+    const cl = (CLof(alpha) + st.flapPos * SP.flap) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
+    const cd = 0.025 * SP.drag + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
     _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
         _a.copy(_va).divideScalar(V);
@@ -2090,7 +2117,7 @@ function physics(dt, c) {
     const qe = qn + pw * 0.35;   // the rudder and elevator sit in the propeller's slipstream
     const E = clamp(c.e + st.trim, -1, 1), wash = pw * 0.3 * Math.max(0, 1 - V / 30);
     // P-factor and engine torque: at high power and low speed the nose swings left and the plane rolls left
-    const pf = pw * Math.max(0, 1 - V / 45) * (save.assist ? 0.15 : 1);
+    const pf = pw * Math.max(0, 1 - V / 45) * SP.pf * (save.assist ? 0.15 : 1);
     // weight and balance: the crates ride in the hold behind the centre of gravity, so a loaded plane
     // wants to pitch up (more so the more the wing lifts) and is less steady in pitch
     const cg = Math.min(1.5, st.cargo / 400);
@@ -2113,7 +2140,7 @@ function physics(dt, c) {
     for (const wh of WHEELS) {
         _rp.copy(wh.p).applyQuaternion(q);
         _wp.copy(_rp).add(pos);
-        const gh0 = groundAt(_wp.x, _wp.z), surf = gh0 >= 0 ? surfaceAt(_wp.x, _wp.z) : SURF.paved, gh = gh0 >= 0 ? gh0 + bumpAt(surf, _wp.x, _wp.z) : gh0;
+        const gh0 = groundAt(_wp.x, _wp.z), surf = gh0 >= 0 ? surfaceAt(_wp.x, _wp.z) : SURF.paved, gh = gh0 >= 0 ? gh0 + bumpAt(surf, _wp.x, _wp.z) * SP.rough : gh0;
         const pen = Math.max(gh, 0) - _wp.y;
         wh.comp = Math.max(0, pen);
         if (pen <= 0) { wh.on = wh.first = false; continue; }
@@ -2145,7 +2172,7 @@ function physics(dt, c) {
             if (slide > sideLimit() * 2) return crash("Gear collapsed", `You touched down sliding sideways at ${slide.toFixed(1)} m/s and the gear folded. In a crosswind, crab into the wind on the approach, then straighten the nose with the rudder just before the wheels touch, and lower the upwind wing to stop the drift.`);
         }
         const braking = wh.main && st.brake;
-        const mu = wh.skid ? 0.4 : braking ? SP.brake * surf.brake : surf.roll;
+        const mu = wh.skid ? 0.4 : braking ? SP.brake * surf.brake : surf === SURF.paved ? surf.roll : surf.roll * SP.rough;
         if (!wh.skid) st.surf = surf;
         // a stiff hold when braking so a full-power run-up doesn't creep
         _Fc.copy(_n).multiplyScalar(N).addScaledVector(_d, -clamp(vl * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * 5000, -0.85 * N, 0.85 * N));
@@ -2415,7 +2442,10 @@ function hangar(is) {
             : `Every crate pays, but makes the plane heavier: longer take-off runs, faster stalls, slower climbs and harder landings. Empty, the take-off run is about ${est} m.`;
         body = `${cargo}<p class="note">${weight}</p>`;
     } else {
-        body = `<p class="note">Tap an upgrade to see it on the plane before you buy it. Drag the picture to look around.</p><div class="ups">${UPS.map(u => {
+        const planes = `<div class="ups">${Object.entries(AC).map(([id, a]) => { const own = save.owned.includes(id), flying = save.plane === id;
+            return `<div class="up${flying ? " sel" : ""}"><h3>${a.name}<small>${flying ? "flying" : own ? "in the hangar" : a.cost + " coins"}</small></h3><p>${a.desc}</p>
+                <button data-ac="${id}" ${flying || (!own && save.coins < a.cost) ? "disabled" : ""}>${flying ? "Flying" : own ? "Fly this one" : save.coins < a.cost ? `Needs ${a.cost} coins` : `Buy · ${a.cost}`}</button></div>`; }).join("")}</div>`;
+        body = `${planes}<p class="note">Tap an upgrade to see it on the plane before you buy it. Drag the picture to look around. Upgrades fit every aircraft.</p><div class="ups">${UPS.map(u => {
             const lv = save.up[u.id], max = u.cost.length, cost = u.cost[lv];
             return `<div class="up${focus === u.id ? " sel" : ""}" data-focus="${u.id}"><h3>${u.name}<small>level ${lv} of ${max}</small></h3><div class="pips">${u.cost.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div><p>${u.desc}</p>
                 <p class="look">${lv < max ? `Next look: ${LOOKS[u.id][lv]}` : `Fully upgraded: ${LOOKS[u.id][max - 1].replace(/^A /, "a ")}`}</p>
@@ -2463,6 +2493,12 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.job !== undefined) { pick.job = +ds.job; return hangar(here); }
     if (ds.load) { pick.crates = clamp(pick.crates + +ds.load, 1, liftCrates()); return hangar(here); }
     if (ds.unload) { save.job = null; persist(); return hangar(here); }
+    if (ds.ac) {
+        const a = AC[ds.ac], own = save.owned.includes(ds.ac);
+        if (!own) { if (save.coins < a.cost) return; save.coins -= a.cost; save.owned.push(ds.ac); chime([523, 659, 784, 1047]); }
+        save.plane = ds.ac; spec(); dressPlane(); st.fuel = SP.cap; pick.crates = clamp(pick.crates, 1, Math.max(1, liftCrates())); persist(); refreshLand();
+        return hangar(here);
+    }
     const id = ds.up;
     if (id) {
         const u = UPS.find(x => x.id === id), lv = save.up[id], cost = u.cost[lv];
@@ -2718,7 +2754,7 @@ function frame(now) {
     plane.position.copy(st.pos); plane.quaternion.copy(st.q);
     // the blades fade into a blurred disc as the propeller speeds up
     const ps = state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
-    prop.rotation.z += ps * dt;
+    prop.rotation.z += ps * dt; twinProps[0].rotation.z += ps * dt; twinProps[1].rotation.z -= ps * dt;
     PM.blade.opacity = 1 - blur * 0.88; discMat.opacity = blur * 0.85;
     const tt = now / 1000;
     strobes.forEach(s => s.visible = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19));
@@ -2822,7 +2858,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>

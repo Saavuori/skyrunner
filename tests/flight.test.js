@@ -386,6 +386,19 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("island types", Object.keys(types.count).length === 4 && types.bad.length === 0 && types.high.every(h => h > 30),
         types.bad.join("; ") || `40 islands: ${Object.entries(types.count).map(([k, v]) => `${v} ${k}`).join(", ")}; clifftop strips at ${types.high.map(h => Math.round(h)).join(", ")} m; every strip flat and both approaches clear`);
 
+    const planes = {};
+    for (const id of ["runner", "bush", "twin"]) planes[id] = await page.evaluate(id => {
+        const s = __sky; s.save.plane = id; s.spec();
+        const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap };
+        s.save.plane = "runner"; s.spec();
+        return out;
+    }, id);
+    const P = planes, m = r => r ? r.m : 9999;
+    check("the bush plane is the short-field one", m(P.bush.grass) < m(P.runner.grass) * 0.85 && m(P.bush.paved) < m(P.runner.paved) && P.bush.vs < P.runner.vs - 3 && P.bush.side < P.runner.side,
+        `grass take-off ${m(P.bush.grass)} m vs ${m(P.runner.grass)} m, stall ${P.bush.vs.toFixed(0)} vs ${P.runner.vs.toFixed(0)} kt, crosswind limit ${P.bush.side.toFixed(2)} vs ${P.runner.side.toFixed(2)} m/s`);
+    check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
+        `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
+
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 
