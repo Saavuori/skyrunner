@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { normalViewGeometry } from "three/tsl";
-import { V3, noise, rng } from "../util.js";
+import { V3, noise, rng, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { landH, rwBlend } from "./islands.js";
 import { canvas, canvasTex, lin, scene, std } from "../render/graphics.js";
@@ -106,9 +106,22 @@ export function buildLand(is) {
     // an island with no palms (or no bushes) adds no empty instanced meshes: an empty one has no colours for the shared shader
     if (palms.length) grp.add(tr, fr);
     if (bushes.length) grp.add(bu);
+    // bounds from every instance, before vegFrame draws fewer of them
+    for (const m of [tr, fr, bu]) { m.computeBoundingSphere(); m.userData.n = m.count; }
+    is.veg = [tr, fr, bu];
     if (is.rw) grp.add(buildRunway(is));
     scene.add(grp);
     is.mesh = grp;
+}
+
+// Far forests are thinned: an island whose nearest shore is 1 km off draws all its trees and bushes, one 4 km
+// or more off 40% of them. They were placed in random order, so drawing the first few spreads them evenly
+// and no single tree stands out as it comes and goes. Vegetation is most of the triangles in a frame.
+export function vegFrame(islands, cx, cz) {
+    for (const is of islands) if (is.veg) {
+        const d = Math.hypot(cx - is.x, cz - is.z) - is.R * 1.2, f = 1 - 0.6 * smooth(1000, 4000, d);
+        for (const m of is.veg) m.count = Math.ceil(m.userData.n * f);
+    }
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters

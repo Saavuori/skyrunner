@@ -179,7 +179,7 @@ function dropLand(is) {
         if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose();
         if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
     });
-    is.mesh = null;
+    is.mesh = null; is.veg = null;
     setPapis(papis.filter(p => p.is !== is)); setSocks(socks.filter(p => p.is !== is));
 }
 export function refreshLand(rebuild) {

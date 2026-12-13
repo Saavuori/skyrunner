@@ -5,7 +5,7 @@ import { MISSION, SURF, approachKt, groundAt, jobsAt, land, rotateKt, runEstimat
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
 import { cloudShU, sky, sun } from "./render/sky.js";
 import { SHORE, drawShore, floor, sea, seaU, texOrigin } from "./render/sea.js";
-import { papis, socks } from "./world/vegetation.js";
+import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, forecast, placeCloud, setWeather, visKm, wx } from "./world/weather.js";
@@ -134,6 +134,7 @@ function frame0(now) {
         p.lights.forEach((m, k) => { m.material.color.copy(ang > [3.5, 3.17, 2.83, 2.5][k] ? PAPI_W : PAPI_R); m.scale.setScalar(s); m.position.x = -(p.hw + 8 + k * 6 * s); });
     }
     tickFx(dt);
+    vegFrame(land, camera.position.x, camera.position.z);
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     renderer.render(scene, camera);

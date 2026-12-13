@@ -464,6 +464,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
     check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
 
+    // forests thin out with distance: all trees on the island you stand on, fewer (but some) on far ones
+    const veg = await page.evaluate(() => {
+        const s = window.__sky; s.respawn();
+        const t0 = performance.now(); for (let i = 0; i < 3; i++) window.__raf(t0 + (i + 1) * 20);
+        const here = s.island(s.save.at), cam = s.st.pos;
+        const isl = s.land.filter(is => is.veg && is.veg[2].userData.n > 10).map(is => ({ d: Math.hypot(cam.x - is.x, cam.z - is.z) - is.R * 1.2, f: is.veg[2].count / is.veg[2].userData.n, here: is === here }));
+        const far = isl.filter(i => i.d > 4500);
+        return { home: isl.find(i => i.here)?.f, far: far.map(i => i.f), n: isl.length };
+    });
+    check("far forests are thinned, near ones are not", veg.home === 1 && veg.far.length > 0 && veg.far.every(f => f > 0.35 && f < 0.45),
+        `home island ${veg.home}, ${veg.far.length} islands beyond 4.5 km at ${veg.far.map(f => Math.round(f * 100) + "%").join(", ")}`);
+
     // the frame-stats readout: off by default, and once on it reports the frame rate and draw calls every second
     const stats = await page.evaluate(() => {
         const s = window.__sky, el = document.getElementById("stats");
