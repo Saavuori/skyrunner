@@ -3,6 +3,7 @@ import { normalViewGeometry } from "three/tsl";
 import { V3, noise, rng, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { landH, rwBlend } from "./islands.js";
+import { TYPES } from "../data/islands.js";
 import { canvas, canvasTex, lin, scene, std } from "../render/graphics.js";
 import { SHORE } from "../render/sea.js";
 import { landMat, terrainColor } from "./terrain.js";
@@ -87,7 +88,7 @@ export function buildLand(is) {
     grp.add(m);
     // palms along the coast, broadleaf trees inland; none on or near the airfield
     const r = rng(Math.floor(is.seed * 1000) + 17), palms = [], bushes = [];
-    const kP = is.type === "rocky" ? 0 : is.type === "atoll" ? 1.4 : 1, kB = is.type === "atoll" ? 0.25 : is.type === "rocky" ? 0.7 : 1;
+    const T = TYPES[is.type] || {}, kP = T.palms ?? 1, kB = T.bushes ?? 1;
     const nP = Math.round((hq ? 300 : 130) * (is.R / 560) ** 2 * kP), nB = Math.round((hq ? 360 : 150) * (is.R / 560) ** 2 * kB);
     for (let i = 0; i < 4000 && (palms.length < nP || bushes.length < nB); i++) {
         const a = r() * Math.PI * 2, d = Math.sqrt(r()) * is.R * 1.05, x = is.x + Math.cos(a) * d, z = is.z + Math.sin(a) * d, h = landH(is, x, z);

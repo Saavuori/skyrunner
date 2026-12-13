@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { clamp, fract, mix, positionWorld, smoothstep, texture, uniform, vec3, vec4, vertexColor } from "three/tsl";
 import { noise, smooth } from "../util.js";
 import { rwBlend } from "./islands.js";
+import { TYPES } from "../data/islands.js";
 import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
 
@@ -21,7 +22,8 @@ const landColor = (() => {
 const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
 export const landMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0, envMapIntensity: 0.6, colorNode: landColor });
 landMat.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
-const TC_TYPE = { volcanic: { sand: lin("#4a4541"), rock: lin("#4d4642"), rock2: lin("#3a3532") }, rocky: { sand: lin("#a39c8e"), grass: lin("#6c7a45"), grass2: lin("#56653a"), rock: lin("#8a857c"), rock2: lin("#6a655d") }, atoll: { sand: lin("#efe6cb") } };
+// each island type's own colours (src/data/islands.js), over the tropical ones below
+const TC_TYPE = Object.fromEntries(Object.entries(TYPES).filter(([, t]) => t.palette).map(([k, t]) => [k, Object.fromEntries(Object.entries(t.palette).map(([c, hex]) => [c, lin(hex)]))]));
 const TC = { sand: lin("#d8c69c"), wet: lin("#a08c68"), foam: lin("#e6eeee"), shallow: lin("#7fc2b4"), deep: lin("#25627a"), abyss: lin("#062236"), grass: lin("#5a8537"), grass2: lin("#3d6a29"), dry: lin("#938f57"), mown: lin("#668e3c"), forest: lin("#3a6229"), rock: lin("#7b7267"), rock2: lin("#5d574f") };
 export function terrainColor(is, h, ny, x, z, c) {
     const T = TC_TYPE[is.type];

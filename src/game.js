@@ -1,5 +1,6 @@
 import { $, clamp } from "./util.js";
-import { AC, DEF, MASS, SP, UPS, persist, save, setSave, spec } from "./progress.js";
+import { AC, DEF, MASS, SP, UPS, persist, save, saveNote, saves, setSave, spec } from "./progress.js";
+import { SLOTS } from "./save.js";
 import { TYPE_NAMES, island, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, MISSION, SURF, approachKt, jobsAt, land, liftCrates, mmss, rangeEst, rotateKt, runEstimate } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
@@ -12,17 +13,18 @@ import { plane } from "./plane/model.js";
 import { LOOKS, dressPlane } from "./plane/upgrades.js";
 import { boughtT, enterHangar, focus, hintT, leaveHangar, orbit, preview, setBoughtT, setCrates, setFocus, setPreview, sparkle } from "./ui/hangar.js";
 import { crashFx } from "./render/effects.js";
-import { chime, noiseBurst, startAudio } from "./audio.js";
+import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn } from "./flight/physics.js";
 import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
-import { setBrakeHinted, setRunT, windText } from "./tick.js";
+import { setBrakeHinted, setRunT, snapPose, windText } from "./tick.js";
 import { REC, recReset, startReplay } from "./replay.js";
 import { applyGfx } from "./render/quality.js";
 import { camF } from "./main.js";
+import { MISSIONS, REWARDS } from "./data/missions.js";
 
 // ---------- game flow ----------
 export let state = "menu";
-export const panels = ["pMenu", "pHangar", "pCrash", "pPause"];
+export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause"];
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
 export const target = () => save.job ? island(save.job.to) : island(save.max + 1);
 // take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
@@ -68,6 +70,7 @@ export function spawnOn(is) {
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
     plane.visible = true;
+    snapPose();
 }
 export function play() {
     startAudio();
@@ -93,30 +96,31 @@ export function crash(why, txt) {
 export let pick = { job: -1, crates: 2 }, arrival = { lines: [], ld: null, to: 0, toLen: 0 };
 export function arrive(is) {
     const first = !is.easy && is.n > save.max, lines = [];
-    if (is.easy && !save.seen.includes(is.n)) { save.seen.push(is.n); lines.push(["New airstrip", 60]); }
+    const R = REWARDS;
+    if (is.easy && !save.seen.includes(is.n)) { save.seen.push(is.n); lines.push(["New airstrip", R.newStrip]); }
     const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
     if (ld) ld.used = ld.past + ld.roll;
     if (first) {
-        lines.push(["New island", 120 + 80 * is.n]);
-        if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", 60]);
-        else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", 25]);
+        lines.push(["New island", R.newIsland.base + R.newIsland.perIsland * is.n]);
+        if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", R.butter]);
+        else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", R.smooth]);
         save.max = is.n;
     }
     const job = save.job;
     if (job && job.to === is.n) {
         const base = job.crates * job.rate;
         lines.push([job.kind === "passengers" ? `Flew ${job.crates} passengers` : `Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
-        if (job.kind === "passengers") { const c = Math.round(mis.comfort - (st.lastHeavy ? 30 : firmTouch(st.lastSink, st.lastDrift) ? 10 : 0)); lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= 95 ? Math.round(base * 0.2) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
-        if (job.kind === "medical") lines.push(mis.t <= job.limit ? [`Medicine in time: ${mmss(mis.t)} of ${mmss(job.limit)}`, Math.round(base * 0.5)] : [`Late by ${mmss(mis.t - job.limit)}: the clinic had to wait`, -Math.round(base * 0.4)]);
+        if (job.kind === "passengers") { const C = MISSIONS.passengers.comfort, c = Math.round(mis.comfort - (st.lastHeavy ? C.heavy : firmTouch(st.lastSink, st.lastDrift) ? C.firm : 0)); lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= C.bonusAt ? Math.round(base * C.bonus) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
+        if (job.kind === "medical") lines.push(mis.t <= job.limit ? [`Medicine in time: ${mmss(mis.t)} of ${mmss(job.limit)}`, Math.round(base * MISSIONS.medical.onTime)] : [`Late by ${mmss(mis.t - job.limit)}: the clinic had to wait`, -Math.round(base * MISSIONS.medical.late)]);
         if (job.kind === "glide") lines.push(mis.cut ? ["Check flight passed: dead-stick landing", job.bonus] : ["The examiner never got to cut the engine", 0]);
-        if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * 0.5)]);
-        else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
-        else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
-        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > 3) lines.push(["Clean crosswind landing", Math.round(base * 0.1)]);
-        if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * 0.15)]);
+        if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * R.heavy)]);
+        else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * R.firm)]);
+        else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(base * R.gentle)]);
+        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > R.crosswindFrom) lines.push(["Clean crosswind landing", Math.round(base * R.crosswind)]);
+        if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * R.shortField)]);
         save.job = null; save.trips++;
     }
-    if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -30]);
+    if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -R.repairs]);
     lines.forEach(l => save.coins += l[1]);
     save.coins = Math.max(0, save.coins);
     if (ld && (!save.best.ld || ld.roll < save.best.ld)) { ld.best = true; save.best.ld = ld.roll; }
@@ -287,6 +291,57 @@ $("bReset").onclick = () => {
     refreshLand(); spawnOn(island(0)); state = "fly"; show(null);
 };
 syncToggles();
+
+// ---------- save slots, export and import ----------
+// The menu's three slots: picking one loads its game (and its island) behind the menu; Export saves the slot in use
+// as a file, Import loads a file into it (asking first if the slot has a game in it).
+const slotText = n => { const s = saves.summary(n); return `${n + 1} · ${s ? `${s.islands} island${s.islands > 1 ? "s" : ""} · ${s.coins} coins` : "new game"}`; };
+let importing = null;
+function syncSlots(note = saveNote) {
+    for (let n = 0; n < SLOTS; n++) { $("bSlot" + n).textContent = slotText(n); $("bSlot" + n).classList.toggle("sel", n === saves.slot); }
+    importing = null; $("bImport").textContent = "Import";
+    $("saveNote").textContent = note;
+}
+// a different game from now on: the same steps as starting the page, then back to the menu's view of it
+function loadGame(s, note) {
+    setSave(s, note); setClock(save.clock); spec(); dressPlane(); syncToggles();
+    if (land.length) { refreshLand(); spawnOn(island(save.at)); }
+    syncSlots(note);
+}
+for (let n = 0; n < SLOTS; n++) $("bSlot" + n).onclick = () => {
+    if (n === saves.slot) return syncSlots("");
+    persist(); saves.use(n);
+    const { save: s, note } = saves.load(n);
+    loadGame(s, note);
+};
+$("bExport").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([saves.exportText(save)], { type: "application/json" }));
+    a.download = `sky-runner-slot${saves.slot + 1}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    syncSlots(`Slot ${saves.slot + 1} saved as ${a.download}.`);
+};
+// the slot's old game stays behind as its backup until the next save, so one mistaken import can still be undone by hand
+const doImport = s => { saves.persist(s); loadGame(saves.load().save, `Imported into slot ${saves.slot + 1}.`); };
+$("bImport").onclick = () => {
+    if (importing) return doImport(importing);
+    $("fImport").value = ""; $("fImport").click();
+};
+$("fImport").onchange = async () => {
+    const f = $("fImport").files[0];
+    if (!f) return;
+    let s;
+    try { s = saves.importText(await f.text()); } catch (e) { return syncSlots(e.message); }
+    const cur = saves.summary(saves.slot);
+    if (!cur) return doImport(s);
+    syncSlots(`The file has ${s.max + 1} islands and ${s.coins} coins; slot ${saves.slot + 1} has ${cur.islands} and ${cur.coins}. Tap Import again to replace it.`);
+    importing = s; $("bImport").textContent = `Replace slot ${saves.slot + 1}`;
+};
+syncSlots();
+// back to the menu, to change slots: the flight is given up (Continue starts again from the last airstrip, as Back
+// to last airstrip does), and the engine falls silent until then
+$("bMenu").onclick = () => { persist(); if (ac) ac.suspend(); state = "menu"; show("pMenu"); syncToggles(); syncSlots(""); };
 
 // other modules can read these, but only this one can assign them: they go through these setters
 export function setMeterT(v) { meterT = v; }

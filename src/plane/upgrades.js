@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AC, save } from "../progress.js";
+import { AC, UPS, save, spanOf } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
 import { FUS, PM, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, plane, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
 
@@ -47,21 +47,15 @@ const LOOK = {};
     LOOK.doors = [[-0.42, 0.3], [Math.PI - 0.3, Math.PI + 0.42]].map(([a, b]) => mesh(loft(FUS, { z0: 0.66, z1: 1.32, t0: a, t1: b, seg: 8, steps: 6, grow: 0.01 }), PM.red, plane, false));
 }
 // what each level adds, for the hangar
-export const LOOKS = {
-    engine: ["Exhaust stacks", "A chin air scoop and a red spinner", "Cooling louvres on the cowl", "Chrome exhausts and spinner", "A gold nose band and spinner"],
-    tank: ["Small tip tanks", "Full-size tip tanks", "Gold tip tanks", "Drop tanks under the wings", "Gold drop tanks"],
-    eff: ["Wider blades", "A three-blade propeller", "Swept scimitar blades", "A four-blade propeller", "Polished blades and a long spinner"],
-    wing: ["Longer wings with metal leading-edge cuffs", "Longer still, with vortex generators", "Wing fences, bigger flaps and long red tips", "The longest wings, with gold stripes"],
-    gear: ["Bigger tyres", "Gold hubs and sturdier legs", "Red wheel spats", "Chrome legs and spats"],
-    hold: ["A red cargo pod under the belly", "A bigger cargo pod", "Cargo doors on both sides", "A long cargo pod with a gold band"],
-};
+// (the words are content, in src/data/upgrades.js)
+export const LOOKS = Object.fromEntries(UPS.map(u => [u.id, u.looks]));
 export let dressed = save.up;
 export function dressPlane(lv = save.up) {
     dressed = lv;
     const A = AC[save.plane] || AC.runner;
     PM.red.color.copy(lin(A.paint));
     prop.visible = disc.visible = !A.pf || A.pf > 0.5; twinParts.forEach(g => g.visible = A.pf < 0.5);
-    const span = 1 + 0.07 * lv.wing;
+    const span = spanOf(lv);
     wing.scale.x = span;
     const e = lv.engine;
     LOOK.stacks.forEach(m => { m.visible = e >= 1; m.material = e >= 4 ? PX.chrome : PX.soot; m.scale.y = e >= 4 ? 0.42 : 0.26; });

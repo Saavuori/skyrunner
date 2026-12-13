@@ -40,10 +40,18 @@
   </div>
 </div>
 
-<div class="panel on" id="pMenu"><div class="card">
+<div class="panel on" id="pLoad"><div class="card">
+  <h1>Sky Runner</h1>
+  <div id="loadbar"><i id="loadfill"></i></div>
+  <p class="note" id="loadTxt">Loading…</p>
+</div></div>
+
+<div class="panel" id="pMenu"><div class="card">
   <h1>Sky Runner</h1>
   <p>Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
   <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bFull">Full screen</button><span class="note" id="progress"></span></div>
+  <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
+  <p class="note" id="saveNote"></p>
   <div class="tips">
     <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more when loaded. Your take-off run is measured.</div>
     <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
@@ -67,10 +75,15 @@
 
 <div class="panel" id="pPause"><div class="card">
   <h2>Paused</h2>
-  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bRespawn">Back to last airstrip</button></div>
+  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bMenu">Main menu</button></div>
   <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bGfx2">Graphics: High</button><button class="alt" id="bStat2">Frame stats: off</button><button class="alt" id="bRen">Renderer: WebGPU</button><button class="alt" id="bReset">Reset progress</button></div>
 </div></div>
-<script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>
+<script>
+// if the game can't start at all (no WebGL, a script that fails to load), say so instead of loading for ever;
+// other files failing (the fonts, offline) don't stop it
+addEventListener("error", e => { const t = document.getElementById("loadTxt"); if (e.target !== window && e.target.tagName !== "SCRIPT") return; if (t && document.getElementById("pLoad").classList.contains("on")) t.textContent = "Sky Runner couldn't start here: " + (e.message || "a file failed to load") + ". Try reloading, or another browser."; }, true);
+</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

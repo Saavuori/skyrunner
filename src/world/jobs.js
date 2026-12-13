@@ -1,17 +1,14 @@
 import { noise, rng } from "../util.js";
 import { MASS, SP, save } from "../progress.js";
 import { EASY, island, landH, rwLocal } from "./islands.js";
+import { CRATE, GOODS, JOBS, MISSIONS, OFFER, PAY } from "../data/missions.js";
+import { SURFACES } from "../data/islands.js";
+export { CRATE };
 
 // ---------- cargo and missions ----------
 export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-export const MISSION = {
-    cargo: j => j.goods,
-    passengers: () => "passengers: a smooth ride pays",
-    medical: j => `medicine: ${mmss(j.limit)} limit`,
-    glide: j => `check flight: engine cut, +${j.bonus}`,
-};
-export const CRATE = 50;
-const GOODS = [["mail", 1], ["fresh fish", 1.25], ["spare parts", 1.1], ["medicine", 1.4], ["coconuts", 0.9], ["tools", 1.05], ["ice cream", 1.3], ["timber", 0.95]];
+// what the job list says for each kind of mission (src/data/missions.js has the words, the pay and the chances)
+export const MISSION = Object.fromEntries(Object.entries(MISSIONS).map(([k, m]) => [k, j => m.label.replace(/\{(\w+)\}/g, (_, f) => f === "limit" ? mmss(j.limit) : j[f])]));
 export const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
 // jobs from an island: the nearest airstrips already reached (or the next new one) that a full tank reaches with fuel to spare;
 // the goods change after every delivery
@@ -20,17 +17,18 @@ export function jobsAt(is) {
     for (let k = 0; k <= save.max + 1; k++) for (const id of k <= save.max ? [k, EASY + k] : [k]) {
         if (id === is.n) continue;
         const to = island(id), d = Math.hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
-        if (d < rangeEst() * 0.8) out.push({ to: id, d });
+        if (d < rangeEst() * JOBS.range) out.push({ to: id, d });
     }
-    return out.sort((a, b) => a.d - b.d).slice(0, 3).map(j => {
-        const [goods, f] = GOODS[Math.floor(r() * GOODS.length)], q = r(), base = Math.round((8 + 10 * j.d / 1000) * f);
+    return out.sort((a, b) => a.d - b.d).slice(0, JOBS.count).map(j => {
+        const [goods, f] = GOODS[Math.floor(r() * GOODS.length)], q = r(), base = Math.round((PAY.base + PAY.perKm * j.d / 1000) * f);
         // missions: passengers who mind a rough ride, medicine against the clock, and a check flight where the
         // examiner cuts the engine on the way in; plain cargo the rest of the time
-        const kind = save.max >= 1 && q < 0.2 ? "passengers" : save.max >= 2 && q < 0.33 ? "medical" : save.max >= 3 && q < 0.42 ? "glide" : "cargo";
-        if (kind === "passengers") return { to: j.to, d: j.d, kind, goods: "passengers", rate: Math.round(base * 1.35) };
-        if (kind === "medical") return { to: j.to, d: j.d, kind, goods: "medicine", rate: Math.round(base * 1.2), limit: Math.round(j.d / 38 + 75) };
-        if (kind === "glide") return { to: j.to, d: j.d, kind, goods: "an examiner", rate: base, bonus: 150 };
-        return { to: j.to, d: j.d, kind, goods, rate: base };
+        const kind = OFFER.find(k => save.max >= MISSIONS[k].from && q < MISSIONS[k].upTo) || "cargo", M = MISSIONS[kind];
+        if (kind === "cargo") return { to: j.to, d: j.d, kind, goods, rate: base };
+        const job = { to: j.to, d: j.d, kind, goods: M.goods, rate: M.rate === 1 ? base : Math.round(base * M.rate) };
+        if (M.limit) job.limit = Math.round(j.d / M.limit.per + M.limit.add);
+        if (M.bonus) job.bonus = M.bonus;
+        return job;
     });
 }
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
@@ -52,12 +50,8 @@ export const liftCrates = () => Math.max(0, Math.min(SP.crates, Math.floor((SP.t
 
 // how each surface rolls, brakes and shakes: rolling friction, share of the wheel brakes' grip, bump height (m).
 // "rough" is everything off the strips: tufty grass and sand.
-export const SURF = {
-    paved: { name: "paved runway", roll: 0.02, brake: 1, bump: 0 },
-    grass: { name: "grass strip", roll: 0.065, brake: 0.55, bump: 0.035 },
-    gravel: { name: "gravel strip", roll: 0.045, brake: 0.7, bump: 0.025 },
-    rough: { name: "rough ground", roll: 0.1, brake: 0.45, bump: 0.06 },
-};
+// (the surfaces are content, in src/data/islands.js)
+export const SURF = SURFACES;
 // what is under a wheel: the strip, its taxiway and apron, or rough ground
 export function surfaceAt(x, z) {
     for (const is of land) {

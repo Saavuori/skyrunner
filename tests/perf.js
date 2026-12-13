@@ -1,0 +1,106 @@
+// Frame-time baseline: runs the real game in real time on this machine's GPU, through fixed scenes, and reports
+// frame times, the game's own time per frame, draw calls and triangles. docs/PERFORMANCE.md records the results.
+//   node tests/perf.js            WebGPU (the installed Chrome, as tests/shots.js)
+//   node tests/perf.js --webgl    the WebGL2 backend
+//   node tests/perf.js --secs=8   longer samples (default 5 s per scene, after 1.5 s to settle, 4 s for the first)
+//   node tests/perf.js --json=f   also write the numbers to f (runs vary: compare the medians of three)
+// The frame rate is uncapped (no vsync), so a frame time is what a frame costs, not the display's 16.7 ms; the
+// adaptive resolution is held still so runs compare. Three set-ups: Graphics High and Balanced at 1280×720, and
+// Balanced on a phone-sized screen (844×390 at 3× pixels) with the CPU slowed 4× (Chrome's CPU throttling): a rough
+// stand-in for a mid-range phone's CPU, though not its GPU.
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".wasm": "application/wasm", ".glb": "model/gltf-binary" };
+const args = process.argv.slice(2);
+const WEBGL = args.includes("--webgl");
+const SECS = +((args.find(a => a.startsWith("--secs=")) || "--secs=5").slice(7));
+
+function serve() {
+    const srv = http.createServer((req, res) => {
+        const file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
+        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+        fs.createReadStream(file).pipe(res);
+    });
+    return new Promise(ok => srv.listen(0, () => ok(srv)));
+}
+
+const SETUPS = [
+    { name: "High", gfx: "high", viewport: { width: 1280, height: 720 }, dpr: 1 },
+    { name: "Balanced", gfx: "balanced", viewport: { width: 1280, height: 720 }, dpr: 1 },
+    { name: "Balanced, phone screen, CPU ÷4", gfx: "balanced", viewport: { width: 844, height: 390 }, dpr: 3, throttle: 4 },
+];
+// each scene puts the plane somewhere fixed, at a fixed time of day and weather; the game then runs on by itself
+const SCENES = {
+    strip: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); },
+    climbout: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(700, 120, 75, 0, 0.8); },
+    "low-sea": () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(1800, 40, 85, 3.0, 0.75); },
+};
+// in the page: level flight `ahead` metres down the strip, `alt` up, at `kt`, turned `yaw`, engine at `thr`
+function placeFn() {
+    window.place = (ahead, alt, kt, yaw, thr) => {
+        const st = window.__sky.st, V = st.pos.constructor, f = new V(0, 0, -1).applyQuaternion(st.q);
+        f.y = 0; f.normalize();
+        st.pos.addScaledVector(f, ahead); st.pos.y += alt;
+        const a = Math.atan2(-f.x, -f.z) + yaw;
+        st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2));
+        st.vel.set(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(kt / 1.944);
+        st.w.set(0, 0, 0); st.thr = st.rpm = thr; st.parked = false; st.wheels = 0; st.airT = 10; st.ias = kt / 1.944;
+    };
+}
+const pct = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+(async () => {
+    const srv = await serve();
+    // uncapped: without these the frame rate is held at the display's
+    const opts = { headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11", "--disable-gpu-vsync", "--disable-frame-rate-limit"] };
+    let browser;
+    for (const channel of [process.env.SHOTS_CHANNEL, "chrome", "msedge", "chromium"].filter(Boolean)) {
+        try { browser = await chromium.launch(Object.assign({ channel }, opts)); console.log("browser:", channel); break; } catch (e) { console.log(`no ${channel}: ${e.message.split("\n")[0]}`); }
+    }
+    const rows = [], errors = [];
+    for (const S of SETUPS) {
+        const ctx = await browser.newContext({ viewport: S.viewport, deviceScaleFactor: S.dpr });
+        const page = await ctx.newPage();
+        page.on("pageerror", e => errors.push(`${S.name}: ${e.message}`));
+        // the graphics setting as the player would have picked it, before the game starts
+        await page.addInitScript(gfx => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx })), S.gfx);
+        await page.goto(`http://localhost:${srv.address().port}/index.html${WEBGL ? "?webgl" : ""}`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
+        await page.evaluate(() => window.__sky.ready);
+        await page.evaluate(placeFn);
+        const info = await page.evaluate(async () => {
+            const g = await import("/src/render/graphics.js"), a = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
+            return { webgpu: g.usingWebGPU, adapter: a && a.info ? `${a.info.vendor} ${a.info.architecture}`.trim() : "", gfx: window.__sky.save.gfx };
+        });
+        if (S.throttle) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: S.throttle }); }
+        for (const [scene, run] of Object.entries(SCENES)) {
+            await page.evaluate(`(${run.toString()})()`);
+            // let it settle (shaders compile, the scenery and shadows build; longer the first time), with the resolution
+            // held where it is
+            await page.evaluate(async () => { (await import("/src/render/quality.js")).applyGfx(); window.__sky.AQ.t = -1e9; });
+            await page.waitForTimeout(scene === "strip" ? 4000 : 1500);
+            await page.evaluate(() => { window.__sky.PERF.log = []; });
+            await page.waitForTimeout(SECS * 1000);
+            const r = await page.evaluate(() => { const l = window.__sky.PERF.log; window.__sky.PERF.log = null; return { l, state: window.__sky.state }; });
+            // six numbers a frame: when, the frame's own time, the part of that in renderer.render(), draws, triangles, pixel ratio
+            const N = 6, gaps = [], cpu = [], draw = [], draws = [], tris = [];
+            for (let i = N; i < r.l.length; i += N) { gaps.push(r.l[i] - r.l[i - N]); cpu.push(r.l[i + 1]); draw.push(r.l[i + 2]); draws.push(r.l[i + 3]); tris.push(r.l[i + 4]); }
+            const row = { setup: S.name, scene, backend: info.webgpu ? "WebGPU" : "WebGL2", frames: gaps.length, fps: gaps.length / (SECS), avg: avg(gaps), p95: pct(gaps, 0.95), cpu: avg(cpu), cpu95: pct(cpu, 0.95), render: avg(draw), draws: Math.round(avg(draws)), tris: Math.round(avg(tris)), px: `${Math.round(S.viewport.width * r.l[5])}×${Math.round(S.viewport.height * r.l[5])}`, state: r.state };
+            rows.push(row);
+            console.log(`${row.backend.padEnd(6)}  ${S.name.padEnd(31)} ${scene.padEnd(9)} ${row.avg.toFixed(2).padStart(6)} ms avg  ${row.p95.toFixed(2).padStart(6)} ms p95  ${row.fps.toFixed(0).padStart(4)} fps  game ${row.cpu.toFixed(2).padStart(5)} ms (p95 ${row.cpu95.toFixed(2).padStart(5)}, render() ${row.render.toFixed(2).padStart(5)})  ${String(row.draws).padStart(4)} draws  ${(row.tris / 1000).toFixed(0).padStart(5)}k tris  ${row.px}${row.state !== "fly" ? "  (" + row.state + ")" : ""}`);
+        }
+        if (!rows.length || info.adapter) console.log(`        adapter: ${info.adapter}`);
+        await ctx.close();
+    }
+    const out = args.find(a => a.startsWith("--json="));
+    if (out) fs.writeFileSync(out.slice(7), JSON.stringify(rows, null, 1));
+    console.log(errors.length ? "errors:\n  " + errors.join("\n  ") : "no page errors");
+    await browser.close(); srv.close();
+    process.exit(errors.length ? 1 : 0);
+})();

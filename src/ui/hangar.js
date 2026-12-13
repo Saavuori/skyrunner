@@ -3,6 +3,7 @@ import { $, V3, clamp, rng } from "../util.js";
 import { LIGHT_UNIT, camera, canvas, canvasTex, glowTex, lin, phys, renderer, scene, std, tileNoise } from "../render/graphics.js";
 import { PM, ailL, ailR, beacon, cockpit, discMat, elev, flapL, flapR, gearPiv, plane, rudder, spL, spR, strobes } from "../plane/model.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
+import { spanOf } from "../progress.js";
 import { htab, lookChip, state } from "../game.js";
 import { _c, _l, fitView, setViewW, viewH, viewW } from "../main.js";
 
@@ -149,7 +150,7 @@ const FOCUS = {
 export const orbit = { az: 0, el: 0.3, dist: 14, tgt: new V3(), seek: true, drag: null, idle: 0 };
 export let focus = null, preview = false, boughtT = 0, hintT = 0, projKey = "";
 const shot = () => focus || (htab === "cargo" ? "cargo" : "all");
-const focusPoint = (id, out) => { const f = FOCUS[id || "all"], span = 1 + 0.07 * dressed.wing; return f.world ? out.set(...f.world) : out.set(f.at[0] * (f.span ? span : 1), f.at[1], f.at[2]).applyMatrix4(plane.matrixWorld); };
+const focusPoint = (id, out) => { const f = FOCUS[id || "all"], span = spanOf(dressed); return f.world ? out.set(...f.world) : out.set(f.at[0] * (f.span ? span : 1), f.at[1], f.at[2]).applyMatrix4(plane.matrixWorld); };
 export function enterHangar() {
     hs.add(plane);
     plane.position.set(0, 1.45, 0); plane.rotation.set(0, HG.yaw, 0); plane.updateMatrixWorld(true);

@@ -1,0 +1,138 @@
+# Performance: targets and baseline
+
+What the game should reach on which devices (master plan §9.3), the budgets that follow from that, how frame times
+are measured, and the numbers measured at Sky Runner 2.0 step 1a. Re-run `tests/perf.js` after any change that could
+cost frame time and add the results here with the date and what changed.
+
+## Device matrix
+
+The targets are for a long flight (20 minutes or more, after the device has warmed up), not a short burst. The
+examples are the kind of device in each tier, to be replaced by the actual test phones once there are some.
+
+| Tier | Examples | Graphics | Target |
+| --- | --- | --- | --- |
+| High-end phone | iPhone 15 Pro or newer, Galaxy S24, Pixel 9 | High | 60 fps or more (the display's rate where it is 90 or 120 Hz), no throttling within 20 minutes |
+| Mainstream phone | Galaxy A55, Pixel 8a, iPhone 12 or 13 | Balanced | A steady 60 fps |
+| Older supported phone | Galaxy A15, Redmi Note 12, iPhone XR or 11 | Balanced, adaptive resolution allowed to drop | A steady 30 fps, the controls never late |
+| Tablet | iPad (10th generation), iPad Air M1, Galaxy Tab S9 FE | Balanced | A steady 60 fps at the tablet's larger pixel count |
+| Desktop, integrated graphics | Laptops with Intel Iris Xe or AMD Radeon 680M, Apple M1 | High | A steady 60 fps at 1080p |
+| Desktop, discrete graphics | GeForce GTX 1060 and newer | High | The monitor's refresh rate, up to 144 fps |
+
+Touch devices start on Balanced and desktops on High (`src/render/graphics.js`); the adaptive resolution
+(`src/render/quality.js`) renders fewer pixels when frames come slower than about 40 a second, down to 0.7 of the
+CSS pixel size.
+
+Older than the bottom phone tier (WebGL 2 is the minimum; phones with 3 GB of memory or less, GPUs older than about
+Mali-G52 or Adreno 610) the game should still start and be flyable, but there is no frame-rate promise.
+
+## Budgets
+
+What a frame and a start may cost, so the targets above hold with headroom. They are starting points, to be tightened
+once there are measurements from real phones.
+
+| What | Budget | Why |
+| --- | --- | --- |
+| Frame time on the mainstream phone | 16.7 ms at the 95th percentile | 60 fps without visible hitches |
+| CPU time per frame (the "game" column below: the game's work plus `renderer.render()`) | 8 ms with the CPU slowed 4× | half a 60 fps frame; the browser, the compositor and the GPU driver need the rest |
+| Draw calls | about 100 at Balanced, 200 at High, at today's cost per draw call | each costs 65 to 90 µs of CPU with the CPU slowed 4× (below), so 100 is 6.5 to 9 ms; more once that cost comes down |
+| Triangles drawn | 1 million at Balanced, 2 million at High | phone vertex throughput, with room for authored aircraft |
+| Shadow map | 1024² at Balanced, 2048² at High (as today) | the shadow pass draws the near scene a second time |
+| First visit download | 1.5 MB compressed before the menu | start in a few seconds on a mobile connection |
+| One aircraft model | 1 MB, Draco or meshopt geometry and KTX2 textures | loaded in the background, cached offline by the service worker |
+| Memory | 500 MB for the tab, GPU included | leaves room on a 4 GB phone, where the browser closes tabs that use too much |
+
+## How it is measured
+
+`node tests/perf.js` (and `--webgl` for the WebGL 2 backend) starts the real game in the installed Chrome on this
+machine's GPU, in real time, with the frame rate uncapped (`--disable-gpu-vsync --disable-frame-rate-limit`) so a
+frame time is what a frame costs rather than the display's 16.7 ms. The adaptive resolution is held still so runs
+compare. Three set-ups:
+
+- **High**: Graphics High, 1280×720 at 1× pixels.
+- **Balanced**: Graphics Balanced, 1280×720 at 1× pixels.
+- **Balanced, phone screen, CPU ÷4**: Graphics Balanced on an 844×390 screen at 3× pixels (a landscape phone; the
+  game draws it at its 1.3× cap, 1097×507), with Chrome's CPU throttling at 4×. This is a rough stand-in for a
+  mid-range phone's CPU; it doesn't slow the GPU, so it says nothing about a phone's GPU.
+
+Each goes through three scenes, each settled for 1.5 s (4 s for the first, while the shaders compile and the scenery
+and shadows build) and then sampled for 5 s (`--secs=` changes that):
+
+- **strip**: parked on the home island's runway at 10:00, fair weather: the most scenery in view.
+- **climbout**: 120 m up, 700 m past the runway, climbing away from the island at 75 kt.
+- **low-sea**: 40 m over the sea at 85 kt, turned away from the island, at 15:00.
+
+Single runs vary, more so when the machine is busy: to compare a change, run each side three times and compare the
+medians (`--json=<file>` writes a run's numbers for that).
+
+Columns: the average and 95th-percentile time between frames and the frame rate; the CPU time of the game's own frame
+(`frame()` in `src/main.js`: physics, scenery updates, the HUD, and the call to `renderer.render()`), and how much of
+that is `renderer.render()` (three.js walking the scene, updating uniforms, recording and submitting draw calls); and
+`renderer.info`'s draw calls and triangles for the frame.
+
+## Baseline: step 1a (13 December 2026)
+
+This machine: Windows 11, a Ryzen 5 5600X and a GeForce RTX 5060 Ti (the browser reports "nvidia blackwell"), Chrome
+158 headless. The machine wasn't idle (other work ran alongside), and the CPU-throttled set-up varied by up to 2×
+between runs, so each row is the median of three runs of `node tests/perf.js` and `node tests/perf.js --webgl`, with
+the range of the three averages in brackets. Times are milliseconds.
+
+| Backend | Set-up | Scene | Frame, avg ms (range) | Frame, p95 ms | fps | Game ms | of which render() | Draw calls | Triangles | Pixels |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| WebGPU | High | strip | 2.6 (1.8–2.9) | 4.2 | 384 | 2.3 | 2.1 | 226 | 820k | 1280×720 |
+| WebGPU | High | climbout | 2.0 (1.6–2.6) | 2.9 | 499 | 1.7 | 1.6 | 168 | 757k | 1280×720 |
+| WebGPU | High | low-sea | 3.4 (2.2–3.5) | 5.3 | 296 | 3.0 | 2.8 | 339 | 809k | 1280×720 |
+| WebGPU | Balanced | strip | 2.2 (1.6–2.3) | 3.7 | 457 | 1.8 | 1.7 | 185 | 373k | 1280×720 |
+| WebGPU | Balanced | climbout | 1.5 (1.3–2.0) | 2.7 | 645 | 1.3 | 1.2 | 158 | 350k | 1280×720 |
+| WebGPU | Balanced | low-sea | 2.4 (1.6–2.6) | 4.2 | 416 | 2.0 | 1.9 | 237 | 361k | 1280×720 |
+| WebGPU | Balanced, phone screen, CPU ÷4 | strip | 19.9 (11.6–20.6) | 35.9 | 50 | 16.7 | 14.5 | 185 | 373k | 1097×507 |
+| WebGPU | Balanced, phone screen, CPU ÷4 | climbout | 15.6 (10.5–16.7) | 34.7 | 64 | 12.6 | 10.8 | 158 | 349k | 1097×507 |
+| WebGPU | Balanced, phone screen, CPU ÷4 | low-sea | 20.1 (13.9–20.2) | 33.6 | 50 | 16.7 | 15.2 | 239 | 379k | 1097×507 |
+| WebGL2 | High | strip | 3.1 (2.3–3.1) | 4.8 | 324 | 2.7 | 2.6 | 226 | 820k | 1280×720 |
+| WebGL2 | High | climbout | 2.5 (1.7–2.6) | 3.9 | 402 | 2.1 | 2.0 | 168 | 756k | 1280×720 |
+| WebGL2 | High | low-sea | 3.9 (2.7–4.1) | 6.3 | 254 | 3.5 | 3.3 | 340 | 810k | 1280×720 |
+| WebGL2 | Balanced | strip | 2.4 (1.8–2.4) | 4.0 | 421 | 2.0 | 1.9 | 185 | 373k | 1280×720 |
+| WebGL2 | Balanced | climbout | 2.1 (1.7–2.2) | 3.6 | 471 | 1.8 | 1.6 | 158 | 350k | 1280×720 |
+| WebGL2 | Balanced | low-sea | 2.9 (2.7–3.0) | 4.9 | 341 | 2.5 | 2.4 | 237 | 361k | 1280×720 |
+| WebGL2 | Balanced, phone screen, CPU ÷4 | strip | 21.8 (19.4–22.8) | 41.0 | 46 | 19.0 | 16.9 | 185 | 373k | 1097×507 |
+| WebGL2 | Balanced, phone screen, CPU ÷4 | climbout | 16.9 (13.5–22.5) | 35.8 | 59 | 14.3 | 12.7 | 158 | 349k | 1097×507 |
+| WebGL2 | Balanced, phone screen, CPU ÷4 | low-sea | 24.5 (18.5–30.3) | 45.0 | 41 | 21.2 | 19.5 | 239 | 378k | 1097×507 |
+
+What it says:
+
+- On this desktop everything runs at several hundred frames a second. Balanced costs less than High through fewer
+  draw calls and triangles (coarser terrain and vegetation, fewer clouds, plainer airfields) and the smaller shadow
+  map.
+- Almost all of the CPU time per frame is in `renderer.render()`; the game's own work (physics, scenery, HUD) is
+  0.1 to 0.2 ms, or 1.5 to 2.2 ms with the CPU slowed 4×.
+- With the CPU slowed 4× the frame costs 13 to 21 ms of CPU, against a budget of 8: **the CPU side, through draw
+  calls, is the first thing to fix for phones.** At 65 to 90 µs per draw call, the budget allows about 100 draws at
+  Balanced; the home strip has 185.
+- The low-sea scene draws the most (237 to 340 draws) although it shows the least. Every island in view is drawn in
+  full (only far forests are thinned), however far away and hazy, which is the likely reason: culling islands by
+  distance, and plainer far islands, are worth trying first.
+
+## Download sizes (step 1a)
+
+Measured from the files as served, compressed as a static host would.
+
+| What | Files | Raw | gzip | brotli |
+| --- | --- | --- | --- | --- |
+| Everything the first visit needs (the service worker's list: page, styles, three.js, all modules, icons) | 47 | 1,825 kB | 789 kB | 717 kB |
+| The model loaders, fetched only when a model is loaded (`vendor/addons/`: GLTFLoader, DRACOLoader, KTX2Loader, meshopt, the Draco and Basis decoders) | | 1,003 kB | 389 kB | |
+
+three.js itself is most of the first download. The web fonts (Russo One and Barlow) come from Google Fonts and are not
+counted.
+
+## Known gaps
+
+- Nothing here has been measured on a phone yet. The CPU-throttled run shows the CPU cost of drawing is the problem
+  to fix first; it can't show what a phone GPU makes of the draw calls, the shadow pass and 3× pixel density, or what
+  happens after twenty minutes of heat. Chrome's throttling also slows the whole CPU evenly, which a phone's mix of
+  fast and slow cores doesn't. The first real measurements should be the mainstream phone and the older phone in the matrix, on a long
+  flight, with the frame-stats readout (menu: Frame stats) or remote debugging.
+- The draw calls and triangles are the whole frame's (`renderer.info` is reset once per animation frame): the shadow
+  pass, which draws the near scene a second time, the main view, and the shore map when it is redrawn (once per
+  kilometre flown). In a quick check at the home strip, turning the sun's shadow off removed 45 of 146 draw calls.
+- The GPU's own time per frame isn't measured; on this card it is hidden inside the frame time. WebGPU timestamp
+  queries (`trackTimestamp` in three.js) could add it where the browser allows them.
+- The perf run is short. Long-session numbers (memory growth, thermal throttling) need a real device.

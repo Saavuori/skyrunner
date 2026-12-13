@@ -1,0 +1,13 @@
+{
+  "about": "The asset tests' manifest (index.html?assets=tests/fixtures/manifest.json): two compressed models, one missing file, one that isn't a model, one the test server never sends, and one that loads after the menu.",
+  "version": 1,
+  "wait": 4,
+  "assets": [
+    { "id": "crate.draco", "path": "crate-draco.glb", "kind": "gltf", "required": true, "version": 1 },
+    { "id": "crate.meshopt", "path": "crate-meshopt.glb", "kind": "gltf", "required": true, "version": 1 },
+    { "id": "missing", "path": "no-such-file.glb", "kind": "gltf", "required": true, "version": 1 },
+    { "id": "broken", "path": "manifest.json", "kind": "gltf", "required": true, "version": 1 },
+    { "id": "slow", "path": "never.glb", "kind": "gltf", "required": true, "version": 1 },
+    { "id": "crate.later", "path": "crate-meshopt.glb", "kind": "gltf", "required": false, "version": 2 }
+  ]
+}

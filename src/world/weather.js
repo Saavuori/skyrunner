@@ -7,6 +7,8 @@ import { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraWorldMatr
 import { noiseTex } from "../render/sea.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
+import { FORECAST, WEATHER } from "../data/weather.js";
+export { WEATHER };
 
 // ---------- clouds: cumulus built from camera-facing puffs, lit from the sun's side and greyer underneath ----------
 function puffTexture() {
@@ -80,14 +82,8 @@ export function placeCloud(c, px, pz, far) {
 // many deliveries you have made, so it changes from flight to flight but stays the same while you sit in the hangar.
 // The wind veers and strengthens or eases around each island's prevailing wind. Showers are rain shafts under dark
 // clouds, drifting with the wind: inside one the visibility closes in, the air sinks and bumps, and the outflow
-// under it gusts. Cumulus have rising air under them, and a bumpy ride.
-export const WEATHER = {
-    calm: { name: "calm", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 0 },   // fair without thermals: the flight tests fly in this
-    fair: { name: "fair", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 1 },
-    hazy: { name: "hazy", vis: 0.00016, base: 600, spread: 350, grey: 0.12, sun: 0.85, gust: 0.8, nCells: 0, therm: 0.7 },
-    scattered: { name: "scattered showers", vis: 0.00013, base: 480, spread: 300, grey: 0.28, sun: 0.72, gust: 1, nCells: 2, therm: 1.2 },
-    showers: { name: "showers", vis: 0.00019, base: 380, spread: 220, grey: 0.5, sun: 0.55, gust: 1.25, nCells: 4, therm: 1.4 },
-};
+// under it gusts. Cumulus have rising air under them, and a bumpy ride. The profiles and the chances of each are
+// content, in src/data/weather.js.
 export const wx = Object.assign({ kind: "calm", cells: [] }, WEATHER.calm);
 export const SKY0 = { zenith: SKY.zenith.clone(), horizon: SKY.horizon.clone(), ground: SKY.ground.clone() };
 export const GREY = { zenith: new THREE.Color("#6d7b8a"), horizon: new THREE.Color("#aab3bb"), ground: new THREE.Color("#7a858f") };
@@ -133,7 +129,7 @@ export const rain = (() => {
 // the forecast for a flight from here to t: weather, wind, and a seed for where the showers are
 export function forecast(t) {
     const r = rng(Math.imul(t.n * 131 + save.at * 31 + save.trips * 7 + 1, 0x85ebca6b) ^ 0xc2b2ae35); r();
-    const p = r(), kind = t.easy || t.n < 2 ? (p < 0.75 ? "fair" : "hazy") : p < 0.42 ? "fair" : p < 0.62 ? "hazy" : p < 0.86 ? "scattered" : "showers";
+    const p = r(), table = t.easy || t.n < FORECAST.gentleBelow ? FORECAST.gentle : FORECAST.open, kind = (table.find(([, upTo]) => p < upTo) || table[table.length - 1])[0];
     const w0 = t.wind0, veer = (r() - 0.5) * 1.2, k = 0.6 + r() * 0.8;
     return { kind, wind: t.easy ? { from: w0.from + veer * 0.25, spd: w0.spd * Math.min(k, 1) } : { from: w0.from + veer, spd: w0.spd * k * (kind === "showers" ? 1.2 : 1) }, seed: r() * 1e9 | 0 };
 }

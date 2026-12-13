@@ -17,7 +17,7 @@ addEventListener("keydown", e => {
         if (e.code === "KeyB" || e.code === "KeyX") brakeOn = !brakeOn;
         if (e.code === "KeyC" || e.code === "KeyV") toggleView();
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
-    } else if (state === "menu" && e.code === "Enter") play();
+    } else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });

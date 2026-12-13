@@ -16,6 +16,15 @@ Sky Runner can be installed like an app. It then opens full screen from its own 
 
 On Android and computers the app shares its saved progress with the browser. On iPhone and iPad it keeps its own.
 
+## Saved games
+
+Your progress saves itself after every landing and every purchase, in this browser.
+
+- **Three save slots:** pick one under *Saved game* in the main menu. Each slot is a game of its own: its islands, coins, aircraft and upgrades. The settings (invert pitch, assists, stick side, graphics) are shared by all three. To change slots during a flight, pause and choose *Main menu*.
+- **Export and Import:** *Export* saves the slot you are playing as a small file (`sky-runner-slot1-….json`). *Import* loads such a file into the slot you are playing, for example to move a game to another phone or computer; if the slot already has a game in it, it asks first.
+- **Backups:** each slot keeps a copy of how it was before its last save. If a save is ever damaged, the game brings that copy back and tells you so in the menu.
+- Saves from older versions of Sky Runner open in slot 1 the first time you start this version.
+
 ## Flying
 
 - **Physics:** lift, drag and stall, fixed gear on sprung legs, engine spool-up, P-factor and adverse yaw, ground effect, and gusty wind.
