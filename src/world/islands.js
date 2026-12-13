@@ -1,7 +1,7 @@
 import { fbm, noise, rng, smooth } from "../util.js";
+import { EASY_NAMES, NAMES, STRIPS, TYPES, TYPES_FROM } from "../data/islands.js";
 
 // ---------- islands ----------
-const NAMES = ["Home Key", "Gull Rock", "Palmera", "Coral Cay", "Windward", "Saltmarsh", "Pelican Isle", "Driftwood", "Lantern Key", "Tern Island", "Cobalt Cay", "Far Reach", "Whale Back", "Sunset Atoll", "Last Light"];
 const isl = [];
 let chainYaw = 0.5;
 export function island(k) {
@@ -31,10 +31,10 @@ export function island(k) {
         // they were. The first hops are paved and level while you learn; further out, more grass and gravel, and
         // from the fifth island some strips slope
         const r2 = rng(Math.imul(n + 1, 0x9E3779B1) ^ 0x5bd1e995); r2();
-        const pv = r2(), unpaved = n < 3 ? 0 : Math.min(0.7, 0.35 + n * 0.03);
-        is.rw.surf = pv >= unpaved ? "paved" : pv < unpaved * 0.55 ? "grass" : "gravel";
+        const S = STRIPS, pv = r2(), unpaved = n < S.pavedUntil ? 0 : Math.min(S.unpaved.max, S.unpaved.base + n * S.unpaved.per);
+        is.rw.surf = pv >= unpaved ? "paved" : pv < unpaved * S.grassShare ? "grass" : "gravel";
         const sl = r2(), up = r2() < 0.5 ? -1 : 1, mag = r2();
-        is.rw.slope = n >= 4 && sl < 0.45 ? up * (0.01 + mag * 0.015) : 0;
+        is.rw.slope = n >= S.slopeFrom && sl < S.slopeChance ? up * (S.slope.min + mag * S.slope.rand) : 0;
         // a sloped strip sits high enough that its low end is still well above the sea
         is.rw.elev = Math.max(is.rw.elev, 2.5 + Math.abs(is.rw.slope) * is.rw.len / 2);
         islandType(is);
@@ -44,38 +44,38 @@ export function island(k) {
 }
 // island types, from the fifth island on: green tropical islands (as before), volcanic cones, rocky plateaus with
 // the strip on top, and flat coral atolls with a lagoon. Each comes from its own hashed seed, so the rest of the
-// island (its place, size, strip and wind) stays as it was
-export const TYPE_NAMES = { tropical: "", volcanic: "volcanic", rocky: "rocky", atoll: "coral atoll" };
+// island (its place, size, strip and wind) stays as it was. The types' chances and sizes are in src/data/islands.js.
+export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [k, t.name]));
+const KINDS = Object.keys(TYPES);
 function islandType(is) {
     const n = is.n, r = rng(Math.imul(n + 7, 0x27d4eb2d) ^ 0x165667b1); r();
     const p = r();
-    is.type = n < 4 ? "tropical" : p < 0.34 ? "tropical" : p < 0.58 ? "volcanic" : p < 0.8 ? "rocky" : "atoll";
-    const rw = is.rw, px = rw.dz, pz = -rw.dx;   // across the strip
-    if (is.type === "volcanic") {
+    is.type = n < TYPES_FROM ? KINDS[0] : KINDS.find(k => p < TYPES[k].upTo) || KINDS[KINDS.length - 1];
+    const T = TYPES[is.type], rw = is.rw, px = rw.dz, pz = -rw.dx;   // across the strip
+    if (T.cone) {
         // a cone beside the strip, never over it or its approaches; a crater at the top
         const side = r() < 0.5 ? -1 : 1;
-        is.cone = { R: is.R * 0.38, h: 140 + r() * 90 };
-        const off = is.cone.R + rw.hw + 70;
+        is.cone = { R: is.R * T.cone.R, h: T.cone.h + r() * T.cone.hRand };
+        const off = is.cone.R + rw.hw + T.cone.clear;
         is.cone.x = rw.x + px * side * off; is.cone.z = rw.z + pz * side * off;
-        is.hill *= 0.5;
-    } else if (is.type === "rocky") {
+    } else if (T.plateau) {
         // a mesa: cliffs all round and a high, flat top with the strip on it
-        is.plateau = 35 + r() * 45; is.hill *= 0.25;
-        rw.len = Math.min(rw.len, is.R * 1.15);
+        is.plateau = T.plateau.h + r() * T.plateau.hRand;
+        rw.len = Math.min(rw.len, is.R * T.maxLen);
         rw.slope = 0;
         rw.elev = is.plateau + 1;
-    } else if (is.type === "atoll") {
+    } else if (T.lagoon) {
         // low and flat: sand, palms and a shallow lagoon beside the strip
-        const side = r() < 0.5 ? -1 : 1, LR = is.R * 0.36;
-        is.lagoon = { R: LR, x: rw.x + px * side * (LR + rw.hw + 55), z: rw.z + pz * side * (LR + rw.hw + 55) };
-        is.hill = 0; rw.slope = 0; rw.elev = 2.2;
+        const side = r() < 0.5 ? -1 : 1, LR = is.R * T.lagoon.R;
+        is.lagoon = { R: LR, x: rw.x + px * side * (LR + rw.hw + T.lagoon.clear), z: rw.z + pz * side * (LR + rw.hw + T.lagoon.clear) };
+        rw.slope = 0; rw.elev = T.elev;
     }
+    if (T.hill !== undefined) is.hill *= T.hill;
 }
 // easy islands: a small, low companion beside every main island, 1.5 to 2.4 km off the chain, with a long, level,
 // paved strip laid along its gentle prevailing wind and fair weather: short hops to practise on, and short, modest
 // cargo runs. They take ids from EASY up (EASY + the main island's number), so saves and the chain stay as they were.
 export const EASY = 100;
-const EASY_NAMES = ["Turtle Key", "Sandpiper", "Mango Cay", "Heron Isle", "Lagoon Key", "Starfish Cay", "Palm Spit", "Pebble Key", "Kite Island", "Shell Key", "Breeze Cay", "Dolphin Key", "Oyster Cay", "Driftnet Key", "Little Light"];
 const easyIsl = [];
 function easyIsland(m) {
     if (easyIsl[m]) return easyIsl[m];

@@ -3,6 +3,7 @@ import { MASS, SP, save } from "../progress.js";
 import { SURF, approachKt, bumpAt, groundAt, surfaceAt } from "../world/jobs.js";
 import { UP } from "../render/graphics.js";
 import { crash, flash, target } from "../game.js";
+import { MISSIONS } from "../data/missions.js";
 
 // ---------- flight model ----------
 // Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels.
@@ -47,15 +48,16 @@ export function missionTick(dt) {
         _u.set(0, 1, 0).applyQuaternion(st.q);
         const gz = ((st.vel.y - mis.pv.y) / dt + 9.81) * _u.y / 9.81 + ((st.vel.x - mis.pv.x) * _u.x + (st.vel.z - mis.pv.z) * _u.z) / dt / 9.81;
         _r.set(1, 0, 0).applyQuaternion(st.q);
-        const bankD = Math.abs(Math.asin(clamp(_r.y, -1, 1))) * 57.3, rough = bankD > 40 ? 4 : 0, hard = gz > 1.8 || gz < 0.3 ? 10 : 0, stall = st.alpha > 0.22 ? 15 : 0;
+        const C = MISSIONS.passengers.comfort, bankD = Math.abs(Math.asin(clamp(_r.y, -1, 1))) * 57.3, rough = bankD > C.bank ? C.bankLoss : 0, hard = gz > C.gHigh || gz < C.gLow ? C.gLoss : 0, stall = st.alpha > C.stallAlpha ? C.stallLoss : 0;
         const loss = rough + hard + stall;
-        if (loss) { mis.comfort = Math.max(0, mis.comfort - loss * dt); if (mis.cool <= 0) { mis.cool = 6; flash("Passengers", stall ? "Screams from the cabin: the stall horn scared them." : hard ? "Coffee everywhere: ease the stick, smoother pulls and pushes." : "Steep turns make them queasy: keep the bank under 40°.", 3); } }
+        if (loss) { mis.comfort = Math.max(0, mis.comfort - loss * dt); if (mis.cool <= 0) { mis.cool = C.nag; flash("Passengers", stall ? "Screams from the cabin: the stall horn scared them." : hard ? "Coffee everywhere: ease the stick, smoother pulls and pushes." : "Steep turns make them queasy: keep the bank under 40°.", 3); } }
     }
     mis.pv.copy(st.vel); mis.primed = true;
-    if (kind === "glide" && !mis.cut && st.airT > 5) {
+    const G = MISSIONS.glide.cut;
+    if (kind === "glide" && !mis.cut && st.airT > G.after) {
         // the examiner pulls the throttle once the strip is within an easy glide
         const t = target(), d = Math.hypot(t.rw.x - st.pos.x, t.rw.z - st.pos.z), agl = st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z));
-        if (d < Math.min(2600, agl * 7) && d > 700) { mis.cut = st.engineOut = true; flash("Engine failure!", `The examiner has cut the engine. Glide at about ${approachKt(MASS + st.cargo) + 5} kt, flaps up until the landing is made, and put it down on the strip ahead.`, 6); }
+        if (d < Math.min(G.within, agl * G.glide) && d > G.closest) { mis.cut = st.engineOut = true; flash("Engine failure!", `The examiner has cut the engine. Glide at about ${approachKt(MASS + st.cargo) + 5} kt, flaps up until the landing is made, and put it down on the strip ahead.`, 6); }
     }
 }
 export function engineHeat(dt) {

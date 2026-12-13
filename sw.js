@@ -2,9 +2,12 @@
 // The game's own files are fetched fresh when online (so updates arrive) and served from the
 // cache when not; the fonts never change at their address, so they come from the cache.
 // CORE lists every file the game needs: add new modules here.
-const CACHE = "skyrunner-v6";
-const CORE = ["./", "style.css", "vendor/three.webgpu.js", "vendor/three.tsl.js", "vendor/three.core.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
-    "src/util.js", "src/progress.js", "src/world/islands.js", "src/world/jobs.js", "src/render/graphics.js", "src/render/sky.js", "src/render/sea.js", "src/world/terrain.js", "src/world/vegetation.js", "src/world/airfield.js", "src/world/beacons.js", "src/world/weather.js", "src/world/daytime.js", "src/plane/model.js", "src/plane/upgrades.js", "src/ui/hangar.js", "src/render/effects.js", "src/ui/panel.js", "src/audio.js", "src/flight/physics.js", "src/ui/input.js", "src/game.js", "src/tick.js", "src/ui/map.js", "src/ui/hud.js", "src/ui/stats.js", "src/replay.js", "src/render/quality.js", "src/main.js"];
+// Files under assets/ (models, textures, sounds; their URLs carry a version, ?v=) are kept in a cache of their own and
+// served from it first: they are large, and a new version of one has a new URL anyway. Only the newest version of
+// each is kept. assets/manifest.json itself is fetched fresh like the code, so new versions are found.
+const CACHE = "skyrunner-v7", ASSETS = "skyrunner-assets-v1";
+const CORE = ["./", "style.css", "vendor/three.webgpu.js", "vendor/three.tsl.js", "vendor/three.core.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "assets/manifest.json",
+    "src/util.js", "src/save.js", "src/assets.js", "src/data/aircraft.js", "src/data/upgrades.js", "src/data/missions.js", "src/data/islands.js", "src/data/weather.js", "src/data/validate.js", "src/progress.js", "src/world/islands.js", "src/world/jobs.js", "src/render/graphics.js", "src/render/sky.js", "src/render/sea.js", "src/world/terrain.js", "src/world/vegetation.js", "src/world/airfield.js", "src/world/beacons.js", "src/world/weather.js", "src/world/daytime.js", "src/plane/model.js", "src/plane/upgrades.js", "src/ui/hangar.js", "src/render/effects.js", "src/ui/panel.js", "src/audio.js", "src/flight/physics.js", "src/ui/input.js", "src/game.js", "src/tick.js", "src/ui/map.js", "src/ui/hud.js", "src/ui/stats.js", "src/replay.js", "src/render/quality.js", "src/main.js"];
 
 self.addEventListener("install", (e) => {
     e.waitUntil((async () => {
@@ -16,7 +19,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
     e.waitUntil((async () => {
-        for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+        for (const k of await caches.keys()) if (k !== CACHE && k !== ASSETS) await caches.delete(k);
         await self.clients.claim();
     })());
 });
@@ -24,9 +27,24 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
     const req = e.request;
     if (req.method !== "GET" || !req.url.startsWith("http")) return;
-    const own = new URL(req.url).origin === self.location.origin;
-    e.respondWith(own ? fresh(req) : cached(req));
+    const url = new URL(req.url), own = url.origin === self.location.origin;
+    const asset = own && url.pathname.startsWith(new URL("assets/", self.registration.scope).pathname) && !url.pathname.endsWith("/manifest.json");
+    e.respondWith(asset ? stored(req) : own ? fresh(req) : cached(req));
 });
+
+async function stored(req) {
+    const c = await caches.open(ASSETS);
+    const hit = await c.match(req);
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (res.ok) {
+        await c.put(req, res.clone());
+        // the same file at another version is out of date now
+        const path = new URL(req.url).pathname;
+        for (const k of await c.keys()) if (k.url !== req.url && new URL(k.url).pathname === path) await c.delete(k);
+    }
+    return res;
+}
 
 async function fresh(req) {
     const c = await caches.open(CACHE);

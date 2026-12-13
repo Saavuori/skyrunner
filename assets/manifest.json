@@ -1,0 +1,6 @@
+{
+  "about": "Files made for Sky Runner, loaded by src/assets.js (its header explains each field). A file listed here that fails or is late leaves the game drawing its own procedural model.",
+  "version": 1,
+  "wait": 20,
+  "assets": []
+}

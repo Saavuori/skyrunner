@@ -1,0 +1,119 @@
+// Screenshots of fixed scenes, rendered on the machine's real GPU, for checking how the game looks.
+//   node tests/shots.js [outDir] [--webgl] [--size=1280x720] [--only=name,name]
+// Needs Playwright (with its full Chromium, which uses the GPU in headless mode). Writes one PNG per scene
+// and prints the renderer, adapter and any page errors. The render loop is held, as in flight.test.js, and
+// stepped by hand with fixed frame times, so every run renders the same frames.
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
+    ".jpg": "image/jpeg", ".webp": "image/webp", ".ktx2": "image/ktx2", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".wasm": "application/wasm", ".hdr": "application/octet-stream" };
+const args = process.argv.slice(2);
+const OUT = path.resolve(args.find(a => !a.startsWith("--")) || path.join(ROOT, "tests", "shots"));
+const WEBGL = args.includes("--webgl");
+const [W, H] = (args.find(a => a.startsWith("--size=")) || "--size=1280x720").slice(7).split("x").map(Number);
+const ONLY = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
+
+function serve() {
+    const srv = http.createServer((req, res) => {
+        const file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
+        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+        fs.createReadStream(file).pipe(res);
+    });
+    return new Promise(ok => srv.listen(0, () => ok(srv)));
+}
+
+// runs inside the page: step the game's own loop with fixed 1/60 s frames
+function helpers() {
+    let now = performance.now();
+    window.SH = {
+        frames(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { now += dt * 1000; window.__raf(now); } },
+        // fly the real simulation for secs of game time, with keys held
+        key(code) { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); },
+        air({ ahead = 600, alt = 150, kt = 75, yaw = 0, thr = 0.7 } = {}) {
+            const st = window.__sky.st, V = st.pos.constructor, f = new V(0, 0, -1).applyQuaternion(st.q);
+            f.y = 0; f.normalize();
+            st.pos.addScaledVector(f, ahead); st.pos.y += alt;
+            const a = Math.atan2(-f.x, -f.z) + yaw;
+            st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2));
+            st.vel.set(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(kt / 1.944);
+            st.w.set(0, 0, 0); st.thr = st.rpm = thr; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
+        },
+        fly(secs, keys = {}) {
+            const s = window.__sky;
+            for (const k in s.keys) delete s.keys[k];
+            Object.assign(s.keys, keys);
+            this.frames(Math.round(secs * 60));
+            for (const k in s.keys) delete s.keys[k];
+        },
+    };
+}
+
+// fly() holds keys for a while; air() puts the plane in level flight `ahead` metres along the strip from the
+// start of its take-off run, `alt` metres up, at `kt` knots, turned `yaw` radians, engine at `thr`
+const SCENES = [
+    // the island screen at the start
+    { name: "01-menu", run: () => { SH.frames(90); } },
+    // on the home strip, engine running, about to roll
+    { name: "02-runway", run: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); SH.fly(3, { ShiftLeft: true }); } },
+    // climbing out over the home island
+    { name: "03-climbout", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 700, alt: 120, kt: 75 }); SH.fly(3); } },
+    // cruising at golden hour, turned towards the sun side
+    { name: "04-golden-hour", run: () => { const s = __sky; s.clock = 18.1; s.respawn(); s.setWeather("fair"); SH.air({ ahead: -400, alt: 220, kt: 80, yaw: 2.4 }); SH.fly(3); } },
+    // the cockpit view in flight
+    { name: "05-cockpit", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 80, yaw: 0.6 }); SH.key("KeyC"); SH.fly(2); SH.key("KeyC"); } },
+    // low over the water off the coast
+    { name: "06-low-sea", run: () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 1800, alt: 25, kt: 85, yaw: 3.0 }); SH.fly(2); } },
+    // night on the strip, landing light on
+    { name: "07-night", run: () => { const s = __sky; s.clock = 22; s.respawn(); s.setWeather("fair"); SH.fly(2, {}); } },
+    // a shower
+    { name: "08-showers", run: () => { const s = __sky; s.clock = 14; s.respawn(); s.setWeather("showers"); SH.air({ ahead: 700, alt: 200, kt: 80 }); SH.fly(4); } },
+    // the hangar after landing
+    { name: "09-hangar", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); SH.frames(240); } },
+];
+
+(async () => {
+    fs.mkdirSync(OUT, { recursive: true });
+    const srv = await serve();
+    // the installed Chrome (or SHOTS_CHANNEL=chromium / msedge) in new headless mode, which renders on the GPU;
+    // Playwright's headless shell would fall back to SwiftShader
+    const opts = { headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] };
+    let browser;
+    for (const channel of [process.env.SHOTS_CHANNEL, "chrome", "msedge", "chromium"].filter(Boolean)) {
+        try { browser = await chromium.launch(Object.assign({ channel }, opts)); console.log("browser:", channel); break; } catch (e) { console.log(`no ${channel}: ${e.message.split("\n")[0]}`); }
+    }
+    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    await page.goto(`http://localhost:${srv.address().port}/index.html${WEBGL ? "?webgl" : ""}`);
+    await page.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 60000, polling: 250 });
+    // let any asset loading finish: the game may expose a promise for it
+    await page.evaluate(() => window.__sky && window.__sky.ready).catch(() => {});
+    await page.evaluate(helpers);
+    const info = await page.evaluate(async () => {
+        const out = { webgpu: !!navigator.gpu };
+        try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); out.adapter = a ? (a.info ? `${a.info.vendor} ${a.info.architecture} ${a.info.description}` : "yes") : "none"; } catch (e) { out.adapter = "error " + e.message; }
+        const r = document.querySelector("#stats, .stats"); out.ua = navigator.userAgent;
+        return out;
+    });
+    console.log("renderer:", JSON.stringify(info));
+    for (const sc of SCENES) {
+        if (ONLY.length && !ONLY.includes(sc.name)) continue;
+        const t0 = Date.now();
+        try {
+            await page.evaluate(`(${sc.run.toString()})()`);
+            await page.waitForTimeout(50);
+            await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
+            console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);
+        } catch (e) { console.log(`FAIL  ${sc.name}: ${e.message.split("\n")[0]}`); errors.push(sc.name + ": " + e.message.split("\n")[0]); }
+    }
+    console.log(errors.length ? "errors:\n  " + errors.join("\n  ") : "no page errors");
+    await browser.close(); srv.close();
+    process.exit(errors.length ? 1 : 0);
+})();

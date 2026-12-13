@@ -1,0 +1,90 @@
+// ---------- assets: models, textures and sounds made for the game ----------
+// assets/manifest.json lists them: { version, wait, assets: [{ id, path, kind, required, version }] }
+//   path      from the manifest's own folder
+//   kind      gltf (.glb or .gltf: Draco, meshopt and KTX2 textures welcome), texture (.png, .jpg, .webp or .ktx2),
+//             json, or binary (an ArrayBuffer, e.g. a sound to decode once there is an AudioContext)
+//   required  the loading screen waits for it (for at most `wait` seconds); the rest load after the menu is up
+//   version   the file's own version: it goes into the URL, so the service worker and the browser see a changed
+//             file as a new one (bump it whenever the file changes)
+//   color     textures only: false for data (normal or roughness maps), which mustn't be read as sRGB
+// Nothing here may stop the game. A file that is missing, broken or late is null: whoever wanted it keeps drawing
+// the procedural model the game always had. ready never fails, and resolves by `wait` seconds at the latest.
+// For tests, ?assets=<path> reads another manifest from this site (tests/fixtures/manifest.json).
+import { renderer } from "./render/graphics.js";
+
+const DEFAULT = "assets/manifest.json";
+const asked = new URLSearchParams(location.search).get("assets");
+// only a manifest from this site: a link can't make the game load someone else's files
+const MANIFEST = asked && new URL(asked, location.href).origin === location.origin ? asked : DEFAULT;
+// what the loading screen shows: required files done (loaded or given up) out of required files
+export const loading = { done: 0, total: 0, failed: [], late: [], manifest: null };
+// got: what has arrived (null for a failure); want: a promise for every file in the manifest, kept when it settles
+const got = new Map(), want = new Map(), begin = new Map();
+let listed = null;
+// the asset, or null if it isn't (or can't be) loaded
+export const getAsset = id => got.has(id) ? got.get(id) : null;
+// the asset when it arrives, or null if it never will: for things that can wait for a background file
+export const whenAsset = async id => { await listed; return want.get(id) || null; };
+
+// the loaders are only fetched when a file needs them: a manifest without models costs nothing. One of each, shared
+// by every file (the promise is kept, so files that start together don't make one each)
+let gltfLoader = null, ktx2Loader = null;
+const ktx2 = () => ktx2Loader || (ktx2Loader = import("three/addons/loaders/KTX2Loader.js").then(({ KTX2Loader }) =>
+    // which compressed formats this GPU takes decides what the Basis files are transcoded into
+    new KTX2Loader().setTranscoderPath(new URL("../vendor/addons/libs/basis/", import.meta.url).href).detectSupport(renderer)));
+const gltf = () => gltfLoader || (gltfLoader = Promise.all([
+    import("three/addons/loaders/GLTFLoader.js"), import("three/addons/loaders/DRACOLoader.js"), import("three/addons/libs/meshopt_decoder.module.js"), ktx2(),
+]).then(([{ GLTFLoader }, { DRACOLoader, DRACO_GLTF_CONFIG }, { MeshoptDecoder }, k]) =>
+    // the WebAssembly decoder only (vendor/addons/libs/draco/gltf/): every browser that runs WebGPU or WebGL2 has WebAssembly
+    new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)).setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder)));
+async function fetchOk(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r; }
+async function load(a, url) {
+    switch (a.kind) {
+        case "gltf": return (await gltf()).loadAsync(url);
+        case "texture": {
+            if (/\.ktx2$/i.test(a.path)) return (await ktx2()).loadAsync(url);
+            const { TextureLoader, SRGBColorSpace } = await import("three");
+            const t = await new TextureLoader().loadAsync(url);
+            if (a.color !== false) t.colorSpace = SRGBColorSpace;
+            return t;
+        }
+        case "json": return (await fetchOk(url)).json();
+        case "binary": return (await fetchOk(url)).arrayBuffer();
+        default: throw new Error(`unknown kind ${a.kind}`);
+    }
+}
+const later = ms => new Promise(ok => setTimeout(ok, ms));
+
+// read the manifest and load everything in it; onProgress(loading) after each required file. Resolves when the
+// required files are all in or given up on (or `wait` runs out), then starts on the rest.
+export function loadAssets(onProgress) { return listed || (listed = loadAll(onProgress || (() => {}))); }
+async function loadAll(onProgress) {
+    let man;
+    try {
+        const r = await fetchOk(MANIFEST);
+        man = await r.json();
+        if (!man || !Array.isArray(man.assets)) throw new Error("no assets list");
+    } catch (e) { console.warn(`assets: no manifest at ${MANIFEST} (${e.message}): the game uses its own models`); return loading; }
+    loading.manifest = { url: MANIFEST, version: man.version, n: man.assets.length };
+    const base = new URL(MANIFEST, location.href);
+    const list = man.assets.filter(a => a && a.id && a.path);
+    // every file gets its promise now (whenAsset can wait on a background one); start() sets it loading
+    for (const a of list) if (!want.has(a.id)) want.set(a.id, new Promise(ok => begin.set(a.id, () => {
+        const url = new URL(a.path, base);
+        url.searchParams.set("v", a.version ?? man.version ?? 1);
+        load(a, url.href).then(v => { got.set(a.id, v); ok(v); }, e => {
+            console.warn(`assets: ${a.id} (${a.path}) failed: ${e && e.message || e}`);
+            loading.failed.push(a.id); got.set(a.id, null); ok(null);
+        });
+    })));
+    const start = a => { const go = begin.get(a.id); if (go) { begin.delete(a.id); go(); } return want.get(a.id); };
+    const required = list.filter(a => a.required);
+    loading.total = required.length; onProgress(loading);
+    const all = Promise.all(required.map(a => start(a).then(() => { loading.done++; onProgress(loading); })));
+    const wait = (man.wait ?? 20) * 1000;
+    await Promise.race([all, later(wait)]);
+    for (const a of required) if (!got.has(a.id)) { loading.late.push(a.id); console.warn(`assets: ${a.id} is late: the game starts without it`); }
+    // the others after the menu is up, one at a time, so they don't hold up the first frames
+    (async () => { for (const a of list) if (!a.required) await start(a); })();
+    return loading;
+}

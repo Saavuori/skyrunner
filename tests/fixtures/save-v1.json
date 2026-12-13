@@ -1,0 +1,1 @@
+{"coins":1375,"up":{"engine":2,"tank":1,"eff":0,"wing":1,"gear":3,"hold":0},"at":4,"max":5,"invert":true,"assist":false,"hand":"left","job":{"to":6,"crates":3,"rate":41,"goods":"fresh fish","kind":"cargo"},"trips":9,"best":{"to":214.6,"ld":388.2},"clock":17.25,"seen":[101,103],"plane":"bush","owned":["runner","bush"],"gfx":"balanced","renderer":"webgl","stats":true}

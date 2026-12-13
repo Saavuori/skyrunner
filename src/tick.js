@@ -1,4 +1,4 @@
-import { clamp, noise } from "./util.js";
+import { Q, V3, clamp, noise } from "./util.js";
 import { MASS, SP, save } from "./progress.js";
 import { rwLocal } from "./world/islands.js";
 import { approachKt, land } from "./world/jobs.js";
@@ -20,10 +20,31 @@ function crossText(t) {
     return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${save.assist ? " (assists help with that)" : ""}.`;
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
+// The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,
+// a 144 Hz monitor and a stuttering laptop. The part of a frame too short for a whole step waits for the next frame
+// (stepAcc, in steps). The plane is drawn between its last two steps (drawnPose), a constant 4 ms behind, so it moves
+// smoothly although the steps don't line up with the frames. (At 30, 60 or 120 fps every frame is a whole number of
+// steps, and the steps are exactly what they were when each frame was cut into equal sub-steps.)
+export const STEP = 1 / 240;
+export let stepAcc = 0;
+const prev = { pos: new V3(), q: new Q() }, drawn = { pos: new V3(), q: new Q() };
+// after a teleport (a respawn, a test putting the plane somewhere): draw it where it is, not on the way there
+export function snapPose() { prev.pos.copy(st.pos); prev.q.copy(st.q); stepAcc = 0; }
+// where to draw the plane this frame: between the last two steps in flight (and frozen there while paused),
+// exactly where it is otherwise; more than 30 m from one step to the next can only be a teleport
+export function drawnPose(live) {
+    if (!live || prev.pos.distanceToSquared(st.pos) > 900) { drawn.pos.copy(st.pos); drawn.q.copy(st.q); return drawn; }
+    drawn.pos.lerpVectors(prev.pos, st.pos, stepAcc);
+    drawn.q.slerpQuaternions(prev.q, st.q, stepAcc);
+    return drawn;
+}
 export function gameTick(dt) {
     readControls(dt);
-    const n = Math.ceil(dt / (1 / 240));
-    for (let i = 0; i < n && state === "fly"; i++) physics(dt / n, ctl);
+    // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
+    stepAcc += dt / STEP;
+    const n = Math.floor(stepAcc + 1e-6);
+    stepAcc = Math.max(0, stepAcc - n);
+    for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); physics(STEP, ctl); }
     if (state !== "fly") return;
     st.t += dt;
     // engine spools up slowly and down a bit faster
