@@ -208,7 +208,7 @@ function helpers() {
             reset();
             inAir(250, 50);
             s.st.thr = s.st.rpm = 0.65;
-            if (on) { s.setWeather("showers", 7, s.st.pos, s.st.pos); const c = s.wx.cells[0]; c.x = 0; c.z = -1100; c.R = 700; s.wx.cells.length = 1; }
+            if (on) { s.setWeather("showers", 7, s.st.pos, s.st.pos); const c = s.wx.cells[0]; c.x = 0; c.z = -1100; c.R = 700; s.wx.cells.length = 1; s.wx.therm = 0; }   // the shower alone: the cumulus around it sit at random
             s.setWind(0);
             const dt = 1 / 60;
             let rock = 0, n = 0, low = 1e9;
