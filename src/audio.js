@@ -1,0 +1,48 @@
+// ---------- sound ----------
+export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null;
+export function startAudio() {
+    try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        ac.resume();
+        if (!eng) {
+            eng = ac.createOscillator(); eng.type = "sawtooth";
+            const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 380;
+            engGain = ac.createGain(); engGain.gain.value = 0;
+            eng.connect(f).connect(engGain).connect(ac.destination); eng.start();
+            // a second voice an octave and a fifth up gives the engine its bark
+            eng2 = ac.createOscillator(); eng2.type = "square"; const g2 = ac.createGain(); g2.gain.value = 0.25;
+            eng2.connect(g2).connect(f); eng2.start();
+            horn = ac.createOscillator(); horn.type = "square"; horn.frequency.value = 640;
+            hornGain = ac.createGain(); hornGain.gain.value = 0;
+            horn.connect(hornGain).connect(ac.destination); horn.start();
+            // rain on the windscreen: looped hiss, silent until you fly into a shower
+            const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+            const src = ac.createBufferSource(), hp = ac.createBiquadFilter(); src.buffer = b; src.loop = true; hp.type = "highpass"; hp.frequency.value = 1800;
+            rainGain = ac.createGain(); rainGain.gain.value = 0;
+            src.connect(hp).connect(rainGain).connect(ac.destination); src.start();
+            // the wind over the airframe: the same hiss, low-passed, rising with airspeed
+            const ws = ac.createBufferSource(); ws.buffer = b; ws.loop = true; ws.playbackRate.value = 0.6;
+            windF = ac.createBiquadFilter(); windF.type = "lowpass"; windF.frequency.value = 600;
+            windGain = ac.createGain(); windGain.gain.value = 0;
+            ws.connect(windF).connect(windGain).connect(ac.destination); ws.start();
+        }
+    } catch (e) { ac = null; }
+}
+export function noiseBurst(len, gain, freq) {
+    if (!ac) return;
+    const n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+    f.type = "bandpass"; f.frequency.value = freq; g.gain.value = gain;
+    s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start();
+}
+export function chime(freqs) {
+    if (!ac) return;
+    freqs.forEach((fr, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.12;
+        o.type = "triangle"; o.frequency.value = fr;
+        g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+        o.connect(g).connect(ac.destination); o.start(); o.stop(t + 0.55);
+    });
+}

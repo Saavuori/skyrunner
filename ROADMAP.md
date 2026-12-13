@@ -38,6 +38,7 @@ Much of the "next level" list is already in the game:
 - **Island types:** volcanic cones beside the strip, rocky plateaus with clifftop strips, and flat coral atolls with lagoons, from the fifth island on; approach valleys cut through hills (and islets) so every 3° approach is clear. That fixed hills that rose 60 m into the approach on some existing islands.
 - **Easy islands:** a small companion island beside every main island with a long, level, paved strip along a light wind and fair weather; short cargo jobs to them, and 60 coins for the first landing on each.
 - **Polish:** replays of the last 30 s after every landing and crash, watched through a long lens from beside the strip; an engine with a second, rasping voice and wind noise that rises with airspeed; adaptive resolution that renders fewer pixels when frames slow below about 40 a second and more when they recover.
+- **Code layout:** the game is split into 28 ES modules under `src/` (`world/`, `render/`, `plane/`, `flight/`, `ui/`), with no build step; three.js now ships in `vendor/` instead of loading from a CDN.
 - **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches, each aircraft, the missions, replays and adaptive resolution.
 
 ## Next
@@ -46,6 +47,5 @@ Everything on the roadmap is done. What is left is to fly it on real phones, mea
 
 ## Later, if needed
 
-- **Code layout:** split `index.html` into ES modules (`flight/`, `world/`, `ui/`) once the file gets in the way. A build step costs the "open one file" simplicity, so do it only when it pays.
 - **three.js upgrade:** r128 does everything the game needs today. Upgrade when a feature needs a newer one; color management and light units change between versions, so the look has to be re-tuned.
 - **WebGPU:** not before the WebGL version runs well on mid-range phones.

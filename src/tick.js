@@ -1,0 +1,96 @@
+import { clamp, noise } from "./util.js";
+import { MASS, SP, save } from "./progress.js";
+import { rwLocal } from "./world/islands.js";
+import { approachKt, land } from "./world/jobs.js";
+import { appr, rwyNum, slopeRules, stripText } from "./world/beacons.js";
+import { wx } from "./world/weather.js";
+import { airAt, applySky, clock, setClock } from "./world/daytime.js";
+import { emit } from "./render/effects.js";
+import { noiseBurst } from "./audio.js";
+import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
+import { ctl, cycleFlaps, readControls } from "./ui/input.js";
+import { DRIFT_OK, arrive, dist2, flash, jolt, meas, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
+
+// ---------- per-frame game logic ----------
+export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
+// the crosswind on the approach, as a sentence: only when it is strong enough to matter
+function crossText(t) {
+    const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
+    if (wind.spd <= 2.5 || xk < 4) return "";
+    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${save.assist ? " (assists help with that)" : ""}.`;
+}
+export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
+export function gameTick(dt) {
+    readControls(dt);
+    const n = Math.ceil(dt / (1 / 240));
+    for (let i = 0; i < n && state === "fly"; i++) physics(dt / n, ctl);
+    if (state !== "fly") return;
+    st.t += dt;
+    // engine spools up slowly and down a bit faster
+    const rt = st.fuel > 0 && !st.engineOut ? st.thr : 0;
+    st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
+    engineHeat(dt);
+    setClock(clock + (dt * 12 / 3600)); applySky(false);
+    missionTick(dt);
+    st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
+    st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
+    // gusty wind, lighter near the ground, with a little vertical turbulence aloft; on top of it the weather's own air:
+    // lift under cumulus, sink and an outflow under showers, and rougher air in both
+    const air = airAt(st.pos), rough = 1 + 1.2 * air.rain;
+    const gust = 1 + (noise(st.t * 0.35, 11) - 0.5) * 0.7 * (wx.gust / 0.7) * rough, wdir = wind.from + (noise(st.t * 0.2, 27) - 0.5) * 0.35;
+    const shear = clamp(0.45 + st.pos.y / 60, 0.45, 1), ws = wind.spd * gust * shear;
+    windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + air.up, Math.cos(wdir) * ws + air.oz);
+    st.turb = air.turb;
+    if (air.cell && air.rain > 0.3 && !air.cell.warned) { air.cell.warned = true; flash("Rain shower", "Sinking air and bumps under the shower, and gusts blowing out of it near the ground. Keep your speed up and add power if you sink.", 5); }
+    if (st.flaps > 0 && st.ias > 100 / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", "Above 100 knots the flaps blow back. Slow down before lowering them.", 3); }
+    if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;
+    if (st.fuel > 0) { st.fuel -= dt * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
+    const V = st.vel.length();
+    // take-off run: from where the wheels start rolling to where they leave the ground for good
+    if (st.wheels > 0) {
+        if (meas.kind === "takeoff") { if (V > 0.5) { if (!meas.from) { meas.from = st.pos.clone(); meas.strip = runwayUnder(); } } else meas.from = null; }
+        meas.lift = null;
+    } else if (!meas.lift) meas.lift = st.pos.clone();
+    if (meas.kind === "takeoff" && meas.from && meas.lift && st.airT > 1.5) tookOff();
+    // touchdown: measure the sink rate over the first moments of contact, and where on the runway it happened
+    if (st.wheels > 0) {
+        if (st.airT > 1.5) {
+            const sk = st.impact;
+            st.tdT = 0.35;
+            noiseBurst(0.25, 0.12 + 0.08 * Math.min(3, sk), 2600);
+            if (sk > 1.2) noiseBurst(0.35, Math.min(0.6, 0.14 * sk), 180);   // the gear's thump
+            jolt.a = 0.1 * sk ** 1.5; jolt.t = 0; setMeterT(3.8);
+            const on = runwayUnder();
+            Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
+            // a puff of tyre smoke from each main wheel
+            const sm = sk + st.drift;
+            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+        }
+        st.airT = 0;
+    } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }
+    if (st.tdT > 0) {
+        st.tdT -= dt;
+        if (st.tdT <= 0) {
+            const sk = st.lastSink = st.impact, past = meas.past != null ? `, ${Math.max(0, Math.round(meas.past))} m past the threshold` : "";
+            const dr = st.lastDrift = st.drift, side = dr > sideLimit();
+            st.lastHeavy = sk > sinkLimit() || side;
+            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: the gear took a side load and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
+            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
+            else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
+            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
+        }
+    }
+    if (V > 4) st.parked = false;
+    if (!st.parked && st.wheels >= 3 && V < 1.0) {
+        st.parked = true;
+        const on = land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; });
+        if (on) return arrive(on);
+        flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+    }
+    const t = target(), td = dist2(t);
+    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : slopeRules(t.rw, wind) || Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${stripText(t.rw, appr.s)}${crossText(t)}${wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500) ? " A shower is passing near the field: expect sink and gusts, and keep a few knots extra." : ""} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
+}
+
+// other modules can read these, but only this one can assign them: they go through these setters
+export function setBrakeHinted(v) { brakeHinted = v; }
+export function setRunT(v) { runT = v; }

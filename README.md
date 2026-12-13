@@ -117,9 +117,21 @@ Progress is saved in your browser.
 
 ## Running it
 
-The game is a single `index.html` with no build step. Open it in a browser, or serve the folder with any static server. three.js r128 and the fonts load from public CDNs.
+There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js is in `vendor/`; only the fonts come from a CDN.
 
-`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the cargo's pitch-up, the hands-off speed for each trim, manual trim, engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, crosswind limit and load, and the missions. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
+The code is in ES modules under `src/`, loaded by `src/main.js`:
+
+- `util.js` (maths, noise, random numbers) and `progress.js` (the save, upgrades and aircraft).
+- `world/`: the islands and their strips, jobs and missions, terrain, vegetation, airfields, the beacons that lead you to the next strip, clouds and weather, and the time of day.
+- `render/`: the renderer, sky, sea, effects and the graphics quality settings.
+- `plane/`: the aeroplane model and what each upgrade looks like.
+- `flight/physics.js`: the flight model.
+- `ui/`: the hangar, the cockpit panel, input, the approach map and the HUD.
+- `game.js` (menus, take-off, arrival, crashes), `tick.js` (the per-frame game logic), `audio.js`, `replay.js` and `main.js` (the render loop).
+
+Other modules can read a module's variables but not assign them, so the few that are changed from outside have setters (`setState`, `setClock`, …). When you add a module, add it to `CORE` in `sw.js` too; the tests check that.
+
+`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the cargo's pitch-up, the hands-off speed for each trim, manual trim, engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, crosswind limit and load, the missions, replays, adaptive resolution, and that the service worker caches every module. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium.
 
 `ROADMAP.md` lists where the game is going next.
 

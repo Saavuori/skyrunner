@@ -1,6 +1,6 @@
 // Flight-model checks: run the real game in headless Chromium and step its simulation directly.
 //   node tests/flight.test.js
-// Needs Playwright (with its Chromium) and network access to load three.js from its CDN.
+// Needs Playwright (with its Chromium). three.js is in vendor/, so no network is needed apart from the fonts.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -457,6 +457,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
+
+    // the service worker caches every module, so the game starts offline
+    const walk = d => fs.readdirSync(d).flatMap(f => { const p = path.join(d, f); return fs.statSync(p).isDirectory() ? walk(p) : [p]; });
+    const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+    const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
+    check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
 
     check("no page errors", errors.length === 0, errors.join(" | ") || "none");
     await browser.close();

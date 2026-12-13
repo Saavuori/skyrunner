@@ -1,16 +1,15 @@
 // Service worker: makes Sky Runner installable and playable offline once it has been opened.
 // The game's own files are fetched fresh when online (so updates arrive) and served from the
-// cache when not; three.js and the fonts never change at their address, so they come from the cache.
-const CACHE = "skyrunner-v1";
-const CORE = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];
-const LIBS = ["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"];
+// cache when not; the fonts never change at their address, so they come from the cache.
+// CORE lists every file the game needs: add new modules here.
+const CACHE = "skyrunner-v2";
+const CORE = ["./", "style.css", "vendor/three.module.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
+    "src/util.js", "src/progress.js", "src/world/islands.js", "src/world/jobs.js", "src/render/graphics.js", "src/render/sky.js", "src/render/sea.js", "src/world/terrain.js", "src/world/vegetation.js", "src/world/airfield.js", "src/world/beacons.js", "src/world/weather.js", "src/world/daytime.js", "src/plane/model.js", "src/plane/upgrades.js", "src/ui/hangar.js", "src/render/effects.js", "src/ui/panel.js", "src/audio.js", "src/flight/physics.js", "src/ui/input.js", "src/game.js", "src/tick.js", "src/ui/map.js", "src/ui/hud.js", "src/replay.js", "src/render/quality.js", "src/main.js"];
 
 self.addEventListener("install", (e) => {
     e.waitUntil((async () => {
         const c = await caches.open(CACHE);
         await c.addAll(CORE);
-        // best effort: the page caches the library itself on first use if this fails
-        await Promise.all(LIBS.map((u) => c.add(u).catch(() => {})));
         await self.skipWaiting();
     })());
 });

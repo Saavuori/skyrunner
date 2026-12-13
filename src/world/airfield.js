@@ -1,0 +1,197 @@
+import * as THREE from "three";
+import { V3, rng } from "../util.js";
+import { DEF, save } from "../progress.js";
+import { EASY, island } from "./islands.js";
+import { jobsAt, land, setLand } from "./jobs.js";
+import { canvas, canvasTex, lin, scene, std, tileNoise } from "../render/graphics.js";
+import { SHORE } from "../render/sea.js";
+import { buildLand, papis, setPapis, setSocks, socks } from "./vegetation.js";
+import { rwGlowMat } from "./daytime.js";
+import { PM, plane, wingMesh } from "../plane/model.js";
+import { dressPlane, dressed } from "../plane/upgrades.js";
+
+// ---------- airfield ----------
+function asphaltTexture() {
+    const S = 256, n = tileNoise(S, [[16, 0.4], [64, 0.35], [128, 0.25]], 5), [c, g] = canvas(S, S), img = g.createImageData(S, S), r = rng(9);
+    for (let i = 0; i < S * S; i++) { const v = 58 + n[i] * 36 + (r() - 0.5) * 26; img.data[i * 4] = v; img.data[i * 4 + 1] = v + 1; img.data[i * 4 + 2] = v + 3; img.data[i * 4 + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    g.strokeStyle = "rgba(20,20,22,0.5)"; g.lineWidth = 1;
+    for (let k = 0; k < 6; k++) { g.beginPath(); let x = r() * S, y = r() * S; g.moveTo(x, y); for (let j = 0; j < 8; j++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
+    return canvasTex(c);
+}
+// mown grass: light and dark mowing stripes along the strip, with wheel-worn tracks down the middle
+function grassStripTexture() {
+    const S = 256, n = tileNoise(S, [[16, 0.4], [64, 0.35], [128, 0.25]], 41), [c, g] = canvas(S, S), img = g.createImageData(S, S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const i = y * S + x, stripe = Math.floor(x / 32) % 2 ? 1.08 : 0.94, v = (0.8 + n[i] * 0.4) * stripe;
+        img.data[i * 4] = 92 * v; img.data[i * 4 + 1] = 138 * v; img.data[i * 4 + 2] = 58 * v; img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return canvasTex(c);
+}
+function gravelTexture() {
+    const S = 256, n = tileNoise(S, [[8, 0.3], [32, 0.3], [128, 0.4]], 57), [c, g] = canvas(S, S), img = g.createImageData(S, S), r = rng(61);
+    for (let i = 0; i < S * S; i++) {
+        const k = r(), v = 92 + n[i] * 42 + (k - 0.5) * 56, warm = k > 0.82 ? 26 : 14;
+        img.data[i * 4] = v + warm; img.data[i * 4 + 1] = v + warm * 0.45; img.data[i * 4 + 2] = v - 10; img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return canvasTex(c);
+}
+function stripesTexture(a, b, n) {
+    const [c, g] = canvas(64, 64);
+    for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(0, i * 64 / n, 64, 64 / n); }
+    return canvasTex(c);
+}
+function ribsTexture() {
+    const [c, g] = canvas(128, 16);
+    for (let x = 0; x < 128; x++) { const v = 170 + 60 * Math.sin(x / 128 * Math.PI * 16) | 0; g.fillStyle = `rgb(${v},${v + 3},${v + 6})`; g.fillRect(x, 0, 1, 16); }
+    return canvasTex(c);
+}
+const decal = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
+const AF = {
+    asphalt: std("#ffffff", Object.assign({ map: asphaltTexture(), roughness: 0.9 }, decal(2))),
+    grass: std("#ffffff", Object.assign({ map: grassStripTexture(), roughness: 0.95 }, decal(2))),
+    gravel: std("#ffffff", Object.assign({ map: gravelTexture(), roughness: 0.97 }, decal(2))),
+    worn: std("#6b5a43", Object.assign({ roughness: 1, transparent: true, opacity: 0.25, depthWrite: false }, decal(3))),
+    marker: std("#f4f4ef", { roughness: 0.6 }),
+    paint: std("#dddbd3", Object.assign({ roughness: 0.75 }, decal(4))),
+    rubber: std("#151515", Object.assign({ roughness: 0.9, transparent: true, opacity: 0.4, depthWrite: false }, decal(3))),
+    hangar: std("#ffffff", { map: ribsTexture(), metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide }),
+    dark: std("#1c1e21", { roughness: 0.9 }), wall: std("#e9e6df", { roughness: 0.85 }), roof: std("#9a3b2e", { roughness: 0.7 }),
+    tank: std("#f4f4f2", { roughness: 0.35, metalness: 0.2 }), glass: std("#1d2a33", { roughness: 0.08, metalness: 0.1 }), pole: std("#c9ccd0", { metalness: 0.6, roughness: 0.4 }),
+    sock: std("#ffffff", { map: stripesTexture("#ff6a10", "#f6f6f6", 5), side: THREE.DoubleSide, roughness: 0.8 }),
+    bulb: new THREE.MeshBasicMaterial({ color: lin("#fff4d0"), toneMapped: false }), green: new THREE.MeshBasicMaterial({ color: lin("#5dff7a"), toneMapped: false }),
+};
+const bulbGeo = new THREE.SphereGeometry(0.22, 8, 6); bulbGeo.userData.shared = true;
+export const PAPI_W = new THREE.Color("#ffffff"), PAPI_R = lin("#ff2a1a");
+function scaleUV(geo, su, sv) { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * su, u.getY(i) * sv); return geo; }
+function designator(num) {
+    const [c, g] = canvas(256, 384);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "bold 300px Arial, Helvetica, sans-serif";
+    g.save(); g.translate(128, 200); g.scale(0.62, 1.15); g.fillText(num, 0, 0); g.restore();
+    const m = std("#dddbd3", Object.assign({ map: canvasTex(c, true, false), transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
+    m.userData.own = true;
+    return m;
+}
+function quads(list, y) {
+    const P = [];
+    for (const [cx, cz, w, l] of list) { const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - l / 2, z1 = cz + l / 2; P.push(x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z0, x0, y, z1, x1, y, z1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+    return g;
+}
+export function buildRunway(is) {
+    const rw = is.rw, g = new THREE.Group(), r = rng(is.n * 31 + 5), paved = rw.surf === "paved" || !rw.surf;
+    g.position.set(rw.x, rw.elev, rw.z);
+    // turn to the runway's heading, then tilt along it with its slope
+    g.rotation.order = "YXZ";
+    g.rotation.set(-Math.atan(rw.slope || 0), Math.atan2(rw.dx, rw.dz), 0);
+    g.updateMatrix();
+    // local frame: +Z runs along the runway, +X across towards the hangar
+    const flat = (w, l, m, x, z) => { const geo = scaleUV(new THREE.PlaneGeometry(w, l), w / 12, l / 12); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me; };
+    const SM = paved ? AF.asphalt : AF[rw.surf];
+    flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
+    flat(16, 14, SM, rw.hw + 7, 0);
+    flat(40, 76, SM, rw.hw + 30, 0);
+    // paved: all white paint in one mesh (edge lines, centre line, threshold bars, aiming points) and tyre marks.
+    // grass and gravel can't be painted: white marker boards line the edges and the thresholds, and the wheels
+    // have worn two tracks down the middle
+    const W = [], tyre = [], boards = [];
+    if (paved) {
+        for (const s of [-1, 1]) W.push([s * (rw.hw - 0.9), 0, 0.9, rw.len - 4]);
+        for (let z = -rw.len / 2 + 72; z < rw.len / 2 - 72; z += 34) W.push([0, z + 10, 0.9, 20]);
+    } else {
+        for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
+        for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
+    }
+    for (const e of [-1, 1]) {
+        if (paved) {
+            for (let k = 0; k < 8; k++) W.push([(k < 4 ? -1 : 1) * (2.6 + (k % 4) * 2.5), e * (rw.len / 2 - 20), 1.6, 30]);
+            for (const s of [-1, 1]) W.push([s * rw.hw * 0.45, e * (rw.len / 2 - 125), 4, 32]);
+            // tyre marks where everyone touches down
+            for (let k = 0; k < 14; k++) { const s = r() < 0.5 ? -1 : 1; tyre.push([s * (1.2 + r() * 2.2) + (r() - 0.5), e * (rw.len / 2 - 110 - r() * 120), 0.25 + r() * 0.3, 8 + r() * 30]); }
+        } else for (let k = 0; k < 6; k++) boards.push([(k - 2.5) * (rw.hw * 2 - 3) / 5, e * (rw.len / 2 - 2), 2.2, 0.5]);
+        // runway number: the heading of an aircraft landing over this end, readable on the approach
+        const hdg = (Math.atan2(-e * rw.dx, e * rw.dz) * 180 / Math.PI + 360) % 360, num = String(Math.round(hdg / 10) || 36).padStart(2, "0");
+        const dgeo = new THREE.PlaneGeometry(6.5, 10); dgeo.rotateX(-Math.PI / 2);
+        const d = new THREE.Mesh(dgeo, designator(num)); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; g.add(d);
+        const lights = [];
+        for (let k = 0; k < 4; k++) { const lm = new THREE.MeshBasicMaterial({ color: "#fff", toneMapped: false }); lm.userData.own = true; const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.2), lm); m.position.set(0, 0.7, e * (rw.len / 2 - 90)); g.add(m); lights.push(m); }
+        const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
+        papis.push({ lights, at, is, hw: rw.hw });
+    }
+    if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; g.add(pm); }
+    g.add(new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn));
+    if (boards.length) {
+        const bg = new THREE.BoxGeometry(1, 0.35, 1), bm = new THREE.InstancedMesh(bg, AF.marker, boards.length), o = new THREE.Object3D();
+        boards.forEach(([x, z, w, l], i) => { o.position.set(x, 0.17, z); o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });
+        bm.castShadow = bm.receiveShadow = true; g.add(bm);
+    }
+    // edge lights every 50 m, green threshold lights at both ends
+    const spots = [];
+    for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 50) for (const s of [-1, 1]) spots.push([s * (rw.hw + 1.2), z]);
+    const bl = new THREE.InstancedMesh(bulbGeo, AF.bulb, spots.length), dm = new THREE.Object3D();
+    spots.forEach(([x, z], i) => { dm.position.set(x, 0.35, z); dm.updateMatrix(); bl.setMatrixAt(i, dm.matrix); });
+    const gl = new THREE.InstancedMesh(bulbGeo, AF.green, 16);
+    for (let i = 0; i < 16; i++) { dm.position.set(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.3, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); dm.updateMatrix(); gl.setMatrixAt(i, dm.matrix); }
+    bl.frustumCulled = gl.frustumCulled = false;
+    g.add(bl, gl);
+    {
+        const P = [], C = [];
+        for (const [x, z] of spots) { P.push(x, 0.5, z); C.push(1, 0.9, 0.7); }
+        for (let i = 0; i < 16; i++) { P.push(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.45, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); C.push(0.3, 1, 0.45); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("aCol", new THREE.Float32BufferAttribute(C, 3));
+        const pts = new THREE.Points(geo, rwGlowMat); pts.frustumCulled = false; pts.renderOrder = 2; g.add(pts);
+    }
+    // arched hangar facing the runway, fuel tank, small terminal
+    const hx = rw.hw + 39;
+    const arch = new THREE.Mesh(scaleUV(new THREE.CylinderGeometry(11, 11, 20, 24, 1, true, 0, Math.PI), 6, 1).rotateZ(Math.PI / 2), AF.hangar);
+    arch.scale.set(1, 0.78, 1); arch.position.set(hx, 0, -14); arch.castShadow = arch.receiveShadow = true; g.add(arch);
+    const halfDisc = new THREE.CircleGeometry(11, 24, 0, Math.PI);
+    const back = new THREE.Mesh(halfDisc, AF.wall); back.rotation.y = Math.PI / 2; back.scale.set(1, 0.78, 1); back.position.set(hx + 10, 0, -14); g.add(back);
+    const door = new THREE.Mesh(halfDisc, AF.dark); door.rotation.y = -Math.PI / 2; door.scale.set(1, 0.78, 1); door.position.set(hx - 9.6, 0, -14); g.add(door);
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 6.5, 20), AF.tank); tank.rotation.z = Math.PI / 2; tank.position.set(hx + 2, 1.9, 22); tank.castShadow = true; g.add(tank);
+    for (const dz of [-2, 2]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 2.4), AF.dark); leg.position.set(hx + 2 + dz, 0.3, 22); g.add(leg); }
+    const term = new THREE.Mesh(new THREE.BoxGeometry(9, 4.2, 16), AF.wall); term.position.set(hx + 1, 2.1, 42); term.castShadow = term.receiveShadow = true; g.add(term);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(9.1, 1.2, 14), AF.glass); band.position.set(hx + 1, 2.6, 42); g.add(band);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(10, 0.35, 17), AF.roof); roof.position.set(hx + 1, 4.35, 42); roof.castShadow = true; g.add(roof);
+    // windsock
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 7, 8), AF.pole); pole.position.set(rw.hw + 14, 3.5, -rw.len / 2 + 40); g.add(pole);
+    const sockP = new THREE.Group(); sockP.position.set(rw.hw + 14, 6.8, -rw.len / 2 + 40); g.add(sockP);
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 2.8, 14, 1, true), AF.sock); sock.rotation.z = -Math.PI / 2; sock.position.x = 1.45; sockP.add(sock);
+    socks.push({ p: sockP, gr: g.rotation.y, is });
+    // a sister ship parked on the apron
+    // a stock sister ship, so your upgraded plane stands out next to it
+    if (save.gfx === "high") {
+        const keep = dressed;
+        dressPlane(DEF.up);
+        const pp = plane.clone(true);
+        dressPlane(keep);
+        pp.traverse(o => { o.userData.plane = true; if (o.userData.live) o.visible = false; if (o.material === PM.blade) o.material = PM.bladeSolid; if (o.geometry === wingMesh.geometry) { o.geometry = o.geometry.clone(); o.userData.plane = false; } });
+        pp.position.set(rw.hw + 24, 1.53, 16); pp.rotation.set(0, Math.PI * 0.62, 0);
+        g.add(pp);
+    }
+    return g;
+}
+function dropLand(is) {
+    scene.remove(is.mesh);
+    is.mesh.traverse(o => {
+        if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose();
+        if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    });
+    is.mesh = null;
+    setPapis(papis.filter(p => p.is !== is)); setSocks(socks.filter(p => p.is !== is));
+}
+export function refreshLand(rebuild) {
+    const want = new Set();
+    for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= save.max + 1) want.add(island(EASY + k)); }
+    want.add(island(save.at));
+    const dest = jobsAt(island(save.at)).map(j => j.to);
+    if (save.job) dest.push(save.job.to);
+    for (const k of dest) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); }
+    for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
+    setLand([...want]);
+    for (const is of land) if (!is.mesh) buildLand(is);
+    SHORE.dirty = true;
+}
