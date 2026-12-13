@@ -31,18 +31,18 @@ Much of the "next level" list is already in the game:
 - **Crosswind landings:** the crosswind is given on the island screen, the approach call and the map; sideways drift at touchdown is measured and graded with the sink rate (sideways, heavy, gear folded); assists straighten the nose in the last few metres; a clean crosswind landing pays a bonus.
 - **Landing surfaces:** paved, grass and gravel strips, each with its own rolling drag, brake grip and bumps, and rough ground off the strips; sloped strips (1–2.5%) with land-uphill, take-off-downhill in light wind; the wheels push back square to the ground, so slopes speed you up or slow you down.
 - **Trim and instruments:** manual trim (buttons, or [ and ]) that stays put when assists are off; cylinder-head temperature that rises with power and falls with airspeed, with power loss past the red line; a cockpit panel row with angle of attack, flap position, trim and temperature, plus cargo, brake and stall lamps; an angle-of-attack bar and trim marker on the HUD.
-- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim and engine heat.
+- **Weather:** a forecast for each flight (fair, hazy, scattered showers, showers) with visibility and cloud base on the island screen; the wind veers and changes strength between flights; drifting shower cells with rain shafts, dark clouds, rain streaks and sound, thicker haze, sinking air, outflow gusts and turbulence; rising, bumpy air under cumulus; greyer sky, dimmer sun and less glint in poor weather.
+- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat and weather.
 
 ## Next
 
 In order. Each item is a release you can play.
 
-1. **Weather:** showers that drift across the chain, lower clouds and poorer visibility, gusts and turbulence near cumulus, with the wind changing between flights.
-2. **Time of day:** the sun moves across the sky; dawn, golden hour and dusk light, then night flying with runway lights.
-3. **Island types:** volcanic, rocky northern, and flat coral atolls, with mountain strips and valley approaches.
-4. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
-5. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
-6. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
+1. **Time of day:** the sun moves across the sky; dawn, golden hour and dusk light, then night flying with runway lights.
+2. **Island types:** volcanic, rocky northern, and flat coral atolls, with mountain strips and valley approaches.
+3. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
+4. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
+5. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
 
 ## Later, if needed
 

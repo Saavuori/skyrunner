@@ -26,6 +26,7 @@ function helpers() {
     function reset({ cargo = 0, assist = true } = {}) {
         s.save.assist = assist;
         s.respawn();
+        s.setWeather("calm");   // no thermals, no showers: every run meets the same air
         s.setWind(0);
         s.st.cargo = cargo;
         s.st.ias = 0;   // respawning leaves the last run's airspeed until the first physics step
@@ -201,6 +202,26 @@ function helpers() {
             s.keys.Space = false;
             return { cht: s.st.cht, hot: s.st.hot };
         },
+        // hands-off level flight at 250 m for 40 s, straight at a shower or in calm air: height lost and how much
+        // the wings were rocked
+        shower(on) {
+            reset();
+            inAir(250, 50);
+            s.st.thr = s.st.rpm = 0.65;
+            if (on) { s.setWeather("showers", 7, s.st.pos, s.st.pos); const c = s.wx.cells[0]; c.x = 0; c.z = -1100; c.R = 700; s.wx.cells.length = 1; }
+            s.setWind(0);
+            const dt = 1 / 60;
+            let rock = 0, n = 0, low = 1e9;
+            for (let t = 0; t < 40; t += dt) {
+                s.stick.x = Math.max(-1, Math.min(1, -1.5 * bank()));
+                s.tick(dt);
+                if (s.state !== "fly") return { crashed: true };
+                rock += s.st.w.z * s.st.w.z; n++; low = Math.min(low, s.st.pos.y);
+            }
+            const out = { lost: 250 - low, rock: Math.sqrt(rock / n) * 57.3 };
+            s.setWeather("calm");
+            return out;
+        },
         // pitch acceleration from one physics step with no stick input, at 6° angle of attack
         pitchKick(cargo) {
             reset({ cargo, assist: false });
@@ -280,6 +301,28 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("full-power climb runs in the green", ct.climb < ct.red - 10 && ct.cruise < ct.climb && ct.still > ct.red, `settles at ${ct.climb.toFixed(0)}°C climbing at 68 kt, ${ct.cruise.toFixed(0)}°C cruising at 70%, ${ct.still.toFixed(0)}°C standing still at full power (red line ${ct.red})`);
     const ru = await page.evaluate(() => T.runUp(15)), ruLong = await page.evaluate(() => T.runUp(150));
     check("a long run-up overheats the engine", ru.hot === 1 && ruLong.cht > ct.red && ruLong.hot < 0.95, `15 s: ${ru.cht.toFixed(0)}°C, 150 s: ${ruLong.cht.toFixed(0)}°C and ${(100 - ruLong.hot * 100).toFixed(0)}% of the power gone`);
+
+    const fcs = await page.evaluate(() => {
+        const s = __sky, t = s.island(5), kinds = {}, trips = s.save.trips;
+        for (let i = 0; i < 60; i++) { s.save.trips = i; const k = s.forecast(t).kind; kinds[k] = (kinds[k] || 0) + 1; }
+        s.save.trips = 3; const a = JSON.stringify(s.forecast(t)), b = JSON.stringify(s.forecast(t));
+        s.save.trips = trips;
+        return { kinds, same: a === b };
+    });
+    check("the weather changes between flights", fcs.same && Object.keys(fcs.kinds).length >= 4 && (fcs.kinds.fair || 0) > 10, `60 flights to island 6: ${Object.entries(fcs.kinds).map(([k, v]) => `${v} ${k}`).join(", ")}; the same flight always gets the same forecast`);
+    const air = await page.evaluate(() => {
+        const s = __sky; s.setWeather("showers", 7, { x: 0, z: 0 }, { x: 0, z: 0 });
+        const c = s.wx.cells[0], P = s.st.pos.constructor;
+        const inside = Object.assign({}, s.airAt(new P(c.x + 50, 200, c.z))), outside = Object.assign({}, s.airAt(new P(c.x + 5000, 200, c.z + 5000)));
+        const low = Object.assign({}, s.airAt(new P(c.x + c.R * 0.5, 30, c.z)));
+        s.setWeather("calm");
+        return { inside, outside, low };
+    });
+    check("air sinks under a shower", air.inside.up < -2 && air.inside.turb > 1 && Math.abs(air.outside.up) < 0.01 && Math.hypot(air.low.ox, air.low.oz) > 2,
+        `${air.inside.up.toFixed(1)} m/s in the heart of it, ${Math.hypot(air.low.ox, air.low.oz).toFixed(1)} m/s blowing out of it near the ground, ${air.outside.up.toFixed(1)} m/s outside`);
+    const calmRun = await page.evaluate(() => T.shower(false)), wetRun = await page.evaluate(() => T.shower(true));
+    check("flying through a shower costs height and is bumpy", !wetRun.crashed && wetRun.lost > calmRun.lost + 15 && wetRun.rock > calmRun.rock * 2,
+        `hands-off for 40 s: ${calmRun.lost.toFixed(0)} m lost and ${calmRun.rock.toFixed(1)}°/s of rocking in calm air, ${wetRun.lost.toFixed(0)} m and ${wetRun.rock.toFixed(1)}°/s through a shower`);
 
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
