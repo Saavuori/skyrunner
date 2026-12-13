@@ -7,6 +7,8 @@ import { appr } from "../world/beacons.js";
 import { UP, camera, renderer } from "./graphics.js";
 import { st } from "../flight/physics.js";
 import { jolt, state, target } from "../game.js";
+import { AIR } from "../plane/aircraft.js";
+import { EYE } from "../plane/rig.js";
 
 // ---------- cameras ----------
 // Every view of the plane: the chase camera behind it, the cockpit, cameras fixed to the airframe (wing, tail,
@@ -210,7 +212,7 @@ export function flightCamera(dt, now, pos, q) {
     const inside = !!MOUNTS[mode];
     if (inside) {
         const k = motion(), L = cam.look;
-        mounted(pos, q, MOUNTS[mode], L.yaw, L.pitch);
+        mounted(pos, q, mode === "cockpit" && AIR.rig ? EYE : MOUNTS[mode], L.yaw, L.pitch);
         // the head sags a little under g (cockpit only; the other mounts are bolted on)
         if (mode === "cockpit") { _u.set(0, 1, 0).applyQuaternion(q); camera.position.addScaledVector(_u, -clamp((cam.g - 1) * 0.022, -0.03, 0.06) * k); }
         setLens(cam.base, 0.15);

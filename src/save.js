@@ -15,15 +15,18 @@ import { AIRCRAFT, START } from "./data/aircraft.js";
 import { UPGRADES } from "./data/upgrades.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
 
-export const VERSION = 3, SLOTS = 3;
+export const VERSION = 4, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
 export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, tiltCal: null, tiltSens: 1, haptics: true, layout: {} };
-// a new game; invert, profile, hand, input, camera (and gfx, renderer and stats, which the game adds when it first
+// The graphics effects (render/post.js): each null to follow the Graphics setting's tier, or the player's own choice
+// (aa: "traa", "smaa", "fxaa" or "off"; the others true or false)
+export const FX = { aa: null, ao: null, bloom: null, lens: null };
+// a new game; invert, profile, hand, input, camera, fx (and gfx, renderer and stats, which the game adds when it first
 // needs them) are settings. `assist` (versions 1 and 2) is now the control profile: see withAssist()
 export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: 0, max: 0, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [], plane: START, owned: [START] };
-export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats"];
+export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
 const profileOf = assist => assist === false ? "pilot" : "arcade";
@@ -34,12 +37,13 @@ export function withAssist(s) {
     Object.defineProperty(s, "assist", { configurable: true, enumerable: false, get() { return s.profile === "arcade"; }, set(v) { s.profile = v ? "arcade" : s.profile === "arcade" || !PROFILES[s.profile] ? "pilot" : s.profile; } });
     return s;
 }
-// the settings stored beside the slots (versions before 3 had assist instead of profile)
+// the settings stored beside the slots (versions before 3 had assist instead of profile; before 4, no fx)
 export function migratePrefs(p) {
     if (!(p.version >= 3)) {
         if ("assist" in p) { if (!p.profile) p.profile = profileOf(p.assist); delete p.assist; }
-        p.version = VERSION;
+        p.version = 3;
     }
+    if (p.version === 3) { p.fx = Object.assign({}, FX, p.fx && typeof p.fx === "object" ? p.fx : {}); p.version = 4; }
     return p;
 }
 // settings filled in from the defaults (a newer field missing from an older device's settings)
@@ -47,6 +51,7 @@ function fillSettings(s) {
     s.input = Object.assign(JSON.parse(JSON.stringify(INPUT)), s.input && typeof s.input === "object" ? s.input : {});
     if (!s.input.layout || typeof s.input.layout !== "object") s.input.layout = {};
     s.camera = Object.assign({ motion: 1 }, s.camera && typeof s.camera === "object" ? s.camera : {});
+    s.fx = Object.assign({}, FX, s.fx && typeof s.fx === "object" ? s.fx : {});
     if (!PROFILES[s.profile]) s.profile = DEFAULT_PROFILE;
     return withAssist(s);
 }
@@ -58,6 +63,9 @@ export const MIGRATE = {
     // 2 → 3: the assists switch becomes the control profile (only a version-1 save still has it inside the slot;
     // later ones keep it with the settings, which migratePrefs() moves on)
     2: s => { if ("assist" in s) { if (!s.profile) s.profile = profileOf(s.assist); delete s.assist; } s.version = 3; return s; },
+    // 3 → 4: the graphics effects became settings (kept with the settings, which migratePrefs() gives them); a slot's
+    // game is unchanged
+    3: s => { s.version = 4; return s; },
 };
 export function migrate(s) {
     if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not a saved game");

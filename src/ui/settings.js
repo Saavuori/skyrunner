@@ -3,6 +3,7 @@ import { persist, save } from "../progress.js";
 import { PROFILES } from "../data/profiles.js";
 import { WANT_WEBGL, usingWebGPU } from "../render/graphics.js";
 import { applyGfx } from "../render/quality.js";
+import { AA_KINDS, applyPost, fxNow } from "../render/post.js";
 import { statsOn } from "./stats.js";
 import { land } from "../world/jobs.js";
 import { refreshLand } from "../world/airfield.js";
@@ -59,13 +60,23 @@ function render() {
             <p class="note">The gamepad uses the same curve and sensitivity as the stick, with its own dead zone (Controls).</p>`;
     } else {
         body = `<div class="row">${btn("sGfx", `Graphics: ${save.gfx === "high" ? "High" : "Balanced"}`)}${btn("sStat", `Frame stats: ${onOff(statsOn())}`)}${btn("sRen", `Renderer: ${usingWebGPU ? "WebGPU" : WANT_WEBGL ? "WebGL" : "WebGL (no WebGPU here)"}`, "alt", !usingWebGPU && !WANT_WEBGL ? "disabled" : "")}</div>
-            <p class="note">High draws more trees, sharper shadows and more clouds. Balanced suits phones. Switching the renderer restarts the game.</p>`;
+            <p class="note">High draws more trees, sharper shadows and more clouds. Balanced suits phones. Switching the renderer restarts the game.</p>
+            <div class="row">${fxBtn("aa", "Smoothing")}${fxBtn("ao", "Contact shadows")}${fxBtn("bloom", "Glow")}${fxBtn("lens", "Lens")}</div>
+            <p class="note">Each effect follows the Graphics setting until you change it (tap through to "auto" to follow it again). Smoothing: TAA is the sharpest in motion, SMAA and FXAA are cheaper. Contact shadows darken creases and the ground under the plane (slow on the WebGL renderer, so off there unless you switch them on), Glow makes lights and the sun bloom, Lens adds a vignette and the sun's glare.</p>`;
     }
     $("setCard").innerHTML = `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button data-stab="${id}" role="tab" class="${tab === id ? "sel" : ""}">${l}</button>`).join("")}</div>
         <div id="sbody">${body}${note ? `<p class="note warn">${note}</p>` : ""}</div>
         <div id="sfoot"><button class="main" id="sBack">Done</button></div>`;
     if (tab === "controls") drawCurve();
 }
+// a graphics effect's button: its value now, and "(auto)" while it follows the Graphics setting
+const AA_NAMES = { traa: "TAA", smaa: "SMAA", fxaa: "FXAA", off: "off" };
+function fxBtn(k, label) {
+    const v = fxNow()[k], word = k === "aa" ? AA_NAMES[v] : v ? "on" : "off";
+    return `<button id="sFx_${k}" class="alt">${label}: ${word}${save.fx[k] == null ? " (auto)" : ""}</button>`;
+}
+// auto → each value in turn → auto
+const cycle = (vals, v) => v == null ? vals[0] : vals.indexOf(v) === vals.length - 1 ? null : vals[vals.indexOf(v) + 1];
 function drawCurve() {
     const c = $("sCurve"); if (!c) return;
     const g = c.getContext("2d"), S = c.width, I = save.input, m = 16, w = S - 2 * m;
@@ -101,6 +112,8 @@ $("setCard").addEventListener("click", async e => {
         case "sHap": return set(() => { I.haptics = !I.haptics; if (I.haptics && hapticsOn()) navigator.vibrate(30); });
         case "sGfx": return set(() => { save.gfx = save.gfx === "high" ? "balanced" : "high"; applyGfx(); if (land.length) refreshLand(true); });
         case "sStat": return set(() => { save.stats = !statsOn(); });
+        case "sFx_aa": return set(() => { save.fx.aa = cycle(AA_KINDS, save.fx.aa); applyPost(); });
+        case "sFx_ao": case "sFx_bloom": case "sFx_lens": { const k = b.id.slice(4); return set(() => { save.fx[k] = cycle([true, false], save.fx[k]); applyPost(); }); }
         case "sRen": save.renderer = usingWebGPU ? "webgl" : "webgpu"; persist(); return location.replace(location.pathname);
     }
 });

@@ -62,11 +62,14 @@ export function tileNoise(size, octaves, seed) {
 // does not (or when the player picks WebGL under the graphics settings, or the page is opened with ?webgl).
 // Every material is a node material, so the same shaders run on both.
 export const WANT_WEBGL = save.renderer === "webgl" || /[?&]webgl\b/.test(location.search);
-export const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: "high-performance", forceWebGL: WANT_WEBGL });
+// No multisampling on the screen: the post chain (render/post.js) draws one full-screen quad there, and does its own
+// anti-aliasing (TRAA, SMAA or FXAA) on the scene.
+export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance", forceWebGL: WANT_WEBGL });
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";
-// The materials tone map and convert to sRGB themselves (see the output stage in sky.js), so the renderer must not:
-// with a linear output and no tone mapping it draws straight to the screen. toneMappingExposure is still read.
+// The post chain tone maps and converts to sRGB itself (render/post.js, render/tone.js), so the renderer must not:
+// with a linear output and no tone mapping it writes what the chain gives it. toneMappingExposure is still read: the
+// weather and the night set it (world/daytime.js).
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.0;

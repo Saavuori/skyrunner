@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { Fn, If, Loop, abs, clamp, cos, dot, exp, float, floor, fract, length, max, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sin, smoothstep, step, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, acesFilmicToneMapping, premultiplyAlpha } from "three/tsl";
+import { Fn, If, Loop, abs, clamp, cos, dot, exp, float, floor, fract, length, max, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sin, smoothstep, step, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
 import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene } from "./graphics.js";
+import { fromDisplay, toDisplay } from "./tone.js";
 
 // ---------- sky: one gradient + sun function shared by the sky dome, the sea's reflections and the lighting ----------
 // The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU and GLSL for WebGL.
@@ -47,24 +48,39 @@ export const cloudShade = Fn(([P]) => {
     return s.mul(smoothstep(-30, 0, P.y));
 });
 // ---------- the output stage ----------
-// Every material ends the way WebGL drew it: the lit colour is tone mapped (unless the material says not to),
-// turned into sRGB, darkened under the clouds' shadows if it is lit, and faded into hazeColor() rather than
-// one flat fog colour. The renderer writes that straight to the screen with no pass of its own (see graphics.js),
-// which also saves a full-screen pass. Render targets (the shore map, the baked sky) get the plain linear colour.
-// A material can add a step in sRGB before the haze with afterEncode(c).
-const exposure = uniform(1).onRenderUpdate(({ renderer }) => renderer.toneMappingExposure);
+// The colours every material ends with. The scene is drawn into the post chain's texture (render/post.js) in linear
+// light, which the chain tone maps once for the whole frame; the materials only add what depends on where a pixel
+// is: the clouds' shadows on lit surfaces, and the haze, which fades far things into hazeColor() rather than one
+// flat fog colour. The haze and a material's own afterEncode(c) step work on the colour as it will be shown (sRGB, as
+// the game always mixed them), so the colour goes to the display and back (render/tone.js) around them. Materials
+// that aren't tone mapped (the sky, sea, clouds, lights: they write the colour they should show) are turned back into
+// light the same way, so the tone curve gives them their colour again; a white one becomes light about twelve
+// times a white wall, which is what makes lights and the sun bloom.
+// Drawn straight to the screen (if the post chain fails) the stage does it all itself, as it did before the chain.
+// Other render targets (the shore map, the baked sky, the effects' own passes) get the plain linear colour.
 const hazeHere = hazeColor(normalize(positionWorld.sub(cameraPosition))), hazeFactor = densityFogFactor(fogDensity);
 scene.fogNode = vec4(0);   // only a marker that this scene is hazy (the hangar's isn't): the haze is mixed in below
+// how the stage was built: "post" into the chain, "direct" to the screen. Part of every material's program cache key,
+// so switching rebuilds them (OUT.direct()).
+export const OUT = { mode: "post", direct() { OUT.mode = "direct"; for (const s of OUT.scenes) s.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.needsUpdate = true); }); }, scenes: [scene] };
+const cacheKey = THREE.NodeMaterial.prototype.customProgramCacheKey;
+THREE.NodeMaterial.prototype.customProgramCacheKey = function () { return cacheKey.call(this) + OUT.mode; };
+const lit = m => m.isMeshStandardNodeMaterial || m.isMeshPhongNodeMaterial || m.isMeshToonNodeMaterial || m.isMeshLambertNodeMaterial;
 THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
+    const rt = builder.renderer.getRenderTarget(), pipe = this.name === "RenderPipeline";
     let o = out;
-    if (builder.renderer.getRenderTarget() === null) {
+    if (!pipe && (rt === null || rt.isSceneOut)) {
+        const hazy = this.fog && builder.fogNode, direct = rt === null;
         let c = out.rgb;
-        if (this.toneMapped) c = acesFilmicToneMapping(c, exposure);
-        c = sRGBTransferOETF(c);
-        if (this.afterEncode) c = this.afterEncode(c);
-        if (this.fog && builder.fogNode) {
-            if (this.isMeshStandardNodeMaterial || this.isMeshPhongNodeMaterial || this.isMeshToonNodeMaterial) c = c.mul(cloudShade(positionWorld).mul(0.32).oneMinus());
-            c = mix(c, hazeHere, hazeFactor);
+        if (direct || hazy || this.afterEncode || !this.toneMapped) {
+            // to the display's colours: tone mapped light, or the colour as given
+            let d = this.toneMapped ? toDisplay(c) : sRGBTransferOETF(max(c, 0));
+            if (this.afterEncode) d = this.afterEncode(d);
+            if (hazy) {
+                if (lit(this)) d = d.mul(cloudShade(positionWorld).mul(0.32).oneMinus());
+                d = mix(d, hazeHere, hazeFactor);
+            }
+            c = direct ? d : fromDisplay(d);
         }
         o = vec4(c, out.a);
     }
@@ -102,6 +118,9 @@ bakeEnv();
 export const sun = new THREE.DirectionalLight(lin("#fff1dc"), 2.4 * LIGHT_UNIT);
 sun.castShadow = true;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+// a soft edge (PCF over a wider footprint): the wing's shadow on the cabin and the tail's on the fuselage read as soft,
+// as under a real sun, instead of stepped
+sun.shadow.radius = 2.5;
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 900 });
 export const hemi = new THREE.HemisphereLight(lin("#cfe2f4"), lin("#4d5d3a"), 0.15 * LIGHT_UNIT);
 scene.add(sun, sun.target, hemi);

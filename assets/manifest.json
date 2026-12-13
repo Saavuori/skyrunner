@@ -1,6 +1,49 @@
 {
   "about": "Files made for Sky Runner, loaded by src/assets.js (its header explains each field). A file listed here that fails or is late leaves the game drawing its own procedural model.",
-  "version": 1,
+  "version": 2,
   "wait": 20,
-  "assets": []
+  "assets": [
+    {
+      "id": "aircraft.runner",
+      "path": "aircraft/runner.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1
+    },
+    {
+      "id": "aircraft.runner.lod1",
+      "path": "aircraft/runner_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1
+    },
+    {
+      "id": "aircraft.bush",
+      "path": "aircraft/bush.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1
+    },
+    {
+      "id": "aircraft.bush.lod1",
+      "path": "aircraft/bush_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1
+    },
+    {
+      "id": "aircraft.twin",
+      "path": "aircraft/twin.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1
+    },
+    {
+      "id": "aircraft.twin.lod1",
+      "path": "aircraft/twin_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1
+    }
+  ]
 }

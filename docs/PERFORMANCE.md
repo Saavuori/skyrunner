@@ -168,6 +168,38 @@ What it says:
   shadow box, the plane's small parts), one batched mesh for all islands' vegetation (`BatchedMesh`), and render
   bundles on WebGPU.
 
+## Step 4a: aircraft models and the post chain (14 December 2026)
+
+Same machine and harness as before; `tests/perf.js` gained `--setups=High,Balanced,Phone` and `--fx={...}` (the post
+effects set by hand, as in Settings, Graphics). Frame time, average, ms; draw calls and triangles for the whole frame.
+
+| Setup | Scene | Before (WebGPU) | After (WebGPU) | Before (WebGL2) | After (WebGL2) |
+| --- | --- | --- | --- | --- | --- |
+| High | strip | 1.68, 149 draws, 788k tris | 4.82, 160 draws, 859k tris | 1.92 | 17.7 (with GTAO), 3.7 without |
+| High | climbout | 1.50 | 4.36 / 4.66 | 2.68 | 10.2 (with GTAO), 2.3 without |
+| High | low-sea | 1.59 | 3.54 / 5.51 | 3.67 | 14.5 (with GTAO), 3.3 without |
+| Balanced | strip | 1.13, 129 draws, 356k tris | 1.40 / 2.69, 134–138 draws, 431k tris | 2.65 | 2.71 |
+| Balanced | climbout | 1.03 | 1.75 / 2.42 | 2.33 | 2.44 |
+| Balanced | low-sea | 1.23 | 2.52 / 3.12 | 2.86 | 1.92 |
+
+What the effects cost on WebGPU at High (strip / climbout / low-sea, one run each): the whole chain 4.4–5.5 ms; without
+GTAO 4.4 / 4.2 / 5.1; without GTAO and with FXAA in place of TRAA 2.6 / 2.6 / 4.6. TRAA is the dearest (about 1.5 ms of
+CPU time per frame in `render()`), GTAO about 0.4 ms. On WebGL2, GTAO cost 30 to 50 ms a frame (with SMAA as well as
+with TRAA), against 1.5–2.7 ms with every effect off: **GTAO is now on by itself only on WebGPU** (it can still be
+switched on in the settings). With it off, WebGL2 High is 2.3–3.7 ms.
+
+The models: the flown plane adds about 75k triangles (356k → 431k at Balanced, drawn twice with the shadow pass), and
+about 5 draw calls (its moving parts). Static batching gains nothing on them: they come merged by material.
+
+**Phone screen, CPU ÷4 (Balanced): not settled, and probably over budget.** Repeated runs of the same build gave 6.5 to
+17.5 ms (WebGPU, strip and climbout) and 3.3 to 18.3 ms (WebGL2) where step 1b's runs agreed within a millisecond; the
+machine was shared with a Blender session during these runs. The low-sea scene, the steadiest, went from 9.1–11.8 ms to
+13–17.5 ms on WebGPU. With every post effect off but the tone curve (`--fx={"aa":"off","lens":false}`) the WebGPU runs
+gave 10.1 and 18–25 ms, so the chain's own passes (one full-screen pass for the grade and FXAA) are not most of it; the
+extra triangles of the model and its shadow are the likelier cost. Balanced is over the 8 ms CPU budget here and was
+already at its edge before this step. To do: measure again on a quiet machine; if the model is the cost, fly the far
+model (`*_lod1.glb`, a quarter the size) on Balanced outside the cockpit view.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

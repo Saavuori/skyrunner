@@ -20,11 +20,16 @@ const MANIFEST = asked && new URL(asked, location.href).origin === location.orig
 export const loading = { done: 0, total: 0, failed: [], late: [], manifest: null };
 // got: what has arrived (null for a failure); want: a promise for every file in the manifest, kept when it settles
 const got = new Map(), want = new Map(), begin = new Map();
-let listed = null;
+let listed = null, starter = null, parsedOk;
+// settles once the manifest has been read (or couldn't be)
+const parsed = new Promise(ok => parsedOk = ok);
 // the asset, or null if it isn't (or can't be) loaded
 export const getAsset = id => got.has(id) ? got.get(id) : null;
 // the asset when it arrives, or null if it never will: for things that can wait for a background file
-export const whenAsset = async id => { await listed; return want.get(id) || null; };
+export const whenAsset = async id => { await parsed; return want.get(id) || null; };
+// the same, but a background file is fetched now rather than in its turn: for what the player needs next (the
+// aircraft just picked in the hangar)
+export const wantAsset = async id => { await parsed; if (starter) starter(id); return want.get(id) || null; };
 
 // the loaders are only fetched when a file needs them: a manifest without models costs nothing. One of each, shared
 // by every file (the promise is kept, so files that start together don't make one each)
@@ -64,7 +69,7 @@ async function loadAll(onProgress) {
         const r = await fetchOk(MANIFEST);
         man = await r.json();
         if (!man || !Array.isArray(man.assets)) throw new Error("no assets list");
-    } catch (e) { console.warn(`assets: no manifest at ${MANIFEST} (${e.message}): the game uses its own models`); return loading; }
+    } catch (e) { console.warn(`assets: no manifest at ${MANIFEST} (${e.message}): the game uses its own models`); parsedOk(); return loading; }
     loading.manifest = { url: MANIFEST, version: man.version, n: man.assets.length };
     const base = new URL(MANIFEST, location.href);
     const list = man.assets.filter(a => a && a.id && a.path);
@@ -78,6 +83,8 @@ async function loadAll(onProgress) {
         });
     })));
     const start = a => { const go = begin.get(a.id); if (go) { begin.delete(a.id); go(); } return want.get(a.id); };
+    starter = id => start({ id });
+    parsedOk();
     const required = list.filter(a => a.required);
     loading.total = required.length; onProgress(loading);
     const all = Promise.all(required.map(a => start(a).then(() => { loading.done++; onProgress(loading); })));

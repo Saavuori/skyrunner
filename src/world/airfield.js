@@ -7,8 +7,10 @@ import { canvas, canvasTex, lightSprites, lin, scene, std, tileNoise } from "../
 import { SHORE } from "../render/sea.js";
 import { buildLand, papis, setPapis, setSocks, socks } from "./vegetation.js";
 import { rwGlowMat } from "./daytime.js";
-import { PM, plane, wingMesh } from "../plane/model.js";
-import { dressPlane, dressed } from "../plane/upgrades.js";
+import { PM, proc, wingMesh } from "../plane/model.js";
+import { dressProc, dressed } from "../plane/upgrades.js";
+import { parkedCopy, whenModel } from "../plane/aircraft.js";
+import { AC } from "../progress.js";
 import { bake, cloneBaked } from "../render/batch.js";
 
 // ---------- airfield ----------
@@ -177,10 +179,17 @@ export function buildRunway(is) {
     // a sister ship parked on the apron
     // a stock sister ship, so your upgraded plane stands out next to it
     if (save.gfx === "high") {
-        const keep = dressed;
-        dressPlane(DEF.up);
-        const pp = cloneBaked(plane);
-        dressPlane(keep);
+        // the aircraft's far model (plane/aircraft.js) once it has loaded, else a copy of the procedural one
+        const id = AC[save.plane] ? save.plane : "runner";
+        let pp = parkedCopy(id);
+        if (pp) is.sister = "model";
+        else {
+            const keep = dressed;
+            dressProc(DEF.up);
+            pp = cloneBaked(proc); pp.visible = true;
+            dressProc(keep);
+            is.sister = "procedural";
+        }
         // nothing on it moves, so all of it is merged with the airfield's detail (the copies are the airfield's own)
         pp.traverse(o => { o.userData.plane = true; delete o.userData.moves; if (o.userData.live) o.visible = false; if (o.material === PM.blade) o.material = PM.bladeSolid; if (o.geometry === wingMesh.geometry) { o.geometry = o.geometry.clone(); o.userData.plane = false; } });
         pp.position.set(rw.hw + 24, 1.53, 16); pp.rotation.set(0, Math.PI * 0.62, 0);
@@ -211,3 +220,5 @@ export function refreshLand(rebuild) {
     for (const is of land) if (!is.mesh) buildLand(is);
     SHORE.dirty = true;
 }
+// the airfields built before the far models arrived have a procedural sister ship: build them again with the model
+for (const id of Object.keys(AC)) whenModel(id, 1).then(g => { if (g && land.some(is => is.sister === "procedural") && (AC[save.plane] ? save.plane : "runner") === id) refreshLand(true); });

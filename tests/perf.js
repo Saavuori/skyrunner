@@ -18,6 +18,9 @@ const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
 const args = process.argv.slice(2);
 const WEBGL = args.includes("--webgl");
 const SECS = +((args.find(a => a.startsWith("--secs=")) || "--secs=5").slice(7));
+// --fx={"ao":false,...}: the post effects set by hand (render/post.js), as in Settings, Graphics; --setups=High,Balanced,Phone
+const FXSET = JSON.parse((args.find(a => a.startsWith("--fx=")) || "--fx={}").slice(5));
+const ONLY = (args.find(a => a.startsWith("--setups=")) || "").slice(9).split(",").filter(Boolean);
 
 function serve() {
     const srv = http.createServer((req, res) => {
@@ -64,12 +67,12 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         try { browser = await chromium.launch(Object.assign({ channel }, opts)); console.log("browser:", channel); break; } catch (e) { console.log(`no ${channel}: ${e.message.split("\n")[0]}`); }
     }
     const rows = [], errors = [];
-    for (const S of SETUPS) {
+    for (const S of SETUPS.filter(S => !ONLY.length || ONLY.includes(S.throttle ? "Phone" : S.name))) {
         const ctx = await browser.newContext({ viewport: S.viewport, deviceScaleFactor: S.dpr });
         const page = await ctx.newPage();
         page.on("pageerror", e => errors.push(`${S.name}: ${e.message}`));
         // the graphics setting as the player would have picked it, before the game starts
-        await page.addInitScript(gfx => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx })), S.gfx);
+        await page.addInitScript(([gfx, fx]) => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx, fx })), [S.gfx, FXSET]);
         await page.goto(`http://localhost:${srv.address().port}/index.html${WEBGL ? "?webgl" : ""}`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);

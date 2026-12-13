@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { AC, UPS, save, spanOf } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
 import { bake, unbake } from "../render/batch.js";
-import { FUS, PM, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, plane, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
+import { FUS, PM, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, proc, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
+import { AIR, useModel, wantModels, whenModel } from "./aircraft.js";
+import { dressRig } from "./rig.js";
 
 // ---------- what the upgrades look like: every level of every upgrade changes the plane ----------
 const PX = {
@@ -15,12 +17,12 @@ const LOOK = {};
     const stackGeo = new THREE.CylinderGeometry(0.042, 0.05, 1, 10); stackGeo.translate(0, -0.5, 0);
     LOOK.stacks = [];
     for (const s of [-1, 1]) for (const z of [-2.98, -2.72]) { const m = mesh(stackGeo, PX.soot); m.position.set(s * 0.49, -0.36, z); m.rotation.set(-0.55, 0, s * 0.5); LOOK.stacks.push(m); }
-    LOOK.scoop = hinge(plane, 0, -0.6, -2.95);
+    LOOK.scoop = hinge(proc, 0, -0.6, -2.95);
     const sg = new THREE.CylinderGeometry(0.17, 0.21, 0.8, 18, 1, true); sg.rotateX(Math.PI / 2); sg.scale(1, 0.55, 1);
     mesh(sg, PM.solid, LOOK.scoop);
     const mouth = new THREE.CircleGeometry(0.17, 18); mouth.rotateY(Math.PI); mouth.scale(1, 0.55, 1); mouth.translate(0, 0, -0.38);
     mesh(mouth, PX.dark, LOOK.scoop, false);
-    LOOK.louvres = new THREE.Group(); plane.add(LOOK.louvres);
+    LOOK.louvres = new THREE.Group(); proc.add(LOOK.louvres);
     const lg = new THREE.BoxGeometry(0.03, 0.03, 0.36);
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) mesh(lg, PX.dark, LOOK.louvres, false).position.set(s * (0.556 - k * 0.004), -0.1 + k * 0.075, -2.62);
     LOOK.band = mesh(loft(FUS, { z0: -3.72, z1: -3.32, steps: 6, grow: 0.007 }), PM.gold);
@@ -45,7 +47,7 @@ const LOOK = {};
     LOOK.pod = mesh(loft(POD, { seg: 28, steps: 24 }), PM.red);
     LOOK.pod.position.y = -0.68;
     LOOK.podBand = mesh(loft(POD, { z0: -0.75, z1: -0.45, seg: 28, steps: 3, grow: 0.008 }), PM.gold, LOOK.pod);
-    LOOK.doors = [[-0.42, 0.3], [Math.PI - 0.3, Math.PI + 0.42]].map(([a, b]) => mesh(loft(FUS, { z0: 0.66, z1: 1.32, t0: a, t1: b, seg: 8, steps: 6, grow: 0.01 }), PM.red, plane, false));
+    LOOK.doors = [[-0.42, 0.3], [Math.PI - 0.3, Math.PI + 0.42]].map(([a, b]) => mesh(loft(FUS, { z0: 0.66, z1: 1.32, t0: a, t1: b, seg: 8, steps: 6, grow: 0.01 }), PM.red, proc, false));
 }
 // what each level adds, for the hangar
 // (the words are content, in src/data/upgrades.js)
@@ -53,11 +55,25 @@ export const LOOKS = Object.fromEntries(UPS.map(u => [u.id, u.looks]));
 export let dressed = save.up;
 // the parts that move against the airframe (marked in plane/model.js)
 let _movers = null;
-const movers = () => _movers || (_movers = (() => { const a = []; plane.traverse(o => { if (o.userData.moves) a.push(o); }); return a; })());
+const movers = () => _movers || (_movers = (() => { const a = []; proc.traverse(o => { if (o.userData.moves) a.push(o); }); return a; })());
+const planeId = () => AC[save.plane] ? save.plane : "runner";
+// dress the plane for upgrade levels lv: the authored model of the aircraft flown, once it has loaded (it is fetched
+// now if it hasn't been), or the procedural one until then
 export function dressPlane(lv = save.up) {
-    // back to the separate parts first: the dressing below switches them on and off (bake() at the end merges again)
-    unbake(plane); movers().forEach(o => unbake(o));
     dressed = lv;
+    // back to the separate parts first: dressing switches them on and off (bake() at the end merges again)
+    if (AIR.rig) unbake(AIR.rig.root);
+    const R = useModel(planeId());
+    if (!R) { wantModels(planeId()); dressProc(lv); return; }
+    dressRig(R, lv);
+    // the fixed parts as dressed (the upgrade parts), merged into a mesh per material
+    bake(R.root);
+}
+// when an aircraft's model arrives and it is the one being flown, it takes over from the procedural one
+for (const id of Object.keys(AC)) whenModel(id).then(g => { if (g && planeId() === id && !AIR.rig) dressPlane(dressed); });
+// the procedural model, dressed for lv (also for the parked sister ship when its aircraft's model hasn't loaded)
+export function dressProc(lv) {
+    unbake(proc); movers().forEach(o => unbake(o));
     const A = AC[save.plane] || AC.runner;
     PM.red.color.copy(lin(A.paint));
     prop.visible = disc.visible = !A.pf || A.pf > 0.5; twinParts.forEach(g => g.visible = A.pf < 0.5);
@@ -86,7 +102,7 @@ export function dressPlane(lv = save.up) {
     LOOK.pod.visible = h >= 1; LOOK.pod.scale.set(1, h >= 2 ? 1 : 0.8, [1, 0.72, 1, 1, 1.15][h]); LOOK.podBand.visible = h >= 4;
     LOOK.doors.forEach(m => m.visible = h >= 3);
     // the airframe's fixed parts, as dressed, merged into a few meshes: a third of the draw calls it had
-    bake(plane);
+    bake(proc);
     // each moving part (a gear leg with its wheel, the propeller, a control surface) is merged within itself too
     movers().forEach(o => bake(o));
 }
