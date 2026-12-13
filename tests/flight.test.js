@@ -168,6 +168,39 @@ function helpers() {
             }
             return null;
         },
+        // hands-off cruise with assists off: the airspeed the plane settles at for a given trim
+        trimmedSpeed(trim) {
+            reset({ assist: false });
+            inAir(600, 45);
+            s.st.thr = s.st.rpm = 0.6; s.st.trim = trim;
+            const dt = 1 / 60;
+            let sum = 0, n = 0;
+            for (let t = 0; t < 50; t += dt) {
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));   // wings level only: pitch is left to the trim
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (t > 35) { sum += s.st.ias; n++; }
+            }
+            return { kt: sum / n * KT, trim: s.st.trim };
+        },
+        // the trim keys wind the trim, and without assists it stays put on the ground
+        trimKeys() {
+            reset({ assist: false });
+            s.keys.BracketRight = true;
+            for (let t = 0; t < 1; t += 1 / 60) s.tick(1 / 60);
+            s.keys.BracketRight = false;
+            const wound = s.st.trim;
+            for (let t = 0; t < 3; t += 1 / 60) s.tick(1 / 60);
+            return { wound, kept: s.st.trim };
+        },
+        // a long full-power run-up against the brakes: the engine heats past the red line and loses power
+        runUp(secs) {
+            reset();
+            s.keys.Space = true; s.st.thr = 1; s.st.fuel = 999;   // a full tank burns out in about two minutes at full power
+            for (let t = 0; t < secs; t += 1 / 30) s.tick(1 / 30);
+            s.keys.Space = false;
+            return { cht: s.st.cht, hot: s.st.hot };
+        },
         // pitch acceleration from one physics step with no stick input, at 6° angle of attack
         pitchKick(cargo) {
             reset({ cargo, assist: false });
@@ -237,6 +270,19 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     const k0 = await page.evaluate(() => T.pitchKick(0)), k1 = await page.evaluate(() => T.pitchKick(400));
     check("a loaded hold pitches the nose up", k1 > k0 + 0.05, `pitch acceleration ${k0.toFixed(3)} → ${k1.toFixed(3)} rad/s² with 400 kg`);
+
+    const tUp = await page.evaluate(() => T.trimmedSpeed(0.15)), t0 = await page.evaluate(() => T.trimmedSpeed(0)), tDn = await page.evaluate(() => T.trimmedSpeed(-0.15));
+    check("trim sets the hands-off speed", tUp && t0 && tDn && tUp.kt < t0.kt - 4 && tDn.kt > t0.kt + 4,
+        `hands-off with assists off: ${tUp && tUp.kt.toFixed(0)} kt trimmed nose up, ${t0 && t0.kt.toFixed(0)} kt neutral, ${tDn && tDn.kt.toFixed(0)} kt nose down`);
+    const tk = await page.evaluate(() => T.trimKeys());
+    check("manual trim winds and stays", tk.wound > 0.2 && Math.abs(tk.kept - tk.wound) < 1e-6, `] held 1 s: trim ${tk.wound.toFixed(2)}, ${tk.kept.toFixed(2)} after 3 s on the ground`);
+    const ct = await page.evaluate(() => ({ climb: __sky.chtTarget(1, 35), cruise: __sky.chtTarget(0.7, 55), still: __sky.chtTarget(1, 0), red: __sky.CHT.red }));
+    check("full-power climb runs in the green", ct.climb < ct.red - 10 && ct.cruise < ct.climb && ct.still > ct.red, `settles at ${ct.climb.toFixed(0)}°C climbing at 68 kt, ${ct.cruise.toFixed(0)}°C cruising at 70%, ${ct.still.toFixed(0)}°C standing still at full power (red line ${ct.red})`);
+    const ru = await page.evaluate(() => T.runUp(15)), ruLong = await page.evaluate(() => T.runUp(150));
+    check("a long run-up overheats the engine", ru.hot === 1 && ruLong.cht > ct.red && ruLong.hot < 0.95, `15 s: ${ru.cht.toFixed(0)}°C, 150 s: ${ruLong.cht.toFixed(0)}°C and ${(100 - ruLong.hot * 100).toFixed(0)}% of the power gone`);
+
+    // the cockpit view draws the full panel
+    await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 
     check("no page errors", errors.length === 0, errors.join(" | ") || "none");
     await browser.close();

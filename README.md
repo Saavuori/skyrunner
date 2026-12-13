@@ -20,6 +20,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 
 - **Physics:** lift, drag and stall, fixed gear on sprung legs, engine spool-up, P-factor and adverse yaw, ground effect, and gusty wind.
 - **Stalls:** each wing half meets the air at its own angle, so in a stall one wing usually goes first and drops, and the nose swings after it. Stick forward to unstall the wing, then level the wings. With *Assists: on* the wing drop is gentler.
+- **Trim and engine heat:** trim sets the speed the plane flies at hands-off. With *Assists: on* it trims itself; with assists off, wind it with the trim buttons under Brake (or [ and ]) and it stays where you leave it. The engine heats with power and cools with airspeed: a full-power climb runs in the green, but a long full-power run-up or a nose-high crawl takes the cylinder heads past the red line (245 °C), where the engine starts losing power.
 - **Weight and balance:** cargo rides in the hold behind the centre of gravity, so a loaded plane wants to pitch up and is less steady in pitch, on top of being heavier.
 - **Equipment:** flaps, and one Brake button. In the air it raises the air brakes (spoilers); on the ground it raises them to dump lift and works the wheel brakes. Hold the brakes at full power for a quicker take-off run.
 - **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path. In the last 15 m a sink-rate meter shows how fast you are coming down.
@@ -87,7 +88,7 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 
 ## Controls
 
-**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle, the Flaps and Brake buttons beside it, and the rudder bar along the bottom. *Stick: left* in the menu mirrors the layout. The cockpit view is on the keyboard only.
+**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle, the Flaps and Brake buttons beside it (and the trim buttons with assists off), and the rudder bar along the bottom. The thin bar left of the airspeed is the angle of attack: green is safe, yellow is close to the stall, red is past it. The throttle label turns red with the engine temperature when it runs hot. *Stick: left* in the menu mirrors the layout. The cockpit view is on the keyboard only.
 
 **Keyboard:**
 
@@ -98,8 +99,9 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 | Q/E | Rudder |
 | Shift/Ctrl | Throttle up/down |
 | F | Flaps |
+| [ / ] | Trim nose down / up |
 | B or X | Brake and air brake on or off (hold Space) |
-| C | Switch view (chase or cockpit) |
+| C | Switch view (chase or cockpit; the cockpit panel adds angle of attack, flap position, trim and cylinder-head temperature) |
 | P | Pause |
 
 Progress is saved in your browser.
@@ -108,7 +110,7 @@ Progress is saved in your browser.
 
 The game is a single `index.html` with no build step. Open it in a browser, or serve the folder with any static server. three.js r128 and the fonts load from public CDNs.
 
-`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, and the cargo's pitch-up. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
+`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the cargo's pitch-up, the hands-off speed for each trim, manual trim, and engine heating. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
 
 `ROADMAP.md` lists where the game is going next.
 

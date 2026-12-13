@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,17 @@ body.swap #lrow{flex-direction:row-reverse}
 #btns button.act{background:var(--red);border-color:#fff}
 #btns button.ok{background:#2c8a43;border-color:#9ff0b0}
 #btns button.mov{background:#c7871a;border-color:#ffd27a}
+#trim{display:none;position:relative;grid-template-columns:1fr 1fr;gap:4px;margin-top:14px}
+body.manual #trim{display:grid}
+#trim::before{content:"trim";position:absolute;left:0;right:0;bottom:100%;margin-bottom:1px;text-align:center;font-size:11px;font-weight:700;opacity:.8;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#trim button{pointer-events:auto;min-height:40px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:13px;padding:0}
+#trim button.act{background:#c7871a;border-color:#ffd27a}
+#trimbar{grid-column:1/3;position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
+#trimbar::before{content:"";position:absolute;left:62.5%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.6)}
+#trimmark{position:absolute;top:-3px;width:6px;height:11px;margin-left:-3px;border-radius:2px;background:#ffc935;box-shadow:0 0 3px rgba(0,0,0,.6)}
+#aoa{position:relative;width:6px;height:36px;border-radius:3px;flex:none;margin:0 2px 0 4px;background:linear-gradient(0deg,#2fbf4a 0 60%,#f2c230 60% 73%,#e0352b 73%)}
+#aoamark{position:absolute;left:-3px;right:-3px;height:3px;bottom:0;margin-bottom:-1px;border-radius:2px;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.8)}
+#thr .k.hot{color:#ff6a50}
 #rud{position:relative;margin-top:12px;height:46px;border-radius:23px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
 #rud span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;font-weight:700;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #rud span i{font-style:normal}
@@ -149,7 +160,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 <body>
 <div id="hud">
   <div id="strip">
-    <div class="cell"><div class="val" id="ias">0</div><div class="k">kt</div></div>
+    <div id="aoa" title="angle of attack"><i id="aoamark"></i></div><div class="cell"><div class="val" id="ias">0</div><div class="k">kt</div></div>
     <div class="cell"><div class="val" id="alt">0</div><div class="k"><span id="altk">ft</span> <span id="vs"></span></div></div>
     <div id="adi"><div id="horizon"></div></div>
     <div class="cell" id="nav"><svg id="arrow" viewBox="-15 -15 30 30"><path d="M0-13 L10 10 L0 4 L-10 10Z" fill="#ffc935" stroke="#0b2236" stroke-width="1.5"/></svg><div><div class="val" id="tdist">0 km</div><div class="k" id="tname"></div></div></div>
@@ -164,7 +175,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
   <div id="left">
     <div id="lrow">
       <div id="thr"><div id="thrfill"></div><div id="thrlab">0%</div><div class="k" id="rpmlab">idle</div></div>
-      <div id="btns"><button id="bFlap">Flaps 0</button><button id="bBrake">Brake</button></div>
+      <div id="btns"><button id="bFlap">Flaps 0</button><button id="bBrake">Brake</button><div id="trim"><button id="bTrimUp" aria-label="Trim nose up">▲ up</button><button id="bTrimDn" aria-label="Trim nose down">▼ dn</button><div id="trimbar"><i id="trimmark"></i></div></div></div>
     </div>
     <div id="rud"><div id="rudknob"></div><span><i>◀</i><i>▶</i></span></div>
   </div>
@@ -182,7 +193,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
     <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
     <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, B brake and air brake (Space to hold), C cockpit or chase view, P pause.</p>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C cockpit or chase view, P pause.</p>
   <div class="row"><button class="alt" id="bInv1">Invert pitch: off</button><button class="alt" id="bAss1">Assists: on</button><button class="alt" id="bHand1">Stick: right</button><button class="alt" id="bGfx1">Graphics: High</button></div>
 </div></div>
 
@@ -1590,7 +1601,7 @@ function ticks(cx, cy, r, from, to, n, labels) {
     for (let i = 0; i <= n; i++) { const a = from + (to - from) * i / n; g.lineWidth = i % 2 ? 2 : 3; g.beginPath(); g.moveTo(cx + Math.sin(a) * r * 0.82, cy - Math.cos(a) * r * 0.82); g.lineTo(cx + Math.sin(a) * r * 0.95, cy - Math.cos(a) * r * 0.95); g.stroke(); if (labels && i % 2 === 0) g.fillText(labels(i), cx + Math.sin(a) * r * 0.66, cy - Math.cos(a) * r * 0.66); }
 }
 function drawPanel(kt, alt, fpm, pitch, roll) {
-    const g = pctx, R = 112, xs = [125, 318, 512, 706, 899], cy = 150;
+    const g = pctx, R = 96, xs = [125, 318, 512, 706, 899], cy = 100;
     const bg = g.createLinearGradient(0, 0, 0, 300); bg.addColorStop(0, "#2c2f33"); bg.addColorStop(1, "#1d1f22"); g.fillStyle = bg; g.fillRect(0, 0, 1024, 300);
     // airspeed
     gauge(xs[0], cy, R, "KNOTS");
@@ -1623,8 +1634,30 @@ function drawPanel(kt, alt, fpm, pitch, roll) {
     g.strokeStyle = "#2fbf4a"; g.lineWidth = 7; g.beginPath(); g.arc(xs[4], cy, R * 0.93, rA(2100) - Math.PI / 2, rA(2700) - Math.PI / 2); g.stroke();
     ticks(xs[4], cy, R, -2.4, 2.4, 12, i => i * 2.5 | 0);
     needle(xs[4], cy, R * 0.8, rA(st.fuel > 0 ? 600 + st.rpm * 2100 : 0));
-    g.fillStyle = st.fuel < SP.cap * 0.2 ? "#ff5a4a" : "#f2f2f2"; g.font = "bold 18px Arial"; g.fillText("FUEL " + st.fuel.toFixed(1) + " L", xs[4], cy + R * 0.8);
-    for (const [x, on, lab, col] of [[318, st.cargo > 0, "CARGO", "#ffc935"], [512, st.flaps > 0, "FLAPS", "#ffb020"], [706, st.brake, "BRAKE", "#ff5a4a"]]) { g.fillStyle = on ? col : "#3a3d42"; g.fillRect(x - 40, 276, 80, 20); g.fillStyle = "#111"; g.font = "bold 14px Arial"; g.fillText(lab, x, 287); }
+    g.fillStyle = st.fuel < SP.cap * 0.2 ? "#ff5a4a" : "#f2f2f2"; g.font = "bold 17px Arial"; g.fillText("FUEL " + st.fuel.toFixed(1) + " L", xs[4], cy + R * 0.8);
+    // the lower row: angle of attack, flap position, trim and cylinder-head temperature, then the warning lamps
+    const bar = (x, w, title, bands, v, labs) => {
+        const y = 226, h = 14;
+        g.fillStyle = "#0d0e10"; g.fillRect(x - 6, 200, w + 12, 66);
+        g.fillStyle = "#c9cdd2"; g.font = "bold 14px Arial"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(title, x, 211);
+        for (const [a, b, col] of bands) { g.fillStyle = col; g.fillRect(x + a * w, y, (b - a) * w, h); }
+        g.fillStyle = "#c9cdd2"; g.font = "bold 13px Arial"; g.textAlign = "center";
+        for (const [f, t] of labs) { g.fillRect(x + f * w - 1, y + h, 2, 5); g.fillText(t, x + f * w, y + h + 13); }
+        const px = x + clamp(v, 0, 1) * w;
+        g.fillStyle = "#fff"; g.beginPath(); g.moveTo(px, y + h - 2); g.lineTo(px - 7, y - 9); g.lineTo(px + 7, y - 9); g.fill();
+        g.strokeStyle = "#000"; g.lineWidth = 1.5; g.stroke();
+    };
+    const fly = st.airT > 0.3 && st.ias > 8, aoaD = fly ? st.alpha * 57.3 : 0;
+    bar(24, 170, "AOA " + (fly ? Math.round(aoaD) + "°" : "—"), [[0, 0.6, "#2fbf4a"], [0.6, 0.73, "#e8c22a"], [0.73, 1, "#e0352b"]], aoaD / 17.2, [[0, "0"], [0.58, "10"], [0.9, "STALL"]]);
+    bar(224, 170, "FLAPS", [[0, 1, "#3a3d42"]], st.flapPos / 2, [[0, "UP"], [0.5, "10°"], [1, "30°"]]);
+    bar(424, 170, "TRIM", [[0, 1, "#3a3d42"], [0.585, 0.665, "#2fbf4a"]], (st.trim + 0.5) / 0.8, [[0, "DN"], [0.625, "T/O"], [1, "UP"]]);
+    const chtV = st.cht, hotC = chtV > CHT.red ? "#ff5a4a" : "#c9cdd2";
+    bar(624, 170, "CHT " + Math.round(chtV) + "°C", [[0, 0.3, "#3a3d42"], [0.3, 0.79, "#2fbf4a"], [0.79, 0.86, "#e8c22a"], [0.86, 1, "#e0352b"]], (chtV - 50) / 230, [[0, "50"], [0.3, "120"], [0.86, "245"]]);
+    if (chtV > CHT.red) { g.fillStyle = hotC; g.font = "bold 14px Arial"; g.textAlign = "right"; g.fillText("HOT", 794, 211); }
+    g.textAlign = "center";
+    [[st.cargo > 0, "CARGO", "#ffc935"], [st.brake, "BRAKE", "#ff5a4a"], [st.alpha > 0.22 && fly, "STALL", "#ff5a4a"]].forEach(([on, lab, col], i) => {
+        const y = 202 + i * 22; g.fillStyle = on ? col : "#3a3d42"; g.fillRect(830, y, 170, 19); g.fillStyle = "#111"; g.font = "bold 14px Arial"; g.fillText(lab, 915, y + 10);
+    });
     panelTex.needsUpdate = true;
 }
 
@@ -1689,7 +1722,7 @@ function windOn(rw, s, w = wind) {
 }
 const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];
 const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the ground. Touch down on the main wheels with the nose a little up."], ["Tail strike", new V3(0, -0.5, 2.2), "The tail hit the ground: too much nose-up. Rotate gently on take-off and don't over-flare."], ["Prop strike", new V3(0, -1.05, -4.08)], ["Wingtip strike", new V3(5.1, 0.72, -0.5)], ["Wingtip strike", new V3(-5.1, 0.72, -0.5)], ["Flipped over", new V3(0, 1.65, 3.95)], ["Flipped over", new V3(0, 0.75, -1.4)], ["Nosed in", new V3(0, -0.6, -3.6)]];
-const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
+const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
 const windV = new V3(), _va = new V3();
 let wind = { from: 0, spd: 0 };
 const _n = new V3(), _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
@@ -1697,6 +1730,19 @@ function CLof(a) {
     if (a > 0.27) return Math.max(1.6 - (a - 0.27) * 3.5, 0.9 * Math.sin(2 * a));
     if (a < -0.2) return Math.min(-0.75 + (-0.2 - a) * 3.5, 0.9 * Math.sin(2 * a));
     return 0.25 + 5 * a;
+}
+// cylinder-head temperature (°C): power heats the engine, air through the cowling cools it. Full power at climb speed
+// sits in the green; full power held slow (a long run-up, a nose-high crawl) creeps past the red line at 245°, where
+// the engine starts to detonate and lose power. Lower the nose for airspeed or ease the throttle and it cools.
+const CHT = { green: 120, red: 245 };
+const chtTarget = (rpm, V) => 70 + 170 * rpm ** 1.3 * (1.25 - 0.45 * Math.min(1, V / 50));
+let hotWarned = false;
+function engineHeat(dt) {
+    const T = st.fuel > 0 ? chtTarget(st.rpm, st.ias) : 30;
+    st.cht += (T - st.cht) * Math.min(1, dt / (T > st.cht ? 30 : 20));
+    st.hot = 1 - 0.3 * smooth(250, 285, st.cht);
+    if (st.cht > 238 && !hotWarned) { hotWarned = true; flash("Engine hot", "The cylinder heads are near the red line. Lower the nose for more airspeed or ease the throttle, or it loses power.", 5); }
+    else if (st.cht < 215) hotWarned = false;
 }
 function physics(dt, c) {
     const { pos, vel, q, w } = st;
@@ -1725,7 +1771,7 @@ function physics(dt, c) {
         _F.addScaledVector(_r, -qd * 3 * beta);
     }
     const pw = st.rpm;
-    _F.addScaledVector(_f, pw * SP.thrust * Math.max(0, 1 - Math.max(u, 0) / 95));
+    _F.addScaledVector(_f, pw * st.hot * SP.thrust * Math.max(0, 1 - Math.max(u, 0) / 95));
 
     // control and stability moments as angular accelerations (body axes: x pitch, y yaw (+ = nose left), z roll (+ = left))
     const qe = qn + pw * 0.35;   // the rudder and elevator sit in the propeller's slipstream
@@ -1863,6 +1909,13 @@ thrEl.addEventListener("pointerup", () => thrId = null); thrEl.addEventListener(
 const bBrake = $("bBrake");
 bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
 $("bFlap").addEventListener("click", () => cycleFlaps());
+// trim: hold a button (or [ and ] on a keyboard) to wind the trim; with assists off it is how you take the load off the stick
+const trimIn = { up: 0, dn: 0 };
+for (const [id, k] of [["bTrimUp", "up"], ["bTrimDn", "dn"]]) {
+    const b = $(id), off = () => { trimIn[k] = 0; b.classList.remove("act"); };
+    b.addEventListener("pointerdown", e => { trimIn[k] = 1; b.classList.add("act"); b.setPointerCapture(e.pointerId); e.preventDefault(); });
+    b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off);
+}
 // rudder bar: slide left or right from wherever you touch it; it springs back to centre
 const rudEl = $("rud"), rudKnob = $("rudknob");
 let rudId = null, rudX0 = 0, rudIn = 0;
@@ -1899,10 +1952,13 @@ function readControls(dt) {
     if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
     st.brake = brakeOn || !!k.Space;
     st.spoil = st.brake ? 1 : 0;
-    // auto-trim: a pitch input held for a while becomes the new hands-off attitude
-    const V = st.vel.length();
-    if (save.assist && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
-    else if (st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
+    // trim sets the angle of attack, and so the speed, the plane flies at hands-off. Assists trim for you: a pitch
+    // input held for a while becomes the new hands-off attitude, and the trim winds back to neutral on the ground.
+    // Without assists the trim stays where you leave it, and you wind it yourself.
+    const V = st.vel.length(), tm = (trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0);
+    if (tm) st.trim = clamp(st.trim + tm * dt * 0.25, -0.5, 0.3);
+    else if (save.assist && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
+    else if (save.assist && st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
     bBrake.classList.toggle("act", st.brake);
     const air = st.wheels === 0 && st.airT > 1;
     if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.textContent = air ? "Air brake" : "Brake"; }
@@ -1944,7 +2000,7 @@ function spawnOn(is) {
     st.pos.y = rwElevAt(rw, st.pos.x, st.pos.z) + 1.45;
     // sit level on the slope
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
-    st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0;
+    st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; hotWarned = false;
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; brakeOn = false; brakeHinted = false; runT = 0;
     st.spoil = 0; st.spoilPos = 0;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
@@ -2129,6 +2185,7 @@ function syncToggles() {
     for (const id of ["bHand1", "bHand2"]) $(id).textContent = "Stick: " + (save.hand === "left" ? "left" : "right");
     for (const id of ["bGfx1", "bGfx2"]) $(id).textContent = "Graphics: " + (save.gfx === "high" ? "High" : "Balanced");
     document.body.classList.toggle("swap", save.hand === "left");
+    document.body.classList.toggle("manual", !save.assist);
     restRing();
     $("progress").textContent = save.max ? `${save.max + 1} islands reached · ${save.coins} coins` : "";
     $("bPlay").textContent = save.max ? "Continue" : "Fly";
@@ -2165,6 +2222,7 @@ function gameTick(dt) {
     // engine spools up slowly and down a bit faster
     const rt = st.fuel > 0 ? st.thr : 0;
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
+    engineHeat(dt);
     st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
     st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
     // gusty wind, lighter near the ground, with a little vertical turbulence aloft
@@ -2257,7 +2315,7 @@ function drawMap(t, s) {
 }
 
 // ---------- HUD ----------
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab"].forEach(id => H[id] = $(id));
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoamark", "trimmark"].forEach(id => H[id] = $(id));
 let hudT = 0;
 function hud(dt) {
     _f.set(0, 0, -1).applyQuaternion(st.q); _r.set(1, 0, 0).applyQuaternion(st.q); _u.set(0, 1, 0).applyQuaternion(st.q);
@@ -2272,7 +2330,10 @@ function hud(dt) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.rpmlab.textContent = st.fuel > 0 ? Math.round(600 + st.rpm * 2100) + " rpm" : "engine off";
+    H.rpmlab.textContent = st.fuel > 0 ? (st.cht > 230 ? Math.round(st.cht) + "°C hot" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
+    H.rpmlab.classList.toggle("hot", st.fuel > 0 && st.cht > 230);
+    H.aoamark.style.bottom = (st.airT > 0.3 && st.ias > 8 ? clamp(st.alpha / 0.3, 0, 1) * 100 : 0) + "%";
+    H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
     if (engGain) {
         const run = st.fuel > 0 && state === "fly";
         engGain.gain.setTargetAtTime(run ? 0.03 + 0.05 * st.rpm : 0, ac.currentTime, 0.15);
@@ -2434,7 +2495,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { st, WHEELS, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { st, WHEELS, chtTarget, CHT, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
