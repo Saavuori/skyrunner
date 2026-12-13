@@ -27,6 +27,19 @@ export function canvasTex(c, srgb = true, repeat = true) {
     t.anisotropy = 4;
     return t;
 }
+// Lights drawn as sprites a few pixels wide: one quad per light, instanced, with each light's own values in
+// per-instance attributes (WebGPU has no wide points). attrs: { name: [values, itemSize] }.
+export function lightSprites(material, attrs) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    let n = 0;
+    for (const k in attrs) { const [v, size] = attrs[k]; g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(v), size)); n = v.length / size; }
+    const s = new THREE.Sprite(material);
+    s.geometry = g; s.count = n; s.frustumCulled = false;
+    return s;
+}
 // tileable value noise, so textures repeat without seams
 export function tileNoise(size, octaves, seed) {
     const out = new Float32Array(size * size), r = rng(seed);
@@ -45,19 +58,25 @@ export function tileNoise(size, octaves, seed) {
     return out;
 }
 
-export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+// three.js's WebGPU renderer: it draws through WebGPU where the browser has it, and falls back to WebGL 2 where it
+// does not (or when the player picks WebGL under the graphics settings, or the page is opened with ?webgl).
+// Every material is a node material, so the same shaders run on both.
+export const WANT_WEBGL = save.renderer === "webgl" || /[?&]webgl\b/.test(location.search);
+export const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: "high-performance", forceWebGL: WANT_WEBGL });
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+// The materials tone map and convert to sRGB themselves (see the output stage in sky.js), so the renderer must not:
+// with a linear output and no tone mapping it draws straight to the screen. toneMappingExposure is still read.
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;   // soft PCF is gone since r180; plain PCF filters as well now
 document.body.prepend(renderer.domElement);
+await renderer.init();
+export const usingWebGPU = !!renderer.backend.isWebGPUBackend;
 export const scene = new THREE.Scene();
 scene.background = SKY.horizon.clone();
-// fog, sky, sea and clouds all fade to the same horizon colour, so distant islands sink into the haze
-scene.fog = new THREE.FogExp2(SKY.horizon.clone(), 0.0001);
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
 
 // a soft round glow, for lights seen from afar

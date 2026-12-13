@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
-import { CLOUD_GLSL, SKY_GLSL, cloudShU, skyUniforms } from "./sky.js";
+import { cloudShade, fogDensity, hazeColor, skyColor, skyUniforms, srgbOut } from "./sky.js";
+import { abs, clamp, cameraPosition, dot, exp, float, fract, length, max, mix, normalize, positionWorld, pow, reflect, smoothstep, step, texture, uniform, vec2, vec3 } from "three/tsl";
 
 // ---------- sea: sky reflections, sun glint, moving ripples, and see-through shallows ----------
 function makeWaterNormals() {
@@ -30,75 +31,66 @@ export const noiseTex = (() => {
 export const texOrigin = new THREE.Vector2();
 // shore map: the islands' heights seen from above, over a square around the camera, so the sea knows
 // how shallow it is and can draw surf rolling in over the shallows (redrawn when the camera moves on)
-export const SHORE = { size: 6000, rt: new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: true }), cam: new THREE.OrthographicCamera(-3000, 3000, 3000, -3000, 1, 1000), at: new THREE.Vector2(1e9, 1e9), dirty: true };
+export const SHORE = { size: 6000, rt: new THREE.RenderTarget(1024, 1024, { depthBuffer: true }), cam: new THREE.OrthographicCamera(-3000, 3000, 3000, -3000, 1, 1000), at: new THREE.Vector2(1e9, 1e9), dirty: true };
 SHORE.rt.texture.generateMipmaps = false;
 SHORE.cam.rotation.x = -Math.PI / 2;
 SHORE.cam.layers.set(1);
-SHORE.mat = new THREE.ShaderMaterial({
-    vertexShader: "varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: "varying float vY; void main() { gl_FragColor = vec4(clamp((vY + 8.0) / 12.0, 0.0, 1.0), 0.0, 0.0, 1.0); }",
-});
+SHORE.mat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(clamp(positionWorld.y.add(8).div(12), 0, 1), 0, 0), fog: false, toneMapped: false });
 export function drawShore(x, z) {
     SHORE.at.set(Math.round(x / 500) * 500, Math.round(z / 500) * 500);
     SHORE.cam.position.set(SHORE.at.x, 500, SHORE.at.y); SHORE.cam.updateMatrixWorld();
-    const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
-    scene.background = null; scene.fog = null; scene.overrideMaterial = SHORE.mat;
-    renderer.setClearColor(0x000000, 1); renderer.shadowMap.autoUpdate = false;
+    const bg = scene.background, fog = scene.fogNode, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    scene.background = null; scene.fogNode = null; scene.overrideMaterial = SHORE.mat;
+    renderer.setClearColor(0x000000, 1);
     renderer.setRenderTarget(SHORE.rt); renderer.clear(); renderer.render(scene, SHORE.cam); renderer.setRenderTarget(null);
-    renderer.shadowMap.autoUpdate = true;
-    scene.background = bg; scene.fog = fog; scene.overrideMaterial = null;
+    scene.background = bg; scene.fogNode = fog; scene.overrideMaterial = null;
     renderer.setClearColor(cc, ca);
     SHORE.dirty = false;
 }
-export const seaU = Object.assign({ uNormal: { value: makeWaterNormals() }, uNoise: { value: noiseTex }, uTime: { value: 0 }, uOrigin: { value: texOrigin }, uDeep: { value: new THREE.Color("#0b3a56") }, uDensity: { value: scene.fog.density }, uCloudSh: cloudShU, uShore: { value: SHORE.rt.texture }, uShoreAt: { value: SHORE.at }, uShoreSize: { value: SHORE.size }, uSunI: { value: 1 }, uSunC: { value: new THREE.Color(1, 0.92, 0.78) } }, skyUniforms);
-export const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.ShaderMaterial({
-    uniforms: seaU, transparent: true, fog: false, toneMapped: false,
-    vertexShader: "varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: SKY_GLSL + CLOUD_GLSL + `
-        uniform sampler2D uNormal; uniform sampler2D uNoise; uniform float uTime; uniform vec2 uOrigin; uniform vec3 uDeep; uniform float uDensity; uniform sampler2D uShore; uniform vec2 uShoreAt; uniform float uShoreSize; uniform float uSunI; uniform vec3 uSunC;
-        varying vec3 vW;
-        void main() {
-            vec2 p = vW.xz - uOrigin;
-            float dist = length(cameraPosition - vW);
-            // each layer turns the ripple map by a different angle and scale; integer matrices keep the 4096 m snap seamless
-            vec2 q = p / 4096.0;
-            float bias = clamp((dist - 400.0) / 1500.0, 0.0, 1.5);
-            // calm and choppy patches, as wind slicks on a real sea
-            float rough = mix(0.45, 1.15, smoothstep(0.3, 0.7, texture2D(uNoise, mat2(1.0, 2.0, -2.0, 1.0) * q).r));
-            // fine ripples fade out with distance before they can shimmer
-            vec2 g = (texture2D(uNormal, mat2(16.0, -16.0, 16.0, 16.0) * q + vec2(0.003, -0.004) * uTime, bias).xy * 2.0 - 1.0) * 0.3 * (1.0 - 0.6 * smoothstep(2000.0, 8000.0, dist))
-                   + (texture2D(uNormal, mat2(48.0, -16.0, 16.0, 48.0) * q + vec2(0.012, 0.007) * uTime, bias).xy * 2.0 - 1.0) * 0.22 * (1.0 - smoothstep(1200.0, 4000.0, dist))
-                   + (texture2D(uNormal, mat2(112.0, 176.0, -176.0, 112.0) * q + vec2(-0.021, 0.016) * uTime, bias).xy * 2.0 - 1.0) * 0.16 * (1.0 - smoothstep(250.0, 1200.0, dist))
-                   + (texture2D(uNormal, mat2(368.0, -144.0, 144.0, 368.0) * q + vec2(0.03, 0.02) * uTime).xy * 2.0 - 1.0) * 0.1 * (1.0 - smoothstep(100.0, 450.0, dist));
-            g *= rough;
-            vec3 N = normalize(vec3(g.x, 1.0, g.y)), V = normalize(cameraPosition - vW);
-            float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-            vec3 R = reflect(-V, N); R.y = abs(R.y);
-            float nh = max(dot(N, normalize(V + uSun)), 0.0);
-            float spec = pow(nh, 900.0) * 6.0 + pow(nh, 120.0) * 0.25;
-            // under a cloud's shadow the sun's glint goes out and the water darkens
-            float shade = 1.0 - cloudShade(vW);
-            spec *= shade * uSunI;
-            vec3 col = mix(uDeep * (0.7 + 0.3 * shade), skyColor(R), fres) + uSunC * spec;
-            float a = clamp(mix(0.5, 1.0, fres) + spec, 0.0, 1.0);
-            // surf: how deep the water is here, from the shore map; foam lines roll in towards the beach
-            // over the last few metres of depth, broken up along their length, and wash up on the sand
-            vec2 su = (p + uOrigin - uShoreAt) / uShoreSize + 0.5;
-            if (dist < 2500.0 && su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) {
-                float depth = 8.0 - texture2D(uShore, vec2(su.x, 1.0 - su.y)).r * 12.0;
-                float brk = texture2D(uNoise, p / 61.0).r, brk2 = texture2D(uNoise, p / 23.0).g;
-                float zone = smoothstep(4.5, 1.5, depth) * smoothstep(-0.2, 0.15, depth);
-                float ph = fract(depth * 0.45 + uTime * 0.13 + brk * 0.8);
-                float crest = smoothstep(0.7, 0.88, ph) * (1.0 - smoothstep(0.88, 0.99, ph)) * smoothstep(0.35, 0.65, brk2 + brk * 0.4);
-                float wash = smoothstep(0.9, 0.2, depth) * (0.4 + 0.6 * smoothstep(0.5, 0.95, ph));
-                float foam = clamp(zone * (crest + wash * 0.6), 0.0, 0.9) * (1.0 - smoothstep(1200.0, 2500.0, dist));
-                col = mix(col, vec3(0.9, 0.94, 0.95) * (0.75 + 0.25 * shade), foam);
-                a = max(a, foam);
-            }
-            float f = 1.0 - exp(-uDensity * uDensity * dist * dist);
-            gl_FragColor = vec4(mix(col, hazeColor(-V), f), mix(a, 1.0, f));
-        }`,
-}));
+export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)) };
+// GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
+const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
+const seaMaterial = () => {
+    const S = seaU, W = positionWorld, normals = makeWaterNormals();
+    const p = W.xz.sub(S.uOrigin), dist = length(cameraPosition.sub(W));
+    // each layer turns the ripple map by a different angle and scale; integer matrices keep the 4096 m snap seamless
+    const q = p.div(4096), bias = clamp(dist.sub(400).div(1500), 0, 1.5);
+    // calm and choppy patches, as wind slicks on a real sea
+    const rough = mix(0.45, 1.15, smoothstep(0.3, 0.7, texture(noiseTex, m2(1, 2, -2, 1, q)).r));
+    // fine ripples fade out with distance before they can shimmer
+    const ripple = (uv, biased) => (biased ? texture(normals, uv).bias(bias) : texture(normals, uv)).xy.mul(2).sub(1);
+    const t = S.uTime;
+    const g = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(2000, 8000, dist).mul(0.6).oneMinus())
+        .add(ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()))
+        .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()))
+        .add(ripple(m2(368, -144, 144, 368, q).add(vec2(0.03, 0.02).mul(t)), false).mul(0.1).mul(smoothstep(100, 450, dist).oneMinus()))
+        .mul(rough);
+    const N = normalize(vec3(g.x, 1, g.y)), V = normalize(cameraPosition.sub(W));
+    const fres = pow(max(dot(N, V), 0).oneMinus(), 5).mul(0.98).add(0.02);
+    const R0 = reflect(V.negate(), N), R = vec3(R0.x, abs(R0.y), R0.z);
+    const nh = max(dot(N, normalize(V.add(skyUniforms.uSun))), 0);
+    // under a cloud's shadow the sun's glint goes out and the water darkens
+    const shade = cloudShade(W).oneMinus();
+    const spec = pow(nh, 900).mul(6).add(pow(nh, 120).mul(0.25)).mul(shade).mul(S.uSunI);
+    const col = mix(S.uDeep.mul(shade.mul(0.3).add(0.7)), skyColor(R), fres).add(S.uSunC.mul(spec));
+    const a = clamp(mix(0.5, 1, fres).add(spec), 0, 1);
+    // surf: how deep the water is here, from the shore map; foam lines roll in towards the beach
+    // over the last few metres of depth, broken up along their length, and wash up on the sand.
+    // (Worked out everywhere and masked, since a texture can't be sampled inside a branch in WebGPU.)
+    const su = p.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5);
+    const inside = step(0, su.x).mul(step(su.x, 1)).mul(step(0, su.y)).mul(step(su.y, 1)).mul(step(dist, 2500));
+    const depth = float(8).sub(texture(SHORE.rt.texture, vec2(su.x, su.y.oneMinus())).r.mul(12));
+    const brk = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
+    const zone = smoothstep(4.5, 1.5, depth).mul(smoothstep(-0.2, 0.15, depth));
+    const ph = fract(depth.mul(0.45).add(t.mul(0.13)).add(brk.mul(0.8)));
+    const crest = smoothstep(0.7, 0.88, ph).mul(smoothstep(0.88, 0.99, ph).oneMinus()).mul(smoothstep(0.35, 0.65, brk2.add(brk.mul(0.4))));
+    const wash = smoothstep(0.9, 0.2, depth).mul(smoothstep(0.5, 0.95, ph).mul(0.6).add(0.4));
+    const foam = clamp(zone.mul(crest.add(wash.mul(0.6))), 0, 0.9).mul(smoothstep(1200, 2500, dist).oneMinus()).mul(inside);
+    const col2 = mix(col, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foam), a2 = max(a, foam);
+    const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
+    return new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
+};
+export const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), seaMaterial());
 sea.rotation.x = -Math.PI / 2; sea.frustumCulled = false; sea.renderOrder = -1;
 export const floor = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.MeshBasicMaterial({ color: lin("#072a40"), toneMapped: false }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -24.5; floor.frustumCulled = false;

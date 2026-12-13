@@ -464,6 +464,35 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
     check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
 
+    // this browser has no WebGPU, so the renderer must have fallen back to WebGL2
+    const backend = await page.evaluate(async () => (await import("/src/render/graphics.js")).usingWebGPU);
+    check("without WebGPU the game falls back to WebGL2", backend === false, backend ? "WebGPU" : "WebGL2");
+
+    // the real WebGPU backend: SwiftShader's Vulkan driver gives headless Chromium a working adapter
+    {
+        const gpuBrowser = await chromium.launch({ args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"] });
+        const gp = await gpuBrowser.newPage({ viewport: { width: 480, height: 270 } });
+        const gerr = [];
+        gp.on("pageerror", e => gerr.push(e.message));
+        gp.on("console", m => { if (m.type() === "error") gerr.push(m.text()); });
+        await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await gp.goto(`http://localhost:${srv.address().port}/index.html`);
+        const hasAdapter = await gp.evaluate(async () => !!(navigator.gpu && await navigator.gpu.requestAdapter()));
+        if (!hasAdapter) console.log("SKIP  the game renders on WebGPU: this Chromium offers no WebGPU adapter");
+        else {
+            await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000 });
+            const on = await gp.evaluate(async () => {
+                const s = window.__sky; s.respawn(); s.setWeather("fair", 5); s.clock = 10;
+                for (let i = 0; i < 5; i++) window.__raf(performance.now() + i * 16);
+                return (await import("/src/render/graphics.js")).usingWebGPU;
+            });
+            // a blank or single-colour frame compresses to almost nothing; the runway scene does not
+            const png = await gp.screenshot({ timeout: 120000 });
+            check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend, ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
+        }
+        await gpuBrowser.close();
+    }
+
     check("no page errors", errors.length === 0, errors.join(" | ") || "none");
     await browser.close();
     srv.close();

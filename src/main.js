@@ -34,7 +34,7 @@ function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state === "fly" || state === "replay") adaptQuality(dt);
-    if (state === "hangar") { hangarFrame(dt); requestAnimationFrame(frame); return; }
+    if (state === "hangar") { hangarFrame(dt); return; }
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(island(save.at)); dressPlane(); }
     if (!cloudsPlaced) { clouds.forEach(c => placeCloud(c, st.pos.x, st.pos.z, false)); cloudsPlaced = true; }
 
@@ -130,7 +130,6 @@ function frame(now) {
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
 }
 // The 3D view takes its size from its own full-screen box, checked every frame: on Android, turning the
 // phone or going full screen can fire "resize" while the window still reports the old size, and no
@@ -149,7 +148,8 @@ fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
 window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
-requestAnimationFrame(frame);
+// the renderer runs the loop: it updates its own per-frame values (lights, timers) and then calls frame()
+renderer.setAnimationLoop(frame);
 
 // other modules can read these, but only this one can assign them: they go through these setters
 export function setViewW(v) { viewW = v; }

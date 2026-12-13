@@ -1,90 +1,91 @@
 import * as THREE from "three";
+import { Fn, If, Loop, abs, clamp, cos, dot, exp, float, floor, fract, length, max, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sin, smoothstep, step, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, acesFilmicToneMapping, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
 import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene } from "./graphics.js";
 
 // ---------- sky: one gradient + sun function shared by the sky dome, the sea's reflections and the lighting ----------
-const SKY_FN = `
-vec3 skyColor(vec3 d) {
-    float h = d.y;
-    vec3 c = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
-    float s = max(dot(d, uSun), 0.0);
-    c += vec3(1.0, 0.85, 0.6) * (pow(s, 6.0) * 0.14 + pow(s, 60.0) * 0.3);
-    c = mix(c, uHorizon, exp(-max(h, 0.0) * 14.0) * 0.55);
-    return mix(c, uGround, 1.0 - smoothstep(-0.25, 0.0, h));
-}
+// The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU and GLSL for WebGL.
+// Uniforms hold the very objects the game changes (SUN, SKY's colours, MOON), so changing those reaches every shader.
+export const MOON = new V3(0, 1, 0);
+export const skyUniforms = { uMoon: uniform(MOON), uNight: uniform(0), uSun: uniform(SUN), uZenith: uniform(SKY.zenith), uHorizon: uniform(SKY.horizon), uGround: uniform(SKY.ground) };
+const U = skyUniforms;
+// the sky's colour in direction d (unit vector), in sRGB
+export const skyColor = Fn(([d]) => {
+    const h = d.y;
+    const c = mix(U.uHorizon, U.uZenith, pow(clamp(h, 0, 1), 0.5)).toVar();
+    const s = max(dot(d, U.uSun), 0);
+    c.addAssign(vec3(1, 0.85, 0.6).mul(pow(s, 6).mul(0.14).add(pow(s, 60).mul(0.3))));
+    c.assign(mix(c, U.uHorizon, exp(max(h, 0).mul(-14)).mul(0.55)));
+    return mix(c, U.uGround, smoothstep(-0.25, 0, h).oneMinus());
+});
 // aerial perspective: far things fade into the sky just above the horizon in their own direction,
 // so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
-vec3 hazeColor(vec3 d) { return skyColor(normalize(vec3(d.x, max(d.y, 0.0), d.z))); }`;
-export const SKY_GLSL = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround; uniform vec3 uMoon; uniform float uNight;" + SKY_FN;
-export const MOON = new V3(0, 1, 0);
-export const skyUniforms = { uMoon: { value: MOON }, uNight: { value: 0 }, uSun: { value: SUN }, uZenith: { value: SKY.zenith }, uHorizon: { value: SKY.horizon }, uGround: { value: SKY.ground } };
-// Every built-in material fogs to hazeColor() rather than one flat colour, and lit ones darken under the
-// clouds' shadows. The sky is fixed, so its colours go in as constants; the cloud list is one uniform
-// object shared by all materials (handed to each as it compiles), so updating it once a frame reaches them all.
+export const hazeColor = Fn(([d]) => skyColor(normalize(vec3(d.x, max(d.y, 0), d.z))));
+// the haze's density: set by the weather and the rain
+export const fogDensity = uniform(0.0001);
+// The clouds' shadows: one list of (x, y, z, width) shared by every shader, updated once a frame.
 export const cloudShU = { value: Array.from({ length: 30 }, () => new THREE.Vector4()) };
-export const withClouds = sh => { sh.uniforms.uCloudSh = cloudShU; Object.assign(sh.uniforms, skyUniforms); };
-THREE.Material.prototype.onBeforeCompile = withClouds;
-export const CLOUD_GLSL = `
-uniform vec4 uCloudSh[30];
-float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float cloudNoise(vec2 p) {
-    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), u.x), mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
+const cloudArr = uniformArray(cloudShU.value, "vec4");
+const cloudHash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
+const cloudNoise = Fn(([p]) => {
+    const i = floor(p), f = fract(p), u = f.mul(f).mul(f.mul(-2).add(3));
+    return mix(mix(cloudHash(i), cloudHash(i.add(vec2(1, 0))), u.x), mix(cloudHash(i.add(vec2(0, 1))), cloudHash(i.add(vec2(1, 1))), u.x), u.y);
+});
 // how much of the sun the clouds hide at P: follow the ray towards the sun up to each cloud's height,
 // and see how far inside the cloud's footprint (x, y, z, width) it passes
-float cloudShade(vec3 P) {
-    float s = 0.0;
-    vec2 wob = vec2(cloudNoise(P.xz / 90.0), cloudNoise(P.xz / 37.0 + 9.0));
-    for (int i = 0; i < 30; i++) {
-        vec4 c = uCloudSh[i];
-        if (c.w <= 0.0) continue;
-        vec2 d = P.xz + uSun.xz * ((c.y - P.y) / uSun.y) - c.xz;
-        float e = length(d / vec2(c.w * 0.5 + 50.0, c.w * 0.25 + 50.0)) * (0.8 + 0.3 * wob.x + 0.15 * wob.y);
-        s = max(s, 1.0 - smoothstep(0.45, 1.0, e));
-    }
-    return s * smoothstep(-30.0, 0.0, P.y);
-}`;
-{
-    const v3 = c => `vec3(${c.r.toFixed(5)}, ${c.g.toFixed(5)}, ${c.b.toFixed(5)})`;
-    // live uniforms, not constants: the time of day and the weather move the sun and change the sky
-    const consts = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;";
-    const SC = THREE.ShaderChunk;
-    SC.fog_pars_vertex = "#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogW;\n#endif";
-    // the world-space ray from the camera to this point (the view matrix's rotation, transposed)
-    SC.fog_vertex = "#ifdef USE_FOG\n vFogDepth = - mvPosition.z; vFogW = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif";
-    SC.fog_pars_fragment = SC.fog_pars_fragment.replace("varying float vFogDepth;", "varying float vFogDepth; varying vec3 vFogW;\n" + consts + SKY_FN + CLOUD_GLSL);
-    SC.fog_fragment = `#ifdef USE_FOG
-    #if defined(STANDARD) || defined(PHONG) || defined(TOON)
-        gl_FragColor.rgb *= 1.0 - 0.32 * cloudShade(cameraPosition + vFogW);
-    #endif
-    #ifdef FOG_EXP2
-        float fogFactor = 1.0 - exp(- fogDensity * fogDensity * vFogDepth * vFogDepth);
-    #else
-        float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
-    #endif
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(vFogW)), fogFactor);
-#endif`;
-}
-function skyMaterial(env) {
-    return new THREE.ShaderMaterial({
-        uniforms: skyUniforms,
-        vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: SKY_GLSL + `
-            varying vec3 vDir;
-            void main() {
-                vec3 d = normalize(vDir), c = pow(skyColor(d), vec3(2.2));
-                float s = max(dot(d, uSun), 0.0);
-                c += vec3(1.0, 0.95, 0.85) * smoothstep(0.99955, 0.99975, s) * ${env ? "40.0" : "3.0"} * smoothstep(-0.03, 0.02, uSun.y);
-                // night: the moon and a scatter of stars, fading out towards the haze on the horizon
-                vec3 sd = d * 260.0, id = floor(sd);
-                float h = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))) * 43758.5453), tw = fract(h * 91.7);
-                float star = step(0.9972, h) * smoothstep(0.5, 0.1, length(fract(sd) - 0.5)) * (0.4 + 0.6 * tw);
-                c += (vec3(0.8, 0.85, 1.0) * star * 0.5 * smoothstep(0.02, 0.25, d.y) + vec3(0.9, 0.92, 1.0) * smoothstep(0.99935, 0.9996, dot(d, uMoon)) * 0.9) * uNight;
-                gl_FragColor = linearToOutputTexel(vec4(c, 1.0));
-            }`,
-        side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+export const cloudShade = Fn(([P]) => {
+    const s = float(0).toVar();
+    const wob = vec2(cloudNoise(P.xz.div(90)), cloudNoise(P.xz.div(37).add(9)));
+    Loop(30, ({ i }) => {
+        const c = cloudArr.element(i);
+        If(c.w.greaterThan(0), () => {
+            const d = P.xz.add(U.uSun.xz.mul(c.y.sub(P.y).div(U.uSun.y))).sub(c.xz);
+            const e = length(d.div(vec2(c.w.mul(0.5).add(50), c.w.mul(0.25).add(50)))).mul(wob.x.mul(0.3).add(0.8).add(wob.y.mul(0.15)));
+            s.assign(max(s, smoothstep(0.45, 1, e).oneMinus()));
+        });
     });
+    return s.mul(smoothstep(-30, 0, P.y));
+});
+// ---------- the output stage ----------
+// Every material ends the way WebGL drew it: the lit colour is tone mapped (unless the material says not to),
+// turned into sRGB, darkened under the clouds' shadows if it is lit, and faded into hazeColor() rather than
+// one flat fog colour. The renderer writes that straight to the screen with no pass of its own (see graphics.js),
+// which also saves a full-screen pass. Render targets (the shore map, the baked sky) get the plain linear colour.
+// A material can add a step in sRGB before the haze with afterEncode(c).
+const exposure = uniform(1).onRenderUpdate(({ renderer }) => renderer.toneMappingExposure);
+const hazeHere = hazeColor(normalize(positionWorld.sub(cameraPosition))), hazeFactor = densityFogFactor(fogDensity);
+scene.fogNode = vec4(0);   // only a marker that this scene is hazy (the hangar's isn't): the haze is mixed in below
+THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
+    let o = out;
+    if (builder.renderer.getRenderTarget() === null) {
+        let c = out.rgb;
+        if (this.toneMapped) c = acesFilmicToneMapping(c, exposure);
+        c = sRGBTransferOETF(c);
+        if (this.afterEncode) c = this.afterEncode(c);
+        if (this.fog && builder.fogNode) {
+            if (this.isMeshStandardNodeMaterial || this.isMeshPhongNodeMaterial || this.isMeshToonNodeMaterial) c = c.mul(cloudShade(positionWorld).mul(0.32).oneMinus());
+            c = mix(c, hazeHere, hazeFactor);
+        }
+        o = vec4(c, out.a);
+    }
+    return this.premultipliedAlpha ? premultiplyAlpha(o) : o;
+};
+// The custom shaders below work out colours in sRGB, as WebGL's did; this hands one to the output stage, which
+// expects linear light and turns it back into the same sRGB colour.
+export const srgbOut = c => sRGBTransferEOTF(max(c, 0));
+function skyMaterial(env) {
+    const colorNode = Fn(() => {
+    const d = normalize(positionLocal), c = pow(skyColor(d), vec3(2.2)).toVar();
+    const s = max(dot(d, U.uSun), 0);
+    c.addAssign(vec3(1, 0.95, 0.85).mul(smoothstep(0.99955, 0.99975, s)).mul(env ? 40 : 3).mul(smoothstep(-0.03, 0.02, U.uSun.y)));
+    // night: the moon and a scatter of stars, fading out towards the haze on the horizon
+    const sd = d.mul(260), id = floor(sd);
+    const h = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))).mul(43758.5453)), tw = fract(h.mul(91.7));
+    const star = step(0.9972, h).mul(smoothstep(0.5, 0.1, length(fract(sd).sub(0.5)))).mul(tw.mul(0.6).add(0.4));
+    c.addAssign(vec3(0.8, 0.85, 1).mul(star).mul(0.5).mul(smoothstep(0.02, 0.25, d.y)).add(vec3(0.9, 0.92, 1).mul(smoothstep(0.99935, 0.9996, dot(d, U.uMoon))).mul(0.9)).mul(U.uNight));
+    return c;
+    })();
+    return new THREE.MeshBasicNodeMaterial({ colorNode, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
 }
 export const sky = new THREE.Mesh(new THREE.SphereGeometry(20000, 32, 16), skyMaterial(false));
 sky.renderOrder = -10; sky.frustumCulled = false;

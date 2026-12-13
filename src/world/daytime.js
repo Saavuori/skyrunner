@@ -3,7 +3,8 @@ import { V3, clamp, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
-import { MOON, bakeEnv, hemi, skyUniforms, sun } from "../render/sky.js";
+import { MOON, bakeEnv, fogDensity, hemi, skyUniforms, srgbOut, sun } from "../render/sky.js";
+import { attribute, max, positionView, screenDPR, texture, uniform, uv } from "three/tsl";
 import { seaU } from "../render/sea.js";
 import { GREY, RAIN_N, SKY0, cloudMat, cloudMatDark, clouds, rain, rainMat, shaftMat, shafts, wx } from "./weather.js";
 import { landLight } from "../plane/model.js";
@@ -68,12 +69,16 @@ export function applySky(force) {
     if (force || Math.abs(e - bakedAt) > 1.5) { bakedAt = e; bakeEnv(); }
 }
 // runway lights at night: a glow on every edge and threshold light, never smaller than a few pixels
-export const rwGlowMat = new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: glowTex }, uScale: { value: 1 }, uK: { value: 0 } },
-    vertexShader: "attribute vec3 aCol; uniform float uScale; varying vec3 vC; void main() { vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(3.5, 6.0 * uScale / -mv.z); gl_Position = projectionMatrix * mv; }",
-    fragmentShader: "uniform sampler2D uMap; uniform float uK; varying vec3 vC; void main() { float a = texture2D(uMap, gl_PointCoord).a; gl_FragColor = vec4(vC * a * uK, 1.0); }",
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-});
+// (sizes in device pixels, as uScale is: divided by the pixel ratio for three.js)
+export const rwGlowMat = (() => {
+    const uScale = uniform(1), uK = uniform(0);
+    const m = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, sizeAttenuation: false });
+    m.positionNode = attribute("aPos", "vec3");
+    m.sizeNode = max(3.5, uScale.mul(6).div(positionView.z.negate())).div(screenDPR);
+    m.colorNode = srgbOut(attribute("aCol", "vec3").mul(texture(glowTex, uv()).a).mul(uK));
+    m.uniforms = { uScale, uK };
+    return m;
+})();
 // rain at a point: 1 in the heart of a shower, 0 outside; and the shower it belongs to
 export function rainAt(x, y, z) {
     let k = 0, cell = null;
@@ -112,7 +117,7 @@ export function weatherFrame(dt, tt) {
     shaftMat.uniforms.uTime.value = tt;
     const k = rainAt(camera.position.x, camera.position.y, camera.position.z).k;
     const d = wx.vis + 0.0007 * k;
-    scene.fog.density = seaU.uDensity.value = cloudMat.uniforms.uDensity.value = d;
+    fogDensity.value = d;
     rain.visible = k > 0.02; rainMat.uniforms.uK.value = k;
     if (rain.visible) {
         rainMat.uniforms.uCam.value.copy(camera.position); rainMat.uniforms.uTime.value = tt;

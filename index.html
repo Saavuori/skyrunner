@@ -67,9 +67,9 @@
 <div class="panel" id="pPause"><div class="card">
   <h2>Paused</h2>
   <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bRespawn">Back to last airstrip</button></div>
-  <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bGfx2">Graphics: High</button><button class="alt" id="bReset">Reset progress</button></div>
+  <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bGfx2">Graphics: High</button><button class="alt" id="bRen">Renderer: WebGPU</button><button class="alt" id="bReset">Reset progress</button></div>
 </div></div>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js" } }</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

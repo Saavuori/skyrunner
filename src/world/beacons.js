@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { landH, rwElevAt } from "./islands.js";
 import { SURF } from "./jobs.js";
-import { lin, scene } from "../render/graphics.js";
+import { lightSprites, lin, scene } from "../render/graphics.js";
+import { srgbOut } from "../render/sky.js";
+import { attribute, float, fract, length, max, mix, modelViewMatrix, positionView, screenDPR, select, smoothstep, step, uniform, uv, vec3, vec4 } from "three/tsl";
 
 // ---------- finding the next airstrip and its direction from far away ----------
 // the end to land on: into the wind; in calm air, the end that faces the island you came from
@@ -38,24 +40,22 @@ export const beams = [["#ffb31a", 10, 0.42], ["#fff1c4", 5, 0.3]].map(([c, r, o]
 });
 // lead-in lights: bars of gold lights along the extended centre line, with a white flash running towards the runway
 // every second, plus the runway's edge, threshold and end lights; all kept a few pixels wide however far away
-export const guideMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 500 }, uPx: { value: 1 } },
-    vertexShader: `attribute vec3 aCol, aLook; uniform float uTime, uScale, uPx; varying vec3 vCol; varying float vA;
-        void main() {
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            mv.xyz *= 0.996;
-            float a = 1.0;
-            if (aLook.z >= 0.0) { float t = fract(uTime) - aLook.z; a = step(0.0, t) * (1.0 - smoothstep(0.02, 0.08, t)); }
-            vCol = aCol; vA = a;
-            gl_PointSize = a > 0.01 ? max(aLook.x * uScale / -mv.z, aLook.y * uPx) : 0.0;
-            gl_Position = projectionMatrix * mv;
-        }`,
-    fragmentShader: `varying vec3 vCol; varying float vA;
-        void main() { float r = length(gl_PointCoord - 0.5) * 2.0, a = vA * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.02) discard; gl_FragColor = vec4(mix(vCol, vec3(1.0), max(0.0, 0.6 - r)), a); }`,
-    transparent: true, depthWrite: false,
-});
-const guide = new THREE.Points(new THREE.BufferGeometry(), guideMat);
-guide.frustumCulled = false; scene.add(guide);
+export const guideMat = (() => {
+    const uTime = uniform(0), uScale = uniform(500), uPx = uniform(1), L = attribute("aLook", "vec3");
+    // the flash: a light with a phase (aLook.z) lights up as the run passes it
+    const t = fract(uTime).sub(L.z), a = select(L.z.greaterThanEqual(0), step(0, t).mul(smoothstep(0.02, 0.08, t).oneMinus()), float(1));
+    const m = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: false });
+    m.positionNode = attribute("aPos", "vec3");
+    // pulled 0.4% towards the camera, so the lights sit in front of the runway they are on
+    m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("aPos", "vec3"), 1)).xyz.mul(0.996);
+    m.sizeNode = select(a.greaterThan(0.01), max(L.x.mul(uScale).div(positionView.z.negate()), L.y.mul(uPx)), float(0)).div(screenDPR);
+    const r = length(uv().sub(0.5)).mul(2);
+    m.colorNode = srgbOut(mix(attribute("aCol", "vec3"), vec3(1), max(0, float(0.6).sub(r))));
+    m.opacityNode = a.mul(smoothstep(0.35, 1, r).oneMinus());
+    m.uniforms = { uTime, uScale, uPx };
+    return m;
+})();
+let guide = null;
 let guideKey = "";
 export function placeGuide(t, s) {
     const key = t.n + ":" + s;
@@ -74,11 +74,8 @@ export function placeGuide(t, s) {
     for (let a = 6; a <= 15; a += 1.5) for (const sg of [-1, 1]) put(-half - 300, sg * a, GOLD, 1.4, 2.6);
     for (let a = -rw.hw; a <= rw.hw + 0.1; a += 2) { put(-half - 1, a, GREEN, 1.1, 2.8); put(half + 1, a, REDL, 1.0, 2.2); }
     for (let al = -half; al <= half + 0.1; al += 50) for (const sg of [-1, 1]) put(al, sg * (rw.hw + 1.2), WHITE, 0.8, 2);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute("aCol", new THREE.Float32BufferAttribute(C, 3));
-    g.setAttribute("aLook", new THREE.Float32BufferAttribute(K, 3));
-    guide.geometry.dispose(); guide.geometry = g;
+    if (guide) { scene.remove(guide); guide.geometry.dispose(); }
+    guide = lightSprites(guideMat, { aPos: [P, 3], aCol: [C, 3], aLook: [K, 3] }); scene.add(guide);
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters

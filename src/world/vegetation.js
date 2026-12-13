@@ -1,9 +1,9 @@
 import * as THREE from "three";
+import { normalViewGeometry } from "three/tsl";
 import { V3, noise, rng } from "../util.js";
 import { save } from "../progress.js";
 import { landH, rwBlend } from "./islands.js";
 import { canvas, canvasTex, lin, scene, std } from "../render/graphics.js";
-import { withClouds } from "../render/sky.js";
 import { SHORE } from "../render/sea.js";
 import { landMat, terrainColor } from "./terrain.js";
 import { buildRunway } from "./airfield.js";
@@ -54,8 +54,8 @@ VEG.bushGeo = new THREE.SphereGeometry(1, 12, 9);
 const frondTex = frondTexture(), leafTex = leafTexture(); leafTex.repeat.set(3, 2);
 VEG.trunkMat = std("#7d6a52", { roughness: 0.95 });
 VEG.frondMat = new THREE.MeshStandardMaterial({ map: frondTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
-VEG.frondMat.onBeforeCompile = sh => { withClouds(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;"); };
-VEG.frondDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: frondTex, alphaTest: 0.45 });
+// both sides of a frond are lit as its front: a leaf's underside glows in the sun too
+VEG.frondMat.normalNode = normalViewGeometry;
 VEG.bushMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.95 });
 const bushCols = ["#3f6b2a", "#4f7d31", "#355a24", "#5a8436", "#44702c"].map(lin);
 // instanced meshes are culled by their geometry's bounds, so each island gets a geometry that shares the buffers but has its own bounds
@@ -99,7 +99,6 @@ export function buildLand(is) {
     const dm = new THREE.Object3D(), R = is.R * 1.2 + 20;
     const tr = new THREE.InstancedMesh(shareGeo(VEG.trunkGeo, is.x, is.z, R), VEG.trunkMat, palms.length), fr = new THREE.InstancedMesh(shareGeo(VEG.frondGeo, is.x, is.z, R), VEG.frondMat, palms.length);
     palms.forEach(([x, h, z, s, rot, lean], i) => { dm.position.set(x, h, z); dm.scale.setScalar(s); dm.rotation.set(lean, rot, 0); dm.updateMatrix(); tr.setMatrixAt(i, dm.matrix); fr.setMatrixAt(i, dm.matrix); });
-    fr.customDepthMaterial = VEG.frondDepth;
     tr.castShadow = fr.castShadow = true; fr.receiveShadow = true;
     const bu = new THREE.InstancedMesh(shareGeo(VEG.bushGeo, is.x, is.z, R), VEG.bushMat, bushes.length);
     bushes.forEach(([x, h, z, s, rot, k], i) => { dm.position.set(x, h - 0.4, z); dm.scale.set(s, s * (0.8 + k * 0.5), s); dm.rotation.set(0, rot, 0); dm.updateMatrix(); bu.setMatrixAt(i, dm.matrix); bu.setColorAt(i, bushCols[Math.floor(k * bushCols.length)]); });

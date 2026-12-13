@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { clamp, rng } from "../util.js";
 import { save } from "../progress.js";
 import { SKY, SUN, canvas, canvasTex, scene } from "../render/graphics.js";
-import { SKY_GLSL, skyUniforms } from "../render/sky.js";
+import { fogDensity, hazeColor, srgbOut } from "../render/sky.js";
+import { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { noiseTex } from "../render/sea.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
@@ -22,31 +23,27 @@ function puffTexture() {
     return canvasTex(c, false, false);
 }
 export const puffTex = puffTexture();
-export const cloudMat = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uMap: { value: puffTex }, uLit: { value: new THREE.Color("#ffffff") }, uShade: { value: new THREE.Color("#94a2b4") }, uDensity: { value: scene.fog.density } }, skyUniforms),
-    vertexShader: `attribute vec2 aCorner; attribute float aSize; attribute float aShade; attribute float aRot; uniform float uDensity;
-        varying vec2 vUv; varying float vShade; varying float vFog; varying float vFade; varying float vY; varying vec3 vDir;
-        void main() {
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            float d = -mv.z, cr = cos(aRot), sr = sin(aRot);
-            mv.xy += aCorner * aSize;
-            vUv = vec2(cr * aCorner.x - sr * aCorner.y, sr * aCorner.x + cr * aCorner.y) + 0.5; vShade = aShade;
-            vY = position.y + aCorner.y * aSize;
-            vFog = 1.0 - exp(-uDensity * uDensity * d * d);
-            vDir = (vec4(mv.xyz, 0.0) * viewMatrix).xyz;
-            vFade = smoothstep(aSize * 0.3, aSize * 1.3, d);
-            gl_Position = projectionMatrix * mv;
-        }`,
-    fragmentShader: SKY_GLSL + `uniform sampler2D uMap; uniform vec3 uLit; uniform vec3 uShade;
-        varying vec2 vUv; varying float vShade; varying float vFog; varying float vFade; varying float vY; varying vec3 vDir;
-        void main() {
-            vec4 t = texture2D(uMap, vUv);
-            float base = smoothstep(-10.0, 30.0, vY);
-            vec3 c = mix(uShade, uLit, vShade * mix(0.55, 1.0, base)) * mix(0.84, 1.04, t.r);
-            gl_FragColor = vec4(mix(c, hazeColor(normalize(vDir)), vFog), t.a * vFade * base);
-        }`,
-    transparent: true, depthWrite: false, fog: false, toneMapped: false,
-});
+// Each puff is a quad (four vertices at its centre, pushed out to its corners in view space), so it always faces you.
+function cloudMaterial(lit, shade) {
+    const uLit = uniform(new THREE.Color(lit)), uShade = uniform(new THREE.Color(shade));
+    const aCorner = attribute("aCorner", "vec2"), aSize = attribute("aSize", "float"), aRot = attribute("aRot", "float");
+    const mv0 = modelViewMatrix.mul(vec4(positionGeometry, 1)), d = mv0.z.negate();
+    const mv = vec4(mv0.xy.add(aCorner.mul(aSize)), mv0.z, mv0.w);
+    const cr = cos(aRot), sr = sin(aRot);
+    const vUv = varying(vec2(cr.mul(aCorner.x).sub(sr.mul(aCorner.y)), sr.mul(aCorner.x).add(cr.mul(aCorner.y))).add(0.5));
+    const vShade = varying(attribute("aShade", "float")), vY = varying(positionGeometry.y.add(aCorner.y.mul(aSize)));
+    const vFog = varying(exp(fogDensity.mul(fogDensity).mul(d).mul(d).negate()).oneMinus());
+    const vDir = varying(cameraWorldMatrix.mul(vec4(mv.xyz, 0)).xyz), vFade = varying(smoothstep(aSize.mul(0.3), aSize.mul(1.3), d));
+    const t = texture(puffTex, vUv), base = smoothstep(-10, 30, vY);
+    const c = mix(uShade, uLit, vShade.mul(mix(0.55, 1, base))).mul(mix(0.84, 1.04, t.r));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    m.vertexNode = cameraProjectionMatrix.mul(mv);
+    m.colorNode = srgbOut(mix(c, hazeColor(normalize(vDir)), vFog));
+    m.opacityNode = t.a.mul(vFade).mul(base);
+    m.uniforms = { uLit, uShade };
+    return m;
+}
+export const cloudMat = cloudMaterial("#ffffff", "#94a2b4");
 function cloudGeometry(r) {
     const n = 24 + Math.floor(r() * 12), W = 260 + r() * 420, puffs = [];
     for (let j = 0; j < n; j++) {
@@ -94,44 +91,38 @@ export const WEATHER = {
 export const wx = Object.assign({ kind: "calm", cells: [] }, WEATHER.calm);
 export const SKY0 = { zenith: SKY.zenith.clone(), horizon: SKY.horizon.clone(), ground: SKY.ground.clone() };
 export const GREY = { zenith: new THREE.Color("#6d7b8a"), horizon: new THREE.Color("#aab3bb"), ground: new THREE.Color("#7a858f") };
-export const cloudMatDark = new THREE.ShaderMaterial({ uniforms: Object.assign({}, cloudMat.uniforms, { uLit: { value: new THREE.Color("#8f98a2") }, uShade: { value: new THREE.Color("#4c5560") } }),
-    vertexShader: cloudMat.vertexShader, fragmentShader: cloudMat.fragmentShader, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+export const cloudMatDark = cloudMaterial("#8f98a2", "#4c5560");
 // the clouds that sit over showers: none of them is one that Balanced graphics hides
 const CELL_CLOUDS = [1, 2, 4, 5, 7, 8, 10, 11];
 // rain shafts: open cylinders of streaky grey, densest where you look straight through them, fading up into the cloud
-export const shaftMat = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uNoise: { value: noiseTex }, uTime: { value: 0 }, uDensity: cloudMat.uniforms.uDensity, uLight: { value: 1 } }, skyUniforms),
-    vertexShader: `uniform float uDensity; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFog;
-        void main() {
-            vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUv = uv;
-            vN = normalize((modelMatrix * vec4(position.x, 0.0, position.z, 0.0)).xyz);
-            vec4 mv = viewMatrix * w; float d = -mv.z; vFog = 1.0 - exp(-uDensity * uDensity * d * d);
-            gl_Position = projectionMatrix * mv;
-        }`,
-    fragmentShader: SKY_GLSL + `uniform sampler2D uNoise; uniform float uTime; uniform float uLight; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFog;
-        void main() {
-            vec3 V = normalize(cameraPosition - vW);
-            float face = abs(dot(vN, V)), streak = texture2D(uNoise, vec2(vUv.x * 9.0, vUv.y * 0.35 + uTime * 0.6)).r;
-            float a = 0.6 * pow(face, 0.7) * smoothstep(1.0, 0.5, vUv.y) * (0.5 + 0.5 * streak);
-            gl_FragColor = vec4(mix(vec3(0.36, 0.4, 0.45) * uLight, hazeColor(-V), vFog * 0.8), a * (1.0 - 0.5 * vFog));
-        }`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false,
-});
+export const shaftMat = (() => {
+    const uTime = uniform(0), uLight = uniform(1), U = uv();
+    const vN = varying(normalize(modelWorldMatrix.mul(vec4(positionGeometry.x, 0, positionGeometry.z, 0)).xyz));
+    const d = positionView.z.negate(), vFog = varying(exp(fogDensity.mul(fogDensity).mul(d).mul(d).negate()).oneMinus());
+    const V = normalize(cameraPosition.sub(positionWorld));
+    const face = abs(dot(vN, V)), streak = texture(noiseTex, vec2(U.x.mul(9), U.y.mul(0.35).add(uTime.mul(0.6)))).r;
+    const a = pow(face, 0.7).mul(0.6).mul(smoothstep(1, 0.5, U.y)).mul(streak.mul(0.5).add(0.5));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+    m.colorNode = srgbOut(mix(vec3(0.36, 0.4, 0.45).mul(uLight), hazeColor(V.negate()), vFog.mul(0.8)));
+    m.opacityNode = a.mul(vFog.mul(0.5).oneMinus());
+    m.uniforms = { uTime, uLight };
+    return m;
+})();
 export const shafts = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 28, 1, true), shaftMat); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
 // rain round the camera: short streaks falling past you, slanted by your speed through it
-export const RAIN_N = 1400, rainMat = new THREE.ShaderMaterial({
-    uniforms: { uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uRel: { value: new THREE.Vector3() }, uK: { value: 0 }, uLight: { value: 1 } },
-    vertexShader: `attribute float aEnd; uniform vec3 uCam; uniform float uTime; uniform vec3 uRel; varying float vA;
-        void main() {
-            vec3 box = vec3(70.0, 50.0, 70.0), p = position + vec3(0.0, -uTime * 9.0, 0.0);
-            p = mod(p - uCam + box * 0.5, box) - box * 0.5;
-            vA = 1.0 - smoothstep(12.0, 34.0, length(p));
-            p += uCam + uRel * 0.045 * aEnd;
-            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-        }`,
-    fragmentShader: "uniform float uK; uniform float uLight; varying float vA; void main() { gl_FragColor = vec4(vec3(0.82, 0.86, 0.9) * uLight, 0.45 * uK * vA); }",
-    transparent: true, depthWrite: false, fog: false, toneMapped: false,
-});
+export const RAIN_N = 1400, rainMat = (() => {
+    const uCam = uniform(new THREE.Vector3()), uTime = uniform(0), uRel = uniform(new THREE.Vector3()), uK = uniform(0), uLight = uniform(1);
+    // the streaks fill a box that wraps round the camera (x - box * floor(x / box) is GLSL's mod, for negatives too)
+    const box = vec3(70, 50, 70), wrap = v => v.sub(box.mul(floor(v.div(box))));
+    const p = wrap(positionGeometry.add(vec3(0, uTime.mul(-9), 0)).sub(uCam).add(box.mul(0.5))).sub(box.mul(0.5));
+    const vA = varying(smoothstep(12, 34, length(p)).oneMinus());
+    const m = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    m.positionNode = p.add(uCam).add(uRel.mul(0.045).mul(attribute("aEnd", "float")));
+    m.colorNode = srgbOut(vec3(0.82, 0.86, 0.9).mul(uLight));
+    m.opacityNode = uK.mul(0.45).mul(vA);
+    m.uniforms = { uCam, uTime, uRel, uK, uLight };
+    return m;
+})();
 export const rain = (() => {
     const pos = [], end = [], r = rng(515);
     for (let i = 0; i < RAIN_N; i++) { const x = r() * 70, y = r() * 50, z = r() * 70; pos.push(x, y, z, x, y, z); end.push(0, 1); }

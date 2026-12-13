@@ -3,7 +3,7 @@ import { V3, rng } from "../util.js";
 import { DEF, save } from "../progress.js";
 import { EASY, island } from "./islands.js";
 import { jobsAt, land, setLand } from "./jobs.js";
-import { canvas, canvasTex, lin, scene, std, tileNoise } from "../render/graphics.js";
+import { canvas, canvasTex, lightSprites, lin, scene, std, tileNoise } from "../render/graphics.js";
 import { SHORE } from "../render/sea.js";
 import { buildLand, papis, setPapis, setSocks, socks } from "./vegetation.js";
 import { rwGlowMat } from "./daytime.js";
@@ -141,8 +141,7 @@ export function buildRunway(is) {
         const P = [], C = [];
         for (const [x, z] of spots) { P.push(x, 0.5, z); C.push(1, 0.9, 0.7); }
         for (let i = 0; i < 16; i++) { P.push(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.45, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); C.push(0.3, 1, 0.45); }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("aCol", new THREE.Float32BufferAttribute(C, 3));
-        const pts = new THREE.Points(geo, rwGlowMat); pts.frustumCulled = false; pts.renderOrder = 2; g.add(pts);
+        const pts = lightSprites(rwGlowMat, { aPos: [P, 3], aCol: [C, 3] }); pts.renderOrder = 2; g.add(pts);
     }
     // arched hangar facing the runway, fuel tank, small terminal
     const hx = rw.hw + 39;
