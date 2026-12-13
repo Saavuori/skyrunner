@@ -27,6 +27,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 - **More aircraft:** buy them under Upgrades in the hangar, and switch between the ones you own; upgrades fit every aircraft. The *Bush Runner* (1200 coins) has a bigger wing, stronger flaps, fat tyres that roll over grass and gravel and tougher gear, but it is slower and takes less crosswind. The *Twin Runner* (2600 coins) has two counter-rotating engines with no swing on take-off, a bigger tank and four more crates, and takes more crosswind, but it is heavier, slower to answer, thirsty, and stalls faster.
 - **Island types:** from the fifth island on, besides the green tropical islands: volcanic cones with black sand and bare dark rock, rocky plateaus with cliffs all round and the strip on top (130 to 270 ft up: arrive at its height), and low coral atolls of white sand and palms with a shallow lagoon. The island screen names the type. Every approach runs down a valley cut through the hills, so a 3° glide path clears the ground on every island.
 - **Easy islands:** beside every main island, 1.5 to 2.2 km off the chain, lies a small companion island with a long, level, paved strip laid along its light wind, and fair weather. They show up as short cargo jobs marked *easy strip*, and the first landing on each pays 60 coins. Good for practising landings, crosswinds aside.
+- **Replays:** after a landing (*Watch the landing* in the hangar report) or a crash (*Watch the replay*), the last 30 seconds play again from beside the strip through a long lens. Tap or press a key to return.
 - **Weight and balance:** cargo rides in the hold behind the centre of gravity, so a loaded plane wants to pitch up and is less steady in pitch, on top of being heavier.
 - **Equipment:** flaps, and one Brake button. In the air it raises the air brakes (spoilers); on the ground it raises them to dump lift and works the wheel brakes. Hold the brakes at full power for a quicker take-off run.
 - **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path. In the last 15 m a sink-rate meter shows how fast you are coming down.
@@ -88,6 +89,8 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 - **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, sprung gear legs, and navigation, strobe and beacon lights, that gains new parts with every upgrade.
 - **Hangar:** an arched hangar with a polished floor, work lamps, tools and a pallet for your cargo.
 - **Cockpit view:** a working instrument panel with airspeed, attitude, altimeter, vertical speed, rpm and fuel.
+- **Sound:** an engine that rises with rpm and airspeed, wind noise that grows with speed, rain, and the stall horn.
+- **Frame rate:** when frames slow below about 40 a second the game renders fewer pixels, and more again when they recover, up to what the graphics setting allows.
 - **Clouds and effects:** soft cumulus clouds whose shadows drift over the islands, the sea and the plane, tyre smoke on touchdown, and fire and smoke in a crash.
 
 *Graphics: High* or *Balanced* in the menu trades detail (trees, terrain, shadows, resolution) for speed. Phones start on Balanced.

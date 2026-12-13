@@ -433,6 +433,28 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("passengers mind steep banks", mi.calm > 99 && mi.steep < 90, `comfort ${mi.calm.toFixed(0)}% flying level, ${mi.steep.toFixed(0)}% after a 60° bank`);
     check("medicine pays for being on time", mi.inTime > mi.late + 20, `${mi.inTime} coins in time, ${mi.late} late`);
 
+    // a replay of the last seconds plays from beside the strip and hands back to where it started
+    const rpl = await page.evaluate(() => {
+        const s = __sky; s.respawn(); s.setWeather("calm"); s.setWind(0);
+        s.st.thr = 1; const dt = 1 / 20;
+        for (let t = 0; t < 12; t += dt) { s.tick(dt); s.recTick(dt); }
+        const len = s.REC.len; s.state = "crash";
+        s.startReplay("crash"); const on = s.state === "replay", ghost = !!s.rp.ghost;
+        let n = 0; const t0 = performance.now();
+        for (; n < 400 && s.rp.on; n++) window.__raf(t0 + n * 50);
+        return { len, on, ghost, n, after: s.state, done: !s.rp.on, ghostGone: !s.rp.ghost, crash: document.getElementById("pCrash").classList.contains("on") };
+    });
+    check("replays play back and return", rpl.len > 200 && rpl.on && rpl.ghost && rpl.done && rpl.ghostGone && rpl.after === "crash" && rpl.crash,
+        `${rpl.len} samples recorded, played for ${rpl.n} frames, back to "${rpl.after}"`);
+    const aq = await page.evaluate(() => {
+        const s = __sky; s.AQ.pr = 0; s.AQ.t = 0; s.AQ.ema = 1 / 60;
+        const top = s.adaptQuality(1 / 60); let low = top;
+        for (let i = 0; i < 600; i++) low = s.adaptQuality(1 / 20);
+        let back = low; for (let i = 0; i < 2400; i++) back = s.adaptQuality(1 / 60);
+        return { top, low, back };
+    });
+    check("slow frames lower the resolution", aq.low < aq.top && aq.back === aq.top, `pixel ratio ${aq.top} → ${aq.low.toFixed(2)} at 20 fps → ${aq.back.toFixed(2)} at 60 fps`);
+
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 

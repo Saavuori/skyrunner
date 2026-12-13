@@ -37,13 +37,12 @@ Much of the "next level" list is already in the game:
 - **More aircraft:** the Bush Runner (short-field: bigger wing, stronger flaps, fat tyres, tough gear, less crosswind) and the Twin Runner (two counter-rotating engines, big tank, more crates, more crosswind, heavier and thirstier), bought and switched in the hangar; upgrades fit all of them.
 - **Island types:** volcanic cones beside the strip, rocky plateaus with clifftop strips, and flat coral atolls with lagoons, from the fifth island on; approach valleys cut through hills (and islets) so every 3° approach is clear. That fixed hills that rose 60 m into the approach on some existing islands.
 - **Easy islands:** a small companion island beside every main island with a long, level, paved strip along a light wind and fair weather; short cargo jobs to them, and 60 coins for the first landing on each.
-- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches, each aircraft and the missions.
+- **Polish:** replays of the last 30 s after every landing and crash, watched through a long lens from beside the strip; an engine with a second, rasping voice and wind noise that rises with airspeed; adaptive resolution that renders fewer pixels when frames slow below about 40 a second and more when they recover.
+- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches, each aircraft, the missions, replays and adaptive resolution.
 
 ## Next
 
-In order. Each item is a release you can play.
-
-1. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
+Everything on the roadmap is done. What is left is to fly it on real phones, measure the frame rate, and tune from there.
 
 ## Later, if needed
 

@@ -39,6 +39,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #fuelbar i{display:block;height:100%;background:var(--gold)}
 #fuelbar.low i{background:var(--red)}
 #pause{pointer-events:auto;width:40px;min-height:40px;background:rgba(255,255,255,.12);font-size:15px;flex:none;margin-left:4px}
+#rpskip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;background:var(--glass);border-radius:999px;padding:6px 16px;font:15px "Russo One",sans-serif;pointer-events:none}
 #stall{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:var(--red);font:18px "Russo One",sans-serif;padding:4px 16px;border-radius:999px;display:none;animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
 #msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(520px,84vw);text-align:center;font:600 16px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .35s}
@@ -199,10 +200,11 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 
 <div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
 
+<div id="rpskip">Replay · tap to return</div>
 <div class="panel" id="pCrash"><div class="card">
   <h2 id="crashWhy">Crashed</h2>
   <p id="crashTxt"></p>
-  <div class="row"><button class="main" id="bRetry">Try again</button></div>
+  <div class="row"><button class="main" id="bRetry">Try again</button><button class="alt" id="bReplayCrash">Watch the replay</button></div>
 </div></div>
 
 <div class="panel" id="pPause"><div class="card">
@@ -2008,8 +2010,10 @@ function drawPanel(kt, alt, fpm, pitch, roll) {
     panelTex.needsUpdate = true;
 }
 
+const AQ = { ema: 1 / 60, t: 0, pr: 0 };
 function applyGfx() {
     const hq = save.gfx === "high";
+    AQ.pr = 0;
     renderer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1.3));
     const s = hq ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -2018,7 +2022,7 @@ function applyGfx() {
 applyGfx();
 
 // ---------- sound ----------
-let ac = null, eng, engGain, horn, hornGain, rainGain = null;
+let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null;
 function startAudio() {
     try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -2028,6 +2032,9 @@ function startAudio() {
             const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 380;
             engGain = ac.createGain(); engGain.gain.value = 0;
             eng.connect(f).connect(engGain).connect(ac.destination); eng.start();
+            // a second voice an octave and a fifth up gives the engine its bark
+            eng2 = ac.createOscillator(); eng2.type = "square"; const g2 = ac.createGain(); g2.gain.value = 0.25;
+            eng2.connect(g2).connect(f); eng2.start();
             horn = ac.createOscillator(); horn.type = "square"; horn.frequency.value = 640;
             hornGain = ac.createGain(); hornGain.gain.value = 0;
             horn.connect(hornGain).connect(ac.destination); horn.start();
@@ -2037,6 +2044,11 @@ function startAudio() {
             const src = ac.createBufferSource(), hp = ac.createBiquadFilter(); src.buffer = b; src.loop = true; hp.type = "highpass"; hp.frequency.value = 1800;
             rainGain = ac.createGain(); rainGain.gain.value = 0;
             src.connect(hp).connect(rainGain).connect(ac.destination); src.start();
+            // the wind over the airframe: the same hiss, low-passed, rising with airspeed
+            const ws = ac.createBufferSource(); ws.buffer = b; ws.loop = true; ws.playbackRate.value = 0.6;
+            windF = ac.createBiquadFilter(); windF.type = "lowpass"; windF.frequency.value = 600;
+            windGain = ac.createGain(); windGain.gain.value = 0;
+            ws.connect(windF).connect(windGain).connect(ac.destination); ws.start();
         }
     } catch (e) { ac = null; }
 }
@@ -2383,6 +2395,7 @@ function spawnOn(is) {
     st.spoil = 0; st.spoilPos = 0;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
     st.cargo = save.job ? save.job.crates * CRATE : 0;
+    recReset();
     mis.t = 0; mis.comfort = 100; mis.cool = 0; st.engineOut = false; mis.cut = false; mis.primed = false;
     appr = { n: t.n, s: landingSense(t, rw.x, rw.z) };
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
@@ -2469,6 +2482,7 @@ function hangar(is) {
         if (ld) rep.push(`${ld.used <= ld.len * 0.5 ? "Short-field landing" : ld.used <= ld.len * 0.8 ? "Good landing" : "Long landing"}: touched down <b>${ld.past} m</b> past the threshold at ${ld.sink.toFixed(1)} m/s and stopped after <b>${ld.roll} m</b>${ld.best ? ` <span class="best">new best</span>` : save.best.ld ? ` (best ${save.best.ld} m)` : ""}, using ${pct(ld.used, ld.len)} of the ${ld.len} m runway.`);
         body = `${lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span class="${l[1] < 0 ? "neg" : ""}">${l[1] < 0 ? "−" : "+"}${Math.abs(l[1])}</span></div>`).join("")}</div>` : `<p class="note">Refuelled. You've been here before, so no reward this time.</p>`}
             ${rep.length ? `<div class="flight">${rep.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
+            ${ld && REC.len > 40 ? `<p><button class="alt" data-replay="1">Watch the landing</button></p>` : ""}
             <p class="note">Your bests: take-off run ${save.best.to ? save.best.to + " m" : "none yet"}, landing roll ${save.best.ld ? save.best.ld + " m" : "none yet"}. Pick a cargo job under Cargo, spend coins under Upgrades.</p>`;
     } else if (htab === "cargo") {
         const cargo = job
@@ -2528,6 +2542,7 @@ function lookChip() {
 }
 $("hangarCard").addEventListener("click", e => {
     const b = e.target.closest("button"), ds = b ? b.dataset : {}, here = island(save.at);
+    if (ds.replay) return startReplay("hangar");
     if (ds.tab) { htab = ds.tab; focus = null; preview = false; boughtT = 0; orbit.seek = true; return hangar(here); }
     if (ds.job !== undefined) { pick.job = +ds.job; return hangar(here); }
     if (ds.load) { pick.crates = clamp(pick.crates + +ds.load, 1, liftCrates()); return hangar(here); }
@@ -2562,6 +2577,7 @@ let msgT = 0;
 function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
 function pauseGame() { if (state !== "fly") return; state = "paused"; show("pPause"); }
 $("bResume").onclick = () => { state = "fly"; show(null); };
+$("bReplayCrash").onclick = () => startReplay("crash");
 $("bRespawn").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); };
 $("bRetry").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); flash(island(save.at).name, "Full tank. Have another go.", 3); };
 $("bPlay").onclick = play;
@@ -2738,7 +2754,11 @@ function hud(dt) {
     if (engGain) {
         const run = st.fuel > 0 && state === "fly";
         engGain.gain.setTargetAtTime(run ? 0.03 + 0.05 * st.rpm : 0, ac.currentTime, 0.15);
-        eng.frequency.setTargetAtTime(40 + st.rpm * 80 + V * 0.4, ac.currentTime, 0.15);
+        const ef = 40 + st.rpm * 80 + V * 0.4;
+        eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * 3, ac.currentTime, 0.15);
+        const wv = state === "fly" ? V : 0;
+        windGain.gain.setTargetAtTime(Math.min(0.09, (wv / 70) ** 2 * 0.07) * (view ? 0.6 : 1), ac.currentTime, 0.3);
+        windF.frequency.setTargetAtTime(300 + wv * 18, ac.currentTime, 0.3);
     }
     // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds
     const lim = sinkLimit(), scale = lim * 1.6;
@@ -2784,10 +2804,83 @@ function hud(dt) {
 // ---------- render loop ----------
 const camF = new V3(0, 0, -1), _c = new V3(), _l = new V3();
 let last = performance.now(), cloudsPlaced = false, panelT = 0, camY = null;
+// ---------- replays ----------
+// The last 30 s of every flight are recorded 20 times a second; after a landing or a crash you can watch them again
+// from beside the runway, through a long lens that follows the plane in. A copy of the plane flies the replay, so
+// the real one can stay where it is (in the hangar, or wrecked).
+const REC = { n: 600, buf: new Float32Array(600 * 9), len: 0, head: 0, acc: 0 };
+function recReset() { REC.len = 0; REC.head = 0; REC.acc = 0; }
+function recTick(dt) {
+    REC.acc += dt; if (REC.acc < 0.05) return; REC.acc -= 0.05;
+    const o = REC.head * 9, b = REC.buf;
+    b[o] = st.pos.x; b[o + 1] = st.pos.y; b[o + 2] = st.pos.z; b[o + 3] = st.q.x; b[o + 4] = st.q.y; b[o + 5] = st.q.z; b[o + 6] = st.q.w; b[o + 7] = st.flapPos; b[o + 8] = st.rpm;
+    REC.head = (REC.head + 1) % REC.n; REC.len = Math.min(REC.n, REC.len + 1);
+}
+const rp = { on: false, t: 0, ghost: null, back: null, cam: new V3(), q0: new Q(), q1: new Q() };
+function recAt(i) { return ((REC.head - REC.len + i) % REC.n + REC.n) % REC.n * 9; }
+function startReplay(back) {
+    if (REC.len < 20) return;
+    rp.on = true; rp.t = 0; rp.back = back; rp.prev = state;
+    if (rp.ghost) scene.remove(rp.ghost);
+    rp.ghost = plane.clone(true); rp.ghost.visible = true; scene.add(rp.ghost);
+    rp.ghost.traverse(o => { if (o.userData.live) o.visible = false; });
+    rp.planeVis = plane.visible; plane.visible = false;
+    // the camera stands beside the strip nearest the end of the recording, or beside the plane's last position
+    const o = recAt(REC.len - 1), end = new V3(REC.buf[o], REC.buf[o + 1], REC.buf[o + 2]);
+    let best = null, bd = 1e9;
+    for (const is of land) if (is.rw) { const d = Math.hypot(is.rw.x - end.x, is.rw.z - end.z); if (d < bd) { bd = d; best = is; } }
+    if (best && bd < 1500) {
+        // the side away from the hangar and terminal, high enough to see over the grass and bushes
+        const rw = best.rw, x = rw.x - rw.dz * (rw.hw + 60), z = rw.z + rw.dx * (rw.hw + 60);
+        rp.cam.set(x, Math.max(groundAt(x, z), rwElevAt(rw, rw.x, rw.z)) + 10, z);
+    }
+    else rp.cam.set(end.x + 60, end.y + 12, end.z + 60);
+    camera.clearViewOffset(); projKey = ""; viewW = 0; fitView();
+    panels.forEach(p => $(p).classList.remove("on")); $("hud").classList.remove("on"); $("rpskip").classList.add("on");
+    state = "replay";
+}
+function endReplay() {
+    if (!rp.on) return;
+    rp.on = false; if (rp.ghost) { scene.remove(rp.ghost); rp.ghost = null; }
+    plane.visible = rp.planeVis; $("rpskip").classList.remove("on");
+    camera.fov = innerWidth < innerHeight ? 74 : 62; camera.updateProjectionMatrix(); projKey = ""; viewW = 0;
+    state = rp.prev;
+    if (rp.back === "hangar") { show("pHangar"); hangar(island(save.at)); } else show("pCrash");
+}
+function replayFrame(dt) {
+    rp.t += dt;
+    const f = rp.t * 20, i = Math.floor(f);
+    if (i >= REC.len - 1) return endReplay();
+    const a = recAt(i), b = recAt(i + 1), k = f - i, B = REC.buf;
+    rp.ghost.position.set(B[a] + (B[b] - B[a]) * k, B[a + 1] + (B[b + 1] - B[a + 1]) * k, B[a + 2] + (B[b + 2] - B[a + 2]) * k);
+    rp.q0.set(B[a + 3], B[a + 4], B[a + 5], B[a + 6]); rp.q1.set(B[b + 3], B[b + 4], B[b + 5], B[b + 6]);
+    rp.ghost.quaternion.copy(rp.q0).slerp(rp.q1, k);
+    // a long lens: zoom so the plane fills about the same part of the picture wherever it is
+    const d = camera.position.copy(rp.cam).distanceTo(rp.ghost.position);
+    camera.up.set(0, 1, 0); camera.lookAt(rp.ghost.position);
+    camera.fov = clamp(2 * Math.atan(16 / d) * 57.3, 6, 60); camera.updateProjectionMatrix();
+}
+addEventListener("pointerdown", e => { if (rp.on && e.target.closest && !e.target.closest("#pause")) endReplay(); });
+addEventListener("keydown", e => { if (rp.on && e.code !== "KeyC") endReplay(); });
+// adaptive resolution: when frames come slower than about 40 a second, render fewer pixels; when they are quick
+// again, more, up to what the graphics setting allows
+function adaptQuality(dt) {
+    const max = Math.min(devicePixelRatio, save.gfx === "high" ? 2 : 1.3), min = Math.min(max, 0.7);
+    if (!AQ.pr) AQ.pr = max;
+    AQ.ema += (dt - AQ.ema) * 0.05; AQ.t += dt;
+    if (AQ.t < 2) return AQ.pr;
+    AQ.t = 0;
+    let pr = AQ.pr;
+    if (AQ.ema > 1 / 40 && pr > min) pr = Math.max(min, pr - 0.15);
+    else if (AQ.ema < 1 / 57 && pr < max) pr = Math.min(max, pr + 0.1);
+    if (pr !== AQ.pr) { AQ.pr = pr; renderer.setPixelRatio(pr); viewW = 0; }
+    return pr;
+}
 function frame(now) {
     fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (state === "fly") gameTick(dt);
+    if (state === "fly") { gameTick(dt); recTick(dt); }
+    if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); requestAnimationFrame(frame); return; }
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(island(save.at)); dressPlane(); }
     if (!cloudsPlaced) { clouds.forEach(c => placeCloud(c, st.pos.x, st.pos.z, false)); cloudsPlaced = true; }
@@ -2810,11 +2903,13 @@ function frame(now) {
     for (const k of socks) { k.p.rotation.y = Math.atan2(-windV.z / wl, windV.x / wl) - k.gr; k.p.rotation.z = -(1 - Math.min(1, wl / 7)) * 0.9; }
 
     _f.set(0, 0, -1).applyQuaternion(st.q); _u.set(0, 1, 0).applyQuaternion(st.q);
-    if (state === "menu") {
+    if (state === "replay") replayFrame(dt);
+    else if (state === "menu") {
         const a = now / 7000;
         camera.position.set(st.pos.x + Math.sin(a) * 16, st.pos.y + 3.5, st.pos.z + Math.cos(a) * 16);
         camera.up.set(0, 1, 0);
         camera.lookAt(st.pos.x, st.pos.y + 1, st.pos.z);
+    } else if (state === "replay") {
     } else if (view === 1 && state !== "crashed") {
         camera.position.set(0, 0.58, -1.15).applyQuaternion(st.q).add(st.pos);
         camera.quaternion.copy(st.q);
@@ -2899,7 +2994,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { state = v; }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
