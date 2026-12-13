@@ -1,0 +1,316 @@
+# Environment assets
+
+Scenery for Sky Runner's archipelago: vegetation, rocks, the airfield set, villages, boats, landmarks, ground textures,
+tree impostors, a cumulus sprite sheet and two animated animals. Everything here was modelled and textured in this
+repository. The procedural Blender materials are baked to images, and nothing was downloaded. The sources are in
+`art/blender/environment.blend`, `art/scripts/env_*.py` and `art/textures/env/` (see "Rebuilding" below). The preview
+renders are in `docs/art/env/`.
+
+None of these files is wired into the game yet. The procedural scenery stays the fallback: list a file in
+`assets/manifest.json` (with a version) when the game starts loading it.
+
+Total: about 29 MB, of which:
+
+| group | MB |
+|---|---:|
+| ground textures | 10.1 |
+| vegetation | 8.4 |
+| rocks | 2.6 |
+| airfield | 2.6 |
+| landmarks | 2.0 |
+| village | 1.9 |
+| boats | 0.9 |
+| impostors | 0.5 |
+| sky | 0.1 |
+| fauna | 0.03 |
+
+## Conventions (all files)
+
+**Frame and units.**
+- Units are metres; the frame is glTF's Y-up.
+- Every model stands on its origin at ground level. Exceptions:
+  - boats, the shipwreck and the waterfall pool: origin on the waterline;
+  - the jetty: origin at its shore end, on the waterline;
+  - the bird and the turtle: origin at the body centre.
+- Rocks and trunks sink 0.1–0.5 m below the origin, so they sit in uneven ground without gaps.
+- **Front** is game **+Z**: building doors, boat bows, the bird's head. In Blender that is -Y.
+- Node names have the asset prefix stripped. A file's top node is the asset's name.
+
+**LODs.** Most models come as:
+
+```
+<name>                       (root; extras.kind = "palm", "house", "boat", ...)
+ ├─ <name>_LOD0              (full model: one or more meshes and named empties)
+ └─ <name>_LOD1              (one decimated mesh; extras.default_hidden = 1)
+```
+
+- Hide `<name>_LOD1` on load (`extras.default_hidden`). Switch to it at about 150–250 m for buildings and boats,
+  and at 80–120 m for trees.
+- Both LODs share one material, so a LOD swap changes no textures.
+- Small props have no LOD1. They are cheap enough, and they should be culled by distance instead.
+
+**Materials.**
+- Each model has one baked PBR material, `<name>.Baked`:
+  - base colour (with baked ambient occlusion mixed in);
+  - ORM (R occlusion, G roughness, B metallic);
+  - tangent-space normal.
+- Textures are embedded WebP. Baked sets are 2048² for the hangar and 1024² for buildings, boats, rocks and
+  landmarks, and 256–512² for props.
+- Materials named `K_…` are kept unbaked:
+  - emissive lenses and lamps: `K_Lamp`, `K_LampBulb`, `K_Beacon`, `K_EdgeLens`, `K_PAPILens`, `K_LighthouseLamp`;
+  - alpha-tested meshes: `K_Chainlink`, `K_FishNet` (`MASK`, double-sided, tiled UVs);
+  - water: `K_Waterfall`, `K_Pool` (`BLEND`);
+  - the animals' flat colours.
+- The game can find these by name and swap or animate them (lamp intensity at night, PAPI colours).
+
+## Vegetation: `vegetation/` (8.4 MB)
+
+| file | height | LOD0 tris | LOD1 tris |
+|---|---|---:|---:|
+| palm_a.glb | 13 m (leaning) | 1572 | 202 |
+| palm_b.glb | 16 m | 1888 | 226 |
+| palm_c.glb | 18 m | 1732 | 214 |
+| palm_d.glb | 21 m (strong lean) | 1340 | 190 |
+| tree_rainforest.glb | 26 m emergent, 26 m crown | 2880 | 368 |
+| tree_broadleaf.glb | 15 m | 2480 | 344 |
+| tree_flowering.glb | 15 m, red-orange blossom | 2500 | 368 |
+| shrub_round.glb | 3.6 m | 1300 | 344 |
+| shrub_flowering.glb | 3.3 m | 1100 | 320 |
+| mangrove.glb | 7 m, on prop roots | 1474 | 294 |
+| grass_clump.glb | 1.0 m | 10 | 4 |
+| fern_clump.glb | 1.2 m | 12 | 4 |
+
+**Materials.**
+- Trunks and branches are `veg.PalmBark` and `veg.Bark` (opaque).
+- Foliage is alpha-cutout cards:
+  - `veg.Frond` (palm fronds);
+  - `veg.Leaf` (four leaf-cluster kinds in one atlas);
+  - `veg.GrassFern` (grass and fern cards).
+- The cards are `alphaMode: MASK` and double-sided.
+- Their normals point outward from the crown, so a crown shades as one volume.
+- The coconuts are `veg.Coconut`.
+
+**Tint.**
+- Every foliage vertex carries a colour in `COLOR_0`, the `tint` attribute: per frond or per cluster, about 0.65–0.95
+  green-yellow.
+- Multiply it into the base colour. three.js does this with `vertexColors: true`; the exported materials already
+  expect it.
+- For more variety per instance, multiply an instance colour on top: slightly yellower on dry islands, darker in
+  rainforest.
+
+**Scattering.**
+- Use random yaw and 0.85–1.15 uniform scale. Lean palms a few degrees toward the sea; palm_a and palm_d already
+  lean.
+- Palms: a band 10–40 m behind the high-water line, 1 per 80–150 m² on beaches and more sparsely inland.
+- Broadleaf, flowering and rainforest trees: inland at 1 per 60–120 m². Rainforest dense on wet windward slopes,
+  flowering trees near villages.
+- Shrubs: 1 per 20–40 m² at forest edges.
+- Mangroves: in tidal water at 0 to -0.5 m, in clumps of 3–8.
+- Grass clumps: 1 per 2–4 m² near the camera (fade out by 60–80 m).
+- Fern clumps: under trees, 1 per 3–6 m².
+
+**Impostors: `impostors/`** (0.5 MB). One RGBA WebP per tree or shrub: 1024 × 512 px, front view in the left half
+and side view in the right.
+- The renders are orthographic under a uniform white sky, so the colour is albedo × occlusion: light it as the game
+  lights the trees.
+- `impostors.json` gives each quad's size in metres (`quad_width_m` = `quad_height_m`; each half is square), the
+  plant's real top (`plant_top_m`), and the origin (bottom centre of each half = the tree's base).
+- Draw two crossed quads, or one camera-facing quad that blends between the two halves by view angle. Use them beyond
+  the LOD1 distance.
+
+## Rocks: `rocks/` (2.6 MB)
+
+| file | size (w × h × d) | LOD0 tris | LOD1 tris |
+|---|---|---:|---:|
+| boulder_granite_a.glb | 2.6 × 2.0 × 2.2 m | 1500 | 186 |
+| boulder_granite_b.glb | 4.3 × 1.5 × 3.1 m, mossy | 1800 | 224 |
+| boulder_basalt.glb | 2.9 × 1.9 × 2.5 m, black volcanic | 1800 | 224 |
+| outcrop_basalt.glb | 5.7 × 3.4 × 4.9 m, columnar joints | 940 | 299 |
+| outcrop_granite.glb | 9.4 × 2.9 × 6.2 m, a cluster | 3200 | 380 |
+| cliff_chunk_a.glb | 12 × 7.8 × 6 m | 2500 | 350 |
+| cliff_chunk_b.glb | 8 × 10 × 5 m, tall | 2500 | 350 |
+| cliff_chunk_c.glb | 10 × 5 × 7 m, limestone | 2500 | 350 |
+
+- The cliff chunks have flat tops and steep faces: line plateau edges with them, rotated and scaled 0.7–2× (scale
+  non-uniformly within ±20 %).
+- Scatter boulders by 1 per 200–800 m² on slopes and beaches, half-buried (sink 10–30 % of their height).
+
+## Airfield: `airfield/` (2.6 MB)
+
+| file | what | LOD0 / LOD1 tris | nodes that matter |
+|---|---|---|---|
+| hangar.glb | Corrugated arched hangar, 22 m span × 8.6 m × 20 m deep. Door opening 16.3 × 6.2 m, facing +Z. | 1246 / 419 | `DoorL`, `DoorR`, `DoorLight`, `Shell` |
+| hangar_interior.glb | The inside of the same hangar, for the hangar scene: polished floor with yellow lines, I-section ribs, tie beams, purlins. Doors slid open. | 6502 (no LOD) | `Shell`, `Floor`, `Trusses`, `DoorL/R`, `Bench_1/2`, `Shelf_1–3`, `ToolChest`, `Drums`, `Tug`, `Lamps`, `Light_1…6` |
+| terminal.glb | Office/terminal, 14 × 8 m. Veranda with railing and steps, blank sign board, AC unit, rain tank. | 1794 / 262 | `Building` |
+| control_tower.glb | 10 m concrete shaft, walkway, octagonal glazed cab, roof beacon. | 868 / 380 | `Tower`, `Beacon` |
+| fuel_tank.glb | Horizontal tank on saddles, ladder, pump cabinet with hose, on a pad. | 1838 / 489 | `Tank`, `Pump` |
+| windsock.glb | 7 m red/white pole with a sock on a swivel. | 660 | `Pole`, `Sock` |
+| runway_edge_light.glb | 0.45 m edge light. | 136 | `Light`, `Glow` |
+| papi.glb | One PAPI box (place four in a row, 9 m apart, left of the threshold). | 356 | `Housing`, `Lens` |
+| strip_marker_board.glb, strip_marker_tyre.glb, strip_marker_cone.glb | Strip edge markers: a white board, a half-buried white tyre, an orange-and-white cone. | 68 / 480 / 220 | — |
+| fence_section.glb | 3 m chain-link section, 2 m high with barbed-wire outriggers. Tile end to end at 3.0 m. | 190 | `Frame`, `Mesh` |
+| fence_gate.glb | 4 m double gate. | 292 | `Posts`, `LeafL`, `LeafR` |
+
+**Moving parts and lights.**
+- **Hangar doors.**
+  - `DoorL` and `DoorR` slide along X.
+  - Their `extras.slide_open_x` (−8.35 and +8.35 m) is the offset to add to the node's x when fully open. The
+    track posts stand at the ends of the travel.
+  - `DoorLight` is an empty for a lamp over the doors.
+- **Hangar interior.**
+  - `Light_1…6` are empties under the six work lamps, 3.85 m up: put point or spot lights there.
+  - `hangar_interior.glb` replaces `hangar.glb` for the inside view. The shell faces inward, and the floor
+    is at y = 0.
+- **Windsock.**
+  - The `Sock` node's origin is the swivel at 7.2 m; the sock points along local +X.
+  - Yaw it about Y to point downwind.
+  - Droop it with a rotation about its local Z: about -60° in calm air, 0° at 15 kt and above.
+- **PAPI.** `Lens` holds both lenses of the box. Set its material colour red or white from the approach angle.
+- **Edge lights.** `Glow` (0.4 m) is the place for a sprite. Space them at 60 m (25–30 m on short strips),
+  1.5 m outside the strip edge.
+- **Control tower.** `Beacon` is an empty at the rotating beacon.
+- **Fence gate.** `LeafL` and `LeafR` are hinged at their outer posts: rotate them about Y to open.
+
+## Settlements: `village/` (1.9 MB)
+
+| file | what | LOD0 / LOD1 tris |
+|---|---|---|
+| house_stilt.glb | Plank house on stilts, thatched roof, veranda and ladder. | 602 / 293 |
+| house_tin_cottage.glb | White weatherboard cottage, red tin roof, blue shutters, rain tank. | 438 / 210 |
+| house_tin_cottage_b.glb | Yellow cottage, rusty roof, green shutters. | 438 / 210 |
+| house_concrete_a.glb | Turquoise block house, blue tin roof, window grilles. | 462 / 230 |
+| house_concrete_b.glb | Pink two-storey block house with a balcony. | 1062 / 273 |
+| chapel.glb | Whitewashed chapel with a bell tower and a cross, 13 m nave. | 386 / 186 |
+| shop.glb | Yellow general store: awning, shutters, a cooler, crates and gas bottles. | 356 / 178 |
+| jetty.glb | 32 m timber jetty with a 7 × 5 m T-head, bollards, a ladder and a life ring. Deck 1.4 m above the waterline. | 1404 / 349 |
+| lighthouse.glb | 16 m red-and-white tower with a lantern, plus a keeper's hut. | 1048 / 358 |
+| canoe_outrigger.glb | 6 m outrigger canoe. | 507 / 150 |
+| net_rack.glb | Drying rack with a hanging net (`Net`, `K_FishNet`, alpha-tested). | 632 |
+| drums_cluster.glb | Oil drums on a pallet. | 360 / 160 |
+
+- The jetty runs from its origin (the shore end) along +Z out to sea, with piles reaching 3 m below the waterline.
+- The lighthouse's `Lamp` empty sits at 17 m, inside the lantern: put a light or a rotating beam there.
+- **Village layout.** Group 6–20 houses within 150 m of the shore, 12–25 m apart and facing roughly seaward, around a
+  chapel and a shop. Put one jetty per village, canoes on the beach, and the net rack and drums near the jetty.
+  Mix the colours freely.
+
+## Boats: `boats/` (0.9 MB)
+
+| file | length | LOD0 / LOD1 tris |
+|---|---|---|
+| fishing_boat.glb | 11 m | 1689 / 399 |
+| sailing_yacht.glb | 12.5 m, 17 m mast | 1737 / 449 |
+| ferry.glb | 28 m | 2261 / 415 |
+| cargo_coaster.glb | 46 m | 1813 / 442 |
+
+- The origin is on the waterline amidships, with the bow toward +Z. `extras.length_m` gives the length.
+- Hulls below the waterline are antifouling red, so bob them ±0.1–0.3 m and pitch and roll them a few degrees.
+- The yacht's sails are their own node, `Sails`, double-sided: hide it for a boat at anchor.
+- Cruise speeds: 3–8 kt for the fishing boat and yacht, 10–14 kt for the ferry and coaster.
+
+## Landmarks: `landmarks/` (2.0 MB)
+
+| file | what | LOD0 / LOD1 tris |
+|---|---|---|
+| shipwreck.glb | Rusted 34 m coaster aground on a coral reef, bow up and listing. Origin on the waterline; the reef humps sit 2–3 m below it. | 2761 / 449 |
+| aircraft_wreck.glb | High-wing transport of an original design, bellied in. One wing gone, creepers over the hull, no markings. | 2100 / 443 |
+| bunker.glb | Ruined hexagonal concrete pillbox: firing slits, a collapsed roof corner, a blast wall, moss. No insignia. | 1064 / 346 |
+| waterfall.glb | 46 m wide basalt face with an 18 m fall into a pool. | 4362 / 500 |
+| stone_ruin.glb | Ruined stone chapel or fort: walls, a standing arch, column stumps, fallen blocks. | 1728 / 424 |
+
+The waterfall comes in three nodes:
+- `Rock`: the cliff.
+- `Water`: a curved sheet with `K_Waterfall` (`BLEND`, double-sided). Its V coordinate runs down the fall, one tile
+  per 8 m. Scroll the texture offset in V at about 1.5–2 tiles a second for falling water.
+- `Pool`: a flat disc at y = 0 (`K_Pool`). Replace it with the game's water if the pool sits at sea level.
+
+`extras.lip_height_m` is 18.2.
+
+## Animals: `fauna/` (30 KB)
+
+**seabird.glb**
+- A gull-like seabird with a 1.4 m wingspan.
+- It has one looping animation clip, `Flap`, 0.5 s long (2 Hz), which animates the nodes:
+  - `WingL`, `WingR` (inner panels, pivoting at the shoulders);
+  - `WingLTip`, `WingRTip` (outer panels);
+  - `Body` (a small bob).
+- For gliding, stop the clip and reset the four wing nodes' rotations to identity: that is the flat glide pose.
+- Flocks: 3–12 birds circling at 20–60 m over cliffs and boats.
+
+**sea_turtle.glb**
+- A 1.2 m sea turtle.
+- One looping clip, `Swim`, 2 s long, paddling `FlipperFL/FR/BL/BR`.
+- Place them just under the surface over reefs.
+
+Both use flat colours only (no textures).
+
+## Ground textures: `textures/` (10.1 MB)
+
+Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent space, OpenGL +Y, as glTF expects) and
+`<name>_orm.webp` (R occlusion, G roughness, B metallic = 0):
+
+| name | tile size (metres per repeat) | colour px | normal/ORM px |
+|---|---|---|---|
+| beach_sand | 4 | 2048 | 1024 |
+| wet_sand | 4 | 1024 | 1024 |
+| tropical_grass | 3 | 2048 | 1024 |
+| forest_floor | 4 | 1024 | 1024 |
+| mossy_rock | 4 | 1024 | 1024 |
+| granite_rock | 6 | 1024 | 1024 |
+| volcanic_rock (rock and ash) | 4 | 1024 | 1024 |
+| gravel | 2 | 1024 | 1024 |
+| packed_dirt (laterite) | 4 | 1024 | 1024 |
+| coral_rubble | 3 | 1024 | 1024 |
+| asphalt | 4 | 1024 | 1024 |
+| concrete_apron (saw-cut joints on the tile edges, so 5 m slabs) | 5 | 1024 | 1024 |
+
+- Set the UV scale so one repeat covers the size above: `uv = worldXZ / tile`.
+- Every texture tiles seamlessly, but any tile repeats visibly from the air.
+- Blend two scales: the near tile plus the same texture at about 7.3× the tile size, mixed by distance.
+- Break up colour with a low-frequency world-space noise (±10 % brightness and hue).
+- Splat between sets by slope and height:
+  - sand to wet sand at the waterline;
+  - grass to forest floor under trees;
+  - rock on slopes above 35°.
+- The normals are fine detail; use strength 0.6–1.0 on terrain.
+
+`docs/art/env/textures_cycles.png` and `docs/art/env/textures_swatches.png` show all twelve.
+
+## Sky: `sky/cumulus_sheet.webp` (0.1 MB)
+
+- A 2048 × 1024 RGBA sprite sheet: 8 cumulus clouds in a 4 × 2 grid of 512 px cells.
+- The clouds were rendered as volumes, lit from the upper left by a high sun. The colour is straight (not
+  premultiplied).
+- Each cloud sits on the bottom third of its cell with a flat base: use it on camera-facing quads 300–900 m wide at
+  600–1500 m.
+- Tint toward orange at dawn and dusk, and darken the base with height fog.
+
+## Rebuilding
+
+The sources are in `art/scripts/`:
+
+| script | builds |
+|---|---|
+| `env_ground.py` | ground textures (plain Python with numpy and Pillow) |
+| `env_foliage.py` | card and bark textures |
+| `env_veg.py` | vegetation |
+| `env_rocks.py` | rocks |
+| `env_airfield.py`, `env_airfield_b.py` | airfield set |
+| `env_village.py` | settlements |
+| `env_boats.py` | boats |
+| `env_landmarks.py` | landmarks |
+| `env_fauna.py` | animals |
+| `env_impostor.py` and `env_impostor_pack.py` | impostors |
+| `env_clouds.py` | cloud sheet |
+| `env_previews.py` | preview renders |
+
+`env_common.py`, `env_mats.py` and `env_asset.py` hold the shared mesh builder, the bake, the export and the
+verification. `env_tables.py` prints the tables in this file from the GLBs.
+
+Each Blender module runs inside Blender 5.3 with `art/scripts` on `sys.path`. For example, in a background run:
+
+```
+blender -b art/blender/environment.blend --python-expr "import sys; sys.path.insert(0, 'art/scripts'); import env_village as V; V.chapel()"
+```
+
+Each builder bakes, exports, reads the GLB back to verify it, and saves the .blend.

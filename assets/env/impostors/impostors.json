@@ -1,0 +1,162 @@
+{
+ "palm_a": {
+  "file": "impostors/palm_a_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 54.7,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 13.097,
+  "quad_height_m": 13.097,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 12.72
+ },
+ "palm_b": {
+  "file": "impostors/palm_b_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 46.4,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 17.747,
+  "quad_height_m": 17.747,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 15.83
+ },
+ "palm_c": {
+  "file": "impostors/palm_c_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 41.0,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 18.86,
+  "quad_height_m": 18.86,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 18.31
+ },
+ "palm_d": {
+  "file": "impostors/palm_d_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 29.4,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 20.683,
+  "quad_height_m": 20.683,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 20.08
+ },
+ "tree_rainforest": {
+  "file": "impostors/tree_rainforest_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 45.6,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 27.898,
+  "quad_height_m": 27.898,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 24.0
+ },
+ "tree_broadleaf": {
+  "file": "impostors/tree_broadleaf_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 57.5,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 15.505,
+  "quad_height_m": 15.505,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 13.79
+ },
+ "tree_flowering": {
+  "file": "impostors/tree_flowering_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 59.6,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 18.948,
+  "quad_height_m": 18.948,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 13.18
+ },
+ "shrub_round": {
+  "file": "impostors/shrub_round_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 60.7,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 5.895,
+  "quad_height_m": 5.895,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 2.87
+ },
+ "shrub_flowering": {
+  "file": "impostors/shrub_flowering_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 55.5,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 5.179,
+  "quad_height_m": 5.179,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 2.63
+ },
+ "mangrove": {
+  "file": "impostors/mangrove_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 88.5,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 10.117,
+  "quad_height_m": 10.117,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 6.91
+ }
+}
