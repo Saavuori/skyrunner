@@ -26,6 +26,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #rpskip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;background:var(--glass);border-radius:999px;padding:6px 16px;font:15px "Russo One",sans-serif;pointer-events:none}
 #stall{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:var(--red);font:18px "Russo One",sans-serif;padding:4px 16px;border-radius:999px;display:none;animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
+#stats{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:none;pointer-events:none;white-space:pre;text-align:center;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(10,20,35,.6);padding:4px 8px;border-radius:6px}
 #msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(520px,84vw);text-align:center;font:600 16px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .35s}
 #msg b{display:block;font:22px "Russo One",sans-serif;color:var(--gold)}
 #sinkm{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 66px);transform:translateX(-50%);width:230px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}

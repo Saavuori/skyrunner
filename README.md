@@ -119,7 +119,9 @@ Progress is saved in your browser.
 
 There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js (r187) is in `vendor/`, minified with esbuild (`--minify --keep-names`) from the npm package, which ships no minified build of the WebGPU files; only the fonts come from a CDN.
 
-The game draws with WebGPU where the browser has it, and otherwise falls back to WebGL2 on its own. The pause menu's Renderer button switches between the two (it reloads the game), and adding `?webgl` to the address forces WebGL2 once. The shaders are written in three.js's node language (TSL), so the same code runs on both.
+The game draws with WebGPU where the browser has it, and otherwise falls back to WebGL2 on its own. The pause menu's Renderer button switches between the two (it reloads the game), and adding `?webgl` to the address forces WebGL2 once.
+
+To measure the game on a phone, turn on **Frame stats** in the menu (or add `?stats`). A line at the bottom of the screen then shows, each second, the frame rate, the average and worst time between frames, how long the game's own code takes per frame, the draw calls and triangles, the render size and scale (which drops by itself when frames are slow), and the renderer in use. The shaders are written in three.js's node language (TSL), so the same code runs on both.
 
 The code is in ES modules under `src/`, loaded by `src/main.js`:
 
@@ -128,12 +130,12 @@ The code is in ES modules under `src/`, loaded by `src/main.js`:
 - `render/`: the renderer (WebGPU with a WebGL2 fallback), sky, sea, effects and the graphics quality settings.
 - `plane/`: the aeroplane model and what each upgrade looks like.
 - `flight/physics.js`: the flight model.
-- `ui/`: the hangar, the cockpit panel, input, the approach map and the HUD.
+- `ui/`: the hangar, the cockpit panel, input, the approach map, the HUD and the frame-stats readout.
 - `game.js` (menus, take-off, arrival, crashes), `tick.js` (the per-frame game logic), `audio.js`, `replay.js` and `main.js` (the render loop).
 
 Other modules can read a module's variables but not assign them, so the few that are changed from outside have setters (`setState`, `setClock`, …). When you add a module, add it to `CORE` in `sw.js` too; the tests check that.
 
-`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the cargo's pitch-up, the hands-off speed for each trim, manual trim, engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, crosswind limit and load, the missions, replays, adaptive resolution, that the service worker caches every module, the WebGL2 fallback, and that the game renders on the real WebGPU backend (through SwiftShader's Vulkan driver). Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium.
+`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the cargo's pitch-up, the hands-off speed for each trim, manual trim, engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, crosswind limit and load, the missions, replays, adaptive resolution, that the service worker caches every module, the frame-stats readout, the WebGL2 fallback, and that the game renders on the real WebGPU backend (through SwiftShader's Vulkan driver). Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium.
 
 `ROADMAP.md` lists where the game is going next.
 

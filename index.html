@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="stats"></div>
 <div id="hud">
   <div id="strip">
     <div id="aoa" title="angle of attack"><i id="aoamark"></i></div><div class="cell"><div class="val" id="ias">0</div><div class="k">kt</div></div>
@@ -52,7 +53,7 @@
     <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
   <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C cockpit or chase view, P pause.</p>
-  <div class="row"><button class="alt" id="bInv1">Invert pitch: off</button><button class="alt" id="bAss1">Assists: on</button><button class="alt" id="bHand1">Stick: right</button><button class="alt" id="bGfx1">Graphics: High</button></div>
+  <div class="row"><button class="alt" id="bInv1">Invert pitch: off</button><button class="alt" id="bAss1">Assists: on</button><button class="alt" id="bHand1">Stick: right</button><button class="alt" id="bGfx1">Graphics: High</button><button class="alt" id="bStat1">Frame stats: off</button></div>
 </div></div>
 
 <div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
@@ -67,7 +68,7 @@
 <div class="panel" id="pPause"><div class="card">
   <h2>Paused</h2>
   <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bRespawn">Back to last airstrip</button></div>
-  <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bGfx2">Graphics: High</button><button class="alt" id="bRen">Renderer: WebGPU</button><button class="alt" id="bReset">Reset progress</button></div>
+  <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bGfx2">Graphics: High</button><button class="alt" id="bStat2">Frame stats: off</button><button class="alt" id="bRen">Renderer: WebGPU</button><button class="alt" id="bReset">Reset progress</button></div>
 </div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js" } }</script>
 <script type="module" src="src/main.js"></script>

@@ -45,4 +45,4 @@ Much of the "next level" list is already in the game:
 
 ## Next
 
-Everything on the roadmap is done. What is left is to fly it on real phones, measure the frame rate, and tune from there.
+Everything on the roadmap is done. What is left is to fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

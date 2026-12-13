@@ -22,6 +22,7 @@ import { gameTick } from "./tick.js";
 import { hud } from "./ui/hud.js";
 import { REC, endReplay, recTick, replayFrame, rp, startReplay } from "./replay.js";
 import { AQ, adaptQuality, applyGfx } from "./render/quality.js";
+import { statsFrame } from "./ui/stats.js";
 import "./world/terrain.js";
 import "./audio.js";
 import "./ui/map.js";
@@ -29,7 +30,13 @@ import "./ui/map.js";
 // ---------- render loop ----------
 export const camF = new V3(0, 0, -1), _c = new V3(), _l = new V3();
 let last = performance.now(), cloudsPlaced = false, panelT = 0, camY = null;
+// the frame, timed for the stats readout
 function frame(now) {
+    const t0 = performance.now();
+    frame0(now);
+    statsFrame(now, performance.now() - t0);
+}
+function frame0(now) {
     fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (state === "fly") { gameTick(dt); recTick(dt); }

@@ -3,6 +3,7 @@ import { AC, DEF, MASS, SP, UPS, persist, save, setSave, spec } from "./progress
 import { TYPE_NAMES, island, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, MISSION, SURF, approachKt, jobsAt, land, liftCrates, mmss, rangeEst, rotateKt, runEstimate } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
+import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
 import { appr, landingSense, rwyNum, setAppr, stripText, takeoffSense } from "./world/beacons.js";
 import { WEATHER, planFlight, setWeather, visKm } from "./world/weather.js";
@@ -261,6 +262,7 @@ function syncToggles() {
     for (const id of ["bAss1", "bAss2"]) $(id).textContent = "Assists: " + (save.assist ? "on" : "off");
     for (const id of ["bHand1", "bHand2"]) $(id).textContent = "Stick: " + (save.hand === "left" ? "left" : "right");
     for (const id of ["bGfx1", "bGfx2"]) $(id).textContent = "Graphics: " + (save.gfx === "high" ? "High" : "Balanced");
+    for (const id of ["bStat1", "bStat2"]) $(id).textContent = "Frame stats: " + (statsOn() ? "on" : "off");
     // the renderer is picked at start-up, so switching reloads the game; without WebGPU there is nothing to switch to
     $("bRen").textContent = "Renderer: " + (usingWebGPU ? "WebGPU" : WANT_WEBGL ? "WebGL" : "WebGL (no WebGPU here)");
     $("bRen").disabled = !usingWebGPU && !WANT_WEBGL;
@@ -274,11 +276,12 @@ for (const id of ["bInv1", "bInv2"]) $(id).onclick = () => { save.invert = !save
 for (const id of ["bHand1", "bHand2"]) $(id).onclick = () => { save.hand = save.hand === "left" ? "right" : "left"; persist(); syncToggles(); };
 for (const id of ["bAss1", "bAss2"]) $(id).onclick = () => { save.assist = !save.assist; persist(); syncToggles(); };
 for (const id of ["bGfx1", "bGfx2"]) $(id).onclick = () => { save.gfx = save.gfx === "high" ? "balanced" : "high"; persist(); applyGfx(); if (land.length) refreshLand(true); syncToggles(); };
+for (const id of ["bStat1", "bStat2"]) $(id).onclick = () => { save.stats = !statsOn(); persist(); syncToggles(); };
 $("bRen").onclick = () => { save.renderer = usingWebGPU ? "webgl" : "webgpu"; persist(); location.replace(location.pathname); };
 let resetArm = false;
 $("bReset").onclick = () => {
     if (!resetArm) { resetArm = true; $("bReset").textContent = "Tap again to erase everything"; return; }
-    const keep = { invert: save.invert, assist: save.assist, hand: save.hand, gfx: save.gfx, renderer: save.renderer };
+    const keep = { invert: save.invert, assist: save.assist, hand: save.hand, gfx: save.gfx, renderer: save.renderer, stats: save.stats };
     setSave(Object.assign(JSON.parse(JSON.stringify(DEF)), keep)); setClock(save.clock); persist(); spec(); dressPlane();
     resetArm = false; $("bReset").textContent = "Reset progress";
     refreshLand(); spawnOn(island(0)); state = "fly"; show(null);

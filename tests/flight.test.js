@@ -7,7 +7,7 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png" };
 
 function serve() {
     const srv = http.createServer((req, res) => {
@@ -463,6 +463,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
     const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
     check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
+
+    // the frame-stats readout: off by default, and once on it reports the frame rate and draw calls every second
+    const stats = await page.evaluate(() => {
+        const s = window.__sky, el = document.getElementById("stats");
+        s.respawn();
+        const t0 = performance.now(), run = n => { for (let i = 0; i < n; i++) window.__raf(t0 + (i + 1) * 20); };
+        run(3);
+        const hidden = getComputedStyle(el).display === "none";
+        document.getElementById("bStat2").click();
+        run(60);
+        const text = el.textContent, shown = getComputedStyle(el).display !== "none";
+        document.getElementById("bStat2").click();
+        return { hidden, shown, text, off: !s.save.stats };
+    });
+    const sm = /^(\d+) fps[\s\S]*?(\d+) draws/.exec(stats.text);
+    check("the frame-stats readout reports fps and draw calls", stats.hidden && stats.shown && stats.off && !!sm && Math.abs(+sm[1] - 50) <= 1 && +sm[2] > 10, stats.text.replace(/\n/g, " | "));
 
     // this browser has no WebGPU, so the renderer must have fallen back to WebGL2
     const backend = await page.evaluate(async () => (await import("/src/render/graphics.js")).usingWebGPU);
