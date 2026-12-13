@@ -13,19 +13,51 @@
 //                             older copy of the game (an old service-worker cache) still finds it
 import { AIRCRAFT, START } from "./data/aircraft.js";
 import { UPGRADES } from "./data/upgrades.js";
+import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
 
-export const VERSION = 2, SLOTS = 3;
+export const VERSION = 3, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
-// a new game; invert, assist, hand (and gfx, renderer and stats, which the game adds when it first needs them) are settings
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [], plane: START, owned: [START] };
-export const SETTINGS = ["invert", "assist", "hand", "gfx", "renderer", "stats"];
+// The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
+export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, tiltCal: null, tiltSens: 1, haptics: true, layout: {} };
+// a new game; invert, profile, hand, input, camera (and gfx, renderer and stats, which the game adds when it first
+// needs them) are settings. `assist` (versions 1 and 2) is now the control profile: see withAssist()
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: 0, max: 0, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [], plane: START, owned: [START] };
+export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
+// the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
+const profileOf = assist => assist === false ? "pilot" : "arcade";
+// save.assist still reads and switches the assists, through the profile: true while the profile is Arcade; setting
+// it false picks Pilot (or keeps Simulation), true picks Arcade. Not stored: the profile is.
+export function withAssist(s) {
+    if (!s || typeof s !== "object") return s;
+    Object.defineProperty(s, "assist", { configurable: true, enumerable: false, get() { return s.profile === "arcade"; }, set(v) { s.profile = v ? "arcade" : s.profile === "arcade" || !PROFILES[s.profile] ? "pilot" : s.profile; } });
+    return s;
+}
+// the settings stored beside the slots (versions before 3 had assist instead of profile)
+export function migratePrefs(p) {
+    if (!(p.version >= 3)) {
+        if ("assist" in p) { if (!p.profile) p.profile = profileOf(p.assist); delete p.assist; }
+        p.version = VERSION;
+    }
+    return p;
+}
+// settings filled in from the defaults (a newer field missing from an older device's settings)
+function fillSettings(s) {
+    s.input = Object.assign(JSON.parse(JSON.stringify(INPUT)), s.input && typeof s.input === "object" ? s.input : {});
+    if (!s.input.layout || typeof s.input.layout !== "object") s.input.layout = {};
+    s.camera = Object.assign({ motion: 1 }, s.camera && typeof s.camera === "object" ? s.camera : {});
+    if (!PROFILES[s.profile]) s.profile = DEFAULT_PROFILE;
+    return withAssist(s);
+}
 
 // Migrations: MIGRATE[v] turns a version-v record into version v + 1. A record without a version is version 1.
-const MIGRATE = {
+export const MIGRATE = {
     // 1 → 2: the same fields; it gains a version and the time it was saved (unknown for an old one)
     1: s => Object.assign(s, { version: 2, savedAt: s.savedAt || null }),
+    // 2 → 3: the assists switch becomes the control profile (only a version-1 save still has it inside the slot;
+    // later ones keep it with the settings, which migratePrefs() moves on)
+    2: s => { if ("assist" in s) { if (!s.profile) s.profile = profileOf(s.assist); delete s.assist; } s.version = 3; return s; },
 };
 export function migrate(s) {
     if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not a saved game");
@@ -43,7 +75,7 @@ export function normalize(s) {
     if (!s.owned.includes(START)) s.owned.unshift(START);
     if (!AIRCRAFT[s.plane] || !s.owned.includes(s.plane)) s.plane = START;
     if (!Array.isArray(s.seen)) s.seen = [];
-    return s;
+    return fillSettings(s);
 }
 // what is wrong with a save, beyond what normalize() fills in: an empty list for a good one
 export function problems(s) {
@@ -79,6 +111,7 @@ export function saveStore(store) {
     const set = (k, v) => { try { store.setItem(k, v); return true; } catch (e) { return false; } };
     let prefs = null;
     try { prefs = JSON.parse(get(PREFS_KEY)); } catch (e) {}
+    if (prefs && typeof prefs === "object") { const v = prefs.version; migratePrefs(prefs); if (v !== prefs.version) set(PREFS_KEY, JSON.stringify(prefs)); }
     if (!prefs || typeof prefs !== "object") {
         // the first start with slots: move a version-1 save, if there is one, into slot 1, and its settings out of it
         prefs = { version: VERSION, slot: 0 };
@@ -94,7 +127,7 @@ export function saveStore(store) {
         load(n = prefs.slot) {
             const text = get(slotKey(n)), s = parse(text);
             let note = "";
-            if (s) return { save: Object.assign(s, settings(prefs)), note };
+            if (s) return { save: fillSettings(Object.assign(s, settings(prefs))), note };
             const bak = parse(get(slotKey(n) + ".bak"));
             if (text != null) {
                 // damaged: keep the raw text aside, then fall back to the backup, or to a new game if there is none
@@ -104,7 +137,7 @@ export function saveStore(store) {
             const out = bak || fresh();
             // write the rescue back at once, so the warning comes up once and not at every start
             if (text != null) set(slotKey(n), JSON.stringify(game(out)));
-            return { save: Object.assign(out, settings(prefs)), note };
+            return { save: fillSettings(Object.assign(out, settings(prefs))), note };
         },
         // write the live save into its slot; the copy it replaces becomes the backup, if it was good
         persist(s, n = prefs.slot) {
@@ -135,7 +168,7 @@ export function saveStore(store) {
             const bad = problems(s);
             if (bad.length) throw new Error(`That save is damaged (${bad.join(", ")}).`);
             for (const k of SETTINGS) delete s[k];
-            return Object.assign(s, settings(prefs));
+            return fillSettings(Object.assign(s, settings(prefs)));
         },
     };
     return api;

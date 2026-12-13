@@ -9,6 +9,7 @@ import { buildLand, papis, setPapis, setSocks, socks } from "./vegetation.js";
 import { rwGlowMat } from "./daytime.js";
 import { PM, plane, wingMesh } from "../plane/model.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
+import { bake, cloneBaked } from "../render/batch.js";
 
 // ---------- airfield ----------
 function asphaltTexture() {
@@ -61,28 +62,35 @@ const AF = {
     dark: std("#1c1e21", { roughness: 0.9 }), wall: std("#e9e6df", { roughness: 0.85 }), roof: std("#9a3b2e", { roughness: 0.7 }),
     tank: std("#f4f4f2", { roughness: 0.35, metalness: 0.2 }), glass: std("#1d2a33", { roughness: 0.08, metalness: 0.1 }), pole: std("#c9ccd0", { metalness: 0.6, roughness: 0.4 }),
     sock: std("#ffffff", { map: stripesTexture("#ff6a10", "#f6f6f6", 5), side: THREE.DoubleSide, roughness: 0.8 }),
-    bulb: new THREE.MeshBasicMaterial({ color: lin("#fff4d0"), toneMapped: false }), green: new THREE.MeshBasicMaterial({ color: lin("#5dff7a"), toneMapped: false }),
+    bulb: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), papi: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
 };
+const BULB = lin("#fff4d0"), GREEN = lin("#5dff7a");
 const bulbGeo = new THREE.SphereGeometry(0.22, 8, 6); bulbGeo.userData.shared = true;
+const papiGeo = new THREE.BoxGeometry(2.4, 1.0, 1.2); papiGeo.userData.shared = true;
 export const PAPI_W = new THREE.Color("#ffffff"), PAPI_R = lin("#ff2a1a");
 function scaleUV(geo, su, sv) { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * su, u.getY(i) * sv); return geo; }
-function designator(num) {
-    const [c, g] = canvas(256, 384);
+// both ends' runway numbers in one texture, side by side, so the two share a material and a draw call
+function designator(nums) {
+    const [c, g] = canvas(512, 384);
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
     g.font = "bold 300px Arial, Helvetica, sans-serif";
-    g.save(); g.translate(128, 200); g.scale(0.62, 1.15); g.fillText(num, 0, 0); g.restore();
-    const m = std("#dddbd3", Object.assign({ map: canvasTex(c, true, false), transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
-    m.userData.own = true;
-    return m;
+    nums.forEach((num, i) => { g.save(); g.translate(128 + 256 * i, 200); g.scale(0.62, 1.15); g.fillText(num, 0, 0); g.restore(); });
+    return canvasTex(c, true, false);
 }
+const designatorTex = designator;
 function quads(list, y) {
     const P = [];
     for (const [cx, cz, w, l] of list) { const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - l / 2, z1 = cz + l / 2; P.push(x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z0, x0, y, z1, x1, y, z1); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
     return g;
 }
+// The strip in two batches (render/batch.js merges each into one mesh per material): the surface and its lights,
+// always drawn, and the detail (paint, marks, boards, buildings, PAPI, windsock, the parked plane), which
+// vegFrame hides when the airfield is too far off to make it out. An airfield is about a dozen draw calls near, and
+// three far.
 export function buildRunway(is) {
     const rw = is.rw, g = new THREE.Group(), r = rng(is.n * 31 + 5), paved = rw.surf === "paved" || !rw.surf;
+    const near = new THREE.Group(); near.userData.bakeRoot = true; g.add(near);
     g.position.set(rw.x, rw.elev, rw.z);
     // turn to the runway's heading, then tilt along it with its slope
     g.rotation.order = "YXZ";
@@ -105,6 +113,11 @@ export function buildRunway(is) {
         for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
         for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
     }
+    const nums = [], numMat = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
+    numMat.userData.own = true;
+    const papi = new THREE.InstancedMesh(papiGeo, AF.papi, 8);
+    for (let k = 0; k < 8; k++) papi.setColorAt(k, PAPI_W);
+    papi.frustumCulled = false; near.add(papi);
     for (const e of [-1, 1]) {
         if (paved) {
             for (let k = 0; k < 8; k++) W.push([(k < 4 ? -1 : 1) * (2.6 + (k % 4) * 2.5), e * (rw.len / 2 - 20), 1.6, 30]);
@@ -114,29 +127,30 @@ export function buildRunway(is) {
         } else for (let k = 0; k < 6; k++) boards.push([(k - 2.5) * (rw.hw * 2 - 3) / 5, e * (rw.len / 2 - 2), 2.2, 0.5]);
         // runway number: the heading of an aircraft landing over this end, readable on the approach
         const hdg = (Math.atan2(-e * rw.dx, e * rw.dz) * 180 / Math.PI + 360) % 360, num = String(Math.round(hdg / 10) || 36).padStart(2, "0");
+        nums.push(num);
         const dgeo = new THREE.PlaneGeometry(6.5, 10); dgeo.rotateX(-Math.PI / 2);
-        const d = new THREE.Mesh(dgeo, designator(num)); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; g.add(d);
-        const lights = [];
-        for (let k = 0; k < 4; k++) { const lm = new THREE.MeshBasicMaterial({ color: "#fff", toneMapped: false }); lm.userData.own = true; const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.2), lm); m.position.set(0, 0.7, e * (rw.len / 2 - 90)); g.add(m); lights.push(m); }
+        const uv = dgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + nums.length - 1) / 2);
+        const d = new THREE.Mesh(dgeo, numMat); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
+        // the PAPI's four lights: instances of one box, coloured and placed each frame (main.js)
         const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
-        papis.push({ lights, at, is, hw: rw.hw });
+        papis.push({ inst: papi, base: papis.filter(p => p.inst === papi).length * 4, z: e * (rw.len / 2 - 90), at, is, hw: rw.hw });
     }
-    if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; g.add(pm); }
-    g.add(new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn));
+    numMat.map = designatorTex(nums); numMat.needsUpdate = true;
+    if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; near.add(pm); }
+    near.add(new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn));
     if (boards.length) {
         const bg = new THREE.BoxGeometry(1, 0.35, 1), bm = new THREE.InstancedMesh(bg, AF.marker, boards.length), o = new THREE.Object3D();
         boards.forEach(([x, z, w, l], i) => { o.position.set(x, 0.17, z); o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });
-        bm.castShadow = bm.receiveShadow = true; g.add(bm);
+        bm.castShadow = bm.receiveShadow = true; near.add(bm);
     }
     // edge lights every 50 m, green threshold lights at both ends
     const spots = [];
     for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 50) for (const s of [-1, 1]) spots.push([s * (rw.hw + 1.2), z]);
-    const bl = new THREE.InstancedMesh(bulbGeo, AF.bulb, spots.length), dm = new THREE.Object3D();
-    spots.forEach(([x, z], i) => { dm.position.set(x, 0.35, z); dm.updateMatrix(); bl.setMatrixAt(i, dm.matrix); });
-    const gl = new THREE.InstancedMesh(bulbGeo, AF.green, 16);
-    for (let i = 0; i < 16; i++) { dm.position.set(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.3, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); dm.updateMatrix(); gl.setMatrixAt(i, dm.matrix); }
-    bl.frustumCulled = gl.frustumCulled = false;
-    g.add(bl, gl);
+    const bl = new THREE.InstancedMesh(bulbGeo, AF.bulb, spots.length + 16), dm = new THREE.Object3D();
+    spots.forEach(([x, z], i) => { dm.position.set(x, 0.35, z); dm.updateMatrix(); bl.setMatrixAt(i, dm.matrix); bl.setColorAt(i, BULB); });
+    for (let i = 0; i < 16; i++) { dm.position.set(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.3, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); dm.updateMatrix(); bl.setMatrixAt(spots.length + i, dm.matrix); bl.setColorAt(spots.length + i, GREEN); }
+    bl.frustumCulled = false;
+    near.add(bl);
     {
         const P = [], C = [];
         for (const [x, z] of spots) { P.push(x, 0.5, z); C.push(1, 0.9, 0.7); }
@@ -146,18 +160,18 @@ export function buildRunway(is) {
     // arched hangar facing the runway, fuel tank, small terminal
     const hx = rw.hw + 39;
     const arch = new THREE.Mesh(scaleUV(new THREE.CylinderGeometry(11, 11, 20, 24, 1, true, 0, Math.PI), 6, 1).rotateZ(Math.PI / 2), AF.hangar);
-    arch.scale.set(1, 0.78, 1); arch.position.set(hx, 0, -14); arch.castShadow = arch.receiveShadow = true; g.add(arch);
+    arch.scale.set(1, 0.78, 1); arch.position.set(hx, 0, -14); arch.castShadow = arch.receiveShadow = true; near.add(arch);
     const halfDisc = new THREE.CircleGeometry(11, 24, 0, Math.PI);
-    const back = new THREE.Mesh(halfDisc, AF.wall); back.rotation.y = Math.PI / 2; back.scale.set(1, 0.78, 1); back.position.set(hx + 10, 0, -14); g.add(back);
-    const door = new THREE.Mesh(halfDisc, AF.dark); door.rotation.y = -Math.PI / 2; door.scale.set(1, 0.78, 1); door.position.set(hx - 9.6, 0, -14); g.add(door);
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 6.5, 20), AF.tank); tank.rotation.z = Math.PI / 2; tank.position.set(hx + 2, 1.9, 22); tank.castShadow = true; g.add(tank);
-    for (const dz of [-2, 2]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 2.4), AF.dark); leg.position.set(hx + 2 + dz, 0.3, 22); g.add(leg); }
-    const term = new THREE.Mesh(new THREE.BoxGeometry(9, 4.2, 16), AF.wall); term.position.set(hx + 1, 2.1, 42); term.castShadow = term.receiveShadow = true; g.add(term);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(9.1, 1.2, 14), AF.glass); band.position.set(hx + 1, 2.6, 42); g.add(band);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(10, 0.35, 17), AF.roof); roof.position.set(hx + 1, 4.35, 42); roof.castShadow = true; g.add(roof);
+    const back = new THREE.Mesh(halfDisc, AF.wall); back.rotation.y = Math.PI / 2; back.scale.set(1, 0.78, 1); back.position.set(hx + 10, 0, -14); near.add(back);
+    const door = new THREE.Mesh(halfDisc, AF.dark); door.rotation.y = -Math.PI / 2; door.scale.set(1, 0.78, 1); door.position.set(hx - 9.6, 0, -14); near.add(door);
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 6.5, 20), AF.tank); tank.rotation.z = Math.PI / 2; tank.position.set(hx + 2, 1.9, 22); tank.castShadow = true; near.add(tank);
+    for (const dz of [-2, 2]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 2.4), AF.dark); leg.position.set(hx + 2 + dz, 0.3, 22); near.add(leg); }
+    const term = new THREE.Mesh(new THREE.BoxGeometry(9, 4.2, 16), AF.wall); term.position.set(hx + 1, 2.1, 42); term.castShadow = term.receiveShadow = true; near.add(term);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(9.1, 1.2, 14), AF.glass); band.position.set(hx + 1, 2.6, 42); near.add(band);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(10, 0.35, 17), AF.roof); roof.position.set(hx + 1, 4.35, 42); roof.castShadow = true; near.add(roof);
     // windsock
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 7, 8), AF.pole); pole.position.set(rw.hw + 14, 3.5, -rw.len / 2 + 40); g.add(pole);
-    const sockP = new THREE.Group(); sockP.position.set(rw.hw + 14, 6.8, -rw.len / 2 + 40); g.add(sockP);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 7, 8), AF.pole); pole.position.set(rw.hw + 14, 3.5, -rw.len / 2 + 40); near.add(pole);
+    const sockP = new THREE.Group(); sockP.position.set(rw.hw + 14, 6.8, -rw.len / 2 + 40); sockP.userData.moves = true; near.add(sockP);
     const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 2.8, 14, 1, true), AF.sock); sock.rotation.z = -Math.PI / 2; sock.position.x = 1.45; sockP.add(sock);
     socks.push({ p: sockP, gr: g.rotation.y, is });
     // a sister ship parked on the apron
@@ -165,12 +179,15 @@ export function buildRunway(is) {
     if (save.gfx === "high") {
         const keep = dressed;
         dressPlane(DEF.up);
-        const pp = plane.clone(true);
+        const pp = cloneBaked(plane);
         dressPlane(keep);
-        pp.traverse(o => { o.userData.plane = true; if (o.userData.live) o.visible = false; if (o.material === PM.blade) o.material = PM.bladeSolid; if (o.geometry === wingMesh.geometry) { o.geometry = o.geometry.clone(); o.userData.plane = false; } });
+        // nothing on it moves, so all of it is merged with the airfield's detail (the copies are the airfield's own)
+        pp.traverse(o => { o.userData.plane = true; delete o.userData.moves; if (o.userData.live) o.visible = false; if (o.material === PM.blade) o.material = PM.bladeSolid; if (o.geometry === wingMesh.geometry) { o.geometry = o.geometry.clone(); o.userData.plane = false; } });
         pp.position.set(rw.hw + 24, 1.53, 16); pp.rotation.set(0, Math.PI * 0.62, 0);
-        g.add(pp);
+        near.add(pp);
     }
+    bake(near); bake(g);
+    is.detail = near;
     return g;
 }
 function dropLand(is) {

@@ -118,10 +118,19 @@ export function buildLand(is) {
 // Far forests are thinned: an island whose nearest shore is 1 km off draws all its trees and bushes, one 4 km
 // or more off 40% of them. They were placed in random order, so drawing the first few spreads them evenly
 // and no single tree stands out as it comes and goes. Vegetation is most of the triangles in a frame.
+// Palm trunks (20 cm thick) are dropped beyond 2.5 km, where they are less than a tenth of a pixel; the fronds stay.
+// An airfield's detail (paint, buildings, PAPI, the parked plane: airfield.js) is dropped beyond FAR_DETAIL, where
+// a hangar is a speck in the haze; its runway surface and lights stay.
+export const FAR_DETAIL = { high: 7000, balanced: 5000 };
 export function vegFrame(islands, cx, cz) {
-    for (const is of islands) if (is.veg) {
-        const d = Math.hypot(cx - is.x, cz - is.z) - is.R * 1.2, f = 1 - 0.6 * smooth(1000, 4000, d);
-        for (const m of is.veg) m.count = Math.ceil(m.userData.n * f);
+    const far = FAR_DETAIL[save.gfx] || FAR_DETAIL.balanced;
+    for (const is of islands) {
+        if (is.veg) {
+            const d = Math.hypot(cx - is.x, cz - is.z) - is.R * 1.2, f = 1 - 0.6 * smooth(1000, 4000, d);
+            for (const m of is.veg) m.count = Math.ceil(m.userData.n * f);
+            is.veg[0].visible = d < 2500;
+        }
+        if (is.detail) is.detail.visible = Math.hypot(cx - is.rw.x, cz - is.rw.z) < far;
     }
 }
 

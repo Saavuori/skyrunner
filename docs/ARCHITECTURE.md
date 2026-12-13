@@ -15,37 +15,41 @@ Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 37 modules, about 3,700 lines.
+Sizes are lines, to show where the weight is. `src/` has 47 modules, about 4,600 lines.
 
 | Area | Module | What it does |
 | --- | --- | --- |
-| Start-up | `main.js` (179) | The render loop (`frame`), the cameras, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
+| Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
 | | `util.js` (15) | `$`, vector aliases, `clamp`, `smooth`, value noise, `fbm`, the seeded `rng`. |
 | Game flow | `game.js` (349) | The state machine (below), spawning on a strip, arrival and pay, crashes, the hangar screen's contents and buttons, the menu (settings, save slots, export and import), the service-worker registration. |
-| | `tick.js` (117) | The per-frame game logic in flight: the fixed physics step and the drawn pose between steps, engine spool and heat, clock, flaps, gusts and thermals, fuel, take-off and landing measurement, touchdowns, hints. |
-| | `replay.js` (69) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane and a long lens. |
-| Flight | `flight/physics.js` (188) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)`, mission effects in flight (passenger comfort, the examiner's engine cut). |
-| Save | `save.js` (142) | Save slots, versions and migrations, backup and recovery, export and import. Pure: no DOM, no three.js. |
-| | `progress.js` (39) | The live save (`save`, `persist`), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
-| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js` | Plain data with a `VERSION` each: the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances. |
+| | `tick.js` (117) | The per-frame game logic in flight: the fixed physics step and the drawn pose between steps, the engine model and systems the control profile asks for, clock, flaps, gusts and thermals, fuel, take-off and landing measurement, touchdowns, hints. |
+| | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
+| Flight | `flight/physics.js` (188) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile), mission effects in flight (passenger comfort, the examiner's engine cut). |
+| | `flight/systems.js` (37) | Extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run each frame by `tick.js` for the systems the profile lists. |
+| Save | `save.js` (175) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it), backup and recovery, export and import. Pure: no DOM, no three.js. |
+| | `progress.js` (42) | The live save (`save`, `persist`), `profile()` (the control profile in use), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
+| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js`, `profiles.js` | Plain data with a `VERSION` each: the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances, and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (142) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
 | World | `world/islands.js` (134) | The island chain: `island(k)`, island types, the easy islands, runway geometry helpers, the height function `landH`. |
 | | `world/jobs.js` (71) | Jobs and missions on offer, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates, surfaces, `groundAt`, the list of built islands `land`. |
 | | `world/terrain.js` (46) | The ground material: colour by height, slope and moisture, detail texture. |
-| | `world/vegetation.js` (130) | Builds an island's mesh, palms, bushes and forests (instanced), and thins far forests each frame. |
-| | `world/airfield.js` (196) | Runways, markings, lights, buildings, windsocks; `refreshLand` builds the islands near you and drops the rest. |
+| | `world/vegetation.js` (140) | Builds an island's mesh, palms, bushes and forests (instanced); each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
+| | `world/airfield.js` (200) | Runways, markings, lights, buildings, windsocks, the parked sister plane; the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced. `refreshLand` builds the islands near you and drops the rest. |
 | | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
-| | `world/weather.js` (157) | Cumulus clouds, the per-flight forecast, showers (cells, shafts, rain). |
+| | `world/weather.js` (160) | Cumulus clouds (frustum-culled, with bounds padded by the largest puff), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` (131) | The clock, sun and moon, sky colours, night lighting, rain and air movement at a point (`airAt`). |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (tone mapping, sRGB, haze, cloud shadows) that every lit material uses, the sun and fill light. |
 | | `render/sea.js` (97) | The sea shader and the shore map (an orthographic height render around the camera). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
+| | `render/cameras.js` (289) | Every view: chase, cockpit, wing, tail, nose, orbit, landing (a long lens beside the destination strip within 4 km); free-look by drag or the gamepad's right stick, springing back; sway under g, shake in turbulence, the stall buffet and rough strips, the touchdown jolt (scaled by *Camera motion*); the menu circle; the replay director (`directorStart/Frame/Next`), which plans seeded cuts between angles and ends on the long lens. |
+| | `render/batch.js` (80) | Static batching: `bake(root)` merges every visible, non-moving mesh under root per material and shadow setting and hides the originals; `unbake`, `cloneBaked`. Used for the plane (and within each moving part), the replay ghost and each airfield's detail. |
 | Aircraft | `plane/model.js` (218) | The procedural aircraft: lofted fuselage, aerofoil wings, control surfaces, gear, props, cockpit. |
-| | `plane/upgrades.js` (82) | What each upgrade level looks like on the plane (`dressPlane`). |
-| Interface | `ui/input.js` (115), `ui/hud.js` (79), `ui/map.js` (39), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard; the HUD; the approach map; the cockpit instrument panel (canvas); the hangar scene and its camera; the frame-stats readout. |
+| | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress, bake again). |
+| Interface | `ui/input.js` (147), `ui/hud.js` (81), `ui/map.js` (39), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help; the HUD; the approach map; the cockpit instrument panel (canvas); the hangar scene and its camera; the frame-stats readout. |
+| | `ui/settings.js` (120), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons; tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
 
 The modules import each other freely, including in cycles (`game.js` ↔ `tick.js` ↔ `flight/physics.js`, `main.js`
@@ -88,10 +92,10 @@ whenever a panel is up.
 
 1. `dt` = time since the last frame, capped at 50 ms (a stall doesn't become a teleport).
 2. **fly**: `gameTick(dt)`:
-   - read the controls (keys, touch stick, assists);
+   - read the controls (keys, touch stick, gamepad, tilt, each through the curve; then the profile's help: coordinated rudder, turn coordinator, de-crab, auto-trim);
    - **physics in fixed steps**: `stepAcc += dt × 240`; run `floor(stepAcc)` steps of exactly 1/240 s, keeping the
      pose before each step; the remainder carries to the next frame;
-   - the per-frame systems with `dt`: engine spool and cylinder-head temperature, the clock, mission timers, flaps and
+   - the per-frame systems with `dt`: the profile's engine model (`ENGINES[profile.engine]`: spool and cylinder-head temperature) and its systems, the clock, mission timers, flaps and
      spoilers, gusts and the weather's air, fuel, take-off and landing measurement, touchdown detection and the
      jolt, arrival.
    - then `recTick(dt)` records the replay, `adaptQuality(dt)` adjusts the resolution.
@@ -101,8 +105,10 @@ whenever a panel is up.
    a jump of more than 30 m in a step is a teleport and is drawn at once. The plane, both cameras and the shadow box
    follow the drawn pose; the HUD and instruments read the physics state.
 5. Propeller blur, strobes, control surfaces, gear legs and windsocks from the state.
-6. The camera: menu orbit, cockpit (fixed to the airframe), or chase (direction smoothed over ~0.3 s, height over
-   ~0.15 s, kept above the ground); a touchdown shakes it.
+6. The camera (`render/cameras.js`): the menu circle; in a replay the director; otherwise the view picked (chase:
+   direction smoothed over ~0.3 s, height over ~0.15 s, kept above the ground; cameras fixed to the airframe;
+   orbit; landing), turned by free-look, moved by g, turbulence and the touchdown jolt. `pollInput` reads the
+   gamepad once a frame in every state before this, so Start pauses and resumes anywhere.
 7. Scenery that follows the camera: sky dome, sea, shore map (redrawn after 1 km), the sun's shadow box (14 m ahead
    of the plane along the view), clouds drifting and wrapping at 7.2 km, the weather, cloud-shadow uniforms, the
    beams and lead-in lights, the PAPI, particles, forest thinning.
@@ -115,18 +121,18 @@ whenever a panel is up.
 
 | Key | Holds |
 | --- | --- |
-| `skyrunner-v2` | `{ version, slot, invert, assist, hand, gfx, renderer, stats }`: the settings (shared by all slots) and the slot in use |
-| `skyrunner-v2-slot0` … `slot2` | `{ version: 2, savedAt, coins, up, at, max, job, trips, best, clock, seen, plane, owned }` |
+| `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
+| `skyrunner-v2-slot0` … `slot2` | `{ version: 3, savedAt, coins, up, at, max, job, trips, best, clock, seen, plane, owned }` |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |
 
 In memory `save` is one object, the slot's game plus the settings, exactly as before slots; `persist()` splits it on
-the way out. Reading a slot: parse, `migrate` (version 1 → 2 adds `version` and `savedAt`; future versions add a step
-each), `normalize` (fill in what is missing from `DEF`, keep unknown fields), `problems` (types and ranges). A slot
+the way out. Reading a slot: parse, `migrate` (version 1 → 2 adds `version` and `savedAt`; 2 → 3 turns `assist` into
+`profile`, off being Pilot and on Arcade, and `migratePrefs` does the same to the settings), `normalize` (fill in what is missing from `DEF`, keep unknown fields), `problems` (types and ranges). A slot
 that fails is replaced by its backup (or a new game), its text is kept as `.bad`, and the menu says what happened. A
 save written by a newer version is read but never written back. Export writes the slot's game as
-`{ game: "skyrunner", kind: "save", version: 2, exported, save }`; import takes that or a bare version-1 save, checks
+`{ game: "skyrunner", kind: "save", version: 3, exported, save }`; import takes that or a bare version-1 save, checks
 it the same way, and asks before replacing a slot that has a game in it (the replaced game stays as the backup).
 
 Nothing about the world is saved: islands come from seeds. A save is a few hundred bytes.
@@ -200,11 +206,17 @@ loaded model yet.
 - `persist()` writes the whole slot and rotates its backup on every call (settings toggles, arrivals); cheap at a few
   hundred bytes.
 - Shadows: one directional shadow map in a box that follows the plane; there are no cascades.
-- Terrain is one mesh per island at a fixed resolution; there is no level of detail beyond thinning far forests.
+- Terrain is one mesh per island at a fixed resolution; level of detail is limited to thinning far forests and
+  dropping far palm trunks and far airfield detail.
+- Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must
+  unbake first and bake again, as `dressPlane` does. The plane still draws about 20 meshes (its moving parts and
+  their shadows).
+- `save.assist` is an accessor over `save.profile` (not stored); new code should read `profile()`.
+- Simulation has extension points (`flight/systems.js`) but no systems yet, so it flies as Pilot.
 - Most of a frame's CPU time is three.js's own work in `renderer.render()`, per object drawn (`tests/perf.js`
-  measures it; `docs/PERFORMANCE.md`). Each airfield is a few dozen separate meshes (strip, paint, lights, hangar,
-  terminal, tank, windsock); palms, bushes, edge lights and markers are instanced. Fewer draw calls is the first
-  performance lever.
+  measures it; `docs/PERFORMANCE.md`). Step 1b merged each airfield's static detail and the plane's
+  fixed parts and culls clouds, which cut draw calls by about a third; most of the rest is instanced vegetation, the
+  plane's moving parts, shadows and the strip lights.
 - `renderer.info` is reset once per animation frame (r187), so the frame-stats readout and `tests/perf.js` count the
   whole frame: the shadow pass (which draws the near scene again), the main view and, when it is redrawn, the shore
   map.

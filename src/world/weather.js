@@ -68,10 +68,14 @@ function cloudGeometry(r) {
     g.setAttribute("aRot", new THREE.Float32BufferAttribute(rot, 1));
     g.setIndex(idx);
     g.userData.W = W;
+    // each puff is pushed out to its corners in the vertex shader, so the bounds grow by the largest puff's half
+    // diagonal: then three.js can skip the clouds out of view (most of them) instead of drawing all thirty
+    g.computeBoundingSphere();
+    g.boundingSphere.radius += Math.max(...size) * 0.72;
     return g;
 }
 export const clouds = [];
-{ const r = rng(901); for (let i = 0; i < 30; i++) { const c = new THREE.Mesh(cloudGeometry(r), cloudMat); c.frustumCulled = false; clouds.push(c); scene.add(c); } }
+{ const r = rng(901); for (let i = 0; i < 30; i++) { const c = new THREE.Mesh(cloudGeometry(r), cloudMat); clouds.push(c); scene.add(c); } }
 export function placeCloud(c, px, pz, far) {
     const a = Math.random() * Math.PI * 2, d = far ? 5500 + Math.random() * 1500 : 400 + Math.random() * 6600;
     c.position.set(px + Math.cos(a) * d, wx.base + Math.random() * wx.spread, pz + Math.sin(a) * d);

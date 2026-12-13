@@ -24,9 +24,12 @@
     <div id="adi"><div id="horizon"></div></div>
     <div class="cell" id="nav"><svg id="arrow" viewBox="-15 -15 30 30"><path d="M0-13 L10 10 L0 4 L-10 10Z" fill="#ffc935" stroke="#0b2236" stroke-width="1.5"/></svg><div><div class="val" id="tdist">0 km</div><div class="k" id="tname"></div></div></div>
     <div class="cell" id="fuelc"><div id="fuelbar"><i></i></div><div class="k"><span id="fuelL"></span> · <span id="range"></span></div></div>
+    <button id="bCam" aria-label="Change camera" title="Camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg></button>
     <button id="pause" aria-label="Pause">II</button>
   </div>
   <div id="stall">STALL</div>
+  <div id="camlab"></div>
+  <div id="ledit"><b>Touch layout</b><span id="leditKey"></span><span class="note">Drag a control to move it, its corner to resize it.</span><button class="alt small" id="leditReset">Reset</button><button class="main small" id="leditDone">Done</button></div>
   <div id="msg"></div>
   <div id="amapw"><canvas id="amap" width="192" height="192"></canvas><div id="amaplab"></div></div>
   <div id="sinkm"><div id="sinkbar"><i id="sinkmark"></i></div><span id="sinklab"></span></div>
@@ -60,8 +63,8 @@
     <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
     <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Change sides with Stick: left. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C cockpit or chase view, P pause.</p>
-  <div class="row"><button class="alt" id="bInv1">Invert pitch: off</button><button class="alt" id="bAss1">Assists: on</button><button class="alt" id="bHand1">Stick: right</button><button class="alt" id="bGfx1">Graphics: High</button><button class="alt" id="bStat1">Frame stats: off</button></div>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
+  <div class="row"><button class="alt" id="bSet1">Settings</button></div>
 </div></div>
 
 <div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
@@ -76,8 +79,10 @@
 <div class="panel" id="pPause"><div class="card">
   <h2>Paused</h2>
   <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bMenu">Main menu</button></div>
-  <div class="row"><button class="alt" id="bInv2">Invert pitch: off</button><button class="alt" id="bAss2">Assists: on</button><button class="alt" id="bHand2">Stick: right</button><button class="alt" id="bGfx2">Graphics: High</button><button class="alt" id="bStat2">Frame stats: off</button><button class="alt" id="bRen">Renderer: WebGPU</button><button class="alt" id="bReset">Reset progress</button></div>
+  <div class="row"><button class="alt" id="bSet2">Settings</button><button class="alt" id="bReset">Reset progress</button></div>
 </div></div>
+
+<div class="panel" id="pSettings"><div class="card" id="setCard"></div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>
 <script>
 // if the game can't start at all (no WebGL, a script that fails to load), say so instead of loading for ever;

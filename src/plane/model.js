@@ -216,3 +216,6 @@ export const panelTex = canvasTex(panelCanvas, true, false);
     const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 20, Math.PI), std("#151515")); yoke.rotation.z = Math.PI; yoke.position.set(-0.3, 0.05, -1.6); cockpit.add(yoke);
 }
 scene.add(plane);
+// the parts that move (control surfaces, propellers, gear legs): render/batch.js leaves them out when it merges the
+// rest of the airframe into one mesh per material
+for (const o of [flapL, flapR, ailL, ailR, spL, spR, elev, rudder, prop, ...twinProps, ...gearPiv]) o.userData.moves = true;

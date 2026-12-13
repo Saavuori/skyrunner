@@ -43,6 +43,15 @@ function helpers() {
             st.vel.set(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(kt / 1.944);
             st.w.set(0, 0, 0); st.thr = st.rpm = thr; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
         },
+        // on final for the destination strip: dist metres before its threshold, alt metres up
+        final(dist = 1500, alt = 80, kt = 65) {
+            const s = window.__sky, st = s.st, tg = s.target(), rw = tg.rw, sg = s.appr.s, Lx = rw.dx * sg, Lz = rw.dz * sg, a = -rw.len / 2 - dist;
+            st.pos.set(rw.x + Lx * a, Math.max(0, s.groundAt(rw.x, rw.z)) + alt, rw.z + Lz * a);
+            const h = Math.atan2(-Lx, -Lz);
+            st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2));
+            st.vel.set(Lx, -2.5 * 1.944 / kt, Lz).setLength(kt / 1.944);
+            st.w.set(0, 0, 0); st.thr = st.rpm = 0.35; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
+        },
         fly(secs, keys = {}) {
             const s = window.__sky;
             for (const k in s.keys) delete s.keys[k];
@@ -65,7 +74,7 @@ const SCENES = [
     // cruising at golden hour, turned towards the sun side
     { name: "04-golden-hour", run: () => { const s = __sky; s.clock = 18.1; s.respawn(); s.setWeather("fair"); SH.air({ ahead: -400, alt: 220, kt: 80, yaw: 2.4 }); SH.fly(3); } },
     // the cockpit view in flight
-    { name: "05-cockpit", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 80, yaw: 0.6 }); SH.key("KeyC"); SH.fly(2); SH.key("KeyC"); } },
+    { name: "05-cockpit", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 80, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); } },
     // low over the water off the coast
     { name: "06-low-sea", run: () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 1800, alt: 25, kt: 85, yaw: 3.0 }); SH.fly(2); } },
     // night on the strip, landing light on
@@ -74,6 +83,17 @@ const SCENES = [
     { name: "08-showers", run: () => { const s = __sky; s.clock = 14; s.respawn(); s.setWeather("showers"); SH.air({ ahead: 700, alt: 200, kt: 80 }); SH.fly(4); } },
     // the hangar after landing
     { name: "09-hangar", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); SH.frames(240); } },
+    // the other cameras (render/cameras.js)
+    { name: "10-wing-cam", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 80, yaw: 0.6 }); s.setCam("wing", true); SH.fly(2, { ArrowLeft: true }); } },
+    { name: "11-tail-cam", run: () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 200, kt: 80, yaw: 2.2 }); s.setCam("tail", true); SH.fly(2); } },
+    { name: "12-nose-cam", run: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 80, yaw: -0.8 }); s.setCam("nose", true); SH.fly(2); } },
+    { name: "13-orbit-cam", run: () => { const s = __sky; s.clock = 17.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 120, kt: 80, yaw: 1.2 }); s.setCam("orbit", true); s.cam.orbit.yaw = 2.2; s.cam.orbit.pitch = 0.15; SH.fly(2); } },
+    { name: "14-landing-cam", run: () => { const s = __sky; s.clock = 13; s.respawn(); s.setWeather("fair"); SH.final(900, 55); s.setCam("landing", true); SH.fly(3); } },
+    // a replay of 16 s along the coast, cut by the director: the frame shows whichever angle it has reached
+    { name: "15-replay", run: () => { const s = __sky; s.clock = 16.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 90, kt: 85, yaw: 0.4 }); SH.fly(16); s.startReplay("crash"); SH.frames(60 * 4); } },
+    // the settings screen (Controls tab, with the curve) and the touch-layout editor
+    { name: "16-settings", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("controls"); SH.frames(30); } },
+    { name: "17-touch-layout", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.startEdit(null); SH.frames(4); } },
 ];
 
 (async () => {
@@ -107,6 +127,8 @@ const SCENES = [
         if (ONLY.length && !ONLY.includes(sc.name)) continue;
         const t0 = Date.now();
         try {
+            // every scene starts from the chase camera, outside any replay
+            await page.evaluate(() => { const s = window.__sky; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
             await page.evaluate(`(${sc.run.toString()})()`);
             await page.waitForTimeout(50);
             await page.screenshot({ path: path.join(OUT, sc.name + ".png") });

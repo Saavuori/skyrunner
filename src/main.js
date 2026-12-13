@@ -1,4 +1,5 @@
-import { $, V3, clamp, smooth } from "./util.js";
+import * as THREE from "three";
+import { $, Q, V3, clamp, smooth } from "./util.js";
 import { AC, SP, save, saves, spec } from "./progress.js";
 import { EASY, island, landH, rwElevAt } from "./world/islands.js";
 import { MISSION, SURF, approachKt, groundAt, jobsAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
@@ -12,11 +13,21 @@ import { WEATHER, clouds, forecast, placeCloud, setWeather, visKm, wx } from "./
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { PM, ailL, ailR, beacon, cockpit, discMat, elev, flapL, flapR, gearPiv, landLight, plane, prop, rudder, spL, spR, strobes, twinProps } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
-import { hangarFrame } from "./ui/hangar.js";
+import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
 import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, mis, physics, setWind, sideLimit, st, windV } from "./flight/physics.js";
-import { ctl, keys, restRing, stick, view } from "./ui/input.js";
+import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
+import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
+import { bake, unbake } from "./render/batch.js";
+import { SYSTEMS, registerSystem } from "./flight/systems.js";
+import * as haptics from "./ui/haptics.js";
+import { PROFILES } from "./data/profiles.js";
+import { pad } from "./ui/gamepad.js";
+import { tilt, tiltAngles } from "./ui/tilt.js";
+import { shape, shape2 } from "./ui/curves.js";
+import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
+import { openSettings, settingsTab } from "./ui/settings.js";
 import { arrive, flight, jolt, meas, msgT, pauseGame, pick, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { drawnPose, gameTick } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -29,8 +40,10 @@ import "./audio.js";
 import "./ui/map.js";
 
 // ---------- render loop ----------
-export const camF = new V3(0, 0, -1), _c = new V3(), _l = new V3();
-let last = performance.now(), cloudsPlaced = false, panelT = 0, camY = null;
+export { camF };
+export const _c = new V3(), _l = new V3();   // scratch vectors (the hangar camera uses them)
+const _pm = new THREE.Matrix4(), _pp = new V3(), _pq = new Q(), _ps = new V3();
+let last = performance.now(), cloudsPlaced = false, panelT = 0;
 // the frame, timed for the stats readout (and for tests/perf.js, which collects every frame's numbers in PERF.log:
 // when, the frame's time, the part of it in renderer.render(), draw calls, triangles, pixel ratio)
 const PERF = { log: null, draw: 0 };
@@ -44,6 +57,7 @@ function frame(now) {
 function frame0(now) {
     fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    pollInput(dt);
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
@@ -70,38 +84,18 @@ function frame0(now) {
     for (const k of socks) { k.p.rotation.y = Math.atan2(-windV.z / wl, windV.x / wl) - k.gr; k.p.rotation.z = -(1 - Math.min(1, wl / 7)) * 0.9; }
 
     _f.set(0, 0, -1).applyQuaternion(q); _u.set(0, 1, 0).applyQuaternion(q);
+    // the camera: the replay's director, the menu's circle, or the view picked in flight (render/cameras.js)
     if (state === "replay") replayFrame(dt);
-    else if (state === "menu") {
-        const a = now / 7000;
-        camera.position.set(st.pos.x + Math.sin(a) * 16, st.pos.y + 3.5, st.pos.z + Math.cos(a) * 16);
-        camera.up.set(0, 1, 0);
-        camera.lookAt(st.pos.x, st.pos.y + 1, st.pos.z);
-    } else if (state === "replay") {
-    } else if (view === 1 && state !== "crashed") {
-        camera.position.set(0, 0.58, -1.15).applyQuaternion(q).add(pos);
-        camera.quaternion.copy(q);
-        panelT -= dt;
-        if (panelT <= 0) { panelT = 0.06; _r.set(1, 0, 0).applyQuaternion(q); drawPanel(st.ias * 1.944, st.pos.y * 3.28, st.vel.y * 196.85, Math.asin(clamp(_f.y, -1, 1)), Math.atan2(-_r.y, _u.y)); }
-    } else {
-        camF.lerp(_f, 1 - Math.exp(-dt * 3)).normalize();
-        const tall = camera.aspect < 1;
-        camY = camY === null || Math.abs(camY - pos.y) > 20 ? pos.y : camY + (pos.y - camY) * (1 - Math.exp(-dt * 6));
-        const lag = camY - pos.y;
-        _c.copy(pos).addScaledVector(camF, tall ? -19 : -17); _c.y += (tall ? 3.2 : 4.5) + lag;
-        _c.y = Math.max(_c.y, Math.max(0, groundAt(_c.x, _c.z)) + 1.2);
-        camera.position.copy(_c);
-        camera.up.set(0, 1, 0).lerp(_u, 0.25).normalize();
-        camera.lookAt(_l.copy(pos).addScaledVector(camF, 30).add(_b.set(0, (tall ? -5 : 1.5) + lag, 0)));
-    }
-    // touchdown jolt: a short shake that grows with the sink rate
-    if (jolt.a > 0.003 && state === "fly") {
-        jolt.t += dt;
-        const j = jolt.a * Math.exp(-jolt.t * 7) * Math.cos(jolt.t * 24);
-        camera.position.y += j * (view ? 0.25 : 0.6); camera.rotateX(j * (view ? 0.12 : 0.08));
-        if (jolt.t > 1) jolt.a = 0;
+    else if (state === "menu") menuCamera(now);
+    else {
+        flightCamera(dt, now, pos, q);
+        if (cam.mode === "cockpit" && state !== "crashed") {
+            panelT -= dt;
+            if (panelT <= 0) { panelT = 0.06; _r.set(1, 0, 0).applyQuaternion(q); drawPanel(st.ias * 1.944, st.pos.y * 3.28, st.vel.y * 196.85, Math.asin(clamp(_f.y, -1, 1)), Math.atan2(-_r.y, _u.y)); }
+        }
     }
     plane.visible = state !== "crashed";
-    cockpit.visible = view === 1 && state !== "crashed" && state !== "menu";
+    cockpit.visible = cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay";
 
     sky.position.copy(camera.position);
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
@@ -138,7 +132,12 @@ function frame0(now) {
     for (const p of papis) {
         const dx = st.pos.x - p.at.x, dz = st.pos.z - p.at.z, hd = Math.hypot(dx, dz);
         const ang = Math.atan2(st.pos.y - p.at.y, hd) * 180 / Math.PI, s = clamp(hd / 450, 1, 6);
-        p.lights.forEach((m, k) => { m.material.color.copy(ang > [3.5, 3.17, 2.83, 2.5][k] ? PAPI_W : PAPI_R); m.scale.setScalar(s); m.position.x = -(p.hw + 8 + k * 6 * s); });
+        if (!p.is.detail || !p.is.detail.visible) continue;
+        for (let k = 0; k < 4; k++) {
+            _pm.compose(_pp.set(-(p.hw + 8 + k * 6 * s), 0.7, p.z), _pq, _ps.setScalar(s));
+            p.inst.setMatrixAt(p.base + k, _pm); p.inst.setColorAt(p.base + k, ang > [3.5, 3.17, 2.83, 2.5][k] ? PAPI_W : PAPI_R);
+        }
+        p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
     tickFx(dt);
     vegFrame(land, camera.position.x, camera.position.z);
@@ -157,8 +156,8 @@ export function fitView() {
     if (!w || !h || (w === viewW && h === viewH)) return;
     viewW = w; viewH = h;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix();
-    restRing();
+    camera.aspect = w / h; setBaseFov(w < h ? 74 : 62); camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix();
+    restRing(); applyLayout();
 }
 applyGfx();
 fitView();
@@ -171,7 +170,10 @@ const ready = loadAssets(L => {
     $("loadbar").classList.add("known"); $("loadfill").style.width = `${Math.round(100 * L.done / L.total)}%`;
     $("loadTxt").textContent = `Loading ${L.done} of ${L.total}…`;
 }).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
-window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF };
+window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
+    // cameras, control profiles and input (step 1b)
+    target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
+    plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics };
 // the renderer runs the loop: it updates its own per-frame values (lights, timers) and then calls frame()
 renderer.setAnimationLoop(frame);
 
