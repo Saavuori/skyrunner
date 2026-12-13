@@ -29,20 +29,20 @@ Much of the "next level" list is already in the game:
 - **Wing drop:** each wing half has its own angle of attack. Past the stall the dropping wing loses lift and keeps dropping, and its extra drag swings the nose after it. Assists soften it.
 - **Weight and balance:** cargo sits behind the centre of gravity, so a loaded plane pitches up and is less steady in pitch.
 - **Crosswind landings:** the crosswind is given on the island screen, the approach call and the map; sideways drift at touchdown is measured and graded with the sink rate (sideways, heavy, gear folded); assists straighten the nose in the last few metres; a clean crosswind landing pays a bonus.
-- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns and the cargo's pitch effect.
+- **Landing surfaces:** paved, grass and gravel strips, each with its own rolling drag, brake grip and bumps, and rough ground off the strips; sloped strips (1–2.5%) with land-uphill, take-off-downhill in light wind; the wheels push back square to the ground, so slopes speed you up or slow you down.
+- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes and the cargo's pitch effect.
 
 ## Next
 
 In order. Each item is a release you can play.
 
-1. **Landing surfaces:** grass and gravel strips with their own rolling friction, braking and bumps; sloped runways on hilly islands.
-2. **Trim and instruments:** a manual trim wheel when assists are off, a flap position indicator, an angle-of-attack indicator and engine temperature.
-3. **Weather:** showers that drift across the chain, lower clouds and poorer visibility, gusts and turbulence near cumulus, with the wind changing between flights.
-4. **Time of day:** the sun moves across the sky; dawn, golden hour and dusk light, then night flying with runway lights.
-5. **Island types:** volcanic, rocky northern, and flat coral atolls, with mountain strips and valley approaches.
-6. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
-7. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
-8. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
+1. **Trim and instruments:** a manual trim wheel when assists are off, a flap position indicator, an angle-of-attack indicator and engine temperature.
+2. **Weather:** showers that drift across the chain, lower clouds and poorer visibility, gusts and turbulence near cumulus, with the wind changing between flights.
+3. **Time of day:** the sun moves across the sky; dawn, golden hour and dusk light, then night flying with runway lights.
+4. **Island types:** volcanic, rocky northern, and flat coral atolls, with mountain strips and valley approaches.
+5. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
+6. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
+7. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
 
 ## Later, if needed
 

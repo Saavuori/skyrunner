@@ -39,18 +39,60 @@ function helpers() {
         s.st.pos.set(0, y, 0); s.st.vel.set(0, 0, -v); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0);
         s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
     }
+    // hold the runway centre line on the ground: steer with the stick (assists turn it into rudder and nosewheel)
+    function steer() {
+        const rw = s.island(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
+        const sense = f.x * rw.dx + f.z * rw.dz >= 0 ? 1 : -1, rx = -rw.dz * sense, rz = rw.dx * sense;
+        const off = (s.st.pos.x - rw.x) * rx + (s.st.pos.z - rw.z) * rz, vr = s.st.vel.x * rx + s.st.vel.z * rz;
+        s.stick.x = Math.max(-1, Math.min(1, -0.08 * off - 0.35 * vr));
+    }
     window.T = {
-        takeoff(dt) {
+        // a full-power take-off run on the home strip, holding the centre line, rotating at 50 kt
+        // surf: the strip's surface for this run; grade: its slope the way we take off (+ uphill)
+        takeoff(dt, { surf, grade } = {}) {
             reset();
+            const rw = s.island(s.save.at).rw;
+            const undo = () => { rw.surf = "paved"; rw.slope = 0; if (rw.elev0) rw.elev = rw.elev0; };
+            if (surf) rw.surf = surf;
+            if (grade) {
+                // tilt the strip under the plane: the physics reads the ground live, so the scenery can stay as it is
+                const f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q), sense = f.x * rw.dx + f.z * rw.dz >= 0 ? 1 : -1;
+                rw.slope = grade * sense;
+                rw.elev0 = rw.elev; rw.elev = Math.max(rw.elev, 2.5 + Math.abs(rw.slope) * rw.len / 2);   // as the game raises a sloped strip
+                s.st.pos.y = rw.elev + rw.slope * ((s.st.pos.x - rw.x) * rw.dx + (s.st.pos.z - rw.z) * rw.dz) + 1.45;
+                s.st.q.multiply(new s.st.q.constructor().setFromAxisAngle({ x: 1, y: 0, z: 0 }, Math.atan(grade)));
+            }
             s.st.thr = 1;
             // the game's own measurement: from where the wheels start rolling to where they leave the ground for good
             s.flight.to = 0;
             for (let t = 0; t < 60; t += dt) {
                 if (s.st.ias * KT > 50) s.stick.y = 0.45;
+                if (s.st.wheels > 0) steer(); else s.stick.x = 0;
                 s.tick(dt);
-                if (s.flight.to) return { m: s.flight.to, s: t };
+                if (s.flight.to) { undo(); return { m: s.flight.to, s: t }; }
             }
+            undo();
             return null;
+        },
+        // rolling down the home strip at 25 m/s, idle, brakes held from the start: metres to a stop, and how much
+        // the left main leg jittered on the way
+        stop(surf) {
+            reset();
+            const rw = s.island(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
+            rw.surf = surf;
+            s.st.vel.set(f.x * 25, 0, f.z * 25);
+            s.keys.Space = true;
+            const dt = 1 / 60, from = s.st.pos.clone(), comp = [];
+            for (let t = 0; t < 30; t += dt) {
+                steer();
+                s.tick(dt);
+                comp.push(s.WHEELS[0].comp);
+                if (s.st.vel.length() < 0.5 || s.state !== "fly") break;
+            }
+            delete s.keys.Space; rw.surf = "paved";
+            // jitter: the leg's movement from one frame to the next, so the slow settle as the brakes load the gear doesn't count
+            let j = 0; for (let i = 1; i < comp.length; i++) j += (comp[i] - comp[i - 1]) ** 2;
+            return { m: Math.hypot(s.st.pos.x - from.x, s.st.pos.z - from.z), shake: Math.sqrt(j / (comp.length - 1)) * 1000 };
         },
         // idle power, hold the height with the elevator until the wing stalls; returns the speed in knots
         stall({ cargo = 0 } = {}) {
@@ -157,6 +199,19 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const slow = await page.evaluate(() => T.takeoff(1 / 30)), fast = await page.evaluate(() => T.takeoff(1 / 144));
     check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
     check("same physics at any frame rate", slow && fast && Math.abs(slow.m - fast.m) / slow.m < 0.03, `${slow && slow.m} m at 30 fps, ${fast && fast.m} m at 144 fps`);
+
+    const runs = {};
+    for (const surf of ["paved", "gravel", "grass"]) runs[surf] = await page.evaluate(surf => T.takeoff(1 / 60, { surf }), surf);
+    check("grass and gravel lengthen the take-off run", runs.grass && runs.gravel && runs.grass.m > runs.gravel.m && runs.gravel.m > runs.paved.m && runs.grass.m > runs.paved.m * 1.15,
+        `paved ${runs.paved.m} m, gravel ${runs.gravel && runs.gravel.m} m, grass ${runs.grass && runs.grass.m} m`);
+    const stops = {};
+    for (const surf of ["paved", "gravel", "grass"]) stops[surf] = await page.evaluate(surf => T.stop(surf), surf);
+    check("brakes stop you sooner on asphalt", stops.grass.m > stops.gravel.m && stops.gravel.m > stops.paved.m * 1.15,
+        `from 49 kt: paved ${stops.paved.m.toFixed(0)} m, gravel ${stops.gravel.m.toFixed(0)} m, grass ${stops.grass.m.toFixed(0)} m`);
+    check("unpaved strips are bumpy", stops.gravel.shake > stops.paved.shake * 3 && stops.grass.shake > stops.paved.shake * 3,
+        `gear leg jitter ${stops.paved.shake.toFixed(2)} mm a frame paved, ${stops.gravel.shake.toFixed(2)} gravel, ${stops.grass.shake.toFixed(2)} grass`);
+    const up = await page.evaluate(() => T.takeoff(1 / 60, { grade: 0.02 })), down = await page.evaluate(() => T.takeoff(1 / 60, { grade: -0.02 }));
+    check("taking off uphill takes more runway", up && down && up.m > runs.paved.m * 1.05 && down.m < runs.paved.m * 0.95, `2% uphill ${up && up.m} m, level ${runs.paved.m} m, 2% downhill ${down && down.m} m`);
 
     const vs = await page.evaluate(() => T.stall()), vsLoaded = await page.evaluate(() => T.stall({ cargo: 400 }));
     check("clean stall speed", vs && vs > 35 && vs < 60, `${vs && vs.toFixed(1)} kt`);

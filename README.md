@@ -24,6 +24,7 @@ On Android and computers the app shares its saved progress with the browser. On 
 - **Equipment:** flaps, and one Brake button. In the air it raises the air brakes (spoilers); on the ground it raises them to dump lift and works the wheel brakes. Hold the brakes at full power for a quicker take-off run.
 - **Landing aids:** windsocks show the wind, and glide-path lights (PAPI) show your approach angle: two red and two white means on the glide path. In the last 15 m a sink-rate meter shows how fast you are coming down.
 - **Touchdowns:** green on the meter is soft, yellow is firm, orange is a heavy landing (the gear bottoms out and needs repairs) and red breaks the gear. The plane settles on its springs and the camera jolts more the harder you land.
+- **Strips:** the first few airstrips are paved; further out come grass and gravel strips, and some slope. Grass drags on the wheels and gives the brakes little grip; gravel is in between; both are bumpy. Off the strip, rough ground drags and shakes more still. On a strip that slopes more than about 1%, in wind up to 8 kt, you land uphill and take off downhill. Uphill runs are longer, downhill shorter, and an uphill landing stops you sooner. The island screen and the approach call name the surface and the slope, and the take-off estimate allows for both.
 - **Crosswinds:** the wind rarely blows straight down the runway. The island screen, the approach call and the approach map give the crosswind. Point the nose into the wind to track down the centre line (crab), then straighten it with the rudder just before the wheels touch. The meter shows your sideways drift in the last 15 m: touching down drifting more than 1 m/s is a sideways touchdown (some crates break), more than the gear's rating is a heavy landing, and twice that folds the gear. With *Assists: on* the rudder straightens the nose for you in the last few metres. A clean landing in a real crosswind pays a bonus on cargo runs.
 
 ## Finding the runway
@@ -76,7 +77,7 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 - **Sky and light:** a sky with sun glow and horizon haze, sun shadows, filmic tone mapping, and reflections of the sky on the plane's paint and glass. Distant islands and clouds fade into the sky behind them, warmer towards the sun.
 - **Sea:** moving ripples with sun glint, sky reflections, calm and choppy patches, see-through turquoise shallows around the islands, and lines of surf rolling in over the shallows and washing up the beaches.
 - **Islands:** smooth terrain with beaches, grass, forest and rock, plus palms along the coast and trees inland.
-- **Airstrips:** runway markings and numbers, tyre marks, edge and threshold lights, an arched hangar, a fuel tank and a small terminal.
+- **Airstrips:** asphalt runways with markings and numbers, mown grass and gravel strips edged with white marker boards and worn wheel tracks, tyre marks, edge and threshold lights, an arched hangar, a fuel tank and a small terminal.
 - **The plane:** a painted high-wing tourer with a moving propeller, control surfaces, flaps, spoilers, sprung gear legs, and navigation, strobe and beacon lights, that gains new parts with every upgrade.
 - **Hangar:** an arched hangar with a polished floor, work lamps, tools and a pallet for your cargo.
 - **Cockpit view:** a working instrument panel with airspeed, attitude, altimeter, vertical speed, rpm and fuel.
@@ -107,7 +108,7 @@ Progress is saved in your browser.
 
 The game is a single `index.html` with no build step. Open it in a browser, or serve the folder with any static server. three.js r128 and the fonts load from public CDNs.
 
-`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, and the cargo's pitch-up. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
+`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, and the cargo's pitch-up. Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium, and network access for three.js.
 
 `ROADMAP.md` lists where the game is going next.
 

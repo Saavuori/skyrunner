@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips with markings, numbers and lights, soft cumulus clouds with drifting shadows, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -265,11 +265,23 @@ function island(k) {
                 is.islets.push({ x: ix, z: iz, R, hill, seed, rw: null });
         }
         is.wind = { from: r() * Math.PI * 2, spd: 1.5 + r() * 3 + Math.min(3, n * 0.3) };
+        // the strip's surface and slope come from their own (hashed) seed, so the islands, winds and saves stay as
+        // they were. The first hops are paved and level while you learn; further out, more grass and gravel, and
+        // from the fifth island some strips slope
+        const r2 = rng(Math.imul(n + 1, 0x9E3779B1) ^ 0x5bd1e995); r2();
+        const pv = r2(), unpaved = n < 3 ? 0 : Math.min(0.7, 0.35 + n * 0.03);
+        is.rw.surf = pv >= unpaved ? "paved" : pv < unpaved * 0.55 ? "grass" : "gravel";
+        const sl = r2(), up = r2() < 0.5 ? -1 : 1, mag = r2();
+        is.rw.slope = n >= 4 && sl < 0.45 ? up * (0.01 + mag * 0.015) : 0;
+        // a sloped strip sits high enough that its low end is still well above the sea
+        is.rw.elev = Math.max(is.rw.elev, 2.5 + Math.abs(is.rw.slope) * is.rw.len / 2);
         isl.push(is);
     }
     return isl[k];
 }
 function rwLocal(rw, x, z) { const px = x - rw.x, pz = z - rw.z; return [px * rw.dx + pz * rw.dz, px * rw.dz - pz * rw.dx]; }
+// the runway's own height at a point: level across it, rising or falling along it with its slope
+function rwElevAt(rw, x, z) { return rw.elev + (rw.slope || 0) * rwLocal(rw, x, z)[0]; }
 function rwBlend(rw, x, z) {
     const [a, c] = rwLocal(rw, x, z);
     return smooth(0, 70, Math.hypot(Math.max(0, Math.abs(a) - rw.len / 2 - 40), Math.max(0, Math.abs(c) - rw.hw - 45)));
@@ -280,7 +292,7 @@ function landH(is, x, z) {
     const r = Math.hypot(dx, dz) / is.R + (noise(x / 150 + is.seed, z / 150 - is.seed) - 0.5) * 0.45;
     let h = -25 + (1 - smooth(0.55, 1.02, r)) * 28.5;
     h += Math.max(0, fbm(x / 240 + is.seed, z / 240 + is.seed * 0.7) - 0.38) ** 1.4 * is.hill * 3.2 * smooth(0.05, 0.55, 1 - r);
-    if (is.rw) h = is.rw.elev + (h - is.rw.elev) * rwBlend(is.rw, x, z);
+    if (is.rw) { const e = rwElevAt(is.rw, x, z); h = e + (h - e) * rwBlend(is.rw, x, z); }
     return h;
 }
 // ---------- cargo ----------
@@ -306,11 +318,11 @@ const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + 0.3 * 
 const kts = v => Math.round(v * 1.944 / 5) * 5;
 const rotateKt = m => kts(stallV(m, 0) * 1.05), approachKt = m => kts(stallV(m, 2) * 1.4);
 // a 1-D take-off roll at full power from a braked run-up, without flaps, lifting off a little above the stall
-function runEstimate(m) {
+function runEstimate(m, roll = 0.02, grade = 0) {
     const vlo = stallV(m, 0) * 1.03, h = 0.02;
     let v = 0, x = 0;
     for (let i = 0; i < 5000 && v < vlo; i++) {
-        const qd = 0.6125 * v * v, a = (SP.thrust * (1 - v / 95) - qd * SP.S * 0.05 - 0.02 * Math.max(0, m * 9.81 - qd * SP.S * 0.6)) / m;
+        const qd = 0.6125 * v * v, a = (SP.thrust * (1 - v / 95) - qd * SP.S * 0.05 - roll * Math.max(0, m * 9.81 - qd * SP.S * 0.6)) / m - 9.81 * grade;
         v += a * h; x += v * h;
     }
     return x + vlo * 0.5;
@@ -318,6 +330,26 @@ function runEstimate(m) {
 // the heaviest load that still leaves thrust of a quarter of the weight, enough to climb away over the hills
 const liftCrates = () => Math.max(0, Math.min(SP.crates, Math.floor((SP.thrust / (0.25 * 9.81) - MASS) / CRATE)));
 
+// how each surface rolls, brakes and shakes: rolling friction, share of the wheel brakes' grip, bump height (m).
+// "rough" is everything off the strips: tufty grass and sand.
+const SURF = {
+    paved: { name: "paved runway", roll: 0.02, brake: 1, bump: 0 },
+    grass: { name: "grass strip", roll: 0.065, brake: 0.55, bump: 0.035 },
+    gravel: { name: "gravel strip", roll: 0.045, brake: 0.7, bump: 0.025 },
+    rough: { name: "rough ground", roll: 0.1, brake: 0.45, bump: 0.06 },
+};
+// what is under a wheel: the strip, its taxiway and apron, or rough ground
+function surfaceAt(x, z) {
+    for (const is of land) {
+        const rw = is.rw;
+        if (!rw) continue;
+        const [a, c] = rwLocal(rw, x, z);
+        if ((Math.abs(a) <= rw.len / 2 + 6 && Math.abs(c) <= rw.hw + 2) || (Math.abs(a) <= 8 && c > 0 && c <= rw.hw + 16) || (Math.abs(a) <= 38 && c >= rw.hw + 9 && c <= rw.hw + 51)) return SURF[rw.surf] || SURF.paved;
+    }
+    return SURF.rough;
+}
+// small bumps in an unpaved surface: a few centimetres, a metre or two apart
+const bumpAt = (S, x, z) => S.bump ? S.bump * ((noise(x * 0.55, z * 0.55) - 0.5) * 1.4 + (noise(x * 1.9 + 7, z * 1.9) - 0.5) * 0.6) : 0;
 let land = [];
 function groundAt(x, z) { let h = -25; for (const is of land) { const v = landH(is, x, z); if (v > h) h = v; } return h; }
 
@@ -709,6 +741,25 @@ function asphaltTexture() {
     for (let k = 0; k < 6; k++) { g.beginPath(); let x = r() * S, y = r() * S; g.moveTo(x, y); for (let j = 0; j < 8; j++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
     return canvasTex(c);
 }
+// mown grass: light and dark mowing stripes along the strip, with wheel-worn tracks down the middle
+function grassStripTexture() {
+    const S = 256, n = tileNoise(S, [[16, 0.4], [64, 0.35], [128, 0.25]], 41), [c, g] = canvas(S, S), img = g.createImageData(S, S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const i = y * S + x, stripe = Math.floor(x / 32) % 2 ? 1.08 : 0.94, v = (0.8 + n[i] * 0.4) * stripe;
+        img.data[i * 4] = 92 * v; img.data[i * 4 + 1] = 138 * v; img.data[i * 4 + 2] = 58 * v; img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return canvasTex(c);
+}
+function gravelTexture() {
+    const S = 256, n = tileNoise(S, [[8, 0.3], [32, 0.3], [128, 0.4]], 57), [c, g] = canvas(S, S), img = g.createImageData(S, S), r = rng(61);
+    for (let i = 0; i < S * S; i++) {
+        const k = r(), v = 92 + n[i] * 42 + (k - 0.5) * 56, warm = k > 0.82 ? 26 : 14;
+        img.data[i * 4] = v + warm; img.data[i * 4 + 1] = v + warm * 0.45; img.data[i * 4 + 2] = v - 10; img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return canvasTex(c);
+}
 function stripesTexture(a, b, n) {
     const [c, g] = canvas(64, 64);
     for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(0, i * 64 / n, 64, 64 / n); }
@@ -722,6 +773,10 @@ function ribsTexture() {
 const decal = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
 const AF = {
     asphalt: std("#ffffff", Object.assign({ map: asphaltTexture(), roughness: 0.9 }, decal(2))),
+    grass: std("#ffffff", Object.assign({ map: grassStripTexture(), roughness: 0.95 }, decal(2))),
+    gravel: std("#ffffff", Object.assign({ map: gravelTexture(), roughness: 0.97 }, decal(2))),
+    worn: std("#6b5a43", Object.assign({ roughness: 1, transparent: true, opacity: 0.25, depthWrite: false }, decal(3))),
+    marker: std("#f4f4ef", { roughness: 0.6 }),
     paint: std("#dddbd3", Object.assign({ roughness: 0.75 }, decal(4))),
     rubber: std("#151515", Object.assign({ roughness: 0.9, transparent: true, opacity: 0.4, depthWrite: false }, decal(3))),
     hangar: std("#ffffff", { map: ribsTexture(), metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide }),
@@ -749,34 +804,52 @@ function quads(list, y) {
     return g;
 }
 function buildRunway(is) {
-    const rw = is.rw, g = new THREE.Group(), r = rng(is.n * 31 + 5);
+    const rw = is.rw, g = new THREE.Group(), r = rng(is.n * 31 + 5), paved = rw.surf === "paved" || !rw.surf;
     g.position.set(rw.x, rw.elev, rw.z);
-    g.rotation.y = Math.atan2(rw.dx, rw.dz);
+    // turn to the runway's heading, then tilt along it with its slope
+    g.rotation.order = "YXZ";
+    g.rotation.set(-Math.atan(rw.slope || 0), Math.atan2(rw.dx, rw.dz), 0);
+    g.updateMatrix();
     // local frame: +Z runs along the runway, +X across towards the hangar
     const flat = (w, l, m, x, z) => { const geo = scaleUV(new THREE.PlaneGeometry(w, l), w / 12, l / 12); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me; };
-    flat(rw.hw * 2 + 2, rw.len + 8, AF.asphalt, 0, 0);
-    flat(16, 14, AF.asphalt, rw.hw + 7, 0);
-    flat(40, 76, AF.asphalt, rw.hw + 30, 0);
-    // all white paint in one mesh: edge lines, centre line, threshold bars, aiming points
-    const W = [], tyre = [];
-    for (const s of [-1, 1]) W.push([s * (rw.hw - 0.9), 0, 0.9, rw.len - 4]);
-    for (let z = -rw.len / 2 + 72; z < rw.len / 2 - 72; z += 34) W.push([0, z + 10, 0.9, 20]);
+    const SM = paved ? AF.asphalt : AF[rw.surf];
+    flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
+    flat(16, 14, SM, rw.hw + 7, 0);
+    flat(40, 76, SM, rw.hw + 30, 0);
+    // paved: all white paint in one mesh (edge lines, centre line, threshold bars, aiming points) and tyre marks.
+    // grass and gravel can't be painted: white marker boards line the edges and the thresholds, and the wheels
+    // have worn two tracks down the middle
+    const W = [], tyre = [], boards = [];
+    if (paved) {
+        for (const s of [-1, 1]) W.push([s * (rw.hw - 0.9), 0, 0.9, rw.len - 4]);
+        for (let z = -rw.len / 2 + 72; z < rw.len / 2 - 72; z += 34) W.push([0, z + 10, 0.9, 20]);
+    } else {
+        for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
+        for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
+    }
     for (const e of [-1, 1]) {
-        for (let k = 0; k < 8; k++) W.push([(k < 4 ? -1 : 1) * (2.6 + (k % 4) * 2.5), e * (rw.len / 2 - 20), 1.6, 30]);
-        for (const s of [-1, 1]) W.push([s * rw.hw * 0.45, e * (rw.len / 2 - 125), 4, 32]);
-        // tyre marks where everyone touches down
-        for (let k = 0; k < 14; k++) { const s = r() < 0.5 ? -1 : 1; tyre.push([s * (1.2 + r() * 2.2) + (r() - 0.5), e * (rw.len / 2 - 110 - r() * 120), 0.25 + r() * 0.3, 8 + r() * 30]); }
+        if (paved) {
+            for (let k = 0; k < 8; k++) W.push([(k < 4 ? -1 : 1) * (2.6 + (k % 4) * 2.5), e * (rw.len / 2 - 20), 1.6, 30]);
+            for (const s of [-1, 1]) W.push([s * rw.hw * 0.45, e * (rw.len / 2 - 125), 4, 32]);
+            // tyre marks where everyone touches down
+            for (let k = 0; k < 14; k++) { const s = r() < 0.5 ? -1 : 1; tyre.push([s * (1.2 + r() * 2.2) + (r() - 0.5), e * (rw.len / 2 - 110 - r() * 120), 0.25 + r() * 0.3, 8 + r() * 30]); }
+        } else for (let k = 0; k < 6; k++) boards.push([(k - 2.5) * (rw.hw * 2 - 3) / 5, e * (rw.len / 2 - 2), 2.2, 0.5]);
         // runway number: the heading of an aircraft landing over this end, readable on the approach
         const hdg = (Math.atan2(-e * rw.dx, e * rw.dz) * 180 / Math.PI + 360) % 360, num = String(Math.round(hdg / 10) || 36).padStart(2, "0");
         const dgeo = new THREE.PlaneGeometry(6.5, 10); dgeo.rotateX(-Math.PI / 2);
         const d = new THREE.Mesh(dgeo, designator(num)); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; g.add(d);
         const lights = [];
         for (let k = 0; k < 4; k++) { const lm = new THREE.MeshBasicMaterial({ color: "#fff", toneMapped: false }); lm.userData.own = true; const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.2), lm); m.position.set(0, 0.7, e * (rw.len / 2 - 90)); g.add(m); lights.push(m); }
-        const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyAxisAngle(UP, g.rotation.y).add(g.position);
+        const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
         papis.push({ lights, at, is, hw: rw.hw });
     }
-    const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; g.add(pm);
-    g.add(new THREE.Mesh(quads(tyre, 0.035), AF.rubber));
+    if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; g.add(pm); }
+    g.add(new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn));
+    if (boards.length) {
+        const bg = new THREE.BoxGeometry(1, 0.35, 1), bm = new THREE.InstancedMesh(bg, AF.marker, boards.length), o = new THREE.Object3D();
+        boards.forEach(([x, z, w, l], i) => { o.position.set(x, 0.17, z); o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });
+        bm.castShadow = bm.receiveShadow = true; g.add(bm);
+    }
     // edge lights every 50 m, green threshold lights at both ends
     const spots = [];
     for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 50) for (const s of [-1, 1]) spots.push([s * (rw.hw + 1.2), z]);
@@ -840,8 +913,23 @@ function refreshLand(rebuild) {
 
 // ---------- finding the next airstrip and its direction from far away ----------
 // the end to land on: into the wind; in calm air, the end that faces the island you came from
+// on a strip that slopes by more than about 1%, in wind up to 8 kt, the slope decides: land uphill, take off downhill
+function takeoffSense(rw, t, w) {
+    const wx = -Math.sin(w.from), wz = Math.cos(w.from);
+    return slopeRules(rw, w) ? -Math.sign(rw.slope) : w.spd > 2.5 ? (rw.dx * wx + rw.dz * wz <= 0 ? 1 : -1) : (t.x - rw.x) * rw.dx + (t.z - rw.z) * rw.dz >= 0 ? 1 : -1;
+}
+// what to know about a strip, landing in direction s: its surface and which way it slopes
+function stripText(rw, s, short) {
+    const S = SURF[rw.surf] || SURF.paved, g = (rw.slope || 0) * s, pc = Math.round(Math.abs(g) * 100);
+    if (short) return [rw.surf !== "paved" ? rw.surf : "", pc ? `${g > 0 ? "uphill" : "downhill"} ${pc}%` : ""].filter(Boolean).join(", ");
+    let out = rw.surf === "grass" ? " A grass strip: the wheels drag and the brakes grip poorly, so land short and slow." : rw.surf === "gravel" ? " A gravel strip: bumpy, and the brakes grip less than on asphalt." : "";
+    if (pc) out += g > 0 ? ` The strip rises ${pc}% ahead: it will look steep on final, so flare a little early, and it stops you sooner.` : ` The strip falls ${pc}% ahead: you'll roll further, so touch down early.`;
+    return out;
+}
+const slopeRules = (rw, w) => Math.abs(rw.slope || 0) >= 0.012 && w.spd <= 4;
 function landingSense(t, fx, fz) {
     const rw = t.rw, w = t.wind;
+    if (slopeRules(rw, w)) return Math.sign(rw.slope);
     if (w.spd > 2.5) return rw.dx * -Math.sin(w.from) + rw.dz * Math.cos(w.from) <= 0 ? 1 : -1;
     return (rw.x - fx) * rw.dx + (rw.z - fz) * rw.dz >= 0 ? 1 : -1;
 }
@@ -882,7 +970,7 @@ function placeGuide(t, s) {
     const rw = t.rw, Lx = rw.dx * s, Lz = rw.dz * s, half = rw.len / 2, P = [], C = [], K = [];
     const put = (along, across, col, size, px, phase = -1) => {
         const x = rw.x + Lx * along - Lz * across, z = rw.z + Lz * along + Lx * across;
-        P.push(x, Math.abs(along) <= half + 2 ? rw.elev + 0.5 : Math.max(0, landH(t, x, z)) + 1.8, z); C.push(...col); K.push(size, px, phase);
+        P.push(x, Math.abs(along) <= half + 2 ? rwElevAt(rw, x, z) + 0.5 : Math.max(0, landH(t, x, z)) + 1.8, z); C.push(...col); K.push(size, px, phase);
     };
     const GOLD = [1, 0.72, 0.15], WHITE = [1, 1, 0.95], GREEN = [0.3, 1, 0.4], REDL = [1, 0.22, 0.12];
     for (let d = 60; d <= 840; d += 60) {
@@ -1604,7 +1692,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
 const windV = new V3(), _va = new V3();
 let wind = { from: 0, spd: 0 };
-const _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
+const _n = new V3(), _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
 function CLof(a) {
     if (a > 0.27) return Math.max(1.6 - (a - 0.27) * 3.5, 0.9 * Math.sin(2 * a));
     if (a < -0.2) return Math.min(-0.75 + (-0.2 - a) * 3.5, 0.9 * Math.sin(2 * a));
@@ -1664,12 +1752,16 @@ function physics(dt, c) {
     for (const wh of WHEELS) {
         _rp.copy(wh.p).applyQuaternion(q);
         _wp.copy(_rp).add(pos);
-        const gh = groundAt(_wp.x, _wp.z), pen = Math.max(gh, 0) - _wp.y;
+        const gh0 = groundAt(_wp.x, _wp.z), surf = gh0 >= 0 ? surfaceAt(_wp.x, _wp.z) : SURF.paved, gh = gh0 >= 0 ? gh0 + bumpAt(surf, _wp.x, _wp.z) : gh0;
+        const pen = Math.max(gh, 0) - _wp.y;
         wh.comp = Math.max(0, pen);
         if (pen <= 0) { wh.on = wh.first = false; continue; }
         if (gh < 0) return crash("Ditched in the sea", "Wheels and salt water don't mix. Only the airstrips are safe to land on.");
+        // the ground's slope around the wheel: it pushes back square to the surface, so on a sloped strip some of
+        // the weight runs downhill, and the wheels roll and brake along the slope
+        _n.set((groundAt(_wp.x - 1, _wp.z) - groundAt(_wp.x + 1, _wp.z)) / 2, 1, (groundAt(_wp.x, _wp.z - 1) - groundAt(_wp.x, _wp.z + 1)) / 2).normalize();
         _pv.crossVectors(_ww, _rp).add(vel);
-        const vn = _pv.y;
+        const vn = _pv.dot(_n);
         // the sink rate as each wheel meets the ground; past the gear's rating it bottoms out, far past it the gear breaks
         if (!wh.on) { wh.on = true; wh.first = true; st.impact = Math.max(st.impact, -vn); }
         if (-vn > sinkMax * 1.4) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s and the gear broke. It is rated for ${sinkMax.toFixed(1)} m/s${st.cargo ? " with this load" : ""}. Flare: ease back just above the runway so you settle on.`);
@@ -1680,7 +1772,8 @@ function physics(dt, c) {
         if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1);
         _d.normalize();
         if (wh.nose) _d.applyAxisAngle(UP, -c.r * 0.55 / (1 + V / 8));   // nosewheel steers with the rudder pedals
-        _lat.set(-_d.z, 0, _d.x);
+        _d.addScaledVector(_n, -_d.dot(_n)).normalize();
+        _lat.crossVectors(_d, _n);
         const vl = _pv.dot(_d), vt = _pv.dot(_lat);
         // sideways slide as each main wheel meets the ground (again, after a bounce)
         // (the plane's own slide across its nose, so a wing rocking as it lands doesn't count)
@@ -1691,9 +1784,10 @@ function physics(dt, c) {
             if (slide > sideLimit() * 2) return crash("Gear collapsed", `You touched down sliding sideways at ${slide.toFixed(1)} m/s and the gear folded. In a crosswind, crab into the wind on the approach, then straighten the nose with the rudder just before the wheels touch, and lower the upwind wing to stop the drift.`);
         }
         const braking = wh.main && st.brake;
-        const mu = wh.skid ? 0.4 : braking ? SP.brake : 0.02;
+        const mu = wh.skid ? 0.4 : braking ? SP.brake * surf.brake : surf.roll;
+        if (!wh.skid) st.surf = surf;
         // a stiff hold when braking so a full-power run-up doesn't creep
-        _Fc.set(0, N, 0).addScaledVector(_d, -clamp(vl * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * 5000, -0.85 * N, 0.85 * N));
+        _Fc.copy(_n).multiplyScalar(N).addScaledVector(_d, -clamp(vl * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * 5000, -0.85 * N, 0.85 * N));
         _F.add(_Fc);
         _T.add(_tq.crossVectors(_rp, _Fc));
     }
@@ -1842,12 +1936,14 @@ function tookOff() {
 function spawnOn(is) {
     const rw = is.rw, t = target();
     wind = t.wind;
-    // take off into the wind when there is any, otherwise towards the next island
-    const wx = -Math.sin(wind.from), wz = Math.cos(wind.from);
-    const s = wind.spd > 2.5 ? (rw.dx * wx + rw.dz * wz <= 0 ? 1 : -1) : (t.x - rw.x) * rw.dx + (t.z - rw.z) * rw.dz >= 0 ? 1 : -1;
+    // take off downhill on a sloped strip in light wind, otherwise into the wind when there is any,
+    // otherwise towards the next island
+    const s = takeoffSense(rw, t, wind);
     const fx = rw.dx * s, fz = rw.dz * s;
-    st.pos.set(rw.x - fx * (rw.len / 2 - 25), rw.elev + 1.45, rw.z - fz * (rw.len / 2 - 25));
-    st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz));
+    st.pos.set(rw.x - fx * (rw.len / 2 - 25), 0, rw.z - fz * (rw.len / 2 - 25));
+    st.pos.y = rwElevAt(rw, st.pos.x, st.pos.z) + 1.45;
+    // sit level on the slope
+    st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0;
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; brakeOn = false; brakeHinted = false; runT = 0;
     st.spoil = 0; st.spoilPos = 0;
@@ -1924,7 +2020,7 @@ function hangar(is) {
     const t = job ? island(job.to) : sel ? island(sel.to) : island(save.max + 1);
     const d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = rangeEst();
     const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360;
-    const est = Math.round(runEstimate(m) / 10) * 10, len = Math.round(is.rw.len), maxCrates = liftCrates();
+    const ts = takeoffSense(is.rw, target(), target().wind), est = Math.round(runEstimate(m, (SURF[is.rw.surf] || SURF.paved).roll, (is.rw.slope || 0) * ts) / 10) * 10, len = Math.round(is.rw.len), maxCrates = liftCrates();
     let body;
     if (htab === "report") {
         const rep = [];
@@ -1940,7 +2036,7 @@ function hangar(is) {
                 ${sel ? `<div class="load"><button data-load="-1" aria-label="One crate less" ${pick.crates <= 1 ? "disabled" : ""}>−</button><span><b>${pick.crates}</b> of ${maxCrates} crates · ${kg} kg</span><button data-load="1" aria-label="One crate more" ${pick.crates >= maxCrates ? "disabled" : ""}>+</button><span class="pay">pays ${pick.crates * sel.rate}</span></div>${maxCrates < SP.crates ? `<p class="note">The hold takes ${SP.crates} crates, but your engine can lift ${maxCrates}. Upgrade the engine to carry more.</p>` : ""}` : ""}`
             : `<p class="note">No airstrip is in range for cargo yet.</p>`;
         const weight = kg
-            ? `Loaded: ${m} kg, ${pct(kg, MASS)} over empty. Rotate at about ${rotateKt(m)} kt and approach at about ${approachKt(m)} kt (empty: ${rotateKt(MASS)} and ${approachKt(MASS)}). Take-off run about ${est} m on this ${len} m runway${est > len * 0.75 ? `: <span style="color:var(--gold)">tight. Use the brake run-up and 10° of flaps, or carry less</span>` : ""}. Heavier means slower climbs, sluggish controls and a softer touchdown needed.`
+            ? `Loaded: ${m} kg, ${pct(kg, MASS)} over empty. Rotate at about ${rotateKt(m)} kt and approach at about ${approachKt(m)} kt (empty: ${rotateKt(MASS)} and ${approachKt(MASS)}). Take-off run about ${est} m on this ${len} m ${is.rw.surf && is.rw.surf !== "paved" ? SURF[is.rw.surf].name : "runway"}${is.rw.slope && Math.abs(is.rw.slope * ts) >= 0.005 ? ` (${is.rw.slope * ts > 0 ? "uphill" : "downhill"} ${Math.round(Math.abs(is.rw.slope) * 100)}%)` : ""}${est > len * 0.75 ? `: <span style="color:var(--gold)">tight. Use the brake run-up and 10° of flaps, or carry less</span>` : ""}. Heavier means slower climbs, sluggish controls and a softer touchdown needed.`
             : `Every crate pays, but makes the plane heavier: longer take-off runs, faster stalls, slower climbs and harder landings. Empty, the take-off run is about ${est} m.`;
         body = `${cargo}<p class="note">${weight}</p>`;
     } else {
@@ -1957,7 +2053,7 @@ function hangar(is) {
     const ls = landingSense(t, is.rw.x, is.rw.z);
     card.innerHTML = `<div class="tabs">${tab("report", "Report")}${tab("cargo", job ? `Cargo <i>${kg} kg</i>` : "Cargo")}${tab("up", `Upgrades${can ? ` <i>${can}</i>` : ""}`)}</div>
         <div id="hbody" data-tab="${htab}">${body}</div>
-        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
+        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
         <div class="row go"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span></div></div>`;
     $("hbody").scrollTop = keep;
     $("hName").textContent = is.name;
@@ -2121,7 +2217,7 @@ function gameTick(dt) {
         flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
     }
     const t = target(), td = dist2(t);
-    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${crossText(t)} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
+    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : slopeRules(t.rw, wind) || Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${stripText(t.rw, appr.s)}${crossText(t)} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
 }
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
@@ -2338,7 +2434,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { st, WHEELS, clouds, SUN, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { st, WHEELS, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
