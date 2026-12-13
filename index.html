@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect and gusty wind; flaps, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint and see-through shallows, textured islands with palms and forest, detailed airstrips with markings, numbers and lights, soft cumulus clouds, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips with markings, numbers and lights, soft cumulus clouds with drifting shadows, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -127,7 +127,7 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 #amapw{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 62px);right:max(10px,env(safe-area-inset-right));width:96px;text-align:center;pointer-events:none}
 body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 #amap{width:96px;height:96px}
-#amaplab{font:700 12px/1.2 Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:nowrap}
+#amaplab{font:700 12px/1.2 Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:pre}
 @media (orientation:portrait){#hangarCard{top:auto;left:0;width:auto;height:min(58vh,580px);border-radius:20px 20px 0 0}#hfoot{border-radius:0}#hPrev{bottom:calc(min(58vh,580px) + 10px);max-width:calc(100vw - 32px)}#amapw{top:calc(max(8px,env(safe-area-inset-top)) + 106px);right:auto;left:max(10px,env(safe-area-inset-left))}}
 .flight{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}
 .best{color:var(--gold);font-weight:700}
@@ -372,8 +372,7 @@ scene.fog = new THREE.FogExp2(SKY.horizon.clone(), 0.0001);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
 
 // ---------- sky: one gradient + sun function shared by the sky dome, the sea's reflections and the lighting ----------
-const SKY_GLSL = `
-uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;
+const SKY_FN = `
 vec3 skyColor(vec3 d) {
     float h = d.y;
     vec3 c = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
@@ -381,8 +380,59 @@ vec3 skyColor(vec3 d) {
     c += vec3(1.0, 0.85, 0.6) * (pow(s, 6.0) * 0.14 + pow(s, 60.0) * 0.3);
     c = mix(c, uHorizon, exp(-max(h, 0.0) * 14.0) * 0.55);
     return mix(c, uGround, 1.0 - smoothstep(-0.25, 0.0, h));
-}`;
+}
+// aerial perspective: far things fade into the sky just above the horizon in their own direction,
+// so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
+vec3 hazeColor(vec3 d) { return skyColor(normalize(vec3(d.x, max(d.y, 0.0), d.z))); }`;
+const SKY_GLSL = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;" + SKY_FN;
 const skyUniforms = { uSun: { value: SUN }, uZenith: { value: SKY.zenith }, uHorizon: { value: SKY.horizon }, uGround: { value: SKY.ground } };
+// Every built-in material fogs to hazeColor() rather than one flat colour, and lit ones darken under the
+// clouds' shadows. The sky is fixed, so its colours go in as constants; the cloud list is one uniform
+// object shared by all materials (handed to each as it compiles), so updating it once a frame reaches them all.
+const cloudShU = { value: Array.from({ length: 30 }, () => new THREE.Vector4()) };
+const withClouds = sh => { sh.uniforms.uCloudSh = cloudShU; };
+THREE.Material.prototype.onBeforeCompile = withClouds;
+const CLOUD_GLSL = `
+uniform vec4 uCloudSh[30];
+float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cloudNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), u.x), mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// how much of the sun the clouds hide at P: follow the ray towards the sun up to each cloud's height,
+// and see how far inside the cloud's footprint (x, y, z, width) it passes
+float cloudShade(vec3 P) {
+    float s = 0.0;
+    vec2 wob = vec2(cloudNoise(P.xz / 90.0), cloudNoise(P.xz / 37.0 + 9.0));
+    for (int i = 0; i < 30; i++) {
+        vec4 c = uCloudSh[i];
+        if (c.w <= 0.0) continue;
+        vec2 d = P.xz + uSun.xz * ((c.y - P.y) / uSun.y) - c.xz;
+        float e = length(d / vec2(c.w * 0.5 + 50.0, c.w * 0.25 + 50.0)) * (0.8 + 0.3 * wob.x + 0.15 * wob.y);
+        s = max(s, 1.0 - smoothstep(0.45, 1.0, e));
+    }
+    return s * smoothstep(-30.0, 0.0, P.y);
+}`;
+{
+    const v3 = c => `vec3(${c.r.toFixed(5)}, ${c.g.toFixed(5)}, ${c.b.toFixed(5)})`;
+    const consts = `const vec3 uSun = vec3(${SUN.x.toFixed(5)}, ${SUN.y.toFixed(5)}, ${SUN.z.toFixed(5)}); const vec3 uZenith = ${v3(SKY.zenith)}; const vec3 uHorizon = ${v3(SKY.horizon)}; const vec3 uGround = ${v3(SKY.ground)};`;
+    const SC = THREE.ShaderChunk;
+    SC.fog_pars_vertex = "#ifdef USE_FOG\n varying float fogDepth; varying vec3 vFogW;\n#endif";
+    // the world-space ray from the camera to this point (the view matrix's rotation, transposed)
+    SC.fog_vertex = "#ifdef USE_FOG\n fogDepth = - mvPosition.z; vFogW = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif";
+    SC.fog_pars_fragment = SC.fog_pars_fragment.replace("varying float fogDepth;", "varying float fogDepth; varying vec3 vFogW;\n" + consts + SKY_FN + CLOUD_GLSL);
+    SC.fog_fragment = `#ifdef USE_FOG
+    #if defined(STANDARD) || defined(PHONG) || defined(TOON)
+        gl_FragColor.rgb *= 1.0 - 0.32 * cloudShade(cameraPosition + vFogW);
+    #endif
+    #ifdef FOG_EXP2
+        float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogDepth * fogDepth);
+    #else
+        float fogFactor = smoothstep(fogNear, fogFar, fogDepth);
+    #endif
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(vFogW)), fogFactor);
+#endif`;
+}
 function skyMaterial(env) {
     return new THREE.ShaderMaterial({
         uniforms: skyUniforms,
@@ -441,12 +491,34 @@ const noiseTex = (() => {
 })();
 // world-space textures are sampled relative to an origin that snaps to whole 4096 m tiles near the camera, for precision far from home
 const texOrigin = new THREE.Vector2();
-const seaU = Object.assign({ uNormal: { value: makeWaterNormals() }, uNoise: { value: noiseTex }, uTime: { value: 0 }, uOrigin: { value: texOrigin }, uDeep: { value: new THREE.Color("#0b3a56") }, uFog: { value: scene.fog.color }, uDensity: { value: scene.fog.density } }, skyUniforms);
+// shore map: the islands' heights seen from above, over a square around the camera, so the sea knows
+// how shallow it is and can draw surf rolling in over the shallows (redrawn when the camera moves on)
+const SHORE = { size: 6000, rt: new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: true }), cam: new THREE.OrthographicCamera(-3000, 3000, 3000, -3000, 1, 1000), at: new THREE.Vector2(1e9, 1e9), dirty: true };
+SHORE.rt.texture.generateMipmaps = false;
+SHORE.cam.rotation.x = -Math.PI / 2;
+SHORE.cam.layers.set(1);
+SHORE.mat = new THREE.ShaderMaterial({
+    vertexShader: "varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: "varying float vY; void main() { gl_FragColor = vec4(clamp((vY + 8.0) / 12.0, 0.0, 1.0), 0.0, 0.0, 1.0); }",
+});
+function drawShore(x, z) {
+    SHORE.at.set(Math.round(x / 500) * 500, Math.round(z / 500) * 500);
+    SHORE.cam.position.set(SHORE.at.x, 500, SHORE.at.y); SHORE.cam.updateMatrixWorld();
+    const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    scene.background = null; scene.fog = null; scene.overrideMaterial = SHORE.mat;
+    renderer.setClearColor(0x000000, 1); renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(SHORE.rt); renderer.clear(); renderer.render(scene, SHORE.cam); renderer.setRenderTarget(null);
+    renderer.shadowMap.autoUpdate = true;
+    scene.background = bg; scene.fog = fog; scene.overrideMaterial = null;
+    renderer.setClearColor(cc, ca);
+    SHORE.dirty = false;
+}
+const seaU = Object.assign({ uNormal: { value: makeWaterNormals() }, uNoise: { value: noiseTex }, uTime: { value: 0 }, uOrigin: { value: texOrigin }, uDeep: { value: new THREE.Color("#0b3a56") }, uDensity: { value: scene.fog.density }, uCloudSh: cloudShU, uShore: { value: SHORE.rt.texture }, uShoreAt: { value: SHORE.at }, uShoreSize: { value: SHORE.size } }, skyUniforms);
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.ShaderMaterial({
     uniforms: seaU, transparent: true, fog: false, toneMapped: false,
     vertexShader: "varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: SKY_GLSL + `
-        uniform sampler2D uNormal; uniform sampler2D uNoise; uniform float uTime; uniform vec2 uOrigin; uniform vec3 uDeep; uniform vec3 uFog; uniform float uDensity;
+    fragmentShader: SKY_GLSL + CLOUD_GLSL + `
+        uniform sampler2D uNormal; uniform sampler2D uNoise; uniform float uTime; uniform vec2 uOrigin; uniform vec3 uDeep; uniform float uDensity; uniform sampler2D uShore; uniform vec2 uShoreAt; uniform float uShoreSize;
         varying vec3 vW;
         void main() {
             vec2 p = vW.xz - uOrigin;
@@ -467,10 +539,27 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.Shad
             vec3 R = reflect(-V, N); R.y = abs(R.y);
             float nh = max(dot(N, normalize(V + uSun)), 0.0);
             float spec = pow(nh, 900.0) * 6.0 + pow(nh, 120.0) * 0.25;
-            vec3 col = mix(uDeep, skyColor(R), fres) + vec3(1.0, 0.92, 0.78) * spec;
+            // under a cloud's shadow the sun's glint goes out and the water darkens
+            float shade = 1.0 - cloudShade(vW);
+            spec *= shade;
+            vec3 col = mix(uDeep * (0.7 + 0.3 * shade), skyColor(R), fres) + vec3(1.0, 0.92, 0.78) * spec;
             float a = clamp(mix(0.5, 1.0, fres) + spec, 0.0, 1.0);
+            // surf: how deep the water is here, from the shore map; foam lines roll in towards the beach
+            // over the last few metres of depth, broken up along their length, and wash up on the sand
+            vec2 su = (p + uOrigin - uShoreAt) / uShoreSize + 0.5;
+            if (dist < 2500.0 && su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) {
+                float depth = 8.0 - texture2D(uShore, vec2(su.x, 1.0 - su.y)).r * 12.0;
+                float brk = texture2D(uNoise, p / 61.0).r, brk2 = texture2D(uNoise, p / 23.0).g;
+                float zone = smoothstep(4.5, 1.5, depth) * smoothstep(-0.2, 0.15, depth);
+                float ph = fract(depth * 0.45 + uTime * 0.13 + brk * 0.8);
+                float crest = smoothstep(0.7, 0.88, ph) * (1.0 - smoothstep(0.88, 0.99, ph)) * smoothstep(0.35, 0.65, brk2 + brk * 0.4);
+                float wash = smoothstep(0.9, 0.2, depth) * (0.4 + 0.6 * smoothstep(0.5, 0.95, ph));
+                float foam = clamp(zone * (crest + wash * 0.6), 0.0, 0.9) * (1.0 - smoothstep(1200.0, 2500.0, dist));
+                col = mix(col, vec3(0.9, 0.94, 0.95) * (0.75 + 0.25 * shade), foam);
+                a = max(a, foam);
+            }
             float f = 1.0 - exp(-uDensity * uDensity * dist * dist);
-            gl_FragColor = vec4(mix(col, uFog, f), mix(a, 1.0, f));
+            gl_FragColor = vec4(mix(col, hazeColor(-V), f), mix(a, 1.0, f));
         }`,
 }));
 sea.rotation.x = -Math.PI / 2; sea.frustumCulled = false; sea.renderOrder = -1;
@@ -479,14 +568,20 @@ floor.rotation.x = -Math.PI / 2; floor.position.y = -24.5; floor.frustumCulled =
 scene.add(sea, floor);
 
 // ---------- terrain: smooth ground coloured by height, slope and moisture, plus tiled surface detail ----------
-const detailU = { uDetail: { value: noiseTex }, uOrigin: { value: texOrigin }, uAbyss: { value: floor.material.color.clone().convertLinearToSRGB() } };
+const detailU = { uTime: seaU.uTime, uDetail: { value: noiseTex }, uOrigin: { value: texOrigin }, uAbyss: { value: floor.material.color.clone().convertLinearToSRGB() } };
 const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, envMapIntensity: 0.6 });
 landMat.onBeforeCompile = sh => {
+    withClouds(sh);
     Object.assign(sh.uniforms, detailU);
     sh.vertexShader = "varying vec3 vWp;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    sh.fragmentShader = "uniform sampler2D uDetail; uniform vec2 uOrigin; uniform vec3 uAbyss; varying vec3 vWp;\n" + sh.fragmentShader.replace("#include <fog_fragment>", "gl_FragColor.rgb = mix(gl_FragColor.rgb, uAbyss, smoothstep(0.5, 15.0, -vWp.y));\n#include <fog_fragment>").replace("#include <color_fragment>", `#include <color_fragment>
+    sh.fragmentShader = "uniform sampler2D uDetail; uniform vec2 uOrigin; uniform float uTime; uniform vec3 uAbyss; varying vec3 vWp;\n" + sh.fragmentShader.replace("#include <fog_fragment>", "gl_FragColor.rgb = mix(gl_FragColor.rgb, uAbyss, smoothstep(0.5, 15.0, -vWp.y));\n#include <fog_fragment>").replace("#include <color_fragment>", `#include <color_fragment>
         vec2 dp = vWp.xz - uOrigin;
-        diffuseColor.rgb *= (0.62 + 0.76 * texture2D(uDetail, dp / 8.0).r) * (0.72 + 0.56 * texture2D(uDetail, dp / 64.0).g) * (0.84 + 0.32 * texture2D(uDetail, dp / 256.0).r);`);
+        diffuseColor.rgb *= (0.62 + 0.76 * texture2D(uDetail, dp / 8.0).r) * (0.72 + 0.56 * texture2D(uDetail, dp / 64.0).g) * (0.84 + 0.32 * texture2D(uDetail, dp / 256.0).r);
+        // surf: lines of foam roll in over the shallows and run up the beach, broken up along their length
+        float hh = vWp.y, brk = texture2D(uDetail, dp / 41.0).r, brk2 = texture2D(uDetail, dp / 13.0).g;
+        float ph = fract(-hh * 0.45 + uTime * 0.13 + brk * 0.8);
+        float wash = smoothstep(-0.3, 0.0, hh) * (1.0 - smoothstep(0.05, 0.35, hh)) * (0.3 + 0.7 * smoothstep(0.5, 0.95, ph)) * smoothstep(0.25, 0.55, brk2 + brk * 0.3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 0.96), clamp(wash * 0.7, 0.0, 0.85));`);
 };
 const TC = { sand: lin("#d8c69c"), wet: lin("#a08c68"), foam: lin("#e6eeee"), shallow: lin("#7fc2b4"), deep: lin("#25627a"), abyss: lin("#062236"), grass: lin("#5a8537"), grass2: lin("#3d6a29"), dry: lin("#938f57"), mown: lin("#668e3c"), forest: lin("#3a6229"), rock: lin("#7b7267"), rock2: lin("#5d574f") };
 function terrainColor(is, h, ny, x, z, c) {
@@ -550,7 +645,7 @@ VEG.bushGeo = new THREE.SphereGeometry(1, 12, 9);
 const frondTex = frondTexture(), leafTex = leafTexture(); leafTex.repeat.set(3, 2);
 VEG.trunkMat = std("#7d6a52", { roughness: 0.95 });
 VEG.frondMat = new THREE.MeshStandardMaterial({ map: frondTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
-VEG.frondMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 geometryNormal = normal;"); };
+VEG.frondMat.onBeforeCompile = sh => { withClouds(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 geometryNormal = normal;"); };
 VEG.frondDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: frondTex, alphaTest: 0.45 });
 VEG.bushMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.95 });
 const bushCols = ["#3f6b2a", "#4f7d31", "#355a24", "#5a8436", "#44702c"].map(lin);
@@ -578,6 +673,8 @@ function buildLand(is) {
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     const grp = new THREE.Group(), m = new THREE.Mesh(g, landMat);
     m.position.set(is.x, 0, is.z); m.receiveShadow = true;
+    m.layers.enable(1);
+    SHORE.dirty = true;
     grp.add(m);
     // palms along the coast, broadleaf trees inland; none on or near the airfield
     const r = rng(Math.floor(is.seed * 1000) + 17), palms = [], bushes = [];
@@ -738,6 +835,7 @@ function refreshLand(rebuild) {
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     land = [...want];
     for (const is of land) if (!is.mesh) buildLand(is);
+    SHORE.dirty = true;
 }
 
 // ---------- finding the next airstrip and its direction from far away ----------
@@ -823,9 +921,9 @@ function glowTexture() {
 }
 const puffTex = puffTexture(), glowTex = glowTexture();
 const cloudMat = new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: puffTex }, uLit: { value: new THREE.Color("#ffffff") }, uShade: { value: new THREE.Color("#94a2b4") }, uFog: { value: scene.fog.color }, uDensity: { value: scene.fog.density } },
+    uniforms: Object.assign({ uMap: { value: puffTex }, uLit: { value: new THREE.Color("#ffffff") }, uShade: { value: new THREE.Color("#94a2b4") }, uDensity: { value: scene.fog.density } }, skyUniforms),
     vertexShader: `attribute vec2 aCorner; attribute float aSize; attribute float aShade; attribute float aRot; uniform float uDensity;
-        varying vec2 vUv; varying float vShade; varying float vFog; varying float vFade; varying float vY;
+        varying vec2 vUv; varying float vShade; varying float vFog; varying float vFade; varying float vY; varying vec3 vDir;
         void main() {
             vec4 mv = modelViewMatrix * vec4(position, 1.0);
             float d = -mv.z, cr = cos(aRot), sr = sin(aRot);
@@ -833,16 +931,17 @@ const cloudMat = new THREE.ShaderMaterial({
             vUv = vec2(cr * aCorner.x - sr * aCorner.y, sr * aCorner.x + cr * aCorner.y) + 0.5; vShade = aShade;
             vY = position.y + aCorner.y * aSize;
             vFog = 1.0 - exp(-uDensity * uDensity * d * d);
+            vDir = (vec4(mv.xyz, 0.0) * viewMatrix).xyz;
             vFade = smoothstep(aSize * 0.3, aSize * 1.3, d);
             gl_Position = projectionMatrix * mv;
         }`,
-    fragmentShader: `uniform sampler2D uMap; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uFog;
-        varying vec2 vUv; varying float vShade; varying float vFog; varying float vFade; varying float vY;
+    fragmentShader: SKY_GLSL + `uniform sampler2D uMap; uniform vec3 uLit; uniform vec3 uShade;
+        varying vec2 vUv; varying float vShade; varying float vFog; varying float vFade; varying float vY; varying vec3 vDir;
         void main() {
             vec4 t = texture2D(uMap, vUv);
             float base = smoothstep(-10.0, 30.0, vY);
             vec3 c = mix(uShade, uLit, vShade * mix(0.55, 1.0, base)) * mix(0.84, 1.04, t.r);
-            gl_FragColor = vec4(mix(c, uFog, vFog), t.a * vFade * base);
+            gl_FragColor = vec4(mix(c, hazeColor(normalize(vDir)), vFog), t.a * vFade * base);
         }`,
     transparent: true, depthWrite: false, fog: false, toneMapped: false,
 });
@@ -867,6 +966,7 @@ function cloudGeometry(r) {
     g.setAttribute("aShade", new THREE.Float32BufferAttribute(shade, 1));
     g.setAttribute("aRot", new THREE.Float32BufferAttribute(rot, 1));
     g.setIndex(idx);
+    g.userData.W = W;
     return g;
 }
 const clouds = [];
@@ -1491,9 +1591,17 @@ function chime(freqs) {
 const MASS = 1000, INERTIA = new V3(1300, 2300, 1000);
 // the touchdown sink rate the gear is rated for: less when it carries more
 const sinkLimit = () => SP.sink * Math.sqrt(MASS / (MASS + st.cargo));
+// how fast the main wheels may slide sideways as they touch down: a crabbed or drifting touchdown loads the
+// gear sideways, and past twice this it folds. About a 4° crab at approach speed; stronger gear takes more.
+const sideLimit = () => 0.75 * sinkLimit();
+// the wind across and along a runway landing in direction s: + from the right, + headwind
+function windOn(rw, s, w = wind) {
+    const wx = -Math.sin(w.from) * w.spd, wz = Math.cos(w.from) * w.spd, fx = rw.dx * s, fz = rw.dz * s;
+    return { cross: wx * fz - wz * fx, head: -(wx * fx + wz * fz) };
+}
 const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];
 const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the ground. Touch down on the main wheels with the nose a little up."], ["Tail strike", new V3(0, -0.5, 2.2), "The tail hit the ground: too much nose-up. Rotate gently on take-off and don't over-flare."], ["Prop strike", new V3(0, -1.05, -4.08)], ["Wingtip strike", new V3(5.1, 0.72, -0.5)], ["Wingtip strike", new V3(-5.1, 0.72, -0.5)], ["Flipped over", new V3(0, 1.65, 3.95)], ["Flipped over", new V3(0, 0.75, -1.4)], ["Nosed in", new V3(0, -0.6, -3.6)]];
-const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9 };
+const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
 const windV = new V3(), _va = new V3();
 let wind = { from: 0, spd: 0 };
 const _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q();
@@ -1536,9 +1644,19 @@ function physics(dt, c) {
     const E = clamp(c.e + st.trim, -1, 1), wash = pw * 0.3 * Math.max(0, 1 - V / 30);
     // P-factor and engine torque: at high power and low speed the nose swings left and the plane rolls left
     const pf = pw * Math.max(0, 1 - V / 45) * (save.assist ? 0.15 : 1);
-    const aX = 12 * qn * (0.07 + 0.35 * E - alpha) + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x;
-    const aY = -6 * qn * beta - 2.5 * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y;
-    const aZ = -5 * qn * c.a + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z + (stalled && V > 10 ? (noise(st.t * 1.7, 4.2) - 0.5) * qn * 9 : 0);
+    // weight and balance: the crates ride in the hold behind the centre of gravity, so a loaded plane
+    // wants to pitch up (more so the more the wing lifts) and is less steady in pitch
+    const cg = Math.min(1.5, st.cargo / 400);
+    // each wing half meets the air at its own angle: the wing going down at a steeper one, the wing going up
+    // at a shallower one. Below the stall that only damps the roll (the w.z term in aZ); past it the dropping
+    // wing loses lift and keeps dropping, and its extra drag swings the nose after it: a wing drop. Real wings
+    // never stall quite evenly, so a slow wander in the two angles decides which wing goes first.
+    const dA = V > 10 ? clamp(w.z * 2.2 * SP.span / V, -0.3, 0.3) : 0, wander = (noise(st.t * 0.6, 4.2) - 0.5) * 0.03;
+    const aL = alpha + dA + wander, aR = alpha - dA - wander, wd = save.assist ? 0.5 : 1;
+    const asym = CLof(aL) - CLof(aR) - 5 * (aL - aR), sdrag = a => 0.9 * Math.sin(a) ** 2 * smooth(0.25, 0.32, Math.abs(a));
+    const aX = 12 * qn * (0.07 + 0.35 * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x;
+    const aY = -6 * qn * beta - 2.5 * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
+    const aZ = -5 * qn * c.a + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z - 9 * qn * asym * wd;
 
     _T.set(0, 0, 0);
     _ww.copy(w).applyQuaternion(q);
@@ -1548,12 +1666,12 @@ function physics(dt, c) {
         _wp.copy(_rp).add(pos);
         const gh = groundAt(_wp.x, _wp.z), pen = Math.max(gh, 0) - _wp.y;
         wh.comp = Math.max(0, pen);
-        if (pen <= 0) { wh.on = false; continue; }
+        if (pen <= 0) { wh.on = wh.first = false; continue; }
         if (gh < 0) return crash("Ditched in the sea", "Wheels and salt water don't mix. Only the airstrips are safe to land on.");
         _pv.crossVectors(_ww, _rp).add(vel);
         const vn = _pv.y;
         // the sink rate as each wheel meets the ground; past the gear's rating it bottoms out, far past it the gear breaks
-        if (!wh.on) { wh.on = true; st.impact = Math.max(st.impact, -vn); }
+        if (!wh.on) { wh.on = true; wh.first = true; st.impact = Math.max(st.impact, -vn); }
         if (-vn > sinkMax * 1.4) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s and the gear broke. It is rated for ${sinkMax.toFixed(1)} m/s${st.cargo ? " with this load" : ""}. Flare: ease back just above the runway so you settle on.`);
         if (!wh.skid) { wheels++; sink = Math.max(sink, -vn); }
         // sprung legs with about 30 cm of travel, then a stiff stop when the gear bottoms out
@@ -1564,6 +1682,14 @@ function physics(dt, c) {
         if (wh.nose) _d.applyAxisAngle(UP, -c.r * 0.55 / (1 + V / 8));   // nosewheel steers with the rudder pedals
         _lat.set(-_d.z, 0, _d.x);
         const vl = _pv.dot(_d), vt = _pv.dot(_lat);
+        // sideways slide as each main wheel meets the ground (again, after a bounce)
+        // (the plane's own slide across its nose, so a wing rocking as it lands doesn't count)
+        if (wh.main && wh.first && (st.airT > 1.5 || st.tdT > 0)) {
+            wh.first = false;
+            const slide = Math.abs(vel.dot(_lat));
+            st.drift = Math.max(st.drift, slide);
+            if (slide > sideLimit() * 2) return crash("Gear collapsed", `You touched down sliding sideways at ${slide.toFixed(1)} m/s and the gear folded. In a crosswind, crab into the wind on the approach, then straighten the nose with the rudder just before the wheels touch, and lower the upwind wing to stop the drift.`);
+        }
         const braking = wh.main && st.brake;
         const mu = wh.skid ? 0.4 : braking ? SP.brake : 0.02;
         // a stiff hold when braking so a full-power run-up doesn't creep
@@ -1661,7 +1787,18 @@ function readControls(dt) {
     const curve = v => Math.sign(v) * Math.abs(v) ** 1.6;
     const te = clamp(ke + curve(stick.y), -1, 1) * inv, ta = clamp(ka + curve(stick.x), -1, 1);
     // assists coordinate the rudder with the stick (and steer the nosewheel with it on the ground)
-    const tr = clamp((k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + (save.assist ? ta * (st.wheels > 0 ? 0.8 : 0.35) : 0), -1, 1);
+    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + (save.assist ? ta * (st.wheels > 0 ? 0.8 : 0.35) : 0);
+    // assists kick out the crab: in the last few metres before touchdown the rudder turns the nose onto the
+    // way the plane is actually moving over the ground, so the wheels meet the runway rolling straight
+    if (save.assist && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {
+        const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z)), gs = Math.hypot(st.vel.x, st.vel.z);
+        if (agl < 8 && gs > 10) {
+            _f.set(0, 0, -1).applyQuaternion(st.q);
+            const fl = Math.hypot(_f.x, _f.z) || 1, right = (_f.x * st.vel.z - _f.z * st.vel.x) / (fl * gs);
+            tr += clamp(right * 8, -0.8, 0.8) * smooth(8, 3, agl);
+        }
+    }
+    tr = clamp(tr, -1, 1);
     const s = Math.min(1, dt * 7);
     ctl.e += (te - ctl.e) * s; ctl.a += (ta - ctl.a) * s; ctl.r += (tr - ctl.r) * s;
     if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
@@ -1688,7 +1825,10 @@ const flight = { to: 0, toLen: 0 };
 function runwayUnder() { return land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; }); }
 function pastThreshold(is) { const rw = is.rw, [a] = rwLocal(rw, st.pos.x, st.pos.z), dir = st.vel.x * rw.dx + st.vel.z * rw.dz >= 0 ? 1 : -1; return dir * a + rw.len / 2; }
 const pct = (a, b) => Math.round(a / b * 100) + "%";
-const touchWord = sk => sk < 0.9 ? "Butter!" : sk < 1.6 ? "Nice touchdown" : sk <= sinkLimit() ? "Firm touchdown" : "Heavy landing";
+// a touchdown is as good as the worse of its sink rate and its sideways drift
+const DRIFT_OK = 1;
+const touchWord = (sk, dr = 0) => sk > sinkLimit() || dr > sideLimit() ? "Heavy landing" : dr >= DRIFT_OK ? "Sideways touchdown" : sk < 0.9 ? "Butter!" : sk < 1.6 ? "Nice touchdown" : "Firm touchdown";
+const firmTouch = (sk, dr) => sk >= 1.6 || dr >= DRIFT_OK, gentleTouch = (sk, dr) => sk < 0.9 && dr < DRIFT_OK;
 const jolt = { a: 0, t: 0 };
 let meterT = 0;
 function tookOff() {
@@ -1711,7 +1851,7 @@ function spawnOn(is) {
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0;
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; brakeOn = false; brakeHinted = false; runT = 0;
     st.spoil = 0; st.spoilPos = 0;
-    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
+    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
     st.cargo = save.job ? save.job.crates * CRATE : 0;
     appr = { n: t.n, s: landingSense(t, rw.x, rw.z) };
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
@@ -1746,8 +1886,8 @@ function arrive(is) {
     if (ld) ld.used = ld.past + ld.roll;
     if (first) {
         lines.push(["New island", 120 + 80 * is.n]);
-        if (st.lastSink < 0.9) lines.push(["Butter-smooth landing", 60]);
-        else if (st.lastSink < 1.6) lines.push(["Smooth landing", 25]);
+        if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", 60]);
+        else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", 25]);
         save.max = is.n;
     }
     const job = save.job;
@@ -1755,8 +1895,9 @@ function arrive(is) {
         const base = job.crates * job.rate;
         lines.push([`Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
         if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * 0.5)]);
-        else if (st.lastSink >= 1.6) lines.push(["Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
-        else if (st.lastSink < 0.9) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
+        else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * 0.25)]);
+        else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(base * 0.1)]);
+        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > 3) lines.push(["Clean crosswind landing", Math.round(base * 0.1)]);
         if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * 0.15)]);
         save.job = null; save.trips++;
     }
@@ -1816,7 +1957,7 @@ function hangar(is) {
     const ls = landingSense(t, is.rw.x, is.rw.z);
     card.innerHTML = `<div class="tabs">${tab("report", "Report")}${tab("cargo", job ? `Cargo <i>${kg} kg</i>` : "Cargo")}${tab("up", `Upgrades${can ? ` <i>${can}</i>` : ""}`)}</div>
         <div id="hbody" data-tab="${htab}">${body}</div>
-        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>, wind ${windText(t.wind)}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
+        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
         <div class="row go"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span></div></div>`;
     $("hbody").scrollTop = keep;
     $("hName").textContent = is.name;
@@ -1912,6 +2053,12 @@ syncToggles();
 
 // ---------- per-frame game logic ----------
 let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
+// the crosswind on the approach, as a sentence: only when it is strong enough to matter
+function crossText(t) {
+    const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
+    if (wind.spd <= 2.5 || xk < 4) return "";
+    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${save.assist ? " (assists help with that)" : ""}.`;
+}
 const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 function gameTick(dt) {
     readControls(dt);
@@ -1949,17 +2096,21 @@ function gameTick(dt) {
             const on = runwayUnder();
             Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
             // a puff of tyre smoke from each main wheel
-            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sk * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+            const sm = sk + st.drift;
+            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
         }
         st.airT = 0;
-    } else { st.airT += dt; if (st.airT > 1.5) st.impact = 0; }
+    } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }
     if (st.tdT > 0) {
         st.tdT -= dt;
         if (st.tdT <= 0) {
             const sk = st.lastSink = st.impact, past = meas.past != null ? `, ${Math.max(0, Math.round(meas.past))} m past the threshold` : "";
-            st.lastHeavy = sk > sinkLimit();
-            if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
-            else flash(touchWord(sk), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
+            const dr = st.lastDrift = st.drift, side = dr > sideLimit();
+            st.lastHeavy = sk > sinkLimit() || side;
+            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: the gear took a side load and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
+            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
+            else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
+            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
         }
     }
     if (V > 4) st.parked = false;
@@ -1970,7 +2121,7 @@ function gameTick(dt) {
         flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
     }
     const t = target(), td = dist2(t);
-    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd > 2.5 ? `Into the wind, from ${windText(wind).slice(5)}` : "Calm wind"}. Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
+    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${crossText(t)} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
 }
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
@@ -2034,8 +2185,17 @@ function hud(dt) {
     // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds
     const lim = sinkLimit(), scale = lim * 1.6;
     let mv = -1;
-    if (meterT > 0) { meterT -= dt; mv = st.tdT > 0 ? st.impact : st.lastSink; H.sinklab.textContent = st.tdT > 0 ? `Touchdown ${mv.toFixed(1)} m/s` : `${touchWord(mv).replace("!", "")} · ${mv.toFixed(1)} m/s`; }
-    else if (st.airT > 1 && agl < 15 && st.vel.y < 0.3) { mv = Math.max(0, -st.vel.y); H.sinklab.textContent = `Sink ${mv.toFixed(1)} m/s · rated ${lim.toFixed(1)}`; }
+    if (meterT > 0) {
+        meterT -= dt; mv = st.tdT > 0 ? st.impact : st.lastSink;
+        const dr = st.tdT > 0 ? st.drift : st.lastDrift;
+        H.sinklab.textContent = (st.tdT > 0 ? `Touchdown ${mv.toFixed(1)} m/s` : `${touchWord(mv, dr).replace("!", "")} · ${mv.toFixed(1)} m/s`) + (dr >= 0.5 ? ` · drift ${dr.toFixed(1)}` : "");
+    } else if (st.airT > 1 && agl < 15 && st.vel.y < 0.3) {
+        mv = Math.max(0, -st.vel.y);
+        // sideways speed over the ground, across the nose: what the wheels would slide at if they touched now
+        _r.set(1, 0, 0).applyQuaternion(st.q); _r.y = 0;
+        const dr = _r.lengthSq() > 1e-6 ? Math.abs(st.vel.x * _r.x + st.vel.z * _r.z) / _r.length() : 0;
+        H.sinklab.textContent = `Sink ${mv.toFixed(1)} m/s · rated ${lim.toFixed(1)}` + (dr >= 0.5 ? ` · drift ${dr.toFixed(1)}` : "");
+    }
     H.sinkm.classList.toggle("on", mv >= 0);
     if (mv >= 0) {
         H.sinkmark.style.left = Math.min(100, mv / scale * 100) + "%";
@@ -2043,7 +2203,8 @@ function hud(dt) {
     }
     drawMap(target(), appr.s);
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
-    H.amaplab.textContent = `RWY ${rwyNum(target(), appr.s)} · ${wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm"}`;
+    { const xw = windOn(target().rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
+      H.amaplab.textContent = `RWY ${rwyNum(target(), appr.s)} · ${wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm"}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
     H.ias.textContent = Math.round(st.ias * 1.944);
     if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
@@ -2125,6 +2286,7 @@ function frame(now) {
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
     texOrigin.set(Math.round(camera.position.x / 4096) * 4096, Math.round(camera.position.z / 4096) * 4096);
     seaU.uTime.value = tt;
+    if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) drawShore(camera.position.x, camera.position.z);
     // the shadow box follows the plane, shifted towards what the camera sees
     sun.target.position.copy(st.pos).addScaledVector(camF, state === "menu" ? 0 : 14);
     sun.position.copy(sun.target.position).addScaledVector(SUN, 400);
@@ -2132,6 +2294,12 @@ function frame(now) {
         c.position.x += dt * 3;
         if (Math.hypot(c.position.x - st.pos.x, c.position.z - st.pos.z) > 7200) placeCloud(c, st.pos.x, st.pos.z, true);
     }
+    // each cloud's shadow footprint: centre, the height of its dense middle, and its width; 0 = no shadow,
+    // for hidden clouds and those whose shadow falls more than 4 km away, where the haze hides it anyway
+    clouds.forEach((c, i) => {
+        const k = (c.position.y + 70 - Math.max(0, camera.position.y - 200)) / SUN.y, sx = c.position.x - SUN.x * k, sz = c.position.z - SUN.z * k;
+        cloudShU.value[i].set(c.position.x, c.position.y + 70, c.position.z, c.visible && Math.hypot(sx - camera.position.x, sz - camera.position.z) < 4000 ? c.geometry.userData.W : 0);
+    });
     const t = target();
     if (appr.n !== t.n) appr = { n: t.n, s: landingSense(t, st.pos.x, st.pos.z) };
     {
@@ -2170,7 +2338,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { st, WHEELS, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { st, WHEELS, clouds, SUN, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
