@@ -32,17 +32,17 @@ Much of the "next level" list is already in the game:
 - **Landing surfaces:** paved, grass and gravel strips, each with its own rolling drag, brake grip and bumps, and rough ground off the strips; sloped strips (1–2.5%) with land-uphill, take-off-downhill in light wind; the wheels push back square to the ground, so slopes speed you up or slow you down.
 - **Trim and instruments:** manual trim (buttons, or [ and ]) that stays put when assists are off; cylinder-head temperature that rises with power and falls with airspeed, with power loss past the red line; a cockpit panel row with angle of attack, flap position, trim and temperature, plus cargo, brake and stall lamps; an angle-of-attack bar and trim marker on the HUD.
 - **Weather:** a forecast for each flight (fair, hazy, scattered showers, showers) with visibility and cloud base on the island screen; the wind veers and changes strength between flights; drifting shower cells with rain shafts, dark clouds, rain streaks and sound, thicker haze, sinking air, outflow gusts and turbulence; rising, bumpy air under cumulus; greyer sky, dimmer sun and less glint in poor weather.
-- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat and weather.
+- **Time of day:** a clock that runs in flight and on the ground; the sun moves across the sky, with sky, haze, sea, clouds and light following it through golden hour, sunset and twilight to a moonlit night with stars; glowing runway lights and a landing light at night; *Wait for morning* on the island screen. Built-in materials now read the sky from live uniforms, so the haze matches the weather too.
+- **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather and time of day.
 
 ## Next
 
 In order. Each item is a release you can play.
 
-1. **Time of day:** the sun moves across the sky; dawn, golden hour and dusk light, then night flying with runway lights.
-2. **Island types:** volcanic, rocky northern, and flat coral atolls, with mountain strips and valley approaches.
-3. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
-4. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
-5. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
+1. **Island types:** volcanic, rocky northern, and flat coral atolls, with mountain strips and valley approaches.
+2. **More aircraft:** a short-field bush plane and a twin, each with its own flight model numbers and crosswind limit.
+3. **Missions:** passengers, medical flights against the clock, and engine failures to glide home from.
+4. **Polish:** engine and wind audio, replays, and adaptive quality on phones.
 
 ## Later, if needed
 

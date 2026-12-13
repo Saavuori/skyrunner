@@ -324,6 +324,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("flying through a shower costs height and is bumpy", !wetRun.crashed && wetRun.lost > calmRun.lost + 15 && wetRun.rock > calmRun.rock * 2,
         `hands-off for 40 s: ${calmRun.lost.toFixed(0)} m lost and ${calmRun.rock.toFixed(1)}°/s of rocking in calm air, ${wetRun.lost.toFixed(0)} m and ${wetRun.rock.toFixed(1)}°/s through a shower`);
 
+    const tod = await page.evaluate(() => {
+        const s = __sky, lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, out = {};
+        for (const h of [12, 18.2, 0]) { s.clock = h; out[h] = { sun: s.sunAt(h).y, sky: lum(s.SKY.zenith), lamp: s.landLight.intensity, glow: s.rwGlowMat.uniforms.uK.value }; }
+        s.clock = 10; s.respawn(); s.st.thr = 0; const c0 = s.clock;
+        for (let t = 0; t < 60; t += 1 / 30) s.tick(1 / 30);
+        out.ran = s.clock - c0;
+        s.clock = 9;
+        return out;
+    });
+    check("the sun crosses the sky and sets", tod[12].sun > 0.8 && Math.abs(tod[18.2].sun) < 0.1 && tod[0].sun < -0.8 && tod[0].sky < tod[12].sky * 0.2,
+        `sun height ${tod[12].sun.toFixed(2)} at noon, ${tod[18.2].sun.toFixed(2)} at 18:12, ${tod[0].sun.toFixed(2)} at midnight; the sky ${(tod[0].sky / tod[12].sky * 100).toFixed(0)}% as bright at night`);
+    check("lights come on at night", tod[0].lamp > 1 && tod[0].glow > 0.9 && tod[12].lamp === 0 && tod[12].glow === 0, `landing light ${tod[12].lamp} by day, ${tod[0].lamp} at night; runway glow ${tod[12].glow} by day, ${tod[0].glow.toFixed(1)} at night`);
+    check("the clock runs in flight", Math.abs(tod.ran - 0.2) < 0.01, `a minute on the runway moves the clock on ${(tod.ran * 60).toFixed(0)} minutes`);
+    // the night sky, the runway glows and the landing light render
+    await page.evaluate(() => { __sky.clock = 22; __sky.respawn(); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); __sky.clock = 9; });
+
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 

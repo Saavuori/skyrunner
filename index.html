@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -230,7 +230,7 @@ const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed
 
 // ---------- progress ----------
 const KEY = "skyrunner-islands-v1";
-const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 } };
+const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9 };
 let save = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") save = Object.assign(save, s, { up: Object.assign({}, DEF.up, s.up), best: Object.assign({}, DEF.best, s.best) }); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
@@ -427,13 +427,14 @@ vec3 skyColor(vec3 d) {
 // aerial perspective: far things fade into the sky just above the horizon in their own direction,
 // so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
 vec3 hazeColor(vec3 d) { return skyColor(normalize(vec3(d.x, max(d.y, 0.0), d.z))); }`;
-const SKY_GLSL = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;" + SKY_FN;
-const skyUniforms = { uSun: { value: SUN }, uZenith: { value: SKY.zenith }, uHorizon: { value: SKY.horizon }, uGround: { value: SKY.ground } };
+const SKY_GLSL = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround; uniform vec3 uMoon; uniform float uNight;" + SKY_FN;
+const MOON = new V3(0, 1, 0);
+const skyUniforms = { uMoon: { value: MOON }, uNight: { value: 0 }, uSun: { value: SUN }, uZenith: { value: SKY.zenith }, uHorizon: { value: SKY.horizon }, uGround: { value: SKY.ground } };
 // Every built-in material fogs to hazeColor() rather than one flat colour, and lit ones darken under the
 // clouds' shadows. The sky is fixed, so its colours go in as constants; the cloud list is one uniform
 // object shared by all materials (handed to each as it compiles), so updating it once a frame reaches them all.
 const cloudShU = { value: Array.from({ length: 30 }, () => new THREE.Vector4()) };
-const withClouds = sh => { sh.uniforms.uCloudSh = cloudShU; };
+const withClouds = sh => { sh.uniforms.uCloudSh = cloudShU; Object.assign(sh.uniforms, skyUniforms); };
 THREE.Material.prototype.onBeforeCompile = withClouds;
 const CLOUD_GLSL = `
 uniform vec4 uCloudSh[30];
@@ -458,7 +459,8 @@ float cloudShade(vec3 P) {
 }`;
 {
     const v3 = c => `vec3(${c.r.toFixed(5)}, ${c.g.toFixed(5)}, ${c.b.toFixed(5)})`;
-    const consts = `const vec3 uSun = vec3(${SUN.x.toFixed(5)}, ${SUN.y.toFixed(5)}, ${SUN.z.toFixed(5)}); const vec3 uZenith = ${v3(SKY.zenith)}; const vec3 uHorizon = ${v3(SKY.horizon)}; const vec3 uGround = ${v3(SKY.ground)};`;
+    // live uniforms, not constants: the time of day and the weather move the sun and change the sky
+    const consts = "uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;";
     const SC = THREE.ShaderChunk;
     SC.fog_pars_vertex = "#ifdef USE_FOG\n varying float fogDepth; varying vec3 vFogW;\n#endif";
     // the world-space ray from the camera to this point (the view matrix's rotation, transposed)
@@ -485,7 +487,12 @@ function skyMaterial(env) {
             void main() {
                 vec3 d = normalize(vDir), c = pow(skyColor(d), vec3(2.2));
                 float s = max(dot(d, uSun), 0.0);
-                c += vec3(1.0, 0.95, 0.85) * smoothstep(0.99955, 0.99975, s) * ${env ? "40.0" : "3.0"};
+                c += vec3(1.0, 0.95, 0.85) * smoothstep(0.99955, 0.99975, s) * ${env ? "40.0" : "3.0"} * smoothstep(-0.03, 0.02, uSun.y);
+                // night: the moon and a scatter of stars, fading out towards the haze on the horizon
+                vec3 sd = d * 260.0, id = floor(sd);
+                float h = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))) * 43758.5453), tw = fract(h * 91.7);
+                float star = step(0.9972, h) * smoothstep(0.5, 0.1, length(fract(sd) - 0.5)) * (0.4 + 0.6 * tw);
+                c += (vec3(0.8, 0.85, 1.0) * star * 0.5 * smoothstep(0.02, 0.25, d.y) + vec3(0.9, 0.92, 1.0) * smoothstep(0.99935, 0.9996, dot(d, uMoon)) * 0.9) * uNight;
                 gl_FragColor = linearToOutputTexel(vec4(c, 1.0));
             }`,
         side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
@@ -557,12 +564,12 @@ function drawShore(x, z) {
     renderer.setClearColor(cc, ca);
     SHORE.dirty = false;
 }
-const seaU = Object.assign({ uNormal: { value: makeWaterNormals() }, uNoise: { value: noiseTex }, uTime: { value: 0 }, uOrigin: { value: texOrigin }, uDeep: { value: new THREE.Color("#0b3a56") }, uDensity: { value: scene.fog.density }, uCloudSh: cloudShU, uShore: { value: SHORE.rt.texture }, uShoreAt: { value: SHORE.at }, uShoreSize: { value: SHORE.size }, uSunI: { value: 1 } }, skyUniforms);
+const seaU = Object.assign({ uNormal: { value: makeWaterNormals() }, uNoise: { value: noiseTex }, uTime: { value: 0 }, uOrigin: { value: texOrigin }, uDeep: { value: new THREE.Color("#0b3a56") }, uDensity: { value: scene.fog.density }, uCloudSh: cloudShU, uShore: { value: SHORE.rt.texture }, uShoreAt: { value: SHORE.at }, uShoreSize: { value: SHORE.size }, uSunI: { value: 1 }, uSunC: { value: new THREE.Color(1, 0.92, 0.78) } }, skyUniforms);
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.ShaderMaterial({
     uniforms: seaU, transparent: true, fog: false, toneMapped: false,
     vertexShader: "varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: SKY_GLSL + CLOUD_GLSL + `
-        uniform sampler2D uNormal; uniform sampler2D uNoise; uniform float uTime; uniform vec2 uOrigin; uniform vec3 uDeep; uniform float uDensity; uniform sampler2D uShore; uniform vec2 uShoreAt; uniform float uShoreSize; uniform float uSunI;
+        uniform sampler2D uNormal; uniform sampler2D uNoise; uniform float uTime; uniform vec2 uOrigin; uniform vec3 uDeep; uniform float uDensity; uniform sampler2D uShore; uniform vec2 uShoreAt; uniform float uShoreSize; uniform float uSunI; uniform vec3 uSunC;
         varying vec3 vW;
         void main() {
             vec2 p = vW.xz - uOrigin;
@@ -586,7 +593,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.Shad
             // under a cloud's shadow the sun's glint goes out and the water darkens
             float shade = 1.0 - cloudShade(vW);
             spec *= shade * uSunI;
-            vec3 col = mix(uDeep * (0.7 + 0.3 * shade), skyColor(R), fres) + vec3(1.0, 0.92, 0.78) * spec;
+            vec3 col = mix(uDeep * (0.7 + 0.3 * shade), skyColor(R), fres) + uSunC * spec;
             float a = clamp(mix(0.5, 1.0, fres) + spec, 0.0, 1.0);
             // surf: how deep the water is here, from the shore map; foam lines roll in towards the beach
             // over the last few metres of depth, broken up along their length, and wash up on the sand
@@ -871,6 +878,13 @@ function buildRunway(is) {
     for (let i = 0; i < 16; i++) { dm.position.set(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.3, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); dm.updateMatrix(); gl.setMatrixAt(i, dm.matrix); }
     bl.frustumCulled = gl.frustumCulled = false;
     g.add(bl, gl);
+    {
+        const P = [], C = [];
+        for (const [x, z] of spots) { P.push(x, 0.5, z); C.push(1, 0.9, 0.7); }
+        for (let i = 0; i < 16; i++) { P.push(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.45, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); C.push(0.3, 1, 0.45); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("aCol", new THREE.Float32BufferAttribute(C, 3));
+        const pts = new THREE.Points(geo, rwGlowMat); pts.frustumCulled = false; pts.renderOrder = 2; g.add(pts);
+    }
     // arched hangar facing the runway, fuel tank, small terminal
     const hx = rw.hw + 39;
     const arch = new THREE.Mesh(scaleUV(new THREE.CylinderGeometry(11, 11, 20, 24, 1, true, 0, Math.PI), 6, 1).rotateZ(Math.PI / 2), AF.hangar);
@@ -1098,7 +1112,7 @@ const cloudMatDark = new THREE.ShaderMaterial({ uniforms: Object.assign({}, clou
 const CELL_CLOUDS = [1, 2, 4, 5, 7, 8, 10, 11];
 // rain shafts: open cylinders of streaky grey, densest where you look straight through them, fading up into the cloud
 const shaftMat = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uNoise: { value: noiseTex }, uTime: { value: 0 }, uDensity: cloudMat.uniforms.uDensity }, skyUniforms),
+    uniforms: Object.assign({ uNoise: { value: noiseTex }, uTime: { value: 0 }, uDensity: cloudMat.uniforms.uDensity, uLight: { value: 1 } }, skyUniforms),
     vertexShader: `uniform float uDensity; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFog;
         void main() {
             vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUv = uv;
@@ -1106,19 +1120,19 @@ const shaftMat = new THREE.ShaderMaterial({
             vec4 mv = viewMatrix * w; float d = -mv.z; vFog = 1.0 - exp(-uDensity * uDensity * d * d);
             gl_Position = projectionMatrix * mv;
         }`,
-    fragmentShader: SKY_GLSL + `uniform sampler2D uNoise; uniform float uTime; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFog;
+    fragmentShader: SKY_GLSL + `uniform sampler2D uNoise; uniform float uTime; uniform float uLight; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFog;
         void main() {
             vec3 V = normalize(cameraPosition - vW);
             float face = abs(dot(vN, V)), streak = texture2D(uNoise, vec2(vUv.x * 9.0, vUv.y * 0.35 + uTime * 0.6)).r;
             float a = 0.6 * pow(face, 0.7) * smoothstep(1.0, 0.5, vUv.y) * (0.5 + 0.5 * streak);
-            gl_FragColor = vec4(mix(vec3(0.36, 0.4, 0.45), hazeColor(-V), vFog * 0.8), a * (1.0 - 0.5 * vFog));
+            gl_FragColor = vec4(mix(vec3(0.36, 0.4, 0.45) * uLight, hazeColor(-V), vFog * 0.8), a * (1.0 - 0.5 * vFog));
         }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false,
 });
 const shafts = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 28, 1, true), shaftMat); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
 // rain round the camera: short streaks falling past you, slanted by your speed through it
 const RAIN_N = 1400, rainMat = new THREE.ShaderMaterial({
-    uniforms: { uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uRel: { value: new THREE.Vector3() }, uK: { value: 0 } },
+    uniforms: { uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uRel: { value: new THREE.Vector3() }, uK: { value: 0 }, uLight: { value: 1 } },
     vertexShader: `attribute float aEnd; uniform vec3 uCam; uniform float uTime; uniform vec3 uRel; varying float vA;
         void main() {
             vec3 box = vec3(70.0, 50.0, 70.0), p = position + vec3(0.0, -uTime * 9.0, 0.0);
@@ -1127,7 +1141,7 @@ const RAIN_N = 1400, rainMat = new THREE.ShaderMaterial({
             p += uCam + uRel * 0.045 * aEnd;
             gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
-    fragmentShader: "uniform float uK; varying float vA; void main() { gl_FragColor = vec4(0.82, 0.86, 0.9, 0.45 * uK * vA); }",
+    fragmentShader: "uniform float uK; uniform float uLight; varying float vA; void main() { gl_FragColor = vec4(vec3(0.82, 0.86, 0.9) * uLight, 0.45 * uK * vA); }",
     transparent: true, depthWrite: false, fog: false, toneMapped: false,
 });
 const rain = (() => {
@@ -1151,12 +1165,7 @@ const visKm = d => 1.73 / d / 1000;
 function setWeather(kind, seed = 1, a = st.pos, b = a) {
     const W = WEATHER[kind];
     Object.assign(wx, W, { kind, cells: [] });
-    for (const k of ["zenith", "horizon", "ground"]) SKY[k].copy(SKY0[k]).lerp(GREY[k], W.grey);
-    sun.intensity = 2.4 * W.sun; hemi.intensity = 0.15 + 0.35 * W.grey; seaU.uSunI.value = W.sun * W.sun;
-    renderer.toneMappingExposure = 1 - 0.1 * W.grey;
-    cloudMat.uniforms.uLit.value.set("#ffffff").lerp(GREY.horizon, W.grey * 0.6);
-    cloudMat.uniforms.uShade.value.set("#94a2b4").lerp(new THREE.Color("#5c6672"), W.grey);
-    bakeEnv();
+    applySky(true);
     // shower cells along the way, the first one close to the line between the islands
     const r = rng(seed), ax = a.x, az = a.z, dx = b.x - ax, dz = b.z - az, L = Math.hypot(dx, dz) || 1;
     for (let i = 0; i < W.nCells; i++) {
@@ -1171,6 +1180,69 @@ function setWeather(kind, seed = 1, a = st.pos, b = a) {
     });
     shafts.forEach((m, i) => { const c = wx.cells[i]; m.visible = !!c; if (c) m.scale.set(c.R * 0.6, W.base + 40, c.R * 0.6); });
 }
+// ---------- time of day ----------
+// The clock runs twelve times faster than real time in the air (an hour every five minutes) and moves on while you
+// turn round on the ground. The sun rises in the east, crosses the northern sky at up to 62° and sets in the west;
+// below the horizon the moon takes over the light, the stars come out and the runway lights glow. The sky follows
+// the sun's height through golden hour, sunset and twilight to night, and the weather greys it on top.
+let clock = save.clock;
+const LIGHT = new V3().copy(SUN);   // where the light comes from: the sun by day, the moon by night
+function sunAt(h, out = new V3()) {
+    const a = (h - 6) / 12 * Math.PI, i = 62 * Math.PI / 180;
+    return out.set(Math.cos(a), Math.sin(a) * Math.sin(i), -Math.sin(a) * Math.cos(i));
+}
+// sky colours by the sun's height in degrees: [height, zenith, horizon, ground]
+const SKY_KEYS = [[-14, "#04091a", "#0f1a30", "#080d18"], [-6, "#142349", "#3e4669", "#1f2435"], [-1, "#28406f", "#c98a6c", "#47465a"],
+    [4, "#365c96", "#efb586", "#676b7e"], [12, "#2e63a9", "#e2d0b2", "#7a92a8"], [25, "#2a68ae", "#bcd2e2", "#7f9cb2"]].map(([e, z, h, g]) => [e, new THREE.Color(z), new THREE.Color(h), new THREE.Color(g)]);
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+function keyed(e, k) {
+    let i = 0; while (i < SKY_KEYS.length - 1 && e > SKY_KEYS[i + 1][0]) i++;
+    const a = SKY_KEYS[i], b = SKY_KEYS[Math.min(i + 1, SKY_KEYS.length - 1)], t = b === a ? 0 : clamp((e - a[0]) / (b[0] - a[0]), 0, 1);
+    return _c1.copy(a[k]).lerp(b[k], t);
+}
+const sunElev = () => Math.asin(clamp(SUN.y, -1, 1)) * 180 / Math.PI;
+// how dark it is: 0 by day, 1 at night
+const nightK = () => smooth(-1, -9, sunElev());
+const isNight = (h = clock) => { const e = Math.asin(sunAt(h).y) * 180 / Math.PI; return e < -4; };
+const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+let bakedAt = 999;
+// sky, sun, moon, haze, sea and clouds for the clock and the weather
+function applySky(force) {
+    sunAt(clock, SUN);
+    const e = sunElev(), day = smooth(-3, 8, e), nk = nightK(), W = wx;
+    for (const [k, i] of [["zenith", 1], ["horizon", 2], ["ground", 3]]) { SKY0[k].copy(keyed(e, i)); SKY[k].copy(SKY0[k]).lerp(_c2.copy(GREY[k]).multiplyScalar(1 - 0.85 * nk), W.grey); }
+    // the moon rides opposite the sun, never lower than 20°
+    MOON.set(-SUN.x, Math.max(0.35, -SUN.y), -SUN.z).normalize();
+    skyUniforms.uNight.value = nk * (1 - 0.8 * W.grey);
+    LIGHT.copy(day > 0.02 ? SUN : MOON);
+    if (day > 0.02) { LIGHT.y = Math.max(LIGHT.y, 0.06); LIGHT.normalize(); }
+    // sunlight warms and weakens towards the horizon; moonlight is faint and blue
+    const warm = smooth(18, 2, e) * smooth(-7, -1, e);
+    sun.color.copy(lin("#fff1dc")).lerp(lin("#ff9a52"), warm);
+    sun.intensity = day > 0.02 ? 2.4 * day * W.sun : 0.32 * nk * (1 - 0.6 * W.grey);
+    if (day <= 0.02) sun.color.copy(lin("#8ea6d8"));
+    hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk);
+    renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);
+    seaU.uSunI.value = W.sun * W.sun * smooth(-2, 6, e);
+    seaU.uSunC.value.setRGB(1, 0.92 - 0.3 * warm, 0.78 - 0.45 * warm);
+    seaU.uDeep.value.set("#0b3a56").multiplyScalar(0.2 + 0.8 * smooth(-6, 10, e));
+    const L = 0.12 + 0.88 * smooth(-8, 6, e), moonTint = _c1.setRGB(1, 1, 1).lerp(_c2.setRGB(0.72, 0.84, 1.2), nk).clone();
+    cloudMat.uniforms.uLit.value.set("#ffffff").lerp(_c2.set("#ffc29a"), warm * 0.8).lerp(GREY.horizon, W.grey * 0.6).multiplyScalar(L).multiply(moonTint);
+    cloudMat.uniforms.uShade.value.set("#94a2b4").lerp(_c2.set("#7a6c86"), warm * 0.6).lerp(_c2.set("#5c6672"), W.grey).multiplyScalar(L).multiply(moonTint);
+    cloudMatDark.uniforms.uLit.value.set("#8f98a2").multiplyScalar(L); cloudMatDark.uniforms.uShade.value.set("#4c5560").multiplyScalar(L);
+    shaftMat.uniforms.uLight.value = rainMat.uniforms.uLight.value = 0.2 + 0.8 * L;
+    rwGlowMat.uniforms.uK.value = smooth(4, -2, e);
+    landLight.intensity = 3 * smooth(3, -3, e);
+    // the image-based light is a baked sky: bake it again when the sky has changed enough to see
+    if (force || Math.abs(e - bakedAt) > 1.5) { bakedAt = e; bakeEnv(); }
+}
+// runway lights at night: a glow on every edge and threshold light, never smaller than a few pixels
+const rwGlowMat = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: glowTex }, uScale: { value: 1 }, uK: { value: 0 } },
+    vertexShader: "attribute vec3 aCol; uniform float uScale; varying vec3 vC; void main() { vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(3.5, 6.0 * uScale / -mv.z); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "uniform sampler2D uMap; uniform float uK; varying vec3 vC; void main() { float a = texture2D(uMap, gl_PointCoord).a; gl_FragColor = vec4(vC * a * uK, 1.0); }",
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+});
 // rain at a point: 1 in the heart of a shower, 0 outside; and the shower it belongs to
 function rainAt(x, y, z) {
     let k = 0, cell = null;
@@ -1403,6 +1475,10 @@ const glow = (color, size, parent, x, y, z) => { const s = new THREE.Sprite(new 
 glow("#ff2a20", 0.7, wing, -5.12, 0.83, -0.55); glow("#2aff5a", 0.7, wing, 5.12, 0.83, -0.55);
 const strobes = [glow("#ffffff", 1.8, wing, -5.12, 0.83, -0.35), glow("#ffffff", 1.8, wing, 5.12, 0.83, -0.35)];
 const beacon = glow("#ff3020", 0.9, plane, 0, 1.72, 4.3);
+// a landing light in the left wing, on from dusk to dawn: it lights the runway in front of you on the way in
+const landLight = new THREE.SpotLight(lin("#fff4e0"), 0, 420, 0.32, 0.55, 1);
+landLight.position.set(-1.6, 0.6, -1.2); landLight.target.position.set(-1.6, -14, -80);
+plane.add(landLight, landLight.target);
 // cockpit: cabin lining, glare shield and an instrument panel drawn live; only shown in the cockpit view
 const cockpit = new THREE.Group(); cockpit.userData.live = true; cockpit.visible = false; plane.add(cockpit);
 const [panelCanvas, pctx] = canvas(1024, 300);
@@ -2212,6 +2288,8 @@ function arrive(is) {
     if (ld && (!save.best.ld || ld.roll < save.best.ld)) { ld.best = true; save.best.ld = ld.roll; }
     chime(lines.length ? [523, 659, 784, 1047] : [523, 784]);
     save.at = is.n;
+    clock += 0.75;   // unloading, refuelling and a coffee
+    save.clock = clock = clock % 24;
     persist();
     refreshLand();
     st.fuel = SP.cap;
@@ -2262,14 +2340,15 @@ function hangar(is) {
     const fc = planFlight(t), ls = landingSense(t, is.rw.x, is.rw.z), W = WEATHER[fc.kind];
     card.innerHTML = `<div class="tabs">${tab("report", "Report")}${tab("cargo", job ? `Cargo <i>${kg} kg</i>` : "Cargo")}${tab("up", `Upgrades${can ? ` <i>${can}</i>` : ""}`)}</div>
         <div id="hbody" data-tab="${htab}">${body}</div>
-        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Weather ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, visibility ${Math.round(visKm(W.vis))} km${W.nCells ? ", cloud base " + Math.round(W.base * 3.28 / 100) * 100 + " ft: expect sinking air and gusts under the showers" : ""}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}.</div>
-        <div class="row go"><button class="main" id="bTakeoff">Take off</button><span class="coins">${save.coins} coins</span></div></div>`;
+        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Weather ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, visibility ${Math.round(visKm(W.vis))} km${W.nCells ? ", cloud base " + Math.round(W.base * 3.28 / 100) * 100 + " ft: expect sinking air and gusts under the showers" : ""}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}. Departing at ${clockText(clock)}${isNight() ? ": <b>night</b>. The runways are lit and the gold beams still show the way; your landing light comes on by itself" : isNight(clock + 1.2) ? ": the light will be going soon" : ""}.</div>
+        <div class="row go"><button class="main" id="bTakeoff">Take off</button>${isNight() || isNight(clock + 1.2) ? `<button class="alt" id="bWait">Wait for morning</button>` : ""}<span class="coins">${save.coins} coins</span></div></div>`;
     $("hbody").scrollTop = keep;
     $("hName").textContent = is.name;
     $("hSub").textContent = `Islands reached: ${save.max + 1}${save.trips ? ` · Deliveries: ${save.trips}` : ""}`;
     setCrates(job ? job.crates : sel ? pick.crates : 0);
     lookChip();
     show("pHangar");
+    if ($("bWait")) $("bWait").onclick = () => { save.clock = clock = 6.2; persist(); hangar(is); };
     $("bTakeoff").onclick = () => {
         if (sel && pick.crates > 0) { save.job = { to: sel.to, crates: pick.crates, rate: sel.rate, goods: sel.goods }; persist(); }
         leaveHangar();
@@ -2351,7 +2430,7 @@ let resetArm = false;
 $("bReset").onclick = () => {
     if (!resetArm) { resetArm = true; $("bReset").textContent = "Tap again to erase everything"; return; }
     const keep = { invert: save.invert, assist: save.assist, hand: save.hand, gfx: save.gfx };
-    save = Object.assign(JSON.parse(JSON.stringify(DEF)), keep); persist(); spec(); dressPlane();
+    save = Object.assign(JSON.parse(JSON.stringify(DEF)), keep); clock = save.clock; persist(); spec(); dressPlane();
     resetArm = false; $("bReset").textContent = "Reset progress";
     refreshLand(); spawnOn(island(0)); state = "fly"; show(null);
 };
@@ -2376,6 +2455,7 @@ function gameTick(dt) {
     const rt = st.fuel > 0 ? st.thr : 0;
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
     engineHeat(dt);
+    clock += dt * 12 / 3600; applySky(false);
     st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
     st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
     // gusty wind, lighter near the ground, with a little vertical turbulence aloft; on top of it the weather's own air:
@@ -2603,7 +2683,7 @@ function frame(now) {
     if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) drawShore(camera.position.x, camera.position.z);
     // the shadow box follows the plane, shifted towards what the camera sees
     sun.target.position.copy(st.pos).addScaledVector(camF, state === "menu" ? 0 : 14);
-    sun.position.copy(sun.target.position).addScaledVector(SUN, 400);
+    sun.position.copy(sun.target.position).addScaledVector(LIGHT, 400);
     for (const c of clouds) {
         if (c.userData.cell) continue;
         c.position.x += dt * 3;
@@ -2614,7 +2694,7 @@ function frame(now) {
     // for hidden clouds and those whose shadow falls more than 4 km away, where the haze hides it anyway
     clouds.forEach((c, i) => {
         const k = (c.position.y + 70 - Math.max(0, camera.position.y - 200)) / SUN.y, sx = c.position.x - SUN.x * k, sz = c.position.z - SUN.z * k;
-        cloudShU.value[i].set(c.position.x, c.position.y + 70, c.position.z, c.visible && Math.hypot(sx - camera.position.x, sz - camera.position.z) < 4000 ? c.geometry.userData.W : 0);
+        cloudShU.value[i].set(c.position.x, c.position.y + 70, c.position.z, c.visible && SUN.y > 0.08 && Math.hypot(sx - camera.position.x, sz - camera.position.z) < 4000 ? c.geometry.userData.W : 0);
     });
     const t = target();
     if (appr.n !== t.n) appr = { n: t.n, s: landingSense(t, st.pos.x, st.pos.z) };
@@ -2624,7 +2704,7 @@ function frame(now) {
         beams.forEach(b => b.material.opacity = b.userData.o * fade);
         placeGuide(t, appr.s);
         guideMat.uniforms.uTime.value = tt;
-        guideMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];
+        guideMat.uniforms.uScale.value = rwGlowMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];
         guideMat.uniforms.uPx.value = renderer.getPixelRatio();
     }
     // PAPI: each light shows white above its angle (3.5°, 3.17°, 2.83°, 2.5°), red below
@@ -2654,7 +2734,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
