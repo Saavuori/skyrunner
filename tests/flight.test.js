@@ -340,6 +340,28 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // the night sky, the runway glows and the landing light render
     await page.evaluate(() => { __sky.clock = 22; __sky.respawn(); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); __sky.clock = 9; });
 
+    const easy = await page.evaluate(() => {
+        const s = __sky, out = { bad: [], dists: [] }, all = [];
+        for (let m = 0; m < 14; m++) { const b = s.island(m); all.push(b, ...b.islets); }
+        for (let m = 0; m < 12; m++) {
+            const e = s.island(s.EASY + m), b = s.island(m), d = Math.hypot(e.x - b.x, e.z - b.z);
+            out.dists.push(d);
+            const w = e.wind0, cross = Math.abs(-Math.sin(w.from) * e.rw.dz + Math.cos(w.from) * e.rw.dx) * w.spd;
+            if (e.rw.surf !== "paved" || e.rw.slope || e.rw.len < 650 || w.spd > 3 || cross > 1) out.bad.push(`${e.name}: strip or wind`);
+            for (const o of all) if (Math.hypot(o.x - e.x, o.z - e.z) < (o.R + e.R) * 1.2) out.bad.push(`${e.name} overlaps an island`);
+            for (let j = 0; j < m; j++) { const f = s.island(s.EASY + j); if (Math.hypot(f.x - e.x, f.z - e.z) < (f.R + e.R) * 1.5) out.bad.push(`${e.name} overlaps ${f.name}`); }
+            for (let t = 0; t < 30; t++) { s.save.trips = t; if (s.forecast(e).kind !== "fair" && s.forecast(e).kind !== "hazy") { out.bad.push(`${e.name} gets showers`); break; } }
+        }
+        s.save.trips = 0;
+        const max = s.save.max; s.save.max = 0;
+        out.jobs = s.jobsAt(s.island(0)).map(j => s.island(j.to).name + (s.island(j.to).easy ? " (easy)" : ""));
+        s.save.max = max;
+        return out;
+    });
+    check("an easy island beside every main island", easy.bad.length === 0 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
+        easy.bad.join("; ") || `12 islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island, paved, level, into a light wind, never showers`);
+    check("easy islands get cargo jobs", easy.jobs.some(j => j.includes("(easy)")), `jobs from Home Key: ${easy.jobs.join(", ")}`);
+
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); });
 

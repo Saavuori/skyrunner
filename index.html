@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -230,7 +230,7 @@ const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed
 
 // ---------- progress ----------
 const KEY = "skyrunner-islands-v1";
-const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9 };
+const DEF = { coins: 0, up: { engine: 0, tank: 0, eff: 0, wing: 0, gear: 0, hold: 0 }, at: 0, max: 0, invert: false, assist: true, hand: "right", job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [] };
 let save = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") save = Object.assign(save, s, { up: Object.assign({}, DEF.up, s.up), best: Object.assign({}, DEF.best, s.best) }); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
@@ -255,6 +255,7 @@ const NAMES = ["Home Key", "Gull Rock", "Palmera", "Coral Cay", "Windward", "Sal
 const isl = [];
 let chainYaw = 0.5;
 function island(k) {
+    if (k >= EASY) return easyIsland(k - EASY);
     while (isl.length <= k) {
         const n = isl.length, r = rng(7001 + n * 7919);
         const is = { n, name: NAMES[n] || "Island " + (n + 1), islets: [], x: 0, z: 0 };
@@ -290,6 +291,32 @@ function island(k) {
     }
     return isl[k];
 }
+// easy islands: a small, low companion beside every main island, 1.5 to 2.4 km off the chain, with a long, level,
+// paved strip laid along its gentle prevailing wind and fair weather: short hops to practise on, and short, modest
+// cargo runs. They take ids from EASY up (EASY + the main island's number), so saves and the chain stay as they were.
+const EASY = 100;
+const EASY_NAMES = ["Turtle Key", "Sandpiper", "Mango Cay", "Heron Isle", "Lagoon Key", "Starfish Cay", "Palm Spit", "Pebble Key", "Kite Island", "Shell Key", "Breeze Cay", "Dolphin Key", "Oyster Cay", "Driftnet Key", "Little Light"];
+const easyIsl = [];
+function easyIsland(m) {
+    if (easyIsl[m]) return easyIsl[m];
+    const base = island(m), prev = m > 0 ? island(m - 1) : null, next = island(m + 1), r = rng(5003 + m * 613);
+    // across the chain, on alternate sides, clear of the main islands and their islets
+    const along = Math.atan2(next.x - (prev || base).x, next.z - (prev || base).z), side = m % 2 ? 1 : -1;
+    const others = [prev, base, next, island(m + 2)].filter(Boolean).flatMap(o => [o, ...o.islets]);
+    const R = 250 + r() * 70;
+    let x = 0, z = 0;
+    for (let t = 0; t < 24; t++) {
+        const a = along + side * Math.PI / 2 + (r() - 0.5) * 1.4 + (t > 11 ? Math.PI : 0), d = 1500 + r() * 900;
+        x = base.x + Math.sin(a) * d; z = base.z + Math.cos(a) * d;
+        if (others.every(o => Math.hypot(o.x - x, o.z - z) > (o.R + R) * 1.5)) break;
+    }
+    const w0 = base.wind0, from = w0.from + (r() - 0.5) * 0.3;
+    const is = { n: EASY + m, easy: true, name: EASY_NAMES[m % EASY_NAMES.length] + (m >= EASY_NAMES.length ? " " + (1 + Math.floor(m / EASY_NAMES.length)) : ""), islets: [], x, z, R, hill: 20 + r() * 30, seed: r() * 100 };
+    is.wind = is.wind0 = { from, spd: Math.min(3, w0.spd * 0.6) };
+    // the strip lies along the wind, so the approach is nearly always straight into it
+    is.rw = { x: x + (r() - 0.5) * 30, z: z + (r() - 0.5) * 30, dx: Math.sin(from), dz: Math.cos(from), len: 720, hw: 12, elev: 3, surf: "paved", slope: 0 };
+    return easyIsl[m] = is;
+}
 function rwLocal(rw, x, z) { const px = x - rw.x, pz = z - rw.z; return [px * rw.dx + pz * rw.dz, px * rw.dz - pz * rw.dx]; }
 // the runway's own height at a point: level across it, rising or falling along it with its slope
 function rwElevAt(rw, x, z) { return rw.elev + (rw.slope || 0) * rwLocal(rw, x, z)[0]; }
@@ -314,10 +341,10 @@ const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
 // the goods change after every delivery
 function jobsAt(is) {
     const r = rng(911 + is.n * 131 + save.trips * 977), out = [];
-    for (let k = 0; k <= save.max + 1; k++) {
-        if (k === is.n) continue;
-        const to = island(k), d = Math.hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
-        if (d < rangeEst() * 0.8) out.push({ to: k, d });
+    for (let k = 0; k <= save.max + 1; k++) for (const id of k <= save.max ? [k, EASY + k] : [k]) {
+        if (id === is.n) continue;
+        const to = island(id), d = Math.hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
+        if (d < rangeEst() * 0.8) out.push({ to: id, d });
     }
     return out.sort((a, b) => a.d - b.d).slice(0, 3).map(j => {
         const [goods, f] = GOODS[Math.floor(r() * GOODS.length)];
@@ -926,7 +953,7 @@ function dropLand(is) {
 }
 function refreshLand(rebuild) {
     const want = new Set();
-    for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); }
+    for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= save.max + 1) want.add(island(EASY + k)); }
     want.add(island(save.at));
     const dest = jobsAt(island(save.at)).map(j => j.to);
     if (save.job) dest.push(save.job.to);
@@ -1154,9 +1181,9 @@ const rain = (() => {
 // the forecast for a flight from here to t: weather, wind, and a seed for where the showers are
 function forecast(t) {
     const r = rng(Math.imul(t.n * 131 + save.at * 31 + save.trips * 7 + 1, 0x85ebca6b) ^ 0xc2b2ae35); r();
-    const p = r(), kind = t.n < 2 ? (p < 0.7 ? "fair" : "hazy") : p < 0.42 ? "fair" : p < 0.62 ? "hazy" : p < 0.86 ? "scattered" : "showers";
+    const p = r(), kind = t.easy || t.n < 2 ? (p < 0.75 ? "fair" : "hazy") : p < 0.42 ? "fair" : p < 0.62 ? "hazy" : p < 0.86 ? "scattered" : "showers";
     const w0 = t.wind0, veer = (r() - 0.5) * 1.2, k = 0.6 + r() * 0.8;
-    return { kind, wind: { from: w0.from + veer, spd: w0.spd * k * (kind === "showers" ? 1.2 : 1) }, seed: r() * 1e9 | 0 };
+    return { kind, wind: t.easy ? { from: w0.from + veer * 0.25, spd: w0.spd * Math.min(k, 1) } : { from: w0.from + veer, spd: w0.spd * k * (kind === "showers" ? 1.2 : 1) }, seed: r() * 1e9 | 0 };
 }
 // fix the wind for the flight to t, so the hangar, the runway choice and the flight all agree
 function planFlight(t) { const fc = forecast(t); t.wind = fc.wind; return fc; }
@@ -2262,7 +2289,8 @@ function crash(why, txt) {
 }
 let pick = { job: -1, crates: 2 }, arrival = { lines: [], ld: null, to: 0, toLen: 0 };
 function arrive(is) {
-    const first = is.n > save.max, lines = [];
+    const first = !is.easy && is.n > save.max, lines = [];
+    if (is.easy && !save.seen.includes(is.n)) { save.seen.push(is.n); lines.push(["New airstrip", 60]); }
     const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
     if (ld) ld.used = ld.past + ld.roll;
     if (first) {
@@ -2319,7 +2347,7 @@ function hangar(is) {
     } else if (htab === "cargo") {
         const cargo = job
             ? `<p>Aboard: <b>${kg} kg of ${job.goods}</b> for <b>${t.name}</b>, paying ${job.crates * job.rate} coins on delivery. <button class="alt" data-unload="1">Unload</button></p>`
-            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${island(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${j.goods}</span><span>${j.rate} coins a crate</span></button>`).join("")}</div>
+            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${island(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${j.goods}${island(j.to).easy ? " · easy strip" : ""}</span><span>${j.rate} coins a crate</span></button>`).join("")}</div>
                 ${sel ? `<div class="load"><button data-load="-1" aria-label="One crate less" ${pick.crates <= 1 ? "disabled" : ""}>−</button><span><b>${pick.crates}</b> of ${maxCrates} crates · ${kg} kg</span><button data-load="1" aria-label="One crate more" ${pick.crates >= maxCrates ? "disabled" : ""}>+</button><span class="pay">pays ${pick.crates * sel.rate}</span></div>${maxCrates < SP.crates ? `<p class="note">The hold takes ${SP.crates} crates, but your engine can lift ${maxCrates}. Upgrade the engine to carry more.</p>` : ""}` : ""}`
             : `<p class="note">No airstrip is in range for cargo yet.</p>`;
         const weight = kg
@@ -2734,7 +2762,7 @@ function fitView() {
 fitView();
 addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
-window.__sky = { get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
+window.__sky = { EASY, get clock() { return clock; }, set clock(h) { clock = h; applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { wind = { from, spd }; }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { spawnOn(island(save.at)); state = "fly"; show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; } };
 requestAnimationFrame(frame);
 }
 </script>
