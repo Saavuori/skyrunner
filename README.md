@@ -117,7 +117,7 @@ Progress is saved in your browser.
 
 ## Running it
 
-There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js (r187) is in `vendor/`; only the fonts come from a CDN.
+There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js (r187) is in `vendor/`, minified with esbuild (`--minify --keep-names`) from the npm package, which ships no minified build of the WebGPU files; only the fonts come from a CDN.
 
 The game draws with WebGPU where the browser has it, and otherwise falls back to WebGL2 on its own. The pause menu's Renderer button switches between the two (it reloads the game), and adding `?webgl` to the address forces WebGL2 once. The shaders are written in three.js's node language (TSL), so the same code runs on both.
 
