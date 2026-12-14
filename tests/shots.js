@@ -123,7 +123,7 @@ const SCENES = [
     { name: "29-airfield-close", run: () => { const s = __sky; s.clock = 9; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -1.25, pitch: 0.06, dist: 30 }); SH.frames(60); SH.quiet(); } },
     { name: "30-village-harbour", run: () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0], dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 230 - dz / l * 60, z = v.z + dz / l * 230 + dx / l * 60; SH.over(x, z, 45, SH.toward(x, z, v.x, v.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.35, pitch: 0.1, dist: 16 }); SH.fly(0.3); } },
     { name: "31-shoreline", run: () => { const s = __sky; s.clock = 11.5; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 240, z = v.z + dz / l * 240; SH.over(x, z, 20, SH.toward(x, z, v.x, v.z) + 0.75, 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.08, dist: 18 }); SH.fly(0.3); } },
-    { name: "32-landmark", run: () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair"); const is = s.land.find(i => i.scenery && i.scenery.landmarks.length) || s.island(1), L = is.scenery.landmarks[0] || { x: is.x, z: is.z }, x = L.x + 110, z = L.z + 110; SH.over(x, z, 55, SH.toward(x, z, L.x, L.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0, pitch: 0.38, dist: 14 }); SH.fly(0.3); } },
+    { name: "32-landmark", run: async () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair"); await s.sceneryReady(60000, true); const is = s.land.find(i => i.scenery && i.scenery.landmarks.length) || s.island(1), L = (is.scenery && is.scenery.landmarks[0]) || { x: is.x, z: is.z }, x = L.x + 110, z = L.z + 110; SH.over(x, z, 55, SH.toward(x, z, L.x, L.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0, pitch: 0.38, dist: 14 }); SH.fly(0.3); } },
     { name: "24-settings-graphics", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("gfx"); SH.frames(30); } },
 ];
 
@@ -149,6 +149,8 @@ const SCENES = [
     // and every aircraft's models, for the scenes that switch aircraft
     await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
+    // one frame on the menu builds the islands (main.js), so a scene picked with --only finds them as the full run does
+    await page.evaluate(() => SH.frames(1));
     const info = await page.evaluate(async () => {
         const out = { webgpu: !!navigator.gpu };
         try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); out.adapter = a ? (a.info ? `${a.info.vendor} ${a.info.architecture} ${a.info.description}` : "yes") : "none"; } catch (e) { out.adapter = "error " + e.message; }

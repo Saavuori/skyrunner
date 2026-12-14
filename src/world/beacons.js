@@ -32,10 +32,11 @@ export function landingSense(t, fx, fz) {
 // the runway number painted at the end you land on: your heading on final, in tens of degrees
 export const rwyNum = (t, s) => String(Math.round(((Math.atan2(t.rw.dx * s, -t.rw.dz * s) * 180 / Math.PI + 360) % 360) / 10) || 36).padStart(2, "0");
 export let appr = { n: -1, s: 1 };
+// (both sides in one draw: a plain colour looks the same whichever side is blended first)
 // two gold beams, a bright one over the end to land on and a pale one over the far end: line them up and you are on the runway's line
 const beamGeo = new THREE.CylinderGeometry(1, 1, 1600, 16, 1, true);
 export const beams = [["#ffb31a", 10, 0.42], ["#fff1c4", 5, 0.3]].map(([c, r, o]) => {
-    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: lin(c), transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false }));
+    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: lin(c), transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false, forceSinglePass: true }));
     m.scale.set(r, 1, r); m.userData.o = o; scene.add(m); return m;
 });
 // lead-in lights: bars of gold lights along the extended centre line, with a white flash running towards the runway

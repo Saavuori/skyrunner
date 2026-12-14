@@ -52,7 +52,12 @@ function material(kit, m) {
             // foliage cards: cut out, both sides; the bark and coconuts are closed meshes. The tint (COLOR_0) is
             // multiplied in, and each plant's colour on top (BatchedMesh colours)
             m.vertexColors = true;
-            if (m.alphaTest > 0 || m.transparent) { m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; if (m.map) m.opacityNode = keepCover(m.map, m.opacity); }
+            if (m.alphaTest > 0 || m.transparent) {
+                m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; if (m.map) m.opacityNode = keepCover(m.map, m.opacity);
+                // matte, never metal: at roughness 0.7 (the maps') the cards facing away from the camera mirrored the
+                // bright sky at a glancing angle, white specks all over the near crowns
+                m.roughnessMap = null; m.metalnessMap = null; m.roughness = 0.95; m.metalness = 0;
+            }
             else m.side = THREE.FrontSide;
         } else if (/^K_/.test(name)) {
             m.userData.lamp = m.emissiveIntensity || 1;

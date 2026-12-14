@@ -145,12 +145,12 @@ def camera(loc, target, lens=35, name='_cam'):
     return cam
 
 
-def render(path, res=(1600, 900), samples=128, transparent=False):
+def render(path, res=(1600, 900), samples=128, transparent=False, denoise=True):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'GPU'
     sc.cycles.samples = samples
-    sc.cycles.use_denoising = True
+    sc.cycles.use_denoising = denoise
     try:
         sc.cycles.denoiser = 'OPTIX'
     except Exception:

@@ -105,8 +105,10 @@ def palm_trunk_curve(H, lean_deg, curve, r, steps):
     return pts, radii
 
 
-def frond_strip(G, top, azim, elev, L, kind_col, tint, seg, lod, rng, mi, hw_k=0.16, crown_c=None, fold=0.45, twist=0.6):
-    """one frond: a V-folded strip along a drooping rachis"""
+def frond_strip(G, top, azim, elev, L, kind_col, tint, seg, lod, rng, mi, hw_k=0.16, crown_c=None, fold=0.45, twist=0.6, emit=True):
+    """one frond: a V-folded strip along a drooping rachis; returns its rows (rachis point, leaflet direction,
+    half-width, normal), from which the LOD1 builds its flat card (frond_card)"""
+    rows = []
     pts = []
     p = Vector(top)
     hdir = Vector((math.cos(azim), math.sin(azim), 0))
@@ -141,14 +143,37 @@ def frond_strip(G, top, azim, elev, L, kind_col, tint, seg, lod, rng, mi, hw_k=0
         V += [lp, q, rp]
         nrm = ((q - cc).normalized() * 0.6 + Vector((0, 0, 1)) * 0.8).normalized()
         Nn += [nrm, nrm, nrm]
+        rows.append((q.copy(), side.copy(), hw, nrm))
+    if not emit:
+        return rows
     for i in range(seg):
         a = i * 3
         v0 = i / seg; v1 = (i + 1) / seg
         F.append((a, a + 1, a + 4, a + 3)); UV.append(((u0, v0), (um, v0), (um, v1), (u0, v1)))
         F.append((a + 1, a + 2, a + 5, a + 4)); UV.append(((um, v0), (u1, v0), (u1, v1), (um, v1)))
     G.add(V, F, UV, [tint] * len(V), Nn, mi)
+    return rows
 
 
+def frond_card(G, rows, pick, kind_col, tint, mi, widen=1.0):
+    """the LOD1 frond: one flat strip through the LOD0 frond's rachis points `pick` (indices into its rows), as wide
+    as the LOD0 frond's leaflets reach (the V fold opened flat), mapped to the same texture rows, so the frond keeps
+    its place, length, droop and cover with 2 triangles per segment"""
+    u0 = kind_col / 4; u1 = (kind_col + 1) / 4
+    n = len(rows) - 1
+    V = []; Nn = []; UV = []; F = []
+    for j, i in enumerate(pick):
+        q, side, hw, nrm = rows[i]
+        V += [q - side * hw * widen, q + side * hw * widen]
+        Nn += [nrm, nrm]
+    for j in range(len(pick) - 1):
+        a = 2 * j
+        v0 = pick[j] / n; v1 = pick[j + 1] / n
+        F.append((a, a + 1, a + 3, a + 2)); UV.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+    G.add(V, F, UV, [tint] * len(V), Nn, mi)
+
+
+PALM_LOD1_WIDEN = 1.08     # the LOD1 frond cards open the V fold flat and a little wider: 0.88-1.09 of LOD0's cover
 PALMS = {
     'palm_a': dict(H=8.5, lean=9, curve=0.4, r=0.17, fronds=22, L=4.0, dead=2, nuts=9, seed=1),
     'palm_b': dict(H=11.5, lean=24, curve=0.75, r=0.18, fronds=26, L=4.6, dead=3, nuts=12, seed=2),
@@ -167,31 +192,39 @@ def build_palm(name, M):
         steps = 16 if lod == 0 else 5
         pts, radii = palm_trunk_curve(P['H'], P['lean'], P['curve'], P['r'], steps)
         trunk_t = (1.0, 0.97, 0.94)
-        tube(G, pts, radii, 9 if lod == 0 else 5, 0, trunk_t, uscale=round(2 * math.pi * P['r'] / 0.8 * 1.2) or 1)
+        tube(G, pts, radii, 9 if lod == 0 else 4, 0, trunk_t, uscale=round(2 * math.pi * P['r'] / 0.8 * 1.2) or 1)
         top = Vector(pts[-1])
         # crown shaft: the frond bases (boots), a short fat cone
         cs_pts = [top - Vector((0, 0, 0.25)), top + Vector((0, 0, 0.35)), top + Vector((0, 0, 0.75))]
-        tube(G, cs_pts, [radii[-1] * 1.3, radii[-1] * 1.45, radii[-1] * 0.5], 9 if lod == 0 else 5, 0, (0.95, 0.85, 0.7))
+        tube(G, cs_pts, [radii[-1] * 1.3, radii[-1] * 1.45, radii[-1] * 0.5], 9 if lod == 0 else 4, 0, (0.95, 0.85, 0.7))
         crown = top + Vector((0, 0, 0.6))
-        nf = P['fronds'] if lod == 0 else max(10, P['fronds'] // 2)
-        golden = math.pi * (3 - math.sqrt(5))
-        rng2 = np.random.default_rng(P['seed'] + 10)
-        for k in range(nf):
-            azim = k * golden * (1 if lod == 0 else 2.0) + rng2.normal(0, 0.12)
-            age = k / nf            # 0 young (up), 1 old (down)
-            elev = math.radians(65 - 95 * age + rng2.normal(0, 8))
-            Lk = P['L'] * (0.75 + 0.35 * math.sin(math.pi * min(1, 0.2 + age)) + rng2.normal(0, 0.05))
-            col = 2 if age < 0.15 else (0 if rng2.random() < 0.5 else 1)
-            g = 0.66 + 0.16 * rng2.random()
-            tint = (g * (0.95 + 0.12 * age), g * (1.0 - 0.05 * age), g * (0.85 - 0.1 * age))
-            frond_strip(G, crown + Vector((0, 0, -0.15 * age)), azim, elev, Lk, col, tint, 8 if lod == 0 else 3, lod, rng2, 1,
-                        crown_c=crown - Vector((0, 0, 1.2)))
-        # dead fronds hanging against the trunk
+        # the fronds: LOD0 builds every frond (and keeps its rows); LOD1 lays one flat card through each of the same
+        # fronds (all of them: halving the fronds halved the crown's cover), 3 segments for the live fronds, 2 for the
+        # dead ones hanging against the trunk
         if lod == 0:
+            frows = []
+            golden = math.pi * (3 - math.sqrt(5))
+            rng2 = np.random.default_rng(P['seed'] + 10)
+            for k in range(P['fronds']):
+                azim = k * golden + rng2.normal(0, 0.12)
+                age = k / P['fronds']            # 0 young (up), 1 old (down)
+                elev = math.radians(65 - 95 * age + rng2.normal(0, 8))
+                Lk = P['L'] * (0.75 + 0.35 * math.sin(math.pi * min(1, 0.2 + age)) + rng2.normal(0, 0.05))
+                col = 2 if age < 0.15 else (0 if rng2.random() < 0.5 else 1)
+                g = 0.66 + 0.16 * rng2.random()
+                tint = (g * (0.95 + 0.12 * age), g * (1.0 - 0.05 * age), g * (0.85 - 0.1 * age))
+                rows = frond_strip(G, crown + Vector((0, 0, -0.15 * age)), azim, elev, Lk, col, tint, 8, lod, rng2, 1,
+                                   crown_c=crown - Vector((0, 0, 1.2)))
+                frows.append((rows, col, tint, (0, 3, 6, 8)))
+            # dead fronds hanging against the trunk
             for k in range(P['dead']):
                 azim = rng2.random() * 2 * math.pi
-                frond_strip(G, crown - Vector((0, 0, 0.35)), azim, math.radians(-65 - 15 * rng2.random()), P['L'] * 0.8, 3,
-                            (0.95, 0.9, 0.85), 5, lod, rng2, 1, crown_c=crown, fold=0.25, twist=1.2)
+                rows = frond_strip(G, crown - Vector((0, 0, 0.35)), azim, math.radians(-65 - 15 * rng2.random()), P['L'] * 0.8, 3,
+                                   (0.95, 0.9, 0.85), 5, lod, rng2, 1, crown_c=crown, fold=0.25, twist=1.2)
+                frows.append((rows, 3, (0.95, 0.9, 0.85), (0, 3, 5)))
+        else:
+            for rows, col, tint, pick in frows:
+                frond_card(G, rows, pick, col, tint, 1, widen=PALM_LOD1_WIDEN)
         # coconuts: a cluster under the crown
         if lod == 0:
             nb = C.MB()
@@ -216,11 +249,11 @@ def build_palm(name, M):
 # ---------------------------------------------------------------- broadleaf trees
 TREES = {
     # cell: atlas quarter (0 rain, 1 broad, 2 flower, 3 small)
-    'tree_rainforest': dict(H=17.0, r=0.42, crown_r=7.5, crown_h=6.0, branches=7, cards=950, card=(2.2, 3.0), cell=0, buttress=True, seed=11,
+    'tree_rainforest': dict(H=17.0, r=0.42, crown_r=7.5, crown_h=6.0, branches=7, cards=950, card=(2.2, 3.0), cell=0, buttress=True, seed=11, l1=(95, 2.35, 0.88),
                             tint=(0.95, 1.0, 0.95)),
-    'tree_broadleaf': dict(H=9.5, r=0.28, crown_r=4.6, crown_h=5.5, branches=6, cards=850, card=(1.6, 2.2), cell=1, buttress=False, seed=12,
+    'tree_broadleaf': dict(H=9.5, r=0.28, crown_r=4.6, crown_h=5.5, branches=6, cards=850, card=(1.6, 2.2), cell=1, buttress=False, seed=12, l1=(85, 2.15, 0.86),
                            tint=(1.0, 1.0, 1.0)),
-    'tree_flowering': dict(H=8.0, r=0.26, crown_r=5.5, crown_h=3.6, branches=7, cards=800, card=(1.5, 2.0), cell=2, buttress=False, seed=13,
+    'tree_flowering': dict(H=8.0, r=0.26, crown_r=5.5, crown_h=3.6, branches=7, cards=800, card=(1.5, 2.0), cell=2, buttress=False, seed=13, l1=(95, 2.25, 0.88),
                            tint=(1.0, 1.0, 1.0)),
 }
 
@@ -283,21 +316,35 @@ def build_tree(name, M, P=None, cat=CAT):
                 tube(G, t, [P['r'] * 0.18 * (1 - i / 4 * 0.6) for i in range(len(t))], 4, 0, (1, 1, 1), uscale=1, vscale=1.0)
         # foliage cards: clustered around branch and twig ends, filling an ellipsoid crown
         ends = [b[-1] for b in br] + [b[-2] for b in br] + [t[-1] for t in twigs] + [t[-2] for t in twigs]
-        ncard = P['cards'] if lod == 0 else 85
+        # LOD1: fewer, larger cards, pulled in toward the crown centre so the crown keeps LOD0's outline and cover
+        # (l1 = (cards, card scale, pull); measured with env_cover.compare)
+        # (l1 = (cards, card scale, pull, lay): lay > 0 tips the LOD1 cards toward the crown's surface, so the larger
+        # cards also cover the crown seen from above instead of standing edge-on to it)
+        n1, k1, pull, lay = (tuple(P.get('l1', (85, 2.1, 1.0))) + (0.0,))[:4]
+        ncard = P['cards'] if lod == 0 else n1
         w0, h0 = P['card']
         if lod == 1:
-            w0, h0 = w0 * 2.1, h0 * 2.1
+            w0, h0 = w0 * k1, h0 * k1
         rngc = np.random.default_rng(P['seed'] + 100)
         cell = cell_uv(P['cell'])
         for k in range(ncard):
             e = ends[rngc.integers(0, len(ends))]
+            if lod == 1:
+                e = ends[k % len(ends)]      # every branch end gets its share, so no side of the crown goes bare
             off = Vector(rngc.normal(0, 1, 3)); off.z *= 0.6
             p = e + off * P['crown_r'] * 0.22
+            if lod == 1:
+                p = crown_c + (p - crown_c) * pull
             # outward direction from the crown centre, used as the card's 'up' (stem toward the inside)
             out_d = (p - crown_c); out_d.z *= 1.4
             out_d = out_d.normalized()
             up = (out_d + Vector(rngc.normal(0, 0.5, 3))).normalized()
             right = up.cross(Vector(rngc.normal(0, 1, 3))).normalized()
+            if lod == 1 and lay > 0:
+                tan = (up - out_d * up.dot(out_d))
+                tan = tan.normalized() if tan.length > 1e-4 else out_d.orthogonal().normalized()
+                up = (tan * lay + out_d * (1 - lay)).normalized()
+                right = up.cross(out_d).normalized()
             s = 0.8 + 0.4 * rngc.random()
             g = 0.85 + 0.25 * rngc.random()
             tint = tuple(np.array(P['tint']) * g * np.array([1 + 0.06 * rngc.normal(), 1, 1 - 0.06 * rngc.random()]))
@@ -315,9 +362,9 @@ def build_tree(name, M, P=None, cat=CAT):
 
 # ---------------------------------------------------------------- shrubs, grass, fern, mangrove
 SHRUBS = {
-    'shrub_round': dict(H=2.2, r=0.06, crown_r=1.3, crown_h=1.9, branches=6, cards=260, card=(0.8, 1.0), cell=3, buttress=False, seed=21,
+    'shrub_round': dict(H=2.2, r=0.06, crown_r=1.3, crown_h=1.9, branches=6, cards=260, card=(0.8, 1.0), cell=3, buttress=False, seed=21, l1=(85, 1.6, 0.78),
                         tint=(1.0, 1.0, 1.0)),
-    'shrub_flowering': dict(H=1.8, r=0.05, crown_r=1.1, crown_h=1.6, branches=5, cards=220, card=(0.7, 0.9), cell=2, buttress=False, seed=22,
+    'shrub_flowering': dict(H=1.8, r=0.05, crown_r=1.1, crown_h=1.6, branches=5, cards=220, card=(0.7, 0.9), cell=2, buttress=False, seed=22, l1=(85, 1.6, 0.78),
                             tint=(1.0, 1.0, 1.0)),
 }
 

@@ -166,7 +166,9 @@ export function validateContent(C = CONTENT) {
         num(`${w}.lod0`, T.lod0, 1); num(`${w}.mesh`, T.mesh, T.lod0); num(`${w}.whole`, T.whole, T.lod0, T.mesh); num(`${w}.far`, T.far, T.mesh); num(`${w}.density`, T.density, 0.05, 1);
         for (const k of ["rocks", "props"]) { num(`${w}.${k}.lod0`, T[k].lod0, 1); num(`${w}.${k}.far`, T[k].far, T[k].lod0); }
         if (typeof T.shadows !== "boolean") bad(`${w}.shadows`, "must be true or false");
+        if (typeof T.impostorNormals !== "boolean") bad(`${w}.impostorNormals`, "must be true or false");
         if (![256, 512, 1024, 2048].includes(T.ground.size)) bad(`${w}.ground.size`, "must be 256, 512, 1024 or 2048");
+        if (T.props.atlas !== undefined && ![256, 512, 1024].includes(T.props.atlas)) bad(`${w}.props.atlas`, "must be 256, 512 or 1024 (or left out)");
     }
     for (const [k, v] of Object.entries(SC.GROUND_SETS)) num(`scenery.GROUND_SETS.${k}`, v, 0.5, 50);
     const typesIs = Object.keys(C.islands.TYPES);
@@ -179,7 +181,7 @@ export function validateContent(C = CONTENT) {
     num("scenery.GROUND_RULES.rockFrom", GR.rockFrom, 0, 89); num("scenery.GROUND_RULES.rockFull", GR.rockFull, GR.rockFrom, 90);
     range("scenery.GROUND_RULES.rockHigh", GR.rockHigh, 0, 2000); range("scenery.GROUND_RULES.coneHigh", GR.coneHigh, 0, 2000); range("scenery.GROUND_RULES.woodedFrom", GR.woodedFrom, 0, 2000);
     for (const [k, v] of Object.entries(SC.STRIP_SETS)) if (!SC.GROUND_SETS[v]) bad(`scenery.STRIP_SETS.${k}`, `${v} is not a ground set`);
-    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); }
+    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); if (P.impFlat !== undefined) { if (!Array.isArray(P.impFlat) || P.impFlat.length !== 3) bad(`scenery.PLANTS.${p}.impFlat`, "must be three gains (R, G, B)"); else P.impFlat.forEach((g, i) => num(`scenery.PLANTS.${p}.impFlat[${i}]`, g, 0.1, 5)); } }
     const rules = (name, list, types, group) => {
         unique(`scenery.${name}`, list.map(r => r.id));
         for (const R of list) {

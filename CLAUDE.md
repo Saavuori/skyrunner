@@ -1,6 +1,6 @@
 # Sky Runner: notes for contributors and coding agents
 
-Sky Runner is a bush-flying game in the browser: three.js r187 (`vendor/`), drawn with `WebGPURenderer` (WebGPU, falling back to WebGL2), ES modules under `src/`, no build step. `docs/MASTER_PLAN.md` is the product direction; `docs/ARCHITECTURE.md` maps the code as it is (keep it current); `docs/ENGINE_DECISION.md` and `docs/PERFORMANCE.md` record the engine choice and the frame-time baseline; `README.md` describes the game as it is for players; `ROADMAP.md` records what each round of work did.
+Sky Runner is a bush-flying game in the browser: three.js r187 (`vendor/`), drawn with `WebGPURenderer` (WebGPU, falling back to WebGL2), ES modules under `src/`, no build step. `docs/MASTER_PLAN.md` is the product direction, and `docs/MASTER_PLAN_ADDENDUM.md` details its ground operations, map and discovery, missions, cargo, airstrip ownership and fast travel (with the delivery order and the guardrails to keep); `docs/MASTER_PLAN_WORLD.md` is the design for the large procedural world and the optional backend (its section 0 holds the decisions that override the rest); `docs/ARCHITECTURE.md` maps the code as it is (keep it current); `docs/ENGINE_DECISION.md` and `docs/PERFORMANCE.md` record the engine choice and the frame-time baseline; `README.md` describes the game as it is for players; `ROADMAP.md` records what each round of work did.
 
 ## Rules
 
@@ -8,7 +8,8 @@ Sky Runner is a bush-flying game in the browser: three.js r187 (`vendor/`), draw
 - Content (aircraft, upgrades, missions, islands, weather) is plain data in `src/data/`, each module with a `VERSION`. Change numbers there, not in the code, and keep `src/data/validate.js` checking whatever you add.
 - Physics gives the same result at any frame rate. Every change to the flight model comes with a flight test.
 - Shaders are written in TSL (three.js's node language), so the same code runs on WebGPU and WebGL2. Check both.
-- No runtime dependencies on other sites (the fonts are the one exception). Libraries are vendored from npm into `vendor/` (three.js add-ons in `vendor/addons/`, imported as `three/addons/…`; see `vendor/addons/README.md`). Assets live in `assets/` and are made here (Blender, scripts), not downloaded; list each in `assets/manifest.json` with a version, and keep the procedural model as the fallback when it fails to load.
+- No runtime dependencies on other sites (the fonts are the one exception). A future backend is opt-in: the game must work fully offline without it.
+- World generation is deterministic across browsers: anything that affects geography, IDs, placement or physics uses integer hashing and the project's own maths, not `Math.sin`/`exp`/`pow`, and never GPU-computed heights. Libraries are vendored from npm into `vendor/` (three.js add-ons in `vendor/addons/`, imported as `three/addons/…`; see `vendor/addons/README.md`). Assets live in `assets/` and are made here (Blender, scripts), not downloaded; list each in `assets/manifest.json` with a version, and keep the procedural model as the fallback when it fails to load.
 - Graphics scale from *Balanced* (phones) to *High* (desktops). Measure (Frame stats, `?stats`) before adding an expensive effect, and give it a quality tier.
 - When you add a module or an asset the game needs offline, add it to `sw.js` (CORE for modules; assets may be cached at runtime) and bump `CACHE`. The tests check that every module is listed.
 - Write the README for players (what the game does and how to play it), and the ROADMAP for what changed.
