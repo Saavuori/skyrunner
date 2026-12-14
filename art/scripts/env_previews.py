@@ -263,3 +263,24 @@ def shipwreck():
 
 SCENES = dict(shipwreck=shipwreck, vegetation=vegetation, beach=beach, airfield=airfield, hangar_inside=hangar_inside, village=village, boats=boats,
               landmarks=landmarks, textures=textures)
+
+
+AERIAL = ['beach_sand', 'wet_sand', 'tropical_grass', 'forest_floor', 'mossy_rock', 'granite_rock', 'volcanic_rock', 'gravel',
+          'packed_dirt', 'coral_rubble', 'asphalt', 'concrete_apron']
+
+
+def textures_aerial(folder=None):
+    """each ground set tiled over 1.2 km and seen from 300 m up (single scale, no blending), to judge how visibly it
+    repeats from the air; one 800 x 450 render per set in `folder` (compose the sheet with env_ground.py aerial)"""
+    tile = dict(beach_sand=4, wet_sand=4, tropical_grass=3, forest_floor=4, mossy_rock=4, granite_rock=6, volcanic_rock=4, gravel=2,
+                packed_dirt=4, coral_rubble=3, asphalt=4, concrete_apron=5)
+    folder = folder or C.SCRATCH
+    out = []
+    for n in AERIAL:
+        _setup(sun=(45, 160), exposure=-2.0)
+        R.ground(_gm(n), size=1600, uv_tile=tile[n], name='_g')
+        R.camera((0, -380, 300), (0, 0, 0), lens=35)
+        p = os.path.join(folder, f'aerial_{n}.png')
+        R.render(p, res=(800, 450), samples=24)
+        out.append(p)
+    return out

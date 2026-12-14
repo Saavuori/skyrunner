@@ -444,7 +444,7 @@ def _img(name, res, alpha=False, colorspace='sRGB', fill=(0, 0, 0, 1)):
     return im
 
 
-def bake(asset_name, objs, res=1024, ao_samples=48, margin_px=8, skip_uv=False, ao_dist=1.0, extra_ao=()):
+def bake(asset_name, objs, res=1024, ao_samples=48, margin_px=8, skip_uv=False, ao_dist=1.0, extra_ao=(), drip=0.0, drip_len=1.8):
     """bake the procedural materials of objs (Cycles) to <asset>_color/orm/normal PNGs in art/textures/env/baked and
     give every baked object the single resulting material <asset>.Baked. Materials whose name starts with 'K_' keep
     (lamp glass, emissive lenses...) and are not baked."""
@@ -534,6 +534,9 @@ def bake(asset_name, objs, res=1024, ao_samples=48, margin_px=8, skip_uv=False, 
         sc.cycles.samples = ao_samples
         sc.world.light_settings.distance = ao_dist if sc.world else 1.0
         ao = run('AO', samples=ao_samples)[..., 0]
+        geo_pn = None
+        if drip > 0:
+            geo_pn = _bake_pos_normal(mats, nodes, run, res)
         # restore metallic links
         for m, b, src, val in metal_links:
             b.inputs['Metallic'].default_value = val
@@ -549,6 +552,10 @@ def bake(asset_name, objs, res=1024, ao_samples=48, margin_px=8, skip_uv=False, 
     colr = np.clip(colr, 0, 1)
     ao = np.clip(ao, 0, 1)
     base = colr * (0.55 + 0.45 * ao[..., None])
+    if geo_pn is not None:
+        a = drip_mask(objs, *geo_pn, max_len=drip_len) * drip
+        base = base * (1 - a[..., None] * np.array([0.42, 0.46, 0.52]))
+        rough = np.clip(rough + 0.08 * a, 0, 1)
     orm = np.stack([ao, np.clip(rough, 0.03, 1), np.clip(metal, 0, 1)], -1)
     os.makedirs(BAKED, exist_ok=True)
     imgs = {}
@@ -584,6 +591,186 @@ def bake(asset_name, objs, res=1024, ao_samples=48, margin_px=8, skip_uv=False, 
         if len(mi):
             o.data.polygons.foreach_set('material_index', np.vectorize(lambda k: remap.get(k, 0))(mi).astype(np.int32))
     return dict(res=res, objs=len(objs))
+
+
+def _emit_swap(mats, src_fn):
+    """route every material's surface through an emission whose colour src_fn(nt) returns; returns a restore()"""
+    saved = []
+    for m in mats:
+        nt = m.node_tree
+        outn = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL']
+        if not outn:
+            continue
+        outn = outn[0]
+        prev = outn.inputs['Surface'].links[0].from_socket if outn.inputs['Surface'].is_linked else None
+        em = nt.nodes.new('ShaderNodeEmission'); em.name = '_bake_em2'
+        nt.links.new(src_fn(nt), em.inputs['Color'])
+        nt.links.new(em.outputs[0], outn.inputs['Surface'])
+        saved.append((m, outn, prev, em))
+
+    def restore():
+        for m, outn, prev, em in saved:
+            if prev is not None:
+                m.node_tree.links.new(prev, outn.inputs['Surface'])
+            m.node_tree.nodes.remove(em)
+            for n in [n for n in m.node_tree.nodes if n.name.startswith('_bake_aux')]:
+                m.node_tree.nodes.remove(n)
+    return restore
+
+
+def _bake_pos_normal(mats, nodes, run, res):
+    """bake world position and (encoded) world normal into float images; returns (P, N) arrays (res, res, 3), with
+    P = nan where no surface was baked"""
+    fimg = bpy.data.images.new('_bake_float', res, res, alpha=False, float_buffer=True)
+    fimg.colorspace_settings.name = 'Non-Color'
+    old = {m: tn.image for m, tn in nodes.items()}
+    for m, tn in nodes.items():
+        tn.image = fimg
+
+    def frun():
+        fimg.generated_color = (0, 0, 0, 1)
+        bpy.ops.object.bake(type='EMIT')
+        a = np.empty(res * res * 4, np.float32)
+        fimg.pixels.foreach_get(a)
+        return a.reshape(res, res, 4)[..., :3].copy()
+
+    def pos(nt):
+        g = nt.nodes.new('ShaderNodeNewGeometry'); g.name = '_bake_aux_g'
+        return g.outputs['Position']
+
+    def nrm(nt):
+        g = nt.nodes.new('ShaderNodeNewGeometry'); g.name = '_bake_aux_g'
+        vm = nt.nodes.new('ShaderNodeVectorMath'); vm.name = '_bake_aux_v'; vm.operation = 'MULTIPLY_ADD'
+        vm.inputs[1].default_value = (0.5, 0.5, 0.5); vm.inputs[2].default_value = (0.5, 0.5, 0.5)
+        nt.links.new(g.outputs['Normal'], vm.inputs[0])
+        return vm.outputs[0]
+
+    def flag(nt):
+        r = nt.nodes.new('ShaderNodeRGB'); r.name = '_bake_aux_r'; r.outputs[0].default_value = (1, 1, 1, 1)
+        return r.outputs[0]
+    sc = bpy.context.scene
+    sc.render.bake.margin = 0
+    out = []
+    for fn in (pos, nrm, flag):
+        rs = _emit_swap(mats, fn)
+        try:
+            out.append(frun())
+        finally:
+            rs()
+    sc.render.bake.margin = 8
+    for m, tn in nodes.items():
+        tn.image = old[m]
+    bpy.data.images.remove(fimg)
+    P, Nn, F = out
+    P[F[..., 0] < 0.5] = np.nan
+    return P, Nn * 2 - 1
+
+
+def _vnoise1(x, seed=0):
+    """smooth 1D value noise in [0, 1]"""
+    r = np.random.default_rng(seed).random(4096)
+    i = np.floor(x).astype(np.int64); f = x - i
+    f = f * f * (3 - 2 * f)
+    return r[i % 4096] * (1 - f) + r[(i + 1) % 4096] * f
+
+
+def drip_mask(objs, P, Nn, max_len=1.8):
+    """rain-streak weathering: for every baked texel on a steep face, cast a ray straight up; where it hits a ledge
+    (a sill, an eave, a gutter, a deck) within reach, the face below gets vertical streaks that fade with distance"""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    V = []; F = []; off = 0
+    for o in objs:
+        me = o.evaluated_get(dg).to_mesh()
+        mw = o.matrix_world
+        V += [tuple(mw @ v.co) for v in me.vertices]
+        F += [tuple(off + i for i in p.vertices) for p in me.polygons]
+        off += len(me.vertices)
+        o.evaluated_get(dg).to_mesh_clear()
+    tree = BVHTree.FromPolygons(V, F, epsilon=0.0)
+    res = P.shape[0]
+    out = np.zeros((res, res), np.float32)
+    ok = ~np.isnan(P[..., 0]) & (np.abs(Nn[..., 2]) < 0.6)
+    ys, xs = np.nonzero(ok)
+    up = Vector((0, 0, 1))
+    D = np.full(len(ys), np.inf, np.float32)
+    for k in range(len(ys)):
+        p = P[ys[k], xs[k]]; n = Nn[ys[k], xs[k]]
+        o = Vector((float(p[0] + n[0] * 0.03), float(p[1] + n[1] * 0.03), float(p[2] + 0.005)))
+        hit = tree.ray_cast(o, up, max_len)
+        if hit[0] is not None:
+            D[k] = hit[3]
+    p = P[ys, xs]; n = Nn[ys, xs]
+    hn = np.sqrt(n[:, 0] ** 2 + n[:, 1] ** 2) + 1e-6
+    u = (p[:, 0] * (-n[:, 1]) + p[:, 1] * n[:, 0]) / hn
+    z = p[:, 2]
+    s = 0.55 * _vnoise1(u * 11 + _vnoise1(z * 0.7, 5) * 2, 1) + 0.45 * _vnoise1(u * 31, 2)
+    L = max_len * (0.25 + 0.75 * _vnoise1(u * 6 + 40, 3))
+    fade = np.clip(1 - D / L, 0, 1) ** 1.3
+    streak = np.clip((s - 0.45) / 0.3, 0, 1)
+    band = np.clip(1 - D / 0.45, 0, 1)
+    out[ys, xs] = np.clip(fade * streak * 0.9 + band * 0.35, 0, 1)
+    return out
+
+
+def bake_hilo(asset_name, lo, hi, res=1024, ao_samples=64, extrusion=0.12, ray=0.3, ao_dist=1.0):
+    """bake hi's procedural material, normals and AO onto lo (selected-to-active); lo gets <asset>.Baked"""
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU'
+    coll_name = lo.users_collection[0].name
+    state = _set_lc_exclude(coll_name)
+    try:
+        uv_atlas([lo], margin=0.003, angle=60)
+        target = _img(f'_bake_{asset_name}', res, colorspace='Non-Color')
+        tmp = bpy.data.materials.new('_bake_lo'); tmp.use_nodes = True
+        tn = tmp.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = target
+        tmp.node_tree.nodes.active = tn
+        lo.data.materials.clear(); lo.data.materials.append(tmp)
+        bpy.ops.object.select_all(action='DESELECT')
+        hi.select_set(True); lo.select_set(True)
+        bpy.context.view_layer.objects.active = lo
+        bk = sc.render.bake
+        bk.margin = 8; bk.use_clear = True; bk.target = 'IMAGE_TEXTURES'
+
+        def run(kind, samples=1, **kw):
+            sc.cycles.samples = samples
+            bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=extrusion, max_ray_distance=ray, **kw)
+            a = np.empty(res * res * 4, np.float32)
+            target.pixels.foreach_get(a)
+            return a.reshape(res, res, 4)[..., :3].copy()
+        target.colorspace_settings.name = 'sRGB'
+        colr = run('DIFFUSE', pass_filter={'COLOR'})
+        target.colorspace_settings.name = 'Non-Color'
+        rough = run('ROUGHNESS')[..., 0]
+        nrm = run('NORMAL', normal_space='TANGENT')
+        sc.world.light_settings.distance = ao_dist
+        ao = run('AO', samples=ao_samples)[..., 0]
+        bpy.data.images.remove(target)
+        bpy.data.materials.remove(tmp)
+    finally:
+        for lc, ex in state:
+            lc.exclude = ex
+    colr = np.clip(colr, 0, 1); ao = np.clip(ao, 0, 1)
+    base = colr * (0.5 + 0.5 * ao[..., None])
+    orm = np.stack([ao, np.clip(rough, 0.03, 1), np.zeros_like(ao)], -1)
+    os.makedirs(BAKED, exist_ok=True)
+    imgs = {}
+    for kind, arr, cs in (('color', base, 'sRGB'), ('orm', orm, 'Non-Color'), ('normal', nrm, 'Non-Color')):
+        nm = f'{asset_name}_{kind}.png'
+        im = bpy.data.images.get(nm)
+        if im is not None:
+            bpy.data.images.remove(im)
+        im = bpy.data.images.new(nm, res, res, alpha=False)
+        im.colorspace_settings.name = cs
+        im.pixels.foreach_set(np.concatenate([arr, np.ones((res, res, 1), np.float32)], -1).astype(np.float32).ravel())
+        p = os.path.join(BAKED, nm)
+        im.filepath_raw = p; im.file_format = 'PNG'; im.save()
+        im.filepath = p; im.source = 'FILE'; im.reload()
+        im.colorspace_settings.name = cs
+        imgs[kind] = im
+    m = pbr(f'{asset_name}.Baked', imgs['color'], imgs['orm'], imgs['normal'])
+    lo.data.materials.clear(); lo.data.materials.append(m)
+    return dict(res=res, hi_tris=tris(hi), lo_tris=tris(lo))
 
 
 # ---------------------------------------------------------------- export and verify

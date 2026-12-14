@@ -121,6 +121,9 @@ def build_wing(ctx):
             P = P[::-1].copy(); Q = Q[::-1].copy()
         o = grid_mesh(ctx.n(f'body.wing{"R" if side > 0 else "L"}'), P, ctx.c, cv=True, Q=Q, zone=Z['paint'],
                       mats=[ctx.M['Paint']], parent=ctx.nodes['Body'], flip=(side < 0))
+        # orient each half on its own: the left half's reversed span order and flip cancel, and a check on the
+        # joined wing (half right, half wrong) could not see it, so the left wing was inside-out
+        _fix_normals(o, outward_from=lambda p: np.array([p[0], W.y(abs(p[0])) + 0.04, (W.le(abs(p[0])) + W.te(abs(p[0]))) / 2]))
         halves.append(o)
     w = C.join(halves, ctx.n('body.wing'))
     import bmesh

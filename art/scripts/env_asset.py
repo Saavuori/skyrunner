@@ -38,6 +38,7 @@ def lod1(name, target):
     bm.to_mesh(j.data); bm.free()
     target = min(target, max(60, C.tris(j) // 2))     # a LOD1 is worth having only if it is much lighter
     t = C.decimate(j, target)
+    j.data.validate()
     for k in list(j.keys()):      # the join keeps the first part's custom properties (e.g. a door's slide_open_x)
         del j[k]
     j.parent = root
@@ -49,8 +50,9 @@ def lod1(name, target):
 def finish(name, cat, groups, lod1_target=None, quality=80, anim=False):
     """groups: [(bake_name, objects, res), ...] (each group becomes one baked texture set)"""
     log = {}
-    for gname, objs, res in groups:
-        log[gname] = C.bake(gname, objs, res)
+    for g in groups:
+        gname, objs, res = g[:3]
+        log[gname] = C.bake(gname, objs, res, **(g[3] if len(g) > 3 else {}))
     if lod1_target:
         log['lod1'] = lod1(name, lod1_target)
     log['ship'] = C.ship(name, cat, quality=quality, anim=anim)

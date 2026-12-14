@@ -153,7 +153,12 @@ def _hierarchy(root):
     return out
 
 
-def export(ac, path, root_name=None, prefix=None, quality=85, fmt='WEBP'):
+# Draco (KHR_draco_mesh_compression): positions to ~1.3 mm over the 10 m span, normals to < 0.5 deg, UVs to 1/4096
+DRACO = dict(export_draco_mesh_compression_level=10, export_draco_position_quantization=13, export_draco_normal_quantization=9,
+             export_draco_texcoord_quantization=12, export_draco_generic_quantization=12)
+
+
+def export(ac, path, root_name=None, prefix=None, quality=85, fmt='WEBP', draco=None):
     """export the hierarchy under bpy.data.objects[ac] (or root_name) with '<prefix>.' stripped from names"""
     root_name = root_name or ac
     prefix = (prefix or ac) + '.'
@@ -197,7 +202,8 @@ def export(ac, path, root_name=None, prefix=None, quality=85, fmt='WEBP'):
                                       export_texcoords=True, export_normals=True, export_tangents=False,
                                       export_materials='EXPORT', export_cameras=False, export_lights=False,
                                       export_animations=False, export_skins=False, export_morph=False,
-                                      export_attributes=False, export_draco_mesh_compression_enable=False)
+                                      export_attributes=False, export_draco_mesh_compression_enable=True,
+                                      **dict(DRACO, **(draco or {})))
     finally:
         for o, hv, hg, hs in state:
             o.hide_viewport = hv; o.hide_set(hg); o.hide_select = hs
@@ -206,7 +212,18 @@ def export(ac, path, root_name=None, prefix=None, quality=85, fmt='WEBP'):
         for lc, ex in excl:
             lc.exclude = ex
     n = postprocess(path)
+    _pack(path, quality)
     return n
+
+
+def _pack(path, quality):
+    """halve the ORM images in the written GLB (sr_pack.py, plain Python with Pillow: Blender's Python has none)"""
+    import subprocess, sys as _sys
+    exe = os.environ.get('SR_PYTHON', 'python')
+    r = subprocess.run([exe, os.path.join(os.path.dirname(__file__), 'sr_pack.py'), path, str(quality)], capture_output=True, text=True)
+    if r.returncode != 0:
+        print('sr_pack failed, ORM maps left at full size:', r.stderr[-400:])
+    return r.stdout.strip()
 
 
 # ---------------------------------------------------------------- LOD1
@@ -337,7 +354,7 @@ def remove_lod1(ac):
 
 def export_all(ac):
     p0 = os.path.join(OUT, f'{ac}.glb')
-    n0 = export(ac, p0)
+    n0 = export(ac, p0, quality=80)
     lod = build_lod1(ac)
     p1 = os.path.join(OUT, f'{ac}_lod1.glb')
     n1 = export(ac, p1, root_name=f'{ac}_lod1', prefix=f'{ac}_lod1', quality=80)

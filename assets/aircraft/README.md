@@ -6,12 +6,12 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 
 | file | size | visible tris | hidden-by-default tris | textures |
 |---|---|---|---|---|
-| `runner.glb` | 5.06 MB | 51,701 | 57,124 | 16 WebP |
-| `bush.glb` | 5.20 MB | 53,449 | 57,444 | 16 WebP |
-| `twin.glb` | 5.26 MB | 60,329 | 59,164 | 13 WebP |
-| `runner_lod1.glb` | 1.17 MB | 5,302 | 1,731 | 9 WebP |
-| `bush_lod1.glb` | 1.22 MB | 5,297 | 1,731 | 9 WebP |
-| `twin_lod1.glb` | 1.16 MB | 6,257 | 1,792 | 6 WebP |
+| `runner.glb` | 1.39 MB | 51,701 | 57,124 | 16 WebP |
+| `bush.glb` | 1.46 MB | 53,449 | 57,444 | 16 WebP |
+| `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
+| `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
+| `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
+| `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -128,8 +128,12 @@ All materials are glTF PBR and are built from baked textures. The textures come 
 normal, a material-zone attribute, part class, curvature and AO, combined with numpy synthesis (`sr_tex.py`):
 livery, decals, panel lines, rivets, dirt, exhaust soot and chipping. Each texture set has base colour (sRGB),
 ORM (R = AO, G = roughness, B = metallic; exported as the occlusion and metallicRoughness textures) and a
-tangent-space normal map (OpenGL, +Y up). The GLBs store them as WebP (`EXT_texture_webp`, required); quality is
-85 for LOD0 and 80 for LOD1.
+tangent-space normal map (OpenGL, +Y up). The GLBs store them as WebP (`EXT_texture_webp`, required) at quality
+80. After export, `art/scripts/sr_pack.py` (plain Python with Pillow; `sr_export` runs it) re-encodes the ORM
+images at half size: they hold no fine detail. Base colour and normal maps keep their full size.
+
+The meshes are Draco-compressed (`KHR_draco_mesh_compression`, required): positions at 13 bits, normals 9,
+UVs 12, compression level 10. The game's GLTFLoader has the DRACOLoader set up (`src/assets.js`).
 
 | material | texture set | notes |
 |---|---|---|
@@ -142,9 +146,12 @@ tangent-space normal map (OpenGL, +Y up). The GLBs store them as WebP (`EXT_text
 | `<id>.Glass` | none | tint (0.06, 0.08, 0.085), alpha 0.26, roughness 0.03, BLEND, double-sided |
 | `<id>.PanelScreen` | `panel_placeholder` 1024×304 | Emissive stand-in. Replace `map` / `emissiveMap` with the game's instrument canvas. |
 
-The exporter marks every material double-sided because Blender's backface culling was left off. If you want
-single-sided materials, set `material.side = THREE.FrontSide` for everything except Glass. The normals face
-outward, and the interior lining faces inward.
+The exporter marks every material double-sided because Blender's backface culling was left off. The game draws
+them single-sided (`THREE.FrontSide`), so every exterior shell must face outward: `sr_main.fix_shells` runs at the
+end of each build and turns inside-out closed shells (negative volume) and open shells facing their own centre
+the right way out. It skips the cockpit lining, the glass, the panel face and the inward-facing ducts (inlets,
+exhaust bores). The left wing half used to be inside-out, so the underside registration showed through its top
+skin, mirrored.
 
 The liveries are SR-101 Sky Runner (red #b5261d over white), SR-214 Bush Runner (yellow-orange #d9930f with a
 dark belly and wingtips) and SR-330 Twin Runner (blue #2456a8 over white with a gold pinstripe). Each has its

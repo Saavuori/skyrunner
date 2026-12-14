@@ -9,20 +9,20 @@ renders are in `docs/art/env/`.
 None of these files is wired into the game yet. The procedural scenery stays the fallback: list a file in
 `assets/manifest.json` (with a version) when the game starts loading it.
 
-Total: about 29 MB, of which:
+Total: about 37 MB, of which:
 
 | group | MB |
 |---|---:|
-| ground textures | 10.1 |
+| ground textures | 12.8 |
 | vegetation | 8.4 |
-| rocks | 2.6 |
-| airfield | 2.6 |
-| landmarks | 2.0 |
-| village | 1.9 |
+| landmarks | 4.1 |
+| village | 3.6 |
+| rocks | 3.4 |
+| airfield | 3.2 |
 | boats | 0.9 |
 | impostors | 0.5 |
 | sky | 0.1 |
-| fauna | 0.03 |
+| fauna | 0.06 |
 
 ## Conventions (all files)
 
@@ -54,13 +54,13 @@ Total: about 29 MB, of which:
   - base colour (with baked ambient occlusion mixed in);
   - ORM (R occlusion, G roughness, B metallic);
   - tangent-space normal.
-- Textures are embedded WebP. Baked sets are 2048² for the hangar and 1024² for buildings, boats, rocks and
-  landmarks, and 256–512² for props.
+- Textures are embedded WebP. Baked sets are 2048² for the hangar, the shipwreck and the waterfall, 1024² for the other
+  buildings, boats, rocks and landmarks, and 256–512² for props and the seabird.
 - Materials named `K_…` are kept unbaked:
   - emissive lenses and lamps: `K_Lamp`, `K_LampBulb`, `K_Beacon`, `K_EdgeLens`, `K_PAPILens`, `K_LighthouseLamp`;
   - alpha-tested meshes: `K_Chainlink`, `K_FishNet` (`MASK`, double-sided, tiled UVs);
   - water: `K_Waterfall`, `K_Pool` (`BLEND`);
-  - the animals' flat colours.
+  - the turtle's flat colours.
 - The game can find these by name and swap or animate them (lamp intensity at night, PAPI colours).
 
 ## Vegetation: `vegetation/` (8.4 MB)
@@ -118,7 +118,7 @@ and side view in the right.
 - Draw two crossed quads, or one camera-facing quad that blends between the two halves by view angle. Use them beyond
   the LOD1 distance.
 
-## Rocks: `rocks/` (2.6 MB)
+## Rocks: `rocks/` (3.4 MB)
 
 | file | size (w × h × d) | LOD0 tris | LOD1 tris |
 |---|---|---:|---:|
@@ -131,18 +131,22 @@ and side view in the right.
 | cliff_chunk_b.glb | 8 × 10 × 5 m, tall | 2500 | 350 |
 | cliff_chunk_c.glb | 10 × 5 × 7 m, limestone | 2500 | 350 |
 
+- Each rock was sculpted as a dense mesh (160–800k triangles): fracture planes cut its faces, fractal noise roughens
+  it, a Voronoi network cuts cracks and steps between blocks, and the cliffs are layered into ledges. The LOD0 is a
+  decimated copy, and the dense mesh's colour, normals and occlusion are baked onto it, so the cracks and edges you
+  see are in the normal map. The columnar basalt outcrop is bevelled columns, subdivided and displaced the same way.
 - The cliff chunks have flat tops and steep faces: line plateau edges with them, rotated and scaled 0.7–2× (scale
   non-uniformly within ±20 %).
 - Scatter boulders by 1 per 200–800 m² on slopes and beaches, half-buried (sink 10–30 % of their height).
 
-## Airfield: `airfield/` (2.6 MB)
+## Airfield: `airfield/` (3.2 MB)
 
 | file | what | LOD0 / LOD1 tris | nodes that matter |
 |---|---|---|---|
-| hangar.glb | Corrugated arched hangar, 22 m span × 8.6 m × 20 m deep. Door opening 16.3 × 6.2 m, facing +Z. | 1246 / 419 | `DoorL`, `DoorR`, `DoorLight`, `Shell` |
+| hangar.glb | Corrugated arched hangar, 22 m span × 8.6 m × 20 m deep, with joint strips over the arch sheets, polycarbonate skylights and roof vents. Door opening 16.3 × 6.2 m, facing +Z; two corrugated sliding leaves with bracing, and clad door pockets either side (35 m wide overall). | 5098 / 420 | `DoorL`, `DoorR`, `DoorLight`, `Shell` |
 | hangar_interior.glb | The inside of the same hangar, for the hangar scene: polished floor with yellow lines, I-section ribs, tie beams, purlins. Doors slid open. | 6502 (no LOD) | `Shell`, `Floor`, `Trusses`, `DoorL/R`, `Bench_1/2`, `Shelf_1–3`, `ToolChest`, `Drums`, `Tug`, `Lamps`, `Light_1…6` |
-| terminal.glb | Office/terminal, 14 × 8 m. Veranda with railing and steps, blank sign board, AC unit, rain tank. | 1794 / 262 | `Building` |
-| control_tower.glb | 10 m concrete shaft, walkway, octagonal glazed cab, roof beacon. | 868 / 380 | `Tower`, `Beacon` |
+| terminal.glb | Office/terminal, 14 × 8 m: rendered walls on a slab, framed aluminium windows and glazed double doors, corrugated roof with gutters and downpipes, a deep veranda on timber posts with railings, steps, a bench and a blank sign board, two AC units, a rain tank. | 5170 / 660 | `Building` |
+| control_tower.glb | 10 m board-marked concrete shaft with recessed windows and a door canopy, a walkway on brackets with a railing and AC units, an octagonal cab with raked glazing between steel mullions, an overhanging roof, mast, ladder and beacon. | 2292 / 598 | `Tower`, `Beacon` |
 | fuel_tank.glb | Horizontal tank on saddles, ladder, pump cabinet with hose, on a pad. | 1838 / 489 | `Tank`, `Pump` |
 | windsock.glb | 7 m red/white pole with a sock on a swivel. | 660 | `Pole`, `Sock` |
 | runway_edge_light.glb | 0.45 m edge light. | 136 | `Light`, `Glow` |
@@ -154,8 +158,8 @@ and side view in the right.
 **Moving parts and lights.**
 - **Hangar doors.**
   - `DoorL` and `DoorR` slide along X.
-  - Their `extras.slide_open_x` (−8.35 and +8.35 m) is the offset to add to the node's x when fully open. The
-    track posts stand at the ends of the travel.
+  - Their `extras.slide_open_x` (−8.35 and +8.35 m) is the offset to add to the node's x when fully open. Open,
+    each leaf parks inside its door pocket, the clad box either side of the opening.
   - `DoorLight` is an empty for a lamp over the doors.
 - **Hangar interior.**
   - `Light_1…6` are empties under the six work lamps, 3.85 m up: put point or spot lights there.
@@ -171,17 +175,17 @@ and side view in the right.
 - **Control tower.** `Beacon` is an empty at the rotating beacon.
 - **Fence gate.** `LeafL` and `LeafR` are hinged at their outer posts: rotate them about Y to open.
 
-## Settlements: `village/` (1.9 MB)
+## Settlements: `village/` (3.6 MB)
 
 | file | what | LOD0 / LOD1 tris |
 |---|---|---|
-| house_stilt.glb | Plank house on stilts, thatched roof, veranda and ladder. | 602 / 293 |
-| house_tin_cottage.glb | White weatherboard cottage, red tin roof, blue shutters, rain tank. | 438 / 210 |
-| house_tin_cottage_b.glb | Yellow cottage, rusty roof, green shutters. | 438 / 210 |
-| house_concrete_a.glb | Turquoise block house, blue tin roof, window grilles. | 462 / 230 |
-| house_concrete_b.glb | Pink two-storey block house with a balcony. | 1062 / 273 |
-| chapel.glb | Whitewashed chapel with a bell tower and a cross, 13 m nave. | 386 / 186 |
-| shop.glb | Yellow general store: awning, shutters, a cooler, crates and gas bottles. | 356 / 178 |
+| house_stilt.glb | Plank house on log stilts with braces, a thick sago-thatch roof with ragged eaves and a ridge roll, a railed veranda and a ladder. | 2144 / 492 |
+| house_tin_cottage.glb | White lapped-weatherboard cottage on stumps: corrugated red roof with gutters, fascias and barge boards, framed windows with shutters and a jalousie, door hood, landing and steps, rain tank and downpipes. | 3288 / 483 |
+| house_tin_cottage_b.glb | Yellow cottage, the same build with a rusting galvanised roof and green shutters. | 3384 / 482 |
+| house_concrete_a.glb | Turquoise block house: jalousie windows with grilles, plinth band, blue corrugated roof, porch on columns, rain tank, downpipes, AC unit. | 3480 / 585 |
+| house_concrete_b.glb | Pink two-storey block house: floor band, balcony with a railing, the same details. | 4726 / 636 |
+| chapel.glb | Whitewashed chapel, 13 m nave with buttresses and tall windows, corrugated roof with downpipes, a bell tower with louvred belfry and pyramid roof, double doors, steps and a cross. | 5134 / 598 |
+| shop.glb | Yellow general store with a false front and sign board, shop windows and roller shutters, an awning on posts, a cooler, crates, a bench, gas bottles and a rain tank. | 3945 / 534 |
 | jetty.glb | 32 m timber jetty with a 7 × 5 m T-head, bollards, a ladder and a life ring. Deck 1.4 m above the waterline. | 1404 / 349 |
 | lighthouse.glb | 16 m red-and-white tower with a lantern, plus a keeper's hut. | 1048 / 358 |
 | canoe_outrigger.glb | 6 m outrigger canoe. | 507 / 150 |
@@ -208,14 +212,14 @@ and side view in the right.
 - The yacht's sails are their own node, `Sails`, double-sided: hide it for a boat at anchor.
 - Cruise speeds: 3–8 kt for the fishing boat and yacht, 10–14 kt for the ferry and coaster.
 
-## Landmarks: `landmarks/` (2.0 MB)
+## Landmarks: `landmarks/` (4.1 MB)
 
 | file | what | LOD0 / LOD1 tris |
 |---|---|---|
-| shipwreck.glb | Rusted 34 m coaster aground on a coral reef, bow up and listing. Origin on the waterline; the reef humps sit 2–3 m below it. | 2761 / 449 |
+| shipwreck.glb | A 34 m coaster broken in two on a coral reef: the bow section tilted up and listing, its torn plating showing the inner skin and frames; the stern settled deeper with a smashed wheelhouse, a tilted funnel, bent davits and sagging rails. Flaking paint, rust runs, barnacles and algae at the waterline, weed below. Origin on the waterline; the reef humps sit 2–3 m below it. | 5366 / 733 |
 | aircraft_wreck.glb | High-wing transport of an original design, bellied in. One wing gone, creepers over the hull, no markings. | 2100 / 443 |
 | bunker.glb | Ruined hexagonal concrete pillbox: firing slits, a collapsed roof corner, a blast wall, moss. No insignia. | 1064 / 346 |
-| waterfall.glb | 46 m wide basalt face with an 18 m fall into a pool. | 4362 / 500 |
+| waterfall.glb | 46 m wide face of stacked basalt flows with an 18 m fall into a pool: ledges, undercuts, column joints and fallen blocks, an alcove behind the water, moss on the ledges, boulders in the pool. The rock is baked from a 700k-triangle sculpt. | 4461 / 500 |
 | stone_ruin.glb | Ruined stone chapel or fort: walls, a standing arch, column stumps, fallen blocks. | 1728 / 424 |
 
 The waterfall comes in three nodes:
@@ -226,7 +230,7 @@ The waterfall comes in three nodes:
 
 `extras.lip_height_m` is 18.2.
 
-## Animals: `fauna/` (30 KB)
+## Animals: `fauna/` (60 KB)
 
 **seabird.glb**
 - A gull-like seabird with a 1.4 m wingspan.
@@ -242,9 +246,11 @@ The waterfall comes in three nodes:
 - One looping clip, `Swim`, 2 s long, paddling `FlipperFL/FR/BL/BR`.
 - Place them just under the surface over reefs.
 
-Both use flat colours only (no textures).
+The seabird has one baked 256² texture set (`seabird.Baked`): white head and body, a pale grey mantle and upper wings
+with feather rows and a white trailing edge, black wing tips with white mirrors, a yellow bill with a red spot. The
+turtle uses flat colours only.
 
-## Ground textures: `textures/` (10.1 MB)
+## Ground textures: `textures/` (12.8 MB)
 
 Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent space, OpenGL +Y, as glTF expects) and
 `<name>_orm.webp` (R occlusion, G roughness, B metallic = 0):
@@ -265,9 +271,16 @@ Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent sp
 | concrete_apron (saw-cut joints on the tile edges, so 5 m slabs) | 5 | 1024 | 1024 |
 
 - Set the UV scale so one repeat covers the size above: `uv = worldXZ / tile`.
-- Every texture tiles seamlessly, but any tile repeats visibly from the air.
+- Every texture tiles seamlessly. The brightness variation at one to two cycles per tile is flattened out of each set,
+  and the granite and concrete sets carry no large single features, so no blotch marks the repeat; from 300 m the sets
+  read as even fields (`docs/art/env/textures_aerial_300m.png`). Variation at larger scales has to come from the
+  terrain:
+- `ground_macro.webp` (1024², 77 KB, linear data, not colour) is a tileable variation map covering 256 m: three
+  independent low-frequency fields, mean 0.5, in R, G and B. Sample it at `worldXZ / 256` and:
+  - multiply the albedo by `0.8 + 0.4 * R` (brightness);
+  - shift hue or blend toward a drier or wetter variant by `G` (for example grass toward forest floor);
+  - modulate the splat thresholds or the detail-normal strength by `B`.
 - Blend two scales: the near tile plus the same texture at about 7.3× the tile size, mixed by distance.
-- Break up colour with a low-frequency world-space noise (±10 % brightness and hue).
 - Splat between sets by slope and height:
   - sand to wet sand at the waterline;
   - grass to forest floor under trees;
