@@ -40,7 +40,7 @@ function approachCue(t) {
     if (strip) cues.push(`<span>${strip}</span>`);
     if (shower) cues.push(`<span class="w">shower near the field</span>`);
     cues.push(`<span>flaps 30 · ${approachKt(MASS + st.cargo)} kt</span>`);
-    setCue(cues.join(""), t);
+    setCue(cues.join(" "), t);
     if (reach() < 2) flash("On final", `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}`, 7);
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;

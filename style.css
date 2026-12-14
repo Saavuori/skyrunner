@@ -15,7 +15,7 @@ button:focus-visible,[role=button]:focus-visible{outline:2px solid var(--gold);o
 /* a soft shade at the top keeps the numbers readable over bright sky and sand, without a panel */
 #hud::before{content:"";position:fixed;left:0;right:0;top:0;height:120px;background:linear-gradient(rgba(5,16,28,.42),rgba(5,16,28,0));pointer-events:none}
 #top{position:fixed;left:50%;top:var(--st);transform:translateX(-50%);width:min(620px,calc(100vw - 240px));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:var(--sh)}
-#strip{position:relative;display:flex;align-items:baseline;justify-content:center;gap:22px;padding:4px 12px 9px;pointer-events:auto;cursor:pointer;border-radius:12px;max-width:100%}
+#strip{position:relative;display:flex;align-items:baseline;justify-content:center;gap:22px;min-height:44px;padding:6px 12px 9px;pointer-events:auto;cursor:pointer;border-radius:12px;max-width:100%}
 .ro{display:flex;align-items:baseline;gap:4px;flex:none}
 .val{font:var(--t1)/1 "Russo One",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .k{font:700 var(--t3)/1 Barlow,sans-serif;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
