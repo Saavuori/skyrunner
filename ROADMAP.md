@@ -172,6 +172,24 @@ sluggish.
 - **Tests:** the glide ratio at idle, the time to slow down at idle, the top speed at full power, and the glide and top
   speed of each aircraft.
 
+## Physics loop: the whole flight in the fixed steps
+
+The rigid body already ran in fixed 240 Hz steps, but the engine spool and heat, the control surfaces' lag, the flaps
+and spoilers, the gusts, the fuel and the flight clock still moved once a drawn frame. So the physics saw them jump at
+frame boundaries, and a flight came out differently at different frame rates: the same 12 s of throttle, flaps, air
+brake and stick ended 0.27 m apart at 30 and 60 fps and 0.43 m apart at 30 and 144 fps, and the engine reached 34.3%,
+34.2% or 34.1% of its rpm 1 s after opening the throttle, depending on the frame rate.
+
+- `flightStep` in `src/tick.js` runs all of them in each fixed step, before the physics: the control surfaces follow
+  the pilot's hands (`controlStep` in `src/ui/input.js`; the controls are still read once a frame), the engine model
+  and the aircraft systems (`src/flight/systems.js` now documents a 1/240 s tick), the flaps and spoilers, the wind
+  and the weather's air, the fuel, and the flight clock `st.t` that the gusts and turbulence follow.
+- The missions run on the time the steps covered, so the passengers' g-meter no longer jumps when a 144 Hz frame
+  holds one step and the next holds two.
+- The same flight now ends in exactly the same place, with the same rpm, temperature, flaps, fuel and controls, at
+  30, 60 and 144 fps. The flight costs about 0.14 ms a frame at 60 fps, the same as before within the noise.
+- **Test:** that scripted flight at the three frame rates, compared to a micrometre.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

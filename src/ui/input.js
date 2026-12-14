@@ -15,6 +15,8 @@ import { edit } from "./layout.js";
 // dead zone, softer centre, sensitivity); the control profile (src/data/profiles.js) decides what the game adds on
 // top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim.
 export const keys = {}, ctl = { e: 0, a: 0, r: 0 }, stick = { x: 0, y: 0, id: null };
+// where the pilot's hands put the controls this frame; the surfaces (ctl) follow in the physics steps (controlStep)
+const aim = { e: 0, a: 0, r: 0 };
 export let brakeOn = false;
 addEventListener("keydown", e => {
     if (e.repeat) { keys[e.code] = true; return; }
@@ -95,6 +97,12 @@ export function pollInput() {
         } else if (state === "replay" && a === "camera") directorNext();
     }
 }
+// the control surfaces follow the pilot's hands with a short lag (about 0.14 s). Stepped with the physics (tick.js),
+// so the lag is the same at any frame rate and the surfaces move smoothly between frames.
+export function controlStep(h) {
+    const s = Math.min(1, h * 7);
+    ctl.e += (aim.e - ctl.e) * s; ctl.a += (aim.a - ctl.a) * s; ctl.r += (aim.r - ctl.r) * s;
+}
 export function readControls(dt) {
     const k = keys, inv = save.invert ? -1 : 1, P = profile(), I = save.input, editing = edit.on;
     const ke = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
@@ -120,9 +128,7 @@ export function readControls(dt) {
             tr += clamp(right * 8, -0.8, 0.8) * smooth(8, 3, agl);
         }
     }
-    tr = clamp(tr, -1, 1);
-    const s = Math.min(1, dt * 7);
-    ctl.e += (te - ctl.e) * s; ctl.a += (ta - ctl.a) * s; ctl.r += (tr - ctl.r) * s;
+    aim.e = te; aim.a = ta; aim.r = clamp(tr, -1, 1);
     if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
     if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
     // the gamepad's triggers: throttle up and down, faster the harder they are pressed; the left one held at idle brakes

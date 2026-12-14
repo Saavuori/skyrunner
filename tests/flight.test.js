@@ -194,6 +194,26 @@ function helpers() {
             }
             return { kt: sum / n * KT, trim: s.st.trim };
         },
+        // one scripted flight at a given frame rate: full power, then flaps 30 with a little power and a roll, then idle with
+        // the air brake out, then full power with the flaps up; the stick a little back, then a little forward. Every
+        // change falls on a whole physics step at 30, 60 and 144 fps, so the same steps see the same inputs.
+        sameFlight(fps) {
+            reset({ assist: false });
+            inAir(600, 45);
+            s.st.thr = s.st.rpm = 0.5; s.st.fuel = 20; s.st.cht = 150;
+            for (let i = 0; i < 12 * fps; i++) {
+                const t = i / fps;
+                s.st.thr = t < 2 ? 1 : t < 5 ? 0.3 : t < 8 ? 0 : 1;
+                s.st.flaps = t >= 2 && t < 8 ? 2 : 0;
+                if (t >= 5 && t < 7) s.keys.Space = true; else delete s.keys.Space;
+                s.stick.y = t < 6 ? 0.15 : -0.05; s.stick.x = t >= 3 && t < 4 ? 0.3 : 0;
+                s.tick(1 / fps);
+                if (s.state !== "fly") return null;
+            }
+            delete s.keys.Space; s.stick.x = s.stick.y = 0;
+            const st = s.st;
+            return { p: [st.pos.x, st.pos.y, st.pos.z], rpm: st.rpm, cht: st.cht, flap: st.flapPos, fuel: st.fuel, kt: st.ias * KT, e: s.ctl.e };
+        },
         // engine idling, flaps up: hold a speed with the elevator, and after 30 s to settle, measure the glide over 30 s
         idleGlide(kt) {
             reset({ assist: false });
@@ -397,6 +417,17 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const slow = await page.evaluate(() => T.takeoff(1 / 30)), fast = await page.evaluate(() => T.takeoff(1 / 144));
     check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
     check("same physics at any frame rate", slow && fast && Math.abs(slow.m - fast.m) / slow.m < 0.03, `${slow && slow.m} m at 30 fps, ${fast && fast.m} m at 144 fps`);
+
+    // the engine spooling, the flaps and air brake moving, the controls' lag, the gusts and the fuel all run in the fixed
+    // steps, so the same flight at 30, 60 and 144 fps ends in the same place with the same engine
+    const fr = {};
+    for (const fps of [30, 60, 144]) fr[fps] = await page.evaluate(fps => T.sameFlight(fps), fps);
+    const apart = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]);
+    const frOk = fr[30] && fr[60] && fr[144];
+    const spread = frOk ? Math.max(apart(fr[30], fr[60]), apart(fr[30], fr[144])) : Infinity;
+    const engSpread = frOk ? Math.max(...["rpm", "cht", "flap", "fuel", "e"].map(k => Math.max(Math.abs(fr[30][k] - fr[60][k]), Math.abs(fr[30][k] - fr[144][k])))) : Infinity;
+    check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
+        frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
 
     const runs = {};
     for (const surf of ["paved", "gravel", "grass"]) runs[surf] = await page.evaluate(surf => T.takeoff(1 / 60, { surf }), surf);
