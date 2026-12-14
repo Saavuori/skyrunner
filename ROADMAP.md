@@ -288,6 +288,27 @@ geography yet (5a-3 streams terrain from it).
   (trenches made shallower and wider: look again). Also open: the wide subtropical deserts, coarse 32 km basins
   showing as straight river runs on the planet view, and coves inside land cells routed like land.
 
+## Flight model: a rudder with a light plane's authority
+
+Full rudder held 19° to 32° of sideslip with the wings level (44° at its peak, slow at full power), where a light
+plane's holds about 15°. The rudder was 2.5 times as strong as the fin's pull back into the airflow, and the
+propeller's slipstream added a fixed boost to the rudder at any speed but none to the fin.
+
+- **Rudder:** its strength is the aircraft's `rudder` (1.6, in `src/data/aircraft.js`, version 4): full rudder now
+  holds 12° of sideslip at 60 kt with the engine idling and flaps down, 15° at full power and 105 kt.
+- **Slipstream:** it adds as much to the dynamic pressure on the tail as the propeller pushes, so it is strongest
+  at full power standing still and fades with speed as the thrust does. It blows along the nose, so it doesn't
+  share the sideslip: the fin's pull back into the airflow grows only with the square root of it, and the rudder
+  keeps a little more authority slow at full power (18° at 55 kt).
+- **Arcade's assists** ask for more of the weaker rudder, so they help as much as before: the turn coordinator 8
+  per radian of sideslip (was 5) up to 0.8 of the rudder (was 0.5), the rudder with the stick 0.55 (was 0.35;
+  `src/data/profiles.js`, version 2), and the de-crab 16 (was 8) up to full rudder (was 0.8). A turn with no
+  rudder holds 1.4° of sideslip (1.3° before; Pilot 6.2°), and the de-crabbed touchdown in a 12 kt crosswind drifts
+  0.70 m/s (0.73 before).
+- **Tests:** the sideslip full rudder holds at idle slow, at full power slow and at full power fast, and that the
+  slipstream makes the slow full-power case the strongest. The knife edge on full top rudder now loses 265 m in
+  10 s (173 m before).
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

@@ -285,6 +285,26 @@ function helpers() {
             delete s.keys.KeyQ;
             return { lost: 800 - s.st.pos.y, beta: s.st.beta * 180 / Math.PI, kt: s.st.ias * KT };
         },
+        // full left rudder from kt at power pw with the flaps at notch flaps, the wings held level with the ailerons and
+        // the height with the elevator: the mean sideslip (°) and airspeed over seconds 5 to 8
+        rudderSlip(kt, pw, flaps = 0) {
+            reset({ assist: false });
+            inAir(800, kt / KT);
+            s.st.thr = s.st.rpm = pw; s.st.flaps = s.st.flapPos = flaps; s.st.fuel = 999;
+            const V3 = s.st.pos.constructor, clamp = v => Math.max(-1, Math.min(1, v));
+            const roll = () => { const r = new V3(1, 0, 0).applyQuaternion(s.st.q), u = new V3(0, 1, 0).applyQuaternion(s.st.q); return Math.atan2(-r.y, u.y); };
+            let beta = 0, ias = 0, n = 0;
+            for (let i = 0; i < 480; i++) {
+                s.keys.KeyQ = true;
+                s.stick.y = clamp(-0.3 * s.st.vel.y + 0.02 * (800 - s.st.pos.y) - s.st.w.x);
+                s.stick.x = clamp(-2.5 * roll() + 0.8 * s.st.w.z);
+                s.tick(1 / 60);
+                if (s.state !== "fly") { delete s.keys.KeyQ; return null; }
+                if (i >= 300) { beta += Math.abs(s.st.beta) * 180 / Math.PI; ias += s.st.ias * KT; n++; }
+            }
+            delete s.keys.KeyQ;
+            return { beta: beta / n, kt: ias / n };
+        },
         // close the throttle at 110 kt and hold the height: the seconds until the plane has slowed to 80 and 65 kt
         idleDecel() {
             reset({ assist: false });
@@ -493,6 +513,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const ke = await page.evaluate(() => T.knifeEdge());
     check("a knife edge can't be held", ke && ke.lost > 100,
         ke ? `wings vertical, full power and full top rudder at 110 kt: ${ke.lost.toFixed(0)} m lost in 10 s, ${ke.beta.toFixed(0)}° of slip, ${ke.kt.toFixed(0)} kt` : "crashed");
+    // full rudder against the fin holds about 15° of sideslip, as a light plane's does; slow at full power the
+    // propeller's slipstream over the rudder gives it a little more, and the slipstream fades as the speed builds
+    const rs = { idle: await page.evaluate(() => T.rudderSlip(60, 0, 2)), slow: await page.evaluate(() => T.rudderSlip(55, 1)), cruise: await page.evaluate(() => T.rudderSlip(110, 1)) };
+    const rsOk = rs.idle && rs.slow && rs.cruise, rsSay = r => `${r.beta.toFixed(1)}° at ${r.kt.toFixed(0)} kt`;
+    check("full rudder holds about 15° of sideslip", rsOk && [rs.idle, rs.slow, rs.cruise].every(r => r.beta > 9 && r.beta < 20),
+        rsOk ? `wings level, height held: idle with flaps ${rsSay(rs.idle)}, full power slow ${rsSay(rs.slow)}, full power fast ${rsSay(rs.cruise)}` : "crashed");
+    check("the slipstream strengthens the rudder slow at full power", rsOk && rs.slow.beta > rs.idle.beta + 3 && rs.slow.beta > rs.cruise.beta,
+        rsOk ? `full power slow ${rs.slow.beta.toFixed(1)}°, idle ${rs.idle.beta.toFixed(1)}°, full power fast ${rs.cruise.beta.toFixed(1)}°` : "crashed");
 
     // upside down the cambered wing lifts less and the elevator pushes less far, so it takes nearly all the forward
     // stick; the float carburettor starves under negative g and the engine quits, and catches again once upright
