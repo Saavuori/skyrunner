@@ -230,7 +230,7 @@ const SCENES = [
         SH.fly(1.5); window.__shifted = W.frameNo - f; await SH.stream(); SH.fly(0.5); SH.quiet(); } },
     // the phone UI: a phone on its side in flight with a contract in hand (its chip collapsed, then opened), the
     // approach cue on final, the same flight held upright; the hub held upright (the departure line collapsed and
-    // opened, a mission card's details, the arrival after a first landing); the map's panel upright; the pause menu,
+    // opened, the cargo area with a load aboard, the arrival after a first landing); the map's panel upright; the pause menu,
     // the main menu and the touch layout editor on a phone on its side
     { name: "63-phone-flight", vp: { width: 844, height: 390 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); SH.frames(2); } },
     { name: "64-phone-contract", vp: { width: 844, height: 390 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); const c = document.getElementById("hobj"); c.click(); SH.frames(2); } },
@@ -238,12 +238,13 @@ const SCENES = [
     { name: "66-phone-portrait-flight", vp: { width: 390, height: 844 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); SH.frames(2); } },
     { name: "67-phone-hub", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); SH.frames(60); } },
     { name: "68-phone-hub-footer", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); const f = document.querySelector("#hfoot [data-foot]"); if (f) f.click(); SH.frames(60); } },
-    { name: "69-phone-mission-card", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); const c = document.querySelector("#hangarCard .cards [data-open]"); if (c) c.click();
-        const b = document.getElementById("hbody"), o = b.querySelector(".cc.open") || b.querySelector(".cards"); if (o) b.scrollTop = o.offsetTop - b.offsetTop - 12; SH.frames(60); } },
+    { name: "69-phone-cargo", vp: { width: 390, height: 844 }, run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.clock = 12; s.respawn();
+        const o = C.here().offers.find(x => x.ok && x.legs.some(L => L.crates && L.do !== "pax")); if (o) C.take(o.key); s.st.vel.set(0, 0, 0); s.arrive(); document.querySelector('#hangarCard [data-tab="cargo"]').click(); SH.frames(120); } },
     { name: "70-phone-arrival", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("new"); s.clock = 12; s.respawn(); s.st.vel.set(0, 0, 0); s.arrive(1); SH.frames(120); } },
     { name: "71-phone-map", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.03" }); SH.frames(2); } },
     { name: "72-phone-pause", vp: { width: 844, height: 390 }, run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 700, alt: 120, kt: 75 }); SH.fly(2); document.getElementById("pause").click(); SH.frames(2); } },
     { name: "73-phone-menu", vp: { width: 844, height: 390 }, run: () => { const s = __sky; s.clock = 11; s.respawn(); document.getElementById("bMenu").click(); SH.frames(30); } },
+    { name: "75-phone-hub-landscape", vp: { width: 844, height: 390 }, run: () => { SH.career("mid"); SH.missions(); SH.frames(60); } },
     { name: "74-phone-layout", vp: { width: 844, height: 390 }, run: () => { const s = __sky; s.clock = 11; s.respawn(); s.startEdit(null); SH.frames(4); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
