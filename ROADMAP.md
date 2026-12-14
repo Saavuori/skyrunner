@@ -224,6 +224,31 @@ the features that exist now. No save change: the save is still version 5.
 - **Not yet (later releases):** a flight history across flights, per-aircraft hours and condition, fuel and repair
   prices, airstrip management and the exploration map need new save fields and the world's airfields.
 
+## Flight model: lift that depends on how the air meets the wing
+
+The wing lifted the same whichever way the air met it. In a sideslip it kept its full lift (at 4° angle of attack
+and 50 m/s, 14.7 kN straight, still 14.7 kN with the air coming 80° from the side, where only 0.4 kN is left on a
+real wing), so the plane flew sideways on the rudder as if nothing had changed. Upside down it lifted nearly as well
+as the right way up (CL -0.75 to +1.6) with half the stick (-0.52 to hold 109 kt level), the engine ran on, and
+Arcade's auto-trim wound in the push, so the plane flew inverted hands off.
+
+- **Sideslip:** only the air flowing across the wing lifts it: the lift and the drag of making it fall with cos² of
+  the sideslip. The fuselage and fin meet a fully sideways flow like a flat plate (`fuse`, 6 m², in
+  `src/data/aircraft.js`, version 3). Flying sideways on full rudder now takes 12° of angle of attack to hold the
+  height at 63 kt, twice the 6° it took before.
+- **Upside down:** the cambered wing stalls at CL -0.6 (about -10°), so inverted flight takes some 60% more speed
+  than upright, and the elevator pushes the nose down less far than it pulls it up (as the real one travels further
+  up than down): holding the height upside down at 85 kt takes the whole forward stick. The same trim nose down
+  now settles at 97 kt hands off instead of 104.
+- **Fuel feed:** the float carburettor is fed by gravity, so below about zero g (pushing over, or upside down) the
+  fuel stops reaching the engine. It quits within about two seconds and catches again soon after the load is back
+  on the seat; the HUD shows "fuel starved", and the first time a message explains it. The load along the cabin
+  floor is now in `st.gz`.
+- **Arcade's auto-trim** trims only within about 60° of upright, so it no longer holds the plane on its back.
+- **Tests:** the lift in a 40° and an 80° sideslip against cos², a knife edge at full power and full top rudder
+  that loses over 100 m in 10 s, the engine starving upside down and passing 50% rpm within seconds of rolling
+  upright, and Arcade's trim left alone upside down.
+
 ## Sky Runner 2.0, step 5a-2: the planet's geography, climate and rivers
 
 The large world's continents, climate and rivers, generated and shown on a developer map. Nothing a player sees
@@ -250,7 +275,7 @@ geography yet (5a-3 streams terrain from it).
   close up, in shaded relief, temperature, rain and biome families, with rivers, lakes and the home chain, drawn by
   workers. Not part of the game's interface.
 - **Content:** the numbers are in `src/data/geo.js` and checked by `src/data/validate.js`; 3D gradient noise in
-  `src/world/dmath.js`; the new modules are in the service worker's offline list (cache `skyrunner-v12`).
+  `src/world/dmath.js`; the new modules are in the service worker's offline list (cache `skyrunner-v14`).
 - **Tests:** heights, climate, the coarse grids and a macro-region's drainage at known inputs, added to
   `tests/fixtures/determinism.json` (the earlier values unchanged) and compared bit for bit in Node, Chromium and
   Chrome; the share of land and continuity; the home chain on its bank in open sea; temperatures and rain in bounds;
