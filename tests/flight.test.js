@@ -194,6 +194,53 @@ function helpers() {
             }
             return { kt: sum / n * KT, trim: s.st.trim };
         },
+        // engine idling, flaps up: hold a speed with the elevator, and after 30 s to settle, measure the glide over 30 s
+        idleGlide(kt) {
+            reset({ assist: false });
+            inAir(1500, kt / KT);
+            s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60;
+            let x0 = 0, y0 = 0, ias = 0, n = 0;
+            for (let t = 0; t < 60; t += dt) {
+                s.stick.y = Math.max(-1, Math.min(1, 0.08 * (s.st.ias - kt / KT) - 1.2 * s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (t < 30) { x0 = Math.hypot(s.st.pos.x, s.st.pos.z); y0 = s.st.pos.y; } else { ias += s.st.ias; n++; }
+            }
+            return { ratio: (Math.hypot(s.st.pos.x, s.st.pos.z) - x0) / (y0 - s.st.pos.y), kt: ias / n * KT };
+        },
+        // close the throttle at 110 kt and hold the height: the seconds until the plane has slowed to 80 and 65 kt
+        idleDecel() {
+            reset({ assist: false });
+            inAir(800, 110 / KT);
+            s.st.ias = 110 / KT; s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60, out = { to80: null, to65: null };
+            for (let t = 0; t < 90 && out.to65 === null; t += dt) {
+                s.stick.y = Math.max(-1, Math.min(1, -0.15 * s.st.vel.y + 0.01 * (800 - s.st.pos.y) - 1.2 * s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (out.to80 === null && s.st.ias * KT < 80) out.to80 = t;
+                if (s.st.ias * KT < 65) out.to65 = t;
+            }
+            out.dh = s.st.pos.y - 800;
+            return out;
+        },
+        // full power, holding the height (about: the elevator alone, with no integral term): the speed it settles at
+        topSpeed() {
+            reset({ assist: false });
+            inAir(800, 58);
+            s.st.thr = s.st.rpm = 1; s.st.fuel = 999;
+            const dt = 1 / 30;
+            for (let t = 0; t < 150; t += dt) {
+                s.stick.y = Math.max(-1, Math.min(1, -0.15 * s.st.vel.y + 0.01 * (800 - s.st.pos.y) - 1.2 * s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+            }
+            return { kt: s.st.ias * KT, dh: s.st.pos.y - 800, vs: s.st.vel.y * 196.85 };
+        },
         // the trim keys wind the trim, and without assists it stays put on the ground
         trimKeys() {
             reset({ assist: false });
@@ -392,6 +439,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const tUp = await page.evaluate(() => T.trimmedSpeed(0.15)), t0 = await page.evaluate(() => T.trimmedSpeed(0)), tDn = await page.evaluate(() => T.trimmedSpeed(-0.15));
     check("trim sets the hands-off speed", tUp && t0 && tDn && tUp.kt < t0.kt - 4 && tDn.kt > t0.kt + 4,
         `hands-off with assists off: ${tUp && tUp.kt.toFixed(0)} kt trimmed nose up, ${t0 && t0.kt.toFixed(0)} kt neutral, ${tDn && tDn.kt.toFixed(0)} kt nose down`);
+    // drag: a fixed-gear high wing glides about 10 to 1 with the engine idling, the windmilling propeller slows it as
+    // soon as the throttle closes, and full power still tops out where it did before the propeller dragged
+    const gl = await page.evaluate(() => T.idleGlide(62)), dc = await page.evaluate(() => T.idleDecel()), top = await page.evaluate(() => T.topSpeed());
+    check("an idling engine glides about 10 to 1", gl && gl.ratio > 8.5 && gl.ratio < 11, gl ? `${gl.ratio.toFixed(1)} to 1 at ${gl.kt.toFixed(0)} kt, flaps up` : "crashed");
+    check("closing the throttle slows the plane", dc && dc.to65 !== null && dc.to65 > 12 && dc.to65 < 28 && Math.abs(dc.dh) < 40,
+        dc ? `holding the height at idle: 110 to 80 kt in ${dc.to80 === null ? "never" : dc.to80.toFixed(1) + " s"}, to 65 kt in ${dc.to65 === null ? "never" : dc.to65.toFixed(1) + " s"} (${dc.dh.toFixed(0)} m off the height)` : "crashed");
+    check("full power tops out near 120 kt", top && top.kt > 112 && top.kt < 128, top ? `${top.kt.toFixed(1)} kt level at full power (${top.dh.toFixed(0)} m off the height, ${top.vs.toFixed(0)} ft/min)` : "crashed");
     const tk = await page.evaluate(() => T.trimKeys());
     check("manual trim winds and stays", tk.wound > 0.2 && Math.abs(tk.kept - tk.wound) < 1e-6, `] held 1 s: trim ${tk.wound.toFixed(2)}, ${tk.kept.toFixed(2)} after 3 s on the ground`);
     const ct = await page.evaluate(() => ({ climb: __sky.chtTarget(1, 35), cruise: __sky.chtTarget(0.7, 55), still: __sky.chtTarget(1, 0), red: __sky.CHT.red }));
@@ -486,13 +540,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const planes = {};
     for (const id of ["runner", "bush", "twin"]) planes[id] = await page.evaluate(id => {
         const s = __sky; s.save.plane = id; s.spec();
-        const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap };
+        const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap, glide: T.idleGlide(65), top: T.topSpeed() };
         s.save.plane = "runner"; s.spec();
         return out;
     }, id);
     const P = planes, m = r => r ? r.m : 9999;
     check("the bush plane is the short-field one", m(P.bush.grass) < m(P.runner.grass) * 0.85 && m(P.bush.paved) < m(P.runner.paved) && P.bush.vs < P.runner.vs - 3 && P.bush.side < P.runner.side,
         `grass take-off ${m(P.bush.grass)} m vs ${m(P.runner.grass)} m, stall ${P.bush.vs.toFixed(0)} vs ${P.runner.vs.toFixed(0)} kt, crosswind limit ${P.bush.side.toFixed(2)} vs ${P.runner.side.toFixed(2)} m/s`);
+    const glideOf = p => p.glide ? p.glide.ratio : 0, topOf = p => p.top ? p.top.kt : 0;
+    check("every aircraft glides like a light plane, the bush plane slowest in the cruise", ["runner", "bush", "twin"].every(id => glideOf(P[id]) > 8 && glideOf(P[id]) < 11) && topOf(P.bush) < topOf(P.runner) - 5 && topOf(P.twin) > topOf(P.runner),
+        ["runner", "bush", "twin"].map(id => `${id}: ${glideOf(P[id]).toFixed(1)} to 1 idling, ${topOf(P[id]).toFixed(0)} kt flat out`).join("; "));
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 

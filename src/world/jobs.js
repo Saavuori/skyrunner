@@ -3,6 +3,7 @@ import { MASS, SP, reach, save } from "../progress.js";
 import { EASY, island, landH, rwLocal } from "./islands.js";
 import { CRATE, GOODS, JOBS, MISSIONS, OFFER, PAY } from "../data/missions.js";
 import { SURFACES } from "../data/islands.js";
+import { cdAirframe, propForce } from "../flight/aero.js";
 export { CRATE };
 
 // ---------- cargo and missions ----------
@@ -36,12 +37,13 @@ export function jobsAt(is) {
 export const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * flaps)));
 const kts = v => Math.round(v * 1.944 / 5) * 5;
 export const rotateKt = m => kts(stallV(m, 0) * 1.05), approachKt = m => kts(stallV(m, 2) * 1.4);
-// a 1-D take-off roll at full power from a braked run-up, without flaps, lifting off a little above the stall
+// a 1-D take-off roll at full power from a braked run-up, without flaps, lifting off a little above the stall; the
+// wing rolls along at about CL 0.6, and the thrust and drag are the flight model's own (flight/aero.js)
 export function runEstimate(m, roll = 0.02, grade = 0) {
-    const vlo = stallV(m, 0) * 1.03, h = 0.02;
+    const vlo = stallV(m, 0) * 1.03, h = 0.02, CL = 0.6, cd = cdAirframe(CL);
     let v = 0, x = 0;
     for (let i = 0; i < 5000 && v < vlo; i++) {
-        const qd = 0.6125 * v * v, a = (SP.thrust * (1 - v / 95) - qd * SP.S * 0.05 - roll * Math.max(0, m * 9.81 - qd * SP.S * 0.6)) / m - 9.81 * grade;
+        const qd = 0.6125 * v * v, a = (propForce(1, v, qd) - qd * SP.S * cd - roll * Math.max(0, m * 9.81 - qd * SP.S * CL)) / m - 9.81 * grade;
         v += a * h; x += v * h;
     }
     return x + vlo * 0.5;

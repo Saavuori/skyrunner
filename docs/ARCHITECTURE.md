@@ -18,7 +18,7 @@ Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 58 modules, about 6,500 lines.
+Sizes are lines, to show where the weight is. `src/` has 63 modules, about 7,500 lines.
 
 | Area | Module | What it does |
 | --- | --- | --- |
@@ -27,7 +27,8 @@ Sizes are lines, to show where the weight is. `src/` has 58 modules, about 6,500
 | Game flow | `game.js` (349) | The state machine (below), spawning on a strip, arrival and pay, crashes, the hangar screen's contents and buttons, the menu (settings, save slots, export and import), the service-worker registration. |
 | | `tick.js` (117) | The per-frame game logic in flight: the fixed physics step and the drawn pose between steps, the engine model and systems the control profile asks for, clock, flaps, gusts and thermals, fuel, take-off and landing measurement, touchdowns, hints. |
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
-| Flight | `flight/physics.js` (188) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile), mission effects in flight (passenger comfort, the examiner's engine cut). |
+| Flight | `flight/physics.js` (190) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile), mission effects in flight (passenger comfort, the examiner's engine cut). |
+| | `flight/aero.js` (21) | The airframe's drag polar (`cdAirframe`: the lift-free drag plus the induced drag) and the propeller (`propForce`: thrust that fades with airspeed, and the windmilling drag when the throttle is closed), from the aircraft's numbers in `SP`. Shared by the physics and the take-off estimate, so the two can't drift apart. |
 | | `flight/systems.js` (37) | Extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run each frame by `tick.js` for the systems the profile lists. |
 | Save | `save.js` (213) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it; island numbers became stable IDs in version 5), backup and recovery, export and import. Pure: no DOM, no three.js. |
 | | `progress.js` (50) | The live save (`save`, `persist`), `reach()` (the farthest main island reached, from `save.visited`), `profile()` (the control profile in use), `devMode()` and `price()` (developer mode, from the setting or `?dev`: every upgrade and aircraft costs nothing), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
@@ -38,7 +39,7 @@ Sizes are lines, to show where the weight is. `src/` has 58 modules, about 6,500
 | | `world/planet.js` (134) | World identity (`WORLD_ID`, `worldStream`), cube-sphere tile IDs (`encodeTile`, `decodeTile`, `tileKey`, `neighbours`, `parentTile`, `childTiles`), tiles to the sphere and back, flat local frames (`localFrame`, `homeFrame`). Pure. |
 | | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
-| | `world/jobs.js` (71) | Jobs and missions on offer, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates, surfaces, `groundAt`, the list of built islands `land`. |
+| | `world/jobs.js` (73) | Jobs and missions on offer, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates (with the flight model's thrust and drag from `flight/aero.js`), surfaces, `groundAt`, the list of built islands `land`. |
 | | `world/terrain.js` (46) | The procedural ground material (the fallback): colour by height, slope and moisture, detail texture. |
 | | `world/ground.js` (199) | The splatted ground: `splatWeights` (six slots: sand, wet sand, grass, forest floor, rock, dirt, by height, slope, moisture and the strip) baked into each terrain vertex; the Blender ground sets (`assets/env/textures`) packed into two texture arrays (colour with AO and roughness, normals); `groundMaterial(type)` (TSL: island-local UVs, height-blended weights, the macro variation map, a noise grain a few metres across that keeps the near ground from going smooth; on High the sets sampled a little sharper close up, a second 7.3× scale mixed half-way in far off, crisper seams and normal maps); the strips' asphalt, concrete and gravel (`stripMaps`). Which file each map comes from is settled by `groundTexId`: on Balanced the half-size `_512` ones the manifest lists (and no normal maps), so a phone neither downloads nor shrinks the 1024² files (`groundFiles()` for the tests). |
 | | `world/scenery.js` (221) | The island scenery's conductor: when an island's terrain is built (`sceneryAdd`, from `vegetation.js`) it waits until the camera comes within the tier's plant distance of its shore (looked at every 200 m moved), then queues the island and places its scenery between frames, asks for the models it needs (lazy manifest entries), swaps the ground material when the textures are in, starts the plants when every plant model and impostor is in, rebuilds the airfields when their models are in (`onAirfieldModels`), bobs the boats, and drops it all with the island. `sceneryReady(ms, all)` (all: place every island now), `sceneryState()` and `plantMatch()` (each plant as model and impostor side by side, mean colour and cover) for the tests. |
@@ -292,9 +293,10 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 ## Preserve, refactor, replace
 
 **Preserve**
-- The flight model (`flight/physics.js`): validated by the scenario tests in `tests/flight.test.js` (take-off
-  distances by surface and slope, stall speeds and wing drop, crosswind touchdowns, trim, engine heat, the aircraft's
-  differences). Any change needs a flight test.
+- The flight model (`flight/physics.js`, `flight/aero.js`): validated by the scenario tests in `tests/flight.test.js`
+  (take-off distances by surface and slope, stall speeds and wing drop, crosswind touchdowns, trim, engine heat, the
+  idle glide ratio, how fast the plane slows with the throttle closed, the top speed, the aircraft's differences).
+  Any change needs a flight test.
 - The fixed 240 Hz step and the drawn pose between steps.
 - Seeded world generation and the rule that new randomness gets its own seed.
 - The TSL shading (sky, sea, terrain, clouds, output stage) and the WebGPU-with-WebGL-fallback renderer.
