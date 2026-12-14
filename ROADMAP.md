@@ -141,6 +141,55 @@ islands, strips, winds and jobs are where they were, and old saves open in the s
   modules (the exempt drawing and weather modules are listed in the test); the version-5 migration (easy islands,
   jobs, damaged fields, a version-5 save unchanged) and an old save resuming on the same strip.
 
+## Developer mode
+
+- **Free upgrades for trying things out:** a *Developer mode* switch on the settings screen's Flying tab (or `?dev` in
+  the address) makes every upgrade level and aircraft cost nothing. The coins stay as they are, and what was bought
+  stays bought when it is switched off. The hangar's Upgrades tab and the main menu say when it is on. It is a setting
+  of the device (`dev`, beside `stats`), so it never goes into a save slot or an exported save, and needs no
+  migration: a missing value means off. `price()` in `src/progress.js` is the one place the hangar asks what
+  something costs. Tested in `tests/flight.test.js` through the settings screen and the hangar's buttons.
+
+## Flight model: drag that slows the plane
+
+The plane kept its speed with the throttle closed: it glided 15 to 1 and took about 40 s to slow from 110 to 65 kt
+holding its height, because the airframe was too clean and the propeller made no drag at idle or with the engine
+stopped. A weak engine made up for the missing drag, so the top speed looked right while every change of speed felt
+sluggish.
+
+- **Drag polar** (`src/data/aircraft.js`, version 2): the lift-free drag coefficient went from 0.025 to 0.032 and the
+  induced drag factor from 0.045 to 0.055, as on a fixed-gear high-wing plane. Each aircraft's `drag` still scales
+  the first.
+- **The propeller drags** (`src/flight/aero.js`): with the throttle closed, or the engine stopped, the windmilling
+  propeller drags like a 0.25 m² plate (the twin's two, 1.8 times that), fading quickly as power comes back. Full
+  power fades out at 112 m/s instead of 95, so the top speed (120 kt) and the climb (about 880 ft/min) stay as they
+  were; cruise at 70% power is about 4 kt slower.
+- **Result:** best glide about 9.8 to 1 at idle (bush 8.7, twin 8.7); from 110 to 65 kt holding the height in about
+  21 s instead of 39. Closing the throttle with hands off, the plane sinks 230 m in 40 s (it was 140 m); the trim
+  still holds the speed, as on a real plane, so to slow down you hold the height.
+- The take-off estimate on the island screen uses the same thrust and drag as the physics (`flight/aero.js`) instead
+  of its own copy. The crates each plane can lift are unchanged (static thrust is the same).
+- **Tests:** the glide ratio at idle, the time to slow down at idle, the top speed at full power, and the glide and top
+  speed of each aircraft.
+
+## Physics loop: the whole flight in the fixed steps
+
+The rigid body already ran in fixed 240 Hz steps, but the engine spool and heat, the control surfaces' lag, the flaps
+and spoilers, the gusts, the fuel and the flight clock still moved once a drawn frame. So the physics saw them jump at
+frame boundaries, and a flight came out differently at different frame rates: the same 12 s of throttle, flaps, air
+brake and stick ended 0.27 m apart at 30 and 60 fps and 0.43 m apart at 30 and 144 fps, and the engine reached 34.3%,
+34.2% or 34.1% of its rpm 1 s after opening the throttle, depending on the frame rate.
+
+- `flightStep` in `src/tick.js` runs all of them in each fixed step, before the physics: the control surfaces follow
+  the pilot's hands (`controlStep` in `src/ui/input.js`; the controls are still read once a frame), the engine model
+  and the aircraft systems (`src/flight/systems.js` now documents a 1/240 s tick), the flaps and spoilers, the wind
+  and the weather's air, the fuel, and the flight clock `st.t` that the gusts and turbulence follow.
+- The missions run on the time the steps covered, so the passengers' g-meter no longer jumps when a 144 Hz frame
+  holds one step and the next holds two.
+- The same flight now ends in exactly the same place, with the same rpm, temperature, flaps, fuel and controls, at
+  30, 60 and 144 fps. The flight costs about 0.14 ms a frame at 60 fps, the same as before within the noise.
+- **Test:** that scripted flight at the three frame rates, compared to a micrometre.
+
 ## Sky Runner 2.0, step 5a-2: the planet's geography, climate and rivers
 
 The large world's continents, climate and rivers, generated and shown on a developer map. Nothing a player sees

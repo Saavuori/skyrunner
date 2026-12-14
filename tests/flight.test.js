@@ -194,6 +194,73 @@ function helpers() {
             }
             return { kt: sum / n * KT, trim: s.st.trim };
         },
+        // one scripted flight at a given frame rate: full power, then flaps 30 with a little power and a roll, then idle with
+        // the air brake out, then full power with the flaps up; the stick a little back, then a little forward. Every
+        // change falls on a whole physics step at 30, 60 and 144 fps, so the same steps see the same inputs.
+        sameFlight(fps) {
+            reset({ assist: false });
+            inAir(600, 45);
+            s.st.thr = s.st.rpm = 0.5; s.st.fuel = 20; s.st.cht = 150;
+            for (let i = 0; i < 12 * fps; i++) {
+                const t = i / fps;
+                s.st.thr = t < 2 ? 1 : t < 5 ? 0.3 : t < 8 ? 0 : 1;
+                s.st.flaps = t >= 2 && t < 8 ? 2 : 0;
+                if (t >= 5 && t < 7) s.keys.Space = true; else delete s.keys.Space;
+                s.stick.y = t < 6 ? 0.15 : -0.05; s.stick.x = t >= 3 && t < 4 ? 0.3 : 0;
+                s.tick(1 / fps);
+                if (s.state !== "fly") return null;
+            }
+            delete s.keys.Space; s.stick.x = s.stick.y = 0;
+            const st = s.st;
+            return { p: [st.pos.x, st.pos.y, st.pos.z], rpm: st.rpm, cht: st.cht, flap: st.flapPos, fuel: st.fuel, kt: st.ias * KT, e: s.ctl.e };
+        },
+        // engine idling, flaps up: hold a speed with the elevator, and after 30 s to settle, measure the glide over 30 s
+        idleGlide(kt) {
+            reset({ assist: false });
+            inAir(1500, kt / KT);
+            s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60;
+            let x0 = 0, y0 = 0, ias = 0, n = 0;
+            for (let t = 0; t < 60; t += dt) {
+                s.stick.y = Math.max(-1, Math.min(1, 0.08 * (s.st.ias - kt / KT) - 1.2 * s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (t < 30) { x0 = Math.hypot(s.st.pos.x, s.st.pos.z); y0 = s.st.pos.y; } else { ias += s.st.ias; n++; }
+            }
+            return { ratio: (Math.hypot(s.st.pos.x, s.st.pos.z) - x0) / (y0 - s.st.pos.y), kt: ias / n * KT };
+        },
+        // close the throttle at 110 kt and hold the height: the seconds until the plane has slowed to 80 and 65 kt
+        idleDecel() {
+            reset({ assist: false });
+            inAir(800, 110 / KT);
+            s.st.ias = 110 / KT; s.st.thr = s.st.rpm = 0;
+            const dt = 1 / 60, out = { to80: null, to65: null };
+            for (let t = 0; t < 90 && out.to65 === null; t += dt) {
+                s.stick.y = Math.max(-1, Math.min(1, -0.15 * s.st.vel.y + 0.01 * (800 - s.st.pos.y) - 1.2 * s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (out.to80 === null && s.st.ias * KT < 80) out.to80 = t;
+                if (s.st.ias * KT < 65) out.to65 = t;
+            }
+            out.dh = s.st.pos.y - 800;
+            return out;
+        },
+        // full power, holding the height (about: the elevator alone, with no integral term): the speed it settles at
+        topSpeed() {
+            reset({ assist: false });
+            inAir(800, 58);
+            s.st.thr = s.st.rpm = 1; s.st.fuel = 999;
+            const dt = 1 / 30;
+            for (let t = 0; t < 150; t += dt) {
+                s.stick.y = Math.max(-1, Math.min(1, -0.15 * s.st.vel.y + 0.01 * (800 - s.st.pos.y) - 1.2 * s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+            }
+            return { kt: s.st.ias * KT, dh: s.st.pos.y - 800, vs: s.st.vel.y * 196.85 };
+        },
         // the trim keys wind the trim, and without assists it stays put on the ground
         trimKeys() {
             reset({ assist: false });
@@ -351,6 +418,17 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
     check("same physics at any frame rate", slow && fast && Math.abs(slow.m - fast.m) / slow.m < 0.03, `${slow && slow.m} m at 30 fps, ${fast && fast.m} m at 144 fps`);
 
+    // the engine spooling, the flaps and air brake moving, the controls' lag, the gusts and the fuel all run in the fixed
+    // steps, so the same flight at 30, 60 and 144 fps ends in the same place with the same engine
+    const fr = {};
+    for (const fps of [30, 60, 144]) fr[fps] = await page.evaluate(fps => T.sameFlight(fps), fps);
+    const apart = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]);
+    const frOk = fr[30] && fr[60] && fr[144];
+    const spread = frOk ? Math.max(apart(fr[30], fr[60]), apart(fr[30], fr[144])) : Infinity;
+    const engSpread = frOk ? Math.max(...["rpm", "cht", "flap", "fuel", "e"].map(k => Math.max(Math.abs(fr[30][k] - fr[60][k]), Math.abs(fr[30][k] - fr[144][k])))) : Infinity;
+    check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
+        frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
+
     const runs = {};
     for (const surf of ["paved", "gravel", "grass"]) runs[surf] = await page.evaluate(surf => T.takeoff(1 / 60, { surf }), surf);
     check("grass and gravel lengthen the take-off run", runs.grass && runs.gravel && runs.grass.m > runs.gravel.m && runs.gravel.m > runs.paved.m && runs.grass.m > runs.paved.m * 1.15,
@@ -392,6 +470,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const tUp = await page.evaluate(() => T.trimmedSpeed(0.15)), t0 = await page.evaluate(() => T.trimmedSpeed(0)), tDn = await page.evaluate(() => T.trimmedSpeed(-0.15));
     check("trim sets the hands-off speed", tUp && t0 && tDn && tUp.kt < t0.kt - 4 && tDn.kt > t0.kt + 4,
         `hands-off with assists off: ${tUp && tUp.kt.toFixed(0)} kt trimmed nose up, ${t0 && t0.kt.toFixed(0)} kt neutral, ${tDn && tDn.kt.toFixed(0)} kt nose down`);
+    // drag: a fixed-gear high wing glides about 10 to 1 with the engine idling, the windmilling propeller slows it as
+    // soon as the throttle closes, and full power still tops out where it did before the propeller dragged
+    const gl = await page.evaluate(() => T.idleGlide(62)), dc = await page.evaluate(() => T.idleDecel()), top = await page.evaluate(() => T.topSpeed());
+    check("an idling engine glides about 10 to 1", gl && gl.ratio > 8.5 && gl.ratio < 11, gl ? `${gl.ratio.toFixed(1)} to 1 at ${gl.kt.toFixed(0)} kt, flaps up` : "crashed");
+    check("closing the throttle slows the plane", dc && dc.to65 !== null && dc.to65 > 12 && dc.to65 < 28 && Math.abs(dc.dh) < 40,
+        dc ? `holding the height at idle: 110 to 80 kt in ${dc.to80 === null ? "never" : dc.to80.toFixed(1) + " s"}, to 65 kt in ${dc.to65 === null ? "never" : dc.to65.toFixed(1) + " s"} (${dc.dh.toFixed(0)} m off the height)` : "crashed");
+    check("full power tops out near 120 kt", top && top.kt > 112 && top.kt < 128, top ? `${top.kt.toFixed(1)} kt level at full power (${top.dh.toFixed(0)} m off the height, ${top.vs.toFixed(0)} ft/min)` : "crashed");
     const tk = await page.evaluate(() => T.trimKeys());
     check("manual trim winds and stays", tk.wound > 0.2 && Math.abs(tk.kept - tk.wound) < 1e-6, `] held 1 s: trim ${tk.wound.toFixed(2)}, ${tk.kept.toFixed(2)} after 3 s on the ground`);
     const ct = await page.evaluate(() => ({ climb: __sky.chtTarget(1, 35), cruise: __sky.chtTarget(0.7, 55), still: __sky.chtTarget(1, 0), red: __sky.CHT.red }));
@@ -486,13 +571,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const planes = {};
     for (const id of ["runner", "bush", "twin"]) planes[id] = await page.evaluate(id => {
         const s = __sky; s.save.plane = id; s.spec();
-        const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap };
+        const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap, glide: T.idleGlide(65), top: T.topSpeed() };
         s.save.plane = "runner"; s.spec();
         return out;
     }, id);
     const P = planes, m = r => r ? r.m : 9999;
     check("the bush plane is the short-field one", m(P.bush.grass) < m(P.runner.grass) * 0.85 && m(P.bush.paved) < m(P.runner.paved) && P.bush.vs < P.runner.vs - 3 && P.bush.side < P.runner.side,
         `grass take-off ${m(P.bush.grass)} m vs ${m(P.runner.grass)} m, stall ${P.bush.vs.toFixed(0)} vs ${P.runner.vs.toFixed(0)} kt, crosswind limit ${P.bush.side.toFixed(2)} vs ${P.runner.side.toFixed(2)} m/s`);
+    const glideOf = p => p.glide ? p.glide.ratio : 0, topOf = p => p.top ? p.top.kt : 0;
+    check("every aircraft glides like a light plane, the bush plane slowest in the cruise", ["runner", "bush", "twin"].every(id => glideOf(P[id]) > 8 && glideOf(P[id]) < 11) && topOf(P.bush) < topOf(P.runner) - 5 && topOf(P.twin) > topOf(P.runner),
+        ["runner", "bush", "twin"].map(id => `${id}: ${glideOf(P[id]).toFixed(1)} to 1 idling, ${topOf(P[id]).toFixed(0)} kt flat out`).join("; "));
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
@@ -592,6 +680,34 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     });
     const sm = /^(\d+) fps[\s\S]*?(\d+) draws/.exec(stats.text);
     check("the frame-stats readout reports fps and draw calls", stats.hidden && stats.shown && stats.off && !!sm && Math.abs(+sm[1] - 50) <= 1 && +sm[2] > 10, stats.text.replace(/\n/g, " | "));
+
+    // developer mode (Settings, Flying): upgrades and aircraft cost nothing and the coins stay as they are; switched
+    // off, the prices are back and what was bought is kept
+    const dev = await page.evaluate(() => {
+        const s = window.__sky, sv = s.save, $ = id => document.getElementById(id), el = sel => $("hangarCard").querySelector(sel);
+        const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, owned: sv.owned, plane: sv.plane, clock: s.clock }));
+        const toggle = () => { s.openSettings("pMenu"); s.settingsTab("flying"); $("sDev").click(); $("sBack").click(); };
+        const upTab = () => el('[data-tab="up"]').click();
+        sv.coins = 0; sv.up.engine = 0; sv.owned = ["runner"]; sv.plane = "runner"; s.spec();
+        s.arrive(); upTab();
+        const off = { eng: el('[data-up="engine"]').disabled, ac: el('[data-ac="bush"]').disabled, note: !!el(".note.dev") };
+        toggle();
+        const menu = $("progress").textContent;
+        upTab(); el('[data-focus="wing"]').click();
+        const on = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, ac: el('[data-ac="bush"]').textContent, note: !!el(".note.dev"), chip: $("hPrev").textContent, menu };
+        el('[data-up="engine"]').click(); el('[data-up="engine"]').click(); el('[data-ac="bush"]').click();
+        const bought = { engine: sv.up.engine, owned: sv.owned.join(), plane: sv.plane, coins: sv.coins };
+        toggle(); upTab();
+        const back = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, disabled: el('[data-up="engine"]').disabled, note: !!el(".note.dev"), engine: sv.up.engine };
+        Object.assign(sv.up, keep.up); Object.assign(sv, { coins: keep.coins, owned: keep.owned, plane: keep.plane });
+        s.clock = keep.clock; s.spec(); s.dress(sv.up); s.respawn(); s.saves.persist(sv);
+        return { off, on, bought, back };
+    });
+    check("developer mode makes upgrades and aircraft free", dev.off.eng && dev.off.ac && !dev.off.note
+        && dev.on.dev === true && dev.on.eng === "Upgrade · free" && dev.on.ac === "Buy · free" && dev.on.note && /free in developer mode/.test(dev.on.chip) && /developer mode/.test(dev.on.menu)
+        && dev.bought.engine === 2 && dev.bought.owned === "runner,bush" && dev.bought.plane === "bush" && dev.bought.coins === 0
+        && dev.back.dev === false && /^Needs \d+ coins$/.test(dev.back.eng) && dev.back.disabled && !dev.back.note && dev.back.engine === 2,
+        `with 0 coins: engine "${dev.on.eng}", Bush Runner "${dev.on.ac}"; bought engine level ${dev.bought.engine} and the ${dev.bought.plane} for ${dev.bought.coins} coins; switched off: "${dev.back.eng}", level ${dev.back.engine} kept`);
 
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
@@ -930,12 +1046,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b), J = o => JSON.parse(JSON.stringify(o));
     check("the world's maths matches the stored values in Node", sameAs(nodeProbe, goldenObj), differ(J(nodeProbe), goldenObj) || `${golden.length} bytes of heights, hashes, noise, streams, tile IDs and strips, every bit the same`);
     check("the world's maths is the same in the browser as in Node", sameAs(pageProbe, nodeProbe) && sameAs(pageProbe, goldenObj), differ(J(pageProbe), J(nodeProbe)) || differ(J(pageProbe), goldenObj) || "Chromium and Node agree on every number, and with the stored values");
-    // the strips: groundAt (what the wheels meet) is exactly the strip's own height all along every strip near home
+    // the strips: groundAt (what the wheels meet) is exactly the strip's own height all along every strip near home.
+    // The islands loaded are those around the farthest one reached: reach the sixth for this, then go back
     const flat = await page.evaluate(() => {
-        const s = window.__sky, bad = []; let n = 0;
+        const s = window.__sky, bad = [], vis = s.save.visited; let n = 0;
+        s.save.visited = [0, 1, 2, 3, 4, 5].map(k => s.island(k).rw.id); s.refreshLand();
         for (const is of s.land) { const rw = is.rw; if (!rw) continue;
             for (let i = 0; i <= 40; i++) for (const c of [-1, 0, 1]) { const f = i / 40 - 0.5, x = rw.x + rw.dx * rw.len * f + rw.dz * rw.hw * c, z = rw.z + rw.dz * rw.len * f - rw.dx * rw.hw * c; n++; if (s.groundAt(x, z) !== s.rwElevAt(rw, x, z)) { bad.push(`${rw.id} at ${f.toFixed(2)}`); break; } } }
-        return { n, bad, ids: s.land.filter(is => is.rw).map(is => is.rw.id) };
+        const ids = s.land.filter(is => is.rw).map(is => is.rw.id);
+        s.save.visited = vis; s.refreshLand();
+        return { n, bad, ids };
     });
     check("the strips are exactly flat under the wheels", flat.bad.length === 0 && flat.n > 1000, flat.bad.join(", ") || `${flat.n} points on ${flat.ids.length} strips (${flat.ids.join(", ")}): groundAt is the strip's own height at every one`);
 

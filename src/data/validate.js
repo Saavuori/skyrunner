@@ -35,6 +35,8 @@ export function validateContent(C = CONTENT) {
     // aircraft
     const { AIRCRAFT, BASE, START } = C.aircraft;
     for (const k of ["thrust", "cap", "burn", "S", "sink", "brake"]) num(`aircraft.BASE.${k}`, BASE[k], 1e-6);
+    // the drag polar and the propeller: within what a light plane can have, so a typo can't make it a glider or a brick
+    num("aircraft.BASE.cd0", BASE.cd0, 0.01, 0.1); num("aircraft.BASE.k", BASE.k, 0.02, 0.15); num("aircraft.BASE.propV", BASE.propV, 40, 200); num("aircraft.BASE.prop", BASE.prop, 0, 2);
     int("aircraft.BASE.crates", BASE.crates, 1);
     if (!AIRCRAFT[START]) bad("aircraft.START", `${START} is not an aircraft`);
     else if (AIRCRAFT[START].cost !== 0) bad("aircraft.START", "the starting aircraft must cost nothing");
@@ -43,7 +45,7 @@ export function validateContent(C = CONTENT) {
         if (!/^[a-z][a-z0-9]*$/.test(id)) bad(w, "ids are lower-case letters and digits (saves store them)");
         str(`${w}.name`, a.name); str(`${w}.desc`, a.desc); hex(`${w}.paint`, a.paint);
         int(`${w}.cost`, a.cost, 0); num(`${w}.mass`, a.mass, 300, 5000);
-        for (const k of ["S", "drag", "thrust", "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
+        for (const k of ["S", "drag", "thrust", "prop", "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
         num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 0, 20);
     }
 

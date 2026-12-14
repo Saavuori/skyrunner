@@ -4,9 +4,11 @@ import { SURF, approachKt, bumpAt, groundAt, surfaceAt } from "../world/jobs.js"
 import { UP } from "../render/graphics.js";
 import { crash, flash, target } from "../game.js";
 import { MISSIONS } from "../data/missions.js";
+import { cdAirframe, propForce } from "./aero.js";
 
 // ---------- flight model ----------
-// Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels.
+// Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels. The airframe's drag and the
+// propeller (which drags when the throttle is closed) are in flight/aero.js.
 // Control moments scale with dynamic pressure (plus prop wash on the tail), so the
 // controls go soft when slow and the wing stalls past ~15° angle of attack.
 const INERTIA = new V3(1300, 2300, 1000);
@@ -87,7 +89,7 @@ export function physics(dt, c) {
     // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
     const hg = Math.max(0.3, pos.y + 0.7 - Math.max(0, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
     const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
-    const cd = 0.025 * SP.drag + 0.045 * cl * cl * ge + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
+    const cd = cdAirframe(cl, ge) + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * Math.sin(Math.abs(alpha)) ** 2 : 0);
     _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
         _a.copy(_va).divideScalar(V);
@@ -97,7 +99,7 @@ export function physics(dt, c) {
         _F.addScaledVector(_r, -qd * 3 * beta);
     }
     const pw = st.rpm;
-    _F.addScaledVector(_f, pw * st.hot * SP.thrust * Math.max(0, 1 - Math.max(u, 0) / 95));
+    _F.addScaledVector(_f, propForce(pw, u, qd, st.hot));
 
     // control and stability moments as angular accelerations (body axes: x pitch, y yaw (+ = nose left), z roll (+ = left))
     const qe = qn + pw * 0.35;   // the rudder and elevator sit in the propeller's slipstream

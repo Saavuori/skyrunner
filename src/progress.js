@@ -18,6 +18,11 @@ export const persist = () => saves.persist(save);
 export const reach = () => reachOf(save.visited);
 // the control profile in use (src/data/profiles.js)
 export const profile = () => PROFILES[save.profile] || PROFILES[DEFAULT_PROFILE];
+// developer mode (the settings screen's Flying tab, or ?dev in the address): upgrades and aircraft cost nothing, for
+// trying them out. A setting of the device, so it never goes into a slot or an exported save.
+export const devMode = () => !!save.dev || /[?&]dev\b/.test(globalThis.location ? location.search : "");
+// what an upgrade level or an aircraft costs now: its price, or nothing in developer mode
+export const price = c => devMode() ? 0 : c;
 
 // the aircraft and the upgrades are content: src/data/ holds them, and spec() turns them into flight numbers
 export const UPS = UPGRADES, AC = AIRCRAFT;
@@ -37,7 +42,8 @@ export function spec() {
     const u = save.up, A = AC[save.plane] || AC[START];
     MASS = A.mass;
     SP = { thrust: upgraded("thrust", u) * A.thrust, cap: upgraded("cap", u) * A.cap, burn: upgraded("burn", u) * A.burn, S: upgraded("S", u) * A.S, span: spanOf(u), sink: upgraded("sink", u) + A.sink, brake: upgraded("brake", u), crates: upgraded("crates", u) + A.crates,
-        flap: A.flap, drag: A.drag, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia };
+        cd0: upgraded("cd0", u) * A.drag, k: upgraded("k", u), propV: upgraded("propV", u), prop: upgraded("prop", u) * A.prop,
+        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia };
 }
 spec();
 
