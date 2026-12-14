@@ -20,7 +20,7 @@ Sky Runner is a bush-flying game in the browser: three.js r187 (`vendor/`), draw
 Playwright is not in the repo. Point Node at an installed copy whose browsers are present, for example:
 
 ```
-export NODE_PATH="C:/Users/samps/AppData/Local/npm-cache/_npx/705bc6b22212b352/node_modules"   # Playwright 1.62
+export NODE_PATH="C:/Users/samps/AppData/Local/skyrunner-tools/node_modules"   # Playwright 1.66 (browsers: npx playwright install chromium chromium-headless-shell)
 node tests/flight.test.js            # the flight model, game logic, saves, assets, add-ons, headless (SwiftShader), ~5 minutes; all must pass
 node tests/shots.js <outDir>         # screenshots of fixed scenes on the real GPU (installed Chrome, WebGPU)
 node tests/shots.js <outDir> --webgl # the same on the WebGL2 fallback
