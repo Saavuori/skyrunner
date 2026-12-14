@@ -340,6 +340,43 @@ propeller's slipstream added a fixed boost to the rudder at any speed but none t
   slipstream makes the slow full-power case the strongest. The knife edge on full top rudder now loses 265 m in
   10 s (173 m before).
 
+## Mission Control 2.0 (addendum Release 3)
+
+The island screen's handful of random cargo jobs became a board of contracts with a career behind it.
+
+- **Templates as data:** `src/data/contracts.js` (version 1) holds 58 contract templates in ten categories (cargo 7,
+  medical 6, passengers 6, technical 5, exploration 6, challenges 9, trade 6, search and rescue 5, environmental 4,
+  special 4) over five tiers (Beginner 12, Intermediate 16, Advanced 15, Expert 10, Legendary 5), with the tiers'
+  prerequisites, nine qualifications and the training contracts that give them, ten organisations, the leg kinds,
+  the conditions the game can judge (gentle, soft, short, straight, night, fuel to spare, time, comfort, dead-stick)
+  and per-day local needs. `validate.js` checks all of it, down to every template's slots, filters, legs and
+  placeholders. `src/data/missions.js` (version 2) keeps the mission kinds' rules; the old job tables are gone.
+- **Generation:** `src/world/contracts.js` builds the board from the save, the strip, the day and the aircraft, with
+  dmath hashes only: the same save on the same strip gets the same board. Every offer goes somewhere real (charted,
+  a lead, sighted or unsurveyed, as its template asks), no two surveys share a place, and an offer the aircraft can't
+  fly lists what it lacks. One function, `eligibility`, decides what is locked, for the board and for accepting.
+- **Contracts:** up to three held, each with its legs, the leg in hand, flights used and a due count. Deadlines
+  count landings made while the contract is in hand, so a contract waiting its turn never expires; one that runs
+  out says so in the flight log, keeps what was paid and costs standing. Load legs put their crates aboard as
+  `save.job` (with the contract's ID) and pay through the arrival flow as before, the contract's conditions on top;
+  exploration and search legs are flown in the air with a low pass and paid at the next landing. Completion pays the
+  bonus (half if only some conditions held), XP (×1.2 for Pilot, ×1.25 for Simulation), standing and, on a full
+  success, a qualification.
+- **Pilot record:** XP, contracts done and failed, the last 20 landings' grades, qualifications and standing per
+  organisation (`save.pilot`).
+- **Hub and HUD:** the Missions area shows the pilot's tiers and qualifications, the contracts held with their legs
+  and next step, filter chips by kind (and Locked), sorting, the recommended few or the full board, and cards with
+  every field written out (no hover), locked cards with their prerequisites ticked. Accepting sets the map's
+  destination. The HUD shows the contract in hand and its next step. Cargo no longer picks a job or crate count:
+  the contract sets the load.
+- **Save version 7:** `contracts` and `pilot` are new. `MIGRATE[6]` turns the job aboard into a one-leg contract in
+  hand and counts the old deliveries as Beginner contracts (20 XP each); `tests/fixtures/save-v6.json` checks it.
+- **Tests:** a new game is Beginner-only; a locked tier refuses until each prerequisite is met; offers fit the
+  aircraft or say why not; the board is deterministic and changes with strip, day, progress and the clock; every
+  template comes up; a two-leg contract loads, moves on, survives a reload and completes; a low pass flies a search
+  leg; expiry and waiting; the hub's board, filters, sorting, locked cards, accepting and giving up; the v6
+  migration; the content checks catch broken templates. Shots 52 to 57.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
