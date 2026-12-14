@@ -3,6 +3,7 @@ import { land } from "../world/jobs.js";
 import { _f, st, wind } from "../flight/physics.js";
 import { save } from "../progress.js";
 import { SIGHTED, level } from "../discovery.js";
+import { toHome } from "../world/origin.js";
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
 // It shows what the pilot has seen (src/discovery.js): runways of places sighted or better, and for a target known only
@@ -10,10 +11,12 @@ import { SIGHTED, level } from "../discovery.js";
 const amap = $("amap"), mx = amap.getContext("2d");
 let mapR = 3000;
 export function drawMap(t, s, a) {
-    const S = amap.width, c = S / 2, R = c - 5, rw = t.rw, seen = !a || a.lv >= SIGHTED, d = seen ? Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z) : Math.max(0, Math.hypot(a.x - st.pos.x, a.z - st.pos.z) - a.r * 0.5);
+    // the aircraft where the places are: in the home frame (world/origin.js)
+    const sp = toHome(st.pos.x, st.pos.z) || st.pos;
+    const S = amap.width, c = S / 2, R = c - 5, rw = t.rw, seen = !a || a.lv >= SIGHTED, d = seen ? Math.hypot(rw.x - sp.x, rw.z - sp.z) : Math.max(0, Math.hypot(a.x - sp.x, a.z - sp.z) - a.r * 0.5);
     mapR += (([1500, 3000, 6000, 12000, 24000].find(r => r >= d * 1.3) || 24000) - mapR) * 0.1;
     const k = R / mapR, fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
-    const P = (x, z) => { const dx = x - st.pos.x, dz = z - st.pos.z; return [c + (dz * fx - dx * fz) * k, c - (dx * fx + dz * fz) * k]; };
+    const P = (x, z) => { const dx = x - sp.x, dz = z - sp.z; return [c + (dz * fx - dx * fz) * k, c - (dx * fx + dz * fz) * k]; };
     mx.clearRect(0, 0, S, S);
     mx.save();
     mx.beginPath(); mx.arc(c, c, R, 0, Math.PI * 2); mx.fillStyle = "rgba(11,34,54,0.62)"; mx.fill(); mx.lineWidth = 3; mx.strokeStyle = "rgba(255,255,255,0.55)"; mx.stroke(); mx.clip();

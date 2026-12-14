@@ -95,6 +95,28 @@ function helpers() {
             st.w.set(0, 0, 0); st.thr = st.rpm = 0.6; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
             this.quiet();
         },
+        // the streamed terrain (step 5a-3): frames until every tile the view wants is made and drawn (the workers run
+        // in real time, so this waits a little between frames), the aircraft held where it is meanwhile
+        async stream(max = 1500) {
+            const s = window.__sky, W = s.world, st = s.st, P = st.pos.clone(), V = st.vel.clone(), Q = st.q.clone();
+            let calm = 0, last = -1, i = 0;
+            for (; i < max; i++) {
+                this.frames(1); st.pos.copy(P); st.vel.copy(V); st.q.copy(Q);
+                const d = W.info().drawn; calm = W.idle() && d && d === last ? calm + 1 : 0; last = d;
+                if (calm >= 6) break;
+                await new Promise(r => setTimeout(r, 15));
+            }
+            return i;
+        },
+        // away from home: km along the great circle from Home Key on a bearing of deg degrees, agl metres above the
+        // generated ground there (or the sea), heading hd degrees, at kt knots; then the tiles streamed in
+        async away(km, deg, agl, hd = deg, kt = 80) {
+            const s = window.__sky, W = s.world, p = W.along(km, deg), st = s.st;
+            W.teleport(p, Math.max(0, W.streamedAt(p)) + agl, hd * Math.PI / 180, kt / 1.944);
+            st.thr = st.rpm = 0.6; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
+            this.quiet();
+            return this.stream();
+        },
         // no message over the view (the approach briefing a respawn shows)
         quiet() { const m = document.getElementById("msg"); if (m) m.style.opacity = 0; },
         // the heading from (x, z) towards (tx, tz)
@@ -187,6 +209,17 @@ const SCENES = [
     { name: "57-mc-hud", run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.clock = 12; s.respawn();
         let o = null; for (let d = 0; d < 20 && !o; d++) { s.save.trips = d; o = C.here().offers.find(x => x.tpl === "medical_equipment" && x.ok) || C.here().offers.find(x => x.tpl === "mail_round" && x.ok); }
         C.take(o.key); s.respawn(); SH.air({ ahead: 900, alt: 160 }); SH.fly(2); SH.quiet(); SH.frames(2); } },
+    // the streamed terrain (step 5a-3): high over generated land with the planet's curve; a low pass along a generated
+    // coast; the home archipelago from high up, with nothing generated showing through its sea; the tiles' levels
+    // in the debug overlay; and flying far from home after the frame has moved
+    { name: "58-streamed-high", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); await SH.away(2100, 120, 2500, 100, 95); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "59-streamed-coast", run: async () => { const s = __sky; s.world.debug(false); s.clock = 15.5; s.respawn(); s.setWeather("fair"); const km = s.world.coast(500, 900, 165); await SH.away(km - 1.2, 165, 90, 175, 85); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "60-home-seamless", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 2500, alt: 1400, kt: 90, yaw: 0.3 }); SH.quiet(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: 0.3, dist: 22 }); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "61-tiles-debug", run: async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair"); s.world.debug(true); await SH.away(2050, 40, 2000, 40, 90); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "62-far-shifted", run: async () => { const s = __sky, W = s.world; W.debug(false); s.clock = 9.5; s.respawn(); s.setWeather("fair"); await SH.away(2100, 120, 260, 300, 85);
+        // just short of the frame's edge: a second of flying moves the frame to the aircraft
+        const st = s.st, f = W.frameNo, hd = 300 * Math.PI / 180; st.pos.x += Math.sin(hd) * 3990; st.pos.z -= Math.cos(hd) * 3990; st.pos.y = Math.max(0, s.groundAt(st.pos.x, st.pos.z)) + 260;
+        SH.fly(1.5); window.__shifted = W.frameNo - f; await SH.stream(); SH.fly(0.5); SH.quiet(); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
     { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },

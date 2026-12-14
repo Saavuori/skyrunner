@@ -18,7 +18,7 @@ Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 79 modules, about 11,500 lines.
+Sizes are lines, to show where the weight is. `src/` has 86 modules, about 12,500 lines.
 
 | Area | Module | What it does |
 | --- | --- | --- |
@@ -45,6 +45,11 @@ Sizes are lines, to show where the weight is. `src/` has 79 modules, about 11,50
 | | `world/climate.js` (137) | Annual climate on the coarse grid: zonal temperature, wind and rain, moisture carried on the wind with rain shadows, aridity, runoff (`climateGrid`, `climateAt`), and the indicative biome families for the map (`biomeOf`). Pure. |
 | | `world/drainage.js` (267) | Basins, rivers and lakes: the whole planet on the coarse grid (`basins`), then a macro-region at a time on the fine grid (`macroDrainage`, cached by tile and generator version), agreeing across region borders. Pure, typed arrays, Worker-ready. |
 | | `world/geoworker.js` (58) | Runs geo, climate and drainage jobs in a module Web Worker (map heights, basins, climate, a macro-region), answering with transferred typed arrays; `project` (the map's projections). |
+| | `world/height.js` (93) | The streamed terrain's height (step 5a-3; "Streamed terrain" below): `heightAt(p)` (the planet's geography from `geo.js` with a few octaves of detail, held under the sea's floor round the home archipelago), the height lattice (`latticeHeight`, cached) and `surfaceAt(p)`, the surface the tiles draw, as two triangles a lattice cell: what `groundAt` gives the wheels away from the islands. Deterministic maths only. |
+| | `world/tilegen.js` (132) | Makes one terrain tile (`buildTile(tile, cells)`): its vertices as directions from its centre and heights on the lattice, slopes, colours from height, slope, temperature and rain, the skirt round its edges, and its props (trees and rocks) on the finer tiles. Pure: runs in a worker or on the main thread, the same to the bit. |
+| | `world/tileworker.js` (15) | The module worker that runs `buildTile` for `stream.js` (its arrays transferred, not copied). |
+| | `world/stream.js` (496) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the props (one instanced draw per kind for all the near tiles), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
+| | `world/origin.js` (56) | The floating origin: the flat frame the game runs in (`frame`, `setFrame`, `atHome`), `frameFor` (when to move it), mapping points and turns between frames, `toHome`/`fromHome` (for the map, tracks and discoveries, which stay in the home frame) and `globalOf` (a place as tile, offset, latitude and longitude). |
 | | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
 | | `world/jobs.js` (69) | Strips in range, the mission kinds' HUD text, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates (with the flight model's thrust and drag from `flight/aero.js`), surfaces, `groundAt`, the list of built islands `land`. |
@@ -64,7 +69,8 @@ Sizes are lines, to show where the weight is. `src/` has 79 modules, about 11,50
 | | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
-| | `render/sea.js` (106) | The sea shader (ripples, glint, turquoise shallows by depth, the waterline's foam line, surf) and the shore map (an orthographic height render around the camera). |
+| | `render/sea.js` (117) | The sea shader (ripples, glint, turquoise shallows by depth, the waterline's foam line, surf), the shore map (an orthographic height render around the camera), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
+| | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
 | | `render/cameras.js` (289) | Every view: chase, cockpit, wing, tail, nose, orbit, landing (a long lens beside the destination strip within 4 km); free-look by drag or the gamepad's right stick, springing back; sway under g, shake in turbulence, the stall buffet and rough strips, the touchdown jolt (scaled by *Camera motion*); the menu circle; the replay director (`directorStart/Frame/Next`), which plans seeded cuts between angles and ends on the long lens. |
@@ -444,6 +450,93 @@ out in a pool of module workers (`world/geoworker.js`), so the page stays respon
 seconds, the home region about ten the first time. `tests/shots.js` draws all three views and the climate layers
 (scenes 40–45).
 
+## Streamed terrain
+
+Step 5a-3 (docs/MASTER_PLAN_WORLD.md, phase 4): beyond the archipelago the planet's own ground, generated, streamed
+and drawn as the aircraft flies, with the archipelago unchanged in the middle of it. The numbers are in
+`src/data/terrain.js` (each tier's budgets among them); `validate.js` checks them.
+
+**Heights** (`world/height.js`). `heightAt(p)` at a point of the unit sphere: `geo.js`'s height (plates, ranges, seas:
+step 5a-2) plus five octaves of noise 2.4 km and finer, stronger on high and deep ground (`HEIGHT.detail`). Round the
+home archipelago the generated ground is held at 26 m under the sea (below the dark floor the sea is drawn over, at
+−24.5 m) out to 200 km from the chain, rising from there at 50 m a km, and under every authored island's footprint: so
+the islands, strips and shallows are exactly as they were, and nothing generated shows through their sea. Heights are
+taken on one lattice for the whole planet (each cube face split 2¹⁸ times, about 16 m): every tile's vertices are
+lattice points, and `surfaceAt(p)` interpolates the lattice cell's two triangles, split as the tiles' meshes are. So the
+ground under the wheels (`groundAt`, away from the islands) is the drawn surface to the centimetre, and the physics
+stays deterministic (dmath only, no GPU heights). The archipelago's own `landH` is unchanged; near home `groundAt`
+skips the generated ground altogether (it is under the floor), so the strips stay exactly flat.
+
+**Tiles** (`world/tilegen.js`). A tile is a cube-sphere tile (`world/planet.js`) of `cells`² cells (32 on both tiers;
+the tiers differ in how soon tiles split), so the finest tiles are level 13, about 500 m across, with 16 m cells on the
+lattice. A tier with 16 cells would go a level finer on the same lattice.
+Vertices are kept as directions from the tile's centre (small numbers, fine in float32) with their heights, slopes and
+colours; a skirt hangs from the edges (4 m plus a third of a cell) to hide the steps where a tile meets a coarser one
+(at most a quarter of the skirt in the tests, over mountains). Neighbours of one level share their edge vertices
+exactly. Tiles above level 12 carry props: trees where it is warm and wet enough, rocks on steep and cold ground, by a
+hash of the tile, shown within 5 km (High) or 2 km (Balanced, at half the density). A tile
+takes about 10 ms to make (Chrome, development desktop; `?stats` shows it per level).
+
+**Choosing** (`world/stream.js`, each frame). The level-6 tiles (about 64 km) within the view's reach, from under the
+camera outwards; each splits while the camera is nearer than `split` × its size (from the point the aircraft will be
+at in 12 s or more, the higher the further, too), down to the finest level, within `maxTiles` tiles. A tile beyond the
+horizon (its highest point too low to show over the curve) is left out; one that never rises above the sea's floor is
+not drawn, nor split if it is well below it; the home sea's tiles are known to be under the floor without being made.
+A tile is drawn only once its four children are made, so the view never has holes: the parent shows until then.
+
+**Making.** Tiles are made in module workers (3 on High, 2 on Balanced), in the order of
+docs/MASTER_PLAN_WORLD.md 5.2: round the aircraft and its landing area, ahead, the horizon and coasts, airfields, then
+behind (airfields are a class with nothing in it until 5a-4 adds them). A queued tile no longer wanted is dropped
+(`cancelled`), one that comes back unwanted for 20 frames is thrown away (`discarded`). If workers can't start or one
+fails, the main thread makes the tiles from then on, `mainMs` a frame. Made tiles go into the batch a few a frame
+(`builds`), the most urgent first.
+
+**Keeping.** Up to `cache` tiles stay made (480 on High, 260 on Balanced), each in a slot of the batch, whose buffers
+are made for that many once per tier (about 30 MB on High and 17 MB on Balanced, vertices and indices); the least
+recently drawn go first (a few more than needed at once) and their slots go to the next tiles. The tests fly a long way with a small cache and
+check it holds.
+
+**Drawing.** A tile's vertices are projected into the frame on the GPU (TSL, so WebGPU and WebGL2 alike): x and z from
+the direction's gnomonic projection, worked out so that only small numbers are added in float32, plus the tile's offset
+from the batch (which sits at the camera, moved in 2 km steps), so a tile made once serves every frame, and its normals
+come from the slopes turned into the frame. All the tiles are one `BatchedMesh`: tile s's vertices are slot s of its
+buffers, and what the projection needs per tile (its centre against the frame's axes, the slopes' matrix, its offset)
+is row s of a 3-texel-wide float texture, which the shader reads by `vertexIndex / V`. A new tile sends only its own
+slot to the GPU (its index was written when the slot was first made); a tile is shown or hidden by the batch's own
+per-instance visibility after a frustum test on the CPU, and the batch draws the visible slots as one draw (WebGL2's
+multi-draw, or merged ranges on WebGPU). The props of every tile within reach are refilled into one instanced mesh per
+kind when that set of tiles changes. The tiles to draw are chosen every other frame (at once after a jump or a move of
+the frame), and culled every frame. The renderer runs in high precision (`renderer.highPrecision`: the model-view matrix in doubles on the CPU),
+so nothing jitters even 500 km from the frame's centre. `?tiles` (or `__sky.world.debug(true)`) colours each level.
+
+**Floating origin** (`world/origin.js`, `reanchor` in `main.js`). The game runs in a flat frame: the home frame
+(Home Key at 0, 0, as always) within 500 km of Home Key or 150 km of a built island; beyond, a frame anchored at the
+aircraft, moved to it again every 4 km. Moving the frame (`reanchor(F)`, the one place that does it) maps every position
+held in frame coordinates through the sphere (the aircraft, its drawn pose, the camera, particles, the replay's
+recording, clouds, showers, the take-off and landing measures) and turns directions and attitudes by the frames'
+relative turn there (velocity, attitude, the camera, the wind's direction). The physics is the same flat-frame physics
+as ever: a glide with the frame moving ends within millimetres of the
+same glide without, at the same height and speed to the micrometre, and a flight 7000 km away is the same flight as at
+Home Key. The map, the flight log and discoveries stay in the home frame (`toHome`); the authored scene (islands,
+airfields, scenery) is hidden while the view is drawn away from home; spawning on a strip goes back to the home
+frame, and only the home frame has strips under the wheels.
+
+**The curve and the haze.** The ground and sea drop d²/2R below the flat frame beyond 1.5 km from the camera
+(`render/curve.js`, in every node material's vertex stage, the main view only): at 3000 m the horizon is 125 km off
+and the far terrain falls away to it. The haze thins with height (`CURVE.hazeFrom`, `hazeScale`), the view reaches to
+where the haze hides everything, from 30 km up to the tier's `view` (120 km on High, 60 km on Balanced), and never
+thinner than hides the end of that view. The sea and its floor are grids finer near the camera, scaled to that reach.
+
+**Measuring.** `?stats` adds the terrain's lines: tiles drawn and in view, the queue, tiles being made and kept, hits,
+cancelled and discarded, let go, the stream's own time a frame, memory, workers or main thread, the frame (home or
+its number) and the time per tile by level. `window.__sky.world` has the same (`info()`), and `along`, `coast`,
+`teleport` for tests. `tests/perf.js` flies fast low along a coast, high over a continent and low over its hills
+(docs/PERFORMANCE.md, step 5a-3).
+
+**Left for 5a-4 and 5a-5.** Airfields and settlements on the generated land, roads and rivers drawn, biome-specific
+props from `data/scenery.js`'s kits, and the far terrain's shadows; the aircraft only flies over the generated world
+(no strips there yet, so a landing far from home is a landing in a field).
+
 ## World generation and seeding
 
 Everything is seeded; nothing is stored.
@@ -532,7 +625,11 @@ props one batch per material of each model in sight (about 30–45 near an airfi
   hundred bytes.
 - Shadows: one directional shadow map in a box that follows the plane; there are no cascades.
 - Terrain is one mesh per island at a fixed resolution; level of detail is limited to thinning far forests and
-  dropping far palm trunks and far airfield detail.
+  dropping far palm trunks and far airfield detail. The streamed terrain round them has its own levels of detail.
+- The streamed tiles meet coarser neighbours with skirts, not stitched edges. Their batch's buffers are made whole for
+  the tier's cache (its index too, the same pattern in every slot), and their props are not culled by the view.
+- The streamed terrain casts no shadows, and the far sea's shallows over generated banks are the floor's colour, not
+  turquoise (the shore map covers the authored islands only).
 - Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must
   unbake first and bake again, as `dressPlane` does. A part merged by `bakeSkinned` keeps `visible` (its children, sprites and the disc, still draw) but leaves every layer: test `layers.mask`, not `visible`, to see whether it draws.
 - The haze and cloud shadows are still mixed in each material, in display colours (the inverse tone curve takes them

@@ -44,6 +44,11 @@ const SCENES = {
     strip: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); },
     climbout: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(700, 120, 75, 0, 0.8); },
     "low-sea": () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(1800, 40, 85, 3.0, 0.75); },
+    // the streamed terrain (step 5a-3), flown fast so that tiles keep coming in: low along a generated coast, high over
+    // a continent, and low over its higher ground (the aircraft is carried on at `fast` m/s on top of its own speed)
+    "coast-low": () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(s.world.coast(500, 900, 165) - 1.5, 165, 150, 175, 150); },
+    "land-high": () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(2100, 120, 2500, 100, 250); },
+    "hills-low": () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(4100, 300, 250, 300, 150); },
 };
 // in the page: level flight `ahead` metres down the strip, `alt` up, at `kt`, turned `yaw`, engine at `thr`
 function placeFn() {
@@ -55,6 +60,15 @@ function placeFn() {
         st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2));
         st.vel.set(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(kt / 1.944);
         st.w.set(0, 0, 0); st.thr = st.rpm = thr; st.parked = false; st.wheels = 0; st.airT = 10; st.ias = kt / 1.944;
+    };
+    // km along the great circle from Home Key on a bearing of deg degrees, agl metres over the generated ground, heading
+    // hd degrees at 85 kt, carried on at `fast` m/s more (a timer moves it every 16 ms; it stops at the next scene)
+    window.away = (km, deg, agl, hd, fast) => {
+        const s = window.__sky, W = s.world, p = W.along(km, deg), st = s.st, h = hd * Math.PI / 180;
+        W.teleport(p, Math.max(0, W.streamedAt(p)) + agl, h, 85 / 1.944);
+        st.thr = st.rpm = 0.7; st.parked = false; st.wheels = 0; st.airT = 10; st.ias = 85 / 1.944;
+        const y = st.pos.y;
+        window.__fast = setInterval(() => { st.pos.x += Math.sin(h) * fast * 0.016; st.pos.z -= Math.cos(h) * fast * 0.016; st.pos.y = y; st.vel.y = 0; }, 16);
     };
 }
 const pct = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
@@ -88,20 +102,21 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         });
         if (S.throttle) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: S.throttle }); }
         for (const [scene, run] of Object.entries(SCENES)) {
+            await page.evaluate(() => { clearInterval(window.__fast); window.__sky.world.reset(); });
             await page.evaluate(`(${run.toString()})()`);
             // let it settle (shaders compile, the scenery and shadows build; longer the first time), with the resolution
             // held where it is
             await page.evaluate(async () => { (await import("/src/render/quality.js")).applyGfx(); window.__sky.AQ.t = -1e9; });
-            await page.waitForTimeout(scene === "strip" ? 4000 : 1500);
+            await page.waitForTimeout(scene === "strip" || scene === "coast-low" ? 4000 : 1500);
             await page.evaluate(() => { window.__sky.PERF.log = []; });
             await page.waitForTimeout(SECS * 1000);
-            const r = await page.evaluate(() => { const l = window.__sky.PERF.log; window.__sky.PERF.log = null; return { l, state: window.__sky.state }; });
+            const r = await page.evaluate(() => { const l = window.__sky.PERF.log, I = window.__sky.world.info(); window.__sky.PERF.log = null; return { l, state: window.__sky.state, tiles: I.drawn, mb: I.mb, queued: I.queued + I.active, made: I.made, sms: I.ms }; });
             // six numbers a frame: when, the frame's own time, the part of that in renderer.render(), draws, triangles, pixel ratio
             const N = 6, gaps = [], cpu = [], draw = [], draws = [], tris = [];
             for (let i = N; i < r.l.length; i += N) { gaps.push(r.l[i] - r.l[i - N]); cpu.push(r.l[i + 1]); draw.push(r.l[i + 2]); draws.push(r.l[i + 3]); tris.push(r.l[i + 4]); }
-            const row = { setup: S.name, scene, backend: info.webgpu ? "WebGPU" : "WebGL2", frames: gaps.length, fps: gaps.length / (SECS), avg: avg(gaps), p95: pct(gaps, 0.95), cpu: avg(cpu), cpu95: pct(cpu, 0.95), render: avg(draw), draws: Math.round(avg(draws)), tris: Math.round(avg(tris)), px: `${Math.round(S.viewport.width * r.l[5])}×${Math.round(S.viewport.height * r.l[5])}`, state: r.state };
+            const row = { setup: S.name, scene, backend: info.webgpu ? "WebGPU" : "WebGL2", frames: gaps.length, fps: gaps.length / (SECS), avg: avg(gaps), p95: pct(gaps, 0.95), cpu: avg(cpu), cpu95: pct(cpu, 0.95), render: avg(draw), draws: Math.round(avg(draws)), tris: Math.round(avg(tris)), max: Math.max(...gaps), stream: r.sms, tiles: r.tiles, mb: r.mb, queued: r.queued, px: `${Math.round(S.viewport.width * r.l[5])}×${Math.round(S.viewport.height * r.l[5])}`, state: r.state };
             rows.push(row);
-            console.log(`${row.backend.padEnd(6)}  ${S.name.padEnd(31)} ${scene.padEnd(9)} ${row.avg.toFixed(2).padStart(6)} ms avg  ${row.p95.toFixed(2).padStart(6)} ms p95  ${row.fps.toFixed(0).padStart(4)} fps  game ${row.cpu.toFixed(2).padStart(5)} ms (p95 ${row.cpu95.toFixed(2).padStart(5)}, render() ${row.render.toFixed(2).padStart(5)})  ${String(row.draws).padStart(4)} draws  ${(row.tris / 1000).toFixed(0).padStart(5)}k tris  ${row.px}${row.state !== "fly" ? "  (" + row.state + ")" : ""}`);
+            console.log(`${row.backend.padEnd(6)}  ${S.name.padEnd(31)} ${scene.padEnd(9)} ${row.avg.toFixed(2).padStart(6)} ms avg  ${row.p95.toFixed(2).padStart(6)} ms p95  ${row.fps.toFixed(0).padStart(4)} fps  game ${row.cpu.toFixed(2).padStart(5)} ms (p95 ${row.cpu95.toFixed(2).padStart(5)}, render() ${row.render.toFixed(2).padStart(5)})  ${String(row.draws).padStart(4)} draws  ${(row.tris / 1000).toFixed(0).padStart(5)}k tris  ${row.px}  worst ${row.max.toFixed(1)} ms  tiles ${row.tiles} (${row.mb} MB, ${row.queued} to come, ${row.stream.toFixed(2)} ms a frame)${row.state !== "fly" ? "  (" + row.state + ")" : ""}`);
         }
         if (!rows.length || info.adapter) console.log(`        adapter: ${info.adapter}`);
         await ctx.close();

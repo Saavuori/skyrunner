@@ -2,6 +2,8 @@ import { $ } from "./util.js";
 import { DEF, MASS, SP, devMode, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
+import { atHome, setFrame } from "./world/origin.js";
+import { homeFrame } from "./world/planet.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, land, mmss, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
@@ -49,7 +51,8 @@ export function legText(t, x, z, s = appr.s) {
 // take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
 export const meas = { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null };
 export const flight = { to: 0, toLen: 0 };
-export function runwayUnder() { return land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; }); }
+// (the strips are in the home frame: far from home, in another frame, there are none under the aircraft)
+export function runwayUnder() { return atHome() && land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; }); }
 export function pastThreshold(is) { const rw = is.rw, [a] = rwLocal(rw, st.pos.x, st.pos.z), dir = st.vel.x * rw.dx + st.vel.z * rw.dz >= 0 ? 1 : -1; return dir * a + rw.len / 2; }
 const pct = (a, b) => Math.round(a / b * 100) + "%";
 // a touchdown is as good as the worse of its sink rate and its sideways drift
@@ -67,6 +70,8 @@ export function tookOff() {
         `${d} m run${len ? `, ${pct(d, len)} of the ${len} m runway` : ""}${st.cargo ? ` with ${st.cargo} kg of cargo` : ""}. ${isBest ? "New best!" : `Best: ${best} m.`}`, 4);
 }
 export function spawnOn(is) {
+    // the strips are in the home frame: back into it from wherever the aircraft was (world/origin.js)
+    if (!atHome()) setFrame(homeFrame);
     const rw = is.rw, t = target();
     // take off downhill on a sloped strip in light wind, otherwise into the wind when there is any,
     // otherwise towards the next island

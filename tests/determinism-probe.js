@@ -11,6 +11,8 @@ import * as ids from "../src/world/ids.js";
 import * as G from "../src/world/geo.js";
 import * as C from "../src/world/climate.js";
 import * as W from "../src/world/drainage.js";
+import * as H from "../src/world/height.js";
+import * as T from "../src/world/tilegen.js";
 
 // a digest of a typed array: every value's bits folded through the hash, so one changed bit anywhere changes it
 function digest(a) {
@@ -92,5 +94,14 @@ export function probe() {
     const R = W.macroDrainage({ face: 4, level: 2, x: 1, y: 1 });
     out.drainage = { elev: digest(R.elev), down: digest(R.down), flow: digest(R.flow), area: digest(R.area), level: digest(R.level), lake: digest(R.lake),
         exits: R.exits.slice(0, 12).map(e => [e.from, e.to, e.area, e.flow]), entries: R.entries.slice(0, 12).map(e => [e.from, e.to, e.area, e.flow]) };
+    // the streamed terrain (step 5a-3): heights at fixed points (with the detail and the home sea's cap), the drawn
+    // surface between lattice points, and whole tiles as digests (heights, slopes, colours, props)
+    const far = [[0.82, 0.31, 0.48], [-0.2, 0.9, 0.38], [0.1, -0.7, -0.7], [0.99, 0.05, 0.12]].map(v => { const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return v.map(c => c / l); });
+    const near = [[0, 0], [30000, -12000], [180000, 90000], [-420000, 260000], [610000, -380000]].map(([x, z]) => P.homeFrame.toUnit(x, z));
+    out.stream = { heights: dirs.concat(far, near).map(H.heightAt), surface: near.concat(far).map(p => H.surfaceAt(p)),
+        tiles: [[{ face: 0, level: 10, x: 435, y: 536 }, 32], [{ face: 0, level: 13, x: 6980, y: 8634 }, 16], [{ face: 4, level: 7, x: 40, y: 99 }, 32]].map(([t, N]) => {
+            const r = T.buildTile(t, N, { props: 1 });
+            return { key: P.tileKey(t), minH: r.minH, maxH: r.maxH, size: r.size, empty: r.empty, h: r.h ? digest(r.h) : null, grad: r.grad ? digest(r.grad) : null, col: r.col ? digest(r.col) : null, props: r.props ? [r.props.n, digest(r.props.y), digest(r.props.at)] : null };
+        }) };
     return out;
 }

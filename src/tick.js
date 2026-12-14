@@ -9,6 +9,7 @@ import { visKm, wx } from "./world/weather.js";
 import { airAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
 import { CHARTED, SIGHTED, bearing, compass, level, newSurvey, survey } from "./discovery.js";
 import { trackFound, trackPoint } from "./tracks.js";
+import { atHome, toHome } from "./world/origin.js";
 import { CADENCE, CHART } from "./data/discovery.js";
 import { emit } from "./render/effects.js";
 import { noiseBurst } from "./audio.js";
@@ -37,27 +38,34 @@ export let stepAcc = 0;
 const prev = { pos: new V3(), q: new Q() }, drawn = { pos: new V3(), q: new Q() };
 // after a teleport (a respawn, a test putting the plane somewhere): draw it where it is, not on the way there
 export function snapPose() { prev.pos.copy(st.pos); prev.q.copy(st.q); stepAcc = 0; }
+// a new flat frame (main.js reanchor): the last step's pose carried over, mp mapping a point, turn the turn about up
+export function remapPose(mp, turn) { mp(prev.pos); prev.q.premultiply(turn); }
 // Exploring (src/discovery.js) and the flight log (src/tracks.js) look round every CADENCE s of flight: a count of
 // physics steps, so the same flight sights, charts and records the same at any frame rate. A survey pass in progress
 // and the count start again with every leg.
 const EXPLORE_STEPS = Math.round(CADENCE / STEP);
 let exploreN = 0, surveying = newSurvey();
 export function exploreReset() { exploreN = 0; surveying = newSurvey(); }
+// the aircraft in the home frame, where the places, the tracks and the map are (world/origin.js); null too far round
+const homeP = new V3();
+function homePos() { const h = toHome(st.pos.x, st.pos.z); return h && homeP.set(h.x, st.pos.y, h.z); }
 function explore() {
-    trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, st.wheels === 0);
-    const found = survey(save, surveying, st.pos, { visKm: visKm(wx.vis), night: isNight() }, CADENCE);
+    const hp = homePos();
+    if (!hp) return;
+    trackPoint(hp.x, hp.y, hp.z, st.t, st.wheels === 0);
+    const found = survey(save, surveying, hp, { visKm: visKm(wx.vis), night: isNight() }, CADENCE);
     // the contract in hand: a low pass flown, or a place it asked for found or charted (world/contracts.js)
-    const done = contractsExplore(save, st.pos);
+    const done = contractsExplore(save, hp);
     if (done.length) { persist(); found.forEach(f => trackFound(f.id)); flash("Contract", done.join(" "), 6); return; }
     if (!found.length) return;
     persist();
     found.forEach(f => trackFound(f.id));
     // say the most telling find: a place charted, else one sighted
     const f = found.find(e => e.lv === CHARTED) || found[0], pl = byId(f.id), kind = pl.rw ? (pl.easy ? "small island" : "island") : "islet";
-    const dir = compass(bearing(st.pos.x, st.pos.z, pl.x, pl.z)), km = (Math.hypot(pl.x - st.pos.x, pl.z - st.pos.z) / 1000).toFixed(1);
+    const dir = compass(bearing(hp.x, hp.z, pl.x, pl.z)), km = (Math.hypot(pl.x - hp.x, pl.z - hp.z) / 1000).toFixed(1);
     // a sighting waits its turn: not over another message, nor on the ground before the take-off
     if (f.lv === SIGHTED) { if (st.airT > 2 && msgT < 1) flash(`${kind[0].toUpperCase() + kind.slice(1)} sighted`, `${km} km ${dir}.${pl.rw ? ` Fly within ${(CHART.near / 1000).toFixed(1)} km of its coast below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft to chart it.` : ""} It is on your map now.`, 4); }
-    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, st.pos.x, st.pos.z); flash(`Charted: ${pl.name}`, `${TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
+    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, hp.x, hp.z); flash(`Charted: ${pl.name}`, `${TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
     else flash("Islet charted", "No airstrip on it. On your map now.", 3);
 }
 // where to draw the plane this frame: between the last two steps in flight (and frozen there while paused),
@@ -150,7 +158,7 @@ export function gameTick(dt) {
     // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
         st.parked = true;
-        const on = land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; });
+        const on = atHome() && land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; });
         if (meas.kind === "landing") {
             if (on) return arrive(on);
             flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);

@@ -10,6 +10,7 @@ import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
 import { CHARTED, aim } from "../discovery.js";
 import { hudLine } from "../world/contracts.js";
+import { toHome } from "../world/origin.js";
 
 // ---------- HUD ----------
 const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoamark", "trimmark", "hobj"].forEach(id => H[id] = $(id));
@@ -70,7 +71,7 @@ export function hud(dt) {
     if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
     const vsr = Math.round(st.vel.y * 196.85 / 50) * 50; H.vs.textContent = vsr ? (vsr > 0 ? "▲" : "▼") + Math.abs(vsr) : "";
-    const dx = a.x - st.pos.x, dz = a.z - st.pos.z, nm = a.known ? t.name : a.name;
+    const hp = toHome(st.pos.x, st.pos.z) || st.pos, dx = a.x - hp.x, dz = a.z - hp.z, nm = a.known ? t.name : a.name;
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
     H.tdist.textContent = a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";

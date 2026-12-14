@@ -20,6 +20,8 @@ export function crashFx(at, water) {
     emit(at, { n: 26, color: "#ff8a2a", size: 4, grow: 14, life: 1.1, spread: 4, up: 4, speed: 6, add: true, opacity: 0.9 });
     emit(at, { n: 30, color: "#3b3936", size: 5, grow: 16, life: 5, spread: 5, up: 5, speed: 4, opacity: 0.7 });
 }
+// a new flat frame (main.js reanchor): mp maps a point, turn turns a direction
+export function shiftFx(mp, turn) { for (const s of fx) { mp(s.position); s.userData.v.applyQuaternion(turn); } }
 export function tickFx(dt) {
     for (let i = fx.length - 1; i >= 0; i--) {
         const s = fx[i], u = s.userData;
