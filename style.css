@@ -1,79 +1,124 @@
-:root{--red:#d7322b;--gold:#ffc935;--navy:#0b2236;--glass:rgba(11,34,54,.58)}
+/* Sky Runner's overlay. One accent (gold) on deep-sea navy; red only for what needs the pilot now. Type: Russo One
+   for numbers and titles, Barlow for words; three sizes (--t1 readouts and titles, --t2 text, --t3 labels). */
+:root{--red:#d7322b;--warn:#ff5b4b;--gold:#ffc935;--navy:#0b2236;--sheet:#0e2538;--glass:rgba(9,27,44,.5);--line:rgba(255,255,255,.12);--dim:rgba(255,255,255,.7);
+  --sh:0 1px 2px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.35);--t1:22px;--t2:15px;--t3:12px;
+  --sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right));--st:max(8px,env(safe-area-inset-top));--sb:max(10px,env(safe-area-inset-bottom))}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#7fc4ea;font:15px/1.35 Barlow,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fc4ea;font:var(--t2)/1.35 Barlow,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 canvas{display:block}
 #view{position:fixed;inset:0;width:100%;height:100%}
 button{font:16px "Russo One",sans-serif;color:#fff;border:0;border-radius:12px;cursor:pointer;min-height:44px;touch-action:none}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:focus-visible,[role=button]:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .on{display:block!important}
-#hud{position:fixed;inset:0;pointer-events:none;display:none;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-#strip{display:flex;align-items:center;gap:2px;background:var(--glass);border-radius:14px;padding:5px 6px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);max-width:640px;margin:0 auto}
-.cell{padding:0 6px;flex:none}
-.cell+.cell,#adi+.cell{border-left:1px solid rgba(255,255,255,.18)}
-.val{font:18px/1.05 "Russo One",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.k{font-size:11px;font-weight:700;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#adi{width:38px;height:38px;border-radius:50%;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.85);flex:none;margin:0 4px}
+/* ---------- in flight: a few numbers over the view, the rest when it matters or on a tap ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+/* a soft shade at the top keeps the numbers readable over bright sky and sand, without a panel */
+#hud::before{content:"";position:fixed;left:0;right:0;top:0;height:120px;background:linear-gradient(rgba(5,16,28,.42),rgba(5,16,28,0));pointer-events:none}
+#top{position:fixed;left:50%;top:var(--st);transform:translateX(-50%);width:min(620px,calc(100vw - 240px));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:var(--sh)}
+#strip{position:relative;display:flex;align-items:baseline;justify-content:center;gap:22px;min-height:44px;padding:6px 12px 9px;pointer-events:auto;cursor:pointer;border-radius:12px;max-width:100%}
+.ro{display:flex;align-items:baseline;gap:4px;flex:none}
+.val{font:var(--t1)/1 "Russo One",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{font:700 var(--t3)/1 Barlow,sans-serif;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav{flex:0 1 auto;min-width:0;gap:6px}
+#arrow{width:20px;height:20px;flex:none;align-self:center;fill:var(--gold);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#tname{max-width:150px}
+#aoa{position:relative;width:4px;height:20px;border-radius:2px;flex:none;align-self:center;margin-right:3px;background:linear-gradient(0deg,#fff 0 60%,var(--gold) 60% 73%,var(--warn) 73%);opacity:0;transition:opacity .3s}
+#aoa.on{opacity:1}
+#aoamark{position:absolute;left:-3px;right:-3px;height:2px;bottom:0;border-radius:1px;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.9)}
+/* the fuel: a line under the numbers that drains, red when low */
+#fuelbar{position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#fuelbar i{display:block;height:100%;background:var(--gold);border-radius:2px}
+#fuelbar.low i{background:var(--warn);animation:blink 1s steps(2) infinite}
+/* tap the numbers for the rest: attitude, climb, fuel and range, the engine */
+#more{display:none;align-items:center;gap:14px;font:600 var(--t3)/1.2 Barlow,sans-serif;color:var(--dim);white-space:nowrap}
+#more b{color:#fff;font-weight:700}
+body.hudmore #more{display:flex}
+#adi{width:26px;height:26px;border-radius:50%;overflow:hidden;position:relative;border:1.5px solid rgba(255,255,255,.85);flex:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 #horizon{position:absolute;left:-50%;top:-50%;width:200%;height:200%;background:linear-gradient(#4aa3e0 50%,#9a6a37 50%)}
-#adi::after{content:"";position:absolute;left:8px;right:8px;top:16px;height:2px;border-radius:2px;background:var(--gold)}
-#nav{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
-#nav>div{min-width:0}
-#arrow{width:24px;height:24px;flex:none}
-#fuelc{flex:0 1 96px;min-width:64px}
-#fuelbar{height:7px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin:3px 0 4px}
-#fuelbar i{display:block;height:100%;background:var(--gold)}
-#fuelbar.low i{background:var(--red)}
-#pause{pointer-events:auto;width:40px;min-height:40px;background:rgba(255,255,255,.12);font-size:15px;flex:none;margin-left:4px}
-#rpskip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;background:var(--glass);border-radius:999px;padding:6px 16px;font:15px "Russo One",sans-serif;pointer-events:none}
-#stall{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:var(--red);font:18px "Russo One",sans-serif;padding:4px 16px;border-radius:999px;display:none;animation:blink .4s steps(2) infinite}
+#adi::after{content:"";position:absolute;left:5px;right:5px;top:11px;height:2px;border-radius:2px;background:var(--gold)}
+#rpmlab.hot{color:var(--warn)}
+/* what needs the pilot now: engine and fuel trouble, the stall */
+#warn{display:none;background:var(--warn);color:#fff;text-shadow:none;border-radius:999px;padding:3px 12px;font:700 var(--t3)/1.4 Barlow,sans-serif;white-space:nowrap}
+#warn.show{display:block}
+#stall{background:var(--warn);text-shadow:none;font:var(--t2) "Russo One",sans-serif;padding:3px 16px;border-radius:999px;display:none;animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
+/* the contract in hand: a short chip; the whole line for a while when it changes, or on a tap */
+#hobj{pointer-events:auto;position:relative;display:flex;align-items:center;gap:0;max-width:100%;min-height:40px;padding:0 12px;background:none;font:700 var(--t3)/1.3 Barlow,sans-serif;text-shadow:none}
+#hobj::before{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:-1}
+#hobj svg{width:15px;height:15px;flex:none;margin-right:6px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+#hobjN{white-space:nowrap}
+#hobjD{display:none;white-space:pre;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+#hobj.open #hobjD{display:block}
+#hobj:empty,#hobj.none{display:none}
+/* the approach: the runway, the wind and the speed, as a line of cues */
+#cue{display:none;align-items:center;gap:10px;padding:5px 14px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:700 13px/1.25 Barlow,sans-serif;white-space:nowrap;max-width:100%;text-shadow:none}
+#cue.show{display:flex}
+#cue b{font:var(--t2) "Russo One",sans-serif;color:var(--gold)}
+#cue span{display:flex;align-items:center;gap:4px}
+#cue span+span::before{content:"";width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.5);margin-right:6px}
+#cue .w{color:#ffd9a0}
+#cue svg{width:13px;height:13px;fill:none;stroke:#7fe0ff;stroke-width:1.5;stroke-linecap:round}
+/* messages: a short line under the numbers, a few seconds long */
+#msg{max-width:min(420px,92vw);text-align:center;font:600 13px/1.35 Barlow,sans-serif;opacity:0;transition:opacity .35s;pointer-events:none}
+#msg b{display:block;font:var(--t2) "Russo One",sans-serif;color:var(--gold);margin-bottom:1px}
+#corner{position:fixed;top:var(--st);right:var(--sr);display:flex;gap:8px;pointer-events:none}
+.ibtn{pointer-events:auto;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(9,27,44,.32);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ibtn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#rpskip{position:fixed;left:50%;bottom:var(--sb);transform:translateX(-50%);display:none;background:var(--glass);border-radius:999px;padding:6px 16px;font:var(--t2) "Russo One",sans-serif;pointer-events:none}
 #stats{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:none;pointer-events:none;white-space:pre;text-align:center;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(10,20,35,.6);padding:4px 8px;border-radius:6px}
-#msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(520px,84vw);text-align:center;font:600 16px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .35s}
-#msg b{display:block;font:22px "Russo One",sans-serif;color:var(--gold)}
-#sinkm{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 66px);transform:translateX(-50%);width:230px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#sinkm{position:fixed;left:50%;bottom:var(--sb);transform:translateX(-50%);width:220px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #sinkm.on{opacity:1}
-#sinkbar{position:relative;height:10px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.5);background:linear-gradient(90deg,#2fbf5a 0 var(--g),#f2c230 var(--g) var(--y),#f07a2a var(--y) var(--o),#e0352b var(--o) 100%)}
-#sinkmark{position:absolute;top:-5px;left:0;width:5px;height:20px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.7)}
-#sinklab{display:block;margin-top:4px;font:700 14px Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#sinkbar{position:relative;height:6px;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.5);background:linear-gradient(90deg,#2fbf5a 0 var(--g),#f2c230 var(--g) var(--y),#f07a2a var(--y) var(--o),#e0352b var(--o) 100%)}
+#sinkmark{position:absolute;top:-5px;left:0;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.7)}
+#sinklab{display:block;margin-top:5px;font:700 var(--t3) Barlow,sans-serif;text-shadow:var(--sh)}
+/* the controls: outlines over the view, big targets, no words once you know them (body.learn: the first flights) */
+.lab{display:none;position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font:700 11px/1 Barlow,sans-serif;white-space:nowrap;text-shadow:var(--sh);pointer-events:none;color:#fff}
+body.learn .lab{display:block}
+body.editing .lab{display:none!important}
 #pad{position:fixed;right:0;bottom:0;width:50%;height:48%;pointer-events:auto;touch-action:none}
 body.swap #pad{right:auto;left:0}
-#ring{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(11,34,54,.3);opacity:.5;transition:opacity .25s;pointer-events:none}
+#ring{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:radial-gradient(rgba(9,27,44,.18),rgba(9,27,44,0) 70%);opacity:.55;transition:opacity .25s;pointer-events:none}
 #ring.live{opacity:1;transition:none}
-#ring::before,#ring::after{content:"";position:absolute;background:rgba(255,255,255,.28)}
-#ring::before{left:50%;top:12px;bottom:12px;width:2px}
-#ring::after{top:50%;left:12px;right:12px;height:2px}
-#ring span{position:absolute;top:100%;left:-20px;right:-20px;margin-top:6px;text-align:center;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#ring.live span{display:none}
-#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:1}
-#left{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#ring.live .lab{display:none}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.78);box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:1}
+#left{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;pointer-events:none}
 body.swap #left{left:auto;right:max(14px,env(safe-area-inset-right))}
-#lrow{display:flex;gap:8px;align-items:stretch}
+#lrow{display:flex;gap:12px;align-items:stretch}
 body.swap #lrow{flex-direction:row-reverse}
-#btns{display:grid;grid-template-columns:104px;grid-auto-rows:1fr;gap:6px}
-#btns button{pointer-events:auto;min-height:46px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:15px;padding:0}
-#btns button.act{background:var(--red);border-color:#fff}
-#btns button.ok{background:#2c8a43;border-color:#9ff0b0}
-#btns button.mov{background:#c7871a;border-color:#ffd27a}
-#trim{display:none;position:relative;grid-template-columns:1fr 1fr;gap:4px;margin-top:14px}
-body.manual #trim{display:grid}
-#trim::before{content:"trim";position:absolute;left:0;right:0;bottom:100%;margin-bottom:1px;text-align:center;font-size:11px;font-weight:700;opacity:.8;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-#trim button{pointer-events:auto;min-height:40px;background:rgba(11,34,54,.5);border:2px solid rgba(255,255,255,.35);font-size:13px;padding:0}
-#trim button.act{background:#c7871a;border-color:#ffd27a}
-#trimbar{grid-column:1/3;position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
-#trimbar::before{content:"";position:absolute;left:62.5%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.6)}
-#trimmark{position:absolute;top:-3px;width:6px;height:11px;margin-left:-3px;border-radius:2px;background:#ffc935;box-shadow:0 0 3px rgba(0,0,0,.6)}
-#aoa{position:relative;width:6px;height:36px;border-radius:3px;flex:none;margin:0 2px 0 4px;background:linear-gradient(0deg,#2fbf4a 0 60%,#f2c230 60% 73%,#e0352b 73%)}
-#aoamark{position:absolute;left:-3px;right:-3px;height:3px;bottom:0;margin-bottom:-1px;border-radius:2px;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.8)}
-#thr .k.hot{color:#ff6a50}
-#rud{position:relative;margin-top:12px;height:46px;border-radius:23px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
-#rud span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;font-weight:700;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#rud span i{font-style:normal}
-#rud::before{content:"rudder";position:absolute;left:0;right:0;bottom:100%;margin-bottom:2px;text-align:center;font-size:11px;font-weight:700;opacity:.8;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-#rudknob{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:1}
-#thr{position:relative;width:68px;min-height:max(150px,min(212px,46vh));border-radius:16px;background:rgba(11,34,54,.4);border:2px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
-#thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffc935,#e9902a)}
-#thrlab{position:absolute;left:0;right:0;top:6px;text-align:center;font:15px "Russo One",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#thr .k{position:absolute;left:0;right:0;bottom:5px;text-align:center;color:#fff;opacity:1;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#thr::after{content:"";position:absolute;left:50%;top:34px;bottom:28px;width:2px;margin-left:-1px;background:rgba(255,255,255,.25)}
+#thr{position:relative;width:50px;height:clamp(124px,40vh,200px);border-radius:25px;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
+#thr .lab{top:auto;bottom:6px;margin:0}
+#thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(255,201,53,.95),rgba(233,144,42,.85))}
+#thrlab{position:absolute;left:0;right:0;top:8px;text-align:center;font:13px "Russo One",sans-serif;text-shadow:var(--sh);opacity:0;transition:opacity .4s}
+#thr.live #thrlab{opacity:1;transition:none}
+#btns{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;align-content:end;gap:12px}
+.cbtn{position:relative;pointer-events:auto;width:50px;height:50px;min-height:50px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(9,27,44,.26);border:1.5px solid rgba(255,255,255,.5)}
+.cbtn svg{width:30px;height:30px;fill:#fff;stroke:#fff;stroke-width:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.cbtn.act{background:var(--gold);border-color:var(--gold)}
+.cbtn.act svg{fill:var(--navy);stroke:var(--navy);filter:none}
+#bFlap .flap{fill:none;stroke-width:3;stroke-linecap:round;transform-origin:22px 13.6px;transition:transform .25s}
+#bFlap[data-f="1"] .flap{transform:rotate(16deg)}
+#bFlap[data-f="2"] .flap{transform:rotate(38deg)}
+.pips{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
+.pips b{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.35)}
+#bFlap[data-f="1"] .pips b:first-child,#bFlap[data-f="2"] .pips b{background:#fff}
+#bFlap.act[data-f] .pips b{background:rgba(11,34,54,.3)}
+#bFlap.act[data-f="1"] .pips b:first-child,#bFlap.act[data-f="2"] .pips b{background:var(--navy)}
+#bBrake svg{fill:none;stroke-width:2.2;stroke-linecap:round}
+#bBrake .gnd circle{fill:rgba(255,255,255,.18)}
+#bBrake .airb path:first-child{fill:#fff;stroke-width:0}
+#bBrake.act .airb path:first-child{fill:var(--navy)}
+#bBrake .airb,#bBrake.air .gnd{display:none}
+#bBrake.air .airb{display:inline}
+#trim{display:none;grid-row:1/3;position:relative;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
+body.manual #trim{display:flex}
+#trim .cbtn svg{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#trim .cbtn{width:46px;height:46px;min-height:46px}
+#trimbar{position:relative;width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+#trimbar::before{content:"";position:absolute;left:62.5%;top:-2px;bottom:-2px;width:1.5px;background:rgba(255,255,255,.7)}
+#trimmark{position:absolute;top:-3px;width:5px;height:10px;margin-left:-2.5px;border-radius:2px;background:var(--gold);box-shadow:0 0 3px rgba(0,0,0,.6)}
+#rud{position:relative;height:44px;border-radius:22px;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
+#rud::before{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1.5px;margin-left:-.75px;background:rgba(255,255,255,.3)}
+#rudknob{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:1}
 .panel{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(5,22,38,.45);touch-action:pan-y}
 .panel.on{display:grid}
 .card{background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px;width:100%;max-width:680px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
@@ -179,10 +224,13 @@ button.confirm{background:var(--red);color:#fff}
 .up.sel{border-color:var(--gold);background:rgba(255,201,53,.12)}
 .up h3 small{font:700 12px Barlow,sans-serif;color:rgba(255,255,255,.7);margin-left:8px}
 .up p.look{color:var(--gold);font-weight:700}
-#amapw{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 62px);right:max(10px,env(safe-area-inset-right));width:96px;text-align:center;pointer-events:none}
+/* the approach map: on a phone only near the destination, or with the instruments opened; on a big screen always */
+#amapw{position:fixed;top:calc(var(--st) + 56px);right:var(--sr);width:92px;text-align:center;pointer-events:none;transition:opacity .4s}
+#amap{width:92px;height:92px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.3))}
+#amaplab{font:700 11px/1.25 Barlow,sans-serif;text-shadow:var(--sh);white-space:pre;margin-top:2px}
 body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
-#amap{width:96px;height:96px}
-#amaplab{font:700 12px/1.2 Barlow,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:pre}
+
+
 @media (orientation:portrait){#hangarCard{top:auto;left:0;width:auto;height:min(62vh,620px);border-radius:20px 20px 0 0;flex-direction:column-reverse}#hPrev{bottom:calc(min(62vh,620px) + 10px);max-width:calc(100vw - 32px)}
 #hnav{width:auto;flex-direction:row;padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));border-radius:0;overflow:visible;position:relative;border-top:1px solid rgba(255,255,255,.12)}
 #hnav>button{flex:1 1 0;min-height:50px}
@@ -194,7 +242,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 .ready{font-size:12px}
 #hfoot .row button{font-size:15px;padding:0 10px}
 #hfoot .coins{font-size:15px;white-space:nowrap}
-#harea{margin-top:10px}#amapw{top:calc(max(8px,env(safe-area-inset-top)) + 106px);right:auto;left:max(10px,env(safe-area-inset-left))}}
+#harea{margin-top:10px}}
 .flight{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}
 .best{color:var(--gold);font-weight:700}
 .sec{margin:14px 0 6px;font:17px "Russo One",sans-serif}
@@ -239,15 +287,23 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 .cc .next{font-size:14px}
 .flight.notes{background:rgba(125,255,154,.1)}
 /* the HUD's line for the contract in hand */
-#hobj{width:max-content;max-width:min(640px,94vw);margin:4px auto 0;background:var(--glass);border-radius:10px;padding:3px 10px;font:700 13px Barlow,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-#hobj:empty{display:none}
-@media (orientation:landscape){#sinkm{top:auto;bottom:max(16px,env(safe-area-inset-bottom))}#pad{top:64px;height:auto}#msg{top:19%;width:min(520px,max(300px,calc(100vw - 430px)))}#stall{top:15%}}
-@media (max-height:420px){#btns button{min-height:38px}#thr{min-height:130px}#rud{height:40px}}
-@media (max-width:380px){.cell{padding:0 4px}.val{font-size:16px}#adi{display:none}#btns{grid-template-columns:96px}#thr{width:60px}}
+
+
+@media (orientation:landscape){#pad{top:64px;height:auto}}
+/* a phone: the approach map only when it helps */
+@media (max-height:500px),(max-width:500px){#amapw{opacity:0}body.near #amapw,body.hudmore #amapw{opacity:1}}
+@media (max-height:420px){#thr{height:124px}#rud{height:44px}#left{gap:10px}#btns{gap:10px}}
+/* a phone held upright: the numbers on the left of the buttons, the approach map under them */
+@media (orientation:portrait){#top{left:var(--sl);transform:none;width:calc(100vw - var(--sl) - 112px);align-items:flex-start}#strip{justify-content:flex-start;padding-left:4px;gap:16px}
+  #strip{gap:12px;margin-bottom:16px}.val{font-size:20px}#tname{position:absolute;left:26px;top:calc(100% + 10px);max-width:200px}#nav{position:relative}
+  #amapw{top:calc(var(--st) + 54px)}#msg{text-align:left}#cue{flex-wrap:wrap;white-space:normal;border-radius:16px}}
+@media (max-width:380px){#strip{gap:12px}.val{font-size:19px}}
+
+
 /* step 1b: camera button and label, settings screen, touch-layout editor */
-#bCam{pointer-events:auto;width:40px;min-height:40px;background:rgba(255,255,255,.12);flex:none;margin-left:4px;padding:0;display:grid;place-items:center}
-#bCam svg{width:22px;height:22px}
-#camlab{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);background:var(--glass);border-radius:999px;padding:4px 14px;font:14px "Russo One",sans-serif;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+
+
+#camlab{position:fixed;left:50%;bottom:calc(var(--sb) + 26px);transform:translateX(-50%);background:var(--glass);border-radius:999px;padding:4px 14px;font:13px "Russo One",sans-serif;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #camlab.on{opacity:1}
 #pSettings .card{max-width:720px;padding:0;display:flex;flex-direction:column;max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));overflow:hidden}
 #pSettings .tabs{overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
@@ -277,7 +333,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 #ledit{display:none;position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:40;pointer-events:auto;background:rgba(11,34,54,.93);border-radius:14px;padding:8px 12px;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 20px)}
 #ledit b{font:16px "Russo One",sans-serif;color:var(--gold)}
 body.editing #ledit{display:flex}
-body.editing #strip,body.editing #hobj,body.editing #amapw,body.editing #msg,body.editing #sinkm,body.editing #stall{visibility:hidden}
+body.editing #top,body.editing #corner,body.editing #amapw,body.editing #sinkm{visibility:hidden}
 .lh,.ltag{display:none}
 body.editing #thr,body.editing #btns,body.editing #rud,body.editing #pad{outline:2px dashed var(--gold);outline-offset:3px;pointer-events:auto;touch-action:none;cursor:move}
 body.editing #pad{background:rgba(255,201,53,.08)}
@@ -288,8 +344,9 @@ body.editing #pad .lh{top:auto;bottom:6px;right:6px;cursor:nwse-resize}
 body.editing #thr .lh{right:2px;top:2px}
 body.editing.swap #thr .lh{left:2px}
 body.editing .ltag{display:block;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:13px "Russo One",sans-serif;color:var(--gold);text-shadow:0 1px 3px #000;pointer-events:none;z-index:2}
+body.editing #thr .ltag{writing-mode:vertical-rl;left:50%;right:auto;transform:translate(-50%,-50%) rotate(180deg)}
 body.editing #btns .ltag{top:auto;bottom:100%;transform:none;margin-bottom:16px}
-body.editing #trim{display:grid}
+body.editing #trim{display:flex}
 /* the map (ui/atlas.js): full screen over the hub or the pause menu; every control at least 44 px, clear of the notch */
 #pMap{position:fixed;inset:0;z-index:45;display:none;background:#0d3350;touch-action:none;--sheetH:0px}
 #mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -343,3 +400,103 @@ body.editing #trim{display:grid}
 .places .job i{font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
 .found{background:rgba(127,224,255,.1);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:3px}
 .found b{color:#bdf0ff}
+/* ---------- the panels: one primary action (gold), the rest quiet; key and value rows instead of boxes; details on a tap ---------- */
+.card{background:rgba(11,30,47,.95);border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+h2{font:var(--t1)/1.15 "Russo One",sans-serif;color:#fff;margin:0 0 6px}
+.main{background:var(--gold);color:var(--navy);font-size:17px;padding:10px 28px;box-shadow:none}
+.main:active{transform:translateY(1px);box-shadow:none}
+.main:disabled{background:rgba(255,255,255,.14);color:rgba(255,255,255,.5);cursor:default}
+.alt{background:rgba(255,255,255,.1);font-size:15px}
+button.confirm{background:var(--red);color:#fff}
+.quiet{background:none;color:var(--dim);font:600 13px Barlow,sans-serif;padding:0 10px}
+.quiet:hover{color:#fff}
+.note{font-size:13px;color:var(--dim)}
+.chev{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;opacity:.8}
+[aria-expanded="true"]>.chev{transform:rotate(180deg)}
+/* the pause and crash screens: a short column, the main action first */
+.card.menu{max-width:360px;display:flex;flex-direction:column;gap:8px;padding:18px}
+.card.menu p{margin:0 0 4px}
+.card.menu .main{width:100%}
+.card.menu .list{display:flex;flex-direction:column;margin-top:4px;border-top:1px solid var(--line)}
+.card.menu .list .alt{background:none;border-radius:0;text-align:left;border-bottom:1px solid var(--line);font:600 16px Barlow,sans-serif;padding:0 4px}
+.card.menu .list .alt:hover{background:rgba(255,255,255,.05)}
+.card.menu .quiet{align-self:center}
+@media (max-height:500px) and (orientation:landscape){.card.menu{max-width:600px;display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:start}
+  .card.menu>h2,.card.menu>p{grid-column:1/3}.card.menu .main{grid-column:1}.card.menu .list{grid-column:2;grid-row:2/6;margin-top:0;border-top:0}.card.menu .quiet{grid-column:1;justify-self:start}}
+#pCrash .card.menu .list{grid-row:auto}
+/* the main menu: the tips behind "How to fly" */
+.how{margin-top:10px;border-top:1px solid var(--line)}
+.how summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font:700 15px Barlow,sans-serif;color:var(--gold);list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.how[open] summary::after{transform:rotate(-135deg)}
+.tips{margin-top:2px}
+#progress:empty{display:none}
+/* the hub */
+#hangarCard{background:var(--sheet)}
+#hTop h2{font-size:26px}
+#hCoins{margin-top:2px;font:var(--t2) "Russo One",sans-serif}
+#hnav{background:none;border-right:1px solid var(--line)}
+#hnav button{color:var(--dim)}
+#hnav button.sel{background:rgba(255,201,53,.12);color:var(--gold)}
+#hnav i{background:var(--gold);color:var(--navy)}
+#harea{font:17px "Russo One",sans-serif}
+#hbody h4{font:var(--t2) "Russo One",sans-serif;color:#fff}
+#hfoot{background:var(--sheet);border-top:1px solid var(--line);padding-top:4px}
+.dline{width:100%;display:flex;align-items:center;gap:8px;background:none;padding:0 2px;min-height:44px;font:600 14px/1.3 Barlow,sans-serif;color:var(--dim);text-align:left;border-radius:8px}
+.dline>span{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dline b{color:#fff}
+.wdot{font:700 11px/18px Barlow,sans-serif;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:var(--navy);text-align:center}
+.ready{gap:4px;margin:0 2px 4px;font-size:13px;color:var(--dim)}
+.ready b{color:#fff}
+.ready:empty{display:none}
+.ready .block{color:#ffd8d2;background:rgba(255,91,75,.16);box-shadow:inset 3px 0 0 var(--warn);border-radius:6px;padding:5px 9px}
+#hfoot .row{margin-top:4px}
+#hfoot .row #bTakeoff{flex:1 1 auto}
+#hfoot .row .alt{font-size:14px}
+/* key and value rows */
+.facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 20px;margin:6px 0}
+.facts div{background:none;border-radius:0;padding:7px 0;flex-direction:row;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line)}
+.facts span{font-size:var(--t3);flex:none;color:var(--dim)}
+.facts b{font-size:14px;text-align:right}
+/* the arrival: what the landing paid, as a receipt */
+.reward{gap:0;margin:4px 0 10px}
+.reward>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.reward span{font:var(--t2) "Russo One",sans-serif;white-space:nowrap}
+.reward .total{border-bottom:0;font-weight:700}
+.flight{background:none;padding:0 0 0 12px;margin:10px 0;font-size:13px;color:var(--dim);box-shadow:inset 2px 0 0 var(--line)}
+.flight b{color:#fff}
+.flight.notes{background:none;box-shadow:inset 2px 0 0 var(--gold);color:#fff}
+.found{background:none;padding:0 0 0 12px;box-shadow:inset 2px 0 0 #7fe0ff}
+.job{background:rgba(255,255,255,.05);border:0;border-radius:12px}
+.up{background:rgba(255,255,255,.05);border:1.5px solid transparent}
+.up.sel{border-color:var(--gold);background:rgba(255,201,53,.08)}
+/* Mission Control: the shared look (neutral tier tags, quieter cards with 44 px headers) */
+.tier,.tier.t2,.tier.t3,.tier.t4,.tier.t5{background:rgba(255,255,255,.12);color:#fff}
+.tier.lock{background:none;color:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.chips.quals span{background:rgba(255,255,255,.1);color:#fff}
+.mfilt button,.msort select{min-height:44px}
+.msort{margin:4px 0}
+.cards{gap:6px}
+.cc{background:rgba(255,255,255,.05);border:0;border-radius:12px;padding:0 12px 10px;gap:2px}
+.cc.rec{border:0}
+.cch{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;background:none;padding:0;text-align:left;border-radius:8px}
+.cch b{flex:1 1 auto;font:var(--t2) "Russo One",sans-serif}
+.cc.rec .cch b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin:0 8px 2px 0;vertical-align:middle}
+.cc.held{background:rgba(255,201,53,.07);border:0;margin:6px 0}
+.cc.held.now{box-shadow:inset 3px 0 0 var(--gold)}
+.cco{color:var(--dim)}
+.risks span{background:none;padding:0;color:#ffcdb3}
+.miss{margin-top:4px}
+/* the map's panel: a title, a few rows, the actions */
+#mapSheet{background:var(--sheet)}
+.mhead{background:var(--sheet)}
+.dest.map .facts{grid-template-columns:1fr;margin:2px 0 6px}
+.dest.map .facts b{font-weight:700}
+.dest.map .note{margin:4px 0 0}
+.dest.map .row .alt{font-size:15px}
+/* the main menu on a phone on its side: a smaller title; the save slots quieter than Fly */
+.slot.sel{background:rgba(255,201,53,.14);color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+#slots .small{background:none;color:var(--dim);font:600 14px Barlow,sans-serif}
+@media (max-height:500px){h1{font-size:44px}#pMenu .card>p{font-size:14px}}
+body.learn #btns{row-gap:20px}

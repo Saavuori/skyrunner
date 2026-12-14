@@ -52,9 +52,10 @@ The next airstrip shows its direction from far away, and tells you which end to 
 
 - **Two beams:** a bright gold beam over the end to land on and a pale one over the far end. Line them up, bright one nearer, and you are on the runway's line.
 - **Lead-in lights:** a row of gold light bars runs 840 m out from the landing end along the centre line, with a white flash racing towards the runway every second. The runway's edge lights, green threshold and red far end stay visible as dots from several kilometres out.
-- **Approach map:** a small heading-up map under the instruments draws the runway the way it lies, the gold lead-in line on the end to land on, and where the wind comes from. Below it: the runway number to land on (*RWY 04* means landing heading 040°) and the wind.
+- **Approach map:** a small round heading-up map at the top right draws the runway the way it lies, the gold lead-in line on the end to land on, and where the wind comes from. Below it: the runway number to land on (*RWY 04* means landing heading 040°) and the wind. On a phone it shows within 6 km of the destination (or when you tap the numbers at the top); on a bigger screen it is always there.
+- **Approach cue:** on final, a line under the numbers gives the runway, the wind, the crosswind when it matters, the strip (grass, gravel, a slope, a clifftop), a shower near the field, and the flaps and speed to fly. It goes once the wheels are down.
 
-The island screen, the take-off call and the approach call name the runway too.
+The island screen and the take-off call name the runway too.
 
 ## Ground operations
 
@@ -68,7 +69,7 @@ Landing and stopping at an airstrip rolls your plane into the hangar and opens g
 - **Services:** what this airstrip has (fuel, hangar, workshop, cargo shed): the tank is filled free at every stop, the gear repaired after a heavy landing, and at night you can wait for morning.
 - **Flight log:** the coins you earned on this landing, what you found on the way and the leads the locals gave you, your take-off and landing distances, *Watch the landing*, your bests, and your recent flights: tap one to see its track on the map.
 
-Anything that costs coins asks you to tap again to confirm. Under the areas, the departure summary gives the next airstrip, its runway, your load, fuel and range, the take-off run, the wind, the weather and the time. If something stops the take-off (more crates aboard than this aircraft lifts, or a load too heavy for this runway) it says so and what to do, and *Take off* waits until it is fixed.
+Anything that costs coins asks you to tap again to confirm. Under the areas, one line gives the next airstrip, how far and its runway (a gold number counts the notes worth reading, such as a tight range); tap it for your aircraft, load, fuel and range, the take-off run, the wind, the weather and the time. If something stops the take-off (more crates aboard than this aircraft lifts, or a load too heavy for this runway) it says so and what to do, always in sight, and *Take off* waits until it is fixed. Your coins are under the airstrip's name.
 
 *Take off* puts you on the runway, lined up into the wind with the load aboard. *Back to the aircraft* takes you out to the plane where it stopped, brakes on and the load aboard: taxi and take off yourself. While parked on a strip, pause and choose *Ground operations* to open it again (nothing is paid twice).
 
@@ -153,7 +154,9 @@ The island scenery (about 37 MB) downloads as you fly to the islands that need i
 
 ## Controls
 
-**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle, the Flaps and Brake buttons beside it (and the trim buttons in Pilot and Simulation), and the rudder bar along the bottom. The thin bar left of the airspeed is the angle of attack: green is safe, yellow is close to the stall, red is past it. The throttle label turns red with the engine temperature when it runs hot. The camera button sits beside pause; drag the view outside the controls to look around.
+**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle (it shows its percentage while you hold it), two round buttons beside it, flaps (the flap on the icon droops with each notch) and brake (a wheel on the ground, the air brake in the air), with the trim buttons beside them in Pilot and Simulation, and the rudder bar along the bottom. Through your first flights the controls are labelled. The camera and pause buttons are at the top right; drag the view outside the controls to look around.
+
+**In flight** the top of the screen shows your airspeed, the arrow and distance to where you're going, and your height, with the fuel as a gold line under them that turns red when it runs low. Tap the numbers for the attitude, the climb rate, the fuel and range, and the engine's rpm (on a big screen they start open). The rest appears when it matters: a red warning when the engine runs hot, starves, stops or the fuel runs low; *STALL*; the thin angle-of-attack bar beside the airspeed as the wing nears the stall (white is safe, gold close, red past it); the approach cue on final. The contract in hand is a small chip under the numbers: it shows its whole objective for a few seconds when it changes, and again when you tap it.
 
 **Settings** (the menu and the pause card) have, besides the control profile:
 

@@ -1993,10 +1993,47 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             await mp.setViewportSize({ width: 844, height: 390 });
             const land = await mp.evaluate(() => { const $ = id => document.getElementById(id), sh = $("mapSheet").getBoundingClientRect(), z = $("mapZoom").getBoundingClientRect(); return { width: Math.round(sh.width), right: Math.round(sh.right), height: Math.round(sh.height), overlap: z.right > sh.left && z.left < sh.right && z.bottom > sh.top, open: __sky.atlas.open }; });
             await mp.evaluate(() => __sky.map.close());
+            // the phone's flight UI, on its side: the few numbers, the rest a tap away; every control a 44 px target
+            // inside the screen; an old custom layout (its keys: thr, btns, rud, pad) still places the new controls; on
+            // final a short line of cues, not a paragraph
+            const ui = await mp.evaluate(() => {
+                const s = __sky, sv = s.save, st = s.st, $ = id => document.getElementById(id), out = {}, shown = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
+                const frame = () => window.__raf(performance.now() + (out.f = (out.f || 0) + 1) * 16);
+                s.respawn(); for (let i = 0; i < 12; i++) frame();
+                out.more = shown($("more")); $("strip").click(); out.moreOpen = shown($("more")); $("strip").click();
+                out.warn = shown($("warn"));
+                const small = [], outside = [];
+                for (const id of ["thr", "bFlap", "bBrake", "rud", "pause", "bCam", "strip"]) {
+                    const q = $(id).getBoundingClientRect();
+                    if (q.width < 44 || q.height < 44) small.push(`${id} ${Math.round(q.width)}×${Math.round(q.height)}`);
+                    if (q.left < 0 || q.top < 0 || q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5) outside.push(id);
+                }
+                out.small = small; out.outside = outside;
+                const key = `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${sv.hand === "left" ? "left" : "right"}`, keep = JSON.stringify(sv.input.layout || {});
+                const r0 = { btns: $("btns").getBoundingClientRect(), rud: $("rud").getBoundingClientRect() };
+                sv.input.layout = { [key]: { btns: { dx: 0.05, dy: -0.1, s: 1.2 }, rud: { dx: 0.02, dy: 0, s: 1 }, pad: { x: 0.55, y: 0.3, w: 0.4, h: 0.6 } } };
+                s.applyLayout();
+                const r1 = { btns: $("btns").getBoundingClientRect(), rud: $("rud").getBoundingClientRect(), pad: $("pad").getBoundingClientRect() };
+                out.layout = { btns: Math.round(r1.btns.left - r0.btns.left) === Math.round(0.05 * innerWidth) && r1.btns.width > r0.btns.width * 1.15, rud: Math.round(r1.rud.left - r0.rud.left) === Math.round(0.02 * innerWidth), pad: Math.abs(r1.pad.left - 0.55 * innerWidth) < 1 };
+                sv.input.layout = JSON.parse(keep); s.applyLayout();
+                // on final for the next strip, 1.5 km out: the cue line, short
+                const tg = s.target(), rw = tg.rw, sg = s.appr.s, Lx = rw.dx * sg, Lz = rw.dz * sg, a = -rw.len / 2 - 1400, h = Math.atan2(-Lx, -Lz);
+                st.pos.set(rw.x + Lx * a, Math.max(0, s.groundAt(rw.x, rw.z)) + 80, rw.z + Lz * a); st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2));
+                st.vel.set(Lx, -0.07, Lz).setLength(34); st.w.set(0, 0, 0); st.thr = st.rpm = 0.35; st.parked = false; st.wheels = 0; st.ias = 34;
+                for (let i = 0; i < 260; i++) s.tick(1 / 60);
+                for (let i = 0; i < 10; i++) frame();
+                out.cue = { on: shown($("cue")), text: $("cue").textContent, near: document.body.classList.contains("near") };
+                s.respawn(); for (let i = 0; i < 10; i++) frame();
+                out.cue.after = shown($("cue"));
+                return out;
+            });
             check("discoveries survive a reload", ph.kept === "2,1,0", `after a reload Gull Rock is charted, the first easy island sighted, Palmera unknown: ${ph.kept}`);
             check("the map works by touch on a phone", Math.abs(ph.pan.dx - 120) <= 2 && Math.abs(ph.pan.dz - 80) <= 2 && !ph.pan.sel && Math.abs(ph.pinch - 2.5) < 0.05 && ph.tap.sel === "home.island.01" && ph.tap.sheet && ph.tap.bottom <= 844 && ph.tap.top > 844 * 0.4 && ph.tap.width === 390
                 && ph.small.length === 0 && ph.outside.length === 0 && land.open && land.width < 844 * 0.5 && land.right <= 844 && !land.overlap && merr.length === 0,
                 `drag moved the map ${ph.pan.dx}, ${ph.pan.dz} px (no tap); pinch zoomed ${ph.pinch.toFixed(2)}×; a tap opened "${ph.tap.text}…" as a sheet from ${ph.tap.top} to ${ph.tap.bottom} px; ${ph.small.length ? "small: " + ph.small.join(", ") : "every control 44 px or more"}${ph.outside.length ? "; off screen: " + ph.outside.join(", ") : ""}; landscape: a ${land.width} px side panel, zoom buttons clear of it${merr.length ? "; errors: " + merr.join(" | ") : ""}`);
+            check("the phone's flight UI is short, a tap opens the rest, and old layouts still fit", !ui.more && ui.moreOpen && !ui.warn && ui.small.length === 0 && ui.outside.length === 0 && ui.layout.btns && ui.layout.rud && ui.layout.pad
+                && ui.cue.on && /^RWY \d\d/.test(ui.cue.text) && /flaps 30 · \d+ kt/.test(ui.cue.text) && ui.cue.text.length < 110 && ui.cue.near && !ui.cue.after,
+                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; an old layout moves the buttons ${ui.layout.btns}, the rudder ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
         }
         await ctx.close();
     }

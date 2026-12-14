@@ -369,25 +369,26 @@ export function sheetHtml(id) {
         const L = leadOf(save, pl.id);
         title = pl.rw ? (pl.easy ? "Rumoured islet" : "Rumoured island") : "Rumoured islet";
         notes.push(`Pilots at ${L && L.from ? placeName(L.from) : "the strips"} talk of ${pl.easy ? "a small island with a strip" : "an island with an airstrip"} somewhere in the circle on the map.`);
-        facts = [where, fact("Where", `within about ${km(p.area.r)} km of the circle's middle`), fact("Name", unknown), fact("Runway", unknown), fact("Services", unknown)];
+        facts = [where, fact("Where", `within about ${km(p.area.r)} km of the circle's middle`), fact("Name, runway, services", unknown)];
         notes.push("Fly into the circle to sight it, then low over it to chart its strip.");
     } else if (p.lv === SIGHTED) {
         title = pl.rw ? (pl.easy ? "Uncharted islet" : "Uncharted island") : "Islet";
-        facts = [where, fact("Size", `about ${km(pl.R * 2)} km across`), fact("Name", unknown), fact("Runway", pl.rw ? "not charted" : "none seen"), fact("Services", unknown)];
+        facts = [where, fact("Size", `about ${km(pl.R * 2)} km across`), fact("Runway", pl.rw ? "not charted" : "none seen"), fact("Name, services", unknown)];
         notes.push(`Seen from afar. Fly within ${km(CHART.near)} km of its coast, below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft, for ${CHART.hold} s to chart it.`);
     } else {
         title = pl.name || "Islet";
         sub = pl.rw ? (pl.easy ? "practice strip" : TYPE_NAMES[pl.type] ? `${TYPE_NAMES[pl.type]} island` : "island") : "islet";
-        if (!here && pl.rw) facts.push(where, fact("Flight time", `about ${Math.max(1, Math.round(d / 46 / 60))} min`));
+        // a few rows: how far (and how long), the runway in one line, the wind, the approach, the services
+        if (!here && pl.rw) facts.push(fact("Distance", `${km(d)} km on ${head(brg)} · about ${Math.max(1, Math.round(d / 46 / 60))} min`));
         else if (!here) facts.push(where);
         if (pl.rw) {
             const rw = pl.rw, s = landingSense(pl, o.x, o.z);
-            facts.push(fact("Runway", `${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}`), fact("Runways", `${rwyNum(pl, 1)} / ${rwyNum(pl, -1)}`), fact("Slope", Math.abs(rw.slope || 0) >= 0.005 ? `${Math.abs(rw.slope * 100).toFixed(1)}%` : "level"), fact("Prevailing wind", windWords(pl.wind0)));
+            facts.push(fact("Runway", `${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name} · ${rwyNum(pl, 1)}/${rwyNum(pl, -1)} · ${Math.abs(rw.slope || 0) >= 0.005 ? `${Math.abs(rw.slope * 100).toFixed(1)}% slope` : "level"}`), fact("Wind", `usually ${windWords(pl.wind0)}`));
             const hz = [Math.abs(rw.slope || 0) >= 0.01 && "sloping strip: land uphill", pl.plateau && "clifftop strip: no undershoot", pl.cone && "volcano beside the strip", rw.surf !== "paved" && `${rw.surf} surface: longer runs`].filter(Boolean);
             facts.push(fact("Approach", hz.length ? hz.join("; ") : "no hazards known"));
             if (p.lv === VISITED) {
                 const f = facilitiesAt(pl).map(x => FACILITIES[x].name), n = save.tracks.filter(t => t.to === rw.id).length;
-                facts.push(fact("Services", f.length ? f.join(", ") : "none"), fact("Flights here", n ? `${n} in the log` : "none in the log"));
+                facts.push(fact("Services", f.length ? f.join(", ") : "none"), fact("Flights here", n ? `${n} in the log` : "none yet"));
             } else facts.push(fact("Services", "unknown until you land"));
             if (!here) notes.push(`Landing on runway ${rwyNum(pl, s)} from here.`);
         }

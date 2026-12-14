@@ -61,9 +61,11 @@ padEl.addEventListener("pointerup", releaseStick); padEl.addEventListener("point
 // throttle: drag up or down from wherever you touch it, so the thumb never has to find the fill edge
 const thrEl = $("thr");
 let thrId = null, thrY0 = 0, thr0 = 0;
-thrEl.addEventListener("pointerdown", e => { thrId = e.pointerId; thrEl.setPointerCapture(e.pointerId); thrY0 = e.clientY; thr0 = st.thr; e.preventDefault(); });
+// (its percentage shows while the thumb is on it)
+thrEl.addEventListener("pointerdown", e => { thrId = e.pointerId; thrEl.setPointerCapture(e.pointerId); thrY0 = e.clientY; thr0 = st.thr; thrEl.classList.add("live"); e.preventDefault(); });
 thrEl.addEventListener("pointermove", e => { if (e.pointerId === thrId) st.thr = clamp(thr0 + (thrY0 - e.clientY) / (thrEl.getBoundingClientRect().height * 0.85), 0, 1); });
-thrEl.addEventListener("pointerup", () => thrId = null); thrEl.addEventListener("pointercancel", () => thrId = null);
+const relThr = () => { thrId = null; thrEl.classList.remove("live"); };
+thrEl.addEventListener("pointerup", relThr); thrEl.addEventListener("pointercancel", relThr);
 const bBrake = $("bBrake");
 bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
 $("bFlap").addEventListener("click", () => cycleFlaps());
@@ -82,7 +84,8 @@ rudEl.addEventListener("pointermove", e => { if (e.pointerId !== rudId) return; 
 const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0; rudKnob.style.transform = ""; };
 rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
 $("pause").addEventListener("click", () => pauseGame());
-export function cycleFlaps() { st.flaps = (st.flaps + 1) % 3; $("bFlap").textContent = "Flaps " + ["0", "10°", "30°"][st.flaps]; $("bFlap").classList.toggle("act", st.flaps > 0); }
+// the flaps button draws its flap at the setting (and two pips for the notches), and says it to a screen reader
+export function cycleFlaps() { st.flaps = (st.flaps + 1) % 3; const b = $("bFlap"); b.dataset.f = st.flaps; b.setAttribute("aria-label", "Flaps " + ["0", "10°", "30°"][st.flaps]); b.classList.toggle("act", st.flaps > 0); }
 $("bCam").addEventListener("click", () => { if (state === "fly" || state === "paused") cycleCam(1); });
 // once a frame in every state: the gamepad's buttons (pause and resume work in the menu and paused too)
 export function pollInput() {
@@ -148,7 +151,7 @@ export function readControls(dt) {
     else if (P.autoTrim && st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
     bBrake.classList.toggle("act", st.brake);
     const air = st.wheels === 0 && st.airT > 1;
-    if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.textContent = air ? "Air brake" : "Brake"; }
+    if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.setAttribute("aria-label", air ? "Air brake" : "Brake"); bBrake.querySelector(".lab").textContent = air ? "Air brake" : "Brake"; }
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters

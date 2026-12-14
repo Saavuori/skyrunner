@@ -59,9 +59,10 @@ const CRUISE = 46;   // m/s: what rangeEst() assumes, for flight-time estimates
 // recommended few, the sort, a tier, a destination picked on the map, and the last refusal), a purchase or a
 // cancellation waiting for its confirming tap, the phone's More menu
 export let htab = "log", pick = { grp: "now", all: false, sort: "rec", tier: 0, dest: null, why: "" };
-let arm = null, more = false, here = null;
+let arm = null, more = false, here = null, footOpen = false;
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 export function setHtab(v) { htab = v; arm = null; more = false; }
-export function resetPick() { arm = null; pick.dest = null; pick.why = ""; }
+export function resetPick() { arm = null; pick.dest = null; pick.why = ""; footOpen = false; }
 
 // the strip the plane is on, the load aboard, and where the leg goes
 function leg(is) {
@@ -82,7 +83,8 @@ function logArea(is) {
     if (arrival.to) rep.push(`Take-off run <b>${arrival.to} m</b>${arrival.toLen ? `, ${pct(arrival.to, arrival.toLen)} of that runway` : ""}.`);
     if (ld) rep.push(`${ld.used <= ld.len * 0.5 ? "Short-field landing" : ld.used <= ld.len * 0.8 ? "Good landing" : "Long landing"}: touched down <b>${ld.past} m</b> past the threshold at ${ld.sink.toFixed(1)} m/s and stopped after <b>${ld.roll} m</b>${ld.best ? ` <span class="best">new best</span>` : save.best.ld ? ` (best ${save.best.ld} m)` : ""}, using ${pct(ld.used, ld.len)} of the ${ld.len} m runway.`);
     const fresh = arrival.at === is.rw.id;
-    return `${fresh && lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span class="${l[1] < 0 ? "neg" : ""}">${l[1] < 0 ? "−" : "+"}${Math.abs(l[1])}</span></div>`).join("")}</div>` : fresh ? `<p class="note">Refuelled. You've been here before, so no reward this time.</p>` : `<p class="note">No new flight since you landed here.</p>`}
+    const sum = lines.reduce((a, l) => a + l[1], 0), money = v => `${v < 0 ? "−" : "+"}${Math.abs(v)}`;
+    return `${fresh && lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span class="${l[1] < 0 ? "neg" : ""}">${money(l[1])}</span></div>`).join("")}${lines.length > 1 ? `<div class="total">Total <span class="${sum < 0 ? "neg" : ""}">${money(sum)} coins</span></div>` : ""}</div>` : fresh ? `<p class="note">Refuelled. You've been here before, so no reward this time.</p>` : `<p class="note">No new flight since you landed here.</p>`}
         ${fresh && arrival.notes && arrival.notes.length ? `<div class="flight notes">${arrival.notes.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
         ${fresh && rep.length ? `<div class="flight">${rep.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
         ${fresh && ld && REC.len > 40 ? `<p><button class="alt" data-replay="1">Watch the landing</button></p>` : ""}
@@ -262,16 +264,21 @@ function footer(is) {
     const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360, xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944);
     const night = isNight(), dusk = !night && isNight(clock + 1.2);
     const dir = compass(bearing(is.rw.x, is.rw.z, a.x, a.z));
+    // one line: where to, how far, on what runway; a tap for the aircraft, the take-off run, the weather and the notes.
+    // What stops the take-off is always there.
+    const head = a.known ? `Next: <b>${t.name}</b> · ${(R.d / 1000).toFixed(1)} km · RWY ${rwyNum(t, ls)}`
+        : a.lead ? `Next: <b>${a.name}</b> · about ${Math.max(1, Math.round(R.d / 1000))} km ${dir}` : `Next: <b>${a.name}</b> · ${(R.d / 1000).toFixed(1)} km ${dir}`;
     const lines = [
-        a.known ? `Next: <b>${t.name}</b>${TYPE_NAMES[t.type] ? ` (${TYPE_NAMES[t.type]})` : ""}, ${(R.d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}.`
-            : a.lead ? `Next: <b>${a.name}</b>, about ${Math.max(1, Math.round(R.d / 1000))} km ${dir}: a lead, not on your chart. Fly into its area to sight it, then low over it to chart its strip.`
-            : `Next: <b>${a.name}</b>, ${(R.d / 1000).toFixed(1)} km ${dir}: sighted, not charted. Fly low over it to chart its runway before landing.`,
+        a.known ? `<b>${t.name}</b>${TYPE_NAMES[t.type] ? ` (${TYPE_NAMES[t.type]})` : ""}, ${(R.d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}.`
+            : a.lead ? `A lead, not on your chart. Fly into its area to sight it, then low over it to chart its strip.`
+            : `Sighted, not charted. Fly low over it to chart its runway before landing.`,
         `${AC[save.plane].name} · fuel full, range ${(R.range / 1000).toFixed(1)} km · ${R.kg ? `${R.kg} kg aboard` : "empty"} · take-off run about ${est} m of ${R.len} m${grade >= 0.005 ? " uphill" : grade <= -0.005 ? " downhill" : ""}.`,
         `Wind ${windText(t.wind)}${a.known && t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across)` : ""} · ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, ${Math.round(visKm(W.vis))} km${W.nCells ? `, cloud base ${Math.round(W.base * 3.28 / 100) * 100} ft` : ""} · departing ${clockText(clock)}${night ? ", <b>night</b>: the runways are lit" : dusk ? ": the light is going" : ""}.`,
     ];
-    const issues = [...R.blocks.map(b => `<div class="block">${b.text} ${b.fix}</div>`), ...R.warns.map(w => `<div class="warn">${w.text} ${w.fix}</div>`)].join("");
-    return `<div class="ready">${lines.map(l => `<div>${l}</div>`).join("")}${issues}</div>
-        <div class="row go"><button class="main" id="bTakeoff" ${R.blocks.length ? "disabled" : ""}>Take off</button><button class="alt" id="bPark">Back to the aircraft</button>${night || dusk ? `<button class="alt" id="bWait" data-wait="1">Wait for morning</button>` : ""}<span class="coins">${save.coins} coins</span></div>`;
+    const blocks = R.blocks.map(b => `<div class="block">${b.text} ${b.fix}</div>`).join(""), warns = R.warns.map(w => `<div class="warn">${w.text} ${w.fix}</div>`).join("");
+    return `<button class="dline" data-foot="1" aria-expanded="${footOpen}"><span>${head}</span>${R.warns.length && !footOpen ? `<i class="wdot" aria-label="${R.warns.length} to read">${R.warns.length}</i>` : ""}${CHEV}</button>
+        <div class="ready">${footOpen ? lines.map(l => `<div>${l}</div>`).join("") + warns : ""}${blocks}</div>
+        <div class="row go"><button class="main" id="bTakeoff" ${R.blocks.length ? "disabled" : ""}>Take off</button><button class="alt" id="bPark">Back to the aircraft</button>${night || dusk ? `<button class="alt" id="bWait" data-wait="1">Wait for morning</button>` : ""}</div>`;
 }
 
 // ---------- the hub itself ----------
@@ -291,6 +298,7 @@ export function hub(is) {
     const chips = card.querySelector(".mfilt"), chosen = chips && chips.querySelector(".sel");
     if (chosen) chips.scrollLeft = Math.max(0, chosen.offsetLeft - chips.offsetLeft - 24);
     $("hName").textContent = is.name;
+    $("hCoins").textContent = `${save.coins} coins`;
     const has = facilitiesAt(is).map(f => FACILITIES[f].name);
     $("hSub").textContent = `${Math.round(is.rw.len)} m ${(SURF[is.rw.surf] || SURF.paved).name}${is.easy ? " · practice strip" : ""} · ${has.length ? has.join(", ") : "no facilities"}`;
     setCrates(crates);
@@ -331,6 +339,7 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.wait) return restUntilMorning(is);
     if (ds.replay) return startReplay("hangar");
     if (ds.more) { more = !more; return hub(is); }
+    if (ds.foot) { footOpen = !footOpen; return hub(is); }
     if (ds.tab) { setHtab(ds.tab); setFocus(null); setPreview(false); setBoughtT(0); orbit.seek = true; return hub(is); }
     if (ds.atlas) return openHubMap(is);
     if (ds.atlasSel) return openHubMap(is, { sel: ds.atlasSel });

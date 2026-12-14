@@ -18,29 +18,39 @@
 <body>
 <div id="stats"></div>
 <div id="hud">
-  <div id="strip">
-    <div id="aoa" title="angle of attack"><i id="aoamark"></i></div><div class="cell"><div class="val" id="ias">0</div><div class="k">kt</div></div>
-    <div class="cell"><div class="val" id="alt">0</div><div class="k"><span id="altk">ft</span> <span id="vs"></span></div></div>
-    <div id="adi"><div id="horizon"></div></div>
-    <div class="cell" id="nav"><svg id="arrow" viewBox="-15 -15 30 30"><path d="M0-13 L10 10 L0 4 L-10 10Z" fill="#ffc935" stroke="#0b2236" stroke-width="1.5"/></svg><div><div class="val" id="tdist">0 km</div><div class="k" id="tname"></div></div></div>
-    <div class="cell" id="fuelc"><div id="fuelbar"><i></i></div><div class="k"><span id="fuelL"></span> · <span id="range"></span></div></div>
-    <button id="bCam" aria-label="Change camera" title="Camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg></button>
-    <button id="pause" aria-label="Pause">II</button>
+  <div id="top">
+    <div id="strip" role="button" tabindex="0" aria-expanded="false" aria-label="Instruments: tap for more">
+      <div class="ro" id="spd"><div id="aoa" title="angle of attack"><i id="aoamark"></i></div><span class="val" id="ias">0</span><span class="k">kt</span></div>
+      <div class="ro" id="nav"><svg id="arrow" viewBox="-15 -15 30 30" aria-hidden="true"><path d="M0-13 L9 10 L0 5 L-9 10Z"/></svg><span class="val" id="tdist">0 km</span><span class="k" id="tname"></span></div>
+      <div class="ro" id="alts"><span class="val" id="alt">0</span><span class="k" id="altk">ft</span></div>
+      <div id="fuelbar" aria-hidden="true"><i></i></div>
+    </div>
+    <div id="more"><div id="adi"><div id="horizon"></div></div><span><b id="vs">0</b> ft/min</span><span>fuel <b id="fuelL"></b> · <b id="range"></b></span><span id="rpmlab"></span></div>
+    <div id="warn" role="status"></div>
+    <div id="stall">STALL</div>
+    <button id="hobj" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h5"/></svg><span id="hobjN"></span><span id="hobjD"></span></button>
+    <div id="cue" role="status"></div>
+    <div id="msg" role="status"></div>
   </div>
-  <div id="hobj"></div>
-  <div id="stall">STALL</div>
+  <div id="corner">
+    <button id="bCam" class="ibtn" aria-label="Change camera" title="Camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button id="pause" class="ibtn" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+  </div>
   <div id="camlab"></div>
   <div id="ledit"><b>Touch layout</b><span id="leditKey"></span><span class="note">Drag a control to move it, its corner to resize it.</span><button class="alt small" id="leditReset">Reset</button><button class="main small" id="leditDone">Done</button></div>
-  <div id="msg"></div>
   <div id="amapw"><canvas id="amap" width="192" height="192"></canvas><div id="amaplab"></div></div>
   <div id="sinkm"><div id="sinkbar"><i id="sinkmark"></i></div><span id="sinklab"></span></div>
-  <div id="pad"><div id="ring"><div id="knob"></div><span>Steer</span></div></div>
+  <div id="pad"><div id="ring"><div id="knob"></div><span class="lab">Steer</span></div></div>
   <div id="left">
     <div id="lrow">
-      <div id="thr"><div id="thrfill"></div><div id="thrlab">0%</div><div class="k" id="rpmlab">idle</div></div>
-      <div id="btns"><button id="bFlap">Flaps 0</button><button id="bBrake">Brake</button><div id="trim"><button id="bTrimUp" aria-label="Trim nose up">▲ up</button><button id="bTrimDn" aria-label="Trim nose down">▼ dn</button><div id="trimbar"><i id="trimmark"></i></div></div></div>
+      <div id="thr" aria-label="Throttle"><div id="thrfill"></div><div id="thrlab">0%</div><span class="lab">Throttle</span></div>
+      <div id="btns">
+        <button id="bFlap" class="cbtn" data-f="0" aria-label="Flaps 0"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="wing" d="M3.5 17c1.6-3.2 6.4-5 11.6-5 2.3 0 4.3.3 6 .8l-.4 3.3z"/><path class="flap" d="M22.6 13.6l6.4 1.4"/></svg><i class="pips"><b></b><b></b></i><span class="lab">Flaps</span></button>
+        <button id="bBrake" class="cbtn" aria-label="Brake"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="gnd"><circle cx="16" cy="16" r="7"/><path d="M6 9.5a12 12 0 0 0 0 13M26 9.5a12 12 0 0 1 0 13"/></g><g class="airb"><path d="M3 20c4-3 12-4 22-3.4l4 .6-.4 2L3 21z"/><path d="M13 16.6l5-6.6"/></g></svg><span class="lab">Brake</span></button>
+        <div id="trim"><button id="bTrimUp" class="cbtn" aria-label="Trim nose up"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 19l6-6 6 6"/></svg></button><div id="trimbar" aria-hidden="true"><i id="trimmark"></i></div><button id="bTrimDn" class="cbtn" aria-label="Trim nose down"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 13l6 6 6-6"/></svg></button><span class="lab">Trim</span></div>
+      </div>
     </div>
-    <div id="rud"><div id="rudknob"></div><span><i>◀</i><i>▶</i></span></div>
+    <div id="rud" aria-label="Rudder"><div id="rudknob"></div><span class="lab">Rudder</span></div>
   </div>
 </div>
 
@@ -53,34 +63,39 @@
 <div class="panel" id="pMenu"><div class="card">
   <h1>Sky Runner</h1>
   <p>Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
-  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bFull">Full screen</button><span class="note" id="progress"></span></div>
+  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
+  <p class="note" id="progress"></p>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
   <p class="note" id="saveNote"></p>
+  <details class="how"><summary>How to fly</summary>
   <div class="tips">
     <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more when loaded. Your take-off run is measured.</div>
     <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
-    <div><b>Find the runway</b> Line up the two gold beams, bright one nearer, and follow the flashing lead-in lights. The map under the instruments shows which way the runway lies and its number.</div>
+    <div><b>Find the runway</b> Line up the two gold beams, bright one nearer, and follow the flashing lead-in lights. Near the destination a round map shows which way the runway lies and its number, and a line of cues gives the runway, the wind and the speed to fly.</div>
     <div><b>Land</b> Into the wind (watch the windsock). Flaps 30°, about 60 kt, more when loaded. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
     <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
     <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
-  <div class="row"><button class="alt" id="bSet1">Settings</button></div>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the round flaps and brake buttons (and trim in Pilot and Simulation) and the rudder bar. Tap the numbers at the top for more instruments, and the contract chip for its whole objective. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
+  </details>
+
 </div></div>
 
-<div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
+<div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div><div id="hCoins" class="coins"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
 
 <div id="rpskip">Replay · tap to return</div>
-<div class="panel" id="pCrash"><div class="card">
+<div class="panel" id="pCrash"><div class="card menu">
   <h2 id="crashWhy">Crashed</h2>
   <p id="crashTxt"></p>
-  <div class="row"><button class="main" id="bRetry">Try again</button><button class="alt" id="bReplayCrash">Watch the replay</button></div>
+  <button class="main" id="bRetry">Try again</button>
+  <div class="list"><button class="alt" id="bReplayCrash">Watch the replay</button></div>
 </div></div>
 
-<div class="panel" id="pPause"><div class="card">
+<div class="panel" id="pPause"><div class="card menu">
   <h2>Paused</h2>
-  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bMenu">Main menu</button></div>
-  <div class="row"><button class="alt" id="bSet2">Settings</button><button class="alt" id="bReset">Reset progress</button></div>
+  <button class="main" id="bResume">Resume</button>
+  <div class="list"><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
+  <button class="quiet" id="bReset">Reset progress</button>
 </div></div>
 
 <div id="pMap" aria-hidden="true" role="dialog" aria-label="Map">

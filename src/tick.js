@@ -1,5 +1,5 @@
 import { Q, V3, clamp, noise } from "./util.js";
-import { MASS, SP, persist, profile, save } from "./progress.js";
+import { MASS, SP, persist, profile, reach, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
 import { buzzGear, buzzTouchdown } from "./ui/haptics.js";
 import { TYPE_NAMES, byId, rwLocal } from "./world/islands.js";
@@ -15,6 +15,7 @@ import { emit } from "./render/effects.js";
 import { noiseBurst } from "./audio.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
+import { setCue } from "./ui/hud.js";
 import { explore as contractsExplore } from "./world/contracts.js";
 import { DRIFT_OK, arrive, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 
@@ -26,6 +27,21 @@ function crossText(t) {
     const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
     if (wind.spd <= 2.5 || xk < 4) return "";
     return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${profile().decrab ? " (Arcade helps with that)" : ""}.`;
+}
+// the approach, as a line of short cues on the HUD (ui/hud.js): the runway, the wind, the strip, a shower near it, the
+// flaps and speed. Through the first flights a message adds how to fly it.
+function approachCue(t) {
+    const W = windOn(t.rw, appr.s), xk = Math.round(Math.abs(W.cross) * 1.944), kt = Math.round(wind.spd * 1.944), shower = wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500);
+    const from = String(Math.round(((wind.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0");
+    const cues = [`<b>RWY ${rwyNum(t, appr.s)}</b>`,
+        `<span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4h7a2 2 0 1 0-2-2M1 8h9a2 2 0 1 1-2 2"/></svg>${wind.spd <= 2.5 ? "calm" : slopeRules(t.rw, wind) || Math.abs(W.cross) > W.head ? `${from}° ${kt} kt` : `into wind ${kt} kt`}</span>`];
+    if (wind.spd > 2.5 && xk >= 4) cues.push(`<span class="w">crosswind ${xk} kt ${W.cross > 0 ? "R" : "L"}</span>`);
+    const strip = stripText(t.rw, appr.s, true);
+    if (strip) cues.push(`<span>${strip}</span>`);
+    if (shower) cues.push(`<span class="w">shower near the field</span>`);
+    cues.push(`<span>flaps 30 · ${approachKt(MASS + st.cargo)} kt</span>`);
+    setCue(cues.join(" "), t);
+    if (reach() < 2) flash("On final", `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}`, 7);
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 // The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,
@@ -165,7 +181,7 @@ export function gameTick(dt) {
         }
     }
     const t = target(), td = dist2(t);
-    if (td < 2200 && hinted !== t.n && st.airT > 3 && level(save, t.id) >= CHARTED) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : slopeRules(t.rw, wind) || Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${stripText(t.rw, appr.s)}${crossText(t)}${wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500) ? " A shower is passing near the field: expect sink and gusts, and keep a few knots extra." : ""} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
+    if (td < 2200 && hinted !== t.n && st.airT > 3 && level(save, t.id) >= CHARTED) { hinted = t.n; approachCue(t); }
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters
