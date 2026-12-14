@@ -1,0 +1,3 @@
+# Logs written by Chrome during test runs
+debug.log
+*.log
