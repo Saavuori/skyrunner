@@ -6,15 +6,15 @@ import { MISSION, SURF, approachKt, groundAt, land, rotateKt, runEstimate, stall
 import * as contracts from "./world/contracts.js";
 import { acceptContract, cancelContract, focusContract } from "./ops.js";
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
-import { cloudShU, sky, sun } from "./render/sky.js";
-import { SHORE, drawShore, floor, sea, seaU, texOrigin } from "./render/sea.js";
+import { cloudShU, fogDensity, sky, sun } from "./render/sky.js";
+import { SHORE, drawShore, floor, sea, seaReach, seaU, texOrigin } from "./render/sea.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
 import { groundFiles } from "./world/ground.js";
 import { propsAtlas } from "./world/props.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
-import { WEATHER, clouds, forecast, placeCloud, setWeather, visKm, wx } from "./world/weather.js";
+import { WEATHER, clouds, forecast, placeCloud, rain, setWeather, shafts, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { cockpit, discMat, landLight, plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
@@ -23,9 +23,9 @@ import { dressRig } from "./plane/rig.js";
 import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
-import { tickFx } from "./render/effects.js";
+import { shiftFx, tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
-import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, mis, physics, setWind, sideLimit, st, windV } from "./flight/physics.js";
+import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
 import { bake, unbake } from "./render/batch.js";
@@ -39,9 +39,9 @@ import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js"
 import { openSettings, settingsTab } from "./ui/settings.js";
 import { arrival, arrive, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
-import { drawnPose, gameTick } from "./tick.js";
+import { drawnPose, gameTick, remapPose, snapPose } from "./tick.js";
 import { hud } from "./ui/hud.js";
-import { REC, endReplay, recTick, replayFrame, rp, startReplay } from "./replay.js";
+import { REC, endReplay, recTick, replayFrame, rp, shiftRec, startReplay } from "./replay.js";
 import { AQ, adaptQuality, applyGfx } from "./render/quality.js";
 import { statsFrame } from "./ui/stats.js";
 import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
@@ -50,6 +50,12 @@ import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
+import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
+import { ST as STREAM, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo } from "./world/stream.js";
+import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
+import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
+import { homeFrame, localFrame, RADIUS } from "./world/planet.js";
+import { heightAt, surfaceAt as streamedAt } from "./world/height.js";
 import "./audio.js";
 import "./ui/map.js";
 
@@ -63,6 +69,51 @@ let last = performance.now(), cloudsPlaced = false, panelT = 0;
 // the frame, timed for the stats readout (and for tests/perf.js, which collects every frame's numbers in PERF.log:
 // when, the frame's time, the part of it in renderer.render(), draw calls, triangles, pixel ratio)
 const PERF = { log: null, draw: 0 };
+// ---------- the floating origin (world/origin.js) ----------
+// Everything that holds a position in the frame, carried into frame F in one place: the aircraft (its position, and
+// its velocity and attitude turned by the frames' turn there), the drawn pose, the camera, the particles, the
+// replay's recording, the clouds and showers, the take-off and landing measures, the wind's direction. The tracks
+// and discoveries are kept in the home frame anyway (tick.js converts), and the streamed tiles place themselves.
+const _turn = new Q(), _upv = new V3(0, 1, 0);
+export function reanchor(F) {
+    const A = wframe, turn = mapTurn(A, F, st.pos.x, st.pos.z);
+    _turn.setFromAxisAngle(_upv, turn);
+    const mp = v => { const p = mapPoint(A, F, v.x, v.z); v.x = p.x; v.z = p.z; return v; };
+    mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
+    remapPose(mp, _turn);
+    mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
+    shiftFx(mp, _turn); shiftRec(mp, _turn);
+    for (const c of clouds) mp(c.position);
+    for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
+    for (const k of ["from", "lift", "td"]) if (meas[k]) mp(meas[k]);
+    mis.pv.applyQuaternion(_turn);
+    setWind({ ...wind, from: wind.from - turn });
+    setFrame(F);
+    SHORE.dirty = true;
+}
+// is a built (authored) island within km of home-frame point (x, z)?
+const nearAuthored = (x, z, km) => land.some(is => Math.hypot(is.x - x, is.z - z) < km * 1000);
+function followOrigin() { const F = frameFor(st.pos.x, st.pos.z, nearAuthored); if (F) reanchor(F); }
+// Far from home the authored world (in the home frame) is not where the frame says: it is hidden while the view is
+// drawn. What is kept: lights, the sky, the sea, the aircraft, clouds and weather, particles, the streamed tiles.
+const KEEP = new Set();
+function hideAuthored() {
+    if (atHome()) return null;
+    if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
+    const hid = [];
+    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && o !== rp.ghost) { o.visible = false; hid.push(o); }
+    return hid;
+}
+const showAuthored = hid => { if (hid) for (const o of hid) o.visible = true; };
+// how far the view reaches: to where the haze hides all, at least 30 km, at most the tier's streamed view; the haze
+// is never so thin that the end of that view shows (1 − e^−(2.15)² ≈ 99% haze there)
+function farView() {
+    const T = STREAM_TIERS[save.gfx] || STREAM_TIERS.balanced, reach = STREAM.on ? T.view : 30000;
+    fogDensity.value = Math.max(fogDensity.value, 2.15 / reach);
+    const far = clamp(2.3 / fogDensity.value, 30000, reach);
+    if (Math.abs(far - camera.far) > camera.far * 0.02) { camera.far = far; camera.updateProjectionMatrix(); }
+    seaReach(Math.max(30000, camera.far * 1.05));
+}
 function frame(now) {
     const t0 = performance.now();
     frame0(now);
@@ -77,6 +128,7 @@ function frame0(now) {
     // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
     if (atlasOn()) return;
     if (state === "fly") { gameTick(dt); recTick(dt); }
+    if (state !== "hangar") followOrigin();
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(islandOf(save.at)); dressPlane(); }
@@ -120,7 +172,7 @@ function frame0(now) {
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
     texOrigin.set(Math.round(camera.position.x / 4096) * 4096, Math.round(camera.position.z / 4096) * 4096);
     seaU.uTime.value = tt;
-    if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) drawShore(camera.position.x, camera.position.z);
+    if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) { const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
     sun.target.position.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14);
     sun.position.copy(sun.target.position).addScaledVector(LIGHT, 400);
@@ -130,6 +182,7 @@ function frame0(now) {
         if (Math.hypot(c.position.x - st.pos.x, c.position.z - st.pos.z) > 7200) placeCloud(c, st.pos.x, st.pos.z, true);
     }
     weatherFrame(state === "fly" || state === "menu" ? dt : 0, tt);
+    farView();
     // each cloud's shadow footprint: centre, the height of its dense middle, and its width; 0 = no shadow,
     // for hidden clouds and those whose shadow falls more than 4 km away, where the haze hides it anyway
     clouds.forEach((c, i) => {
@@ -167,9 +220,16 @@ function frame0(now) {
     sceneryFrame(camera.position, tt);
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
+    // the streamed terrain for this view, then the view, bent by the planet's curve
+    camera.updateMatrixWorld();
+    streamFrame(camera.position, st.vel);
+    const hid = hideAuthored();
+    curveOn(camera.position);
     const r0 = performance.now();
     drawFrame(scene, camera);
     PERF.draw = performance.now() - r0;
+    curveOff();
+    showAuthored(hid);
 }
 // The 3D view takes its size from its own full-screen box, checked every frame: on Android, turning the
 // phone or going full screen can fire "resize" while the window still reports the old size, and no
@@ -230,6 +290,28 @@ window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startRepl
     discovery, tracks, legText, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn
     geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
+// the streamed terrain and the floating origin (step 5a-3)
+window.__sky.world = {
+    get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,
+    follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
+    // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
+    along(km, deg) {
+        const F = homeFrame, t = km * 1000 / RADIUS, b = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+        return [0, 1, 2].map(i => F.anchor[i] * c + (Math.sin(b) * F.east[i] + Math.cos(b) * F.north[i]) * s);
+    },
+    // the first coast (sea to land) on that great circle between km0 and km1, in km
+    coast(km0, km1, deg) { let prev = null; for (let k = km0; k <= km1; k += 0.25) { const h = heightAt(this.along(k, deg)); if (prev !== null && prev < 0 && h >= 0) return k; prev = h; } return null; },
+    // put the aircraft at unit vector p, y m up, heading hd (radians from north towards east), at v m/s: in the home
+    // frame if p is in it, else in a frame anchored at p
+    teleport(p, y = 500, hd = 0, v = 50) {
+        const h = homeFrame.fromUnit(p), home = p[0] * homeFrame.anchor[0] + p[1] * homeFrame.anchor[1] + p[2] * homeFrame.anchor[2] > 0.5 && Math.hypot(h.x, h.z) < 450e3;
+        setFrame(home ? homeFrame : localFrame(p));
+        st.pos.set(home ? h.x : 0, y, home ? h.z : 0);
+        st.q.setFromAxisAngle(_upv, -hd); st.vel.set(Math.sin(hd) * v, 0, -Math.cos(hd) * v); st.w.set(0, 0, 0);
+        snapPose(); SHORE.dirty = true;
+        for (const c of clouds) placeCloud(c, st.pos.x, st.pos.z, false);
+    },
+};
 // ?geo opens the developer's world map (?geo=region, ?geo=rivers) once the game has loaded
 const GEO_VIEW = new URLSearchParams(location.search).get("geo");
 if (GEO_VIEW !== null) ready.then(() => window.__sky.geoMap({ view: GEO_VIEW || "planet" }));

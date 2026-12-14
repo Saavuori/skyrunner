@@ -24,6 +24,15 @@ export function recTick(dt) {
     b[o] = st.pos.x; b[o + 1] = st.pos.y; b[o + 2] = st.pos.z; b[o + 3] = st.q.x; b[o + 4] = st.q.y; b[o + 5] = st.q.z; b[o + 6] = st.q.w; b[o + 7] = st.flapPos; b[o + 8] = st.rpm;
     REC.head = (REC.head + 1) % REC.n; REC.len = Math.min(REC.n, REC.len + 1);
 }
+// a new flat frame (main.js reanchor): every recorded position mapped, every attitude turned
+export function shiftRec(mp, turn) {
+    const b = REC.buf, p = new V3(), q = new Q();
+    for (let i = 0; i < REC.len; i++) {
+        const o = recAt(i);
+        mp(p.set(b[o], b[o + 1], b[o + 2])); b[o] = p.x; b[o + 2] = p.z;
+        q.set(b[o + 3], b[o + 4], b[o + 5], b[o + 6]).premultiply(turn); b[o + 3] = q.x; b[o + 4] = q.y; b[o + 5] = q.z; b[o + 6] = q.w;
+    }
+}
 export const rp = { on: false, t: 0, ghost: null, back: null, cam: new V3(), q0: new Q(), q1: new Q() };
 function recAt(i) { return ((REC.head - REC.len + i) % REC.n + REC.n) % REC.n * 9; }
 export function startReplay(back) {

@@ -99,8 +99,19 @@ const seaMaterial = () => {
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
     return new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
 };
-export const sea = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), seaMaterial());
+// The sea and the dark floor under it follow the camera out to the far plane (main.js scales them to it). Their grid
+// is fine near the middle and coarse at the rim (a point at t in [-1, 1] across sits at t·|t|), so the planet's curve
+// (render/curve.js, which bends vertices) bends them smoothly.
+function seaGrid(n = 96) {
+    const g = new THREE.PlaneGeometry(2, 2, n, n), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXY(i, x * Math.abs(x), y * Math.abs(y)); }
+    return g;
+}
+export const sea = new THREE.Mesh(seaGrid(), seaMaterial());
 sea.rotation.x = -Math.PI / 2; sea.frustumCulled = false; sea.renderOrder = -1;
-export const floor = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), new THREE.MeshBasicMaterial({ color: lin("#072a40"), toneMapped: false }));
+export const floor = new THREE.Mesh(seaGrid(48), new THREE.MeshBasicNodeMaterial({ color: lin("#072a40"), toneMapped: false }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -24.5; floor.frustumCulled = false;
+// the sea's reach: half its width (m), at least the 30 km it always had
+export function seaReach(r) { sea.scale.set(r, r, 1); floor.scale.set(r, r, 1); }
+seaReach(30000);
 scene.add(sea, floor);

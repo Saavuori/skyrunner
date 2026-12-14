@@ -12,6 +12,7 @@ import { landingSense, rwyNum } from "../world/beacons.js";
 import { isNight } from "../world/daytime.js";
 import { st } from "../flight/physics.js";
 import { facilitiesAt } from "../ops.js";
+import { toHome } from "../world/origin.js";
 
 // ---------- the map: the player's atlas ----------
 // The full-screen exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22): the home archipelago as far as the
@@ -70,7 +71,7 @@ const placeById = id => A.model.places.find(p => p.id === id);
 // where the map is seen from: the strip in the hub, the aircraft in flight
 function origin() {
     const o = A.opts || {};
-    if (o.mode === "flight") return { x: st.pos.x, z: st.pos.z, plane: true };
+    if (o.mode === "flight") { const h = toHome(st.pos.x, st.pos.z) || st.pos; return { x: h.x, z: h.z, plane: true }; }
     const h = o.here || islandOf(save.at);
     return { x: h.rw.x, z: h.rw.z, here: h };
 }

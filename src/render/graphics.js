@@ -67,6 +67,10 @@ export const WANT_WEBGL = save.renderer === "webgl" || /[?&]webgl\b/.test(locati
 export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance", forceWebGL: WANT_WEBGL });
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";
+// each object's model-view matrix is worked out on the CPU in double precision, not on the GPU in single: far from
+// the frame's origin (up to hundreds of km in the home frame) the meshes then sit still instead of jittering by
+// centimetres (the streamed terrain, docs/ARCHITECTURE.md)
+renderer.highPrecision = true;
 // The post chain tone maps and converts to sRGB itself (render/post.js, render/tone.js), so the renderer must not:
 // with a linear output and no tone mapping it writes what the chain gives it. toneMappingExposure is still read: the
 // weather and the night set it (world/daytime.js).

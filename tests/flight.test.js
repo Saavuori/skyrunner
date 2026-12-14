@@ -1470,13 +1470,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const { validateContent, CONTENT, VERSIONS } = await import("/src/data/validate.js");
         const bad = JSON.parse(JSON.stringify(CONTENT));
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
-        bad.missions.MISSIONS.glide.label = "{ferry}"; bad.contracts.TEMPLATES[0].cat = "ferry"; bad.contracts.TEMPLATES[1].legs[0].do = "teleport"; bad.contracts.TEMPLATES[2].dest.A.state = "maybe"; bad.contracts.QUALS.checkride.by = "nope"; bad.contracts.TIERS[3].needs.quals.push("wings"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport";
+        bad.missions.MISSIONS.glide.label = "{ferry}"; bad.contracts.TEMPLATES[0].cat = "ferry"; bad.contracts.TEMPLATES[1].legs[0].do = "teleport"; bad.contracts.TEMPLATES[2].dest.A.state = "maybe"; bad.contracts.QUALS.checkride.by = "nope"; bad.contracts.TIERS[3].needs.quals.push("wings"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport"; bad.terrain.TIERS.balanced.cells = 24; bad.terrain.HEIGHT.home.cap = -10;
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
     check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather, control profiles, services and the planet's geography all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.MISSIONS.glide.label", "contracts.TEMPLATES.mail_run.cat", "contracts.TEMPLATES.fresh_fish.legs[0].do", "contracts.TEMPLATES.food_supplies.dest.A.state", "contracts.QUALS.checkride.by", "contracts.TIERS.3.needs.quals", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs"];
+    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.MISSIONS.glide.label", "contracts.TEMPLATES.mail_run.cat", "contracts.TEMPLATES.fresh_fish.legs[0].do", "contracts.TEMPLATES.food_supplies.dest.A.state", "contracts.QUALS.checkride.by", "contracts.TIERS.3.needs.quals", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with twelve mistakes`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with fifteen mistakes`);
 
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
@@ -1540,6 +1540,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             "ground.js": "the ground's textures and splat weights",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
             "weather.js": "the weather of a flight and its clouds (live simulation, not geography)",
@@ -1646,6 +1647,161 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("a macro-region's drainage takes under 4 s", tA < 4000 && tB < 4000, `${tA.toFixed(0)} ms and ${tB.toFixed(0)} ms in Node, the planet's coarse passes already built`);
         check("macro-regions are kept in memory by tile and generator version", Dr.macroDrainage(A) === ra && Dr.drainageKey(A) === `${P.GENERATOR_VERSION}:${P.encodeTile(A)}`, `key ${Dr.drainageKey(A)}`);
     }
+
+    // ---------- step 5a-3: the streamed terrain (world/height.js, tilegen.js, stream.js, origin.js) ----------
+    {
+        const imp = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
+        const [P, T, H, I, { TILES, HEIGHT }] = await Promise.all(["src/world/planet.js", "src/world/tilegen.js", "src/world/height.js", "src/world/islands.js", "src/data/terrain.js"].map(imp));
+        const F = P.homeFrame, along = (km, deg) => { const t = km * 1000 / P.RADIUS, b = deg * Math.PI / 180; return [0, 1, 2].map(i => F.anchor[i] * Math.cos(t) + (Math.sin(b) * F.east[i] + Math.cos(b) * F.north[i]) * Math.sin(t)); };
+        const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * P.RADIUS;
+        const edge = (r, N, e) => { const W = N + 1, out = []; for (let q = 0; q <= N; q++) { const g = e === 0 ? q : e === 1 ? q * W + N : e === 2 ? N * W + q : q * W; out.push({ u: [r.c[0] + r.pos[g * 3], r.c[1] + r.pos[g * 3 + 1], r.c[2] + r.pos[g * 3 + 2]], h: r.h[g] }); } return out; };
+        const edges = (r, N) => [0, 1, 2, 3].flatMap(e => edge(r, N, e));
+        // no cracks: neighbours of one level share their edges vertex for vertex (same place, same height); a tile one
+        // level finer meets a coarser one at every other vertex exactly, and the step at the vertices between is
+        // shorter than the skirt that hides it (over mountains, a coast, and across a cube face's edge)
+        const same = { pairs: 0, pts: 0, pos: 0, h: 0 }, cross = { pairs: 0, even: 0, h: 0, step: 0, ratio: 0, short: 0 };
+        const places = [[2985, 60, 32, 11], [2985, 60, 16, 13], [545, 165, 32, 12], [3000, 62, 32, 9]].map(([km, deg, N, L]) => [P.unitToTile(along(km, deg), L).tile, N]);
+        places.push([{ face: 0, level: 10, x: 1023, y: 517 }, 32]);
+        for (const [t, N] of places) {
+            const a = T.buildTile(t, N), A = edges(a, N), cell = a.size / N;
+            for (const nb of P.neighbours(t)) {
+                const B = edges(T.buildTile(nb, N), N); same.pairs++;
+                for (const v of A) { let m = null; for (const w of B) { const d = gap(v.u, w.u); if (!m || d < m.d) m = { d, w }; } if (m.d < 0.5) { same.pts++; same.pos = Math.max(same.pos, m.d); same.h = Math.max(same.h, Math.abs(m.w.h - v.h)); } }
+                for (const k of P.childTiles(nb)) {
+                    let touched = 0;
+                    for (const v of edges(T.buildTile(k, N), N)) {
+                        const two = A.map(w => ({ w, d: gap(v.u, w.u) })).sort((x, y) => x.d - y.d);
+                        if (two[0].d < 0.5) { touched++; cross.even++; cross.h = Math.max(cross.h, Math.abs(two[0].w.h - v.h)); continue; }
+                        if (Math.abs(two[0].d - cell / 2) > cell * 0.1 || Math.abs(two[1].d - cell / 2) > cell * 0.1) continue;
+                        // above the coarse edge the finer tile's skirt hides the step, below it the coarser one's
+                        const s = v.h - (two[0].w.h + two[1].w.h) / 2, drop = TILES.skirt.base + TILES.skirt.perCell * (s > 0 ? cell / 2 : cell);
+                        cross.step = Math.max(cross.step, Math.abs(s)); cross.ratio = Math.max(cross.ratio, Math.abs(s) / drop); if (Math.abs(s) > drop) cross.short++;
+                    }
+                    if (touched) cross.pairs++;
+                }
+            }
+        }
+        check("neighbouring tiles meet without cracks", same.pts > 400 && same.pos < 0.01 && same.h === 0 && cross.pairs >= 32 && cross.h === 0 && cross.short === 0,
+            `${same.pairs} pairs of one level share ${same.pts} edge vertices (within ${(same.pos * 1000).toFixed(2)} mm, heights equal); ${cross.pairs} pairs a level apart share ${cross.even} exactly, the steps between up to ${cross.step.toFixed(1)} m, at most ${(cross.ratio * 100).toFixed(0)}% of the skirt below them`);
+        // the ground the wheels meet (height.js surfaceAt) is the drawn surface: at a tile's vertices and between them,
+        // on the finest tiles of both tiers and a coarse one
+        let worst = 0, n = 0;
+        for (const [t, N] of [[P.unitToTile(along(2985, 60), 13).tile, 32], [P.unitToTile(along(545, 165), 14).tile, 16], [P.unitToTile(along(2985, 60), 9).tile, 32]]) {
+            const r = T.buildTile(t, N), W = N + 1, at = v => [r.c[0] + r.pos[v * 3], r.c[1] + r.pos[v * 3 + 1], r.c[2] + r.pos[v * 3 + 2]];
+            for (let j = 0; j < N; j += 3) for (let i = 0; i < N; i += 3) {
+                const v = j * W + i; worst = Math.max(worst, Math.abs(H.surfaceAt(at(v)) - r.h[v])); n++;
+                // a third of the way into the cell's two triangles (split from corner 0,0 to 1,1)
+                if (t.level < 13) continue;
+                for (const [ax, ay] of [[0.6, 0.3], [0.3, 0.6]]) {
+                    const p00 = at(v), p10 = at(v + 1), p01 = at(v + W), p = [0, 1, 2].map(k => p00[k] + (p10[k] - p00[k]) * ax + (p01[k] - p00[k]) * ay);
+                    const h00 = r.h[v], h10 = r.h[v + 1], h11 = r.h[v + W + 1], h01 = r.h[v + W], want = ax >= ay ? h00 + (h10 - h00) * ax + (h11 - h10) * ay : h00 + (h11 - h01) * ax + (h01 - h00) * ay;
+                    worst = Math.max(worst, Math.abs(H.surfaceAt(p) - want)); n++;
+                }
+            }
+        }
+        check("the ground under the wheels is the drawn surface", worst < 0.05, `${n} points on three tiles: at most ${(worst * 100).toFixed(1)} cm apart`);
+        // the archipelago is untouched: under every island and strip near home the generated ground stays below the
+        // floor drawn under the sea, and the home sea's tiles are never made at all
+        let top = -Infinity, pts = 0;
+        for (let k = 0; k < HEIGHT.home.islands; k++) { const is = I.island(k); for (const isl of [is, ...is.islets]) for (let i = 0; i < 16; i++) { const a = i * 2.4, d = isl.R * (i / 16) * 1.4; top = Math.max(top, H.surfaceIn(F, isl.x + Math.cos(a) * d, isl.z + Math.sin(a) * d)); pts++; } }
+        for (let m = 0; m < 12; m++) { const is = I.island(I.EASY + m); for (let i = 0; i < 8; i++) { const a = i * 2.4, d = is.R * (i / 8) * 1.4; top = Math.max(top, H.surfaceIn(F, is.x + Math.cos(a) * d, is.z + Math.sin(a) * d)); pts++; } }
+        check("the generated ground stays under the archipelago's sea", top < TILES.sea, `${pts} points over the islands and islets: the highest ${top.toFixed(1)} m (the sea floor is drawn at ${TILES.sea} m)`);
+    }
+
+    // the streamed terrain in the game: the floating origin, tiles made in workers or without them, the ground the
+    // wheels meet, cancelled work and a bounded memory over a long flight
+    const strm = await page.evaluate(async () => {
+        const s = window.__sky, W = s.world, ST = W.ST, out = {};
+        const { ORIGIN, TIERS } = await import("/src/data/terrain.js");
+        const { buildTile } = await import("/src/world/tilegen.js");
+        const wait = ms => new Promise(r => setTimeout(r, ms)), t0 = performance.now();
+        let n = 0;
+        const step = async (k = 1) => { for (let i = 0; i < k; i++) { window.__raf(t0 + ++n * 1000 / 60); await wait(0); } };
+        // until nothing is left to make: idle, with the same tiles drawn, for a few frames running
+        const settle = async (max = 900) => { let calm = 0, last = -1; for (let i = 0; i < max; i++) { await step(); const d = W.info().drawn; calm = W.idle() && d && d === last ? calm + 1 : 0; last = d; if (calm >= 6) return i + 1; await wait(15); } return -1; };
+        const glide = (p, y, hd, secs, shift) => {
+            s.respawn(); s.setWeather("calm"); s.setWind(0, 0);
+            W.teleport(p, y, hd, 55); s.st.fuel = 0; s.st.t = 0;
+            const keep = ORIGIN.shiftKm; if (!shift) ORIGIN.shiftKm = 1e6;
+            let shifts = 0, far = 0, round = 0;
+            for (let i = 0; i < 60 * secs; i++) {
+                s.tick(1 / 60); const f = W.frameNo; W.follow(); if (W.frameNo !== f) shifts++;
+                const P = s.st.pos; far = Math.max(far, Math.hypot(P.x, P.z));
+                if (i % 600 === 0) { const b = W.frame.fromUnit(W.frame.toUnit(P.x, P.z)); round = Math.max(round, Math.hypot(b.x - P.x, b.z - P.z)); }
+            }
+            ORIGIN.shiftKm = keep;
+            return { u: W.frame.toUnit(s.st.pos.x, s.st.pos.z), y: s.st.pos.y, v: s.st.vel.length(), shifts, far, round, state: s.state };
+        };
+        // the same glide with the frame moving every few km and without: the aircraft ends in the same place, at the
+        // same height and speed (the first glide settles what earlier tests left in the controls' lag)
+        glide(W.along(2000, 160), 2500, 0.7, 150, false);
+        const a = glide(W.along(2000, 160), 2500, 0.7, 150, true), b = glide(W.along(2000, 160), 2500, 0.7, 150, false);
+        out.shift = { shifts: a.shifts, km: b.far / 1000, d: Math.hypot(a.u[0] - b.u[0], a.u[1] - b.u[1], a.u[2] - b.u[2]) * W.RADIUS, dy: Math.abs(a.y - b.y), dv: Math.abs(a.v - b.v) };
+        // the far side of the planet, 7000 km away: the numbers stay small, so the flight is the one at Home Key
+        const c = glide(W.along(7000, 250), 2500, 0.7, 150, true), h = glide(W.homeFrame.anchor, 2500, 0.7, 150, false);
+        out.far = { shifts: c.shifts, far: c.far, round: c.round, dy: Math.abs(c.y - h.y), dv: Math.abs(c.v - h.v), home: s.world.atHome() };
+        // tiles made in a worker are the same as those made here
+        const t = { face: 0, level: 13, x: 6980, y: 8634 };
+        const wk = await new Promise(res => { const w = new Worker("/src/world/tileworker.js", { type: "module" }); w.onmessage = e => { w.terminate(); res(e.data); }; w.onerror = e => res({ error: e.message }); w.postMessage({ id: 1, tile: t, N: 16, props: 1 }); });
+        const mt = buildTile(t, 16, { props: 1 }), same = (x, y) => x && y && x.length === y.length && x.every((v, i) => Object.is(v, y[i]));
+        out.worker = !wk.error && same(wk.h, mt.h) && same(wk.grad, mt.grad) && same(wk.col, mt.col) && same(wk.props.y, mt.props.y) && wk.minH === mt.minH;
+        // a coast: streamed until nothing is left to make; the ground (groundAt) at the drawn tiles' vertices
+        s.respawn(); W.reset();
+        const km = W.coast(500, 900, 165) - 3;
+        W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55);
+        out.frames = await settle();
+        const info = W.info(); out.info = { drawn: info.drawn, visible: info.visible, mode: info.mode, mb: info.mb, props: info.props, max: TIERS[info.tier].maxTiles, tier: info.tier };
+        let worst = 0, pts = 0, drawsPer = 0;
+        for (const r of ST.drawn) {
+            const m = r.mesh; if (!m) continue;
+            drawsPer = Math.max(drawsPer, m.children.length);
+            const P = m.geometry.attributes.position.array, Hh = m.geometry.attributes.aH.array, G = (ST.N + 1) * (ST.N + 1);
+            for (let v = 0; v < G; v += 13) { const q = W.frame.fromUnit([r.c[0] + P[v * 3], r.c[1] + P[v * 3 + 1], r.c[2] + P[v * 3 + 2]]); const g = s.groundAt(q.x, q.z); if (Hh[v] > -25) { worst = Math.max(worst, Math.abs(g - Hh[v])); pts++; } }
+        }
+        out.ground = { worst, pts, drawsPer };
+        // work no longer wanted is dropped: queued tiles are cancelled when the aircraft jumps away
+        W.teleport(W.along(2985, 60), 3000, 1, 0); await step();
+        const q0 = W.info().queued, c0 = W.info().cancelled;
+        W.teleport(W.along(6000, 300), 3000, 1, 0); await step();
+        out.cancel = { queued: q0, cancelled: W.info().cancelled - c0, stale: [...ST.cache.values()].filter(r => r.state === "queued" && r.seen !== ST.frame).length };
+        // a long flight (360 km in 6 km hops along the coast and inland): the tiles kept, their meshes and the memory stay
+        // within the tier's budget (made smaller here, so that a short test fills it many times over)
+        s.respawn(); W.reset(); await step();
+        const T = ST.T, keep = T.cache, e0 = W.info().evicted;
+        T.cache = 90;
+        let most = 0, meshes = 0, mb = 0, pool = 0;
+        for (let k = 0; k < 60; k++) {
+            W.teleport(W.along(500 + k * 6, 165 + (k % 10) * 0.5), 1200, 165 * Math.PI / 180, 0);
+            await step(6); await wait(10);
+            const I = W.info(); most = Math.max(most, I.cached); mb = Math.max(mb, I.mb); pool = Math.max(pool, I.pool);
+            meshes = Math.max(meshes, [...ST.cache.values()].filter(r => r.mesh).length);
+        }
+        T.cache = keep;
+        out.long = { most, cache: 90, evicted: W.info().evicted - e0, meshes, mb, pool, inScene: (await import("/src/render/graphics.js")).scene.children.filter(o => o.userData.stream).length };
+        // without workers (none at all, or ones that fail to start) the main thread makes the tiles
+        const Wk = window.Worker;
+        window.Worker = class { constructor() { throw new Error("no workers here"); } };
+        W.workers(true); W.reset();
+        W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55);
+        out.fallback = { frames: await settle(), ...(({ failed, mode, drawn }) => ({ failed, mode, drawn }))(W.info()) };
+        window.Worker = Wk; W.workers(true); W.reset();
+        s.respawn();
+        out.home = W.atHome();
+        return out;
+    });
+    check("the floating origin moves without moving the aircraft", strm.shift.shifts >= 1 && strm.shift.d < 0.05 && strm.shift.dy < 0.01 && strm.shift.dv < 0.01,
+        `a 150 s glide (${strm.shift.km.toFixed(1)} km) with ${strm.shift.shifts} shift(s) of the frame ends ${(strm.shift.d * 1000).toFixed(0)} mm from the same glide without, ${(strm.shift.dy * 1000).toFixed(2)} mm higher or lower, ${(strm.shift.dv * 1000).toFixed(2)} mm/s faster or slower`);
+    check("7000 km from home the numbers stay small", strm.far.shifts >= 1 && strm.far.far < 4100 && strm.far.round < 0.001 && strm.far.dy < 0.01 && strm.far.dv < 0.01,
+        `${strm.far.shifts} shift(s); the aircraft never more than ${(strm.far.far / 1000).toFixed(2)} km from the frame's centre, which maps there and back within ${(strm.far.round * 1000).toFixed(3)} mm; the glide ends ${(strm.far.dy * 1000).toFixed(2)} mm off the same glide at Home Key`);
+    check("a tile made in a worker is the one made on the main thread", strm.worker, strm.worker ? "heights, slopes, colours and props the same, bit for bit" : "they differ");
+    check("the streamed tiles come in within the tier's budget", strm.frames > 0 && strm.info.drawn > 20 && strm.info.drawn <= strm.info.max && /worker/.test(strm.info.mode) && strm.info.props > 0 && strm.ground.drawsPer <= 2,
+        `${strm.info.tier}: ${strm.info.drawn} tiles (${strm.info.visible} in view) of ${strm.info.max} in ${strm.frames} frames by ${strm.info.mode}, ${strm.info.mb} MB, ${strm.info.props} props in at most ${strm.ground.drawsPer} draws a tile`);
+    check("the ground under the wheels is where the tiles are drawn", strm.ground.pts > 500 && strm.ground.worst < 0.05, `${strm.ground.pts} vertices of the drawn tiles: groundAt within ${(strm.ground.worst * 100).toFixed(2)} cm`);
+    check("tiles no longer wanted are dropped from the queue", strm.cancel.queued > 0 && strm.cancel.cancelled > 0 && strm.cancel.stale === 0, `${strm.cancel.queued} queued over the mountains; a jump of 3000 km cancels ${strm.cancel.cancelled}, none left behind`);
+    check("memory stays bounded on a long flight", strm.long.most <= strm.long.cache && strm.long.meshes <= strm.long.cache && strm.long.inScene <= strm.long.cache && strm.long.pool <= 48 && strm.long.evicted > 20,
+        `60 hops of 6 km: at most ${strm.long.most} tiles kept (budget ${strm.long.cache}; ${strm.long.evicted} let go), ${strm.long.meshes} meshes, ${strm.long.inScene} in the scene, ${strm.long.pool} pooled, ${strm.long.mb} MB`);
+    check("without workers the main thread makes the tiles", strm.fallback.failed && strm.fallback.mode === "main thread" && strm.fallback.drawn > 20 && strm.fallback.frames > 0 && strm.home,
+        `workers refused: ${strm.fallback.drawn} tiles drawn in ${strm.fallback.frames} frames on the ${strm.fallback.mode}; back home after a respawn: ${strm.home}`);
 
     // save version 5 in detail: old island numbers, easy islands, a damaged max, and a version-5 save left alone
     const m5 = await page.evaluate(async () => {

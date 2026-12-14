@@ -5,6 +5,10 @@ import { CRATE, JOBS, MISSIONS } from "../data/missions.js";
 import { SURFACES } from "../data/islands.js";
 import { cdAirframe, propForce } from "../flight/aero.js";
 import { CHARTED, level } from "../discovery.js";
+import { atHome, frame } from "./origin.js";
+import { surfaceAt as streamedAt } from "./height.js";
+import { homeDistance } from "./geo.js";
+import { HEIGHT } from "../data/terrain.js";
 export { CRATE };
 
 // ---------- cargo and missions ----------
@@ -63,7 +67,23 @@ export function surfaceAt(x, z) {
 // small bumps in an unpaved surface: a few centimetres, a metre or two apart
 export const bumpAt = (S, x, z) => S.bump ? S.bump * ((noise(x * 0.55, z * 0.55) - 0.5) * 1.4 + (noise(x * 1.9 + 7, z * 1.9) - 0.5) * 0.6) : 0;
 export let land = [];
-export function groundAt(x, z) { let h = -25; for (const is of land) { const v = landH(is, x, z); if (v > h) h = v; } return h; }
+// The ground's height at (x, z) of the frame the game is in: the authored islands (in the home frame) and the
+// streamed terrain beyond them (world/height.js: the surface its tiles draw), never below the sea's floor at −25 m.
+// Within the home sea the streamed ground stays below that floor (HEIGHT.home), so there it is not even looked at.
+const QUIET2 = (HEIGHT.home.clearKm * 750) * (HEIGHT.home.clearKm * 750);
+export function groundAt(x, z) {
+    let h = -25;
+    if (atHome()) {
+        for (const is of land) { const v = landH(is, x, z); if (v > h) h = v; }
+        if (x * x + z * z < QUIET2) return h;
+        const p = frame.toUnit(x, z);
+        if (homeDistance(p[0], p[1], p[2]) < HEIGHT.home.clearKm - 1) return h;
+        const s = streamedAt(p);
+        return s > h ? s : h;
+    }
+    const s = streamedAt(frame.toUnit(x, z));
+    return s > h ? s : h;
+}
 
 // other modules can read these, but only this one can assign them: they go through these setters
 export function setLand(v) { land = v; }

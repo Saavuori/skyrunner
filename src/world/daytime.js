@@ -3,6 +3,7 @@ import { V3, clamp, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
+import { CURVE } from "../data/terrain.js";
 import { MOON, bakeEnv, fogDensity, hemi, skyUniforms, srgbOut, sun } from "../render/sky.js";
 import { attribute, max, positionView, screenDPR, texture, uniform, uv } from "three/tsl";
 import { seaU } from "../render/sea.js";
@@ -116,7 +117,8 @@ export function weatherFrame(dt, tt) {
     shafts.forEach((m, i) => { const c = wx.cells[i]; m.visible = !!c; if (c) m.position.set(c.x, (wx.base + 40) / 2 - 20, c.z); });
     shaftMat.uniforms.uTime.value = tt;
     const k = rainAt(camera.position.x, camera.position.y, camera.position.z).k;
-    const d = wx.vis + 0.0007 * k;
+    // the haze thins with height: high up the view reaches far enough to see the planet's curve
+    const d = (wx.vis + 0.0007 * k) / (1 + Math.max(0, camera.position.y - CURVE.hazeFrom) / CURVE.hazeScale);
     fogDensity.value = d;
     rain.visible = k > 0.02; rainMat.uniforms.uK.value = k;
     if (rain.visible) {
