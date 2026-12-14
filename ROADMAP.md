@@ -141,6 +141,15 @@ islands, strips, winds and jobs are where they were, and old saves open in the s
   modules (the exempt drawing and weather modules are listed in the test); the version-5 migration (easy islands,
   jobs, damaged fields, a version-5 save unchanged) and an old save resuming on the same strip.
 
+## Developer mode
+
+- **Free upgrades for trying things out:** a *Developer mode* switch on the settings screen's Flying tab (or `?dev` in
+  the address) makes every upgrade level and aircraft cost nothing. The coins stay as they are, and what was bought
+  stays bought when it is switched off. The hangar's Upgrades tab and the main menu say when it is on. It is a setting
+  of the device (`dev`, beside `stats`), so it never goes into a save slot or an exported save, and needs no
+  migration: a missing value means off. `price()` in `src/progress.js` is the one place the hangar asks what
+  something costs. Tested in `tests/flight.test.js` through the settings screen and the hangar's buttons.
+
 ## Flight model: drag that slows the plane
 
 The plane kept its speed with the throttle closed: it glided 15 to 1 and took about 40 s to slow from 110 to 65 kt

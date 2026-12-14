@@ -125,6 +125,9 @@ const SCENES = [
     { name: "31-shoreline", run: () => { const s = __sky; s.clock = 11.5; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 240, z = v.z + dz / l * 240; SH.over(x, z, 20, SH.toward(x, z, v.x, v.z) + 0.75, 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.08, dist: 18 }); SH.fly(0.3); } },
     { name: "32-landmark", run: async () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair"); await s.sceneryReady(60000, true); const is = s.land.find(i => i.scenery && i.scenery.landmarks.length) || s.island(1), L = (is.scenery && is.scenery.landmarks[0]) || { x: is.x, z: is.z }, x = L.x + 110, z = L.z + 110; SH.over(x, z, 55, SH.toward(x, z, L.x, L.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0, pitch: 0.38, dist: 14 }); SH.fly(0.3); } },
     { name: "24-settings-graphics", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("gfx"); SH.frames(30); } },
+    // developer mode: the hangar's Upgrades tab with everything free, then the switch on the Flying tab (off again)
+    { name: "33-hangar-dev", run: () => { const s = __sky; s.clock = 12; s.save.plane = "runner"; s.spec(); s.dress(); s.save.dev = true; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="up"]').click(); SH.frames(240); } },
+    { name: "34-settings-flying", run: () => { const s = __sky; s.clock = 11; s.save.dev = false; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("flying"); SH.frames(30); } },
 ];
 
 (async () => {

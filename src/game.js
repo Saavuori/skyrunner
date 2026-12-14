@@ -1,5 +1,5 @@
 import { $, clamp } from "./util.js";
-import { AC, DEF, MASS, SP, UPS, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
+import { AC, DEF, MASS, SP, UPS, devMode, persist, price, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
 import { TYPE_NAMES, island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, MISSION, SURF, approachKt, jobsAt, land, liftCrates, mmss, rangeEst, rotateKt, runEstimate } from "./world/jobs.js";
@@ -173,17 +173,17 @@ export function hangar(is) {
             : `Every crate pays, but makes the plane heavier: longer take-off runs, faster stalls, slower climbs and harder landings. Empty, the take-off run is about ${est} m.`;
         body = `${cargo}<p class="note">${weight}</p>`;
     } else {
-        const planes = `<div class="ups">${Object.entries(AC).map(([id, a]) => { const own = save.owned.includes(id), flying = save.plane === id;
-            return `<div class="up${flying ? " sel" : ""}"><h3>${a.name}<small>${flying ? "flying" : own ? "in the hangar" : a.cost + " coins"}</small></h3><p>${a.desc}</p>
-                <button data-ac="${id}" ${flying || (!own && save.coins < a.cost) ? "disabled" : ""}>${flying ? "Flying" : own ? "Fly this one" : save.coins < a.cost ? `Needs ${a.cost} coins` : `Buy · ${a.cost}`}</button></div>`; }).join("")}</div>`;
-        body = `${planes}<p class="note">Tap an upgrade to see it on the plane before you buy it. Drag the picture to look around. Upgrades fit every aircraft.</p><div class="ups">${UPS.map(u => {
-            const lv = save.up[u.id], max = u.cost.length, cost = u.cost[lv];
+        const planes = `<div class="ups">${Object.entries(AC).map(([id, a]) => { const own = save.owned.includes(id), flying = save.plane === id, cost = price(a.cost);
+            return `<div class="up${flying ? " sel" : ""}"><h3>${a.name}<small>${flying ? "flying" : own ? "in the hangar" : cost ? cost + " coins" : "free"}</small></h3><p>${a.desc}</p>
+                <button data-ac="${id}" ${flying || (!own && save.coins < cost) ? "disabled" : ""}>${flying ? "Flying" : own ? "Fly this one" : save.coins < cost ? `Needs ${cost} coins` : `Buy · ${cost || "free"}`}</button></div>`; }).join("")}</div>`;
+        body = `${devMode() ? `<p class="note dev">Developer mode is on: upgrades and aircraft cost nothing. Switch it off under Settings, Flying.</p>` : ""}${planes}<p class="note">Tap an upgrade to see it on the plane before you buy it. Drag the picture to look around. Upgrades fit every aircraft.</p><div class="ups">${UPS.map(u => {
+            const lv = save.up[u.id], max = u.cost.length, cost = price(u.cost[lv]);
             return `<div class="up${focus === u.id ? " sel" : ""}" data-focus="${u.id}"><h3>${u.name}<small>level ${lv} of ${max}</small></h3><div class="pips">${u.cost.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div><p>${u.desc}</p>
                 <p class="look">${lv < max ? `Next look: ${LOOKS[u.id][lv]}` : `Fully upgraded: ${LOOKS[u.id][max - 1].replace(/^A /, "a ")}`}</p>
-                <button data-up="${u.id}" ${lv >= max || save.coins < cost ? "disabled" : ""}>${lv >= max ? "Maxed" : save.coins < cost ? `Needs ${cost} coins` : `Upgrade · ${cost}`}</button></div>`;
+                <button data-up="${u.id}" ${lv >= max || save.coins < cost ? "disabled" : ""}>${lv >= max ? "Maxed" : save.coins < cost ? `Needs ${cost} coins` : `Upgrade · ${cost || "free"}`}</button></div>`;
         }).join("")}</div>`;
     }
-    const can = UPS.filter(u => save.up[u.id] < u.cost.length && save.coins >= u.cost[save.up[u.id]]).length;
+    const can = UPS.filter(u => save.up[u.id] < u.cost.length && save.coins >= price(u.cost[save.up[u.id]])).length;
     const tab = (id, label) => `<button data-tab="${id}" class="${htab === id ? "sel" : ""}">${label}</button>`;
     const card = $("hangarCard"), old = $("hbody"), keep = old && old.dataset.tab === htab ? old.scrollTop : 0;
     const fc = planFlight(t), ls = landingSense(t, is.rw.x, is.rw.z), W = WEATHER[fc.kind];
@@ -208,10 +208,10 @@ export function hangar(is) {
 }
 // the plane shows the upgrade being looked at: its next level as a preview, or the level just bought
 export function lookChip() {
-    const u = focus && UPS.find(x => x.id === focus), lv = u ? save.up[u.id] : 0, max = u ? u.cost.length : 0, el = $("hPrev");
+    const u = focus && UPS.find(x => x.id === focus), lv = u ? save.up[u.id] : 0, max = u ? u.cost.length : 0, cost = u && lv < max ? price(u.cost[lv]) : 0, el = $("hPrev");
     dressPlane(u && preview && lv < max ? Object.assign({}, save.up, { [u.id]: lv + 1 }) : save.up);
     el.className = "";
-    if (u && preview && lv < max) el.innerHTML = `<b>Preview</b> · ${u.name} level ${lv + 1}: ${LOOKS[u.id][lv]}. ${save.coins >= u.cost[lv] ? `Upgrade for ${u.cost[lv]} coins to keep it.` : `Needs ${u.cost[lv]} coins.`}`;
+    if (u && preview && lv < max) el.innerHTML = `<b>Preview</b> · ${u.name} level ${lv + 1}: ${LOOKS[u.id][lv]}. ${save.coins < cost ? `Needs ${cost} coins.` : cost ? `Upgrade for ${cost} coins to keep it.` : "Upgrade (free in developer mode) to keep it."}`;
     else if (u && preview) el.innerHTML = `<b>${u.name}</b> is fully upgraded.`;
     else if (u && boughtT > 0) el.innerHTML = `<b>New</b> · ${u.name} level ${lv}: ${LOOKS[u.id][lv - 1]}.`;
     else if (hintT > 0) { el.innerHTML = "Drag to look around the plane."; el.className = "hint"; }
@@ -227,13 +227,13 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.unload) { save.job = null; persist(); return hangar(here); }
     if (ds.ac) {
         const a = AC[ds.ac], own = save.owned.includes(ds.ac);
-        if (!own) { if (save.coins < a.cost) return; save.coins -= a.cost; save.owned.push(ds.ac); chime([523, 659, 784, 1047]); }
+        if (!own) { const cost = price(a.cost); if (save.coins < cost) return; save.coins -= cost; save.owned.push(ds.ac); chime([523, 659, 784, 1047]); }
         save.plane = ds.ac; spec(); dressPlane(); st.fuel = SP.cap; pick.crates = clamp(pick.crates, 1, Math.max(1, liftCrates())); persist(); refreshLand();
         return hangar(here);
     }
     const id = ds.up;
     if (id) {
-        const u = UPS.find(x => x.id === id), lv = save.up[id], cost = u.cost[lv];
+        const u = UPS.find(x => x.id === id), lv = save.up[id], cost = price(u.cost[lv]);
         if (lv >= u.cost.length || save.coins < cost) return;
         save.coins -= cost; save.up[id]++;
         spec(); st.fuel = SP.cap; persist();
@@ -276,7 +276,7 @@ export function syncToggles() {
     document.body.classList.toggle("manual", !profile().autoTrim);
     applyLayout();
     restRing();
-    $("progress").textContent = reach() ? `${reach() + 1} islands reached · ${save.coins} coins` : "";
+    $("progress").textContent = [reach() ? `${reach() + 1} islands reached · ${save.coins} coins` : "", devMode() ? "developer mode: upgrades free" : ""].filter(Boolean).join(" · ");
     $("bPlay").textContent = reach() ? "Continue" : "Fly";
 }
 $("bSet1").onclick = () => openSettings("pMenu");
