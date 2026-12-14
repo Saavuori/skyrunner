@@ -10,7 +10,7 @@ import { airAt, applySky, clock, setClock } from "./world/daytime.js";
 import { emit } from "./render/effects.js";
 import { noiseBurst } from "./audio.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
-import { ctl, cycleFlaps, readControls } from "./ui/input.js";
+import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
 import { DRIFT_OK, arrive, dist2, flash, jolt, meas, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 
 // ---------- per-frame game logic ----------
@@ -40,23 +40,18 @@ export function drawnPose(live) {
     drawn.q.slerpQuaternions(prev.q, st.q, stepAcc);
     return drawn;
 }
-export function gameTick(dt) {
-    readControls(dt);
-    // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
-    stepAcc += dt / STEP;
-    const n = Math.floor(stepAcc + 1e-6);
-    stepAcc = Math.max(0, stepAcc - n);
-    for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); physics(STEP, ctl); }
-    if (state !== "fly") return;
-    st.t += dt;
+// One fixed step of the flight. Everything that changes how the plane flies runs here, at exactly STEP whatever the
+// frame rate: the control surfaces following the pilot's hands, the engine spooling and heating, the aircraft
+// systems, the flaps and spoilers moving, the wind and the weather's air, the fuel burning, and the flight clock
+// (st.t, which the gusts and turbulence follow); then the rigid body itself.
+function flightStep(h) {
+    controlStep(h);
     // the engine model the control profile asks for, then the aircraft systems that profile runs (flight/systems.js)
     const P = profile();
-    (ENGINES[P.engine] || ENGINES.simple).tick(dt);
-    systemsTick(dt, P);
-    setClock(clock + (dt * 12 / 3600)); applySky(false);
-    missionTick(dt);
-    st.flapPos += clamp(st.flaps - st.flapPos, -dt * 0.6, dt * 0.6);
-    st.spoilPos += clamp(st.spoil - st.spoilPos, -dt * 1.5, dt * 1.5);
+    (ENGINES[P.engine] || ENGINES.simple).tick(h);
+    systemsTick(h, P);
+    st.flapPos += clamp(st.flaps - st.flapPos, -h * 0.6, h * 0.6);
+    st.spoilPos += clamp(st.spoil - st.spoilPos, -h * 1.5, h * 1.5);
     // gusty wind, lighter near the ground, with a little vertical turbulence aloft; on top of it the weather's own air:
     // lift under cumulus, sink and an outflow under showers, and rougher air in both
     const air = airAt(st.pos), rough = 1 + 1.2 * air.rain;
@@ -65,9 +60,23 @@ export function gameTick(dt) {
     windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + air.up, Math.cos(wdir) * ws + air.oz);
     st.turb = air.turb;
     if (air.cell && air.rain > 0.3 && !air.cell.warned) { air.cell.warned = true; flash("Rain shower", "Sinking air and bumps under the shower, and gusts blowing out of it near the ground. Keep your speed up and add power if you sink.", 5); }
+    if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
+    st.t += h;
+    physics(h, ctl);
+}
+export function gameTick(dt) {
+    readControls(dt);
+    // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
+    stepAcc += dt / STEP;
+    const n = Math.floor(stepAcc + 1e-6);
+    stepAcc = Math.max(0, stepAcc - n);
+    for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
+    if (state !== "fly") return;
+    setClock(clock + (dt * 12 / 3600)); applySky(false);
+    // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
+    if (n) missionTick(n * STEP);
     if (st.flaps > 0 && st.ias > 100 / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", "Above 100 knots the flaps blow back. Slow down before lowering them.", 3); }
     if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;
-    if (st.fuel > 0) { st.fuel -= dt * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     const V = st.vel.length();
     // take-off run: from where the wheels start rolling to where they leave the ground for good
     if (st.wheels > 0) {

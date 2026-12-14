@@ -1,7 +1,8 @@
 import { engineHeat, st } from "./physics.js";
 
 // ---------- engine models and aircraft systems ----------
-// The extension points for the Simulation profile (src/data/profiles.js). tick.js runs, once a frame in flight:
+// The extension points for the Simulation profile (src/data/profiles.js). tick.js runs, in every fixed physics step
+// in flight (dt = 1/240 s, whatever the frame rate, so a system's lags and timers come out the same everywhere):
 //   ENGINES[profile.engine].tick(dt)   the engine: from the throttle to rpm (and the cylinder-head temperature)
 //   systemsTick(dt, profile)           every system in SYSTEMS whose id the profile lists in `systems`
 // Arcade and Pilot run the simple engine and no systems. Simulation asks for the "managed" engine and the "engine"
