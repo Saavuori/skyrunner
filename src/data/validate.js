@@ -11,8 +11,9 @@ import * as weather from "./weather.js";
 import * as profiles from "./profiles.js";
 import * as scenery from "./scenery.js";
 import * as world from "./world.js";
+import * as geo from "./geo.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -139,6 +140,50 @@ export function validateContent(C = CONTENT) {
     int("world.HOME.tile.face", HT.face, 0, 5); int("world.HOME.tile.level", HT.level, 0, LEVELS.max);
     int("world.HOME.tile.x", HT.x, 0, 2 ** HT.level - 1); int("world.HOME.tile.y", HT.y, 0, 2 ** HT.level - 1);
     if (HT.level !== LEVELS.terrain) bad("world.HOME.tile.level", "the home region is anchored at a terrain tile");
+
+    // the planet's geography, climate and drainage (data/geo.js): every number finite, ranges in order, latitude tables
+    // from the equator up, grid levels the tiles have
+    {
+        const { GEO, HOME_SEA, CLIMATE, BIOMES, DRAINAGE } = C.geo;
+        const finite = (w, o) => { if (typeof o === "number") num(w, o); else if (Array.isArray(o)) o.forEach((v, i) => finite(`${w}[${i}]`, v)); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) finite(`${w}.${k}`, v); else if (typeof o !== "string") bad(w, `${JSON.stringify(o)} is not a number`); };
+        for (const [k, o] of Object.entries({ GEO, HOME_SEA, CLIMATE, BIOMES, DRAINAGE })) finite(`geo.${k}`, o);
+        const range = (w, r, lo = -Infinity, hi = Infinity) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [low, high]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], lo, hi); if (!(r[0] <= r[1])) bad(w, "low must not be above high"); };
+        const P = GEO.plates;
+        int("geo.GEO.plates.count", P.count, 3, 64); num("geo.GEO.plates.minSep", P.minSep, 1, 60); num("geo.GEO.plates.continental", P.continental, 0, 1); num("geo.GEO.plates.blend", P.blend, 1);
+        range("geo.GEO.plates.bias.land", P.bias.land); range("geo.GEO.plates.bias.sea", P.bias.sea); range("geo.GEO.plates.rate", P.rate, 0);
+        num("geo.GEO.turn", GEO.turn, -360, 360);
+        GEO.warp.forEach((w, i) => { num(`geo.GEO.warp[${i}].wavelength`, w.wavelength, 1); int(`geo.GEO.warp[${i}].octaves`, w.octaves, 1, 12); });
+        int("geo.GEO.crust.octaves", GEO.crust.octaves, 1, 16); num("geo.GEO.crust.gain", GEO.crust.gain, 0, 1);
+        range("geo.GEO.land.plateauOn", GEO.land.plateauOn); range("geo.GEO.sea.shelf", GEO.sea.shelf, 0);
+        int("geo.GEO.terranes.count", GEO.terranes.count, 0, 256); num("geo.GEO.terranes.share", GEO.terranes.share, 0, 1);
+        int("geo.GEO.hotspots.count", GEO.hotspots.count, 0, 64); int("geo.GEO.hotspots.chain", GEO.hotspots.chain, 1, 32); num("geo.GEO.hotspots.decay", GEO.hotspots.decay, 0, 1);
+        // the home sea covers islands the chain has (world/islands.js numbers its easy islands from 100)
+        int("geo.HOME_SEA.islands", HOME_SEA.islands, 2, 99); range("geo.HOME_SEA.arc", [0, Math.min(...HOME_SEA.arc)], 0);
+        num("geo.HOME_SEA.bank", HOME_SEA.bank, 0, 200); num("geo.HOME_SEA.clear", HOME_SEA.clear, 0);
+        // [latitude, values...] tables: from 0, rising, to at most 90
+        const lat = (w, T, lo = -Infinity, hi = Infinity) => {
+            if (!Array.isArray(T) || T.length < 2) return bad(w, "needs at least two rows");
+            if (T[0][0] !== 0) bad(w, "must start at the equator (0)");
+            T.forEach((row, i) => { num(`${w}[${i}][0]`, row[0], 0, 90); if (i && !(row[0] > T[i - 1][0])) bad(w, "latitudes must rise"); for (let j = 1; j < row.length; j++) num(`${w}[${i}][${j}]`, row[j], lo, hi); });
+        };
+        lat("geo.CLIMATE.temperature", CLIMATE.temperature, -80, 60); lat("geo.CLIMATE.rain", CLIMATE.rain, 0, 20000); lat("geo.CLIMATE.wind", CLIMATE.wind, -40, 40);
+        if (CLIMATE.wind.some(r => r.length !== 3)) bad("geo.CLIMATE.wind", "rows are [latitude, east, poleward]");
+        const M = CLIMATE.march;
+        int("geo.CLIMATE.march.sweeps", M.sweeps, 1, 1024);
+        for (const k of ["mix", "mixEquator", "start"]) num(`geo.CLIMATE.march.${k}`, M[k], 0, 1);
+        for (const k of ["sea", "land", "lift", "windward"]) num(`geo.CLIMATE.march.${k}`, M[k], 0);
+        lat("geo.CLIMATE.march.recycle", M.recycle, 0, 0.99); lat("geo.CLIMATE.march.itcz", M.itcz, 0, 1);
+        num("geo.CLIMATE.lapse", CLIMATE.lapse, 0, 15); num("geo.CLIMATE.evaporation.min", CLIMATE.evaporation.min, 1);
+        if (!(BIOMES.ice < BIOMES.cold && BIOMES.cold < BIOMES.tropical)) bad("geo.BIOMES", "ice, cold and tropical must rise");
+        num("geo.BIOMES.arid", BIOMES.arid, 0, 5);
+        for (const f of ["ocean", "ice", "cold", "arid", "tropical", "temperate"]) if (!BIOMES.families.includes(f)) bad("geo.BIOMES.families", `${f} must be there: world/climate.js names it`);
+        // the drainage grids: the coarse one over the whole planet, the fine one per macro-region (level 2)
+        int("geo.DRAINAGE.coarse", DRAINAGE.coarse, 3, 9); int("geo.DRAINAGE.fine", DRAINAGE.fine, DRAINAGE.coarse + 1, 12);
+        if (DRAINAGE.fine - DRAINAGE.coarse > 5) bad("geo.DRAINAGE.fine", "at most 5 levels below the coarse grid");
+        int("geo.DRAINAGE.runoffUnit", DRAINAGE.runoffUnit, 1, 1000); int("geo.DRAINAGE.lake", DRAINAGE.lake, 1); int("geo.DRAINAGE.lakeMax", DRAINAGE.lakeMax, DRAINAGE.lake);
+        for (const k of ["river", "riverPlanet", "lakeDepth", "edge"]) num(`geo.DRAINAGE.${k}`, DRAINAGE[k], 0);
+        num("geo.DRAINAGE.wander", DRAINAGE.wander, 0, 0.9);
+    }
 
     // weather
     const { WEATHER, FORECAST } = C.weather;

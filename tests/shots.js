@@ -125,6 +125,14 @@ const SCENES = [
     { name: "31-shoreline", run: () => { const s = __sky; s.clock = 11.5; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 240, z = v.z + dz / l * 240; SH.over(x, z, 20, SH.toward(x, z, v.x, v.z) + 0.75, 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.08, dist: 18 }); SH.fly(0.3); } },
     { name: "32-landmark", run: async () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair"); await s.sceneryReady(60000, true); const is = s.land.find(i => i.scenery && i.scenery.landmarks.length) || s.island(1), L = (is.scenery && is.scenery.landmarks[0]) || { x: is.x, z: is.z }, x = L.x + 110, z = L.z + 110; SH.over(x, z, 55, SH.toward(x, z, L.x, L.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0, pitch: 0.38, dist: 14 }); SH.fly(0.3); } },
     { name: "24-settings-graphics", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("gfx"); SH.frames(30); } },
+    // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
+    // and the climate layers
+    { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },
+    { name: "41-geo-region", run: () => __sky.geoMap({ view: "region", layer: "relief", rivers: true }) },
+    { name: "42-geo-rivers", run: () => __sky.geoMap({ view: "rivers", layer: "relief", rivers: true }) },
+    { name: "43-geo-rain", run: () => __sky.geoMap({ view: "planet", layer: "rain", rivers: false }) },
+    { name: "44-geo-temperature", run: () => __sky.geoMap({ view: "planet", layer: "temperature", rivers: false }) },
+    { name: "45-geo-biomes", run: () => __sky.geoMap({ view: "region", layer: "biomes", rivers: true }) },
 ];
 
 (async () => {
@@ -163,7 +171,7 @@ const SCENES = [
         const t0 = Date.now();
         try {
             // every scene starts from the chase camera, outside any replay
-            await page.evaluate(() => { const s = window.__sky; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
+            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (g) g.style.display = "none"; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it
