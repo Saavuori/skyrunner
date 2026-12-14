@@ -14,8 +14,10 @@
 import { AIRCRAFT, START } from "./data/aircraft.js";
 import { UPGRADES } from "./data/upgrades.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
+import { HOME_STRIP, ID_RE, LEGACY_EASY, legacyStrip, reachOf } from "./world/ids.js";
+import { GENERATOR_VERSION, WORLD_ID } from "./world/planet.js";
 
-export const VERSION = 4, SLOTS = 3;
+export const VERSION = 5, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -25,7 +27,10 @@ export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, 
 export const FX = { aa: null, ao: null, bloom: null, lens: null };
 // a new game; invert, profile, hand, input, camera, fx (and gfx, renderer and stats, which the game adds when it first
 // needs them) are settings. `assist` (versions 1 and 2) is now the control profile: see withAssist()
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: 0, max: 0, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, seen: [], plane: START, owned: [START] };
+// Places are stable IDs (world/ids.js): at is the strip the plane stands on, visited every strip landed on (in the
+// order of the first landing), job.to the strip the cargo is for. worldId and generatorVersion say which world they
+// are in (world/planet.js).
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -66,6 +71,24 @@ export const MIGRATE = {
     // 3 → 4: the graphics effects became settings (kept with the settings, which migratePrefs() gives them); a slot's
     // game is unchanged
     3: s => { s.version = 4; return s; },
+    // 4 → 5: island numbers become stable IDs (world/ids.js), so the world can grow without moving anyone. at (the
+    // island the plane stood on) becomes its strip's ID; max (the farthest main island reached: every one up to it
+    // counted as reached) and seen (the easy islands landed on) become visited, the strips landed on; the job's
+    // destination becomes its strip's ID. The save also records its world. Anything that isn't a whole number is
+    // left as it was, for problems() to find.
+    4: s => {
+        const whole = v => Number.isInteger(v) && v >= 0, visited = [], add = id => { if (id && !visited.includes(id)) visited.push(id); };
+        if (whole(s.max)) { for (let k = 0; k <= Math.min(s.max, LEGACY_EASY - 1); k++) add(legacyStrip(k)); delete s.max; }
+        if (Array.isArray(s.seen)) s.seen.forEach(n => add(legacyStrip(n)));
+        if ("seen" in s) delete s.seen;
+        const at = legacyStrip(s.at);
+        if (at) { s.at = at; add(at); }
+        s.visited = visited;
+        if (s.job && typeof s.job === "object" && legacyStrip(s.job.to)) s.job.to = legacyStrip(s.job.to);
+        s.worldId = WORLD_ID; s.generatorVersion = GENERATOR_VERSION;
+        s.version = 5;
+        return s;
+    },
 };
 export function migrate(s) {
     if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not a saved game");
@@ -82,20 +105,27 @@ export function normalize(s) {
     if (!Array.isArray(s.owned) || !s.owned.length) s.owned = [START];
     if (!s.owned.includes(START)) s.owned.unshift(START);
     if (!AIRCRAFT[s.plane] || !s.owned.includes(s.plane)) s.plane = START;
-    if (!Array.isArray(s.seen)) s.seen = [];
+    if (!Array.isArray(s.visited)) s.visited = [];
+    if (typeof s.at === "string" && !s.visited.includes(s.at)) s.visited.push(s.at);
     return fillSettings(s);
 }
 // what is wrong with a save, beyond what normalize() fills in: an empty list for a good one
 export function problems(s) {
-    const out = [], fin = v => typeof v === "number" && Number.isFinite(v), whole = v => Number.isInteger(v) && v >= 0;
+    const out = [], fin = v => typeof v === "number" && Number.isFinite(v), whole = v => Number.isInteger(v) && v >= 0, id = v => typeof v === "string" && ID_RE.test(v);
     if (!fin(s.coins)) out.push("coins");
-    if (!whole(s.at)) out.push("at");
-    if (!whole(s.max)) out.push("max");
+    // the places: a newer game may keep them otherwise, and this one only reads such a save (Home Key for a place it
+    // doesn't know); a max left over from version 4 is one that wasn't a whole number
+    if (!s.newer) {
+        if (!id(s.at)) out.push("at");
+        if (!s.visited.every(id)) out.push("visited");
+        if ("max" in s) out.push("max");
+        if (typeof s.worldId !== "string" || !whole(s.generatorVersion)) out.push("world");
+    }
     if (!whole(s.trips)) out.push("trips");
     if (!fin(s.clock)) out.push("clock");
     for (const u of UPGRADES) if (!Number.isInteger(s.up[u.id]) || s.up[u.id] < 0 || s.up[u.id] > u.cost.length) out.push("up." + u.id);
     if (!fin(s.best.to) || !fin(s.best.ld)) out.push("best");
-    if (s.job !== null && (typeof s.job !== "object" || !whole(s.job.to) || !whole(s.job.crates))) out.push("job");
+    if (s.job !== null && (typeof s.job !== "object" || !(s.newer || id(s.job.to)) || !whole(s.job.crates))) out.push("job");
     if (!s.owned.every(p => typeof p === "string")) out.push("owned");
     return out;
 }
@@ -161,7 +191,7 @@ export function saveStore(store) {
         // for the slot picker: null for an empty slot
         summary(n) {
             const s = parse(get(slotKey(n))) || parse(get(slotKey(n) + ".bak"));
-            return s && { islands: s.max + 1, coins: s.coins, plane: (AIRCRAFT[s.plane] || AIRCRAFT[START]).name, savedAt: s.savedAt, trips: s.trips };
+            return s && { islands: reachOf(s.visited) + 1, coins: s.coins, plane: (AIRCRAFT[s.plane] || AIRCRAFT[START]).name, savedAt: s.savedAt, trips: s.trips };
         },
         // a slot as a file to keep or move to another device
         exportText(s) { return JSON.stringify({ game: "skyrunner", kind: "save", version: VERSION, exported: new Date().toISOString(), save: game(s) }, null, 1); },
@@ -170,7 +200,7 @@ export function saveStore(store) {
             let o;
             try { o = JSON.parse(text); } catch (e) { throw new Error("That file isn't a Sky Runner save."); }
             const raw = o && o.game === "skyrunner" ? o.save : o;
-            if (!raw || typeof raw !== "object" || !("coins" in raw) || !("max" in raw)) throw new Error("That file isn't a Sky Runner save.");
+            if (!raw || typeof raw !== "object" || !("coins" in raw) || !("max" in raw || "visited" in raw)) throw new Error("That file isn't a Sky Runner save.");
             const s = normalize(migrate(JSON.parse(JSON.stringify(raw))));
             if (s.newer) throw new Error("That save is from a newer version of the game: update this one first.");
             const bad = problems(s);

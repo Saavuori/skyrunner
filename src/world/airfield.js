@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
 import { landH } from "./islands.js";
-import { DEF, save } from "../progress.js";
-import { EASY, island } from "./islands.js";
+import { DEF, reach, save } from "../progress.js";
+import { EASY, island, islandOf } from "./islands.js";
 import { jobsAt, land, setLand } from "./jobs.js";
 import { canvas, canvasTex, lightSprites, lin, scene, std, tileNoise } from "../render/graphics.js";
 import { SHORE } from "../render/sea.js";
@@ -277,11 +277,12 @@ onAirfieldModels(() => {
 });
 export function refreshLand(rebuild) {
     const want = new Set();
-    for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= save.max + 1) want.add(island(EASY + k)); }
-    want.add(island(save.at));
-    const dest = jobsAt(island(save.at)).map(j => j.to);
+    const max = reach();
+    for (let k = Math.max(0, max - 1); k <= max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= max + 1) want.add(island(EASY + k)); }
+    want.add(islandOf(save.at));
+    const dest = jobsAt(islandOf(save.at)).map(j => j.to);
     if (save.job) dest.push(save.job.to);
-    for (const k of dest) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); }
+    for (const id of dest) { const is = islandOf(id); want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     setLand([...want]);
     for (const is of land) if (!is.mesh) buildLand(is);

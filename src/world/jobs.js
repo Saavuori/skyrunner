@@ -1,5 +1,5 @@
-import { noise, rng } from "../util.js";
-import { MASS, SP, save } from "../progress.js";
+import { hypot, legacyNoise as noise, rng } from "./dmath.js";
+import { MASS, SP, reach, save } from "../progress.js";
 import { EASY, island, landH, rwLocal } from "./islands.js";
 import { CRATE, GOODS, JOBS, MISSIONS, OFFER, PAY } from "../data/missions.js";
 import { SURFACES } from "../data/islands.js";
@@ -11,19 +11,20 @@ export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).pad
 export const MISSION = Object.fromEntries(Object.entries(MISSIONS).map(([k, m]) => [k, j => m.label.replace(/\{(\w+)\}/g, (_, f) => f === "limit" ? mmss(j.limit) : j[f])]));
 export const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
 // jobs from an island: the nearest airstrips already reached (or the next new one) that a full tank reaches with fuel to spare;
-// the goods change after every delivery
+// the goods change after every delivery. A job goes to a strip: its to is the strip's ID (world/ids.js)
 export function jobsAt(is) {
     const r = rng(911 + is.n * 131 + save.trips * 977), out = [];
-    for (let k = 0; k <= save.max + 1; k++) for (const id of k <= save.max ? [k, EASY + k] : [k]) {
-        if (id === is.n) continue;
-        const to = island(id), d = Math.hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
-        if (d < rangeEst() * JOBS.range) out.push({ to: id, d });
+    const max = reach();
+    for (let k = 0; k <= max + 1; k++) for (const n of k <= max ? [k, EASY + k] : [k]) {
+        if (n === is.n) continue;
+        const to = island(n), d = hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
+        if (d < rangeEst() * JOBS.range) out.push({ to: to.rw.id, d });
     }
     return out.sort((a, b) => a.d - b.d).slice(0, JOBS.count).map(j => {
         const [goods, f] = GOODS[Math.floor(r() * GOODS.length)], q = r(), base = Math.round((PAY.base + PAY.perKm * j.d / 1000) * f);
         // missions: passengers who mind a rough ride, medicine against the clock, and a check flight where the
         // examiner cuts the engine on the way in; plain cargo the rest of the time
-        const kind = OFFER.find(k => save.max >= MISSIONS[k].from && q < MISSIONS[k].upTo) || "cargo", M = MISSIONS[kind];
+        const kind = OFFER.find(k => max >= MISSIONS[k].from && q < MISSIONS[k].upTo) || "cargo", M = MISSIONS[kind];
         if (kind === "cargo") return { to: j.to, d: j.d, kind, goods, rate: base };
         const job = { to: j.to, d: j.d, kind, goods: M.goods, rate: M.rate === 1 ? base : Math.round(base * M.rate) };
         if (M.limit) job.limit = Math.round(j.d / M.limit.per + M.limit.add);

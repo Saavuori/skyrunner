@@ -52,7 +52,7 @@ function helpers() {
     }
     // hold the runway centre line on the ground: steer with the stick (assists turn it into rudder and nosewheel)
     function steer() {
-        const rw = s.island(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
+        const rw = s.islandOf(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
         const sense = f.x * rw.dx + f.z * rw.dz >= 0 ? 1 : -1, rx = -rw.dz * sense, rz = rw.dx * sense;
         const off = (s.st.pos.x - rw.x) * rx + (s.st.pos.z - rw.z) * rz, vr = s.st.vel.x * rx + s.st.vel.z * rz;
         s.stick.x = Math.max(-1, Math.min(1, -0.08 * off - 0.35 * vr));
@@ -62,7 +62,7 @@ function helpers() {
         // surf: the strip's surface for this run; grade: its slope the way we take off (+ uphill)
         takeoff(dt, { surf, grade } = {}) {
             reset();
-            const rw = s.island(s.save.at).rw;
+            const rw = s.islandOf(s.save.at).rw;
             const undo = () => { rw.surf = "paved"; rw.slope = 0; if (rw.elev0) rw.elev = rw.elev0; };
             if (surf) rw.surf = surf;
             if (grade) {
@@ -89,7 +89,7 @@ function helpers() {
         // the left main leg jittered on the way
         stop(surf) {
             reset();
-            const rw = s.island(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
+            const rw = s.islandOf(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
             rw.surf = surf;
             s.st.vel.set(f.x * 25, 0, f.z * 25);
             s.keys.Space = true;
@@ -154,7 +154,7 @@ function helpers() {
         // the wings level and the speed, and touch down without any rudder of our own. Returns the measured drift.
         crosswind({ cross, assist }) {
             reset({ assist });
-            const rw = s.island(s.save.at).rw, fx = rw.dx, fz = rw.dz;
+            const rw = s.islandOf(s.save.at).rw, fx = rw.dx, fz = rw.dz;
             s.setWind(cross, Math.atan2(-fz, -fx));
             const gs = 31;
             s.st.pos.set(rw.x - fx * (rw.len / 2 - 60), rw.elev + 1.55 + 6, rw.z - fz * (rw.len / 2 - 60));
@@ -450,9 +450,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             for (let t = 0; t < 30; t++) { s.save.trips = t; if (s.forecast(e).kind !== "fair" && s.forecast(e).kind !== "hazy") { out.bad.push(`${e.name} gets showers`); break; } }
         }
         s.save.trips = 0;
-        const max = s.save.max; s.save.max = 0;
-        out.jobs = s.jobsAt(s.island(0)).map(j => s.island(j.to).name + (s.island(j.to).easy ? " (easy)" : ""));
-        s.save.max = max;
+        const vis = s.save.visited; s.save.visited = ["home.strip.00"];
+        out.jobs = s.jobsAt(s.island(0)).map(j => s.islandOf(j.to).name + (s.islandOf(j.to).easy ? " (easy)" : ""));
+        s.save.visited = vis;
         return out;
     });
     check("an easy island beside every main island", easy.bad.length === 0 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
@@ -497,16 +497,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
     const mi = await page.evaluate(() => {
-        const s = __sky, out = {}, max = s.save.max, at = s.save.at, kinds = {};
-        s.save.max = 5;
+        const s = __sky, out = {}, vis = s.save.visited, at = s.save.at, kinds = {};
+        s.save.visited = [0, 1, 2, 3, 4, 5].map(k => s.island(k).rw.id);
         for (let t = 0; t < 40; t++) { s.save.trips = t; for (const j of s.jobsAt(s.island(3))) kinds[j.kind] = (kinds[j.kind] || 0) + 1; }
         s.save.trips = 0; out.kinds = kinds;
         const fly = (job, setup, secs, steer) => {
-            s.save.at = 0; s.save.job = job; T.reset ? 0 : 0; s.respawn(); s.setWeather("calm"); s.setWind(0);
+            s.save.at = "home.strip.00"; s.save.job = job; T.reset ? 0 : 0; s.respawn(); s.setWeather("calm"); s.setWind(0);
             setup(); const dt = 1 / 60;
             for (let t = 0; t < secs; t += dt) { if (steer) steer(); s.tick(dt); if (s.state !== "fly") break; }
         };
-        const to = 1, tgt = s.island(to);
+        const to = "home.strip.01", tgt = s.islandOf(to);
         // the examiner cuts the engine once the strip is within an easy glide
         fly({ to, crates: 1, rate: 10, kind: "glide", bonus: 150, goods: "an examiner" }, () => {
             const dx = tgt.rw.x - s.st.pos.x, dz = tgt.rw.z - s.st.pos.z, L = Math.hypot(dx, dz);
@@ -522,7 +522,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // medicine: in time pays a bonus, late costs
         const pay = t => { s.save.job = { to, crates: 2, rate: 20, kind: "medical", limit: 150, goods: "medicine" }; s.mis.t = t; s.st.vel.set(0, 0, 0); const c = s.save.coins; s.arrive(to); return s.save.coins - c; };
         out.inTime = pay(100); out.late = pay(260);
-        s.save.max = max; s.save.at = at; s.save.job = null;
+        s.save.visited = vis; s.save.at = at; s.save.job = null;
         return out;
     });
     check("missions come up among the jobs", ["cargo", "passengers", "medical", "glide"].every(k => mi.kinds[k] > 0), Object.entries(mi.kinds).map(([k, v]) => `${v} ${k}`).join(", "));
@@ -565,7 +565,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const veg = await page.evaluate(() => {
         const s = window.__sky; s.respawn();
         const t0 = performance.now(); for (let i = 0; i < 3; i++) window.__raf(t0 + (i + 1) * 20);
-        const here = s.island(s.save.at), cam = s.st.pos;
+        const here = s.islandOf(s.save.at), cam = s.st.pos;
         const isl = s.land.filter(is => is.veg && is.veg[2].userData.n > 10).map(is => ({ d: Math.hypot(cam.x - is.x, cam.z - is.z) - is.R * 1.2, f: is.veg[2].count / is.veg[2].userData.n, here: is === here }));
         const far = isl.filter(i => i.d > 4500);
         return { home: isl.find(i => i.here)?.f, far: far.map(i => i.f), n: isl.length };
@@ -918,6 +918,94 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
     check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with six mistakes`);
 
+    // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
+    // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
+    // and in the browser, and the same as the stored ones (tests/fixtures/determinism.json)
+    const golden = fs.readFileSync(path.join(ROOT, "tests/fixtures/determinism.json"), "utf8"), goldenObj = JSON.parse(golden);
+    const nodeProbe = (await import(url.pathToFileURL(path.join(ROOT, "tests/determinism-probe.js")).href)).probe();
+    const pageProbe = await page.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
+    // the first place two probes differ, for the report
+    const differ = (a, b, at = "") => { if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b) ? null : `${at || "value"}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = differ(a[k], b[k], at ? `${at}.${k}` : k); if (d) return d; } return null; };
+    // JSON writes every number so that it reads back to the same bits: equal text is equal numbers
+    const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b), J = o => JSON.parse(JSON.stringify(o));
+    check("the world's maths matches the stored values in Node", sameAs(nodeProbe, goldenObj), differ(J(nodeProbe), goldenObj) || `${golden.length} bytes of heights, hashes, noise, streams, tile IDs and strips, every bit the same`);
+    check("the world's maths is the same in the browser as in Node", sameAs(pageProbe, nodeProbe) && sameAs(pageProbe, goldenObj), differ(J(pageProbe), J(nodeProbe)) || differ(J(pageProbe), goldenObj) || "Chromium and Node agree on every number, and with the stored values");
+    // the strips: groundAt (what the wheels meet) is exactly the strip's own height all along every strip near home
+    const flat = await page.evaluate(() => {
+        const s = window.__sky, bad = []; let n = 0;
+        for (const is of s.land) { const rw = is.rw; if (!rw) continue;
+            for (let i = 0; i <= 40; i++) for (const c of [-1, 0, 1]) { const f = i / 40 - 0.5, x = rw.x + rw.dx * rw.len * f + rw.dz * rw.hw * c, z = rw.z + rw.dz * rw.len * f - rw.dx * rw.hw * c; n++; if (s.groundAt(x, z) !== s.rwElevAt(rw, x, z)) { bad.push(`${rw.id} at ${f.toFixed(2)}`); break; } } }
+        return { n, bad, ids: s.land.filter(is => is.rw).map(is => is.rw.id) };
+    });
+    check("the strips are exactly flat under the wheels", flat.bad.length === 0 && flat.n > 1000, flat.bad.join(", ") || `${flat.n} points on ${flat.ids.length} strips (${flat.ids.join(", ")}): groundAt is the strip's own height at every one`);
+
+    // tiles: every neighbour's neighbour is the tile again, and the two meet at exactly the same points along their
+    // shared edge, across the cube's edges too (all tiles to level 4, a sample at the levels the world uses)
+    {
+        const P = await import(url.pathToFileURL(path.join(ROOT, "src/world/planet.js")).href);
+        const same = (a, b) => a.face === b.face && a.level === b.level && a.x === b.x && a.y === b.y;
+        const EDGE = [[[1, 0], [1, 0.5], [1, 1]], [[0, 1], [0.5, 1], [1, 1]], [[0, 0], [0, 0.5], [0, 1]], [[0, 0], [0.5, 0], [1, 0]]];
+        const RIM = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
+        const tiles = [];
+        for (let L = 0; L <= 4; L++) for (let f = 0; f < 6; f++) for (let x = 0; x < 2 ** L; x++) for (let y = 0; y < 2 ** L; y++) tiles.push({ face: f, level: L, x, y });
+        let q = 12345; const rnd = n => (q = (q * 1103515245 + 12345) % 2147483648) % n;
+        for (const L of [9, 12, 22]) for (let i = 0; i < 600; i++) { const n = 2 ** L, edge = rnd(4), along = rnd(n), t = { face: rnd(6), level: L, x: rnd(n), y: rnd(n) }; if (i % 2) { if (edge < 2) t.x = edge ? n - 1 : 0; else t.y = edge === 3 ? n - 1 : 0; t[edge < 2 ? "y" : "x"] = along; } tiles.push(t); }
+        const bad = []; let edges = 0, cross = 0;
+        for (const t of tiles) {
+            if (!same(P.decodeTile(P.encodeTile(t)), t) || !same(P.parseTileKey(P.tileKey(t)), t)) bad.push(`${P.tileKey(t)} does not round-trip`);
+            P.neighbours(t).forEach((nb, d) => {
+                edges++; if (nb.face !== t.face) cross++;
+                if (!P.validTile(nb) || !P.neighbours(nb).some(b => same(b, t))) { bad.push(`${P.tileKey(t)} → ${P.tileKey(nb)} is one-way`); return; }
+                const theirs = RIM.map(([fx, fy]) => P.tileToUnit(nb, fx, fy).join());
+                for (const [fx, fy] of EDGE[d]) if (!theirs.includes(P.tileToUnit(t, fx, fy).join())) { bad.push(`${P.tileKey(t)} and ${P.tileKey(nb)} part at (${fx}, ${fy})`); break; }
+            });
+        }
+        check("neighbouring tiles agree on their shared edges", bad.length === 0, bad.slice(0, 5).join("; ") || `${tiles.length} tiles, ${edges} edges (${cross} across cube edges): every neighbour points back and every shared corner and midpoint is the same point`);
+    }
+
+    // the generation modules use only the deterministic maths: no Math.sin, Math.exp, Math.random... (they may differ
+    // between engines; MASTER_PLAN_WORLD decision 2). The exemptions draw, animate or simulate the weather: nothing
+    // they compute decides where the land, the strips or any place is, or what an ID is.
+    {
+        const EXEMPT = {
+            "airfield.js": "builds the strips' meshes, markings and parked aircraft",
+            "beacons.js": "the approach lights and runway numbers",
+            "daytime.js": "the sun, sky and lights through the day",
+            "envkit.js": "loads and fits the scenery models",
+            "flora.js": "draws the plants and their impostors",
+            "ground.js": "the ground's textures and splat weights",
+            "props.js": "draws and animates the props",
+            "scenery.js": "streams the scenery in and out and bobs the boats",
+            "terrain.js": "the ground's colours",
+            "vegetation.js": "builds the islands' meshes and the procedural trees",
+            "weather.js": "the weather of a flight and its clouds (live simulation, not geography)",
+        };
+        const BANNED = /\bMath\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|pow|hypot|cbrt|random)\b|\*\*/;
+        const code = text => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+        const lint = text => code(text).split("\n").map((l, i) => BANNED.test(l) ? i + 1 : 0).filter(Boolean);
+        const dir = path.join(ROOT, "src/world"), files = fs.readdirSync(dir).filter(f => f.endsWith(".js"));
+        const checked = files.filter(f => !EXEMPT[f]), hits = checked.flatMap(f => lint(fs.readFileSync(path.join(dir, f), "utf8")).map(l => `${f}:${l}`));
+        const stale = Object.keys(EXEMPT).filter(f => !files.includes(f));
+        const caught = ["const a = Math.sin(x);", "y = x ** 1.4;", "r = Math.random()", "Math.hypot(a, b)"].every(t => lint(t).length) && !lint("// Math.sin in a comment\nconst k = Math.imul(a, b) + Math.sqrt(c);").length;
+        check("world generation uses only the deterministic maths", hits.length === 0 && stale.length === 0 && caught && checked.includes("islands.js") && checked.includes("jobs.js"),
+            hits.length ? `Math functions in ${hits.join(", ")}` : stale.length ? `exempt but gone: ${stale.join(", ")}` : !caught ? "the check misses what it should catch" : `${checked.join(", ")} checked; exempt: ${Object.keys(EXEMPT).join(", ")}`);
+    }
+
+    // save version 5 in detail: old island numbers, easy islands, a damaged max, and a version-5 save left alone
+    const m5 = await page.evaluate(async () => {
+        const S = await import("/src/save.js"), M = s => S.MIGRATE[4](JSON.parse(JSON.stringify(s)));
+        const easyAt = M({ version: 4, coins: 3, at: 103, max: 2, seen: [103], job: { to: 102, crates: 1, rate: 9, goods: "mail", kind: "cargo" }, trips: 1, clock: 9 });
+        const fresh = M({ version: 4, coins: 0, at: 0, max: 0, seen: [], job: null, trips: 0, clock: 9 });
+        const badMax = S.parse(JSON.stringify({ version: 4, coins: 3, at: 1, max: "far", trips: 0, clock: 9 }));
+        const v5 = S.normalize(S.migrate(M({ version: 4, coins: 5, at: 2, max: 3, seen: [], job: null, trips: 0, clock: 9 })));
+        const again = S.normalize(S.migrate(JSON.parse(JSON.stringify(v5))));
+        const unknown = S.parse(JSON.stringify(Object.assign({}, v5, { at: "Home Key" })));
+        return { easyAt: { at: easyAt.at, visited: easyAt.visited.join(), job: easyAt.job.to }, fresh: { at: fresh.at, visited: fresh.visited.join(), v: fresh.version }, badMax, same: JSON.stringify(again) === JSON.stringify(v5), unknown, summary: S.saveStore(S.memoryStore({ [S.slotKey(0)]: JSON.stringify(v5) })).summary(0).islands };
+    });
+    check("save version 5 migrates every kind of place", m5.easyAt.at === "home.strip.easy.03" && m5.easyAt.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.easy.03" && m5.easyAt.job === "home.strip.easy.02"
+        && m5.fresh.at === "home.strip.00" && m5.fresh.visited === "home.strip.00" && m5.fresh.v === 5 && m5.badMax === null && m5.same && m5.unknown === null && m5.summary === 4,
+        `standing on easy island 103 → ${m5.easyAt.at}, job to 102 → ${m5.easyAt.job}; a new game → ${m5.fresh.visited}; a max that isn't a number is still caught; a version-5 save loads unchanged; a strip ID that isn't one is caught; the slot shows ${m5.summary} islands`);
+
     // the physics runs in fixed steps; the plane is drawn between them, so it moves evenly even when a 144 Hz frame
     // holds one step and the next two
     const step = await page.evaluate(() => {
@@ -940,12 +1028,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const sv = await page.evaluate(async v1text => {
         const S = await import("/src/save.js"), out = {}, v1 = JSON.parse(v1text);
         const m = S.memoryStore({ [S.V1_KEY]: v1text }), first = S.saveStore(m).load();
-        out.lost = Object.keys(v1).filter(k => JSON.stringify(first.save[k]) !== JSON.stringify(v1[k]));
+        // the places became stable IDs in version 5 (checked below); every other field is as it was
+        const PLACES = ["at", "max", "seen", "job"], g = first.save;
+        out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(first.save[k]) !== JSON.stringify(v1[k]));
+        out.places = { at: g.at, visited: g.visited.join(), job: g.job && g.job.to, jobKept: JSON.stringify(Object.assign({}, g.job, { to: v1.job.to })) === JSON.stringify(v1.job), world: g.worldId, gen: g.generatorVersion, old: ["max", "seen"].filter(k => k in g) };
         out.kept = m.getItem(S.V1_KEY) === v1text;
         const rec = JSON.parse(m.getItem(S.slotKey(0)));
         out.version = rec.version; out.settingsInSlot = S.SETTINGS.filter(k => k in rec);
         const again = S.saveStore(m).load().save;
-        out.lostAgain = Object.keys(v1).filter(k => JSON.stringify(again[k]) !== JSON.stringify(v1[k]));
+        out.lostAgain = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(again[k]) !== JSON.stringify(v1[k]));
+        out.placesAgain = again.at === g.at && again.visited.join() === g.visited.join() && again.job.to === g.job.to;
         // damaged, with a backup: the backup comes back and the damaged text is kept aside
         const rescue = text => {
             const m2 = S.memoryStore(), s2 = S.saveStore(m2), g = s2.load().save;
@@ -960,14 +1052,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.none = { coins: r3.save.coins, note: r3.note, bad: m3.getItem(S.slotKey(0) + ".bad") === "garbage" };
         // three slots, kept apart; the settings are shared; the slot in use is remembered
         const m4 = S.memoryStore(), s4 = S.saveStore(m4), a = s4.load().save;
-        a.coins = 111; a.max = 2; s4.persist(a);
-        s4.use(1); const b = s4.load(1).save; out.fresh1 = b.coins === 0 && b.max === 0;
+        a.coins = 111; a.visited.push("home.strip.01", "home.strip.02"); s4.persist(a);
+        s4.use(1); const b = s4.load(1).save; out.fresh1 = b.coins === 0 && b.visited.join() === "home.strip.00" && b.at === "home.strip.00";
         b.coins = 5; b.invert = true; s4.persist(b); s4.use(2);
         out.apart = [0, 1, 2].map(n => s4.summary(n) && s4.summary(n).coins);
         out.shared = s4.load(0).save.invert === true && s4.load(0).save.coins === 111;
         out.remembered = S.saveStore(m4).slot;
         // export and import
-        out.round = (({ coins, max }) => ({ coins, max }))(s4.importText(s4.exportText(a)));
+        out.round = (({ coins, visited }) => ({ coins, visited: visited.join() }))(s4.importText(s4.exportText(a)));
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
@@ -976,13 +1068,17 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.kept && sv.version === 4 && sv.settingsInSlot.length === 0,
-        sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept, now version ${sv.version}, settings moved out of the slot, the old save left in place`);
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 5 && sv.settingsInSlot.length === 0,
+        sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
+    const PL = sv.places;
+    check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
+        && PL.job === "home.strip.06" && PL.jobKept && PL.world === "local-0135295e" && PL.gen === 1 && PL.old.length === 0,
+        `at 4 → ${PL.at}; max 5 and seen [101, 103] → visited ${PL.visited}; the job for island 6 → ${PL.job}; world ${PL.world}, generator ${PL.gen}`);
     check("a damaged save comes back from its backup", [sv.cut, sv.nonsense].every(r => r.coins === 100 && r.healed === 100 && r.bad && /backup/.test(r.note) && r.quiet) && sv.none.coins === 0 && sv.none.bad && /starts over/.test(sv.none.note),
         `cut-off file → ${sv.cut.coins} coins from the backup; coins "lots" → ${sv.nonsense.coins}; no backup → a new game; the damaged text is always kept ("${sv.cut.note}")`);
     check("save slots are kept apart", sv.fresh1 && sv.apart.join() === "111,5," && sv.shared && sv.remembered === 2,
         `slots hold ${sv.apart.map(c => c === null ? "nothing" : c + " coins").join(", ")}; settings shared; slot ${sv.remembered + 1} remembered`);
-    check("export and import", sv.round.coins === 111 && sv.round.max === 2 && sv.v1import === 1375 && sv.refused.every(e => e !== "accepted") && sv.newer.coins === 50 && sv.newer.wrote === false && sv.newer.same,
+    check("export and import", sv.round.coins === 111 && sv.round.visited === "home.strip.00,home.strip.01,home.strip.02" && sv.v1import === 1375 && sv.refused.every(e => e !== "accepted") && sv.newer.coins === 50 && sv.newer.wrote === false && sv.newer.same,
         `round trip ${sv.round.coins} coins; a version-1 file imports; refused: ${sv.refused.join(" / ")}; a newer game's save is read but not overwritten`);
 
     // the same in the real menu: an old player's save on first start, the slot buttons, Export and Import
@@ -994,12 +1090,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             window.requestAnimationFrame = cb => { window.__raf = cb; return 1; };
         }, v1text);
         const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html?noenv`);
-        if (why) { check("the menu's save slots", false, why); check("Export and Import in the menu", false, why); }
+        if (why) { check("the menu's save slots", false, why); check("an old save resumes in the same place", false, why); check("Export and Import in the menu", false, why); }
         else {
             await sp.evaluate(() => window.__sky.ready);
             const ui = await sp.evaluate(() => {
                 const s = () => window.__sky.save, $ = id => document.getElementById(id), sel = () => document.querySelector(".slot.sel").id;
                 const out = { coins: s().coins, plane: s().plane, hand: s().hand, label: $("bSlot0").textContent, menu: $("pMenu").classList.contains("on") && !$("pLoad").classList.contains("on") };
+                // the old save's island 4, with its cargo for island 6: the plane waits on the same strip, bound for the same one
+                window.__raf(performance.now());
+                const S = window.__sky, here = S.islandOf(s().at), rw = here.rw;
+                out.place = { n: here.n, name: here.name, on: Math.hypot(S.st.pos.x - rw.x, S.st.pos.z - rw.z) < rw.len / 2, target: S.appr.n, reach: S.reach() };
                 $("bSlot1").click(); out.other = { coins: s().coins, sel: sel(), hand: s().hand, label: $("bSlot1").textContent };
                 $("bSlot0").click(); out.back = { coins: s().coins, sel: sel() };
                 out.keys = Object.keys(localStorage).sort();
@@ -1015,7 +1115,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             const imp = await sp.evaluate(() => ({ coins: window.__sky.save.coins, label: document.getElementById("bSlot0").textContent, bak: JSON.parse(localStorage.getItem("skyrunner-v2-slot0.bak")).coins }));
             check("the menu's save slots", ui.coins === 1375 && ui.plane === "bush" && ui.menu && /6 islands · 1375 coins/.test(ui.label) && ui.other.coins === 0 && ui.other.sel === "bSlot1" && ui.other.hand === "left" && ui.back.coins === 1375 && ui.back.sel === "bSlot0" && ui.keys.includes("skyrunner-islands-v1") && ui.keys.includes("skyrunner-v2-slot0") && perr.length === 0,
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 4 && file.save.max === 5 && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
+                `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 5 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -1182,7 +1284,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 const st = await s.sceneryReady(300000);
                 for (let i = 0; i < 60; i++) s.tick(1 / 60);
                 run(3);
-                const home = s.island(s.save.at);
+                const home = s.islandOf(s.save.at);
                 return { st, veg: !!(home.veg && home.veg.some(m => m.visible && m.count > 0)), env: !!home.rwEnv, ground: home.ground && home.ground.material.type, state: s.state };
             });
             check("without the scenery files the procedural islands stay", !nb.st.applied.ground && !nb.st.applied.flora && !nb.st.applied.airfield && nb.st.failed.length > 0 && nb.veg && !nb.env && nb.state === "fly" && nerr.length === 0,
@@ -1278,6 +1380,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
+            // the deterministic maths in this browser too (installed Chrome when there is one)
+            const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
+            check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

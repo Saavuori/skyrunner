@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { $, Q, V3, clamp, smooth } from "./util.js";
-import { AC, SP, save, saves, spec } from "./progress.js";
-import { EASY, island, landH, rwElevAt } from "./world/islands.js";
+import { AC, SP, reach, save, saves, spec } from "./progress.js";
+import { EASY, island, islandOf, landH, rwElevAt } from "./world/islands.js";
 import { MISSION, SURF, approachKt, groundAt, jobsAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
 import { cloudShU, sky, sun } from "./render/sky.js";
@@ -70,7 +70,7 @@ function frame0(now) {
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
-    if (state === "menu" && !land.length) { refreshLand(); spawnOn(island(save.at)); dressPlane(); }
+    if (state === "menu" && !land.length) { refreshLand(); spawnOn(islandOf(save.at)); dressPlane(); }
     if (!cloudsPlaced) { clouds.forEach(c => placeCloud(c, st.pos.x, st.pos.z, false)); cloudsPlaced = true; }
 
     // the plane, the cameras and the shadow box follow the drawn pose (between physics steps), not the physics itself
@@ -203,7 +203,7 @@ function objectsIn(fn) {
     try { fn(); } finally { renderer._renderObjectDirect = f; }
     return { n, by };
 }
-window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
+window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b)
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,

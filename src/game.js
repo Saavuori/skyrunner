@@ -1,7 +1,7 @@
 import { $, clamp } from "./util.js";
-import { AC, DEF, MASS, SP, UPS, persist, profile, save, saveNote, saves, setSave, spec } from "./progress.js";
+import { AC, DEF, MASS, SP, UPS, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
-import { TYPE_NAMES, island, rwElevAt, rwLocal } from "./world/islands.js";
+import { TYPE_NAMES, island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, MISSION, SURF, approachKt, jobsAt, land, liftCrates, mmss, rangeEst, rotateKt, runEstimate } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
@@ -30,7 +30,7 @@ import { MISSIONS, REWARDS } from "./data/missions.js";
 export let state = "menu";
 export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings"];
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
-export const target = () => save.job ? island(save.job.to) : island(save.max + 1);
+export const target = () => save.job ? islandOf(save.job.to) : island(reach() + 1);
 // take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
 export const meas = { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null };
 export const flight = { to: 0, toLen: 0 };
@@ -80,12 +80,12 @@ export function spawnOn(is) {
 export function play() {
     startAudio();
     refreshLand();
-    spawnOn(island(save.at));
+    spawnOn(islandOf(save.at));
     dressPlane();
     state = "fly"; show(null);
-    if (save.max === 0) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
-    else if (save.job) flash(island(save.at).name, `Deliver ${st.cargo} kg of ${save.job.goods} to ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away, runway ${rwyNum(target(), appr.s)}. Follow the gold beams.`, 5);
-    else flash(island(save.at).name, `Next stop: ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away, runway ${rwyNum(target(), appr.s)}. Follow the gold beams.`, 5);
+    if (reach() === 0) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
+    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of ${save.job.goods} to ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away, runway ${rwyNum(target(), appr.s)}. Follow the gold beams.`, 5);
+    else flash(islandOf(save.at).name, `Next stop: ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away, runway ${rwyNum(target(), appr.s)}. Follow the gold beams.`, 5);
 }
 export const dist2 = is => Math.hypot(is.rw.x - st.pos.x, is.rw.z - st.pos.z);
 export function crash(why, txt) {
@@ -96,24 +96,25 @@ export function crash(why, txt) {
     if (/gear|Hard landing/i.test(why)) buzzGear();
     noiseBurst(0.9, 0.6, 400);
     $("crashWhy").textContent = why;
-    $("crashTxt").textContent = txt + ` You'll restart at ${island(save.at).name} with a full tank.`;
+    $("crashTxt").textContent = txt + ` You'll restart at ${islandOf(save.at).name} with a full tank.`;
     setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
 }
 export let pick = { job: -1, crates: 2 }, arrival = { lines: [], ld: null, to: 0, toLen: 0 };
 export function arrive(is) {
-    const first = !is.easy && is.n > save.max, lines = [];
+    // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
+    const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && is.n > reach(), lines = [];
     const R = REWARDS;
-    if (is.easy && !save.seen.includes(is.n)) { save.seen.push(is.n); lines.push(["New airstrip", R.newStrip]); }
+    if (!known) save.visited.push(id);
+    if (is.easy && !known) lines.push(["New airstrip", R.newStrip]);
     const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
     if (ld) ld.used = ld.past + ld.roll;
     if (first) {
         lines.push(["New island", R.newIsland.base + R.newIsland.perIsland * is.n]);
         if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", R.butter]);
         else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", R.smooth]);
-        save.max = is.n;
     }
     const job = save.job;
-    if (job && job.to === is.n) {
+    if (job && job.to === id) {
         const base = job.crates * job.rate;
         lines.push([job.kind === "passengers" ? `Flew ${job.crates} passengers` : `Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
         if (job.kind === "passengers") { const C = MISSIONS.passengers.comfort, c = Math.round(mis.comfort - (st.lastHeavy ? C.heavy : firmTouch(st.lastSink, st.lastDrift) ? C.firm : 0)); lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= C.bonusAt ? Math.round(base * C.bonus) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
@@ -131,7 +132,7 @@ export function arrive(is) {
     save.coins = Math.max(0, save.coins);
     if (ld && (!save.best.ld || ld.roll < save.best.ld)) { ld.best = true; save.best.ld = ld.roll; }
     chime(lines.length ? [523, 659, 784, 1047] : [523, 784]);
-    save.at = is.n;
+    save.at = id;
     setClock(clock + (0.75));   // unloading, refuelling and a coffee
     save.clock = setClock(clock % 24);
     persist();
@@ -148,7 +149,7 @@ export let htab = "report";
 export function hangar(is) {
     const { lines, ld } = arrival, jobs = jobsAt(is), job = save.job, sel = job ? null : jobs[pick.job];
     const kg = job ? job.crates * CRATE : sel ? pick.crates * CRATE : 0, m = MASS + kg;
-    const t = job ? island(job.to) : sel ? island(sel.to) : island(save.max + 1);
+    const t = job ? islandOf(job.to) : sel ? islandOf(sel.to) : island(reach() + 1);
     const d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = rangeEst();
     const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360;
     const ts = takeoffSense(is.rw, target(), target().wind), est = Math.round(runEstimate(m, (SURF[is.rw.surf] || SURF.paved).roll, (is.rw.slope || 0) * ts) / 10) * 10, len = Math.round(is.rw.len), maxCrates = liftCrates();
@@ -164,7 +165,7 @@ export function hangar(is) {
     } else if (htab === "cargo") {
         const cargo = job
             ? `<p>Aboard: <b>${kg} kg of ${job.goods}</b> for <b>${t.name}</b>, paying ${job.crates * job.rate} coins on delivery. <button class="alt" data-unload="1">Unload</button></p>`
-            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${island(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${MISSION[j.kind || "cargo"](j)}${island(j.to).easy ? " · easy strip" : ""}</span><span>${j.rate} coins a ${j.kind === "passengers" ? "seat" : "crate"}</span></button>`).join("")}</div>
+            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${islandOf(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${MISSION[j.kind || "cargo"](j)}${islandOf(j.to).easy ? " · easy strip" : ""}</span><span>${j.rate} coins a ${j.kind === "passengers" ? "seat" : "crate"}</span></button>`).join("")}</div>
                 ${sel ? `<div class="load"><button data-load="-1" aria-label="One crate less" ${pick.crates <= 1 ? "disabled" : ""}>−</button><span><b>${pick.crates}</b> of ${maxCrates} crates · ${kg} kg</span><button data-load="1" aria-label="One crate more" ${pick.crates >= maxCrates ? "disabled" : ""}>+</button><span class="pay">pays ${pick.crates * sel.rate}</span></div>${maxCrates < SP.crates ? `<p class="note">The hold takes ${SP.crates} crates, but your engine can lift ${maxCrates}. Upgrade the engine to carry more.</p>` : ""}` : ""}`
             : `<p class="note">No airstrip is in range for cargo yet.</p>`;
         const weight = kg
@@ -192,7 +193,7 @@ export function hangar(is) {
         <div class="row go"><button class="main" id="bTakeoff">Take off</button>${isNight() || isNight(clock + 1.2) ? `<button class="alt" id="bWait">Wait for morning</button>` : ""}<span class="coins">${save.coins} coins</span></div></div>`;
     $("hbody").scrollTop = keep;
     $("hName").textContent = is.name;
-    $("hSub").textContent = `Islands reached: ${save.max + 1}${save.trips ? ` · Deliveries: ${save.trips}` : ""}`;
+    $("hSub").textContent = `Islands reached: ${reach() + 1}${save.trips ? ` · Deliveries: ${save.trips}` : ""}`;
     setCrates(job ? job.crates : sel ? pick.crates : 0);
     lookChip();
     show("pHangar");
@@ -218,7 +219,7 @@ export function lookChip() {
     el.style.display = el.innerHTML ? "block" : "none";
 }
 $("hangarCard").addEventListener("click", e => {
-    const b = e.target.closest("button"), ds = b ? b.dataset : {}, here = island(save.at);
+    const b = e.target.closest("button"), ds = b ? b.dataset : {}, here = islandOf(save.at);
     if (ds.replay) return startReplay("hangar");
     if (ds.tab) { htab = ds.tab; setFocus(null); setPreview(false); setBoughtT(0); orbit.seek = true; return hangar(here); }
     if (ds.job !== undefined) { pick.job = +ds.job; return hangar(here); }
@@ -256,8 +257,8 @@ export function pauseGame() { if (state !== "fly") return; state = "paused"; sho
 export function resumeGame() { if (state !== "paused") return; state = "fly"; show(null); }
 $("bResume").onclick = resumeGame;
 $("bReplayCrash").onclick = () => startReplay("crash");
-$("bRespawn").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); };
-$("bRetry").onclick = () => { spawnOn(island(save.at)); state = "fly"; show(null); flash(island(save.at).name, "Full tank. Have another go.", 3); };
+$("bRespawn").onclick = () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); };
+$("bRetry").onclick = () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); flash(islandOf(save.at).name, "Full tank. Have another go.", 3); };
 $("bPlay").onclick = play;
 $("bFull").onclick = () => {
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -275,8 +276,8 @@ export function syncToggles() {
     document.body.classList.toggle("manual", !profile().autoTrim);
     applyLayout();
     restRing();
-    $("progress").textContent = save.max ? `${save.max + 1} islands reached · ${save.coins} coins` : "";
-    $("bPlay").textContent = save.max ? "Continue" : "Fly";
+    $("progress").textContent = reach() ? `${reach() + 1} islands reached · ${save.coins} coins` : "";
+    $("bPlay").textContent = reach() ? "Continue" : "Fly";
 }
 $("bSet1").onclick = () => openSettings("pMenu");
 $("bSet2").onclick = () => openSettings("pPause");
@@ -303,7 +304,7 @@ function syncSlots(note = saveNote) {
 // a different game from now on: the same steps as starting the page, then back to the menu's view of it
 function loadGame(s, note) {
     setSave(s, note); setClock(save.clock); spec(); dressPlane(); syncToggles();
-    if (land.length) { refreshLand(); spawnOn(island(save.at)); }
+    if (land.length) { refreshLand(); spawnOn(islandOf(save.at)); }
     syncSlots(note);
 }
 for (let n = 0; n < SLOTS; n++) $("bSlot" + n).onclick = () => {
