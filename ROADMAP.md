@@ -112,6 +112,35 @@ The first step of `docs/MASTER_PLAN.md`: no new gameplay, but the ground the nex
   Balanced fetching only the `_512` ground files, the impostor match on the new pictures. `tests/shots.js` steps one frame on the
   menu first, so a scene picked with `--only` finds its islands; `__sky.objectsIn(fn)` counts the objects drawn.
 
+## Sky Runner 2.0, step 5a-1: the world's deterministic foundation
+
+The ground the large world (`docs/MASTER_PLAN_WORLD.md`) will be built on. Nothing a player sees changes: the
+islands, strips, winds and jobs are where they were, and old saves open in the same place with the same progress.
+
+- **Deterministic maths** (`src/world/dmath.js`): sine, cosine, tangent, arctangent, exp, log and powers of the
+  game's own, from plain arithmetic, the same to the last bit in every browser; integer hashes, named random streams
+  (`stream(worldSeed, generatorVersion, tileId, name)`: adding one never shifts another), value and gradient noise,
+  fbm and domain warp. The island generator, the job lists, the scenery placement and the wheels' bumps use them; the
+  old sin-hash noise is kept for the home islands, computed with the new sine (within 1e-11 of before). The strips are
+  within 6e-11 m of where they were, the land within 4e-9 m.
+- **The world and its tiles** (`src/world/planet.js`, `src/data/world.js`): a world seed, generator and definition
+  versions and a world ID (`local-0135295e`); a planet of radius 2,607.6 km as a cube sphere, each face a quadtree of
+  tiles (level 9: 8 km terrain tiles, level 12: 1 km detail tiles), with packed tile IDs, neighbours across the
+  cube's edges and the mapping between tiles and the flat local frame the game flies in. The archipelago is the
+  authored home region, anchored at tile `0/9/200/336`, about 14° N.
+- **Stable IDs** (`src/world/ids.js`): every island, islet and strip has one (`home.island.03`, `home.easy.03`,
+  `home.islet.03.1`, `home.strip.03`, `home.strip.easy.03`).
+- **Save version 5:** the save refers to places by ID: `at` is a strip ID, `max` and `seen` became `visited` (the
+  strips landed on), the job's destination is a strip ID, and the save records its world ID and generator version.
+  Older saves migrate (an old `max` counts every main island up to it as visited, as before).
+- **Tests:** the maths, hashes, noise, streams, tile IDs, the islands, strips and heights at known inputs, stored in
+  `tests/fixtures/determinism.json` and compared bit for bit in Node, Chromium and installed Chrome
+  (`tests/determinism-probe.js`, `tests/fixtures/make-determinism.mjs`); every tile to level 4 (and a sample at the
+  world's levels) agreeing with its neighbours along their shared edges; `groundAt` exactly the strip's height along
+  every strip; a lint test that keeps `Math.sin`, `Math.exp`, `Math.random` and the like out of the generation
+  modules (the exempt drawing and weather modules are listed in the test); the version-5 migration (easy islands,
+  jobs, damaged fields, a version-5 save unchanged) and an old save resuming on the same strip.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

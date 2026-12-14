@@ -10,7 +10,7 @@ export const GOODS = [["mail", 1], ["fresh fish", 1.25], ["spare parts", 1.1], [
 export const PAY = { base: 8, perKm: 10 };
 export const JOBS = { count: 3, range: 0.8 };
 // Mission kinds. label: what the job list says ({goods}, {limit} and {bonus} filled in); from: offered once this
-// many islands are reached (save.max); upTo: a job's roll below this makes it this kind (checked in OFFER's order,
+// many islands are reached (progress.js reach()); upTo: a job's roll below this makes it this kind (checked in OFFER's order,
 // so the chances are the gaps between them); rate: pay per seat or crate against plain cargo.
 export const MISSIONS = {
     cargo: { label: "{goods}" },

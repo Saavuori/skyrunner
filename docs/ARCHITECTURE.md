@@ -10,7 +10,10 @@ import map), a service worker (`sw.js`) for offline play. No build step, no runt
 except the fonts. Rendering is three.js's `WebGPURenderer`, which draws through WebGPU where the browser has it and
 falls back to WebGL 2 otherwise; every material is a node material and every custom shader is TSL, so the same shaders
 run on both. The flight model is a rigid body stepped at a fixed 240 Hz. The world is a chain of procedurally
-generated islands built from seeded random numbers, so it is the same for everyone and nothing about it is stored.
+generated islands built from seeded random numbers and the game's own deterministic maths (`world/dmath.js`), so it
+is the same for everyone, in every browser, and nothing about it is stored. The islands are the authored starting
+region of a planet-sized world of cube-sphere tiles (`world/planet.js`; "World foundation" below), and every island
+and strip has a stable ID (`world/ids.js`).
 Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
@@ -20,18 +23,21 @@ Sizes are lines, to show where the weight is. `src/` has 58 modules, about 6,500
 | Area | Module | What it does |
 | --- | --- | --- |
 | Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
-| | `util.js` (15) | `$`, vector aliases, `clamp`, `smooth`, value noise, `fbm`, the seeded `rng`. |
+| | `util.js` (7) | `$`, vector aliases; re-exports `clamp`, `smooth`, `noise`, `fbm` and `rng` from `world/dmath.js`. |
 | Game flow | `game.js` (349) | The state machine (below), spawning on a strip, arrival and pay, crashes, the hangar screen's contents and buttons, the menu (settings, save slots, export and import), the service-worker registration. |
 | | `tick.js` (117) | The per-frame game logic in flight: the fixed physics step and the drawn pose between steps, the engine model and systems the control profile asks for, clock, flaps, gusts and thermals, fuel, take-off and landing measurement, touchdowns, hints. |
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
 | Flight | `flight/physics.js` (188) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile), mission effects in flight (passenger comfort, the examiner's engine cut). |
 | | `flight/systems.js` (37) | Extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run each frame by `tick.js` for the systems the profile lists. |
-| Save | `save.js` (175) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it), backup and recovery, export and import. Pure: no DOM, no three.js. |
-| | `progress.js` (42) | The live save (`save`, `persist`), `profile()` (the control profile in use), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
-| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js` | Plain data with a `VERSION` each: the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
+| Save | `save.js` (213) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it; island numbers became stable IDs in version 5), backup and recovery, export and import. Pure: no DOM, no three.js. |
+| | `progress.js` (45) | The live save (`save`, `persist`), `reach()` (the farthest main island reached, from `save.visited`), `profile()` (the control profile in use), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
+| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (235) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
-| World | `world/islands.js` (134) | The island chain: `island(k)`, island types, the easy islands, runway geometry helpers, the height function `landH`. |
+| World | `world/dmath.js` (217) | The deterministic maths (pure): `dsin`, `dcos`, `dtan`, `datan`, `datan2`, `dexp`, `dlog`, `dpow`, `hypot`; integer hashes (`mix32`, `hash2`, `hash3`, `hashStr`, `hashNum`); the generators (`rng`, the game's mulberry32, and `sfc32`) and the named streams (`stream`); value and gradient noise, `fbm`, domain `warp`; the home archipelago's noise (`legacyNoise`, `legacyFbm`). |
+| | `world/planet.js` (134) | World identity (`WORLD_ID`, `worldStream`), cube-sphere tile IDs (`encodeTile`, `decodeTile`, `tileKey`, `neighbours`, `parentTile`, `childTiles`), tiles to the sphere and back, flat local frames (`localFrame`, `homeFrame`). Pure. |
+| | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
+| | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
 | | `world/jobs.js` (71) | Jobs and missions on offer, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates, surfaces, `groundAt`, the list of built islands `land`. |
 | | `world/terrain.js` (46) | The procedural ground material (the fallback): colour by height, slope and moisture, detail texture. |
 | | `world/ground.js` (199) | The splatted ground: `splatWeights` (six slots: sand, wet sand, grass, forest floor, rock, dirt, by height, slope, moisture and the strip) baked into each terrain vertex; the Blender ground sets (`assets/env/textures`) packed into two texture arrays (colour with AO and roughness, normals); `groundMaterial(type)` (TSL: island-local UVs, height-blended weights, the macro variation map, a noise grain a few metres across that keeps the near ground from going smooth; on High the sets sampled a little sharper close up, a second 7.3× scale mixed half-way in far off, crisper seams and normal maps); the strips' asphalt, concrete and gravel (`stripMaps`). Which file each map comes from is settled by `groundTexId`: on Balanced the half-size `_512` ones the manifest lists (and no normal maps), so a phone neither downloads nor shrinks the 1024² files (`groundFiles()` for the tests). |
@@ -137,26 +143,113 @@ whenever a panel is up.
 | Key | Holds |
 | --- | --- |
 | `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
-| `skyrunner-v2-slot0` … `slot2` | `{ version: 3, savedAt, coins, up, at, max, job, trips, best, clock, seen, plane, owned }` |
+| `skyrunner-v2-slot0` … `slot2` | `{ version: 5, savedAt, coins, up, at, visited, worldId, generatorVersion, job, trips, best, clock, plane, owned }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`) |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |
 
 In memory `save` is one object, the slot's game plus the settings, exactly as before slots; `persist()` splits it on
 the way out. Reading a slot: parse, `migrate` (version 1 → 2 adds `version` and `savedAt`; 2 → 3 turns `assist` into
-`profile`, off being Pilot and on Arcade, and `migratePrefs` does the same to the settings), `normalize` (fill in what is missing from `DEF`, keep unknown fields), `problems` (types and ranges). A slot
+`profile`, off being Pilot and on Arcade, and `migratePrefs` does the same to the settings; 3 → 4 changes nothing in
+a slot; 4 → 5 turns island numbers into IDs, below), `normalize` (fill in what is missing from `DEF`, keep unknown fields), `problems` (types and ranges). A slot
 that fails is replaced by its backup (or a new game), its text is kept as `.bad`, and the menu says what happened. A
 save written by a newer version is read but never written back. Export writes the slot's game as
-`{ game: "skyrunner", kind: "save", version: 3, exported, save }`; import takes that or a bare version-1 save, checks
+`{ game: "skyrunner", kind: "save", version: 5, exported, save }`; import takes that or a bare version-1 save, checks
 it the same way, and asks before replacing a slot that has a game in it (the replaced game stays as the backup).
 
+Version 5 (step 5a-1): places by stable ID, not by number. `at: 4` became `at: "home.strip.04"`; `max` (the farthest
+main island reached; every one up to it counted as reached) and `seen` (the easy islands landed on) became `visited`,
+the strips landed on (`max: 5, seen: [101, 103]` → `home.strip.00` … `home.strip.05`, `home.strip.easy.01`,
+`home.strip.easy.03`); `job.to` became the destination strip's ID; `worldId` and `generatorVersion` record the world.
+`reach()` (the farthest main island, which decides the next new island and which missions are offered) is worked out
+from `visited`. A `max` that wasn't a whole number stays, and `problems()` reports it. A save from a newer version is
+read with its places taken as Home Key if this version can't read them. One limit: the version-4 game checks a save
+before it notices it is newer, so it would take a version-5 slot for damaged (it keeps the text as `.bad` and starts
+over); only an old offline copy of the game could meet one.
+
 Nothing about the world is saved: islands come from seeds. A save is a few hundred bytes.
+
+## World foundation
+
+Step 5a-1 laid the ground the large world (docs/MASTER_PLAN_WORLD.md) is built on, without changing what the player
+sees: the archipelago is the same to within a few nanometres.
+
+**Deterministic maths** (`world/dmath.js`). Whatever decides geography, IDs, placement or physics is computed from
+`+ - * /`, `Math.imul`, `Math.floor`, `Math.sqrt` (exact in IEEE), comparisons and bit operations, never `Math.sin`,
+`Math.exp`, `Math.pow`, `Math.hypot`, `Math.atan2` or `Math.random`, whose last bits may differ between JavaScript
+engines (decision 2). The replacements are within one or two units in the last place of the true value (`dpow` about
+a dozen, through `exp(y log x)`): trigonometry reduces by π/2 split in four 26-bit parts (exact for |x| < 2e8) then
+runs a Taylor series; `dexp` and `dlog` reduce by ln 2 split the same way; `datan` folds to |x| ≤ tan π/8.
+`tests/flight.test.js` holds them, and everything built on them, to `tests/fixtures/determinism.json` bit for bit,
+in Node, in Chromium and in installed Chrome (`tests/determinism-probe.js`; regenerate the file with
+`tests/fixtures/make-determinism.mjs` only when the world is meant to change). A lint test keeps the banned functions
+(and `**`) out of `src/world/` except in the modules that only draw, animate or run the weather: `airfield.js`,
+`beacons.js`, `daytime.js`, `envkit.js`, `flora.js`, `ground.js`, `props.js`, `scenery.js`, `terrain.js`,
+`vegetation.js`, `weather.js`. New modules there are checked unless added to that list with a reason.
+
+**Random streams.** `stream(worldSeed, generatorVersion, tileId, name)` hashes its four keys (`mix32`, FNV-1a for
+strings) into the state of an `sfc32` generator: `r()` in [0, 1), `r.u32()`, `r.int(n)`, `r.range(a, b)`.
+`worldStream(tile, name)` is the same for this world. Every stream is independent, so adding one, or drawing more
+from one, moves nothing else. Use one per system and tile: "terrain", "vegetation", "airfields"…
+
+**The world.** `data/world.js`: `seed` 20261214, `generatorVersion` 1, `definitionVersion` 1; the world's ID is
+`local-<seed in hex>` (`local-0135295e`); the online world will get its ID from the server (decision 4). Never change
+what a generator version makes: bump the version and keep the old one working.
+
+**The planet and its tiles.** A sphere of radius 2,607.6 km, so a cube face spans 4,096 km (a quarter of a great
+circle). Faces: 0 +x, 1 −x, 2 +y (north pole), 3 −y, 4 +z, 5 −z; on each, tile x grows along `r` and y along `u`
+(east and north on the four faces round the equator). Level L splits a face into 2^L × 2^L tiles, even in angle (a
+grid coordinate s sits at tan(s·π/4) on the face), so a tile is about 4,096 km / 2^L across:
+
+| Level | Size | Use |
+| --- | --- | --- |
+| 0 | 4,096 km | a face |
+| 2 | 1,024 km | macro-regions |
+| 5 | 128 km | regions |
+| 9 | 8 km | terrain tiles |
+| 12 | 1 km | detail tiles |
+| 22 | 1 m | the finest a tile ID holds |
+
+A tile is `{ face, level, x, y }`; its ID packs it into one whole number below 2^53, `((face·32 + level)·2^22 + y)·2^22
++ x` (`encodeTile`, `decodeTile`), or the string `"face/level/x/y"` (`tileKey`, `parseTileKey`). `neighbours(t)` gives
+the four tiles across its edges, `[+x, +y, −x, −y]`; across a cube edge it folds the cell over in whole numbers, so it
+is exact, and tiles on either side of an edge meet at bit-identical points (tested for every tile to level 4 and a
+sample at levels 9, 12 and 22). `parentTile`, `childTiles` walk the quadtree.
+
+**Frames** (decision 1, section 5.3). Physics and rendering never see the sphere:
+- *Planet*: unit vectors (× radius), the y axis through the poles; longitude 0 at +x, east towards −z.
+- *Cube face*: (face, a, b) with a, b in [-1, 1] on the face; tile grids are even in angle across it.
+- *Tile*: (face, level, x, y) and a fraction (fx, fy) across the tile (`tileToUnit`, `unitToTile`).
+- *Local flat frame* (`localFrame(anchor)`): metres x east and z south of an anchor point (north is −z, as on the
+  game's compass), y up; the tangent plane at the anchor, mapped to the sphere gnomonically (`toUnit`, `fromUnit`,
+  `tileAt`, `tileCentre`). Within 100 km a distance is off by less than 0.15%; nothing in play can tell.
+- *Render frame*: today the local frame of the home region, unmoved. Step 5a-3's floating origin will re-anchor the
+  frame as the aircraft travels; places keep their tile and IDs, only their x, z change.
+
+`homeFrame` is anchored at the centre of the home tile, `0/9/200/336` (about 14° N, 10° W), and Home Key's centre is
+its origin: the game's x, z are this frame's. Each island records its terrain tile (`is.tile`, as `"face/level/x/y"`).
+
+**Stable IDs** (`world/ids.js`, MASTER_PLAN_ADDENDUM 28.1): dot-separated, `<region>.<kind>.<number>[...]`, numbers
+with at least two digits, exactly one ID per place. The home region: `home.island.07`, `home.easy.07` (the easy
+island beside island 7), `home.islet.07.1` (the second islet on the way to island 7), `home.strip.07`,
+`home.strip.easy.07`. `byId(id)` finds the island (or islet), `islandOf(id)` the island with that strip, falling back
+to Home Key. Saves, jobs and the arrival logic use strip IDs; `is.n` (the island's number in the chain) still orders
+the chain and seeds it. Future places in generated tiles will take IDs from their tile (`<tile key>/<kind>.<n>`, or
+similar), with the change records of section 10 keyed by world, tile and place.
+
+**The home region.** `island(k)` builds the chain exactly as before, on the new maths: its random sequences stay
+pinned to the seeds the game always used (`SEEDS` in `islands.js`: chain, strip, type, easy), and the noise is the
+old sin-hash value noise computed with `dsin` (`legacyNoise`, `legacyFbm`), which is within 1e-11 of what `Math.sin`
+gave. Against the old code the strips are within 6e-11 m in place, heading, length and height, and the land within
+4e-9 m. `groundAt(x, z)` is still the highest `landH` of the built islands (`land`), and on every strip exactly the
+strip's own height. New terrain should use the integer-hashed `vnoise`, `gnoise`, `fbm` and `warp` instead.
 
 ## World generation and seeding
 
 Everything is seeded; nothing is stored.
 
-- `rng(seed)` (`util.js`) is a 32-bit mulberry-style generator; `noise`/`fbm` are hash-based value noise.
+- `rng(seed)` (`world/dmath.js`) is a 32-bit mulberry-style generator; `noise`/`fbm` are hash-based value noise
+  (the home region's, made deterministic: "World foundation" above).
 - `island(k)` builds islands in order and caches them: island *n* draws from `rng(7001 + n × 7919)` for its place
   (the chain turns by `chainYaw`, a running sum, so island *n* depends on all before it), size, hills, strip length
   and heading, wind, and the islets between it and the one before.
@@ -220,6 +313,10 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 - `window.__sky` is a grab-bag of internals for the tests; give the tests a stable, documented surface.
 - `islands.js` builds the chain through a module-level `chainYaw`: generation depends on the order islands are asked
   for. It is always 0, 1, 2… today; make each island's place a function of its index.
+- `groundAt(x, z)` takes the highest `landH` of the islands built (`land`), so its answer depends on which islands
+  are loaded; it agrees with what is drawn, but streamed terrain (5a-3) should make it a function of the tiles alone.
+- Easy islands are numbered `100 + m` inside the chain (`EASY`), so the chain's main islands stop at 99. The IDs
+  keep them apart (`home.easy.03`), but `island(k)` still uses the old numbering.
 
 **Replace**
 - `Math.random` cloud placement, with seeded placement, so screenshots and replays repeat exactly.

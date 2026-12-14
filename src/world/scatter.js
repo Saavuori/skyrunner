@@ -1,4 +1,4 @@
-import { noise, rng, smooth } from "../util.js";
+import { PI, TAU, datan2, dcos, dsin, hypot, legacyNoise as noise, rng, smooth } from "./dmath.js";
 import { rwLocal, rwBlend } from "./islands.js";
 import { BOATS, FLORA, FLORA_TYPES, HOUSES, LANDMARKS, LANDMARK_RULES, PLANTS, ROCKS, ROCK_TYPES, VILLAGES, VILLAGE_RULES } from "../data/scenery.js";
 
@@ -12,7 +12,7 @@ export const PLANT_NAMES = Object.keys(PLANTS);
 export const ROCK_NAMES = [...new Set(ROCKS.flatMap(r => Object.keys(r.rocks)).concat(Object.values(ROCK_TYPES).flatMap(t => t.swap ? Object.values(t.swap) : [])))];
 // the island type the rules use: islets have none of their own, easy islands are tropical
 export const typeOf = is => is.type || "tropical";
-const DEG = Math.PI / 180;
+const DEG = PI / 180;
 
 // ---------- the height grid ----------
 // from the terrain mesh's vertices (world/vegetation.js buildLand): heights, the up component of the normals, and the
@@ -56,9 +56,9 @@ export function inApproach(is, x, z, top) {
     return false;
 }
 // how far a point is from a strip's paved rectangle (0 on it)
-export function stripDist(rw, x, z) { const [a, c] = rwLocal(rw, x, z); return Math.hypot(Math.max(0, Math.abs(a) - rw.len / 2), Math.max(0, Math.abs(c) - rw.hw)); }
+export function stripDist(rw, x, z) { const [a, c] = rwLocal(rw, x, z); return hypot(Math.max(0, Math.abs(a) - rw.len / 2), Math.max(0, Math.abs(c) - rw.hw)); }
 const pick = (r, weights) => { const e = Object.entries(weights); let t = r() * e.reduce((s, [, w]) => s + w, 0); for (const [k, w] of e) if ((t -= w) <= 0) return k; return e[e.length - 1][0]; };
-const free = (spots, x, z, r) => spots.every(s => (s.x - x) ** 2 + (s.z - z) ** 2 > (s.r + r) ** 2);
+const free = (spots, x, z, r) => spots.every(s => (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z) > (s.r + r) * (s.r + r));
 
 // ---------- villages, boats and landmarks ----------
 // returns { props: [{ model, x, y, z, yaw, r }], boats: [{ model, x, z, yaw, ph }], keep: [{ x, z, r }] }; keep:
@@ -69,8 +69,8 @@ export function placeSettlements(is, G) {
     const type = typeOf(is), V = is.easy ? VILLAGES.easy : VILLAGES[type] || VILLAGES.tropical, VR = VILLAGE_RULES;
     const H = (x, z) => sample(G, G.h, x, z), S = (x, z) => sample(G, G.shore, x, z), NY = (x, z) => sample(G, G.ny, x, z);
     // seaward: down the shore-distance field
-    const seaward = (x, z) => { const e = G.step; let gx = S(x - e, z) - S(x + e, z), gz = S(x, z - e) - S(x, z + e); const l = Math.hypot(gx, gz) || 1; return [gx / l, gz / l]; };
-    const yawTo = (dx, dz) => Math.atan2(dx, dz);
+    const seaward = (x, z) => { const e = G.step; let gx = S(x - e, z) - S(x + e, z), gz = S(x, z - e) - S(x, z + e); const l = hypot(gx, gz) || 1; return [gx / l, gz / l]; };
+    const yawTo = (dx, dz) => datan2(dx, dz);
     const stripFar = (x, z, m) => !is.rw || stripDist(is.rw, x, z) > m;
     const place = (model, x, z, yaw, rad, dy = 0) => { const y = H(x, z); out.props.push({ model, x, y: y + dy, z, yaw, r: rad }); out.keep.push({ x, z, r: rad + 3 }); };
     // coastal spots: a gentle, low bit of land just behind the beach
@@ -84,7 +84,7 @@ export function placeSettlements(is, G) {
         let A = null;
         for (let t = 0; t < 40 && !A; t++) {
             const k = coast[Math.floor(r() * coast.length)], x = G.x0 + (k % G.n) * G.step, z = G.z0 + Math.floor(k / G.n) * G.step;
-            if (stripFar(x, z, VR.minFromStrip) && !inApproach(is, x, z, 12) && out.villages.every(o => Math.hypot(o.x - x, o.z - z) > 400)) A = [x, z];
+            if (stripFar(x, z, VR.minFromStrip) && !inApproach(is, x, z, 12) && out.villages.every(o => hypot(o.x - x, o.z - z) > 400)) A = [x, z];
         }
         if (!A) break;
         const [ax, az] = A, [sx, sz] = seaward(ax, az), lx = -sz, lz = sx, vil = { x: ax, z: az, n: 0 };
@@ -142,8 +142,8 @@ export function placeSettlements(is, G) {
     // boats out at sea around the island, at anchor
     const nO = BOATS.offshoreCount[0] + Math.floor(r() * (BOATS.offshoreCount[1] - BOATS.offshoreCount[0] + 1));
     for (let b = 0; b < nO; b++) for (let t = 0; t < 20; t++) {
-        const a = r() * Math.PI * 2, d = is.R * 1.05 + BOATS.offshoreDist[0] + r() * (BOATS.offshoreDist[1] - BOATS.offshoreDist[0]);
-        const x = is.x + Math.cos(a) * d, z = is.z + Math.sin(a) * d;
+        const a = r() * TAU, d = is.R * 1.05 + BOATS.offshoreDist[0] + r() * (BOATS.offshoreDist[1] - BOATS.offshoreDist[0]);
+        const x = is.x + dcos(a) * d, z = is.z + dsin(a) * d;
         if (H(x, z) < -6 && !inApproach(is, x, z, 25)) { out.boats.push({ model: pick(r, BOATS.offshore), x, z, yaw: r() * 6.28, ph: r() * 6.28 }); break; }
     }
     // landmarks: each by its chance for this island type, at most LANDMARK_RULES.most, none on the first islands
@@ -166,7 +166,7 @@ function landmarkSpot(is, G, where, r, keep, seaward) {
         const k = Math.floor(r() * G.h.length), h = G.h[k], s = G.shore[k], ny = G.ny[k];
         const x = G.x0 + (k % G.n) * G.step + (r() - 0.5) * G.step, z = G.z0 + Math.floor(k / G.n) * G.step + (r() - 0.5) * G.step;
         if (is.rw && rwBlend(is.rw, x, z) < 0.999) continue;
-        const [sx, sz] = seaward(x, z), yaw = Math.atan2(sx, sz);
+        const [sx, sz] = seaward(x, z), yaw = datan2(sx, sz);
         if (where === "reef" && h < -1.6 && h > -4 && s < -25 && s > -160 && free(keep, x, z, 30) && !inApproach(is, x, z, 12)) return { x, y: 0, z, yaw: r() * 6.28, r: 22 };
         if (where === "forest" && h > 10 && ny > 0.92 && s > 80 && wetAt(x, z) > 0.55 && free(keep, x, z, 20) && !inApproach(is, x, z, h + 8)) return { x, y: H(x, z) - 0.3, z, yaw: r() * 6.28, r: 14 };
         if (where === "headland" && h > 8 && s > 12 && s < 60 && ny > 0.9 && free(keep, x, z, 10) && !inApproach(is, x, z, h + 6)) return { x, y: H(x, z) - 0.2, z, yaw, r: 8 };
@@ -193,7 +193,7 @@ export function scatter(is, G, rules, typeRules, names, tops, keep, seedSalt) {
         const per = R.per1000 * mulOf(R.id);
         if (per <= 0) return;
         const cell = Math.sqrt(1000 / per), nx = Math.ceil(G.size / cell), seed = sceneSeed(is) % 997;
-        const smin = Math.cos((R.slope ?? 90) * DEG), smax = Math.cos((R.slopeMin ?? 0) * DEG);
+        const smin = dcos((R.slope ?? 90) * DEG), smax = dcos((R.slopeMin ?? 0) * DEG);
         const pool = R.plants || R.rocks;
         for (let gz = 0; gz < nx; gz++) for (let gx = 0; gx < nx; gx++) {
             const x = G.x0 + (gx + r()) * cell, z = G.z0 + (gz + r()) * cell, roll = r();
@@ -214,9 +214,9 @@ export function scatter(is, G, rules, typeRules, names, tops, keep, seedSalt) {
             if (inApproach(is, x, z, h + (tops[name] || 10) * sc)) continue;
             // palms lean towards the sea a little
             let lx = 0, lz = 0;
-            if (R.lean) { const e = G.step, gx2 = sample(G, G.shore, x - e, z) - sample(G, G.shore, x + e, z), gz2 = sample(G, G.shore, x, z - e) - sample(G, G.shore, x, z + e), l = Math.hypot(gx2, gz2) || 1, a = (0.3 + r() * 0.7) * R.lean * DEG; lx = gz2 / l * a; lz = -gx2 / l * a; }
+            if (R.lean) { const e = G.step, gx2 = sample(G, G.shore, x - e, z) - sample(G, G.shore, x + e, z), gz2 = sample(G, G.shore, x, z - e) - sample(G, G.shore, x, z + e), l = hypot(gx2, gz2) || 1, a = (0.3 + r() * 0.7) * R.lean * DEG; lx = gz2 / l * a; lz = -gx2 / l * a; }
             const sink = R.sink ? R.sink[0] + r() * (R.sink[1] - R.sink[0]) : 0;
-            L.x.push(x); L.y.push(h - sink * (tops[name] || 2) * sc); L.z.push(z); L.s.push(sc); L.yaw.push(r() * Math.PI * 2); L.lx.push(lx); L.lz.push(lz);
+            L.x.push(x); L.y.push(h - sink * (tops[name] || 2) * sc); L.z.push(z); L.s.push(sc); L.yaw.push(r() * TAU); L.lx.push(lx); L.lz.push(lz);
             L.kind.push(names.indexOf(name)); L.keep.push(r()); L.tint.push(r()); L.rule.push(ri);
         }
     });

@@ -2,6 +2,7 @@ import { AIRCRAFT, BASE, START } from "./data/aircraft.js";
 import { UPGRADES } from "./data/upgrades.js";
 import { DEF, memoryStore, saveStore, withAssist } from "./save.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
+import { reachOf } from "./world/ids.js";
 export { DEF };
 
 // ---------- progress ----------
@@ -13,6 +14,8 @@ const first = saves.load();
 // saveNote: what went wrong reading the save, for the menu to say (a damaged save rescued from its backup)
 export let save = first.save, saveNote = first.note;
 export const persist = () => saves.persist(save);
+// how far along the chain the player has got: the highest main island whose strip is in save.visited (0: Home Key)
+export const reach = () => reachOf(save.visited);
 // the control profile in use (src/data/profiles.js)
 export const profile = () => PROFILES[save.profile] || PROFILES[DEFAULT_PROFILE];
 

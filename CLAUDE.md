@@ -34,8 +34,8 @@ The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose head
 ## Layout
 
 - `src/util.js`; `src/save.js` (slots, versions, migrations, backups, export and import); `src/progress.js` (the live save, and `spec()`: aircraft plus upgrades to flight numbers); `src/assets.js` (the asset manifest and loaders)
-- `src/data/` content: aircraft, upgrades, missions, islands, weather, and `validate.js`
-- `src/world/` islands and strips, jobs and missions, terrain, vegetation, airfields, beacons, weather, time of day
+- `src/data/` content: aircraft, upgrades, missions, islands, weather, the world (seed and generator version), and `validate.js`
+- `src/world/` islands and strips, jobs and missions, terrain, vegetation, airfields, beacons, weather, time of day; `dmath.js` (deterministic maths, hashes, named random streams, noise: use it for anything that shapes the world), `planet.js` (cube-sphere tile IDs and flat local frames), `ids.js` (stable place IDs)
 - `src/render/` renderer, sky, sea, effects, quality settings
 - `src/plane/` the aircraft model and upgrade parts
 - `src/flight/physics.js` the flight model (fixed 240 Hz steps, run from `src/tick.js`)

@@ -1,6 +1,6 @@
 import { $, Q, V3, clamp } from "./util.js";
 import { save } from "./progress.js";
-import { island, rwElevAt } from "./world/islands.js";
+import { islandOf, rwElevAt } from "./world/islands.js";
 import { groundAt, land } from "./world/jobs.js";
 import { camera, scene } from "./render/graphics.js";
 import { plane } from "./plane/model.js";
@@ -53,7 +53,7 @@ export function endReplay() {
     plane.visible = rp.planeVis; $("rpskip").classList.remove("on");
     resetLens(); setProjKey(""); setViewW(0);
     setState(rp.prev);
-    if (rp.back === "hangar") { show("pHangar"); hangar(island(save.at)); } else show("pCrash");
+    if (rp.back === "hangar") { show("pHangar"); hangar(islandOf(save.at)); } else show("pCrash");
 }
 export function replayFrame(dt) {
     rp.t += dt;

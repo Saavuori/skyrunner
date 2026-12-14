@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { clamp, rng } from "../util.js";
 import { save } from "../progress.js";
+import { islandOf } from "./islands.js";
 import { SKY, SUN, canvas, canvasTex, scene } from "../render/graphics.js";
 import { fogDensity, hazeColor, srgbOut } from "../render/sky.js";
 import { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
@@ -132,7 +133,7 @@ export const rain = (() => {
 
 // the forecast for a flight from here to t: weather, wind, and a seed for where the showers are
 export function forecast(t) {
-    const r = rng(Math.imul(t.n * 131 + save.at * 31 + save.trips * 7 + 1, 0x85ebca6b) ^ 0xc2b2ae35); r();
+    const r = rng(Math.imul(t.n * 131 + islandOf(save.at).n * 31 + save.trips * 7 + 1, 0x85ebca6b) ^ 0xc2b2ae35); r();
     const p = r(), table = t.easy || t.n < FORECAST.gentleBelow ? FORECAST.gentle : FORECAST.open, kind = (table.find(([, upTo]) => p < upTo) || table[table.length - 1])[0];
     const w0 = t.wind0, veer = (r() - 0.5) * 1.2, k = 0.6 + r() * 0.8;
     return { kind, wind: t.easy ? { from: w0.from + veer * 0.25, spd: w0.spd * Math.min(k, 1) } : { from: w0.from + veer, spd: w0.spd * k * (kind === "showers" ? 1.2 : 1) }, seed: r() * 1e9 | 0 };

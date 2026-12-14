@@ -10,8 +10,9 @@ import * as islands from "./islands.js";
 import * as weather from "./weather.js";
 import * as profiles from "./profiles.js";
 import * as scenery from "./scenery.js";
+import * as world from "./world.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -124,6 +125,20 @@ export function validateContent(C = CONTENT) {
     num("islands.STRIPS.slope.min", S.slope.min, 0, 0.03); num("islands.STRIPS.slope.rand", S.slope.rand, 0, 0.03);
     // a slope over 3% would be steeper than any strip the take-off and landing tests check
     if (S.slope.min + S.slope.rand > 0.03) bad("islands.STRIPS.slope", "strips may slope by 3% at most");
+
+    // the world: its identity, the planet and the tile levels (world/planet.js packs a tile into 53 bits: at most
+    // level 22), and the home region's anchor tile
+    const { WORLD, LEVELS, HOME } = C.world;
+    int("world.WORLD.seed", WORLD.seed, 0, 4294967295); int("world.WORLD.generatorVersion", WORLD.generatorVersion, 1); int("world.WORLD.definitionVersion", WORLD.definitionVersion, 1);
+    num("world.WORLD.radius", WORLD.radius, 1e5, 1e8);
+    const lv = ["face", "macro", "region", "terrain", "detail", "max"];
+    lv.forEach((k, i) => { int(`world.LEVELS.${k}`, LEVELS[k], 0, 22); if (i && !(LEVELS[k] > LEVELS[lv[i - 1]])) bad(`world.LEVELS.${k}`, `must be finer than ${lv[i - 1]}`); });
+    if (LEVELS.face !== 0) bad("world.LEVELS.face", "must be 0: a face is a whole tile");
+    if (!/^[a-z][a-z0-9]*$/.test(HOME.id)) bad("world.HOME.id", "region ids are lower-case letters and digits (place IDs start with it)");
+    const HT = HOME.tile;
+    int("world.HOME.tile.face", HT.face, 0, 5); int("world.HOME.tile.level", HT.level, 0, LEVELS.max);
+    int("world.HOME.tile.x", HT.x, 0, 2 ** HT.level - 1); int("world.HOME.tile.y", HT.y, 0, 2 ** HT.level - 1);
+    if (HT.level !== LEVELS.terrain) bad("world.HOME.tile.level", "the home region is anchored at a terrain tile");
 
     // weather
     const { WEATHER, FORECAST } = C.weather;
