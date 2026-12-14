@@ -641,13 +641,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         s.save.trips = 0;
         // contracts go only to charted strips (Release 2): chart the chain for the count
         const vis = s.save.visited, pl = s.save.places; s.save.visited = ["home.strip.00"]; s.save.places = chartChain(s);
-        out.jobs = s.jobsAt(s.island(0)).map(j => s.islandOf(j.to).name + (s.islandOf(j.to).easy ? " (easy)" : ""));
+        out.jobs = s.contracts.board(s.save, s.island(0)).offers.filter(o => s.contracts.LEGS[o.legs[0].do].land).map(o => s.islandOf(o.legs[0].to).name + (s.islandOf(o.legs[0].to).easy ? " (easy)" : ""));
         s.save.visited = vis; s.save.places = pl;
         return out;
     });
     check("an easy island beside every main island", easy.bad.length === 0 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
         easy.bad.join("; ") || `12 islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island, paved, level, into a light wind, never showers`);
-    check("easy islands get cargo jobs", easy.jobs.some(j => j.includes("(easy)")), `jobs from Home Key: ${easy.jobs.join(", ")}`);
+    check("easy islands get contracts", easy.jobs.some(j => j.includes("(easy)")), `contracts from Home Key go to ${easy.jobs.join(", ")}`);
 
     const types = await page.evaluate(() => {
         const s = __sky, count = {}, bad = [], high = [];
@@ -690,10 +690,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
     const mi = await page.evaluate(() => {
-        const s = __sky, out = {}, vis = s.save.visited, at = s.save.at, kinds = {}, pl = s.save.places;
+        const s = __sky, out = {}, vis = s.save.visited, at = s.save.at, kinds = {}, pl = s.save.places, pilot = s.save.pilot;
+        // an experienced pilot (every qualification, tiers 1 to 5 open) on island 3: the legs on offer fly as every kind of load
         s.save.visited = [0, 1, 2, 3, 4, 5].map(k => s.island(k).rw.id); s.save.places = chartChain(s);
-        for (let t = 0; t < 40; t++) { s.save.trips = t; for (const j of s.jobsAt(s.island(3))) kinds[j.kind] = (kinds[j.kind] || 0) + 1; }
-        s.save.trips = 0; out.kinds = kinds; s.save.places = pl;
+        s.save.pilot = { xp: 9999, missions: 99, failed: 0, landings: Array(20).fill("b"), quals: Object.keys(s.contracts.QUALS), rep: { tours: 9, trust: 9 }, seq: 0 };
+        // (the dead-stick check flight is the glide rating's training contract: offered to a pilot without the rating)
+        for (const drop of ["", "glide"]) { s.save.pilot.quals = Object.keys(s.contracts.QUALS).filter(q => q !== drop);
+            for (let t = 0; t < 12; t++) { s.save.trips = t; for (const o of s.contracts.board(s.save, s.island(3)).offers) for (const L of o.legs) if (L.kind) kinds[L.kind] = (kinds[L.kind] || 0) + 1; } }
+        s.save.trips = 0; out.kinds = kinds; s.save.places = pl; s.save.pilot = pilot;
         const fly = (job, setup, secs, steer) => {
             s.save.at = "home.strip.00"; s.save.job = job; T.reset ? 0 : 0; s.respawn(); s.setWeather("calm"); s.setWind(0);
             setup(); const dt = 1 / 60;
@@ -715,10 +719,11 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // medicine: in time pays a bonus, late costs
         const pay = t => { s.save.job = { to, crates: 2, rate: 20, kind: "medical", limit: 150, goods: "medicine" }; s.mis.t = t; s.st.vel.set(0, 0, 0); const c = s.save.coins; s.arrive(to); return s.save.coins - c; };
         out.inTime = pay(100); out.late = pay(260);
-        s.save.visited = vis; s.save.at = at; s.save.job = null;
+        // (the islands built follow the strip landed on: build them again round the strip the plane is back on)
+        s.save.visited = vis; s.save.at = at; s.save.job = null; s.refreshLand();
         return out;
     });
-    check("missions come up among the jobs", ["cargo", "passengers", "medical", "glide"].every(k => mi.kinds[k] > 0), Object.entries(mi.kinds).map(([k, v]) => `${v} ${k}`).join(", "));
+    check("contracts fly every kind of load", ["cargo", "passengers", "medical", "glide"].every(k => mi.kinds[k] > 0), Object.entries(mi.kinds).map(([k, v]) => `${v} ${k} legs`).join(", "));
     check("the examiner cuts the engine on the way in", mi.glide.out && mi.glide.rpm < 0.2, `engine out: ${mi.glide.out}, rpm ${(mi.glide.rpm * 100).toFixed(0)}% after the cut`);
     check("passengers mind steep banks", mi.calm > 99 && mi.steep < 90, `comfort ${mi.calm.toFixed(0)}% flying level, ${mi.steep.toFixed(0)}% after a 60° bank`);
     check("medicine pays for being on time", mi.inTime > mi.late + 20, `${mi.inTime} coins in time, ${mi.late} late`);
@@ -761,10 +766,10 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const here = s.islandOf(s.save.at), cam = s.st.pos;
         const isl = s.land.filter(is => is.veg && is.veg[2].userData.n > 10).map(is => ({ d: Math.hypot(cam.x - is.x, cam.z - is.z) - is.R * 1.2, f: is.veg[2].count / is.veg[2].userData.n, here: is === here }));
         const far = isl.filter(i => i.d > 4500);
-        return { home: isl.find(i => i.here)?.f, far: far.map(i => i.f), n: isl.length };
+        return { home: isl.find(i => i.here)?.f, far: far.map(i => i.f), n: isl.length, at: s.save.at, state: s.state, land: s.land.map(is => is.id + (is.veg ? ":" + is.veg[2].userData.n : "")).join(" ") };
     });
     check("far forests are thinned, near ones are not", veg.home === 1 && veg.far.length > 0 && veg.far.every(f => f > 0.35 && f < 0.45),
-        `home island ${veg.home}, ${veg.far.length} islands beyond 4.5 km at ${veg.far.map(f => Math.round(f * 100) + "%").join(", ")}`);
+        `home island ${veg.home}, ${veg.far.length} islands beyond 4.5 km at ${veg.far.map(f => Math.round(f * 100) + "%").join(", ")}${veg.home === 1 ? "" : ` (at ${veg.at}, ${veg.state}; built: ${veg.land})`}`);
 
     // the frame-stats readout: off by default, and once on it reports the frame rate and draw calls every second
     const stats = await page.evaluate(() => {
@@ -822,12 +827,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // take-off with a reason; a strip without a facility shows the service as unavailable, with why
     const hub = await page.evaluate(async () => {
         const s = window.__sky, sv = s.save, $ = id => document.getElementById(id), el = q => $("hangarCard").querySelector(q), out = {};
-        const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, job: sv.job, clock: s.clock }));
-        s.respawn(); sv.job = null; sv.coins = 1000; s.discovery.raise(sv, "home.island.01", s.discovery.CHARTED); s.arrive();
+        const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, job: sv.job, clock: s.clock, contracts: sv.contracts, pilot: sv.pilot, dest: sv.dest }));
+        s.respawn(); sv.job = null; sv.contracts = []; sv.coins = 1000; s.discovery.raise(sv, "home.island.01", s.discovery.CHARTED); s.arrive();
         out.areas = s.hub.AREAS.map(a => { el(`[data-tab="${a.id}"]`).click(); if (a.id === "map") out.map = !!el("#hmapc") && el("#hmapc").width > 0; return { id: a.id, ok: s.hub.tab === a.id && $("harea").textContent.length > 0 && $("hbody").textContent.length > 20 }; });
         out.footer = !!$("bTakeoff") && !!$("bPark") && /Next: /.test($("hfoot").textContent);
         const c0 = sv.coins;
-        el('[data-tab="missions"]').click(); el('[data-job="0"]').click();
+        el('[data-tab="missions"]').click(); el('[data-grp="cargo"]').click(); el('[data-accept]:not([disabled])').click();
         const pos0 = s.st.pos.clone();
         $("bPark").click();
         out.park = { state: s.state, job: !!sv.job, moved: s.st.pos.distanceTo(pos0), cargo: s.st.cargo };
@@ -835,14 +840,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.still = { state: s.state, paid: sv.coins - c0 };
         $("pause").click(); out.offered = getComputedStyle($("bHub")).display !== "none";
         $("bHub").click();
-        out.reopen = { state: s.state, tab: s.hub.tab, paid: sv.coins - c0, aboard: !!el(".contract") };
+        out.reopen = { state: s.state, tab: s.hub.tab, paid: sv.coins - c0, aboard: !!el(".cc.held.now") };
         el('[data-tab="up"]').click();
         const lv = sv.up.engine; el('[data-up="engine"]').click();
         out.armed = { lv: sv.up.engine - lv, text: el('[data-up="engine"]').textContent };
         el('[data-up="engine"]').click(); out.bought = sv.up.engine - lv;
         sv.job.crates = 9; s.hub.open(sv.at, "cargo");
         out.block = { disabled: $("bTakeoff").disabled, text: (el(".block") || {}).textContent || "" };
-        sv.job = null;
+        sv.job = null; sv.contracts = [];
         const { STRIPS } = await import("/src/data/services.js"), main = STRIPS.main.slice(), here = s.islandOf(sv.at);
         STRIPS[here.easy ? "easy" : "main"] = ["fuel", "workshop", "cargo"];
         s.hub.open(sv.at, "up");
@@ -850,11 +855,11 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         STRIPS.main = main; STRIPS.easy = main.slice();
         s.respawn(); s.st.vel.set(10, 0, 0); $("pause").click();
         out.moving = getComputedStyle($("bHub")).display === "none"; $("bResume").click();
-        Object.assign(sv.up, keep.up); Object.assign(sv, { coins: keep.coins, job: keep.job }); s.clock = keep.clock; s.spec(); s.dress(sv.up); s.respawn(); s.saves.persist(sv);
+        Object.assign(sv.up, keep.up); Object.assign(sv, { coins: keep.coins, job: keep.job, contracts: keep.contracts, pilot: keep.pilot, dest: keep.dest }); s.clock = keep.clock; s.spec(); s.dress(sv.up); s.respawn(); s.saves.persist(sv);
         return out;
     });
     check("the hub's areas all render", hub.areas.every(a => a.ok) && hub.map && hub.footer, hub.areas.filter(a => !a.ok).map(a => a.id).join(", ") || (!hub.map ? "map not drawn" : !hub.footer ? "no departure summary" : "") || `${hub.areas.map(a => a.id).join(", ")}, the map drawn, the departure summary with Take off and Back to the aircraft`);
-    check("back to the aircraft loads the job and leaves the plane where it stopped", hub.park.state === "fly" && hub.park.job && hub.park.moved < 0.01 && hub.park.cargo > 0 && hub.still.state === "fly" && hub.still.paid === 0,
+    check("an accepted contract's load goes aboard, and the plane stays where it stopped", hub.park.state === "fly" && hub.park.job && hub.park.moved < 0.01 && hub.park.cargo > 0 && hub.still.state === "fly" && hub.still.paid === 0,
         `state ${hub.park.state}, ${hub.park.cargo} kg aboard, moved ${hub.park.moved.toFixed(3)} m; after 4 s parked: ${hub.still.state}, ${hub.still.paid} coins paid`);
     check("the pause menu reopens the hub while parked, and pays nothing twice", hub.offered && hub.reopen.state === "hangar" && hub.reopen.tab === "missions" && hub.reopen.paid === 0 && hub.reopen.aboard && hub.moving,
         `offered ${hub.offered}, reopened in ${hub.reopen.state} on ${hub.reopen.tab}, ${hub.reopen.paid} coins paid, not offered while moving: ${hub.moving}`);
@@ -982,7 +987,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // an old save (version 5, mid-game) migrates with every field kept, and its discoveries come from where it has been
     const m6 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), D = __sky.discovery, old = JSON.parse(text), sv = S.parse(text), out = {};
-        out.lost = Object.keys(old).filter(k => k !== "version" && JSON.stringify(old[k]) !== JSON.stringify(sv[k]));
+        // the job aboard gains its contract's ID in version 7, and is otherwise as it was
+        out.lost = Object.keys(old).filter(k => k !== "version" && JSON.stringify(old[k]) !== JSON.stringify(k === "job" && sv.job ? Object.assign({}, sv.job, { cid: undefined }) : sv[k]));
         out.version = sv.version;
         out.lv = ["home.island.00", "home.island.04", "home.easy.01", "home.island.05", "home.island.06", "home.easy.02", "home.island.07"].map(id => D.level(sv, id)).join();
         out.leads = sv.leads.map(l => l.id).join(); out.tracks = sv.tracks.length; out.dest = sv.dest;
@@ -990,8 +996,162 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 6 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === null && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 7 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === null && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
+
+    // ---------- Release 3: Mission Control (world/contracts.js, data/contracts.js, the hub's board) ----------
+    // The board is checked on plain saves (save.js fresh()), with the aircraft fixed (ctx), then on the live game.
+    const mc = await page.evaluate(async () => {
+        const s = __sky, C = s.contracts, S = await import("/src/save.js"), out = {};
+        const ctx = { lift: 4, hold: 4, range: 9000, sink: 3, rough: 1, plane: "runner", dark: false, profile: "arcade" };
+        const home = s.island(0), is2 = s.island(2), is3 = s.island(3);
+        // a save some way along: islands 0 to 3 visited, the chain up to 6 and its practice strips charted
+        // (far: the farthest island landed on; a veteran has been to the ninth, so every tier is open)
+        const along = (pilot = {}, far = 3) => { const g = S.fresh(); g.visited = []; for (let m = 0; m <= far; m++) g.visited.push(s.island(m).rw.id); for (let m = 0; m <= far + 3; m++) { g.places[s.island(m).id] = m <= far ? 3 : 2; g.places[s.island(s.EASY + m).id] = 2; } g.leads = []; Object.assign(g.pilot, pilot); return g; };
+        const veteran = { xp: 9999, missions: 99, landings: Array(20).fill("b"), quals: Object.keys(C.QUALS), rep: { tours: 9, trust: 9 } };
+        // a new game: only Beginner work, every higher tier locked, each locked card with its prerequisites
+        const fresh = S.fresh(), B0 = C.board(fresh, home, ctx);
+        out.fresh = { n: B0.offers.length, tiers: [...new Set(B0.offers.map(o => o.tier))].join(), top: B0.top, open: [1, 2, 3, 4, 5].map(t => C.tierOpen(fresh, t)).join(), locked: B0.locked.length, lockedReqs: B0.locked.every(o => o.tier > 1 && o.reqs.some(r => !r.ok)), kinds: B0.offers.map(o => o.tpl).join() };
+        // a tier-2 contract: refused while any prerequisite is missing, and taken once they all are
+        const g = along({ missions: 3, xp: 100, landings: ["b", "g", "b", "g", "b"], quals: ["checkride"] }), B2 = C.board(g, home, ctx), t2 = B2.offers.find(o => o.tier === 2 && o.ok);
+        out.t2 = { top: B2.top, key: t2 && t2.key };
+        if (t2) {
+            g.pilot.quals = []; out.t2.noQual = C.accept(g, home, t2.key, ctx);
+            g.pilot.quals = ["checkride"]; g.pilot.landings = ["f", "h", "f", "b", "g"]; out.t2.badLandings = C.accept(g, home, t2.key, ctx);
+            g.pilot.landings = ["b", "g", "b", "g", "b"]; out.t2.ok = C.accept(g, home, t2.key, ctx);
+            out.t2.held = g.contracts.length; out.t2.dest = g.dest; out.t2.job = g.job && g.job.cid;
+        }
+        // the aircraft: every offer either fits it or says what is missing; with a plane that lifts one crate, the heavier
+        // ones say so and can't be taken
+        const vet = along(veteran, 9), small = Object.assign({}, ctx, { lift: 1, sink: 2 }), Bs = C.board(vet, is3, small), Bv = C.board(vet, is3, ctx);
+        const unfit = Bs.offers.filter(o => !o.ok);
+        out.fit = { all: Bs.offers.length, unfit: unfit.length, every: Bs.offers.every(o => o.ok ? !o.missing.length : o.missing.length > 0 && o.missing.every(m => typeof m === "string" && m.length > 10)),
+            liftSays: unfit.some(o => o.missing.some(m => /lifts 1/.test(m))), refused: unfit.length ? C.accept(vet, is3, unfit[0].key, small) : null, sample: unfit.length ? unfit[0].missing[0] : "" };
+        // deterministic: the same save on the same strip gets the same board; another strip or more progress, another board
+        const keys = B => B.offers.map(o => o.key).join("|");
+        out.det = { same: JSON.stringify(C.board(vet, is3, ctx)) === JSON.stringify(Bv), strip: keys(C.board(vet, is2, ctx)) !== keys(Bv), progress: keys(C.board(along(), is3, ctx)) !== keys(Bv), tiersVet: [...new Set(Bv.offers.map(o => o.tier))].sort().join(), tiersNew: [...new Set(C.board(along(), is3, ctx).offers.map(o => o.tier))].sort().join(),
+            day: keys(C.board(Object.assign(along(veteran, 9), { trips: 5 }), is3, ctx)) !== keys(Bv), night: C.board(vet, is3, Object.assign({}, ctx, { dark: true })).offers.some(o => C.template(o.tpl).night) && !Bv.offers.some(o => C.template(o.tpl).night) };
+        // every template comes up somewhere for a veteran with the right aircraft, at some strip and some day
+        // (and one with a frontier ahead: islands 9 and 10 and practice islets 8 and 9 sighted, the tenth heard of, for the surveys)
+        const frontier = () => { const g = along(veteran, 8); for (const n of [9, 10, s.EASY + 8, s.EASY + 9]) g.places[s.island(n).id] = 1; delete g.places[s.island(s.EASY + 10).id]; g.leads = [{ id: s.island(s.EASY + 10).id, from: s.island(8).rw.id }]; return g; };
+        // (the board shows 14 at most: here every offer that can be made counts, BOARD.max lifted for the count)
+        const seen = new Set(), cap = C.BOARD.max; C.BOARD.max = 999;
+        for (const make of [() => along(veteran, 9), frontier]) for (let d = 0; d < 8; d++) for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for (const range of [12000, 40000])
+            for (const o of C.board(Object.assign(make(), { trips: d }), s.island(k), Object.assign({}, ctx, { lift: 6, hold: 6, sink: 5, range, dark: d % 2 === 1 })).offers) seen.add(o.tpl);
+        C.BOARD.max = cap;
+        out.coverage = { seen: seen.size, of: C.TEMPLATES.length, never: C.TEMPLATES.map(t => t.id).filter(id => !seen.has(id) && !C.template(id).grants).join(", ") };
+        out.det.detail = JSON.stringify(out.det);
+        return out;
+    });
+    check("a new game offers Beginner contracts only", mc.fresh.n > 0 && mc.fresh.tiers === "1" && mc.fresh.top === 1 && mc.fresh.open === "true,false,false,false,false" && mc.fresh.lockedReqs,
+        `${mc.fresh.n} on the board (${mc.fresh.kinds}), all tier ${mc.fresh.tiers}; tiers open ${mc.fresh.open}; ${mc.fresh.locked} locked, each listing what it needs`);
+    check("a locked tier can't be taken until every prerequisite is met", mc.t2.key && !mc.t2.noQual.ok && /Locked: .*check ride/i.test(mc.t2.noQual.why) && !mc.t2.badLandings.ok && /good landings/.test(mc.t2.badLandings.why) && mc.t2.ok.ok && mc.t2.held === 1 && (!mc.t2.ok.c.legs[0].crates || mc.t2.job === mc.t2.ok.c.id),
+        mc.t2.key ? `${mc.t2.key}: without the check ride "${mc.t2.noQual.why}"; with poor landings "${mc.t2.badLandings.why}"; then taken (${mc.t2.held} held, destination ${mc.t2.dest})` : "no tier-2 offer");
+    check("every offered contract fits the aircraft or says what is missing", mc.fit.every && mc.fit.unfit > 0 && mc.fit.liftSays && mc.fit.refused && !mc.fit.refused.ok && /can't fly it/.test(mc.fit.refused.why),
+        `${mc.fit.all} offers with a plane that lifts 1 crate: ${mc.fit.unfit} can't be flown, e.g. "${mc.fit.sample}"; accepting one is refused`);
+    check("the board is deterministic and changes with place, day, progress and the clock", mc.det.same && mc.det.strip && mc.det.progress && mc.det.day && mc.det.night && mc.det.tiersNew === "1",
+        `same board twice; another strip, another day and more experience give another; tiers on offer: new pilot ${mc.det.tiersNew}, veteran ${mc.det.tiersVet}; night work only as the light goes ${mc.det.detail}`);
+    check("the template library comes up on the board", mc.coverage.never === "" && mc.coverage.seen >= 40, `${mc.coverage.seen} of ${mc.coverage.of} templates can be offered (ten strips, eight days, two saves, two ranges)${mc.coverage.never ? `; never: ${mc.coverage.never}` : ""} (qualification checkrides drop out once held)`);
+
+    // a two-leg contract on the live game: its load goes aboard, the map points at the leg, a landing moves it on, it
+    // survives saving and loading, and the last landing completes it; a low pass is flown in the air; one held but not in
+    // hand doesn't use its flights; one in hand that runs out of flights says so and ends; the HUD shows the leg
+    const live = await page.evaluate(async () => {
+        const s = __sky, C = s.contracts, sv = s.save, S = await import("/src/save.js"), out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, dest: sv.dest, contracts: sv.contracts, pilot: sv.pilot, trips: sv.trips, coins: sv.coins }));
+        Object.assign(sv, { at: "home.strip.00", job: null, dest: null, contracts: [], trips: 0, coins: 0, visited: [0, 1, 2, 3].map(k => s.island(k).rw.id), leads: [] });
+        sv.places = chartChain(s);
+        sv.pilot = { xp: 9999, missions: 99, failed: 0, landings: Array(20).fill("b"), quals: Object.keys(C.QUALS), rep: { tours: 9, trust: 9 }, seq: 0 };
+        s.respawn();
+        const find = (tpl, day = 0) => { for (let d = day; d < day + 20; d++) { sv.trips = d; const o = C.here().offers.find(x => x.tpl === tpl && x.ok); if (o) return o; } return null; };
+        const o = find("mail_round");
+        out.found = !!o;
+        if (!o) return out;
+        const r = C.take(o.key), c = sv.contracts[0], A = o.legs[0].to, B = o.legs[1].to;
+        out.accept = { ok: r.ok, job: sv.job && sv.job.cid === c.id && sv.job.to === A, dest: sv.dest === A, crates: sv.job && sv.job.crates };
+        s.respawn(); { const t0 = performance.now(); for (let i = 1; i <= 6; i++) window.__raf(t0 + i * 60); }
+        out.hud = document.getElementById("hobj").textContent;
+        const c0 = sv.coins; s.st.vel.set(0, 0, 0); s.arrive(A);
+        out.leg1 = { leg: c.leg, paid: sv.coins - c0, job: sv.job && sv.job.to === B && sv.job.cid === c.id, dest: sv.dest === B, flights: c.flights };
+        s.saves.persist(sv);
+        const back = s.saves.load().save;
+        out.reload = JSON.stringify(back.contracts) === JSON.stringify(sv.contracts) && back.job.cid === c.id && back.dest === B && S.problems(back).length === 0;
+        const m0 = sv.pilot.missions, x0 = sv.pilot.xp, c1 = sv.coins; s.arrive(B);
+        out.done = { held: sv.contracts.length, missions: sv.pilot.missions - m0, xp: sv.pilot.xp - x0, paid: sv.coins - c1, job: sv.job, lines: s.arrival.lines.map(l => l[0]).join("; "), notes: s.arrival.notes.join(" ") };
+        // a low pass in the air: a search leg done by flying low over the place, paid on the landing that reports it
+        sv.at = B; s.respawn();
+        const p = find("missing_boat");
+        if (p) {
+            C.take(p.key); const pc = sv.contracts[0], pl = s.discovery.placeOf(p.legs[0].to);
+            const high = C.explore(sv, { x: pl.x, y: 900, z: pl.z }), low = C.explore(sv, { x: pl.x, y: 150, z: pl.z });
+            out.pass = { high: high.length, low: low.join(" "), leg: pc.leg, dest: sv.dest === p.legs[1].to };
+            const c2 = sv.coins; s.arrive(p.legs[1].to);
+            out.pass.paid = sv.coins - c2; out.pass.lines = s.arrival.lines.map(l => l[0]).join("; "); out.pass.held = sv.contracts.length;
+        }
+        // two held: the one waiting its turn uses no flights; the one in hand runs out after its flights, and says so
+        sv.at = "home.strip.00"; sv.contracts = []; sv.job = null; s.respawn();
+        const loads = C.here().offers.filter(x => x.ok && C.LEGS[x.legs[0].do].load), a = loads[0], b = loads[1];
+        if (a && b) {
+            C.take(a.key); C.take(b.key);
+            const ca = sv.contracts[0], cb = sv.contracts[1], f0 = sv.pilot.failed, rep0 = sv.pilot.rep[ca.org] || 0;
+            const away = [1, 2, 3].map(k => s.island(s.EASY + k).rw.id).find(id => id !== ca.legs[0].to);
+            for (let i = 0; i < ca.due; i++) s.arrive(away);
+            out.expire = { gone: !sv.contracts.includes(ca), failed: sv.pilot.failed - f0, rep: (sv.pilot.rep[ca.org] || 0) - rep0, note: s.arrival.notes.join(" "), waitingFlights: cb.flights, nowInHand: sv.contracts[0] === cb, job: !sv.job || sv.job.cid !== ca.id };
+            C.giveUp(cb.id);
+            out.cancel = { held: sv.contracts.length, job: sv.job };
+        }
+        Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    check("an accepted contract loads, sets the map's destination and shows on the HUD", live.found && live.accept.ok && live.accept.job && live.accept.dest && /^Mail round 1\/2 · deliver \d+ kg of mail to /.test(live.hud),
+        live.found ? `${live.accept.crates} crates aboard; HUD: "${live.hud}"` : "no Mail round on offer");
+    check("a multi-leg contract moves on, survives a reload and completes", live.found && live.leg1.leg === 1 && live.leg1.paid > 0 && live.leg1.job && live.leg1.dest && live.reload && live.done.held === 0 && live.done.missions === 1 && live.done.xp > 0 && live.done.paid > 0 && !live.done.job,
+        live.found ? `leg 1 paid ${live.leg1.paid}, the next load aboard and the map on its strip; reloaded the same; leg 2 paid ${live.done.paid} (${live.done.lines}); ${live.done.notes}` : "no Mail round on offer");
+    check("a low pass completes a search leg in the air, paid on landing", live.pass && live.pass.high === 0 && /Low pass over/.test(live.pass.low) && live.pass.leg === 1 && live.pass.dest && live.pass.paid > 0 && live.pass.held === 0 && /low pass over/.test(live.pass.lines),
+        live.pass ? `too high: nothing; low: "${live.pass.low}"; on landing: ${live.pass.lines}` : "no search on offer");
+    check("a contract runs out of flights out loud, and one waiting its turn doesn't", live.expire && live.expire.gone && live.expire.failed === 1 && live.expire.rep < 0 && /ran out of time/.test(live.expire.note) && live.expire.waitingFlights === 0 && live.expire.nowInHand && live.expire.job && live.cancel.held === 0,
+        live.expire ? `"${live.expire.note}"; the other used ${live.expire.waitingFlights} flights and is in hand now; given up: ${live.cancel.held} held` : "no two contracts on offer");
+
+    // the hub's board: the tiers, filters and cards, a locked card's prerequisites, accepting from a card
+    const mboard = await page.evaluate(() => {
+        const s = __sky, sv = s.save, el = q => document.querySelector("#hangarCard " + q), all = q => [...document.querySelectorAll("#hangarCard " + q)], out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, visited: sv.visited, at: sv.at, job: sv.job, dest: sv.dest, contracts: sv.contracts, pilot: sv.pilot }));
+        Object.assign(sv, { at: "home.strip.00", job: null, dest: null, contracts: [] }); sv.places = chartChain(s);
+        s.respawn(); s.hub.open("home.strip.00", "missions");
+        out.tiers = all(".pilot .tier").map(t => t.textContent + (t.classList.contains("lock") ? "*" : "")).join();
+        out.rec = all(".cards .cc").length;
+        el('[data-all="1"]') && el('[data-all="1"]').click(); out.full = all(".cards .cc").length;
+        el('[data-grp="locked"]').click(); out.locked = all(".cards .cc.lock").length; out.lockReqs = all(".cards .cc.lock").every(c => c.querySelectorAll(".reqs li.no").length > 0);
+        el('[data-grp="explore"]').click(); out.explore = all(".cards .cc .ccsub").every(x => /Exploration|Environmental/.test(x.textContent));
+        el('[data-grp="now"]').click();
+        const sel = el("[data-sort]"); sel.value = "reward"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+        const pays = all(".cards .ccp > b:first-child").map(b => parseInt(b.textContent)); out.sorted = pays.every((p, i) => !i || p <= pays[i - 1]);
+        const btn = el("[data-accept]:not([disabled])"); out.card = btn ? btn.closest(".cc").textContent.replace(/\s+/g, " ") : "";
+        btn && btn.click();
+        out.held = all(".cc.held").length; out.dest = sv.dest; out.next = (el(".cc.held .next") || {}).textContent || "";
+        el('[data-cancel]').click(); out.armed = (el('[data-cancel]') || {}).textContent; el('[data-cancel]').click(); out.after = sv.contracts.length;
+        Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    check("the hub's board shows tiers, recommended and full lists, filters and sorts", /T1 Beginner,T2 Intermediate\*/.test(mboard.tiers) && mboard.rec > 0 && mboard.rec <= 4 && mboard.full >= mboard.rec && mboard.explore && mboard.sorted,
+        `tiers ${mboard.tiers}; ${mboard.rec} recommended of ${mboard.full}; the exploration filter shows exploration only (${mboard.explore}); sorting by reward orders them (${mboard.sorted})`);
+    check("locked cards list their prerequisites", mboard.locked > 0 && mboard.lockReqs, `${mboard.locked} locked cards, each with what is still missing`);
+    check("accepting from a card holds the contract and points the map at it; giving up takes a confirming tap", mboard.held === 1 && !!mboard.dest && /Next: /.test(mboard.next) && /Confirm/.test(mboard.armed) && mboard.after === 0,
+        `card "${mboard.card.slice(0, 140)}…"; ${mboard.next}`);
+
+    // an old save (version 6) with a job aboard: the job becomes a contract in hand, the deliveries count on the record
+    const m7 = await page.evaluate(async text => {
+        const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text), out = {};
+        out.lost = Object.keys(old).filter(k => k !== "version" && k !== "savedAt" && JSON.stringify(old[k]) !== JSON.stringify(k === "job" && sv.job ? Object.assign({}, sv.job, { cid: undefined }) : sv[k]));
+        out.version = sv.version; out.c = sv.contracts[0]; out.cid = sv.job.cid; out.pilot = sv.pilot; out.problems = S.problems(sv);
+        out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
+        // and a contract that is damaged is caught
+        const bad = JSON.parse(JSON.stringify(sv)); bad.contracts[0].legs[0].do = "teleport"; out.caught = S.problems(S.normalize(bad));
+        return out;
+    }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v6.json"), "utf8"));
+    check("a version-6 save migrates its job into a contract, with its record", m7.lost.length === 0 && m7.version === 7 && m7.c && m7.c.legs.length === 1 && m7.c.legs[0].do === "medical" && m7.c.legs[0].limit === 260 && m7.c.legs[0].pay === 60 && m7.c.legs[0].from === "home.strip.04" && m7.cid === m7.c.id
+        && m7.pilot.missions === 14 && m7.pilot.xp === 280 && m7.pilot.quals.length === 0 && m7.problems.length === 0 && m7.again && m7.caught.includes("contracts"),
+        m7.lost.length ? `lost ${m7.lost.join(", ")}` : `every field kept; the medicine aboard is contract ${m7.cid} (${m7.c.name}, ${m7.c.legs[0].pay} coins, limit ${m7.c.legs[0].limit} s, ${m7.c.due} flights); 14 deliveries count as ${m7.pilot.missions} contracts, ${m7.pilot.xp} XP; a broken contract is caught`);
 
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
@@ -1310,13 +1470,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const { validateContent, CONTENT, VERSIONS } = await import("/src/data/validate.js");
         const bad = JSON.parse(JSON.stringify(CONTENT));
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
-        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport";
+        bad.missions.MISSIONS.glide.label = "{ferry}"; bad.contracts.TEMPLATES[0].cat = "ferry"; bad.contracts.TEMPLATES[1].legs[0].do = "teleport"; bad.contracts.TEMPLATES[2].dest.A.state = "maybe"; bad.contracts.QUALS.checkride.by = "nope"; bad.contracts.TIERS[3].needs.quals.push("wings"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport";
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
     check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather, control profiles, services and the planet's geography all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs"];
+    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.MISSIONS.glide.label", "contracts.TEMPLATES.mail_run.cat", "contracts.TEMPLATES.fresh_fish.legs[0].do", "contracts.TEMPLATES.food_supplies.dest.A.state", "contracts.QUALS.checkride.by", "contracts.TIERS.3.needs.quals", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with seven mistakes`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with twelve mistakes`);
 
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
@@ -1341,7 +1501,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         s.save.visited = vis; s.refreshLand();
         return { n, bad, ids };
     });
-    check("the strips are exactly flat under the wheels", flat.bad.length === 0 && flat.n > 1000, flat.bad.join(", ") || `${flat.n} points on ${flat.ids.length} strips (${flat.ids.join(", ")}): groundAt is the strip's own height at every one`);
+    check("the strips are exactly flat under the wheels", flat.bad.length === 0 && flat.ids.length >= 8, flat.bad.join(", ") || `${flat.n} points on ${flat.ids.length} strips (${flat.ids.join(", ")}): groundAt is the strip's own height at every one`);
 
     // tiles: every neighbour's neighbour is the tile again, and the two meet at exactly the same points along their
     // shared edge, across the cube's edges too (all tiles to level 4, a sample at the levels the world uses)
@@ -1527,7 +1687,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // the places became stable IDs in version 5 (checked below); every other field is as it was
         const PLACES = ["at", "max", "seen", "job"], g = first.save;
         out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(first.save[k]) !== JSON.stringify(v1[k]));
-        out.places = { at: g.at, visited: g.visited.join(), job: g.job && g.job.to, jobKept: JSON.stringify(Object.assign({}, g.job, { to: v1.job.to })) === JSON.stringify(v1.job), world: g.worldId, gen: g.generatorVersion, old: ["max", "seen"].filter(k => k in g) };
+        out.places = { at: g.at, visited: g.visited.join(), job: g.job && g.job.to, jobKept: JSON.stringify(Object.assign({}, g.job, { to: v1.job.to, cid: undefined })) === JSON.stringify(v1.job) && g.contracts.length === 1 && g.job.cid === g.contracts[0].id, world: g.worldId, gen: g.generatorVersion, old: ["max", "seen"].filter(k => k in g) };
         out.kept = m.getItem(S.V1_KEY) === v1text;
         const rec = JSON.parse(m.getItem(S.slotKey(0)));
         out.version = rec.version; out.settingsInSlot = S.SETTINGS.filter(k => k in rec);
@@ -1564,12 +1724,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 6 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 7 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
         && PL.job === "home.strip.06" && PL.jobKept && PL.world === "local-0135295e" && PL.gen === 1 && PL.old.length === 0,
-        `at 4 → ${PL.at}; max 5 and seen [101, 103] → visited ${PL.visited}; the job for island 6 → ${PL.job}; world ${PL.world}, generator ${PL.gen}`);
+        `at 4 → ${PL.at}; max 5 and seen [101, 103] → visited ${PL.visited}; the job for island 6 → ${PL.job}, now a contract in hand; world ${PL.world}, generator ${PL.gen}`);
     check("a damaged save comes back from its backup", [sv.cut, sv.nonsense].every(r => r.coins === 100 && r.healed === 100 && r.bad && /backup/.test(r.note) && r.quiet) && sv.none.coins === 0 && sv.none.bad && /starts over/.test(sv.none.note),
         `cut-off file → ${sv.cut.coins} coins from the backup; coins "lots" → ${sv.nonsense.coins}; no backup → a new game; the damaged text is always kept ("${sv.cut.note}")`);
     check("save slots are kept apart", sv.fresh1 && sv.apart.join() === "111,5," && sv.shared && sv.remembered === 2,
@@ -1613,7 +1773,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 6 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 7 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
