@@ -443,11 +443,53 @@ new controls.
 - **Map:** the place panel is a few rows (distance and flight time, the runway in one line, wind, approach, services).
 - **Pause and crash:** a short column with the main action first (two columns on a phone on its side); Reset progress
   is a quiet link. The main menu keeps the tips behind *How to fly*.
-- **Not changed:** the Missions board's content (it is being replaced by destination-and-cargo jobs next); it only
+- **Not changed:** the Missions board's content (replaced by destination and cargo in the next round); it only
   takes the shared styling.
 - **Tests:** a phone check (instruments closed and opened by a tap, no warning at rest, every control 44 px and on
   screen, an old custom layout moving the new controls, the cue's short line on final and gone after a respawn).
   Screenshots 63–75 on a phone in both orientations.
+
+## Deliveries: a destination and a load, instead of contracts
+
+The user asked for something simpler: "Point is just to select destination and adjust cargo. The longer/harder to land
+and more cargo the more money." Mission Control 2.0 (the board, tiers, qualifications, XP, standing, multi-leg
+contracts, passengers' comfort, medicine on the clock, check flights) is gone; a delivery is now a destination and a
+number of crates.
+
+- **Fly to:** the hub's Missions area is a list of every charted or visited strip (not this one): name, distance,
+  landing difficulty as one to five dots, and the pay for the load aboard, nearest first or, with one toggle, best
+  pay first; strips beyond the aircraft's range are dimmed and sorted last by pay. A tap picks it (again clears it). Places only sighted or heard of follow under *To explore*, for no pay.
+  The map's place panel has *Fly here* (or *Explore here*), with the landing difficulty and the pay; both call the
+  same `ops.js` `setDest`.
+- **Cargo:** one stepper, a crate (50 kg) at a time, up to what the aircraft lifts; live pay, weight, take-off run
+  against the runway and range against the distance, marked when tight. Picking a destination loads a suggested
+  load (the most whose take-off run stays within 75% of the runway). It warns; it blocks only where the departure
+  check already did. The cargo physics are unchanged; passengers are just cargo.
+- **Pay** (`src/data/pay.js`, new, version 1): (30 + 14·km + 0.16·kg·km) × the destination's difficulty multiplier,
+  ×1, ×1.25, ×1.5, ×1.8 or ×2.2 for levels 1 to 5. Difficulty (`src/world/delivery.js`, new) adds points for a runway
+  under 600 m, grass or gravel, slope, height, the prevailing crosswind, a cliff-top plateau or a volcano beside it.
+  On Home Key the practice strips and the first few islands are level 1; Windward 3; Driftwood and Lantern Key 4;
+  Tern Island, Far Reach, Whale Back and Last Light 5. Early pays stay about where they were (Home Key to Gull Rock
+  with the Runner's default 200 kg: 165 coins; a two-crate job there used to pay about 130); the hard strips further
+  out pay two to three times what the same trip did. The pay is quoted at the take-off and paid on landing at the
+  destination, with the breakdown on the receipt (the trip, the load, the difficulty, then a gentle touchdown, a
+  clean crosswind or short-field landing, or the crates broken by a firm or heavy one). A crash loses it.
+- **HUD:** the destination's name with the load aboard; the contract chip is gone.
+- **Removed:** `src/data/contracts.js`, `src/world/contracts.js`, the mission kinds in `src/data/missions.js` (now
+  version 3: the crate and the landing rewards), the `jobs` service, the comfort and engine-cut code in the flight
+  loop, the contract styles. `sw.js` cache v18.
+- **Save version 8:** `MIGRATE[7]` turns a held contract into a plain delivery: the load aboard keeps its destination
+  and crates, paid by the new rules; with nothing aboard, the contract in hand's next leg becomes the destination (and
+  its load, if it waits on this strip). `contracts` and `pilot` go; money, aircraft, upgrades, discoveries and
+  `trips` stay. `tests/fixtures/save-v7.json` (a two-leg mail round half flown, a scouting contract waiting) checks it;
+  the v1, v5 and v6 fixtures still migrate end to end.
+- **Docs:** `docs/MASTER_PLAN_ADDENDUM.md` sections 23 and Releases 3–4 are marked superseded (2026-12-14).
+- **Tests:** pay rises with distance, load and difficulty, and an empty plane earns nothing; every strip's difficulty
+  is a level from 1 to 5; Fly to's order and rows; the list and the map's Fly here pick the same destination, load
+  and pay; the load is capped by what the aircraft lifts; a place not charted pays nothing; a delivery pays its
+  quote with the breakdown, and landing elsewhere keeps it; the v7 migration; the content checks catch a broken pay
+  table. Shots 52–57 and 76 (Fly to on a new game and some way in, sorted by pay, the cargo stepper, the receipt,
+  the map's Fly here, the HUD), 64 and 69 on a phone (the receipt, the cargo stepper).
 
 ## Next
 
