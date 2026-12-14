@@ -65,7 +65,7 @@ export function spawnOn(is) {
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
-    st.spoil = 0; st.spoilPos = 0;
+    st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
     st.cargo = save.job ? save.job.crates * CRATE : 0;
     recReset();

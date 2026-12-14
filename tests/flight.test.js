@@ -230,6 +230,61 @@ function helpers() {
             }
             return { ratio: (Math.hypot(s.st.pos.x, s.st.pos.z) - x0) / (y0 - s.st.pos.y), kt: ias / n * KT };
         },
+        // one physics step, wings level, the air meeting the wing at 4° and 50 m/s with a sideslip (degrees): the upward
+        // acceleration the air gives the plane (m/s²)
+        slipLift(deg) {
+            reset({ assist: false });
+            inAir(800, 50);
+            s.st.thr = s.st.rpm = 0;
+            const b = deg * Math.PI / 180, a = 4 * Math.PI / 180;
+            s.st.vel.set(50 * Math.sin(b), -50 * Math.cos(b) * Math.sin(a), -50 * Math.cos(b) * Math.cos(a));
+            const vy = s.st.vel.y;
+            s.physics(1 / 240, { e: 0, a: 0, r: 0 });
+            return (s.st.vel.y - vy) * 240 + 9.81;
+        },
+        // upside down at 100 kt and full power, pushing to hold the height for 8 s, then rolled upright and flown level
+        // for 8 s more: the engine, the load on the seat, the elevator the push took and the trim, upside down and after
+        inverted(assist) {
+            reset({ assist });
+            inAir(800, 100 / KT);
+            s.st.q.set(0, 0, 1, 0);   // rolled 180°
+            s.st.thr = s.st.rpm = 1; s.st.fuel = 999;
+            const V3 = s.st.pos.constructor, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = v => Math.max(-1, Math.min(1, v));
+            const roll = () => { const r = new V3(1, 0, 0).applyQuaternion(s.st.q), u = new V3(0, 1, 0).applyQuaternion(s.st.q); return Math.atan2(-r.y, u.y); };
+            const out = { minG: 9, push: 0, caught: null }, fps = 60;
+            let n = 0;
+            for (let i = 0; i < 16 * fps; i++) {
+                const t = i / fps, upright = new V3(0, 1, 0).applyQuaternion(s.st.q).y >= 0 ? 1 : -1;
+                s.stick.y = clamp(upright * (-0.3 * s.st.vel.y + 0.02 * (800 - s.st.pos.y)) - s.st.w.x);
+                s.stick.x = clamp(-2.5 * wrap(roll() - (t < 8 ? Math.PI : 0)) + 0.8 * s.st.w.z);
+                s.tick(1 / fps);
+                if (s.state !== "fly") return null;
+                if (t < 8) out.minG = Math.min(out.minG, s.st.gz);
+                if (t >= 6 && t < 8) { out.push += s.ctl.e + s.st.trim; n++; }
+                if (i === 8 * fps - 1) Object.assign(out, { rpm8: s.st.rpm, trim8: s.st.trim, kt8: s.st.ias * KT, dh8: s.st.pos.y - 800 });
+                if (t >= 8 && out.caught === null && s.st.rpm > 0.5) out.caught = t - 8;
+            }
+            out.push /= n; out.rpm16 = s.st.rpm; out.roll16 = roll() * 180 / Math.PI;
+            return out;
+        },
+        // wings vertical (right wing down) at 110 kt and full power, held there with the ailerons, the stick neither
+        // pushed nor pulled, and full top rudder: the height lost in 10 s
+        knifeEdge() {
+            reset({ assist: false });
+            inAir(800, 110 / KT);
+            s.st.q.set(0, 0, -Math.SQRT1_2, Math.SQRT1_2);
+            s.st.thr = s.st.rpm = 1; s.st.fuel = 999;
+            const V3 = s.st.pos.constructor, clamp = v => Math.max(-1, Math.min(1, v));
+            const roll = () => { const r = new V3(1, 0, 0).applyQuaternion(s.st.q), u = new V3(0, 1, 0).applyQuaternion(s.st.q); return Math.atan2(-r.y, u.y); };
+            for (let i = 0; i < 600; i++) {
+                s.keys.KeyQ = true;
+                s.stick.x = clamp(-2.5 * (roll() - Math.PI / 2) + 0.8 * s.st.w.z); s.stick.y = 0;
+                s.tick(1 / 60);
+                if (s.state !== "fly") { delete s.keys.KeyQ; return null; }
+            }
+            delete s.keys.KeyQ;
+            return { lost: 800 - s.st.pos.y, beta: s.st.beta * 180 / Math.PI, kt: s.st.ias * KT };
+        },
         // close the throttle at 110 kt and hold the height: the seconds until the plane has slowed to 80 and 65 kt
         idleDecel() {
             reset({ assist: false });
@@ -428,6 +483,24 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const engSpread = frOk ? Math.max(...["rpm", "cht", "flap", "fuel", "e"].map(k => Math.max(Math.abs(fr[30][k] - fr[60][k]), Math.abs(fr[30][k] - fr[144][k])))) : Infinity;
     check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
         frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
+
+    // only the air flowing across the wing lifts it: in a sideslip the lift falls away with cos² of the slip
+    const sl = {};
+    for (const deg of [0, 40, 80]) sl[deg] = await page.evaluate(d => T.slipLift(d), deg);
+    const cos2 = d => Math.cos(d * Math.PI / 180) ** 2;
+    check("a sideslip takes the wing's lift away", Math.abs(sl[40] / sl[0] - cos2(40)) < 0.05 && sl[80] / sl[0] < 0.06,
+        `4° angle of attack, 50 m/s: ${sl[0].toFixed(2)} m/s² of lift straight, ${(sl[40] / sl[0] * 100).toFixed(0)}% of it in a 40° slip (cos² ${(cos2(40) * 100).toFixed(0)}%), ${(sl[80] / sl[0] * 100).toFixed(0)}% at 80°`);
+    const ke = await page.evaluate(() => T.knifeEdge());
+    check("a knife edge can't be held", ke && ke.lost > 100,
+        ke ? `wings vertical, full power and full top rudder at 110 kt: ${ke.lost.toFixed(0)} m lost in 10 s, ${ke.beta.toFixed(0)}° of slip, ${ke.kt.toFixed(0)} kt` : "crashed");
+
+    // upside down the cambered wing lifts less and the elevator pushes less far, so it takes nearly all the forward
+    // stick; the float carburettor starves under negative g and the engine quits, and catches again once upright
+    const inv = await page.evaluate(() => T.inverted(false)), invA = await page.evaluate(() => T.inverted(true));
+    check("upside down the engine starves and the push takes most of the stick", inv && inv.minG < -0.5 && inv.rpm8 < 0.15 && inv.push < -0.7 && inv.caught !== null && inv.caught < 6 && inv.rpm16 > 0.6 && Math.abs(inv.roll16) < 10,
+        inv ? `full power from 100 kt: ${inv.minG.toFixed(1)} g, rpm ${(inv.rpm8 * 100).toFixed(0)}% after 8 s at ${inv.kt8.toFixed(0)} kt (${inv.dh8.toFixed(0)} m), stick ${inv.push.toFixed(2)}; rolled upright the engine passes 50% in ${inv.caught === null ? "never" : inv.caught.toFixed(1) + " s"}, ${(inv.rpm16 * 100).toFixed(0)}% after 8 s` : "crashed");
+    check("Arcade's auto-trim doesn't trim for flying upside down", invA && Math.abs(invA.trim8) < 0.02,
+        invA ? `trim ${invA.trim8.toFixed(2)} after 8 s upside down` : "crashed");
 
     const runs = {};
     for (const surf of ["paved", "gravel", "grass"]) runs[surf] = await page.evaluate(surf => T.takeoff(1 / 60, { surf }), surf);

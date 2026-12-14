@@ -142,7 +142,8 @@ export function readControls(dt) {
     // In Pilot and Simulation the trim stays where you leave it, and you wind it yourself.
     const V = st.vel.length(), tm = clamp((trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0) + pad.trim, -1, 1);
     if (tm) st.trim = clamp(st.trim + tm * dt * 0.25, -0.5, 0.3);
-    else if (P.autoTrim && V > 20) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
+    // (only within about 60° of upright: it trims for the attitude you fly, not for flying on your back or a wingtip)
+    else if (P.autoTrim && V > 20 && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
     else if (P.autoTrim && st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
     bBrake.classList.toggle("act", st.brake);
     const air = st.wheels === 0 && st.airT > 1;
