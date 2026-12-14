@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { save } from "../progress.js";
 import { SUN, scene } from "../render/graphics.js";
-import { TIERS } from "../data/scenery.js";
+import { attribute, float, int, normalMap, texture, uv, vec3, vec4 } from "three/tsl";
+import { MODELS, TIERS } from "../data/scenery.js";
 import { conform, kit } from "./envkit.js";
 
 // ---------- props: the Blender buildings, rocks, boats and landmarks, batched ----------
@@ -12,7 +13,8 @@ import { conform, kit } from "./envkit.js";
 // camera has moved 8 m, island by island (an island whose nearest edge is far beyond is skipped). A copy that moves
 // (a boat) or has a part that moves (the windsock's sock) is updated every frame while it is drawn.
 export const PR = { batches: new Map(), owners: new Map(), at: new THREE.Vector3(1e9, 0, 0), tier: "", dirty: true, moving: new Set(), lamps: new Set(), stats: { live: 0, items: 0 } };
-// a batch per kit material, made when the kit is first drawn, holding every level's and every part's geometry
+// a batch per kit material, made when the kit is first drawn, holding every level's and every part's geometry; on
+// tiers with an atlas (Balanced), the models' baked materials share a few batches instead (below)
 function batchesFor(K) {
     if (K.batches) return K.batches;
     const by = new Map();
@@ -20,13 +22,24 @@ function batchesFor(K) {
     K.lods.forEach((lod, L) => lod && lod.forEach((g, mk) => add(mk, g, "L" + L)));
     for (const [pn, p] of Object.entries(K.parts)) p.geos.forEach((g, mk) => add(mk, g, "P" + pn));
     K.batches = [];
+    const castOf = mat => !mat.userData.lamp && !/rock/.test(K.extras.kind || "") || /cliff/.test(K.extras.kind || "");
     for (const [mk, list] of by) {
+        const mat = K.mats.get(mk), layer = atlasLayer(K, mat);
+        if (layer >= 0) {
+            // into the shared batch for its side and shadow, with the atlas layer in every vertex
+            const bm = sharedBatch(mat.side, castOf(mat)), geo = {};
+            for (const [tag, g] of list) geo[tag] = sharedAdd(bm, g, layer);
+            K.batches.push({ bm, geo, mk });
+            continue;
+        }
         conform(list.map(([, g]) => g));
         const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
-        const mat = K.mats.get(mk), bm = new THREE.BatchedMesh(16, v, ix, mat);
-        bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        // lamps and lenses neither cast nor take shadows
-        bm.castShadow = !mat.userData.lamp && !/rock/.test(K.extras.kind || "") || /cliff/.test(K.extras.kind || "");
+        const bm = new THREE.BatchedMesh(16, v, ix, mat);
+        cullable(bm, list.map(([, g]) => g));
+        // lamps and lenses neither cast nor take shadows; the rest only while a copy is near enough for its shadow to
+        // fall in the shadow box (propsFrame)
+        bm.userData.cast = castOf(mat);
+        bm.castShadow = bm.userData.cast;
         bm.receiveShadow = !mat.userData.lamp;
         bm.name = `props ${mk}`; bm.userData.live = 0;
         const geo = {};
@@ -38,6 +51,107 @@ function batchesFor(K) {
     }
     return K.batches;
 }
+// no per-copy culling (three.js would walk every copy in every pass), but the batch as a whole is culled by a sphere
+// round the copies it draws (propsFrame), in the view and in the shadow pass; r: how far its models reach
+function cullable(bm, geos) {
+    bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = true;
+    bm.boundingSphere = bm.boundingSphere || new THREE.Sphere(new THREE.Vector3(), 0);
+    let r = bm.userData.r || 0;
+    for (const g of geos) { if (!g.boundingSphere) g.computeBoundingSphere(); r = Math.max(r, g.boundingSphere.center.length() + g.boundingSphere.radius); }
+    bm.userData.r = r;
+}
+
+// ---------- the atlas (Balanced) ----------
+// Every model's baked material is the same kind of thing: a colour map, a normal map and an occlusion-roughness-metal
+// map (assets/env/README.md). On a tier with an atlas size, each model's three maps are drawn into one layer of two
+// texture arrays at that size (colour with the metalness in alpha; the normal's x and y, roughness and occlusion), and
+// all the models share a batch per side (one- or two-sided) and shadow setting: four draws for every building, boat
+// and rock in sight instead of one per model (about thirty), and a fraction of the texture memory. The models' own
+// textures are never sent to the GPU. High keeps a batch per model with its full-size maps.
+const PROP_MODELS = Object.entries(MODELS).filter(([k]) => k !== "vegetation").flatMap(([, v]) => v);
+const AT = { size: 0, cap: 0, layers: new Map(), a: null, b: null, ctx: null, mats: new Map(), shared: new Map() };
+function atlasLayer(K, mat) {
+    const T = TIERS[save.gfx] || TIERS.balanced, S = T.props.atlas || 0;
+    if (!S || mat.userData.lamp || mat.transparent || mat.alphaTest > 0 || /^veg\./.test(mat.userData.key || "")) return -1;
+    if (!mat.map || !mat.normalMap || !mat.roughnessMap || !mat.map.image || !mat.normalMap.image || !mat.roughnessMap.image) return -1;
+    const key = mat.userData.key;
+    if (AT.layers.has(key)) return AT.layers.get(key);
+    if (!AT.a) {
+        AT.size = S; AT.cap = PROP_MODELS.length + 4;
+        const arr = srgb => {
+            const t = new THREE.DataArrayTexture(new Uint8Array(S * S * 4 * AT.cap), S, S, AT.cap);
+            t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+            t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+            return t;
+        };
+        AT.a = arr(true); AT.b = arr(false);
+        const c = document.createElement("canvas"); c.width = c.height = S;
+        AT.ctx = c.getContext("2d", { willReadFrequently: true });
+    }
+    if (AT.layers.size >= AT.cap || AT.size !== S) return -1;
+    const L = AT.layers.size, S2 = AT.size, g = AT.ctx, px = img => { g.clearRect(0, 0, S2, S2); g.drawImage(img, 0, 0, S2, S2); return g.getImageData(0, 0, S2, S2).data; };
+    const col = px(mat.map.image), orm = px(mat.roughnessMap.image), nrm = px(mat.normalMap.image), A = AT.a.image.data, B = AT.b.image.data, o = L * S2 * S2 * 4;
+    for (let p = 0; p < S2 * S2 * 4; p += 4) {
+        A[o + p] = col[p]; A[o + p + 1] = col[p + 1]; A[o + p + 2] = col[p + 2]; A[o + p + 3] = orm[p + 2];
+        B[o + p] = nrm[p]; B[o + p + 1] = nrm[p + 1]; B[o + p + 2] = orm[p + 1]; B[o + p + 3] = orm[p];
+    }
+    for (const t of [AT.a, AT.b]) { t.addLayerUpdate(L); t.needsUpdate = true; }
+    // the model's own maps are not needed any more (they were never drawn)
+    const others = [...K.mats.values()].filter(m => m !== mat);
+    for (const t of new Set([mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap])) {
+        if (!t || others.some(m => [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.aoMap].includes(t))) continue;
+        t.dispose(); if (t.image && t.image.close) t.image.close();
+    }
+    AT.layers.set(key, L);
+    return L;
+}
+// the atlas material for one side
+function atlasMaterial(side) {
+    if (AT.mats.has(side)) return AT.mats.get(side);
+    const layer = attribute("layer", "float"), at = uv();
+    const a = texture(AT.a, at).depth(int(layer.add(0.5))), b = texture(AT.b, at).depth(int(layer.add(0.5)));
+    const m = new THREE.MeshStandardNodeMaterial({ side });
+    m.colorNode = vec4(a.rgb, 1);
+    m.metalnessNode = a.a;
+    m.roughnessNode = b.b;
+    m.aoNode = b.a;
+    // the normal's x and y, z rebuilt, in tangent space (bent with the screen-space derivatives: no tangents needed)
+    const nxy = b.rg.mul(2).sub(1), nz = float(1).sub(nxy.dot(nxy)).max(0).sqrt();
+    m.normalNode = normalMap(vec3(nxy, nz).mul(0.5).add(0.5));
+    m.name = `props atlas ${side}`;
+    AT.mats.set(side, m);
+    return m;
+}
+// the shared batch for a side and shadow setting, made on first use, grown as models arrive
+function sharedBatch(side, cast) {
+    const key = `${side}|${cast}`;
+    if (AT.shared.has(key)) return AT.shared.get(key);
+    const bm = new THREE.BatchedMesh(64, 65536, 196608, atlasMaterial(side));
+    bm.userData.maxV = 65536; bm.userData.maxI = 196608;
+    cullable(bm, []);
+    bm.userData.cast = cast; bm.castShadow = cast; bm.receiveShadow = true;
+    bm.name = `props atlas ${key}`; bm.userData.live = 0; bm.userData.v = 0; bm.userData.i = 0;
+    scene.add(bm);
+    AT.shared.set(key, bm);
+    PR.batches.set(`atlas|${key}`, bm);
+    return bm;
+}
+function sharedAdd(bm, src, layer) {
+    const n = src.attributes.position.count, g = new THREE.BufferGeometry();
+    g.setAttribute("position", src.attributes.position);
+    g.setAttribute("normal", src.attributes.normal || new THREE.BufferAttribute(new Float32Array(n * 3).fill(0), 3));
+    g.setAttribute("uv", src.attributes.uv || new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute("layer", new THREE.BufferAttribute(new Float32Array(n).fill(layer), 1));
+    g.setIndex(src.index);
+    // the batch's room for geometry (BatchedMesh's own: it grows, never shrinks)
+    const v = bm.userData.v + n, i = bm.userData.i + src.index.count, U = bm.userData;
+    if (v > U.maxV || i > U.maxI) { U.maxV = Math.max(v, U.maxV * 2); U.maxI = Math.max(i, U.maxI * 2); bm.setGeometrySize(U.maxV, U.maxI); }
+    U.v = v; U.i = i;
+    cullable(bm, [src]);
+    return bm.addGeometry(g);
+}
+export const propsAtlas = () => ({ size: AT.size, layers: AT.layers.size, batches: AT.shared.size });
 // add a copy of model at matrix m (world) for owner (an island); cat: "rock" or "prop" (which tier distances);
 // parts: { name: Matrix4 } for the parts that move (world matrices, kept up to date by whoever moves them)
 // skip: names of materials not to draw (those something else draws: the PAPI's and the edge lights' lenses)
@@ -125,8 +239,33 @@ export function propsFrame(cam) {
         }
         O.live = live;
     }
-    for (const bm of PR.batches.values()) bm.visible = bm.userData.live > 0;
+    // each batch's bounds round the copies it draws, and whether any of them is near enough to cast a shadow
+    const B = new Map();
+    for (const O of PR.owners.values()) {
+        if (!O.live) continue;
+        for (const it of O.items) {
+            if (!it.ids) continue;
+            const d2 = it.p.distanceToSquared(cam), s = it.m.getMaxScaleOnAxis();
+            for (const [bm] of it.ids) {
+                let b = B.get(bm);
+                if (!b) B.set(bm, b = { box: new THREE.Box3(), near: Infinity, s: 1 });
+                b.box.expandByPoint(it.p); b.near = Math.min(b.near, d2); b.s = Math.max(b.s, s);
+            }
+        }
+    }
+    for (const bm of PR.batches.values()) {
+        bm.visible = bm.userData.live > 0;
+        const b = B.get(bm);
+        if (!b) continue;
+        b.box.getBoundingSphere(bm.boundingSphere);
+        // boats bob and roll a little: a metre spare
+        bm.boundingSphere.radius += bm.userData.r * b.s + 1;
+        bm.castShadow = bm.userData.cast && b.near < SHADOW_NEAR * SHADOW_NEAR;
+    }
 }
+// copies further than this (m) from the camera cast no shadow: the shadow box round the plane is 110 m across, and a
+// low sun throws a tower's shadow a hundred metres
+const SHADOW_NEAR = 220;
 // a kit just arrived: its copies can be drawn now
 export const propsKitArrived = () => { PR.dirty = true; };
 export function propsDraws() { let n = 0; for (const bm of PR.batches.values()) if (bm.visible) n++; return n; }

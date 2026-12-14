@@ -159,11 +159,22 @@ def rock_hi(name, c, size, seed, planes=9, facet=0.75, rough=0.1, cracks=0.5, cr
         V = V * (1 - (1 - _sstep(0.0, 0.05, e2)) * 0.008 * cracks * _sstep(0.4, 0.6, vnoise(q * 1.3, seed + 7)))[:, None]
     # strata: ledges and overhangs in horizontal layers (cliffs), wavy so they are not ruler straight
     if strata > 0:
-        z = V[:, 2] + fbm(q * 0.4, 3, seed + 8) * 0.12
-        fr = (z / layer) % 1.0
-        ledge = _sstep(0.0, 0.18, fr) * (1 - _sstep(0.75, 1.0, fr))
+        # beds of uneven thickness (0.3-2.2 x `layer`), gently dipping and warped, each with its own hardness: hard
+        # beds stand out as ledges, soft ones weather back into recesses; along the face the ledges come and go
+        rs = np.random.default_rng(seed + 31)
+        dip = rs.normal(0, 0.12, 2)
+        z = V[:, 2] + V[:, 0] * dip[0] + V[:, 1] * dip[1] + fbm(q * 0.3, 3, seed + 8) * 0.32 + fbm(q * 1.2, 2, seed + 12) * 0.05
+        th = layer * (0.45 + 2.6 * rs.random(64) ** 1.6)
+        bounds = np.cumsum(th) - th.sum() / 2
+        i = np.clip(np.searchsorted(bounds, z) - 1, 0, len(th) - 2)
+        fr = (z - bounds[i]) / (bounds[i + 1] - bounds[i])
+        hard = rs.uniform(-0.6, 1.0, len(th))[i]
+        lip = rs.uniform(0.08, 0.35, len(th))[i]
+        prof = _sstep(0.0, lip, fr) * (1 - _sstep(0.7, 1.0, fr))
+        ledge = (prof - 0.5) * 0.6 + hard * 0.5
+        along = 0.12 + 0.88 * _sstep(0.35, 0.65, vnoise(q * np.array([0.4, 0.4, 1.6]), seed + 13))
         hz = 1 - np.abs(dirs[:, 2])
-        V = V * (1 + (ledge - 0.5) * strata * hz)[:, None]
+        V = V * (1 + ledge * along * strata * hz)[:, None]
     # fine roughness and grit
     V = V * (1 + fbm(q * 3.0, 5, seed + 9) * rough * 0.35 + fbm(q * 12.0, 3, seed + 10) * rough * 0.08)[:, None]
     V = V * S

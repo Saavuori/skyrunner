@@ -51,6 +51,68 @@ export function bake(root) {
     BAKES.set(root, { batch, hidden });
     return batch;
 }
+// The moving parts too: bakeSkinned(root) merges every visible mesh under root, moving or not, into one mesh per
+// material and shadow setting, and moves each vertex with the part it came from on the GPU. Each merged mesh is a
+// SkinnedMesh whose "bones" are the moving nodes themselves (anything with userData.moves: a control surface, a
+// propeller, a gear leg, a wheel) plus root for the fixed parts, each vertex fully on the nearest one above it. So
+// the code that moves the parts (plane/rig.js poseRig) is unchanged, and an authored aircraft is a draw per material
+// (about ten) instead of one per part and material (about thirty). Only things switched on and off at run time
+// (userData.live: light glows, the propeller discs), sprites and instanced meshes are left alone.
+// The originals are hidden by layer, not by visible, so what hangs under them (a light's glow on a moving tip) is
+// still drawn. unbake(root) undoes it, as for bake().
+const SKIN_OFF = 0;
+export function bakeSkinned(root) {
+    unbake(root);
+    root.updateMatrixWorld(true);
+    _inv.copy(root.matrixWorld).invert();
+    const groups = new Map(), bones = [root], boneOf = new Map([[root, 0]]);
+    const walk = (o, top, bone) => {
+        if (!top && (!o.visible || o.userData.live || o.userData.bakeRoot)) return;
+        if (!top && o.userData.moves) { if (!boneOf.has(o)) { boneOf.set(o, bones.length); bones.push(o); } bone = boneOf.get(o); }
+        if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o.material && !Array.isArray(o.material) && !o.morphTargetInfluences && !o.userData.noBake && o.layers.mask) {
+            const g = o.geometry, key = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, Object.keys(g.attributes).filter(k => k !== "skinIndex" && k !== "skinWeight").sort().join(","), !!g.index].join("|");
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push([o, bone]);
+        }
+        for (const c of o.children) walk(c, false, bone);
+    };
+    walk(root, true, 0);
+    const batch = new THREE.Group(), hidden = [];
+    batch.userData.batch = true;
+    const boneInverses = bones.map(b => new THREE.Matrix4().copy(b.matrixWorld).invert());
+    const skeleton = new THREE.Skeleton(bones, boneInverses);
+    for (const list of groups.values()) {
+        const geos = list.map(([o, bone]) => {
+            const g = o.geometry.clone();
+            for (const k of Object.keys(g.morphAttributes)) delete g.morphAttributes[k];
+            for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv", "color", "tangent"].includes(k)) g.deleteAttribute(k);
+            g.clearGroups();
+            g.applyMatrix4(_m.multiplyMatrices(_inv, o.matrixWorld));
+            const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) { si[i * 4] = bone; sw[i * 4] = 1; }
+            g.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
+            g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+            return g;
+        });
+        const merged = geos.length > 1 ? mergeGeometries(geos) : geos[0];
+        if (geos.length > 1) geos.forEach(g => g.dispose());
+        if (!merged) continue;
+        const o0 = list[0][0], m = new THREE.SkinnedMesh(merged, o0.material);
+        m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.renderOrder = o0.renderOrder;
+        // the plane is always near the camera; its bounds would have to follow the parts
+        m.frustumCulled = false;
+        m.userData.baked = true;
+        batch.add(m);
+        for (const [o] of list) { o.userData.layers = o.layers.mask; o.layers.mask = SKIN_OFF; hidden.push(o); }
+    }
+    root.add(batch);
+    batch.updateMatrixWorld(true);
+    // bound with root's frame as the bind pose: a fixed vertex goes through root's own matrix, a moving one through
+    // its part's matrix relative to where it was now
+    for (const m of batch.children) m.bind(skeleton, root.matrixWorld);
+    BAKES.set(root, { batch, hidden, skinned: true });
+    return batch;
+}
 // show the originals again and drop the merged meshes (disposing their geometry unless keep)
 export function unbake(root, keep = false) {
     const b = BAKES.get(root);
@@ -58,14 +120,18 @@ export function unbake(root, keep = false) {
         BAKES.delete(root);
         root.remove(b.batch);
         if (!keep) b.batch.children.forEach(m => m.geometry.dispose());
-        for (const o of b.hidden) o.visible = true;
+        if (b.skinned) for (const o of b.hidden) { o.layers.mask = o.userData.layers ?? 1; delete o.userData.layers; }
+        else for (const o of b.hidden) o.visible = true;
         return;
     }
     // a copy made with clone(): its batch shares the original's geometry, and its hidden parts are its own
     const copy = root.children.find(c => c.userData.batch);
     if (copy) {
         root.remove(copy);
-        root.traverse(o => { if (o.isMesh && !o.visible && o.userData.bakedOff) o.visible = true; });
+        root.traverse(o => {
+            if (!o.isMesh || !o.userData.bakedOff) return;
+            if (o.userData.layers !== undefined) { o.layers.mask = o.userData.layers; delete o.userData.layers; } else o.visible = true;
+        });
     }
 }
 // a clone of a baked root with a batch of its own (the original's can be dropped and rebuilt without touching it)

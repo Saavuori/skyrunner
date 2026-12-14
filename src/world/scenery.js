@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
 import { GROUND_STATE, groundMaterial, wantGround, wantStrips } from "./ground.js";
-import { FL, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, setImpostorNear } from "./flora.js";
+import { FL, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, setImpostorNear } from "./flora.js";
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks } from "./scatter.js";
 import { AIRFIELD, AIRFIELD_LIGHTS, BOATS, PLANTS, TIERS } from "../data/scenery.js";
-import { renderer, scene } from "../render/graphics.js";
+import { camera, renderer, scene } from "../render/graphics.js";
 import { save } from "../progress.js";
 import { wantAsset } from "../assets.js";
 
@@ -19,7 +19,7 @@ import { wantAsset } from "../assets.js";
 //   the airfield models: the strips are built again with them (world/airfield.js);
 //   anything else: its copies appear (world/props.js).
 // Whatever fails or never arrives, the procedural scenery stays, and the game plays the same.
-export const SC = { queue: [], busy: false, asked: new Set(), pending: 0, failed: new Set(), islands: new Set(), boats: [], onAirfield: null, applied: { ground: false, flora: false, airfield: false } };
+export const SC = { queue: [], waiting: new Set(), lastLook: new THREE.Vector3(1e9, 0, 0), busy: false, asked: new Set(), pending: 0, failed: new Set(), islands: new Set(), boats: [], onAirfield: null, applied: { ground: false, flora: false, airfield: false } };
 const ENV_OK = () => !/[?&]noenv\b/.test(location.search);
 
 function ask(name, moving) {
@@ -45,7 +45,7 @@ function start() {
     SC.pending++;
     wantStrips().then(() => { SC.pending--; if (SC.onStrips) SC.onStrips(); });
     // the plants and their impostors
-    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p))]).then(() => {
+    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p)), ...impNormalIds().map(askAsset)]).then(() => {
         if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); }
     });
     // the airfields
@@ -65,11 +65,28 @@ export function sceneryAdd(is, G) {
     SC.islands.add(is);
     if (GROUND_STATE.state === "ready") { const m = groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
     is.sceneGrid = G;
-    SC.queue.push(is);
+    // placed (and its models fetched) only once the camera comes within sight of it: sceneryFrame
+    SC.waiting.add(is);
+    SC.lastLook.set(1e9, 0, 0);
+}
+// An island's scenery is placed, and the models it needs asked for, only when the camera is within the tier's far
+// distance for plants (5 km on Balanced, 8 km on High) of its shore; until then it keeps its procedural palms and
+// bushes, which is all the haze lets you see that far. So a phone doesn't fetch the villages, boats and landmarks of
+// islands it never flies near. Looked at again whenever the camera has moved 200 m.
+function wake(cam) {
+    if (!SC.waiting.size || SC.lastLook.distanceToSquared(cam) < 200 * 200) return;
+    SC.lastLook.copy(cam);
+    const T = TIERS[save.gfx] || TIERS.balanced;
+    for (const is of [...SC.waiting]) {
+        if (Math.hypot(is.x - cam.x, is.z - cam.z) - (is.R || 300) * 1.2 > T.far) continue;
+        SC.waiting.delete(is);
+        SC.queue.push(is);
+    }
     pump();
 }
 export function sceneryDrop(is) {
     SC.islands.delete(is);
+    SC.waiting.delete(is);
     SC.queue = SC.queue.filter(q => q !== is);
     floraDrop(is);
     dropProps(is);
@@ -123,6 +140,7 @@ function place(is, G) {
 const _b = new THREE.Matrix4();
 export function sceneryFrame(cam, t) {
     if (!started) return;
+    wake(cam);
     floraFrame(cam);
     const bob = BOATS.bob, roll = BOATS.roll * Math.PI / 180;
     for (const b of SC.boats) {
@@ -136,12 +154,17 @@ export function sceneryFrame(cam, t) {
 }
 // for tests and the stats: what has arrived and what is drawn
 export function sceneryState() {
-    return { pending: SC.pending, queued: SC.queue.length + (SC.busy ? 1 : 0), failed: [...SC.failed], applied: Object.assign({}, SC.applied), ground: GROUND_STATE.state, flora: FL.on, plants: FL.stats, props: Object.assign({}, PR.stats), draws: { flora: floraDraws(), props: propsDraws() }, full: FL.full };
+    return { pending: SC.pending, queued: SC.queue.length + (SC.busy ? 1 : 0), waiting: SC.waiting.size, placed: [...SC.islands].filter(is => is.scenery).length, failed: [...SC.failed], applied: Object.assign({}, SC.applied), ground: GROUND_STATE.state, flora: FL.on, plants: FL.stats, props: Object.assign({}, PR.stats), draws: { flora: floraDraws(), props: propsDraws() }, full: FL.full };
 }
-// resolves once nothing is queued or loading (or after ms): for tests and screenshots
-export async function sceneryReady(ms = 60000) {
+// resolves once nothing is queued or loading (or after ms): for tests and screenshots; all: place every island's
+// scenery now, however far
+export async function sceneryReady(ms = 60000, all = false) {
     const t0 = performance.now();
-    while (performance.now() - t0 < ms && (!started || SC.pending > 0 || SC.queue.length || SC.busy)) await new Promise(ok => setTimeout(ok, 50));
+    if (all) { for (const is of SC.waiting) SC.queue.push(is); SC.waiting.clear(); pump(); }
+    // the islands in sight of the camera now are woken here too (the tests hold the frames that would)
+    const look = () => { if (started) { SC.lastLook.set(1e9, 0, 0); wake(camera.position); } };
+    look();
+    while (performance.now() - t0 < ms && (!started || SC.pending > 0 || SC.queue.length || SC.busy)) { await new Promise(ok => setTimeout(ok, 50)); look(); }
     return sceneryState();
 }
 // whoever builds the airfields hears when their models are in (world/airfield.js)

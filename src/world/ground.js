@@ -6,7 +6,7 @@ import { rwBlend } from "./islands.js";
 import { GROUND, GROUND_RULES, GROUND_SETS, SLOTS, STRIP_SETS, TIERS } from "../data/scenery.js";
 import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
-import { getAsset, wantAsset } from "../assets.js";
+import { getAsset, listedAsset, wantAsset } from "../assets.js";
 
 // ---------- the ground: the Blender texture sets (assets/env/textures) splatted by height, slope and moisture ----------
 // Each island's mesh carries, per vertex, how much of each of six slots (data/scenery.js SLOTS: sand, wet sand,
@@ -47,6 +47,20 @@ export function splatWeights(is, h, ny, x, z, out) {
 
 // ---------- the texture arrays ----------
 const texId = (set, map) => `env.tex.${set}_${map}`;
+// Which file of a set's map to fetch: on a tier whose ground is 512² or smaller (Balanced), the half-size one
+// (env.tex.<set>_<map>_512) when the manifest lists it, so a phone neither downloads the 1024² files nor shrinks them;
+// else, and when there is no small one, the full-size one. Settled once per map, the first time it is asked for.
+const CHOSEN = new Map();
+export async function groundTexId(set, map) {
+    const id = texId(set, map);
+    if (CHOSEN.has(id)) return CHOSEN.get(id);
+    const T = TIERS[save.gfx] || TIERS.balanced, small = T.ground.size <= 512 && await listedAsset(id + "_512");
+    if (!CHOSEN.has(id)) CHOSEN.set(id, small ? id + "_512" : id);
+    return CHOSEN.get(id);
+}
+const wantTex = async (set, map) => wantAsset(await groundTexId(set, map));
+// for tests: which files the ground and strips asked for
+export const groundFiles = () => [...CHOSEN.values()];
 // the sets the ground uses, in array order
 function groundSets() { const s = new Set(); for (const t of Object.values(GROUND)) for (const k of SLOTS) s.add(t[k]); return [...s]; }
 const yieldFrame = () => new Promise(ok => setTimeout(ok, 0));
@@ -59,7 +73,8 @@ export function wantGround() {
         try {
             ARR.state = "loading";
             const sets = groundSets(), tier = TIERS[save.gfx] || TIERS.balanced, S = tier.ground.size, NS = Math.min(512, S);
-            const maps = await Promise.all(sets.map(s => Promise.all(["color", "orm", "normal"].map(m => wantAsset(texId(s, m))))));
+            // the normal maps only where the tier draws them (not on Balanced: a phone needn't fetch them)
+            const maps = await Promise.all(sets.map(s => Promise.all(["color", "orm", "normal"].map(m => m !== "normal" || tier.ground.normals ? wantTex(s, m) : null))));
             const macro = await wantAsset("env.tex.ground_macro");
             if (maps.some(m => !m[0] || !m[1]) || !macro) throw new Error("a ground texture is missing");
             const c = document.createElement("canvas"); c.width = c.height = S;
@@ -106,13 +121,16 @@ export function groundMaterial(type) {
     const w0 = attributeVec("splatA"), w1 = attributeVec2("splatB");
     const weights = [w0.x, w0.y, w0.z, w0.w, w1.x, w1.y];
     const macro = texture(ARR.macro, P.div(256));
-    // far off, the same set 7.3× larger (turned, so the two repeats don't line up), mixed in with distance
-    const farK = two ? smoothstep(25, 260, dist) : float(0);
+    // Close detail (High): the sets at their own scale, sampled a little sharper than the mip the slope would pick
+    // (bias −0.6: TRAA settles the shimmer), so the ground a few dozen metres below a low pass keeps its grain instead
+    // of melting into its mean colour. Further off the same set 7.3× larger (turned, so the two repeats don't line up)
+    // comes in, but only half-way: both scales stay, the small one for texture, the large one against the repeat.
+    const farK = two ? smoothstep(20, 220, dist).mul(0.55) : float(0), bias = two ? -0.6 : 0;
     const cols = [], hts = [];
     SLOTS.forEach((slot, i) => {
         const layer = int(ARR.sets.indexOf(T[slot])), tile = GROUND_SETS[T[slot]] * (two ? 1 : 1.6);
         const uv = P.div(tile);
-        let c = texture(ARR.color, uv).depth(layer);
+        let c = (bias ? texture(ARR.color, uv).bias(bias) : texture(ARR.color, uv)).depth(layer);
         if (two) { const uv2 = vec2(uv.x.mul(0.8).sub(uv.y.mul(0.6)), uv.x.mul(0.6).add(uv.y.mul(0.8))).div(7.3).add(0.37 * i); c = mix(c, texture(ARR.color, uv2).depth(layer), farK); }
         if (tint[slot]) { const t = lin(tint[slot]); c = vec4(c.rgb.mul(vec3(t.r, t.g, t.b)), c.a); }
         cols.push({ c, uv, layer });
@@ -121,15 +139,23 @@ export function groundMaterial(type) {
     // height blending: each slot's weight times its texture's brightness (a proxy for height), sharpened, so the
     // brighter set (sand, the tops of stones) wins where they meet, and the seams follow the textures rather than the mesh
     let sum = float(0);
-    const bw = weights.map((w, i) => { const v = max(w.mul(hts[i].mul(1.6).add(0.25)), 0); const s = v.mul(v).mul(v); sum = sum.add(s); return s; });
+    // (to the fifth power on High, so the seams are crisp close up; the cube on Balanced)
+    const bw = weights.map((w, i) => { const v = max(w.mul(hts[i].mul(1.6).add(0.25)), 0); let s = v.mul(v).mul(v); if (two) s = s.mul(v).mul(v); sum = sum.add(s); return s; });
     const inv = float(1).div(max(sum, 1e-5));
     let albedo = vec3(0), rough = float(0);
     bw.forEach((w, i) => { albedo = albedo.add(cols[i].c.rgb.mul(w)); rough = rough.add(cols[i].c.a.mul(w)); });
     albedo = albedo.mul(inv); rough = rough.mul(inv);
     // the macro map's slow brightness changes, and a wetter, darker tint where it says so
     albedo = albedo.mul(macro.r.mul(0.4).add(0.8)).mul(mix(vec3(1), vec3(0.88, 0.95, 0.86), smoothstep(0.55, 0.8, macro.g).mul(0.6)));
-    // surf: as the procedural ground (world/terrain.js), lines of foam run up the beach
     const W = positionWorld, Tn = (k, ch) => texture(noiseTex, W.xz.sub(uniform(texOrigin)).div(k))[ch];
+    // close detail: brightness broken up in patches a few metres across (and, on High, a finer grain under them), so
+    // the ground under a low pass reads as ground rather than one smooth colour; it fades out by 700 m, where the
+    // textures' own mean is all you see. One noise fetch on Balanced, two on High.
+    const near = smoothstep(700, 150, dist);
+    let grain = mix(float(0.8), float(1.18), Tn(6.5, "g"));
+    if (two) grain = grain.mul(mix(float(0.9), float(1.08), Tn(1.7, "r")));
+    albedo = albedo.mul(mix(float(1), grain, near));
+    // surf: as the procedural ground (world/terrain.js), lines of foam run up the beach
     const hh = W.y, brk = Tn(41, "r"), brk2 = Tn(13, "g");
     const ph = fract(hh.mul(-0.45).add(seaU.uTime.mul(0.13)).add(brk.mul(0.8)));
     const wash = smoothstep(-0.3, 0, hh).mul(smoothstep(0.05, 0.35, hh).oneMinus()).mul(smoothstep(0.5, 0.95, ph).mul(0.7).add(0.3)).mul(smoothstep(0.25, 0.55, brk2.add(brk.mul(0.3))));
@@ -141,11 +167,11 @@ export function groundMaterial(type) {
     m.roughnessNode = clamp(rough.mul(macro.b.mul(0.2).add(0.9)).sub(damp.mul(0.5)), 0.3, 1);
     if (normals) {
         // the sets' tangent-space normals (glTF's: +Y towards the image's top, which is -Z here), blended by weight,
-        // strength 0.8, fading out with distance before they can shimmer
+        // strength 1 close up, fading out with distance (to a quarter at 400 m) before they can shimmer
         let nt = vec3(0);
-        bw.forEach((w, i) => { nt = nt.add(texture(ARR.normal, cols[i].uv).depth(cols[i].layer).rgb.mul(2).sub(1).mul(w)); });
+        bw.forEach((w, i) => { nt = nt.add((bias ? texture(ARR.normal, cols[i].uv).bias(bias) : texture(ARR.normal, cols[i].uv)).depth(cols[i].layer).rgb.mul(2).sub(1).mul(w)); });
         nt = nt.mul(inv);
-        const k = smoothstep(160, 30, dist).mul(0.8);
+        const k = mix(float(1), float(0.25), smoothstep(40, 400, dist));
         const N = normalize(normalWorld), Tg = normalize(vec3(1, 0, 0).sub(N.mul(N.x))), B = normalize(vec3(0, 0, -1).sub(N.mul(N.z.negate())));
         const nW = normalize(N.add(Tg.mul(nt.x.mul(k))).add(B.mul(nt.y.mul(k))));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
@@ -163,10 +189,11 @@ const attributeVec = n => attribute(n, "vec4"), attributeVec2 = n => attribute(n
 export function stripMaps(kind) {
     const set = STRIP_SETS[kind];
     if (!set) return null;
-    const c = getAsset(texId(set, "color")), n = getAsset(texId(set, "normal")), o = getAsset(texId(set, "orm"));
+    const id = m => CHOSEN.get(texId(set, m)) || texId(set, m);
+    const c = getAsset(id("color")), n = getAsset(id("normal")), o = getAsset(id("orm"));
     if (!c || !n || !o) return null;
     const rep = 12 / GROUND_SETS[set];
     for (const t of [c, n, o]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; t.needsUpdate = true; }
     return { map: c, normalMap: n, roughnessMap: o };
 }
-export const wantStrips = () => Promise.all(Object.values(STRIP_SETS).flatMap(s => ["color", "normal", "orm"].map(m => wantAsset(texId(s, m)))));
+export const wantStrips = () => Promise.all(Object.values(STRIP_SETS).flatMap(s => ["color", "normal", "orm"].map(m => wantTex(s, m))));

@@ -7,7 +7,6 @@ from mathutils import Vector, Matrix, Euler
 import env_common as C
 import env_mats as Mt
 import env_asset as A
-from env_boats import hull
 from env_rocks import rock_mesh
 
 CAT = 'landmarks'
@@ -22,143 +21,10 @@ def _xf(o, rot=(0, 0, 0), at=(0, 0, 0)):
     o.data.transform(Matrix.Translation(at) @ Euler(rot).to_matrix().to_4x4())
 
 
-def _hull_section(mb, L, B, T, F, I, keep, cut, rng, n=26, m=7):
-    """one broken-off section of a double-skinned hull: outer plating, an inner skin facing inward (seen through the
-    break), the deck and its underside; keep = 'bow' (y < cut) or 'stern' (y > cut); the torn edge is jagged"""
-    bm = mb.bm
-    n0 = len(bm.faces)
-    hull(mb, L, B, T, F, I['hull'], I['bottom'], I['deck'], sheer=1.0, transom=0.8, vee=0.4, n=n, m=m)
-    bm.faces.ensure_lookup_table()
-    outer = [bm.faces[k] for k in range(n0, len(bm.faces))]
-    # hull() leaves the deck facing down and relies on a normal recalculation; the wreck is open, so fix it here
-    for f in outer:
-        f.normal_update()
-        if f.material_index == I['deck'] and f.normal.z < 0:
-            f.normal_flip()
-        elif len(f.verts) > 4 and f.normal.y < 0:      # the transom faces aft (+Y)
-            f.normal_flip()
-    dup = bmesh.ops.duplicate(bm, geom=outer)
-    inner_f = [g for g in dup['geom'] if isinstance(g, bmesh.types.BMFace)]
-    inner_v = [g for g in dup['geom'] if isinstance(g, bmesh.types.BMVert)]
-    for v in inner_v:
-        v.co.x *= 0.975; v.co.z = v.co.z * 0.985 - 0.06
-    bmesh.ops.reverse_faces(bm, faces=inner_f)
-    for f in inner_f:
-        f.material_index = I['inner']
-    geom = list({v for f in outer + inner_f for v in f.verts}) + list({e for f in outer + inner_f for e in f.edges}) + outer + inner_f
-    r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, cut, 0), plane_no=(0, 1, 0), clear_outer=(keep == 'bow'), clear_inner=(keep == 'stern'))
-    # tear the cut: push the new edge verts in and out along the hull so the plating looks ripped
-    for v in r['geom_cut']:
-        if isinstance(v, bmesh.types.BMVert):
-            k = rng.normal(0, 0.45)
-            v.co.y += (-abs(k) if keep == 'bow' else abs(k))
-            v.co.z += rng.normal(0, 0.08)
-
-
 def shipwreck():
-    """a 34 m coaster broken in two on a reef: the bow section tilted up and listing, the stern settled deeper with
-    the wheelhouse (windows smashed), funnel, davits and bent rails; rust runs, flaking paint, barnacles and weed at
-    the waterline. Origin on the waterline."""
-    name = 'shipwreck'
-    c, root = C.asset(name, CAT)
-    M = {
-        'hull': Mt.wreckmat(f'{name}.hull', '#23272a', rust=0.55, flakes=0.6, streaks=0.9),
-        'bottom': Mt.wreckmat(f'{name}.bottom', '#6b2a1c', rust=0.7, flakes=0.5, streaks=0.4),
-        'deck': Mt.wreckmat(f'{name}.deck', '#5d5f5a', rust=0.85, flakes=0.7, streaks=0.3),
-        'inner': Mt.wreckmat(f'{name}.inner', '#3c2a1e', rust=0.95, flakes=0.3, streaks=0.5),
-        'house': Mt.wreckmat(f'{name}.house', '#d4d0c4', rust=0.45, flakes=0.8, streaks=1.0),
-        'steel': Mt.wreckmat(f'{name}.steel', '#3a3c3c', rust=0.8, flakes=0.5, streaks=0.6),
-        'funnel': Mt.wreckmat(f'{name}.funnel', '#8c2a1e', rust=0.6, flakes=0.7, streaks=0.9),
-        'dark': Mt.pmat(f'{name}.dark', col='#0d0b09', rough=0.9, grime=0.0, splash=0.0),
-        'coral': Mt.pmat(f'{name}.coral', **dict(Mt.LIB['coral'], wear=0.5, wear_col='#4f5c2a')),
-    }
-    mats_ = list(M.values()); I = {k: i for i, k in enumerate(M)}
-    rng = np.random.default_rng(17)
-    L, B, T, F = 34.0, 8.0, 2.6, 2.2
-    # stern section: superstructure, funnel, davits
-    ms = C.MB()
-    _hull_section(ms, L, B, T, F, I, 'stern', 0.8, rng)
-    import env_arch as AR
-    hw = AR.Wall((-3.0, L / 2 - 8.0), (3.0, L / 2 - 8.0))
-    zt = F + 0.6
-    walls = [AR.Wall((-3.0, L / 2 - 8.0), (3.0, L / 2 - 8.0)), AR.Wall((3.0, L / 2 - 8.0), (3.0, L / 2 - 3.0)),
-             AR.Wall((3.0, L / 2 - 3.0), (-3.0, L / 2 - 3.0)), AR.Wall((-3.0, L / 2 - 3.0), (-3.0, L / 2 - 8.0))]
-    port = dict(kind='win', w=0.5, h=0.5, z=zt + 1.0, frame=I['steel'], glass=I['dark'], sill_mi=I['steel'], rev=0.08, mullion=False)
-    for k, Wl in enumerate(walls):
-        ops = [dict(port, u=u) for u in np.arange(1.2, Wl.L - 0.6, 2.4)]
-        if k == 0:
-            ops.append(dict(kind='door', u=Wl.L / 2, z=zt, w=0.8, h=1.9, frame=I['steel'], leaf=I['dark'], handle=I['steel'], sill_mi=I['steel'], rev=0.08))
-            ops = [o for o in ops if abs(o['u'] - Wl.L / 2) > 0.9]
-        AR.wall(ms, Wl, zt - 0.6, zt + 2.4, I['house'], ops)
-    ms.box((6.3, 5.3, 0.12), at=(0, L / 2 - 5.5, zt + 2.45), mi=I['house'])
-    # wheelhouse on top, front windows smashed out
-    wh = [AR.Wall((-2.2, L / 2 - 7.2), (2.2, L / 2 - 7.2)), AR.Wall((2.2, L / 2 - 7.2), (2.2, L / 2 - 4.4)),
-          AR.Wall((2.2, L / 2 - 4.4), (-2.2, L / 2 - 4.4)), AR.Wall((-2.2, L / 2 - 4.4), (-2.2, L / 2 - 7.2))]
-    win = dict(kind='win', w=0.8, h=0.75, z=zt + 3.5, frame=I['steel'], glass=I['dark'], sill_mi=I['steel'], rev=0.06, mullion=False)
-    for k, Wl in enumerate(wh):
-        AR.wall(ms, Wl, zt + 2.5, zt + 4.6, I['house'], [dict(win, u=u) for u in np.arange(0.7, Wl.L - 0.4, 1.2 if k % 2 == 0 else 1.4)])
-    ms.box((4.9, 3.3, 0.14), at=(0, L / 2 - 5.8, zt + 4.66), rot=(0.03, 0.05, 0), mi=I['house'])
-    # the roof is caved in on one corner
-    ms.box((2.0, 1.6, 0.1), at=(1.3, L / 2 - 6.6, zt + 4.3), rot=(0.4, -0.3, 0.1), mi=I['steel'])
-    # funnel, tilted, with a rusted cap
-    ms.cyl(0.75, 0.62, 3.2, at=(0, L / 2 - 2.0, zt + 2.4), rot=(0.12, 0.05, 0), seg=14, mi=I['funnel'])
-    ms.cyl(0.66, 0.66, 0.12, at=(0, L / 2 - 1.62, zt + 5.55), rot=(0.12, 0.05, 0), seg=14, mi=I['dark'])
-    # davits (one bent over), a vent, bollards
-    for s_, bend in ((-1, 0.0), (1, 0.9)):
-        for y in (L / 2 - 7.5, L / 2 - 3.5):
-            ms.tube([(s_ * 3.3, y, zt), (s_ * 3.4, y, zt + 1.6), (s_ * (3.6 + bend), y, zt + 2.2 - bend * 0.8)], [0.07] * 3, seg=6, mi=I['steel'])
-    for y in (L / 2 - 1.0, L / 2 - 9.5):
-        for s_ in (-1, 1):
-            ms.cyl(0.14, 0.14, 0.45, at=(s_ * 2.6, y, F + 0.05), seg=8, mi=I['steel'])
-    ms.tube([(-1.8, L / 2 - 9.0, F), (-1.8, L / 2 - 9.0, F + 1.4), (-1.8, L / 2 - 9.4, F + 1.7)], [0.18, 0.18, 0.2], seg=8, mi=I['steel'])
-    # rails along the stern deck, some posts missing and the rail sagging
-    for s_ in (-1, 1):
-        ys = [y for y in np.arange(1.5, L / 2 - 0.8, 1.6) if rng.random() > 0.2]
-        for y in ys:
-            ms.box((0.05, 0.05, 1.0), at=(s_ * (B / 2 * (0.82 + 0.18 * min(1, (L / 2 - y) / 6)) - 0.1), y, F + 0.5), rot=(rng.normal(0, 0.1), rng.normal(0, 0.1), 0), mi=I['steel'])
-        pts = [(s_ * (B / 2 - 0.12), y, F + 1.0 - (0.35 if 6 < y < 10 else 0.0)) for y in np.arange(1.5, L / 2 - 0.8, 2.0)]
-        ms.tube(pts, [0.03] * len(pts), seg=5, mi=I['steel'])
-    # exposed frames at the break
-    for y in (1.0, 1.6):
-        prof = [(x, y, z) for x, z in ((-3.7, 2.0), (-3.6, 0.6), (-2.8, -1.2), (0, -2.2), (2.8, -1.2), (3.6, 0.6), (3.7, 2.0))]
-        ms.tube(prof, [0.06] * len(prof), seg=4, mi=I['inner'])
-    stern = ms.obj(f'{name}._stern', c, mats_, sharp=40, recalc=False)
-    stern.data.transform(Matrix.Translation((0, 0.6, -1.9)) @ Euler((math.radians(1.5), math.radians(-17), math.radians(6))).to_matrix().to_4x4())
-    # bow section: the forecastle, a cargo hatch with its cover gone, the foremast fallen across the deck
-    mbw = C.MB()
-    _hull_section(mbw, L, B, T, F, I, 'bow', -0.6, rng)
-    mbw.box((5.6, 4.6, 1.3), at=(0, -L / 2 + 4.0, F + 0.95), mi=I['house'])
-    for s_ in (-1, 1):
-        mbw.box((0.25, 8.0, 0.8), at=(s_ * 2.6, -6.0, F + 0.4), mi=I['steel'])
-    for y in (-10.1, -1.9):
-        mbw.box((5.45, 0.25, 0.8), at=(0, y, F + 0.4), mi=I['steel'])
-    mbw.box((5.0, 7.7, 0.05), at=(0, -6.0, F + 0.1), mi=I['dark'])
-    mbw.box((2.4, 1.6, 0.06), at=(1.0, -8.2, F + 0.75), rot=(0.5, 0.2, 0.3), mi=I['steel'])
-    mbw.cyl(0.22, 0.14, 9.0, at=(0.4, -L / 2 + 7.5, F + 0.5), rot=(1.25, 0.3, -0.2), seg=8, mi=I['steel'])
-    mbw.tube([(0.4, -L / 2 + 7.5, F + 3.0), (-2.5, -L / 2 + 9.0, F + 1.5), (-3.6, -L / 2 + 9.5, F - 0.3)], [0.03] * 3, seg=4, mi=I['steel'])
-    for s_ in (-1, 1):
-        pts = [(s_ * (B / 2 * max(0.15, min(1, (y + L / 2) / 8)) - 0.12), y, F + 1.0 + 0.6 * max(0, (-y - 8) / 9)) for y in np.arange(-L / 2 + 1.5, -1.5, 2.0)]
-        ms_pts = pts
-        mbw.tube(ms_pts, [0.03] * len(ms_pts), seg=5, mi=I['steel'])
-        for p_ in ms_pts[::1]:
-            mbw.box((0.05, 0.05, 1.0), at=(p_[0], p_[1], p_[2] - 0.5), mi=I['steel'])
-    for y in (-1.0, -1.6):
-        prof = [(x, y, z) for x, z in ((-3.7, 2.0), (-3.6, 0.6), (-2.8, -1.2), (0, -2.2), (2.8, -1.2), (3.6, 0.6), (3.7, 2.0))]
-        mbw.tube(prof, [0.06] * len(prof), seg=4, mi=I['inner'])
-    bow = mbw.obj(f'{name}._bow', c, mats_, sharp=40, recalc=False)
-    bow.data.transform(Matrix.Translation((0.3, -1.6, -0.6)) @ Euler((math.radians(-9), math.radians(-11), math.radians(-9))).to_matrix().to_4x4())
-    body = C.join([stern, bow], f'{name}.Hull')
-    body.parent = root
-    # the reef: coral-crusted humps round the hull, mostly under water
-    parts = [body]
-    for k, (sz, at) in enumerate([((14, 9, 3.2), (-2, -12, -3.4)), ((10, 8, 2.6), (6, 6, -3.0)), ((12, 7, 2.4), (-6, 8, -2.9)), ((7, 6, 2.8), (5, -6, -3.0))]):
-        r = rock_mesh(f'{name}.reef{k}', c, root, sz, 40 + k, planes=4, rough=0.14, facet=0.3, sub=4, sink=0.0)
-        r.data.materials.append(M['coral'])
-        C.decimate(r, 260)
-        _xf(r, at=at)
-        parts.append(r)
-    root['kind'] = 'wreck'; root['waterline'] = 0.0
-    return A.finish(name, CAT, [(name, parts, 2048, dict(drip=0.6))], lod1_target=700)
+    """the shipwreck: built in env_wreck.py (a lofted coaster with plate seams, torn in two on a reef)"""
+    import env_wreck
+    return env_wreck.shipwreck()
 
 
 def aircraft_wreck():

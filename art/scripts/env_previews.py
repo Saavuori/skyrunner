@@ -258,11 +258,49 @@ def shipwreck():
     R.put('seabird', (-4, 2, 17), rot=2.2)
     R.put('sea_turtle', (8, -14, -0.4), rot=0.8)
     R.camera((34, -34, 7), (0, 0, 2), lens=35)
-    return R.render(os.path.join(DOCS, 'landmarks_shipwreck.png'))
+    out = [R.render(os.path.join(DOCS, 'landmarks_shipwreck.png'))]
+    # low over the water off the starboard bow (the stove-in plating), and from above the break
+    R.camera((26, -26, 1.2), (-2, -6, 1.5), lens=40)
+    out.append(R.render(os.path.join(DOCS, 'landmarks_shipwreck_low.png'), res=(1280, 720)))
+    R.camera((-22, 24, 26), (0, 0, 0), lens=35)
+    out.append(R.render(os.path.join(DOCS, 'landmarks_shipwreck_top.png'), res=(1280, 720)))
+    return out
 
 
 SCENES = dict(shipwreck=shipwreck, vegetation=vegetation, beach=beach, airfield=airfield, hangar_inside=hangar_inside, village=village, boats=boats,
               landmarks=landmarks, textures=textures)
+
+
+def lod_pairs(names, path, el=10, lens=50):
+    """each plant's LOD0 (left) beside its LOD1 (right, a linked copy of the hidden LOD1 mesh), on grass"""
+    _setup(sun=(40, 150))
+    x = 0.0
+    for i, n in enumerate(names):
+        lo, hi = R.bbox_of(n)
+        w = hi.x - lo.x
+        R.put(n, (x - lo.x, 0, 0), rot=0.0)
+        x += w * 0.92
+        l1 = bpy.data.objects[f'{n}.{n}_LOD1']
+        o = bpy.data.objects.new(f'_l1_{n}', l1.data)
+        C.coll(R.SC).objects.link(o)
+        o.location = (x - lo.x, 0, 0)
+        x += w * 1.25
+    R.ground(_gm('tropical_grass'), size=600, uv_tile=3.0, at=(x / 2, 0, 0))
+    lo_z = max(R.bbox_of(n)[1].z for n in names)
+    d = (x * 0.52) / math.tan(math.atan(18 / lens))
+    e = math.radians(el)
+    R.camera((x / 2, -d * math.cos(e), lo_z * 0.45 + d * math.sin(e)), (x / 2, 0, lo_z * 0.45), lens=lens)
+    return R.render(path, res=(1600, 700), samples=64)
+
+
+def vegetation_lod1():
+    a = lod_pairs(['palm_a', 'palm_b', 'palm_c', 'palm_d'], os.path.join(DOCS, 'vegetation_lod1_palms.png'))
+    b = lod_pairs(['tree_rainforest', 'tree_broadleaf', 'tree_flowering', 'shrub_round', 'shrub_flowering', 'mangrove'],
+                  os.path.join(DOCS, 'vegetation_lod1_trees.png'))
+    return [a, b]
+
+
+SCENES['vegetation_lod1'] = vegetation_lod1
 
 
 AERIAL = ['beach_sand', 'wet_sand', 'tropical_grass', 'forest_floor', 'mossy_rock', 'granite_rock', 'volcanic_rock', 'gravel',

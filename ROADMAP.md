@@ -87,6 +87,31 @@ The first step of `docs/MASTER_PLAN.md`: no new gameplay, but the ground the nex
 - **Loading:** the scenery (about 37 MB) is lazy in `assets/manifest.json` (100 entries, now with sizes) and loads as islands need it; placement runs one island per timer tick. Until it arrives, or if it fails, the procedural islands stay (`?noenv` turns it off). New modules: `world/ground.js`, `world/scatter.js`, `world/flora.js`, `world/props.js`, `world/envkit.js`, `world/scenery.js`, `data/scenery.js` (in the service worker's list, now `skyrunner-v10`, with the model loaders and the Draco decoder so the Draco-compressed aircraft open offline; the aircraft entries are at version 2).
 - **Tests:** the scenery data's checks (and that they catch a bad plant), models and manifest agree both ways, the scenery loads and replaces the procedural plants and airfields, no plant on a strip or in an approach, palms by the shore, cliffs on steep ground, the same placement every time, the plants' and props' draw counts, each impostor against its model (colour within 20%, size 0.7–1.8×, `__sky.plantMatch()`), the plant heights against the README and the models, and the game with every `assets/env/` download failing. `tests/shots.js` adds the island from altitude, low over the forest, the airfield close up, a village and harbour, a shoreline and a landmark, and waits for the scenery before each shot. The other test pages run with `?noenv`, since SwiftShader draws the scenery slowly. `tests/perf.js` waits for the scenery too and takes `--noenv` to measure without it: the scenery costs about 0.7 ms a frame on the desktop and 2.5–3 ms (WebGPU) to 5–6 ms (WebGL2) on the throttled phone setup, which is over its 8 ms budget with or without the scenery (`docs/PERFORMANCE.md`).
 
+## Sky Runner 2.0, step 4c: the phone budget, close-range ground, the Blender pass adopted
+
+- **Fewer objects per frame** (the CPU cost on a phone is per object drawn): the plane is merged per material into
+  skinned meshes whose bones are its moving parts (`bakeSkinned` in `src/render/batch.js`), so the controls, propeller
+  and gear move on the GPU and the plane costs about 8 objects instead of 25 (and 4 instead of 18 in the shadow map).
+  Each props batch is culled by a sphere round its live copies and casts shadows only with a copy within 220 m. On
+  *Balanced* the props' baked maps go into one texture-array atlas (`props.atlas` in `src/data/scenery.js`), so all
+  opaque props share three batches instead of one per material (about 33). At the strip on Balanced the frame draws
+  about 60 objects in all passes, from about 160.
+- **Downloads:** *Balanced* takes the half-size ground textures (`env.tex.<set>_<map>_512`, 36 new manifest entries)
+  and no ground normal maps; an island's scenery (plants, villages, landmarks) is placed, and its models fetched, only
+  once the camera comes within the tier's plant distance of it.
+- **Close range:** the ground keeps grain under a low pass (a noise brightness pattern a few metres across; on High
+  the sets sampled sharper close up, both scales kept far off, crisper seams and stronger normal maps further out).
+  The white specks on near tree crowns are gone: the leaves and fronds are matte (no metal, roughness 0.95), where the
+  cards facing away mirrored the sky.
+- **The Blender pass adopted:** impostors are plain albedo now, refitted with `__sky.plantMatch()` (gains `imp` for
+  High, where the impostors are lit by their new normal pictures, `impFlat` for Balanced, which doesn't fetch them);
+  the palms' new decimated models were tried and left off (150–330 m away the thin fronds still break up and the
+  palms look bare in `28-forest-low`: they keep the full model to 200 m, 110 m on Balanced); shrub heights 2.9 and 2.7 m;
+  the changed models and impostors at version 2 in the manifest; `src/data/scenery.js` at version 2.
+- **Tests:** the merged plane keeps every moving part moving, a phone's frame within 80 objects at the strip,
+  Balanced fetching only the `_512` ground files, the impostor match on the new pictures. `tests/shots.js` steps one frame on the
+  menu first, so a scene picked with `--only` finds its islands; `__sky.objectsIn(fn)` counts the objects drawn.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

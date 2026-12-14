@@ -68,28 +68,35 @@ function makePools() {
 }
 
 // ---------- impostors ----------
-// the ten pictures in one texture array (512 × 256 each: front view left, side view right)
-function impostorArray() {
+// the ten pictures in one texture array (512 × 256 each: front view left, side view right). The albedo pictures
+// (env.imp.<plant>) are the plants' plain base colour, scaled by each one's gain (src/data/scenery.js: imp where the
+// impostors are lit by their normal pictures, impFlat where they aren't) in linear light, once here rather than per
+// pixel drawn; the normal pictures (env.imp.<plant>.normal: the crown's normals in each
+// view's own frame) are copied as they are
+function impostorArray(suffix = "", gain = "imp") {
     const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * PLANT_NAMES.length);
-    // each picture's colour times its gain (src/data/scenery.js), in linear light, once here rather than per pixel drawn
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
     PLANT_NAMES.forEach((p, i) => {
-        const t = getAsset("env.imp." + p), k = (PLANTS[p] && PLANTS[p].imp) || [1, 1, 1];
+        const t = getAsset("env.imp." + p + suffix), k = (PLANTS[p] && gain && (PLANTS[p][gain] || PLANTS[p].imp)) || [1, 1, 1];
         g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
         const px = g.getImageData(0, 0, W, H).data;
-        for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
+        if (gain) for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
         data.set(px, i * W * H * 4);
     });
     const t = new THREE.DataArrayTexture(data, W, H, PLANT_NAMES.length);
-    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace;
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
     return t;
 }
+// the normal pictures are drawn where the tier asks for them and every one has arrived
+const impNormalsWanted = () => !!(TIERS[save.gfx] || TIERS.balanced).impostorNormals;
+export const impNormalIds = () => impNormalsWanted() ? PLANT_NAMES.map(p => "env.imp." + p + ".normal") : [];
 function impostorMesh() {
-    const info = getAsset("env.impostors"), arr = impostorArray();
+    const info = getAsset("env.impostors"), lit = impNormalsWanted() && PLANT_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
+    const arr = impostorArray("", lit ? "imp" : "impFlat"), nArr = lit ? impostorArray(".normal", false) : null;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
     const g = new THREE.InstancedBufferGeometry();
@@ -113,19 +120,31 @@ function impostorMesh() {
     const vLayer = varying(aQ.x), vTint = varying(aQ.z);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
-    const look = Fn(() => {
+    const pick = (A, flipNormal) => Fn(() => {
         const u = uv(), layer = int(vLayer.add(0.5));
         const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
-        const a = texture(arr, vec2(uf, u.y.oneMinus())).depth(layer), b = texture(arr, vec2(us, u.y.oneMinus())).depth(layer);
+        let a = texture(A, vec2(uf, u.y.oneMinus())).depth(layer), b = texture(A, vec2(us, u.y.oneMinus())).depth(layer);
+        // a normal picture seen mirrored (from the plant's back, or its other side) has its x the other way round
+        if (flipNormal) { a = vec4(mix(a.x, a.x.oneMinus(), vFlipF), a.yzw); b = vec4(mix(b.x, b.x.oneMinus(), vFlipS), b.yzw); }
         return mix(b, a, vFront);
     })();
-    // the pictures are albedo × occlusion under a white sky: lit like the trees, from a normal that leans to the camera
+    const look = pick(arr, false);
+    // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
     m.colorNode = vec4(look.rgb.mul(uGain).mul(mix(0.9, 1.15, vTint)), 1);
     m.opacityNode = look.a;
-    // a canopy is lit mostly from above: the normal leans only a little towards the camera, or a tree with the sun
-    // behind it would go black against the sky
-    const nW = normalize(vec3(v.x.mul(0.35), 1, v.y.mul(0.35)));
-    m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
+    const toCamN = vec3(v.x, 0, v.y);
+    if (nArr) {
+        // High: the crown's own normals, from the picture's frame (x right, y up, z towards the viewer) to the world,
+        // so the far trees are rounded and lit from the sun's side like the near ones
+        const n = pick(nArr, true).xyz.mul(2).sub(1), rgt = vec3(v.y, 0, v.x.negate());
+        const nW = normalize(rgt.mul(n.x).add(vec3(0, 1, 0).mul(n.y)).add(toCamN.mul(n.z)));
+        m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
+    } else {
+        // Balanced: a canopy is lit mostly from above: the normal leans only a little towards the camera, or a tree
+        // with the sun behind it would go black against the sky
+        const nW = normalize(vec3(v.x.mul(0.35), 1, v.y.mul(0.35)));
+        m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
+    }
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
     scene.add(mesh);
@@ -239,6 +258,7 @@ export function floraFrame(cam) {
 export function floraStart() {
     if (FL.on) return true;
     if (PLANT_NAMES.some(p => !kit(p)) || !getAsset("env.impostors") || PLANT_NAMES.some(p => !getAsset("env.imp." + p))) return false;
+    FL.normals = impNormalsWanted() && PLANT_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
     FL.pools = makePools();
     FL.imp = impostorMesh();
     FL.on = true;

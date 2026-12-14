@@ -6,7 +6,7 @@
 // has (or if it fails) the procedural scenery stays.
 // Placement is seeded per island from its own hashed seeds, so nothing here moves an island, a strip or a wind;
 // changing a number here changes where the scenery stands, so bump VERSION.
-export const VERSION = 1;
+export const VERSION = 2;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
@@ -22,12 +22,14 @@ export const MODELS = {
 //   lod0: plants nearer than this are the full model (and cast shadows); mesh: the decimated model out to this, the
 //   impostor beyond; far: no impostors beyond this; density: share of the plants placed (Balanced draws fewer);
 //   whole: plants with no LOD1 (the palms) are the full model out to this, the impostor beyond;
-//   shadows: whether the near plants cast shadows;
-//   rocks and props: full model within lod0, the decimated one to far, nothing beyond;
+//   shadows: whether the near plants cast shadows; impostorNormals: the impostors lit by their normal pictures (else
+//   by one normal leaning up: Balanced doesn't fetch them);
+//   rocks and props: full model within lod0, the decimated one to far, nothing beyond; props.atlas: the size of the
+//   texture-array atlas the props' baked maps share (world/props.js), or none: a batch per model with its own maps;
 //   ground: texture size in the splat arrays, normal maps, the second (7.3× larger) scale that breaks up the repeat
 export const TIERS = {
-    high: { lod0: 95, mesh: 330, whole: 200, far: 8000, density: 1, shadows: true, rocks: { lod0: 150, far: 2200 }, props: { lod0: 230, far: 6500 }, ground: { size: 1024, normals: true, twoScale: true } },
-    balanced: { lod0: 40, mesh: 150, whole: 110, far: 5000, density: 0.55, shadows: false, rocks: { lod0: 90, far: 1300 }, props: { lod0: 160, far: 4500 }, ground: { size: 512, normals: false, twoScale: false } },
+    high: { lod0: 95, mesh: 330, whole: 200, far: 8000, density: 1, shadows: true, impostorNormals: true, rocks: { lod0: 150, far: 2200 }, props: { lod0: 230, far: 6500 }, ground: { size: 1024, normals: true, twoScale: true } },
+    balanced: { lod0: 40, mesh: 150, whole: 110, far: 5000, density: 0.55, shadows: false, impostorNormals: false, rocks: { lod0: 90, far: 1300 }, props: { lod0: 160, far: 4500, atlas: 512 }, ground: { size: 512, normals: false, twoScale: false } },
 };
 
 // ---------- ground ----------
@@ -55,18 +57,21 @@ export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "
 // assets/env/vegetation/<name>.glb, the impostors assets/env/impostors/<name>_impostor.webp.
 // top: the plant's height (m) at scale 1, as assets/env/README.md gives it, and never under the model's own top
 //   (palm_c: 18 m in the README, 18.3 m measured); the approaches keep clear of it.
-// lod1: false for plants whose decimated model is not drawn (the palms: their fronds thin out to half): the full
-//   model to the tier's `whole` distance, the impostor beyond.
-// imp: the impostor's colour gain (linear R, G, B). The impostor pictures are albedo × occlusion under a white sky,
-//   darker and greyer than the model lit in the game; these bring each one to its model's mean colour at the switch
-//   distance (measured with __sky.plantMatch(); the tests hold them to it).
+// lod1: false for plants whose decimated model is not drawn: the full model to the tier's `whole` distance, the
+//   impostor beyond. The palms: their new LOD1s (step 4c) keep the fronds' area, but drawn 150–330 m off the thin
+//   fronds still break up into a few pixels and the palms look bare (tests/shots.js 28-forest-low).
+// imp: the impostor's colour gain (linear R, G, B). The impostor pictures are the plants' plain albedo (no occlusion),
+//   brighter than the model lit in the game, whose leaves shade each other; these bring each one to its model's mean
+//   colour at the switch distance on High (measured with __sky.plantMatch(); the tests hold them to it).
+// impFlat: the same where the impostors aren't lit by their normal pictures (Balanced), but by one normal leaning up,
+//   which lights them more evenly (measured the same way on Balanced).
 export const PLANTS = {
-    palm_a: { kind: "palm", lod1: false, top: 13, imp: [1.25, 2.1, 0.84] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [1.3, 2.25, 0.75] },
-    palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [1.14, 1.95, 0.77] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.77, 1.41, 0.57] },
-    tree_rainforest: { kind: "tree", top: 26, imp: [0.83, 2.02, 1.41] }, tree_broadleaf: { kind: "tree", top: 15, imp: [1.72, 2.97, 1.85] },
-    tree_flowering: { kind: "tree", top: 15, imp: [2.16, 1.89, 1.28] },
-    shrub_round: { kind: "shrub", top: 3.6, imp: [1, 1.9, 1.4] }, shrub_flowering: { kind: "shrub", top: 3.3, imp: [2.58, 2.53, 2.17] },
-    mangrove: { kind: "mangrove", top: 7, imp: [1.75, 2.64, 1.7] },
+    palm_a: { kind: "palm", lod1: false, top: 13, imp: [0.66, 0.66, 0.68], impFlat: [0.45, 0.61, 0.46] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [0.71, 0.64, 0.71], impFlat: [0.59, 0.64, 0.59] },
+    palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [0.7, 0.69, 0.75], impFlat: [0.29, 0.4, 0.35] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.63, 0.65, 0.67], impFlat: [0.11, 0.17, 0.19] },
+    tree_rainforest: { kind: "tree", top: 24.3, imp: [0.34, 0.53, 0.43], impFlat: [0.14, 0.31, 0.22] }, tree_broadleaf: { kind: "tree", top: 14, imp: [0.91, 0.94, 1.06], impFlat: [0.71, 0.82, 0.93] },
+    tree_flowering: { kind: "tree", top: 13.5, imp: [0.6, 0.58, 0.58], impFlat: [0.39, 0.39, 0.4] },
+    shrub_round: { kind: "shrub", top: 2.9, imp: [0.62, 0.7, 0.71], impFlat: [0.42, 0.56, 0.59] }, shrub_flowering: { kind: "shrub", top: 2.7, imp: [0.53, 0.47, 0.35], impFlat: [0.53, 0.5, 0.32] },
+    mangrove: { kind: "mangrove", top: 7, imp: [1.29, 1.13, 1.3], impFlat: [0.51, 0.64, 0.62] },
 };
 // Where plants grow. Each rule scatters its plants (weights) at `per1000` per 1000 m² where all its conditions hold:
 //   h: height above the sea (m); shore: distance inland from the waterline (m); slope: steepest ground (degrees), and

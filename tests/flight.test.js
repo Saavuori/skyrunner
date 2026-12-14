@@ -781,12 +781,35 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // static batching: the plane's fixed parts are merged, which cuts its draw calls, and it looks the same
     const bat = await page.evaluate(() => {
         const s = window.__sky, P = s.plane;
-        const count = () => { let n = 0; P.traverse(o => { if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return; n++; }); return n; };
+        // (a part merged into the plane's skinned meshes stays visible, for its children, but leaves every layer)
+        const count = () => { let n = 0; P.traverse(o => { if (!o.isMesh || o.layers.mask === 0) return; for (let q = o; q; q = q.parent) if (!q.visible) return; n++; }); return n; };
         const R = s.modelRoot(), baked = count(); s.unbake(R); const ms = []; R.traverse(o => { if (o.userData.moves) ms.push(o); }); ms.forEach(o => s.unbake(o)); const loose = count(); s.dress();
         return { baked, loose, again: count(), rig: !!s.AIR.rig };
     });
     // (an authored model comes merged by material already: batching must not add to it)
     check("the plane's static parts are batched", (bat.rig ? bat.baked <= bat.loose && bat.baked <= 40 : bat.baked < bat.loose * 0.75) && bat.again === bat.baked, `${bat.loose} meshes drawn separately → ${bat.baked} batched (dressing the plane again gives ${bat.again})`);
+
+    // the plane is merged per material into skinned meshes whose bones are the parts that move: every moving part is a
+    // bone, and turning it moves the bone matrices the GPU draws its share of the mesh with
+    const sk = await page.evaluate(() => {
+        const s = window.__sky, R = s.modelRoot(), meshes = [], moves = [];
+        R.traverse(o => { if (o.isSkinnedMesh && o.userData.baked) meshes.push(o); if (o.userData.moves) moves.push(o); });
+        const bones = new Set(meshes.flatMap(m => m.skeleton.bones));
+        const notBone = moves.filter(o => !bones.has(o)).map(o => o.name || o.type), dead = [];
+        R.updateMatrixWorld(true);
+        for (const o of moves) {
+            const ms = meshes.filter(m => m.skeleton.bones.includes(o));
+            const before = ms.map(m => { m.skeleton.update(); return Array.from(m.skeleton.boneMatrices); });
+            const q = o.quaternion.clone(); o.rotateX(0.3); o.rotateY(0.2); R.updateMatrixWorld(true);
+            const moved = ms.some((m, i) => { m.skeleton.update(); return m.skeleton.boneMatrices.some((v, j) => Math.abs(v - before[i][j]) > 1e-4); });
+            o.quaternion.copy(q); R.updateMatrixWorld(true); ms.forEach(m => m.skeleton.update());
+            if (!moved) dead.push(o.name || o.type);
+        }
+        let merged = 0; R.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.layers.mask === 0) merged++; });
+        return { meshes: meshes.length, moves: moves.length, notBone, dead, merged };
+    });
+    check("the merged plane keeps every moving part moving", sk.meshes > 0 && sk.moves > 0 && !sk.notBone.length && !sk.dead.length,
+        `${sk.merged} parts merged into ${sk.meshes} skinned meshes; ${sk.moves} moving parts, ${sk.moves - sk.notBone.length} of them bones${sk.notBone.length ? " (not: " + sk.notBone.join(", ") + ")" : ""}${sk.dead.length ? "; turning these moved nothing: " + sk.dead.join(", ") : ", each moving its share when turned"}`);
 
     // the authored aircraft (assets/aircraft/*.glb, plane/rig.js): every part the game moves is found in each model and
     // its far copy, moves, and the upgrade parts follow the levels
@@ -1114,6 +1137,33 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             check("the impostors look like their models", bad.length === 0 && serr.length === 0, bad.length ? bad.join("; ") : `impostor against model: ${say.join("; ")}`);
         }
         await sp.close();
+    }
+    // Balanced (a phone) at the strip with the scenery in: the frame draws few enough objects (the CPU cost of a frame
+    // on a phone is per object drawn), the ground takes the half-size textures, the props share one atlas
+    {
+        const bp = await browser.newPage({ viewport: { width: 640, height: 360 } }), berr = [];
+        bp.on("pageerror", e => berr.push(e.message));
+        await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html`);
+        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures"].forEach(n => check(n, false, why));
+        else {
+            const b = await bp.evaluate(async () => {
+                const s = window.__sky; await s.ready;
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                run(2); s.respawn(); run(2); await s.sceneryReady(240000); run(30);
+                const o = s.objectsIn(() => run(1));
+                const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
+                const loaded = files.map(id => { const t = s.getAsset(id); return t && t.image ? t.image.width : 0; });
+                return { gfx: s.save.gfx, o, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
+            });
+            const BUDGET = 80;
+            check("a phone's frame stays within its object budget", b.gfx === "balanced" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
+                `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
+            const big = b.files.filter(id => !/_512$/.test(id));
+            check("Balanced fetches the small ground textures", b.files.length > 0 && b.want > 0 && big.length === 0 && b.loaded.every(w => w === 512),
+                `${b.files.length} ground and strip maps asked for, ${b.files.length - big.length} of them the _512 files${big.length ? " (full-size: " + big.join(", ") + ")" : ""}, loaded at ${[...new Set(b.loaded)].join("/")} px`);
+        }
+        await bp.close();
     }
     // the scenery fails to download: the islands keep their procedural ground, palms and buildings, and the game flies
     {

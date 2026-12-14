@@ -22,10 +22,10 @@ export const GEAR = [["GearR", "WheelR", "LegR", "R"], ["GearL", "WheelL", "LegL
 const TYRE_BOTTOM = -1.55;
 
 // glass: tinted and mostly clear head-on, a mirror of the sky at a glancing angle (Fresnel), and barely there from
-// inside, so the cockpit view looks out through it. Alpha blending dims a reflection with the alpha, so the alpha
+// inside, so the cockpit view looks out through it; both sides in one draw (they don't overlap much). Alpha blending dims a reflection with the alpha, so the alpha
 // rises with the reflection.
 function glassMaterial(src) {
-    const m = new THREE.MeshPhysicalNodeMaterial({ color: src.color.clone(), roughness: 0.035, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.MeshPhysicalNodeMaterial({ color: src.color.clone(), roughness: 0.035, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     m.envMapIntensity = 1.3; m.name = src.name;
     const base = Math.min(0.9, src.opacity), fr = pow(float(1).sub(abs(dot(normalView, positionViewDirection))), 4);
     m.opacityNode = select(frontFacing, mix(float(base * 0.85), float(0.96), fr), float(Math.min(base, 0.3) * 0.5));

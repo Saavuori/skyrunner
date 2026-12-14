@@ -251,7 +251,7 @@ def pmat(name, col, rough=0.7, metal=0.0, pattern=None, axis='X', period=0.076, 
     return m
 
 
-def roofmat(name, col, rust=0.3, fade=0.3, axis='X', panel=0.76, zeave=3.0, zridge=5.0, metal=0.0, dirt=0.4):
+def roofmat(name, col, rust=0.3, fade=0.3, axis='X', panel=0.76, zeave=3.0, zridge=5.0, metal=0.0, dirt=0.4, fade_col='#b9b1a5'):
     """painted (or bare galvanised, metal > 0) corrugated roof sheets: per-sheet tint, chalky fading, rust bleeding from
     the laps and the eave, dark rain streaks down the slope, lichen. axis: the axis the sheets are laid side by side
     along (across the corrugations); zeave/zridge: heights, so rust gathers toward the eave"""
@@ -278,7 +278,7 @@ def roofmat(name, col, rust=0.3, fade=0.3, axis='X', panel=0.76, zeave=3.0, zrid
     mm = B.N('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; _in(mm, 'Factor', 'VALUE').default_value = 1
     B.L(c, _in(mm, 'A', 'RGBA')); B.L(cc.outputs[0], _in(mm, 'B', 'RGBA')); c = _out(mm, 'Result', 'RGBA')
     fd = B.math('MULTIPLY', B.ramp(B.noise(P, 0.35, 4, 0.55), 0.3, 0.75), fade)
-    c = B.mix(fd, c, B.rgb(lin('#b9b1a5')))
+    c = B.mix(fd, c, B.rgb(lin(fade_col)))
     # fine mottling
     mo = B.math('MULTIPLY_ADD', B.noise(P, 9.0, 6, 0.6), 0.14, 0.93)
     cc2 = B.N('ShaderNodeCombineColor'); [B.L(mo, cc2.inputs[i]) for i in range(3)]

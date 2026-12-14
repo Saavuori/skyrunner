@@ -8,6 +8,8 @@ import { cloudShU, sky, sun } from "./render/sky.js";
 import { SHORE, drawShore, floor, sea, seaU, texOrigin } from "./render/sea.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
+import { groundFiles } from "./world/ground.js";
+import { propsAtlas } from "./world/props.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, forecast, placeCloud, setWeather, visKm, wx } from "./world/weather.js";
@@ -187,7 +189,21 @@ const ready = loadAssets(L => {
     $("loadTxt").textContent = "Loading the aircraft…";
     return Promise.race([wantModels(id), new Promise(ok => setTimeout(ok, 15000))]);
 }).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
-window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
+// for tests: how many objects the renderer drew while fn ran (every pass: the shadow map, the view, the post chain),
+// split by kind. It is this count, not renderer.info's draw calls (which on WebGPU read every copy in a BatchedMesh as
+// a draw), that costs the CPU time on a phone.
+function objectsIn(fn) {
+    const f = renderer._renderObjectDirect, by = {};
+    let n = 0;
+    renderer._renderObjectDirect = function (object, ...rest) {
+        n++; const k = object.isSkinnedMesh ? "skinned" : object.isBatchedMesh ? "batched" : object.isInstancedMesh ? "instanced" : object.isSprite ? "sprite" : "mesh";
+        by[k] = (by[k] || 0) + 1;
+        return f.call(this, object, ...rest);
+    };
+    try { fn(); } finally { renderer._renderObjectDirect = f; }
+    return { n, by };
+}
+window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(island(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(island(n)); }, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b)
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,

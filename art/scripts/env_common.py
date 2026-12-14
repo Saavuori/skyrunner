@@ -38,6 +38,17 @@ def save():
     return os.path.getsize(bpy.data.filepath)
 
 
+def include_all():
+    """include every collection in the view layer (a bake leaves the other assets excluded, and an excluded object's
+    modifiers are not evaluated, so decimation and selection fail on it)"""
+    def walk(lc):
+        lc.exclude = False
+        for ch in lc.children:
+            walk(ch)
+    for ch in bpy.context.view_layer.layer_collection.children:
+        walk(ch)
+
+
 def coll(name, parent=None):
     c = bpy.data.collections.get(name)
     if c is None:

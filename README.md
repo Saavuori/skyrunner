@@ -105,7 +105,7 @@ Deliver by landing and stopping on the destination's runway. A gentle touchdown 
 - **Frame rate:** when frames slow below about 40 a second the game renders fewer pixels, and more again when they recover, up to what the graphics setting allows.
 - **Clouds and effects:** soft cumulus clouds whose shadows drift over the islands, the sea and the plane, tyre smoke on touchdown, and fire and smoke in a crash.
 
-*Graphics: High* or *Balanced* (Settings, Graphics) trades detail (trees, terrain, shadows, resolution) for speed. Phones start on Balanced. On *Balanced* there are about half as many trees, they turn into pictures sooner, and the ground textures are smaller and without relief.
+*Graphics: High* or *Balanced* (Settings, Graphics) trades detail (trees, terrain, shadows, resolution) for speed. Phones start on Balanced. On *Balanced* there are about half as many trees, they turn into pictures sooner, and the ground textures are smaller and without relief: a phone downloads only the small ones. On either setting an island's trees, villages and landmarks load as you fly within a few kilometres of it, so the islands you never visit cost nothing.
 
 The island scenery (about 37 MB) downloads as you fly to the islands that need it, not before you can play: until it has arrived, or if your connection drops, the islands keep their simpler look (plain palms and bushes, painted ground and the older buildings), and the game plays exactly the same.
 

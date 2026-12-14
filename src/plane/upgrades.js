@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { AC, UPS, save, spanOf } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
-import { bake, unbake } from "../render/batch.js";
+import { bake, bakeSkinned, unbake } from "../render/batch.js";
 import { FUS, PM, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, proc, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
 import { AIR, useModel, wantModels, whenModel } from "./aircraft.js";
 import { dressRig } from "./rig.js";
@@ -66,8 +66,9 @@ export function dressPlane(lv = save.up) {
     const R = useModel(planeId());
     if (!R) { wantModels(planeId()); dressProc(lv); return; }
     dressRig(R, lv);
-    // the fixed parts as dressed (the upgrade parts), merged into a mesh per material
-    bake(R.root);
+    // every part as dressed (the upgrade parts), moving or not, merged into a mesh per material (render/batch.js:
+    // the moving parts are moved on the GPU)
+    bakeSkinned(R.root);
 }
 // when an aircraft's model arrives and it is the one being flown, it takes over from the procedural one
 for (const id of Object.keys(AC)) whenModel(id).then(g => { if (g && planeId() === id && !AIR.rig) dressPlane(dressed); });

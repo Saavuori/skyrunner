@@ -267,6 +267,55 @@ Where the time goes and what to do next (first measurement):
   islands built fetch most of it in the background soon after the game starts. Balanced still downloads the ground
   textures (13 MB, 1024²) and shrinks them to 512²; half-size variants in the manifest would save phones most of that.
 
+## Step 4c: the phone budget (14 December 2026)
+
+Same machine and harness, phone setup only (Balanced, 844×390 at 3×, CPU ÷4). The machine was busy with other work
+this day, so "before" (the step 4b commit, `git archive HEAD`) and "after" (this step, with the Blender pass's
+updated assets) were run **interleaved**, three rounds of before/after on each backend, and the table gives the median
+of three of the game's own time per frame (`cpu` in `tests/perf.js`: what the 8 ms budget is about), then the median
+frame time and the draw counts.
+
+| Backend | Scene | Before game ms | After game ms | Before frame | After frame | Draws before → after |
+| --- | --- | --- | --- | --- | --- | --- |
+| WebGPU | strip | 12.6 (14.8, 12.6, 12.5) | **7.7** (8.0, 7.5, 7.7) | 14.7 | 9.5 | 156–163 → 227–244 |
+| WebGPU | climbout | 11.6 (11.3, 12.0, 11.6) | **7.0** (7.2, 6.8, 7.0) | 13.9 | 9.3 | 145–150 → 154–168 |
+| WebGPU | low-sea | 13.8 (14.0, 13.8, 13.7) | **8.1** (8.1, 8.1, 8.5) | 16.2 | 10.5 | 173–176 → 157–160 |
+| WebGL2 | strip | 20.1 (20.3, 20.1, 20.1) | **9.5** (9.5, 9.2, 9.5) | 22.2 | 11.2 | 140–145 → 60–63 |
+| WebGL2 | climbout | 18.0 (17.9, 18.0, 18.7) | **7.7** (7.7, 7.6, 7.8) | 20.4 | 9.6 | 133–137 → 52–54 |
+| WebGL2 | low-sea | 21.1 (20.6, 21.1, 21.3) | **10.8** (10.3, 11.3, 10.8) | 23.7 | 13.0 | 157–163 → 79–87 |
+| WebGPU `--noenv` | strip / climbout / low-sea | 9.4 / 8.5 / 10.8 | 7.9 / 7.1 / 9.4 | | | 134–140 → 103–107 (strip) |
+
+**Against the 8 ms budget:** WebGPU is now at or just under it (7.0–8.1 ms, low over the sea the one at 8.1); WebGL2
+halved, to 7.7–10.8 ms, still over at the strip and over the sea. The scenery itself now costs about nothing on WebGPU
+(7.7 ms with it against 7.9 without, at the strip: within noise), where it cost 3 ms before.
+
+The WebGPU draw count went *up* at the strip while the time went down: on WebGPU three.js counts each copy in a
+`BatchedMesh` as a draw (it has no multi-draw there), and the props now share three atlas batches with many copies
+each. The CPU cost is per object the renderer visits, which `__sky.objectsIn(fn)` counts: **about 160 objects in all
+passes at the strip on Balanced before, about 60 after** (the test holds it to 80).
+
+Where the objects went (WebGPU, throttled, at the strip, every pass; profiled by wrapping the renderer's per-object
+draw):
+
+| What | Before | After | How |
+| --- | --- | --- | --- |
+| The aircraft | 27 main + 18 shadow | 8 + 4, plus about 5 sprites | `bakeSkinned`: every part merged per material into a `SkinnedMesh`, the moving parts as bones |
+| Props (buildings, houses, boats, rocks, landmarks) | 33 main + 26 shadow | 3–6 main + 1 shadow | one texture-array atlas on Balanced (3 shared batches); each batch culled by a sphere round its live copies; shadows only from batches with a copy within 220 m |
+| Airfield detail and strip | 18 | 18 | unchanged (next) |
+| Clouds, sky, sea, beams, plants | about 15 | about 15 | unchanged |
+
+Also measured and kept: the glass and the beacon beams as single-pass materials (`forceSinglePass`: a double-sided
+transparent material draws twice). Measured per object on WebGL2 throttled, a skinned plane mesh costs about 0.4 ms,
+a props batch about 0.25 ms, an airfield detail mesh about 0.13 ms.
+
+Downloads on Balanced: the ground and strip maps are the `_512` files (27 maps, a quarter of the bytes of the 1024²
+ones) and no ground normal maps; an island's plants, villages and landmarks are placed and fetched only once the camera
+is within the tier's plant distance (5 km on Balanced, 8 km on High) of its shore.
+
+Left for the phone: WebGL2 at the strip and over the sea (9.5 and 10.8 ms): the airfield's detail and strip objects
+(about 18) merged per material, the plane's sprites (nav lights, glows) in one instanced draw, and fewer cloud
+objects on Balanced. Then real phones.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

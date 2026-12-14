@@ -6,21 +6,21 @@ repository. The procedural Blender materials are baked to images, and nothing wa
 `art/blender/environment.blend`, `art/scripts/env_*.py` and `art/textures/env/` (see "Rebuilding" below). The preview
 renders are in `docs/art/env/`.
 
-None of these files is wired into the game yet. The procedural scenery stays the fallback: list a file in
-`assets/manifest.json` (with a version) when the game starts loading it.
+The game loads these through `assets/manifest.json` (each file lazy, with a version: bump it when the file changes);
+the procedural scenery stays the fallback for anything that is missing or fails.
 
-Total: about 37 MB, of which:
+Total: about 43 MB, of which:
 
 | group | MB |
 |---|---:|
-| ground textures | 12.8 |
-| vegetation | 8.4 |
-| landmarks | 4.1 |
-| village | 3.6 |
-| rocks | 3.4 |
-| airfield | 3.2 |
-| boats | 0.9 |
-| impostors | 0.5 |
+| ground textures | 16.3 |
+| vegetation | 8.9 |
+| landmarks | 4.0 |
+| village | 3.8 |
+| rocks | 3.5 |
+| airfield | 3.4 |
+| boats | 1.0 |
+| impostors | 1.9 |
 | sky | 0.1 |
 | fauna | 0.06 |
 
@@ -63,22 +63,30 @@ Total: about 37 MB, of which:
   - the turtle's flat colours.
 - The game can find these by name and swap or animate them (lamp intensity at night, PAPI colours).
 
-## Vegetation: `vegetation/` (8.4 MB)
+## Vegetation: `vegetation/` (8.9 MB)
 
 | file | height | LOD0 tris | LOD1 tris |
 |---|---|---:|---:|
-| palm_a.glb | 13 m (leaning) | 1572 | 202 |
-| palm_b.glb | 16 m | 1888 | 226 |
-| palm_c.glb | 18 m | 1732 | 214 |
-| palm_d.glb | 21 m (strong lean) | 1340 | 190 |
-| tree_rainforest.glb | 26 m emergent, 26 m crown | 2880 | 368 |
-| tree_broadleaf.glb | 15 m | 2480 | 344 |
-| tree_flowering.glb | 15 m, red-orange blossom | 2500 | 368 |
-| shrub_round.glb | 3.6 m | 1300 | 344 |
-| shrub_flowering.glb | 3.3 m | 1100 | 320 |
+| palm_a.glb | 13 m (leaning) | 1572 | 196 |
+| palm_b.glb | 16 m | 1888 | 224 |
+| palm_c.glb | 18 m | 1732 | 216 |
+| palm_d.glb | 21 m (strong lean) | 1340 | 184 |
+| tree_rainforest.glb | 24 m, 25 m crown | 2880 | 388 |
+| tree_broadleaf.glb | 14 m | 2480 | 344 |
+| tree_flowering.glb | 13 m, red-orange blossom | 2500 | 388 |
+| shrub_round.glb | 2.9 m (LOD1 3.1 m) | 1300 | 344 |
+| shrub_flowering.glb | 2.7 m | 1100 | 320 |
 | mangrove.glb | 7 m, on prop roots | 1474 | 294 |
 | grass_clump.glb | 1.0 m | 10 | 4 |
 | fern_clump.glb | 1.2 m | 12 | 4 |
+
+**LOD1.** Each LOD1 keeps the LOD0's outline and 85–110 % of its cover seen from the side, from 30° and 60° up and
+from above (measured with `art/scripts/env_cover.py`; `docs/art/env/vegetation_lod1_palms.png` and
+`vegetation_lod1_trees.png` show each LOD0 beside its LOD1):
+- palms: every frond of the LOD0 as one flat card through the same rachis points (3 segments, the V fold opened flat),
+  so the crown no longer thins out; no coconuts;
+- trees and shrubs: 85–95 large cards, one per branch end in turn, pulled in toward the crown centre so the crown is
+  no wider or taller than the LOD0's (the shrubs' LOD1s were half again as big as the LOD0s before).
 
 **Materials.**
 - Trunks and branches are `veg.PalmBark` and `veg.Bark` (opaque).
@@ -109,16 +117,31 @@ Total: about 37 MB, of which:
 - Grass clumps: 1 per 2–4 m² near the camera (fade out by 60–80 m).
 - Fern clumps: under trees, 1 per 3–6 m².
 
-**Impostors: `impostors/`** (0.5 MB). One RGBA WebP per tree or shrub: 1024 × 512 px, front view in the left half
-and side view in the right.
-- The renders are orthographic under a uniform white sky, so the colour is albedo × occlusion: light it as the game
-  lights the trees.
-- `impostors.json` gives each quad's size in metres (`quad_width_m` = `quad_height_m`; each half is square), the
-  plant's real top (`plant_top_m`), and the origin (bottom centre of each half = the tree's base).
-- Draw two crossed quads, or one camera-facing quad that blends between the two halves by view angle. Use them beyond
-  the LOD1 distance.
+**Impostors: `impostors/`** (1.9 MB). Three RGBA WebPs per tree or shrub, each 1024 × 512, rendered orthographically
+from the LOD0 (`env_impostor.py`, packed by `env_impostor_pack.py`):
 
-## Rocks: `rocks/` (3.4 MB)
+| file | left half | right half |
+|---|---|---|
+| `<name>_impostor.webp` | albedo, front view (looking along -Z) | albedo, side view (looking along -X) |
+| `<name>_impostor_normal.webp` | normals, front view | normals, side view |
+| `<name>_impostor_top.webp` | albedo, from straight above | normals, from straight above |
+
+- **Albedo** is the plain base colour (texture × tint): no sky, sun or occlusion is baked in, so light it as the game
+  lights the trees, with no colour gain. `mean_srgb` in the JSON is each atlas's mean colour over its opaque texels.
+- **Normals** are the crown's shading normals (the cards' crown-outward normals with their normal maps) in each view's
+  own frame: X to the right of the picture, Y up the picture, Z toward the viewer, stored as `n * 0.5 + 0.5` like a
+  tangent-space normal map (OpenGL +Y). Lit with them, the billboard shades as a rounded crown instead of a flat disc.
+  The alpha is the same as the albedo's.
+- **Top view**: image right = +X, image up = -Z, the plant's origin at the centre of each half; the quad is
+  `top_quad_m` square, laid flat at about the crown's height. Use it for views from high above, blending from the
+  side views as the camera climbs past about 50°.
+- `impostors.json` keeps its fields (`file`, `size_px`, `quad_width_m` = `quad_height_m`, `plant_top_m`, `origin`:
+  bottom centre of each half = the plant's base) and adds `colour`, `mean_srgb`, `normal_file`, `normal_space`,
+  `top_file`, `top_views`, `top_quad_m` and `top_origin` (and the files' `*_kb`).
+- Draw two crossed quads, or one camera-facing quad that blends between the halves by view angle; beyond the LOD1
+  distance. `docs/art/env/impostors_sheet.jpg` shows every impostor plain and lit by its normals.
+
+## Rocks: `rocks/` (3.5 MB)
 
 | file | size (w × h × d) | LOD0 tris | LOD1 tris |
 |---|---|---:|---:|
@@ -132,20 +155,20 @@ and side view in the right.
 | cliff_chunk_c.glb | 10 × 5 × 7 m, limestone | 2500 | 350 |
 
 - Each rock was sculpted as a dense mesh (160–800k triangles): fracture planes cut its faces, fractal noise roughens
-  it, a Voronoi network cuts cracks and steps between blocks, and the cliffs are layered into ledges. The LOD0 is a
+  it, a Voronoi network cuts cracks and steps between blocks, and the cliffs are layered into beds of uneven thickness that dip and warp, hard beds standing out as ledges and soft ones weathered back, the ledges fading in and out along the face. The LOD0 is a
   decimated copy, and the dense mesh's colour, normals and occlusion are baked onto it, so the cracks and edges you
   see are in the normal map. The columnar basalt outcrop is bevelled columns, subdivided and displaced the same way.
 - The cliff chunks have flat tops and steep faces: line plateau edges with them, rotated and scaled 0.7–2× (scale
   non-uniformly within ±20 %).
 - Scatter boulders by 1 per 200–800 m² on slopes and beaches, half-buried (sink 10–30 % of their height).
 
-## Airfield: `airfield/` (3.2 MB)
+## Airfield: `airfield/` (3.4 MB)
 
 | file | what | LOD0 / LOD1 tris | nodes that matter |
 |---|---|---|---|
 | hangar.glb | Corrugated arched hangar, 22 m span × 8.6 m × 20 m deep, with joint strips over the arch sheets, polycarbonate skylights and roof vents. Door opening 16.3 × 6.2 m, facing +Z; two corrugated sliding leaves with bracing, and clad door pockets either side (35 m wide overall). | 5098 / 420 | `DoorL`, `DoorR`, `DoorLight`, `Shell` |
 | hangar_interior.glb | The inside of the same hangar, for the hangar scene: polished floor with yellow lines, I-section ribs, tie beams, purlins. Doors slid open. | 6502 (no LOD) | `Shell`, `Floor`, `Trusses`, `DoorL/R`, `Bench_1/2`, `Shelf_1–3`, `ToolChest`, `Drums`, `Tug`, `Lamps`, `Light_1…6` |
-| terminal.glb | Office/terminal, 14 × 8 m: rendered walls on a slab, framed aluminium windows and glazed double doors, corrugated roof with gutters and downpipes, a deep veranda on timber posts with railings, steps, a bench and a blank sign board, two AC units, a rain tank. | 5170 / 660 | `Building` |
+| terminal.glb | Office/terminal, 14 × 8 m: rendered walls on a slab, framed aluminium windows and glazed double doors, weathered rust-red corrugated roof with gutters and downpipes, a deep veranda on timber posts with railings, steps, a bench and a blank sign board, two AC units, a rain tank. | 5170 / 660 | `Building` |
 | control_tower.glb | 10 m board-marked concrete shaft with recessed windows and a door canopy, a walkway on brackets with a railing and AC units, an octagonal cab with raked glazing between steel mullions, an overhanging roof, mast, ladder and beacon. | 2292 / 598 | `Tower`, `Beacon` |
 | fuel_tank.glb | Horizontal tank on saddles, ladder, pump cabinet with hose, on a pad. | 1838 / 489 | `Tank`, `Pump` |
 | windsock.glb | 7 m red/white pole with a sock on a swivel. | 660 | `Pole`, `Sock` |
@@ -198,7 +221,7 @@ and side view in the right.
   chapel and a shop. Put one jetty per village, canoes on the beach, and the net rack and drums near the jetty.
   Mix the colours freely.
 
-## Boats: `boats/` (0.9 MB)
+## Boats: `boats/` (1.0 MB)
 
 | file | length | LOD0 / LOD1 tris |
 |---|---|---|
@@ -212,11 +235,11 @@ and side view in the right.
 - The yacht's sails are their own node, `Sails`, double-sided: hide it for a boat at anchor.
 - Cruise speeds: 3–8 kt for the fishing boat and yacht, 10–14 kt for the ferry and coaster.
 
-## Landmarks: `landmarks/` (4.1 MB)
+## Landmarks: `landmarks/` (4.0 MB)
 
 | file | what | LOD0 / LOD1 tris |
 |---|---|---|
-| shipwreck.glb | A 34 m coaster broken in two on a coral reef: the bow section tilted up and listing, its torn plating showing the inner skin and frames; the stern settled deeper with a smashed wheelhouse, a tilted funnel, bent davits and sagging rails. Flaking paint, rust runs, barnacles and algae at the waterline, weed below. Origin on the waterline; the reef humps sit 2–3 m below it. | 5366 / 733 |
+| shipwreck.glb | A 34 m coastal freighter broken in two on a coral reef. The hull is a lofted steel shell with a flat bottom, a rounded bilge, flare at the bow and a raked stem; welded plate seams run in strakes with staggered butts, the frames show faintly through the plating. Grey topsides over a red antifouling bottom with a black boot-top; rust bloom along the seams, rust runs from the scuppers and fittings, white deck-house paint flaking to rust. At the waterline a tide stain, green algae and barnacles, weed below. The bow section sits high and listing with its starboard bow stove in, an open hold, the windlass and a fallen derrick; the stern settled deeper with the deckhouse, wheelhouse, funnel, bent davits and mast. The break is ragged with curled plating, showing the inner skin, frames and a bulkhead. Origin on the waterline; four reef humps 2–3 m below it. 2048² baked set (`env_wreck.py`). | 8258 / 874 |
 | aircraft_wreck.glb | High-wing transport of an original design, bellied in. One wing gone, creepers over the hull, no markings. | 2100 / 443 |
 | bunker.glb | Ruined hexagonal concrete pillbox: firing slits, a collapsed roof corner, a blast wall, moss. No insignia. | 1064 / 346 |
 | waterfall.glb | 46 m wide face of stacked basalt flows with an 18 m fall into a pool: ledges, undercuts, column joints and fallen blocks, an alcove behind the water, moss on the ledges, boulders in the pool. The rock is baked from a 700k-triangle sculpt. | 4461 / 500 |
@@ -250,7 +273,7 @@ The seabird has one baked 256² texture set (`seabird.Baked`): white head and bo
 with feather rows and a white trailing edge, black wing tips with white mirrors, a yellow bill with a red spot. The
 turtle uses flat colours only.
 
-## Ground textures: `textures/` (12.8 MB)
+## Ground textures: `textures/` (16.3 MB, 2.8 MB of it the 512 px sets)
 
 Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent space, OpenGL +Y, as glTF expects) and
 `<name>_orm.webp` (R occlusion, G roughness, B metallic = 0):
@@ -289,6 +312,15 @@ Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent sp
 
 `docs/art/env/textures_cycles.png` and `docs/art/env/textures_swatches.png` show all twelve.
 
+**Half-size sets for phones.** Every set also comes at 512 px: `<name>_color_512.webp`, `<name>_normal_512.webp` and
+`<name>_orm_512.webp` next to the originals (2.8 MB for all twelve; `art/scripts/env_ground_half.py`). Use them for the
+Balanced tier's 512 splat arrays instead of resizing on the device. They tile like the originals (resampled
+wrap-around) and look the same at the same screen size (`docs/art/env/textures_512_compare.jpg`):
+- colour: Lanczos, then a light unsharp mask so the first mip keeps the grain; the mean colour is unchanged;
+- normal: the original's normals averaged (a true mip), lifted 12 % and renormalised;
+- ORM: occlusion averaged; roughness raised by the normal detail the averaging removed (Toksvig), so distant ground
+  does not turn glossy.
+
 ## Sky: `sky/cumulus_sheet.webp` (0.1 MB)
 
 - A 2048 × 1024 RGBA sprite sheet: 8 cumulus clouds in a 4 × 2 grid of 512 px cells.
@@ -314,6 +346,9 @@ The sources are in `art/scripts/`:
 | `env_landmarks.py` | landmarks |
 | `env_fauna.py` | animals |
 | `env_impostor.py` and `env_impostor_pack.py` | impostors |
+| `env_ground_half.py` | the 512 px ground sets (plain Python) |
+| `env_wreck.py` | the shipwreck |
+| `env_cover.py` | measures a plant's LOD1 against its LOD0 (cover and size from six views) |
 | `env_clouds.py` | cloud sheet |
 | `env_previews.py` | preview renders |
 
