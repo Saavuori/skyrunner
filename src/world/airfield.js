@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
+import { landH } from "./islands.js";
 import { DEF, save } from "../progress.js";
 import { EASY, island } from "./islands.js";
 import { jobsAt, land, setLand } from "./jobs.js";
@@ -12,6 +13,11 @@ import { dressProc, dressed } from "../plane/upgrades.js";
 import { parkedCopy, whenModel } from "../plane/aircraft.js";
 import { AC } from "../progress.js";
 import { bake, cloneBaked } from "../render/batch.js";
+import { AIRFIELD } from "../data/scenery.js";
+import { kit } from "./envkit.js";
+import { addProp, dropProps } from "./props.js";
+import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
+import { stripMaps } from "./ground.js";
 
 // ---------- airfield ----------
 function asphaltTexture() {
@@ -54,6 +60,7 @@ function ribsTexture() {
 const decal = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
 const AF = {
     asphalt: std("#ffffff", Object.assign({ map: asphaltTexture(), roughness: 0.9 }, decal(2))),
+    apron: std("#ffffff", Object.assign({ roughness: 0.9 }, decal(2))),
     grass: std("#ffffff", Object.assign({ map: grassStripTexture(), roughness: 0.95 }, decal(2))),
     gravel: std("#ffffff", Object.assign({ map: gravelTexture(), roughness: 0.97 }, decal(2))),
     worn: std("#6b5a43", Object.assign({ roughness: 1, transparent: true, opacity: 0.25, depthWrite: false }, decal(3))),
@@ -66,6 +73,17 @@ const AF = {
     sock: std("#ffffff", { map: stripesTexture("#ff6a10", "#f6f6f6", 5), side: THREE.DoubleSide, roughness: 0.8 }),
     bulb: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), papi: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
 };
+AF.apron.map = AF.asphalt.map;
+// the Blender sets (assets/env/textures) on the strips once they are in: asphalt, the concrete apron, gravel
+// (world/ground.js stripMaps); the grass strips keep their mown stripes
+function useStripTextures() {
+    for (const [k, m] of [["paved", AF.asphalt], ["apron", AF.apron], ["gravel", AF.gravel]]) {
+        const t = stripMaps(k);
+        if (!t) continue;
+        Object.assign(m, t); m.color.setRGB(1, 1, 1); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+    }
+}
+onStripTextures(useStripTextures);
 const BULB = lin("#fff4d0"), GREEN = lin("#5dff7a");
 const bulbGeo = new THREE.SphereGeometry(0.22, 8, 6); bulbGeo.userData.shared = true;
 const papiGeo = new THREE.BoxGeometry(2.4, 1.0, 1.2); papiGeo.userData.shared = true;
@@ -98,12 +116,23 @@ export function buildRunway(is) {
     g.rotation.order = "YXZ";
     g.rotation.set(-Math.atan(rw.slope || 0), Math.atan2(rw.dx, rw.dz), 0);
     g.updateMatrix();
+    // the Blender buildings (world/props.js) in place of the procedural ones, once all of them have loaded: a copy at
+    // (x, z) in the strip's frame, level, standing on the ground, turned yaw degrees from the strip's heading
+    const env = airfieldReady(), heading = g.rotation.y;
+    is.afOwner = { x: rw.x, z: rw.z, R: rw.len / 2 + 150 };
+    // the ground's height at (x, z) of the strip's frame, in that frame
+    const groundAt = (x, z) => { const [wx, wz] = wxz(g, x, z); return landH(is, wx, wz) - 0.05 - rwElevAt0(rw, g, x, z); };
+    const envProp = (model, x, z, yaw, parts, skip) => {
+        const w = new V3(x, 0, z).applyMatrix4(g.matrix), m = new THREE.Matrix4().compose(new V3(w.x, landH(is, w.x, w.z) - 0.05, w.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), heading + yaw * Math.PI / 180), new V3(1, 1, 1));
+        return addProp(is.afOwner, model, m, "prop", parts, skip);
+    };
     // local frame: +Z runs along the runway, +X across towards the hangar
     const flat = (w, l, m, x, z) => { const geo = scaleUV(new THREE.PlaneGeometry(w, l), w / 12, l / 12); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me; };
     const SM = paved ? AF.asphalt : AF[rw.surf];
     flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
-    flat(16, 14, SM, rw.hw + 7, 0);
-    flat(40, 76, SM, rw.hw + 30, 0);
+    const AM = paved ? AF.apron : SM;
+    flat(16, 14, AM, rw.hw + 7, 0);
+    flat(40, 76, AM, rw.hw + 30, 0);
     // paved: all white paint in one mesh (edge lines, centre line, threshold bars, aiming points) and tyre marks.
     // grass and gravel can't be painted: white marker boards line the edges and the thresholds, and the wheels
     // have worn two tracks down the middle
@@ -117,7 +146,9 @@ export function buildRunway(is) {
     }
     const nums = [], numMat = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
     numMat.userData.own = true;
-    const papi = new THREE.InstancedMesh(papiGeo, AF.papi, 8);
+    // with the Blender PAPI (assets/env/airfield/papi.glb) the lights are its lenses, in housings (props) beside them
+    const PK = env && kit("papi"), lensGeo = PK && PK.lods[0].get("papi|K_PAPILens");
+    const papi = new THREE.InstancedMesh(lensGeo || papiGeo, AF.papi, 8);
     for (let k = 0; k < 8; k++) papi.setColorAt(k, PAPI_W);
     papi.frustumCulled = false; near.add(papi);
     for (const e of [-1, 1]) {
@@ -135,7 +166,8 @@ export function buildRunway(is) {
         const d = new THREE.Mesh(dgeo, numMat); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
         // the PAPI's four lights: instances of one box, coloured and placed each frame (main.js)
         const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
-        papis.push({ inst: papi, base: papis.filter(p => p.inst === papi).length * 4, z: e * (rw.len / 2 - 90), at, is, hw: rw.hw });
+        papis.push({ inst: papi, base: papis.filter(p => p.inst === papi).length * 4, z: e * (rw.len / 2 - 90), at, is, hw: rw.hw, y: lensGeo ? groundAt(-(rw.hw + 8), e * (rw.len / 2 - 90)) : 0.7, q: lensGeo ? new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), e < 0 ? Math.PI : 0) : undefined });
+        if (lensGeo) for (let k = 0; k < 4; k++) envProp("papi", -(rw.hw + 8 + k * 6), e * (rw.len / 2 - 90), e < 0 ? 180 : 0, null, ["K_PAPILens"]);
     }
     numMat.map = designatorTex(nums); numMat.needsUpdate = true;
     if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; near.add(pm); }
@@ -149,7 +181,9 @@ export function buildRunway(is) {
     const spots = [];
     for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 50) for (const s of [-1, 1]) spots.push([s * (rw.hw + 1.2), z]);
     const bl = new THREE.InstancedMesh(bulbGeo, AF.bulb, spots.length + 16), dm = new THREE.Object3D();
-    spots.forEach(([x, z], i) => { dm.position.set(x, 0.35, z); dm.updateMatrix(); bl.setMatrixAt(i, dm.matrix); bl.setColorAt(i, BULB); });
+    // with the Blender fittings under them the bulbs are their lenses: smaller, on top
+    if (env) { dm.scale.setScalar(0.4); for (const [x, z] of spots) envProp("runway_edge_light", x, z, 0, null, ["K_EdgeLens"]); }
+    spots.forEach(([x, z], i) => { dm.position.set(x, env ? 0.43 : 0.35, z); dm.updateMatrix(); bl.setMatrixAt(i, dm.matrix); bl.setColorAt(i, BULB); });
     for (let i = 0; i < 16; i++) { dm.position.set(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.3, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); dm.updateMatrix(); bl.setMatrixAt(spots.length + i, dm.matrix); bl.setColorAt(spots.length + i, GREEN); }
     bl.frustumCulled = false;
     near.add(bl);
@@ -159,8 +193,20 @@ export function buildRunway(is) {
         for (let i = 0; i < 16; i++) { P.push(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.45, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); C.push(0.3, 1, 0.45); }
         const pts = lightSprites(rwGlowMat, { aPos: [P, 3], aCol: [C, 3] }); pts.renderOrder = 2; g.add(pts);
     }
+    // the Blender hangar, terminal, fuel tank, tower and windsock (data/scenery.js AIRFIELD)
+    if (env) for (const A of AIRFIELD) {
+        if (A.paved && !paved) continue;
+        const z = A.fromEnd !== undefined ? -rw.len / 2 + A.fromEnd : A.along, x = rw.hw + A.across;
+        if (A.model !== "windsock") { envProp(A.model, x, z, A.yaw); continue; }
+        // the sock swivels on its own: the group the render loop turns with the wind (main.js) carries it
+        const sockP = new THREE.Group(); sockP.position.set(x, 7.2 + groundAt(x, z), z); sockP.userData.moves = true; near.add(sockP);
+        const parts = {}; Object.defineProperty(parts, "Sock", { get: () => sockP.matrixWorld, enumerable: true });
+        envProp("windsock", x, z, A.yaw, parts);
+        socks.push({ p: sockP, gr: g.rotation.y, is });
+    }
     // arched hangar facing the runway, fuel tank, small terminal
     const hx = rw.hw + 39;
+    if (!env) {
     const arch = new THREE.Mesh(scaleUV(new THREE.CylinderGeometry(11, 11, 20, 24, 1, true, 0, Math.PI), 6, 1).rotateZ(Math.PI / 2), AF.hangar);
     arch.scale.set(1, 0.78, 1); arch.position.set(hx, 0, -14); arch.castShadow = arch.receiveShadow = true; near.add(arch);
     const halfDisc = new THREE.CircleGeometry(11, 24, 0, Math.PI);
@@ -176,6 +222,7 @@ export function buildRunway(is) {
     const sockP = new THREE.Group(); sockP.position.set(rw.hw + 14, 6.8, -rw.len / 2 + 40); sockP.userData.moves = true; near.add(sockP);
     const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 2.8, 14, 1, true), AF.sock); sock.rotation.z = -Math.PI / 2; sock.position.x = 1.45; sockP.add(sock);
     socks.push({ p: sockP, gr: g.rotation.y, is });
+    }
     // a sister ship parked on the apron
     // a stock sister ship, so your upgraded plane stands out next to it
     if (save.gfx === "high") {
@@ -197,17 +244,37 @@ export function buildRunway(is) {
     }
     bake(near); bake(g);
     is.detail = near;
+    is.rwGroup = g; is.rwEnv = env;
     return g;
 }
+// a point of the strip's frame in the world, and the strip's own surface height there
+const wxz = (g, x, z) => { const w = new V3(x, 0, z).applyMatrix4(g.matrix); return [w.x, w.z]; };
+const rwElevAt0 = (rw, g, x, z) => new V3(x, 0, z).applyMatrix4(g.matrix).y;
+function dropRunway(is) {
+    if (is.afOwner) dropProps(is.afOwner);
+    setPapis(papis.filter(p => p.is !== is)); setSocks(socks.filter(p => p.is !== is));
+}
 function dropLand(is) {
+    sceneryDrop(is);
+    dropRunway(is);
     scene.remove(is.mesh);
     is.mesh.traverse(o => {
         if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose();
         if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
     });
     is.mesh = null; is.veg = null;
-    setPapis(papis.filter(p => p.is !== is)); setSocks(socks.filter(p => p.is !== is));
 }
+// the airfield models have arrived: every strip built without them is built again with them
+onAirfieldModels(() => {
+    for (const is of land) {
+        if (!is.mesh || !is.rwGroup || is.rwEnv) continue;
+        const old = is.rwGroup;
+        dropRunway(is);
+        is.mesh.remove(old);
+        old.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose(); if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+        is.mesh.add(buildRunway(is));
+    }
+});
 export function refreshLand(rebuild) {
     const want = new Set();
     for (let k = Math.max(0, save.max - 1); k <= save.max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= save.max + 1) want.add(island(EASY + k)); }

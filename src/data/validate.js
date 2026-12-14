@@ -9,8 +9,9 @@ import * as missions from "./missions.js";
 import * as islands from "./islands.js";
 import * as weather from "./weather.js";
 import * as profiles from "./profiles.js";
+import * as scenery from "./scenery.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -153,5 +154,83 @@ export function validateContent(C = CONTENT) {
         if (!PR.ENGINES.includes(p.engine)) bad(`${w}.engine`, `${p.engine} is not an engine model (${PR.ENGINES.join(", ")})`);
         if (!Array.isArray(p.systems) || !p.systems.every(x => typeof x === "string")) bad(`${w}.systems`, "must be a list of system ids");
     }
+
+    // the island scenery (assets/env/)
+    const SC = C.scenery, all = Object.values(SC.MODELS).flat(), model = (w, n, group) => { if (!(group ? SC.MODELS[group] : all).includes(n)) bad(w, `${n} is not a model${group ? " in assets/env/" + group : ""}`); };
+    unique("scenery.MODELS", all);
+    const range = (w, r, lo, hi) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [low, high]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], lo, hi); if (r[0] > r[1]) bad(w, "low above high"); };
+    const weights = (w, o, group) => { if (!o || !Object.keys(o).length) return bad(w, "needs at least one entry"); for (const [k, v] of Object.entries(o)) { model(`${w}.${k}`, k, group); num(`${w}.${k}`, v, 0); } if (!Object.values(o).some(v => v > 0)) bad(w, "all weights are 0"); };
+    for (const t of ["high", "balanced"]) {
+        const T = SC.TIERS[t], w = `scenery.TIERS.${t}`;
+        if (!T) { bad(w, "missing"); continue; }
+        num(`${w}.lod0`, T.lod0, 1); num(`${w}.mesh`, T.mesh, T.lod0); num(`${w}.whole`, T.whole, T.lod0, T.mesh); num(`${w}.far`, T.far, T.mesh); num(`${w}.density`, T.density, 0.05, 1);
+        for (const k of ["rocks", "props"]) { num(`${w}.${k}.lod0`, T[k].lod0, 1); num(`${w}.${k}.far`, T[k].far, T[k].lod0); }
+        if (typeof T.shadows !== "boolean") bad(`${w}.shadows`, "must be true or false");
+        if (![256, 512, 1024, 2048].includes(T.ground.size)) bad(`${w}.ground.size`, "must be 256, 512, 1024 or 2048");
+    }
+    for (const [k, v] of Object.entries(SC.GROUND_SETS)) num(`scenery.GROUND_SETS.${k}`, v, 0.5, 50);
+    const typesIs = Object.keys(C.islands.TYPES);
+    for (const t of typesIs) if (!SC.GROUND[t]) bad("scenery.GROUND", `island type ${t} has no ground`);
+    for (const [t, G] of Object.entries(SC.GROUND)) {
+        for (const slot of SC.SLOTS) if (!SC.GROUND_SETS[G[slot]]) bad(`scenery.GROUND.${t}.${slot}`, `${G[slot]} is not a ground set`);
+        for (const [slot, c] of Object.entries(G.tint || {})) { if (!SC.SLOTS.includes(slot)) bad(`scenery.GROUND.${t}.tint`, `${slot} is not a slot`); hex(`scenery.GROUND.${t}.tint.${slot}`, c); }
+    }
+    const GR = SC.GROUND_RULES;
+    num("scenery.GROUND_RULES.rockFrom", GR.rockFrom, 0, 89); num("scenery.GROUND_RULES.rockFull", GR.rockFull, GR.rockFrom, 90);
+    range("scenery.GROUND_RULES.rockHigh", GR.rockHigh, 0, 2000); range("scenery.GROUND_RULES.coneHigh", GR.coneHigh, 0, 2000); range("scenery.GROUND_RULES.woodedFrom", GR.woodedFrom, 0, 2000);
+    for (const [k, v] of Object.entries(SC.STRIP_SETS)) if (!SC.GROUND_SETS[v]) bad(`scenery.STRIP_SETS.${k}`, `${v} is not a ground set`);
+    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); }
+    const rules = (name, list, types, group) => {
+        unique(`scenery.${name}`, list.map(r => r.id));
+        for (const R of list) {
+            const w = `scenery.${name}.${R.id}`;
+            str(`${w}.id`, R.id); weights(`${w}.${group === "vegetation" ? "plants" : "rocks"}`, R.plants || R.rocks, group);
+            num(`${w}.per1000`, R.per1000, 0, 50); range(`${w}.h`, R.h, -50, 2000); range(`${w}.scale`, R.scale, 0.1, 5); num(`${w}.clump`, R.clump, 0, 1);
+            if (R.shore) range(`${w}.shore`, R.shore, -1000, 1e5);
+            if (R.wet) range(`${w}.wet`, R.wet, 0, 1);
+            if (R.sink) range(`${w}.sink`, R.sink, 0, 0.9);
+            num(`${w}.slope`, R.slope ?? 90, 0, 90); num(`${w}.slopeMin`, R.slopeMin ?? 0, 0, R.slope ?? 90);
+        }
+        for (const [t, T] of Object.entries(types)) {
+            if (t !== "islet" && !typesIs.includes(t)) bad(`scenery.${name}_TYPES.${t}`, "is not an island type");
+            if (typeof T === "number") { num(`scenery.${name}_TYPES.${t}`, T, 0, 5); continue; }
+            for (const [k, v] of Object.entries(T)) {
+                if (k === "swap") { for (const [a, b] of Object.entries(v)) { model(`scenery.${name}_TYPES.${t}.swap`, a, group); model(`scenery.${name}_TYPES.${t}.swap`, b, group); } continue; }
+                if (!list.some(R => R.id === k)) bad(`scenery.${name}_TYPES.${t}`, `${k} is not a rule`);
+                num(`scenery.${name}_TYPES.${t}.${k}`, v, 0, 5);
+            }
+        }
+    };
+    rules("FLORA", SC.FLORA, SC.FLORA_TYPES, "vegetation");
+    rules("ROCKS", SC.ROCKS, SC.ROCK_TYPES, "rocks");
+    for (const [i, A] of SC.AIRFIELD.entries()) {
+        const w = `scenery.AIRFIELD[${i}]`;
+        model(`${w}.model`, A.model, "airfield"); num(`${w}.across`, A.across, 5, 300); num(`${w}.yaw`, A.yaw ?? 0, -360, 360);
+        if (A.fromEnd === undefined) num(`${w}.along`, A.along, -500, 500); else num(`${w}.fromEnd`, A.fromEnd, 0, 500);
+    }
+    for (const [k, v] of Object.entries(SC.AIRFIELD_LIGHTS)) model(`scenery.AIRFIELD_LIGHTS.${k}`, v, "airfield");
+    for (const k of Object.keys(SC.HOUSES)) model(`scenery.HOUSES.${k}`, k, "village");
+    for (const t of [...typesIs, "easy"]) {
+        const V = SC.VILLAGES[t], w = `scenery.VILLAGES.${t}`;
+        if (!V) { bad(w, "missing"); continue; }
+        range(`${w}.count`, V.count, 0, 5); range(`${w}.houses`, V.houses, 1, 40);
+        weights(`${w}.mix`, V.mix, "village");
+        for (const k of Object.keys(V.mix)) if (!SC.HOUSES[k]) bad(`${w}.mix`, `${k} is not a house`);
+    }
+    const VR = SC.VILLAGE_RULES;
+    range("scenery.VILLAGE_RULES.spacing", VR.spacing, 4, 100); range("scenery.VILLAGE_RULES.inland", VR.inland, 0, 500); range("scenery.VILLAGE_RULES.canoes", VR.canoes, 0, 10);
+    num("scenery.VILLAGE_RULES.minFromStrip", VR.minFromStrip, 60, 2000);
+    for (const k of ["chapel", "shop", "lighthouse"]) num(`scenery.VILLAGE_RULES.${k}`, VR[k], 0, 1);
+    const B = SC.BOATS;
+    weights("scenery.BOATS.moored", B.moored, "boats"); weights("scenery.BOATS.offshore", B.offshore, "boats");
+    range("scenery.BOATS.mooredCount", B.mooredCount, 0, 10); range("scenery.BOATS.offshoreCount", B.offshoreCount, 0, 20); range("scenery.BOATS.offshoreDist", B.offshoreDist, 0, 5000);
+    num("scenery.BOATS.bob", B.bob, 0, 1); num("scenery.BOATS.roll", B.roll, 0, 15);
+    const WHERE = ["reef", "forest", "headland", "hill", "cliff"];
+    for (const [k, L] of Object.entries(SC.LANDMARKS)) {
+        model(`scenery.LANDMARKS.${k}`, k, "landmarks");
+        if (!WHERE.includes(L.where)) bad(`scenery.LANDMARKS.${k}.where`, `${L.where} is not one of ${WHERE.join(", ")}`);
+        for (const [t, c] of Object.entries(L.chance)) { if (!typesIs.includes(t)) bad(`scenery.LANDMARKS.${k}.chance`, `${t} is not an island type`); num(`scenery.LANDMARKS.${k}.chance.${t}`, c, 0, 1); }
+    }
+    int("scenery.LANDMARK_RULES.most", SC.LANDMARK_RULES.most, 0, 5); int("scenery.LANDMARK_RULES.from", SC.LANDMARK_RULES.from, 0);
     return errs;
 }

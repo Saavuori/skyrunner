@@ -200,6 +200,73 @@ extra triangles of the model and its shadow are the likelier cost. Balanced is o
 already at its edge before this step. To do: measure again on a quiet machine; if the model is the cost, fly the far
 model (`*_lod1.glb`, a quarter the size) on Balanced outside the cockpit view.
 
+## Step 4b: the island scenery (14 December 2026)
+
+Same machine and harness; `tests/perf.js` now waits for the scenery (`__sky.sceneryReady()`) before measuring and
+gained `--noenv` (the same build without the scenery). "Before" is the step 4a build with the old aircraft files;
+"after" includes the polished, Draco-compressed aircraft (far fewer triangles), so the triangle counts mostly show
+that, not the scenery. One run each; average frame time in ms, draw calls, triangles.
+
+| Setup | Scene | Before WebGPU | After WebGPU | Before WebGL2 | After WebGL2 |
+| --- | --- | --- | --- | --- | --- |
+| High | strip | 5.22, 159 draws, 859k | 3.48, 254 draws, 260k | 2.69, 159 | 4.29, 137 |
+| High | climbout | 4.67, 132, 766k | 3.27, 91, 186k | 2.13, 131 | 3.09, 90 |
+| High | low-sea | 5.62, 200, 813k | 3.47, 168, 350k | 2.89, 193 | 3.97, 158 |
+| Balanced | strip | 2.47, 134, 431k | 2.24, 125, 187k | 1.67, 133 | 2.68, 113 |
+| Balanced | climbout | 2.42, 114, 393k | 2.02, 75, 153k | 1.48, 118 | 2.38, 73 |
+| Balanced | low-sea | 2.75, 162, 408k | 1.97, 136, 243k | 1.84, 169 | 2.60, 132 |
+| Phone, CPU ÷4 | strip | 3.12 (noisy) | 11.7 | 12.87 | 23.2 |
+| Phone, CPU ÷4 | climbout | 8.58 | 11.7 | 10.43 | 21.3 |
+| Phone, CPU ÷4 | low-sea | 12.75 | 13.3 | 14.34 | 23.3 |
+
+The phone rows for WebGPU are after the two fixes below; the WebGL2 phone rows are from the first run, before them.
+Measured the same afternoon without the scenery (`--noenv`), the WebGPU phone setup was 9.2 / 8.5 / 10.4 ms: **the
+scenery costs about 2.5–3 ms of CPU time per frame on the throttled phone** (about 0.7 ms on the desktop), nearly all
+of it inside `renderer.render()`. The first measurement was worse (15–16 ms); two changes brought it down: per-object
+frustum culling off on the batches (three.js walks every instance of every batch for every pass to cull them; the
+plants are already limited to those near the camera) and, on Balanced, no shadows from the plants and a shorter model
+range (40 m full model, 150 m decimated, impostors beyond).
+
+**After the review fixes** (same day; palms keep their full model to 200 m on High and 110 m on Balanced, impostors
+recoloured, foliage alpha kept far off). One run each, average ms and draws; "without" is `--noenv`, the same build
+with no scenery:
+
+| Setup | Scene | WebGPU | WebGPU without | WebGL2 | WebGL2 without |
+| --- | --- | --- | --- | --- | --- |
+| High | strip / climbout / low-sea | 3.27 / 3.22 / 3.30 | | 3.60 / 2.91 / 3.46 | |
+| Balanced | strip / climbout / low-sea | 1.74 / 1.54 / 1.72 | | 2.23 / 2.11 / 2.36 | |
+| Phone, CPU ÷4 | strip | 12.0 (158 draws) | 9.1 (134) | 17.3 (138) | 11.6 (139) |
+| Phone, CPU ÷4 | climbout | 11.4 (149) | 8.8 (115) | 16.5 (132) | 10.1 (117) |
+| Phone, CPU ÷4 | low-sea | 13.5 (176) | 11.4 (167) | 20.0 (157) | 13.1 (169) |
+
+**Against the 8 ms phone budget: every phone row is over it, with or without the scenery.** The game without the
+scenery is already at 8.8–13 ms on this throttled setup; the scenery adds about 2.5–3 ms on WebGPU and 5–6 ms on
+WebGL2, almost all of it CPU time inside `renderer.render()`. Two things were tried and measured:
+
+- An `InstancedMesh` per plant kind and material on WebGPU in place of the `BatchedMesh` per material: the same frame
+  time and draw count within noise (phone 13.2 / 11.5 / 12.7 ms against 13.7 / 11.9 / 13.0), so it was not kept. The
+  plants are not where the draws go: at the strip on Balanced most of the ~157 draws are the procedural world (about
+  60 meshes), the aircraft (about 25) and the props (about 35 batches).
+- The WebGPU High strip count read 895 draws in this run (205 in the runs before it, same build but for the palms'
+  range): not explained yet; most likely the shadow pass's batches counted per plant on WebGPU. The frame time was
+  3.3 ms, no worse.
+
+Next for the phone: fewer props batches (merge the small airfield and village models into one atlas material), the
+procedural island meshes merged per island, and the aircraft's parts merged where they don't move.
+
+Where the time goes and what to do next (first measurement):
+
+- On WebGPU a `BatchedMesh` is drawn as one draw per instance range (no multi-draw), so the plants' and props' batches
+  cost more draws than on WebGL2 (254 against 137 at the strip on High). Instanced meshes per plant kind and band
+  (about 40) would draw them in a fixed number of calls on both backends. That is the next step for the phone.
+- The props are one batch per material of each model in sight (25–45 near an airfield and a village), the plants nine
+  batches and one impostor mesh, wherever you are: the draw count does not grow with the number of islands.
+- On WebGL2 at High the frame went from 2.1–2.9 to 3.1–4.3 ms (the ground's texture arrays, normal maps and the extra
+  props); still well inside the 16 ms desktop budget.
+- Downloads: the scenery is 37.3 MB (`assets/env/`), all of it lazy. Every island uses most of the models, so the first
+  islands built fetch most of it in the background soon after the game starts. Balanced still downloads the ground
+  textures (13 MB, 1024²) and shrinks them to 512²; half-size variants in the manifest would save phones most of that.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

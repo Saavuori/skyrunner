@@ -78,7 +78,7 @@ const seaMaterial = () => {
     // over the last few metres of depth, broken up along their length, and wash up on the sand.
     // (Worked out everywhere and masked, since a texture can't be sampled inside a branch in WebGPU.)
     const su = p.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5);
-    const inside = step(0, su.x).mul(step(su.x, 1)).mul(step(0, su.y)).mul(step(su.y, 1)).mul(step(dist, 2500));
+    const onMap = step(0.002, su.x).mul(step(su.x, 0.998)).mul(step(0.002, su.y)).mul(step(su.y, 0.998)), inside = onMap.mul(step(dist, 2500));
     const depth = float(8).sub(texture(SHORE.rt.texture, vec2(su.x, su.y.oneMinus())).r.mul(12));
     const brk = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
     const zone = smoothstep(4.5, 1.5, depth).mul(smoothstep(-0.2, 0.15, depth));
@@ -86,7 +86,16 @@ const seaMaterial = () => {
     const crest = smoothstep(0.7, 0.88, ph).mul(smoothstep(0.88, 0.99, ph).oneMinus()).mul(smoothstep(0.35, 0.65, brk2.add(brk.mul(0.4))));
     const wash = smoothstep(0.9, 0.2, depth).mul(smoothstep(0.5, 0.95, ph).mul(0.6).add(0.4));
     const foam = clamp(zone.mul(crest.add(wash.mul(0.6))), 0, 0.9).mul(smoothstep(1200, 2500, dist).oneMinus()).mul(inside);
-    const col2 = mix(col, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foam), a2 = max(a, foam);
+    // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
+    // camera; beyond it the sea is all deep blue, as it was)
+    const shallow = smoothstep(7, 0.6, depth).mul(onMap).mul(smoothstep(3000, 2400, dist));
+    const turq = vec3(0.16, 0.56, 0.58).mul(shade.mul(0.35).add(0.65));
+    const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
+    const aS = a.mul(mix(1, 0.62, shallow.mul(smoothstep(4, 0.8, depth))));
+    // the waterline: a thin unbroken line of white water where the sea meets the beach, seen from far off
+    const line = smoothstep(0.5, 0.12, depth).mul(smoothstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk.add(brk2.mul(0.5)))).mul(onMap).mul(smoothstep(3000, 2200, dist)).mul(0.75);
+    const foamAll = max(foam, line);
+    const col2 = mix(colS, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
     return new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
 };

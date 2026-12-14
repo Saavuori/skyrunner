@@ -15,7 +15,7 @@ Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 47 modules, about 4,600 lines.
+Sizes are lines, to show where the weight is. `src/` has 58 modules, about 6,500 lines.
 
 | Area | Module | What it does |
 | --- | --- | --- |
@@ -28,14 +28,20 @@ Sizes are lines, to show where the weight is. `src/` has 47 modules, about 4,600
 | | `flight/systems.js` (37) | Extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run each frame by `tick.js` for the systems the profile lists. |
 | Save | `save.js` (175) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it), backup and recovery, export and import. Pure: no DOM, no three.js. |
 | | `progress.js` (42) | The live save (`save`, `persist`), `profile()` (the control profile in use), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
-| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js`, `profiles.js` | Plain data with a `VERSION` each: the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances, and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
-| | `data/validate.js` (142) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
+| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js` | Plain data with a `VERSION` each: the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
+| | `data/validate.js` (235) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
 | World | `world/islands.js` (134) | The island chain: `island(k)`, island types, the easy islands, runway geometry helpers, the height function `landH`. |
 | | `world/jobs.js` (71) | Jobs and missions on offer, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates, surfaces, `groundAt`, the list of built islands `land`. |
-| | `world/terrain.js` (46) | The ground material: colour by height, slope and moisture, detail texture. |
-| | `world/vegetation.js` (140) | Builds an island's mesh, palms, bushes and forests (instanced); each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
-| | `world/airfield.js` (200) | Runways, markings, lights, buildings, windsocks, the parked sister plane; the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced. `refreshLand` builds the islands near you and drops the rest. |
+| | `world/terrain.js` (46) | The procedural ground material (the fallback): colour by height, slope and moisture, detail texture. |
+| | `world/ground.js` (172) | The splatted ground: `splatWeights` (six slots: sand, wet sand, grass, forest floor, rock, dirt, by height, slope, moisture and the strip) baked into each terrain vertex; the Blender ground sets (`assets/env/textures`) packed into two texture arrays (colour with AO and roughness, normals); `groundMaterial(type)` (TSL: island-local UVs, a second 7.3× scale far off, height-blended weights, the macro variation map, normal maps near on High); the strips' asphalt, concrete and gravel (`stripMaps`). |
+| | `world/scenery.js` (190) | The island scenery's conductor: when an island's terrain is built (`sceneryAdd`, from `vegetation.js`) it queues the island and places its scenery between frames, asks for the models it needs (lazy manifest entries), swaps the ground material when the textures are in, starts the plants when every plant model and impostor is in, rebuilds the airfields when their models are in (`onAirfieldModels`), bobs the boats, and drops it all with the island. `sceneryReady()`, `sceneryState()` and `plantMatch()` (each plant as model and impostor side by side, mean colour and cover) for the tests. |
+| | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
+| | `world/envkit.js` (140) | Takes a Blender model apart once into a kit: geometry per level of detail and material (merged, plain floats, RGBA colours), moving parts (the windsock's sock) in their own frame, named anchors; the plants share their materials across files. Foliage cut-outs get `keepCover`: an opacity node that scales the alpha up by a quarter per mip level down, so leaves and fronds do not erode to nothing far away (the renderer copies node properties from plain materials onto the node materials it makes). |
+| | `world/flora.js` (264) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds thin out), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's colour scaled by its gain in `data/scenery.js` so it matches the lit model), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
+| | `world/props.js` (132) | Everything else from `assets/env/` (airfield buildings, PAPI housings, edge-light fittings, houses, boats, rocks, landmarks): one `BatchedMesh` per material of each model for all its copies, full model near, decimated further, nothing beyond the tier's far distance; moving copies (boats, the sock) updated each frame; lamp materials brighten at dusk. |
+| | `world/vegetation.js` (152) | Builds an island's mesh (with its splat weights) and the procedural palms, bushes and forests (instanced; hidden once the Blender plants are in), then hands the island to `world/scenery.js`; each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
+| | `world/airfield.js` (291) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced. `refreshLand` builds the islands near you and drops the rest. |
 | | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
 | | `world/weather.js` (160) | Cumulus clouds (frustum-culled, with bounds padded by the largest puff), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` (131) | The clock, sun and moon, sky colours, night lighting, rain and air movement at a point (`airAt`). |
@@ -43,7 +49,7 @@ Sizes are lines, to show where the weight is. `src/` has 47 modules, about 4,600
 | | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
-| | `render/sea.js` (97) | The sea shader and the shore map (an orthographic height render around the camera). |
+| | `render/sea.js` (106) | The sea shader (ripples, glint, turquoise shallows by depth, the waterline's foam line, surf) and the shore map (an orthographic height render around the camera). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
 | | `render/cameras.js` (289) | Every view: chase, cockpit, wing, tail, nose, orbit, landing (a long lens beside the destination strip within 4 km); free-look by drag or the gamepad's right stick, springing back; sway under g, shake in turbulence, the stall buffet and rough strips, the touchdown jolt (scaled by *Camera motion*); the menu circle; the replay director (`directorStart/Frame/Next`), which plans seeded cuts between angles and ends on the long lens. |
@@ -116,7 +122,9 @@ whenever a panel is up.
    gamepad once a frame in every state before this, so Start pauses and resumes anywhere.
 7. Scenery that follows the camera: sky dome, sea, shore map (redrawn after 1 km), the sun's shadow box (14 m ahead
    of the plane along the view), clouds drifting and wrapping at 7.2 km, the weather, cloud-shadow uniforms, the
-   beams and lead-in lights, the PAPI, particles, forest thinning.
+   beams and lead-in lights, the PAPI, particles, forest thinning, and `sceneryFrame` (`world/scenery.js`): which plants
+   are models and which impostors, the props' levels of detail (both only after the camera has moved 8 m), the boats
+   bobbing, the windsock's sock.
 8. HUD, then `drawFrame(scene, camera)` (`render/post.js`): the scene into a half-float target in linear light, then
    the post chain to the screen. The hangar draws its own scene the same way, with its own pipeline (SMAA: TRAA's
    jitter would undo the hangar's view offset).
@@ -178,6 +186,15 @@ The aircraft: each has a full model (`aircraft.<id>`, about 5 MB with its textur
 models of the aircraft flown; the others load when the player switches to them. Until a model is in (or if it
 fails), the procedural plane flies; when it arrives `dressPlane` swaps it in, and the airfields are built again with
 the far model as the parked sister ship.
+
+The island scenery (`assets/env/`, about 37 MB: 56 models with LODs, plant impostors, 12 ground texture sets) is all
+`lazy` in the manifest: nothing loads it until an island is built, then `world/scenery.js` asks for what that island
+needs. The ground switches to the splat material when every ground texture is in; the plants switch from the
+procedural palms and bushes only when every plant model and impostor is in (so an island is never half one, half the
+other); each airfield is rebuilt once all the airfield models are in; anything else appears when its own model
+arrives. Whatever fails stays procedural (`?noenv` turns the scenery off, for comparison). Placement runs one island
+per timer tick, off the frame. Draws stay flat however much is placed: the plants are about 10 batches in all, the
+props one batch per material of each model in sight (about 30–45 near an airfield and a village).
 
 ## Preserve, refactor, replace
 

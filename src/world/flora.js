@@ -1,0 +1,264 @@
+import * as THREE from "three";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, length, max, mix, normalize, select, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { save } from "../progress.js";
+import { scene } from "../render/graphics.js";
+import { PLANTS, TIERS } from "../data/scenery.js";
+import { conform, kit } from "./envkit.js";
+import { PLANT_NAMES } from "./scatter.js";
+import { getAsset } from "../assets.js";
+
+// ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
+// Every plant of every island built is in one list per island (world/scatter.js placed them). Near the camera they are
+// drawn as models: the full model (LOD0) within the tier's lod0, casting shadows on High, the decimated one (LOD1) out
+// to its mesh distance (the palms: the full model again, out to the tier's whole distance). Each material (palm bark, fronds, coconuts, bark, leaves) is one BatchedMesh for every plant near and
+// one for every plant in the middle distance, so all the plants in view cost nine draws (and five in the shadow pass)
+// however many islands there are. Which plants are models is worked out again whenever the camera has moved 8 m, from
+// a grid of 64 m cells round the camera. Beyond the mesh distance each plant is an impostor: one camera-facing quad
+// showing a picture of the plant from the front or the side (blended by the angle you see it from), all of them one
+// instanced mesh whose vertex shader drops those nearer than the mesh distance, too far, or thinned out with distance.
+export const FL = { on: false, pools: null, imp: null, islands: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
+const CELL = 64;
+const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1);
+export const uGain = uniform(new THREE.Vector3(1, 1, 1));
+// the impostors are hidden nearer than this (tests set it to see one up close; floraFrame sets it every frame)
+export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
+
+// ---------- pools: the plants drawn as models, near (LOD0, shadows on High) and middle (LOD1, no shadows) ----------
+// A pool is a BatchedMesh per material (palm bark, fronds, coconuts, bark, leaves) holding every kind of plant, drawn
+// with one multi-draw call each. add gives a handle for a plant put in, drop takes it out again. (Measured against an
+// InstancedMesh per plant kind and material on WebGPU: the same frame time and draw count, so one way for both.)
+// Plants with no LOD1 (the palms) are their full model in the middle band too, without shadows.
+const CAP = { near: 2500, mid: 12000 };
+function batchPool(band, L) {
+    const meshes = new Map(), geo = new Map(), per = new Map();
+    PLANT_NAMES.forEach((p, pi) => { const K = kit(p); const lod = (!NO_LOD1[pi] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([pi, g]); } });
+    for (const [mk, list] of per) {
+        conform(list.map(([, g]) => g));
+        const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
+        const bm = new THREE.BatchedMesh(CAP[band], v, ix, kit(PLANT_NAMES[list[0][0]]).mats.get(mk));
+        // no per-plant culling: three.js would walk every plant of every batch in every pass, and the plants drawn as
+        // models are only those round the camera anyway
+        bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
+        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0;
+        const ids = new Map();
+        for (const [pi, g] of list) ids.set(pi, bm.addGeometry(g));
+        meshes.set(mk, bm); geo.set(mk, ids);
+        scene.add(bm);
+    }
+    return {
+        meshes: [...meshes.values()],
+        add(kind, m, c) {
+            const h = [];
+            for (const [mk, bm] of meshes) {
+                const gid = geo.get(mk).get(kind);
+                if (gid === undefined) continue;
+                if (bm.userData.live >= bm.maxInstanceCount) { FL.full = true; continue; }
+                const id = bm.addInstance(gid);
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, c);
+                h.push([bm, id]);
+            }
+            return h;
+        },
+        drop(kind, h) { for (const [bm, id] of h) { bm.deleteInstance(id); bm.userData.live--; } },
+        frame(shadows) { for (const bm of meshes.values()) { bm.visible = bm.userData.live > 0; bm.castShadow = shadows; } },
+    };
+}
+function makePools() {
+    return { near: batchPool("near", 0), mid: batchPool("mid", 1) };
+}
+
+// ---------- impostors ----------
+// the ten pictures in one texture array (512 × 256 each: front view left, side view right)
+function impostorArray() {
+    const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * PLANT_NAMES.length);
+    // each picture's colour times its gain (src/data/scenery.js), in linear light, once here rather than per pixel drawn
+    const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
+    PLANT_NAMES.forEach((p, i) => {
+        const t = getAsset("env.imp." + p), k = (PLANTS[p] && PLANTS[p].imp) || [1, 1, 1];
+        g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
+        const px = g.getImageData(0, 0, W, H).data;
+        for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
+        data.set(px, i * W * H * 4);
+    });
+    const t = new THREE.DataArrayTexture(data, W, H, PLANT_NAMES.length);
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    return t;
+}
+function impostorMesh() {
+    const info = getAsset("env.impostors"), arr = impostorArray();
+    // each plant's quad size (m) and how far up its picture the plant stands
+    const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.instanceCount = 0;
+    const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
+    // aP: x, y, z, quad size; aQ: picture (plant), yaw, tint, keep
+    const C = aP.xyz, toCam = cameraPosition.sub(C), d = length(toCam), v = normalize(vec2(toCam.x, toCam.z));
+    // thinned with distance as the procedural forests were: all of them within 1 km of the camera, 40% from 4 km
+    const thin = float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
+    // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1)
+    const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN).sub(14);
+    const show = step(from, d).mul(step(d, uFar)).mul(step(aQ.w, thin));
+    const right = vec3(v.y, 0, v.x.negate());
+    const pos = C.add(right.mul(corner.x.mul(aP.w))).add(vec3(0, corner.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
+    // which picture: the front where you look at the plant's front or back, the side where you look across it
+    const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
+    const vFront = varying(smoothstep(0.45, 0.8, abs(cf))), vFlipF = varying(step(cf, 0)), vFlipS = varying(step(cs, 0));
+    const vLayer = varying(aQ.x), vTint = varying(aQ.z);
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
+    m.positionNode = pos;
+    const look = Fn(() => {
+        const u = uv(), layer = int(vLayer.add(0.5));
+        const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
+        const a = texture(arr, vec2(uf, u.y.oneMinus())).depth(layer), b = texture(arr, vec2(us, u.y.oneMinus())).depth(layer);
+        return mix(b, a, vFront);
+    })();
+    // the pictures are albedo × occlusion under a white sky: lit like the trees, from a normal that leans to the camera
+    m.colorNode = vec4(look.rgb.mul(uGain).mul(mix(0.9, 1.15, vTint)), 1);
+    m.opacityNode = look.a;
+    // a canopy is lit mostly from above: the normal leans only a little towards the camera, or a tree with the sun
+    // behind it would go black against the sky
+    const nW = normalize(vec3(v.x.mul(0.35), 1, v.y.mul(0.35)));
+    m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
+    scene.add(mesh);
+    return { mesh, geo: g, size };
+}
+// every island's plants into the one impostor list
+function rebuildImpostors() {
+    const I = FL.imp, n = [...FL.islands].reduce((s, is) => s + is.flora.n, 0);
+    const P = new Float32Array(Math.max(1, n) * 4), Qa = new Float32Array(Math.max(1, n) * 4);
+    let k = 0;
+    for (const is of FL.islands) {
+        const F = is.flora;
+        for (let i = 0; i < F.n; i++, k++) {
+            P[k * 4] = F.x[i]; P[k * 4 + 1] = F.y[i]; P[k * 4 + 2] = F.z[i]; P[k * 4 + 3] = I.size[F.kind[i]] * F.s[i];
+            Qa[k * 4] = F.kind[i]; Qa[k * 4 + 1] = F.yaw[i]; Qa[k * 4 + 2] = F.tint[i]; Qa[k * 4 + 3] = F.keep[i];
+        }
+    }
+    I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
+    I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4));
+    const N = new Float32Array(Math.max(1, n)); let j = 0;
+    for (const is of FL.islands) for (let i = 0; i < is.flora.n; i++) N[j++] = NO_LOD1[is.flora.kind[i]] ? 1 : 0;
+    I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(N, 1));
+    I.geo.instanceCount = n;
+    FL.stats.imp = n;
+}
+
+// ---------- islands ----------
+// L: world/scatter.js's lists; the island keeps them in typed arrays with a 64 m cell index
+export function floraAdd(is, L) {
+    const n = L.x.length, F = { n, x: Float32Array.from(L.x), y: Float32Array.from(L.y), z: Float32Array.from(L.z), s: Float32Array.from(L.s), yaw: Float32Array.from(L.yaw), lx: Float32Array.from(L.lx), lz: Float32Array.from(L.lz), kind: Uint8Array.from(L.kind), keep: Float32Array.from(L.keep), tint: Float32Array.from(L.tint), band: new Int8Array(n).fill(2), ids: new Array(n) };
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < n; i++) { x0 = Math.min(x0, F.x[i]); z0 = Math.min(z0, F.z[i]); x1 = Math.max(x1, F.x[i]); z1 = Math.max(z1, F.z[i]); }
+    if (!n) { x0 = z0 = x1 = z1 = 0; }
+    const cx = Math.max(1, Math.ceil((x1 - x0 + 1) / CELL)), cz = Math.max(1, Math.ceil((z1 - z0 + 1) / CELL)), cellOf = i => Math.floor((F.z[i] - z0) / CELL) * cx + Math.floor((F.x[i] - x0) / CELL);
+    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => cellOf(a) - cellOf(b)), start = new Int32Array(cx * cz + 1);
+    for (const i of order) start[cellOf(i) + 1]++;
+    for (let c = 0; c < cx * cz; c++) start[c + 1] += start[c];
+    Object.assign(F, { order: Int32Array.from(order), start, x0, z0, cx, cz, active: new Set() });
+    is.flora = F;
+    FL.islands.add(is);
+    if (FL.on) rebuildImpostors();
+    FL.at.set(1e9, 0, 0);
+}
+export function floraDrop(is) {
+    const F = is.flora;
+    if (!F) return;
+    for (const i of F.active) setBand(F, i, 2);
+    FL.islands.delete(is);
+    is.flora = null;
+    if (FL.on) rebuildImpostors();
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
+const Y = new THREE.Vector3(0, 1, 0);
+// move plant i of island F to band b (0 near, 1 middle, 2 not drawn as a model)
+function setBand(F, i, b) {
+    const old = F.band[i];
+    if (old === b) return;
+    const P = FL.pools;
+    if (old < 2) {
+        if (F.ids[i] !== null && F.ids[i] !== undefined) P[old ? "mid" : "near"].drop(F.kind[i], F.ids[i]);
+        F.ids[i] = null; FL.stats[old ? "mid" : "near"]--;
+    }
+    F.band[i] = b;
+    if (b === 2) { F.active.delete(i); return; }
+    const band = b ? "mid" : "near";
+    _q.setFromAxisAngle(Y, F.yaw[i]); _q2.setFromEuler(_e.set(F.lx[i], 0, F.lz[i])); _q.premultiply(_q2);
+    _m.compose(_p.set(F.x[i], F.y[i], F.z[i]), _q, _s.setScalar(F.s[i]));
+    // a little colour per plant: yellower or darker, never two neighbours the same
+    const t = F.tint[i]; _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
+    F.ids[i] = P[band].add(F.kind[i], _m, _c, F, i);
+    F.active.add(i); FL.stats[band]++;
+}
+// palms have no LOD1 worth drawing (decimated, their fronds go thin and half of them vanish): they are the full model
+// out to the tier's `whole` (shadows only within lod0, like the rest) and impostors beyond
+const NO_LOD1 = PLANT_NAMES.map(p => PLANTS[p].lod1 === false);
+// once a frame: which plants are models, at the camera's place (only once it has moved 8 m, or the tier changed)
+export function floraFrame(cam) {
+    if (!FL.on) return;
+    const T = TIERS[save.gfx] || TIERS.balanced, tierKey = save.gfx;
+    uMesh.value = T.mesh; uWhole.value = T.whole; uFar.value = T.far; uDensity.value = T.density;
+    if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 64) return;
+    FL.at.copy(cam); FL.tier = tierKey;
+    const near = T.lod0, R = Math.max(T.mesh, T.whole) + 10;
+    const bandAt = (k, d) => d < near ? 0 : d < (NO_LOD1[k] ? T.whole : T.mesh) ? 1 : 2;
+    for (const is of FL.islands) {
+        const F = is.flora;
+        // those that are models now: keep, move or drop them
+        for (const i of [...F.active]) {
+            const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
+            setBand(F, i, F.keep[i] > T.density ? 2 : bandAt(F.kind[i], d));
+        }
+        // and the ones in the cells round the camera
+        const c0 = Math.max(0, Math.floor((cam.x - R - F.x0) / CELL)), c1 = Math.min(F.cx - 1, Math.floor((cam.x + R - F.x0) / CELL));
+        const r0 = Math.max(0, Math.floor((cam.z - R - F.z0) / CELL)), r1 = Math.min(F.cz - 1, Math.floor((cam.z + R - F.z0) / CELL));
+        if (c0 > c1 || r0 > r1 || Math.abs(cam.y) > R + 200) continue;
+        for (let rz = r0; rz <= r1; rz++) for (let cx = c0; cx <= c1; cx++) {
+            const cell = rz * F.cx + cx;
+            for (let o = F.start[cell]; o < F.start[cell + 1]; o++) {
+                const i = F.order[o];
+                if (F.band[i] < 2 || F.keep[i] > T.density) continue;
+                const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
+                if (d < R) setBand(F, i, bandAt(F.kind[i], d));
+            }
+        }
+    }
+    // a pool with nothing in it isn't drawn at all; the near plants cast shadows on High only (on Balanced the shadow
+    // pass would draw them all again)
+    FL.pools.near.frame(!!T.shadows); FL.pools.mid.frame(false);
+}
+// the kits and the impostors have arrived: start drawing
+export function floraStart() {
+    if (FL.on) return true;
+    if (PLANT_NAMES.some(p => !kit(p)) || !getAsset("env.impostors") || PLANT_NAMES.some(p => !getAsset("env.imp." + p))) return false;
+    FL.pools = makePools();
+    FL.imp = impostorMesh();
+    FL.on = true;
+    rebuildImpostors();
+    FL.at.set(1e9, 0, 0);
+    return true;
+}
+// one plant as an impostor on its own, drawn with the impostors' material (for tests: does it match the model?)
+export function impostorProbe(kind, x, y, z, yaw = 0) {
+    if (!FL.on) return null;
+    const I = FL.imp, g = new THREE.InstancedBufferGeometry();
+    for (const k of ["position", "uv"]) g.setAttribute(k, I.geo.attributes[k]);
+    g.setIndex(I.geo.index);
+    g.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array([x, y, z, I.size[kind]]), 4));
+    g.setAttribute("aQ", new THREE.InstancedBufferAttribute(new Float32Array([kind, yaw, 0.5, 0]), 4));
+    g.setAttribute("aN", new THREE.InstancedBufferAttribute(new Float32Array([NO_LOD1[kind] ? 1 : 0]), 1));
+    g.instanceCount = 1;
+    const m = new THREE.Mesh(g, I.mesh.material);
+    m.frustumCulled = false;
+    return m;
+}
+// how many draws the plants cost in the main view now (for tests): meshes with plants in them, and the impostors
+export function floraDraws() { if (!FL.on) return 0; let n = 1; for (const band of ["near", "mid"]) for (const m of FL.pools[band].meshes) if (m.visible) n++; return n; }

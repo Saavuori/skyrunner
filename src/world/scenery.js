@@ -1,0 +1,198 @@
+import * as THREE from "three";
+import { kit, wantKit } from "./envkit.js";
+import { GROUND_STATE, groundMaterial, wantGround, wantStrips } from "./ground.js";
+import { FL, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, setImpostorNear } from "./flora.js";
+import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
+import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks } from "./scatter.js";
+import { AIRFIELD, AIRFIELD_LIGHTS, BOATS, PLANTS, TIERS } from "../data/scenery.js";
+import { renderer, scene } from "../render/graphics.js";
+import { save } from "../progress.js";
+import { wantAsset } from "../assets.js";
+
+// ---------- the island scenery from assets/env/: what to load, when, and putting it in the world ----------
+// world/vegetation.js builds each island's terrain (and its procedural palms and bushes) at once, then hands the island
+// here. In the background, one island at a time (so no frame waits for it), its plants, rocks, villages, boats and
+// landmarks are placed (world/scatter.js) and the models they need are asked for; they load on demand
+// (assets/manifest.json lists them as lazy). As things arrive they replace the procedural scenery:
+//   the ground textures: the splat material (world/ground.js) on every island;
+//   every plant model and impostor: the batched plants (world/flora.js), and the procedural palms and bushes go;
+//   the airfield models: the strips are built again with them (world/airfield.js);
+//   anything else: its copies appear (world/props.js).
+// Whatever fails or never arrives, the procedural scenery stays, and the game plays the same.
+export const SC = { queue: [], busy: false, asked: new Set(), pending: 0, failed: new Set(), islands: new Set(), boats: [], onAirfield: null, applied: { ground: false, flora: false, airfield: false } };
+const ENV_OK = () => !/[?&]noenv\b/.test(location.search);
+
+function ask(name, moving) {
+    if (SC.asked.has(name)) return wantKit(name, moving);
+    SC.asked.add(name); SC.pending++;
+    return wantKit(name, moving).then(k => { SC.pending--; if (!k) SC.failed.add(name); else propsKitArrived(); return k; });
+}
+function askAsset(id) {
+    if (SC.asked.has(id)) return wantAsset(id);
+    SC.asked.add(id); SC.pending++;
+    return wantAsset(id).then(a => { SC.pending--; if (!a) SC.failed.add(id); return a; });
+}
+// everything the airfields need: the buildings, the PAPI housings, the edge-light fittings, the strips' textures
+export const AIRFIELD_MODELS = [...new Set(AIRFIELD.map(a => a.model).concat(Object.values(AIRFIELD_LIGHTS)))];
+export const airfieldReady = () => AIRFIELD_MODELS.every(m => kit(m));
+let started = false;
+function start() {
+    if (started || !ENV_OK()) return;
+    started = true;
+    // the ground
+    SC.pending++;
+    wantGround().then(ok => { SC.pending--; if (ok) applyGround(); else SC.failed.add("ground"); });
+    SC.pending++;
+    wantStrips().then(() => { SC.pending--; if (SC.onStrips) SC.onStrips(); });
+    // the plants and their impostors
+    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p))]).then(() => {
+        if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); }
+    });
+    // the airfields
+    Promise.all(AIRFIELD_MODELS.map(m => ask(m, m === "windsock" ? ["Sock"] : []))).then(() => {
+        if (airfieldReady() && SC.onAirfield) { SC.applied.airfield = true; SC.onAirfield(); }
+    });
+}
+// the splat material on every island built so far (and on those built later, in sceneryAdd)
+function applyGround() {
+    for (const is of SC.islands) if (is.ground) { const m = groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
+    SC.applied.ground = GROUND_STATE.state === "ready";
+}
+// a new island's terrain is built: G is its height grid (world/scatter.js makeGrid)
+export function sceneryAdd(is, G) {
+    if (!ENV_OK()) return;
+    start();
+    SC.islands.add(is);
+    if (GROUND_STATE.state === "ready") { const m = groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
+    is.sceneGrid = G;
+    SC.queue.push(is);
+    pump();
+}
+export function sceneryDrop(is) {
+    SC.islands.delete(is);
+    SC.queue = SC.queue.filter(q => q !== is);
+    floraDrop(is);
+    dropProps(is);
+    if (is.afOwner) dropProps(is.afOwner);
+    SC.boats = SC.boats.filter(b => b.is !== is);
+    is.sceneGrid = null;
+}
+// one island at a time, between frames
+function pump() {
+    if (SC.busy || !SC.queue.length) return;
+    SC.busy = true;
+    setTimeout(() => {
+        SC.busy = false;
+        const is = SC.queue.shift();
+        if (is && is.sceneGrid && SC.islands.has(is)) {
+            try { place(is, is.sceneGrid); } catch (e) { console.warn("scenery: placing failed on", is.name || "an islet", e); }
+            is.sceneGrid = null;
+        }
+        pump();
+    }, 0);
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
+function place(is, G) {
+    const S = placeSettlements(is, G);
+    const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
+    is.scenery = { plants: plants.x.length, rocks: rocks.x.length, props: S.props.length, boats: S.boats.length, villages: S.villages.map(v => ({ x: Math.round(v.x), z: Math.round(v.z), houses: v.n })), landmarks: S.props.filter(p => p.landmark).map(p => ({ model: p.model, x: Math.round(p.x), z: Math.round(p.z) })) };
+    floraAdd(is, plants);
+    rocks.kind.forEach((k, i) => {
+        const name = ROCK_NAMES[k];
+        _q.setFromEuler(_e.set((rocks.tint[i] - 0.5) * 0.3, rocks.yaw[i], (rocks.keep[i] - 0.5) * 0.3));
+        // cliffs are scaled a little unevenly, so the same chunk reads differently
+        const s = rocks.s[i], sy = /cliff/.test(name) ? s * (0.85 + rocks.tint[i] * 0.3) : s;
+        _m.compose(_p.set(rocks.x[i], rocks.y[i], rocks.z[i]), _q, _s.set(s, sy, s));
+        addProp(is, name, _m, "rock");
+        ask(name);
+    });
+    for (const p of S.props) {
+        _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(Y, p.yaw), _s.setScalar(1));
+        p.item = addProp(is, p.model, _m);
+        ask(p.model);
+    }
+    for (const b of S.boats) {
+        _m.compose(_p.set(b.x, 0, b.z), _q.setFromAxisAngle(Y, b.yaw), _s.setScalar(1));
+        const item = addProp(is, b.model, _m);
+        SC.boats.push({ is, item, x: b.x, z: b.z, yaw: b.yaw, ph: b.ph });
+        ask(b.model);
+    }
+}
+
+// every frame: the plants and props near the camera, boats bobbing at anchor
+const _b = new THREE.Matrix4();
+export function sceneryFrame(cam, t) {
+    if (!started) return;
+    floraFrame(cam);
+    const bob = BOATS.bob, roll = BOATS.roll * Math.PI / 180;
+    for (const b of SC.boats) {
+        if (!b.item.ids) continue;
+        const y = Math.sin(t * 0.9 + b.ph) * bob, p = Math.sin(t * 0.63 + b.ph * 1.3) * roll * 0.6, r = Math.sin(t * 0.81 + b.ph * 0.7) * roll;
+        _q.setFromEuler(_e.set(p, b.yaw, r, "YXZ"));
+        _b.compose(_p.set(b.x, y, b.z), _q, _s.setScalar(1));
+        moveProp(b.item, _b);
+    }
+    propsFrame(cam);
+}
+// for tests and the stats: what has arrived and what is drawn
+export function sceneryState() {
+    return { pending: SC.pending, queued: SC.queue.length + (SC.busy ? 1 : 0), failed: [...SC.failed], applied: Object.assign({}, SC.applied), ground: GROUND_STATE.state, flora: FL.on, plants: FL.stats, props: Object.assign({}, PR.stats), draws: { flora: floraDraws(), props: propsDraws() }, full: FL.full };
+}
+// resolves once nothing is queued or loading (or after ms): for tests and screenshots
+export async function sceneryReady(ms = 60000) {
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms && (!started || SC.pending > 0 || SC.queue.length || SC.busy)) await new Promise(ok => setTimeout(ok, 50));
+    return sceneryState();
+}
+// whoever builds the airfields hears when their models are in (world/airfield.js)
+export function onAirfieldModels(fn) { SC.onAirfield = fn; if (SC.applied.airfield) fn(); }
+export function onStripTextures(fn) { SC.onStrips = fn; }
+
+// for tests and tuning: every plant drawn as the model you see just before it turns into its impostor (left) and as
+// that impostor (right), side by side up in the sky at the switch distance, under the game's sun and sky. Returns each
+// one's mean colour (linear, over the pixels the plant covers, found against a frame without it) and the share of the
+// frame it covers. dist and level (0, 1) override the distance and the model's level of detail.
+export async function plantMatch(dist = null, level = null) {
+    if (!FL.on) return null;
+    const T = TIERS[save.gfx] || TIERS.balanced, W = 256, H = 256;
+    const rt = new THREE.RenderTarget(W * 2, H);
+    const cam = new THREE.PerspectiveCamera(5, 2, 10, 20000), base = new THREE.Vector3(0, 400, 0);
+    cam.position.copy(base); cam.lookAt(base.x, base.y, base.z - 1); cam.updateMatrixWorld();
+    const read = async () => { renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); return await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W * 2, H); };
+    const out = {}, hidden = [];
+    // only the plant on show and the lights: the rest of the world hidden while it draws (and the sky behind)
+    for (const o of scene.children) if (!o.isLight) { hidden.push([o, o.visible]); o.visible = false; }
+    setImpostorNear(0);
+    // the WebGL2 backend waits for the pixels by polling on animation frames; the tests hold those, so poll on timers
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 4);
+    try {
+        const bg = await read();
+        for (let k = 0; k < PLANT_NAMES.length; k++) {
+            const whole = PLANTS[PLANT_NAMES[k]].lod1 === false, D = dist || (whole ? T.whole : T.mesh) + 10;
+            const K = kit(PLANT_NAMES[k]), lod = K.lods[level ?? (whole || D < T.lod0 ? 0 : 1)] || K.lods[0], model = new THREE.Group();
+            for (const [mk, g] of lod) model.add(new THREE.Mesh(g, K.mats.get(mk)));
+            const half = Math.tan(2.5 * Math.PI / 180) * D, x = half, y = base.y - (FL.imp.size[k] || 10) * 0.5;
+            model.position.set(-x, y, base.z - D);
+            const imp = impostorProbe(k, x, y, base.z - D, 0);
+            scene.add(model, imp);
+            const px = await read();
+            scene.remove(model, imp); imp.geometry.dispose();
+            const m = [[0, 0, 0, 0], [0, 0, 0, 0]];
+            for (let i = 0; i < W * 2 * H; i++) {
+                const o = i * 4, d = Math.abs(px[o] - bg[o]) + Math.abs(px[o + 1] - bg[o + 1]) + Math.abs(px[o + 2] - bg[o + 2]);
+                if (d < 6) continue;
+                const a = m[(i % (W * 2)) < W ? 0 : 1];
+                a[0] += px[o]; a[1] += px[o + 1]; a[2] += px[o + 2]; a[3]++;
+            }
+            // [the model, the impostor, the distance]
+            out[PLANT_NAMES[k]] = [...m.map(a => ({ rgb: a.slice(0, 3).map(v => +(v / Math.max(1, a[3]) / 255).toFixed(4)), cover: +(a[3] / (W * H)).toFixed(4) })), D];
+        }
+    } finally {
+        window.requestAnimationFrame = raf;
+        for (const [o, v] of hidden) o.visible = v;
+    }
+    FL.tier = "";
+    rt.dispose();
+    return { plants: out };
+}

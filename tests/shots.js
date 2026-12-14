@@ -52,6 +52,20 @@ function helpers() {
             st.vel.set(Lx, -2.5 * 1.944 / kt, Lz).setLength(kt / 1.944);
             st.w.set(0, 0, 0); st.thr = st.rpm = 0.35; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
         },
+        // in level flight over world point (x, z), agl metres above the ground there (or the sea), heading yaw
+        // (radians, 0 = north, -z), at kt knots
+        over(x, z, agl, yaw = 0, kt = 75) {
+            const s = window.__sky, st = s.st;
+            st.pos.set(x, Math.max(0, s.groundAt(x, z)) + agl, z);
+            st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+            st.vel.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(kt / 1.944);
+            st.w.set(0, 0, 0); st.thr = st.rpm = 0.6; st.parked = false; st.wheels = 0; st.ias = kt / 1.944;
+            this.quiet();
+        },
+        // no message over the view (the approach briefing a respawn shows)
+        quiet() { const m = document.getElementById("msg"); if (m) m.style.opacity = 0; },
+        // the heading from (x, z) towards (tx, tz)
+        toward: (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z)),
         fly(secs, keys = {}) {
             const s = window.__sky;
             for (const k in s.keys) delete s.keys[k];
@@ -103,6 +117,13 @@ const SCENES = [
     { name: "23-upgraded", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); s.dress({ engine: 5, tank: 3, eff: 5, wing: 5, gear: 5, hold: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.2, pitch: 0.25, dist: 15 }); SH.frames(60); s.dress(); s.setCam("chase", true); } },
     { name: "25-cockpit-bush", run: () => { const s = __sky; s.clock = 11; s.save.plane = "bush"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 75, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); } },
     { name: "26-cockpit-twin", run: () => { const s = __sky; s.clock = 11; s.save.plane = "twin"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 85, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); s.setCam("chase", true); s.save.plane = "runner"; s.spec(); s.dress(); } },
+    // the island scenery (step 4b): the Blender plants, rocks, buildings, villages, boats and landmarks
+    { name: "27-island-altitude", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); const is = s.island(0); SH.over(is.x + 1700, is.z + 1300, 520, SH.toward(is.x + 1700, is.z + 1300, is.x, is.z)); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.25, pitch: 0.42, dist: 26 }); SH.fly(0.5); } },
+    { name: "28-forest-low", run: () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair"); const is = s.island(1); SH.over(is.x + 250, is.z + 420, 45, SH.toward(is.x + 250, is.z + 420, is.x - 100, is.z - 100), 70); SH.fly(0.5); } },
+    { name: "29-airfield-close", run: () => { const s = __sky; s.clock = 9; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -1.25, pitch: 0.06, dist: 30 }); SH.frames(60); SH.quiet(); } },
+    { name: "30-village-harbour", run: () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0], dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 230 - dz / l * 60, z = v.z + dz / l * 230 + dx / l * 60; SH.over(x, z, 45, SH.toward(x, z, v.x, v.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.35, pitch: 0.1, dist: 16 }); SH.fly(0.3); } },
+    { name: "31-shoreline", run: () => { const s = __sky; s.clock = 11.5; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 240, z = v.z + dz / l * 240; SH.over(x, z, 20, SH.toward(x, z, v.x, v.z) + 0.75, 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.08, dist: 18 }); SH.fly(0.3); } },
+    { name: "32-landmark", run: () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair"); const is = s.land.find(i => i.scenery && i.scenery.landmarks.length) || s.island(1), L = is.scenery.landmarks[0] || { x: is.x, z: is.z }, x = L.x + 110, z = L.z + 110; SH.over(x, z, 55, SH.toward(x, z, L.x, L.z), 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0, pitch: 0.38, dist: 14 }); SH.fly(0.3); } },
     { name: "24-settings-graphics", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("gfx"); SH.frames(30); } },
 ];
 
@@ -142,6 +163,9 @@ const SCENES = [
             // every scene starts from the chase camera, outside any replay
             await page.evaluate(() => { const s = window.__sky; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
             await page.evaluate(`(${sc.run.toString()})()`);
+            // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
+            // more frame to draw it
+            await page.evaluate(async () => { const s = window.__sky; if (s.sceneryReady) { await s.sceneryReady(60000); SH.frames(1); } });
             await page.waitForTimeout(50);
             await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);

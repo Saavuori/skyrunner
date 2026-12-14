@@ -4,9 +4,12 @@
 //   kind      gltf (.glb or .gltf: Draco, meshopt and KTX2 textures welcome), texture (.png, .jpg, .webp or .ktx2),
 //             json, or binary (an ArrayBuffer, e.g. a sound to decode once there is an AudioContext)
 //   required  the loading screen waits for it (for at most `wait` seconds); the rest load after the menu is up
+//   lazy      only when something asks for it (wantAsset): the island scenery (assets/env/), which loads as the
+//             islands that use it are built, so a phone never fetches what it doesn't show
 //   version   the file's own version: it goes into the URL, so the service worker and the browser see a changed
 //             file as a new one (bump it whenever the file changes)
 //   color     textures only: false for data (normal or roughness maps), which mustn't be read as sRGB
+//   size      the file's size in bytes, for reference (what a phone fetches); not read by the game
 // Nothing here may stop the game. A file that is missing, broken or late is null: whoever wanted it keeps drawing
 // the procedural model the game always had. ready never fails, and resolves by `wait` seconds at the latest.
 // For tests, ?assets=<path> reads another manifest from this site (tests/fixtures/manifest.json).
@@ -30,6 +33,8 @@ export const whenAsset = async id => { await parsed; return want.get(id) || null
 // the same, but a background file is fetched now rather than in its turn: for what the player needs next (the
 // aircraft just picked in the hangar)
 export const wantAsset = async id => { await parsed; if (starter) starter(id); return want.get(id) || null; };
+// is id in the manifest at all (once it has been read)
+export const listedAsset = async id => { await parsed; return want.has(id); };
 
 // the loaders are only fetched when a file needs them: a manifest without models costs nothing. One of each, shared
 // by every file (the promise is kept, so files that start together don't make one each)
@@ -92,6 +97,6 @@ async function loadAll(onProgress) {
     await Promise.race([all, later(wait)]);
     for (const a of required) if (!got.has(a.id)) { loading.late.push(a.id); console.warn(`assets: ${a.id} is late: the game starts without it`); }
     // the others after the menu is up, one at a time, so they don't hold up the first frames
-    (async () => { for (const a of list) if (!a.required) await start(a); })();
+    (async () => { for (const a of list) if (!a.required && !a.lazy) await start(a); })();
     return loading;
 }
