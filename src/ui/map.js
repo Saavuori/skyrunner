@@ -1,12 +1,16 @@
 import { $ } from "../util.js";
 import { land } from "../world/jobs.js";
 import { _f, st, wind } from "../flight/physics.js";
+import { save } from "../progress.js";
+import { SIGHTED, level } from "../discovery.js";
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
+// It shows what the pilot has seen (src/discovery.js): runways of places sighted or better, and for a target known only
+// by rumour, the dashed area where it should be (a: discovery.js aim()).
 const amap = $("amap"), mx = amap.getContext("2d");
 let mapR = 3000;
-export function drawMap(t, s) {
-    const S = amap.width, c = S / 2, R = c - 5, rw = t.rw, d = Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z);
+export function drawMap(t, s, a) {
+    const S = amap.width, c = S / 2, R = c - 5, rw = t.rw, seen = !a || a.lv >= SIGHTED, d = seen ? Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z) : Math.max(0, Math.hypot(a.x - st.pos.x, a.z - st.pos.z) - a.r * 0.5);
     mapR += (([1500, 3000, 6000, 12000, 24000].find(r => r >= d * 1.3) || 24000) - mapR) * 0.1;
     const k = R / mapR, fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     const P = (x, z) => { const dx = x - st.pos.x, dz = z - st.pos.z; return [c + (dz * fx - dx * fz) * k, c - (dx * fx + dz * fz) * k]; };
@@ -16,16 +20,31 @@ export function drawMap(t, s) {
     mx.lineCap = "round";
     // runways shorter than a few pixels are drawn at a readable length, so their direction still shows
     const strip = (r, col, w, minPx) => { const h = Math.max(r.len * k, minPx) / 2 / k, [ax, ay] = P(r.x - r.dx * h, r.z - r.dz * h), [bx, by] = P(r.x + r.dx * h, r.z + r.dz * h); mx.strokeStyle = col; mx.lineWidth = w; mx.beginPath(); mx.moveTo(ax, ay); mx.lineTo(bx, by); mx.stroke(); return h; };
-    for (const is of land) if (is.rw && is !== t) strip(is.rw, "rgba(255,255,255,0.35)", 4, 10);
+    for (const is of land) if (is.rw && is !== t && level(save, is.id) >= SIGHTED) strip(is.rw, "rgba(255,255,255,0.35)", 4, 10);
+    if (!seen) {
+        // the rumoured area: a dashed gold ring with a question mark
+        const [ax, ay] = P(a.x, a.z), ar = Math.max(10, a.r * k);
+        mx.setLineDash([6, 6]); mx.strokeStyle = "#ffc935"; mx.lineWidth = 3; mx.beginPath(); mx.arc(ax, ay, ar, 0, Math.PI * 2); mx.stroke(); mx.setLineDash([]);
+        mx.fillStyle = "rgba(255,201,53,0.14)"; mx.fill();
+        mx.fillStyle = "#ffc935"; mx.font = "bold 22px Barlow, Arial, sans-serif"; mx.textAlign = "center"; mx.textBaseline = "middle"; mx.fillText("?", ax, ay); mx.textBaseline = "alphabetic";
+        mx.restore();
+        return drawSelf(S, c, R, k);
+    }
     const Lx = rw.dx * s, Lz = rw.dz * s, h = Math.max(rw.len * k, 24) / 2 / k, lead = Math.max(2500 * k, 40) / k;
     const [tx, ty] = P(rw.x - Lx * h, rw.z - Lz * h), [ox, oy] = P(rw.x - Lx * (h + lead), rw.z - Lz * (h + lead));
     mx.setLineDash([8, 7]); mx.strokeStyle = "#ffc935"; mx.lineWidth = 3.5; mx.beginPath(); mx.moveTo(ox, oy); mx.lineTo(tx, ty); mx.stroke(); mx.setLineDash([]);
     strip(rw, "#ffffff", 9, 24);
     // a gold arrowhead on the lead-in line, pointing the way you land
-    const a = Math.atan2(ty - oy, tx - ox), mxp = (ox + tx) / 2, myp = (oy + ty) / 2;
-    mx.fillStyle = "#ffc935"; mx.beginPath(); mx.moveTo(mxp + Math.cos(a) * 11, myp + Math.sin(a) * 11); mx.lineTo(mxp + Math.cos(a + 2.5) * 10, myp + Math.sin(a + 2.5) * 10); mx.lineTo(mxp + Math.cos(a - 2.5) * 10, myp + Math.sin(a - 2.5) * 10); mx.fill();
+    const ang = Math.atan2(ty - oy, tx - ox), mxp = (ox + tx) / 2, myp = (oy + ty) / 2;
+    mx.fillStyle = "#ffc935"; mx.beginPath(); mx.moveTo(mxp + Math.cos(ang) * 11, myp + Math.sin(ang) * 11); mx.lineTo(mxp + Math.cos(ang + 2.5) * 10, myp + Math.sin(ang + 2.5) * 10); mx.lineTo(mxp + Math.cos(ang - 2.5) * 10, myp + Math.sin(ang - 2.5) * 10); mx.fill();
     mx.fillStyle = "#4dff70"; mx.beginPath(); mx.arc(tx, ty, 4, 0, Math.PI * 2); mx.fill();
     mx.restore();
+    drawSelf(S, c, R, k);
+}
+// the wind on the rim, the aircraft in the middle and the scale
+function drawSelf(S, c, R, k) {
+    const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
+    const P = (x, z) => { const dx = x - st.pos.x, dz = z - st.pos.z; return [c + (dz * fx - dx * fz) * k, c - (dx * fx + dz * fz) * k]; };
     // where the wind comes from, on the rim
     if (wind.spd > 1) {
         const [wx, wy] = P(st.pos.x + Math.sin(wind.from) * mapR, st.pos.z - Math.cos(wind.from) * mapR), wa = Math.atan2(wy - c, wx - c), rx = c + Math.cos(wa) * (R - 2), ry = c + Math.sin(wa) * (R - 2);

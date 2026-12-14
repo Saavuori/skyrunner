@@ -1,17 +1,20 @@
 import { Q, V3, clamp, noise } from "./util.js";
-import { MASS, SP, profile, save } from "./progress.js";
+import { MASS, SP, persist, profile, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
 import { buzzGear, buzzTouchdown } from "./ui/haptics.js";
-import { rwLocal } from "./world/islands.js";
-import { approachKt, land } from "./world/jobs.js";
-import { appr, rwyNum, slopeRules, stripText } from "./world/beacons.js";
-import { wx } from "./world/weather.js";
-import { airAt, applySky, clock, setClock } from "./world/daytime.js";
+import { TYPE_NAMES, byId, rwLocal } from "./world/islands.js";
+import { SURF, approachKt, land } from "./world/jobs.js";
+import { appr, landingSense, rwyNum, slopeRules, stripText } from "./world/beacons.js";
+import { visKm, wx } from "./world/weather.js";
+import { airAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
+import { CHARTED, SIGHTED, bearing, compass, level, newSurvey, survey } from "./discovery.js";
+import { trackFound, trackPoint } from "./tracks.js";
+import { CADENCE, CHART } from "./data/discovery.js";
 import { emit } from "./render/effects.js";
 import { noiseBurst } from "./audio.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
-import { DRIFT_OK, arrive, dist2, flash, jolt, meas, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
+import { DRIFT_OK, arrive, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 
 // ---------- per-frame game logic ----------
 export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
@@ -33,6 +36,26 @@ export let stepAcc = 0;
 const prev = { pos: new V3(), q: new Q() }, drawn = { pos: new V3(), q: new Q() };
 // after a teleport (a respawn, a test putting the plane somewhere): draw it where it is, not on the way there
 export function snapPose() { prev.pos.copy(st.pos); prev.q.copy(st.q); stepAcc = 0; }
+// Exploring (src/discovery.js) and the flight log (src/tracks.js) look round every CADENCE s of flight: a count of
+// physics steps, so the same flight sights, charts and records the same at any frame rate. A survey pass in progress
+// and the count start again with every leg.
+const EXPLORE_STEPS = Math.round(CADENCE / STEP);
+let exploreN = 0, surveying = newSurvey();
+export function exploreReset() { exploreN = 0; surveying = newSurvey(); }
+function explore() {
+    trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, st.wheels === 0);
+    const found = survey(save, surveying, st.pos, { visKm: visKm(wx.vis), night: isNight() }, CADENCE);
+    if (!found.length) return;
+    persist();
+    found.forEach(f => trackFound(f.id));
+    // say the most telling find: a place charted, else one sighted
+    const f = found.find(e => e.lv === CHARTED) || found[0], pl = byId(f.id), kind = pl.rw ? (pl.easy ? "small island" : "island") : "islet";
+    const dir = compass(bearing(st.pos.x, st.pos.z, pl.x, pl.z)), km = (Math.hypot(pl.x - st.pos.x, pl.z - st.pos.z) / 1000).toFixed(1);
+    // a sighting waits its turn: not over another message, nor on the ground before the take-off
+    if (f.lv === SIGHTED) { if (st.airT > 2 && msgT < 1) flash(`${kind[0].toUpperCase() + kind.slice(1)} sighted`, `${km} km ${dir}.${pl.rw ? ` Fly within ${(CHART.near / 1000).toFixed(1)} km of its coast below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft to chart it.` : ""} It is on your map now.`, 4); }
+    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, st.pos.x, st.pos.z); flash(`Charted: ${pl.name}`, `${TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
+    else flash("Islet charted", "No airstrip on it. On your map now.", 3);
+}
 // where to draw the plane this frame: between the last two steps in flight (and frozen there while paused),
 // exactly where it is otherwise; more than 30 m from one step to the next can only be a teleport
 export function drawnPose(live) {
@@ -64,6 +87,7 @@ function flightStep(h) {
     if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
+    if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
 }
 export function gameTick(dt) {
     readControls(dt);
@@ -129,7 +153,7 @@ export function gameTick(dt) {
         }
     }
     const t = target(), td = dist2(t);
-    if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : slopeRules(t.rw, wind) || Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${stripText(t.rw, appr.s)}${crossText(t)}${wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500) ? " A shower is passing near the field: expect sink and gusts, and keep a few knots extra." : ""} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
+    if (td < 2200 && hinted !== t.n && st.airT > 3 && level(save, t.id) >= CHARTED) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : slopeRules(t.rw, wind) || Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${stripText(t.rw, appr.s)}${crossText(t)}${wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500) ? " A shower is passing near the field: expect sink and gusts, and keep a few knots extra." : ""} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters

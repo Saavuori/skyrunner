@@ -13,8 +13,9 @@ import * as scenery from "./scenery.js";
 import * as world from "./world.js";
 import * as geo from "./geo.js";
 import * as services from "./services.js";
+import * as discovery from "./discovery.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -313,5 +314,32 @@ export function validateContent(C = CONTENT) {
         str(`services.SERVICES.${k}.name`, v.name);
         if (v.needs !== null && !fac.includes(v.needs)) bad(`services.SERVICES.${k}.needs`, `${v.needs} is not a facility`);
     }
+
+    // discovery: the four states in order (saves store their numbers), ranges that make sense together, and a lead's
+    // area that the sighting range always reaches from its middle, so following a lead finds the place
+    const DC = C.discovery;
+    if (JSON.stringify(DC.STATES) !== JSON.stringify(["unknown", "sighted", "charted", "visited"])) bad("discovery.STATES", "must be unknown, sighted, charted, visited, in that order: saves store the numbers");
+    num("discovery.CADENCE", DC.CADENCE, 0.05, 5);
+    const SI = DC.SIGHT;
+    num("discovery.SIGHT.base", SI.base, 500, 30000); num("discovery.SIGHT.perM", SI.perM, 0, 100); num("discovery.SIGHT.maxAlt", SI.maxAlt, 0, 5000);
+    num("discovery.SIGHT.visShare", SI.visShare, 0.05, 1); num("discovery.SIGHT.nightShare", SI.nightShare, 0.05, 1); num("discovery.SIGHT.sizeRef", SI.sizeRef, 10, 5000);
+    num("discovery.SIGHT.sizeMin", SI.sizeMin, 0.05, 1); num("discovery.SIGHT.sizeMax", SI.sizeMax, 1, 5); int("discovery.SIGHT.ahead", SI.ahead, 1, 20);
+    const CH = DC.CHART;
+    num("discovery.CHART.near", CH.near, 50, 5000); num("discovery.CHART.maxAlt", CH.maxAlt, 30, 3000); num("discovery.CHART.hold", CH.hold, DC.CADENCE, 60);
+    if (CH.near >= SI.base * SI.sizeMin * SI.nightShare) bad("discovery.CHART.near", "charting must start nearer than the shortest sighting range, so a place is sighted before it is charted");
+    const LD = DC.LEADS;
+    int("discovery.LEADS.perVisit", LD.perVisit, 0, 4); num("discovery.LEADS.r", LD.r, 200, 10000); num("discovery.LEADS.offset", LD.offset, 0, 0.95);
+    // the middle of a lead's area is at most offset × r from the island's middle: an island of radius 400 m or more is
+    // sighted from there at sea level, at night, in the worst visibility of any weather
+    const worstVis = Math.min(...Object.values(C.weather.WEATHER).map(w => 1.73 / w.vis / 1000));
+    const reach = Math.min(SI.base, worstVis * 1000 * SI.visShare) * SI.nightShare * Math.max(SI.sizeMin, Math.min(SI.sizeMax, 400 / SI.sizeRef));
+    if (LD.offset * LD.r - 400 > reach) bad("discovery.LEADS", `a lead's middle can be ${Math.round(LD.offset * LD.r - 400)} m from an island's coast, beyond the ${Math.round(reach)} m it can be sighted from`);
+    const TR = DC.TRACKS;
+    num("discovery.TRACKS.step", TR.step, 20, 5000); num("discovery.TRACKS.turn", TR.turn, 1, 180); num("discovery.TRACKS.turnMin", TR.turnMin, 1, TR.step);
+    int("discovery.TRACKS.points", TR.points, 8, 2000); int("discovery.TRACKS.max", TR.max, 1, 500); num("discovery.TRACKS.minKm", TR.minKm, 0, 50);
+    if (TR.points * TR.max > 20000) bad("discovery.TRACKS", "points × max must stay under 20000, so the save stays small");
+    if (!DC.TRACK_KINDS.includes("piloted")) bad("discovery.TRACK_KINDS", "needs piloted");
+    for (const k of ["landed", "crashed", "abandoned"]) str(`discovery.OUTCOMES.${k}`, DC.OUTCOMES[k]);
+    for (const k of ["reveal", "place", "sighted"]) num(`discovery.FOG.${k}`, DC.FOG[k], 100, 20000);
     return errs;
 }

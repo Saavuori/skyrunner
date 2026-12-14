@@ -1,24 +1,26 @@
 import { $ } from "./util.js";
 import { DEF, MASS, SP, devMode, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
+import { reachOf } from "./world/ids.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, jobsAt, land, mmss, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
 import { appr, landingSense, rwyNum, setAppr, takeoffSense } from "./world/beacons.js";
-import { planFlight, setWeather } from "./world/weather.js";
+import { planFlight, setWeather, wx } from "./world/weather.js";
 import { clock, setClock } from "./world/daytime.js";
 import { plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
 import { enterHangar, leaveHangar } from "./ui/hangar.js";
 import { hub, pick, resetPick, setHtab } from "./ui/hub.js";
+import { openAtlas } from "./ui/atlas.js";
 import { acceptJob } from "./ops.js";
 import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn } from "./flight/physics.js";
 import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
-import { setBrakeHinted, setRunT, snapPose } from "./tick.js";
+import { exploreReset, setBrakeHinted, setRunT, snapPose } from "./tick.js";
 import { recReset, startReplay } from "./replay.js";
 import { applyGfx } from "./render/quality.js";
 import { camF, setCam } from "./render/cameras.js";
@@ -27,12 +29,23 @@ import { buzzGear } from "./ui/haptics.js";
 import { openSettings } from "./ui/settings.js";
 import { applyLayout } from "./ui/layout.js";
 import { MISSIONS, REWARDS } from "./data/missions.js";
+import { SIGHTED, aim, bearing, compass, visit } from "./discovery.js";
+import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "./tracks.js";
 
 // ---------- game flow ----------
 export let state = "menu";
 export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings"];
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
-export const target = () => save.job ? islandOf(save.job.to) : island(reach() + 1);
+// where the next leg goes: the job aboard, else the strip picked on the map, else the next island along the chain
+export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islandOf(save.dest) : island(reach() + 1);
+// the next leg in words, from (x, z), saying only what is known of the place (src/discovery.js aim()): a charted strip
+// by name, distance and runway; an uncharted or rumoured one by its rough distance and direction, and what to do
+export function legText(t, x, z, s = appr.s) {
+    const a = aim(save, t), d = Math.hypot(a.x - x, a.z - z) / 1000, dir = compass(bearing(x, z, a.x, a.z));
+    if (a.known) return { known: true, name: t.name, text: `${t.name}, ${d.toFixed(1)} km away, runway ${rwyNum(t, s)}` };
+    if (a.lv === SIGHTED) return { known: false, name: a.name, text: `an uncharted island ${d.toFixed(1)} km ${dir}. Fly low over it to chart its strip, then land` };
+    return { known: false, name: a.name, text: `a rumoured island about ${Math.max(1, Math.round(d))} km ${dir}. Fly into the area on the map to sight it` };
+}
 // take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
 export const meas = { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null };
 export const flight = { to: 0, toLen: 0 };
@@ -85,6 +98,10 @@ export function prepareLeg(is) {
     systemsReset();
     plane.visible = true;
     snapPose();
+    // the flight log: a flight that flew and didn't land or crash was given up; this leg starts a new one
+    if (endTrack(save, "abandoned")) persist();
+    startTrack(rw.id, { ac: save.plane, wx: wx.kind, hr: clock, job: save.job ? (save.job.kind === "cargo" ? save.job.goods : save.job.kind) : null });
+    exploreReset();
 }
 export function play() {
     startAudio();
@@ -92,9 +109,10 @@ export function play() {
     spawnOn(islandOf(save.at));
     dressPlane();
     state = "fly"; show(null);
+    const L = legText(target(), st.pos.x, st.pos.z);
     if (reach() === 0) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
-    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of ${save.job.goods} to ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away, runway ${rwyNum(target(), appr.s)}. Follow the gold beams.`, 5);
-    else flash(islandOf(save.at).name, `Next stop: ${target().name}, ${(dist2(target()) / 1000).toFixed(1)} km away, runway ${rwyNum(target(), appr.s)}. Follow the gold beams.`, 5);
+    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of ${save.job.goods} to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
+    else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
 }
 export const dist2 = is => Math.hypot(is.rw.x - st.pos.x, is.rw.z - st.pos.z);
 export function crash(why, txt) {
@@ -102,18 +120,25 @@ export function crash(why, txt) {
     state = "crashed";
     plane.visible = false;
     crashFx(st.pos, why.startsWith("Ditched"));
+    trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, st.wheels === 0, true);
+    if (endTrack(save, "crashed")) persist();
     if (/gear|Hard landing/i.test(why)) buzzGear();
     noiseBurst(0.9, 0.6, 400);
     $("crashWhy").textContent = why;
     $("crashTxt").textContent = txt + ` You'll restart at ${islandOf(save.at).name} with a full tank.`;
     setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
 }
-export let arrival = { lines: [], ld: null, to: 0, toLen: 0, at: null };
+export let arrival = { lines: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
 export function arrive(is) {
     // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
     const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && is.n > reach(), lines = [];
     const R = REWARDS;
-    if (!known) save.visited.push(id);
+    // discovery (src/discovery.js): the strip is visited, and its locals give leads to unknown places nearby; the
+    // flight goes into the log with what it found
+    const found = liveTrack ? liveTrack.found.slice() : [], disc = visit(save, id);
+    trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, false, true);
+    endTrack(save, "landed", id);
+    if (save.dest === id) save.dest = null;
     if (is.easy && !known) lines.push(["New airstrip", R.newStrip]);
     const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
     if (ld) ld.used = ld.past + ld.roll;
@@ -146,7 +171,7 @@ export function arrive(is) {
     save.clock = setClock(clock % 24);
     persist();
     refreshLand();
-    arrival = { lines, ld, to: flight.to, toLen: flight.toLen, at: id };
+    arrival = { lines, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
     openHub(is, "log");
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
@@ -173,7 +198,8 @@ export function departHub(is) {
     leaveHangar();
     spawnOn(is); state = "fly"; show(null);
     const tt = target();
-    flash("Cleared for take-off", `${save.job ? `${st.cargo} kg of ${save.job.goods} for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.`, 4);
+    const L = legText(tt, st.pos.x, st.pos.z);
+    flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of ${save.job.goods} for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
 }
 // back to the plane where it stopped, brakes on, without taking off; the hub opens again from the pause menu
 export function parkFromHub(is) {
@@ -182,7 +208,7 @@ export function parkFromHub(is) {
     prepareLeg(is);
     setBrakeOn(true);
     state = "fly"; show(null);
-    flash(`Parked at ${is.name}`, `Brakes on${save.job ? `, ${st.cargo} kg aboard for ${target().name}` : ""}. Taxi to the runway and take off when ready, or pause for ground operations.`, 5);
+    flash(`Parked at ${is.name}`, `Brakes on${save.job ? `, ${st.cargo} kg aboard for ${legText(target(), st.pos.x, st.pos.z).name}` : ""}. Taxi to the runway and take off when ready, or pause for ground operations.`, 5);
 }
 export function restUntilMorning(is) { save.clock = setClock(6.2); persist(); hub(is); }
 export let msgT = 0;
@@ -191,6 +217,13 @@ export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><spa
 export function pauseGame() { if (state !== "fly") return; state = "paused"; $("bHub").style.display = parkedOn() ? "" : "none"; show("pPause"); }
 export function resumeGame() { if (state !== "paused") return; state = "fly"; show(null); }
 $("bResume").onclick = resumeGame;
+// the map in flight (the pause menu's Map, or M): read only, with the flight so far; closing it leaves the game paused
+export function openFlightMap() {
+    if (state === "fly") pauseGame();
+    if (state !== "paused") return;
+    openAtlas({ mode: "flight", target, wind });
+}
+$("bMap").onclick = openFlightMap;
 $("bHub").onclick = () => { const on = parkedOn(); if (on && state === "paused") openHub(on, "missions"); };
 $("bReplayCrash").onclick = () => startReplay("crash");
 $("bRespawn").onclick = () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); };
@@ -221,6 +254,7 @@ let resetArm = false;
 $("bReset").onclick = () => {
     if (!resetArm) { resetArm = true; $("bReset").textContent = "Tap again to erase everything"; return; }
     const keep = Object.fromEntries(SETTINGS.filter(k => save[k] !== undefined).map(k => [k, save[k]]));
+    dropTrack();
     setSave(Object.assign(JSON.parse(JSON.stringify(DEF)), keep)); setClock(save.clock); persist(); spec(); dressPlane();
     resetArm = false; $("bReset").textContent = "Reset progress";
     refreshLand(); spawnOn(island(0)); state = "fly"; show(null);
@@ -239,6 +273,7 @@ function syncSlots(note = saveNote) {
 }
 // a different game from now on: the same steps as starting the page, then back to the menu's view of it
 function loadGame(s, note) {
+    dropTrack();
     setSave(s, note); setClock(save.clock); spec(); dressPlane(); syncToggles();
     if (land.length) { refreshLand(); spawnOn(islandOf(save.at)); }
     syncSlots(note);
@@ -270,13 +305,13 @@ $("fImport").onchange = async () => {
     try { s = saves.importText(await f.text()); } catch (e) { return syncSlots(e.message); }
     const cur = saves.summary(saves.slot);
     if (!cur) return doImport(s);
-    syncSlots(`The file has ${s.max + 1} islands and ${s.coins} coins; slot ${saves.slot + 1} has ${cur.islands} and ${cur.coins}. Tap Import again to replace it.`);
+    syncSlots(`The file has ${reachOf(s.visited) + 1} islands and ${s.coins} coins; slot ${saves.slot + 1} has ${cur.islands} and ${cur.coins}. Tap Import again to replace it.`);
     importing = s; $("bImport").textContent = `Replace slot ${saves.slot + 1}`;
 };
 syncSlots();
 // back to the menu, to change slots: the flight is given up (Continue starts again from the last airstrip, as Back
 // to last airstrip does), and the engine falls silent until then
-$("bMenu").onclick = () => { persist(); if (ac) ac.suspend(); state = "menu"; show("pMenu"); syncToggles(); syncSlots(""); };
+$("bMenu").onclick = () => { endTrack(save, "abandoned"); persist(); if (ac) ac.suspend(); state = "menu"; show("pMenu"); syncToggles(); syncSlots(""); };
 
 // other modules can read these, but only this one can assign them: they go through these setters
 export function setMeterT(v) { meterT = v; }
