@@ -1,23 +1,25 @@
-import { $, clamp } from "./util.js";
-import { AC, DEF, MASS, SP, UPS, devMode, persist, price, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
+import { $ } from "./util.js";
+import { DEF, MASS, SP, devMode, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
-import { TYPE_NAMES, island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
-import { CRATE, MISSION, SURF, approachKt, jobsAt, land, liftCrates, mmss, rangeEst, rotateKt, runEstimate } from "./world/jobs.js";
+import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
+import { CRATE, jobsAt, land, mmss, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
-import { appr, landingSense, rwyNum, setAppr, stripText, takeoffSense } from "./world/beacons.js";
-import { WEATHER, planFlight, setWeather, visKm } from "./world/weather.js";
-import { clock, clockText, isNight, setClock } from "./world/daytime.js";
+import { appr, landingSense, rwyNum, setAppr, takeoffSense } from "./world/beacons.js";
+import { planFlight, setWeather } from "./world/weather.js";
+import { clock, setClock } from "./world/daytime.js";
 import { plane } from "./plane/model.js";
-import { LOOKS, dressPlane } from "./plane/upgrades.js";
-import { boughtT, enterHangar, focus, hintT, leaveHangar, orbit, preview, setBoughtT, setCrates, setFocus, setPreview, sparkle } from "./ui/hangar.js";
+import { dressPlane } from "./plane/upgrades.js";
+import { enterHangar, leaveHangar } from "./ui/hangar.js";
+import { hub, pick, resetPick, setHtab } from "./ui/hub.js";
+import { acceptJob } from "./ops.js";
 import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn } from "./flight/physics.js";
 import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
-import { setBrakeHinted, setRunT, snapPose, windText } from "./tick.js";
-import { REC, recReset, startReplay } from "./replay.js";
+import { setBrakeHinted, setRunT, snapPose } from "./tick.js";
+import { recReset, startReplay } from "./replay.js";
 import { applyGfx } from "./render/quality.js";
 import { camF, setCam } from "./render/cameras.js";
 import { systemsReset } from "./flight/systems.js";
@@ -52,17 +54,24 @@ export function tookOff() {
         `${d} m run${len ? `, ${pct(d, len)} of the ${len} m runway` : ""}${st.cargo ? ` with ${st.cargo} kg of cargo` : ""}. ${isBest ? "New best!" : `Best: ${best} m.`}`, 4);
 }
 export function spawnOn(is) {
-    const rw = is.rw, t = target(), fc = planFlight(t);
-    setWind(t.wind);
-    setWeather(fc.kind, fc.seed, rw, t.rw);
+    const rw = is.rw, t = target();
     // take off downhill on a sloped strip in light wind, otherwise into the wind when there is any,
     // otherwise towards the next island
-    const s = takeoffSense(rw, t, wind);
+    const s = takeoffSense(rw, t, t.wind);
     const fx = rw.dx * s, fz = rw.dz * s;
     st.pos.set(rw.x - fx * (rw.len / 2 - 25), 0, rw.z - fz * (rw.len / 2 - 25));
     st.pos.y = rwElevAt(rw, st.pos.x, st.pos.z) + 1.45;
     // sit level on the slope
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
+    st.vel.set(0, 0, 0); st.w.set(0, 0, 0);
+    prepareLeg(is);
+}
+// everything but the plane's place for a leg from strip `is`: the wind and weather on the way to the target, a full
+// tank, the load aboard, the controls, mission and measurement state, and the approach beacons
+export function prepareLeg(is) {
+    const rw = is.rw, t = target(), fc = planFlight(t);
+    setWind(t.wind);
+    setWeather(fc.kind, fc.seed, rw, t.rw);
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
     st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
@@ -99,7 +108,7 @@ export function crash(why, txt) {
     $("crashTxt").textContent = txt + ` You'll restart at ${islandOf(save.at).name} with a full tank.`;
     setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
 }
-export let pick = { job: -1, crates: 2 }, arrival = { lines: [], ld: null, to: 0, toLen: 0 };
+export let arrival = { lines: [], ld: null, to: 0, toLen: 0, at: null };
 export function arrive(is) {
     // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
     const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && is.n > reach(), lines = [];
@@ -137,125 +146,52 @@ export function arrive(is) {
     save.clock = setClock(clock % 24);
     persist();
     refreshLand();
+    arrival = { lines, ld, to: flight.to, toLen: flight.toLen, at: id };
+    openHub(is, "log");
+}
+// ---------- the ground operations hub (ui/hub.js) ----------
+// Open the hub on the strip the plane stands on: after a landing (arrive, which pays first), or again from the pause
+// menu while parked. Either way the tank is filled; nothing is paid twice.
+export function openHub(is, tab) {
+    save.at = is.rw.id; persist();
     st.fuel = SP.cap;
     state = "hangar";
-    arrival = { lines, ld, to: flight.to, toLen: flight.toLen };
-    pick = { job: -1, crates: Math.max(1, Math.ceil(liftCrates() / 2)) };
-    htab = "report";
+    resetPick(); setHtab(tab);
     enterHangar();
-    hangar(is);
+    hub(is);
 }
-export let htab = "report";
-export function hangar(is) {
-    const { lines, ld } = arrival, jobs = jobsAt(is), job = save.job, sel = job ? null : jobs[pick.job];
-    const kg = job ? job.crates * CRATE : sel ? pick.crates * CRATE : 0, m = MASS + kg;
-    const t = job ? islandOf(job.to) : sel ? islandOf(sel.to) : island(reach() + 1);
-    const d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = rangeEst();
-    const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360;
-    const ts = takeoffSense(is.rw, target(), target().wind), est = Math.round(runEstimate(m, (SURF[is.rw.surf] || SURF.paved).roll, (is.rw.slope || 0) * ts) / 10) * 10, len = Math.round(is.rw.len), maxCrates = liftCrates();
-    let body;
-    if (htab === "report") {
-        const rep = [];
-        if (arrival.to) rep.push(`Take-off run <b>${arrival.to} m</b>${arrival.toLen ? `, ${pct(arrival.to, arrival.toLen)} of that runway` : ""}.`);
-        if (ld) rep.push(`${ld.used <= ld.len * 0.5 ? "Short-field landing" : ld.used <= ld.len * 0.8 ? "Good landing" : "Long landing"}: touched down <b>${ld.past} m</b> past the threshold at ${ld.sink.toFixed(1)} m/s and stopped after <b>${ld.roll} m</b>${ld.best ? ` <span class="best">new best</span>` : save.best.ld ? ` (best ${save.best.ld} m)` : ""}, using ${pct(ld.used, ld.len)} of the ${ld.len} m runway.`);
-        body = `${lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span class="${l[1] < 0 ? "neg" : ""}">${l[1] < 0 ? "−" : "+"}${Math.abs(l[1])}</span></div>`).join("")}</div>` : `<p class="note">Refuelled. You've been here before, so no reward this time.</p>`}
-            ${rep.length ? `<div class="flight">${rep.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
-            ${ld && REC.len > 40 ? `<p><button class="alt" data-replay="1">Watch the landing</button></p>` : ""}
-            <p class="note">Your bests: take-off run ${save.best.to ? save.best.to + " m" : "none yet"}, landing roll ${save.best.ld ? save.best.ld + " m" : "none yet"}. Pick a cargo job under Cargo, spend coins under Upgrades.</p>`;
-    } else if (htab === "cargo") {
-        const cargo = job
-            ? `<p>Aboard: <b>${kg} kg of ${job.goods}</b> for <b>${t.name}</b>, paying ${job.crates * job.rate} coins on delivery. <button class="alt" data-unload="1">Unload</button></p>`
-            : jobs.length ? `<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty</span></button>${jobs.map((j, i) => `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${islandOf(j.to).name}</b><span>${(j.d / 1000).toFixed(1)} km · ${MISSION[j.kind || "cargo"](j)}${islandOf(j.to).easy ? " · easy strip" : ""}</span><span>${j.rate} coins a ${j.kind === "passengers" ? "seat" : "crate"}</span></button>`).join("")}</div>
-                ${sel ? `<div class="load"><button data-load="-1" aria-label="One crate less" ${pick.crates <= 1 ? "disabled" : ""}>−</button><span><b>${pick.crates}</b> of ${maxCrates} crates · ${kg} kg</span><button data-load="1" aria-label="One crate more" ${pick.crates >= maxCrates ? "disabled" : ""}>+</button><span class="pay">pays ${pick.crates * sel.rate}</span></div>${maxCrates < SP.crates ? `<p class="note">The hold takes ${SP.crates} crates, but your engine can lift ${maxCrates}. Upgrade the engine to carry more.</p>` : ""}` : ""}`
-            : `<p class="note">No airstrip is in range for cargo yet.</p>`;
-        const weight = kg
-            ? `Loaded: ${m} kg, ${pct(kg, MASS)} over empty. Rotate at about ${rotateKt(m)} kt and approach at about ${approachKt(m)} kt (empty: ${rotateKt(MASS)} and ${approachKt(MASS)}). Take-off run about ${est} m on this ${len} m ${is.rw.surf && is.rw.surf !== "paved" ? SURF[is.rw.surf].name : "runway"}${is.rw.slope && Math.abs(is.rw.slope * ts) >= 0.005 ? ` (${is.rw.slope * ts > 0 ? "uphill" : "downhill"} ${Math.round(Math.abs(is.rw.slope) * 100)}%)` : ""}${est > len * 0.75 ? `: <span style="color:var(--gold)">tight. Use the brake run-up and 10° of flaps, or carry less</span>` : ""}. Heavier means slower climbs, sluggish controls and a softer touchdown needed.`
-            : `Every crate pays, but makes the plane heavier: longer take-off runs, faster stalls, slower climbs and harder landings. Empty, the take-off run is about ${est} m.`;
-        body = `${cargo}<p class="note">${weight}</p>`;
-    } else {
-        const planes = `<div class="ups">${Object.entries(AC).map(([id, a]) => { const own = save.owned.includes(id), flying = save.plane === id, cost = price(a.cost);
-            return `<div class="up${flying ? " sel" : ""}"><h3>${a.name}<small>${flying ? "flying" : own ? "in the hangar" : cost ? cost + " coins" : "free"}</small></h3><p>${a.desc}</p>
-                <button data-ac="${id}" ${flying || (!own && save.coins < cost) ? "disabled" : ""}>${flying ? "Flying" : own ? "Fly this one" : save.coins < cost ? `Needs ${cost} coins` : `Buy · ${cost || "free"}`}</button></div>`; }).join("")}</div>`;
-        body = `${devMode() ? `<p class="note dev">Developer mode is on: upgrades and aircraft cost nothing. Switch it off under Settings, Flying.</p>` : ""}${planes}<p class="note">Tap an upgrade to see it on the plane before you buy it. Drag the picture to look around. Upgrades fit every aircraft.</p><div class="ups">${UPS.map(u => {
-            const lv = save.up[u.id], max = u.cost.length, cost = price(u.cost[lv]);
-            return `<div class="up${focus === u.id ? " sel" : ""}" data-focus="${u.id}"><h3>${u.name}<small>level ${lv} of ${max}</small></h3><div class="pips">${u.cost.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div><p>${u.desc}</p>
-                <p class="look">${lv < max ? `Next look: ${LOOKS[u.id][lv]}` : `Fully upgraded: ${LOOKS[u.id][max - 1].replace(/^A /, "a ")}`}</p>
-                <button data-up="${u.id}" ${lv >= max || save.coins < cost ? "disabled" : ""}>${lv >= max ? "Maxed" : save.coins < cost ? `Needs ${cost} coins` : `Upgrade · ${cost || "free"}`}</button></div>`;
-        }).join("")}</div>`;
-    }
-    const can = UPS.filter(u => save.up[u.id] < u.cost.length && save.coins >= price(u.cost[save.up[u.id]])).length;
-    const tab = (id, label) => `<button data-tab="${id}" class="${htab === id ? "sel" : ""}">${label}</button>`;
-    const card = $("hangarCard"), old = $("hbody"), keep = old && old.dataset.tab === htab ? old.scrollTop : 0;
-    const fc = planFlight(t), ls = landingSense(t, is.rw.x, is.rw.z), W = WEATHER[fc.kind];
-    card.innerHTML = `<div class="tabs">${tab("report", "Report")}${tab("cargo", job ? `Cargo <i>${kg} kg</i>` : "Cargo")}${tab("up", `Upgrades${can ? ` <i>${can}</i>` : ""}`)}</div>
-        <div id="hbody" data-tab="${htab}">${body}</div>
-        <div id="hfoot"><div class="route">Tank full. Next: <b>${t.name}</b>${TYPE_NAMES[t.type] ? ` (${TYPE_NAMES[t.type]})` : ""}${job || sel ? " with the cargo" : ""}, ${(d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, land on runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}, wind ${windText(t.wind)}${(() => { const xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944); return t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across the runway)` : ""; })()}. Weather ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, visibility ${Math.round(visKm(W.vis))} km${W.nCells ? ", cloud base " + Math.round(W.base * 3.28 / 100) * 100 + " ft: expect sinking air and gusts under the showers" : ""}. Range about ${(range / 1000).toFixed(1)} km${range < d * 1.15 ? ` <span style="color:var(--gold)">(tight: upgrade the tank or propeller)</span>` : ""}. Departing at ${clockText(clock)}${isNight() ? ": <b>night</b>. The runways are lit and the gold beams still show the way; your landing light comes on by itself" : isNight(clock + 1.2) ? ": the light will be going soon" : ""}.</div>
-        <div class="row go"><button class="main" id="bTakeoff">Take off</button>${isNight() || isNight(clock + 1.2) ? `<button class="alt" id="bWait">Wait for morning</button>` : ""}<span class="coins">${save.coins} coins</span></div></div>`;
-    $("hbody").scrollTop = keep;
-    $("hName").textContent = is.name;
-    $("hSub").textContent = `Islands reached: ${reach() + 1}${save.trips ? ` · Deliveries: ${save.trips}` : ""}`;
-    setCrates(job ? job.crates : sel ? pick.crates : 0);
-    lookChip();
-    show("pHangar");
-    if ($("bWait")) $("bWait").onclick = () => { save.clock = setClock(6.2); persist(); hangar(is); };
-    $("bTakeoff").onclick = () => {
-        if (sel && pick.crates > 0) { save.job = { to: sel.to, crates: pick.crates, rate: sel.rate, goods: sel.goods, kind: sel.kind || "cargo", limit: sel.limit, bonus: sel.bonus }; persist(); }
-        leaveHangar();
-        spawnOn(is); state = "fly"; show(null);
-        const tt = target();
-        flash("Cleared for take-off", `${save.job ? `${st.cargo} kg of ${save.job.goods} for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.`, 4);
-    };
+// whether the plane is parked on a strip, so the hub may open: on its wheels, stopped, engine near idle (the wheels
+// settle on and off their springs at rest, so one off the ground for a step still counts)
+export const parkedOn = () => st.wheels >= 2 && st.airT === 0 && st.vel.length() < 1 && st.thr < 0.35 ? runwayUnder() || null : null;
+// the job picked in the hub is loaded as you leave it
+function loadPicked(is) {
+    const jobs = save.job ? [] : jobsAt(is), sel = jobs[pick.job];
+    if (sel && pick.crates > 0) acceptJob(is, sel, pick.crates);
 }
-// the plane shows the upgrade being looked at: its next level as a preview, or the level just bought
-export function lookChip() {
-    const u = focus && UPS.find(x => x.id === focus), lv = u ? save.up[u.id] : 0, max = u ? u.cost.length : 0, cost = u && lv < max ? price(u.cost[lv]) : 0, el = $("hPrev");
-    dressPlane(u && preview && lv < max ? Object.assign({}, save.up, { [u.id]: lv + 1 }) : save.up);
-    el.className = "";
-    if (u && preview && lv < max) el.innerHTML = `<b>Preview</b> · ${u.name} level ${lv + 1}: ${LOOKS[u.id][lv]}. ${save.coins < cost ? `Needs ${cost} coins.` : cost ? `Upgrade for ${cost} coins to keep it.` : "Upgrade (free in developer mode) to keep it."}`;
-    else if (u && preview) el.innerHTML = `<b>${u.name}</b> is fully upgraded.`;
-    else if (u && boughtT > 0) el.innerHTML = `<b>New</b> · ${u.name} level ${lv}: ${LOOKS[u.id][lv - 1]}.`;
-    else if (hintT > 0) { el.innerHTML = "Drag to look around the plane."; el.className = "hint"; }
-    else el.innerHTML = "";
-    el.style.display = el.innerHTML ? "block" : "none";
+export function departHub(is) {
+    loadPicked(is);
+    leaveHangar();
+    spawnOn(is); state = "fly"; show(null);
+    const tt = target();
+    flash("Cleared for take-off", `${save.job ? `${st.cargo} kg of ${save.job.goods} for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.`, 4);
 }
-$("hangarCard").addEventListener("click", e => {
-    const b = e.target.closest("button"), ds = b ? b.dataset : {}, here = islandOf(save.at);
-    if (ds.replay) return startReplay("hangar");
-    if (ds.tab) { htab = ds.tab; setFocus(null); setPreview(false); setBoughtT(0); orbit.seek = true; return hangar(here); }
-    if (ds.job !== undefined) { pick.job = +ds.job; return hangar(here); }
-    if (ds.load) { pick.crates = clamp(pick.crates + +ds.load, 1, liftCrates()); return hangar(here); }
-    if (ds.unload) { save.job = null; persist(); return hangar(here); }
-    if (ds.ac) {
-        const a = AC[ds.ac], own = save.owned.includes(ds.ac);
-        if (!own) { const cost = price(a.cost); if (save.coins < cost) return; save.coins -= cost; save.owned.push(ds.ac); chime([523, 659, 784, 1047]); }
-        save.plane = ds.ac; spec(); dressPlane(); st.fuel = SP.cap; pick.crates = clamp(pick.crates, 1, Math.max(1, liftCrates())); persist(); refreshLand();
-        return hangar(here);
-    }
-    const id = ds.up;
-    if (id) {
-        const u = UPS.find(x => x.id === id), lv = save.up[id], cost = price(u.cost[lv]);
-        if (lv >= u.cost.length || save.coins < cost) return;
-        save.coins -= cost; save.up[id]++;
-        spec(); st.fuel = SP.cap; persist();
-        chime([659, 880, 1175]);
-        setFocus(id); setPreview(false); setBoughtT(4); orbit.seek = true;
-        refreshLand();
-        hangar(here);
-        sparkle(id);
-        return;
-    }
-    const c = e.target.closest("[data-focus]");
-    if (c) {
-        if (focus === c.dataset.focus) { setFocus(null); setPreview(false); } else { setFocus(c.dataset.focus); setPreview(true); }
-        setBoughtT(0); orbit.seek = true;
-        hangar(here);
-    }
-});
+// back to the plane where it stopped, brakes on, without taking off; the hub opens again from the pause menu
+export function parkFromHub(is) {
+    loadPicked(is);
+    leaveHangar();
+    prepareLeg(is);
+    setBrakeOn(true);
+    state = "fly"; show(null);
+    flash(`Parked at ${is.name}`, `Brakes on${save.job ? `, ${st.cargo} kg aboard for ${target().name}` : ""}. Taxi to the runway and take off when ready, or pause for ground operations.`, 5);
+}
+export function restUntilMorning(is) { save.clock = setClock(6.2); persist(); hub(is); }
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
-export function pauseGame() { if (state !== "fly") return; state = "paused"; show("pPause"); }
+// the pause menu offers the ground operations hub while the plane is parked on a strip
+export function pauseGame() { if (state !== "fly") return; state = "paused"; $("bHub").style.display = parkedOn() ? "" : "none"; show("pPause"); }
 export function resumeGame() { if (state !== "paused") return; state = "fly"; show(null); }
 $("bResume").onclick = resumeGame;
+$("bHub").onclick = () => { const on = parkedOn(); if (on && state === "paused") openHub(on, "missions"); };
 $("bReplayCrash").onclick = () => startReplay("crash");
 $("bRespawn").onclick = () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); };
 $("bRetry").onclick = () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); flash(islandOf(save.at).name, "Full tank. Have another go.", 3); };

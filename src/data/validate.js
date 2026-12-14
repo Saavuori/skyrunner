@@ -11,8 +11,9 @@ import * as weather from "./weather.js";
 import * as profiles from "./profiles.js";
 import * as scenery from "./scenery.js";
 import * as world from "./world.js";
+import * as services from "./services.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, services };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -251,5 +252,21 @@ export function validateContent(C = CONTENT) {
         for (const [t, c] of Object.entries(L.chance)) { if (!typesIs.includes(t)) bad(`scenery.LANDMARKS.${k}.chance`, `${t} is not an island type`); num(`scenery.LANDMARKS.${k}.chance.${t}`, c, 0, 1); }
     }
     int("scenery.LANDMARK_RULES.most", SC.LANDMARK_RULES.most, 0, 5); int("scenery.LANDMARK_RULES.from", SC.LANDMARK_RULES.from, 0);
+
+    // services: every facility named and explained, every strip kind lists known facilities, every service needs one
+    // (or none); the hub's areas look these services up by id
+    const SV = C.services, fac = Object.keys(SV.FACILITIES);
+    for (const [k, f] of Object.entries(SV.FACILITIES)) { str(`services.FACILITIES.${k}.name`, f.name); str(`services.FACILITIES.${k}.lack`, f.lack); }
+    for (const k of ["main", "easy"]) {
+        const L = SV.STRIPS[k];
+        if (!Array.isArray(L)) { bad(`services.STRIPS.${k}`, "missing"); continue; }
+        unique(`services.STRIPS.${k}`, L);
+        L.forEach((f, i) => { if (!fac.includes(f)) bad(`services.STRIPS.${k}[${i}]`, `${f} is not a facility`); });
+    }
+    for (const k of ["refuel", "repair", "upgrades", "aircraft", "jobs", "loading", "rest"]) if (!SV.SERVICES[k]) bad(`services.SERVICES.${k}`, "missing: the hub needs it");
+    for (const [k, v] of Object.entries(SV.SERVICES)) {
+        str(`services.SERVICES.${k}.name`, v.name);
+        if (v.needs !== null && !fac.includes(v.needs)) bad(`services.SERVICES.${k}.needs`, `${v.needs} is not a facility`);
+    }
     return errs;
 }

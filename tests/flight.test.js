@@ -760,15 +760,17 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const s = window.__sky, sv = s.save, $ = id => document.getElementById(id), el = sel => $("hangarCard").querySelector(sel);
         const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, owned: sv.owned, plane: sv.plane, clock: s.clock }));
         const toggle = () => { s.openSettings("pMenu"); s.settingsTab("flying"); $("sDev").click(); $("sBack").click(); };
-        const upTab = () => el('[data-tab="up"]').click();
+        const upTab = () => el('[data-tab="up"]').click(), fleetTab = () => el('[data-tab="fleet"]').click();
         sv.coins = 0; sv.up.engine = 0; sv.owned = ["runner"]; sv.plane = "runner"; s.spec();
         s.arrive(); upTab();
-        const off = { eng: el('[data-up="engine"]').disabled, ac: el('[data-ac="bush"]').disabled, note: !!el(".note.dev") };
+        const off = { eng: el('[data-up="engine"]').disabled, note: !!el(".note.dev") };
+        fleetTab(); off.ac = el('[data-ac="bush"]').disabled;
         toggle();
         const menu = $("progress").textContent;
+        fleetTab(); const ac = el('[data-ac="bush"]').textContent;
         upTab(); el('[data-focus="wing"]').click();
-        const on = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, ac: el('[data-ac="bush"]').textContent, note: !!el(".note.dev"), chip: $("hPrev").textContent, menu };
-        el('[data-up="engine"]').click(); el('[data-up="engine"]').click(); el('[data-ac="bush"]').click();
+        const on = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, ac, note: !!el(".note.dev"), chip: $("hPrev").textContent, menu };
+        el('[data-up="engine"]').click(); el('[data-up="engine"]').click(); fleetTab(); el('[data-ac="bush"]').click();
         const bought = { engine: sv.up.engine, owned: sv.owned.join(), plane: sv.plane, coins: sv.coins };
         toggle(); upTab();
         const back = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, disabled: el('[data-up="engine"]').disabled, note: !!el(".note.dev"), engine: sv.up.engine };
@@ -781,6 +783,52 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         && dev.bought.engine === 2 && dev.bought.owned === "runner,bush" && dev.bought.plane === "bush" && dev.bought.coins === 0
         && dev.back.dev === false && /^Needs \d+ coins$/.test(dev.back.eng) && dev.back.disabled && !dev.back.note && dev.back.engine === 2,
         `with 0 coins: engine "${dev.on.eng}", Bush Runner "${dev.on.ac}"; bought engine level ${dev.bought.engine} and the ${dev.bought.plane} for ${dev.bought.coins} coins; switched off: "${dev.back.eng}", level ${dev.back.engine} kept`);
+
+    // the ground operations hub (ui/hub.js, ops.js): every area renders; the job picked is loaded on the way back to the
+    // parked aircraft, which stays where it stopped; taxiing to a stop is not an arrival; the pause menu opens the hub
+    // again only while parked, and nothing is paid twice; purchases take a confirming tap; an overload blocks the
+    // take-off with a reason; a strip without a facility shows the service as unavailable, with why
+    const hub = await page.evaluate(async () => {
+        const s = window.__sky, sv = s.save, $ = id => document.getElementById(id), el = q => $("hangarCard").querySelector(q), out = {};
+        const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, job: sv.job, clock: s.clock }));
+        s.respawn(); sv.job = null; sv.coins = 1000; s.arrive();
+        out.areas = s.hub.AREAS.map(a => { el(`[data-tab="${a.id}"]`).click(); if (a.id === "map") out.map = !!el("#hmapc") && el("#hmapc").width > 0; return { id: a.id, ok: s.hub.tab === a.id && $("harea").textContent.length > 0 && $("hbody").textContent.length > 20 }; });
+        out.footer = !!$("bTakeoff") && !!$("bPark") && /Next: /.test($("hfoot").textContent);
+        const c0 = sv.coins;
+        el('[data-tab="missions"]').click(); el('[data-job="0"]').click();
+        const pos0 = s.st.pos.clone();
+        $("bPark").click();
+        out.park = { state: s.state, job: !!sv.job, moved: s.st.pos.distanceTo(pos0), cargo: s.st.cargo };
+        for (let i = 0; i < 240; i++) s.tick(1 / 60);
+        out.still = { state: s.state, paid: sv.coins - c0 };
+        $("pause").click(); out.offered = getComputedStyle($("bHub")).display !== "none";
+        $("bHub").click();
+        out.reopen = { state: s.state, tab: s.hub.tab, paid: sv.coins - c0, aboard: !!el(".contract") };
+        el('[data-tab="up"]').click();
+        const lv = sv.up.engine; el('[data-up="engine"]').click();
+        out.armed = { lv: sv.up.engine - lv, text: el('[data-up="engine"]').textContent };
+        el('[data-up="engine"]').click(); out.bought = sv.up.engine - lv;
+        sv.job.crates = 9; s.hub.open(sv.at, "cargo");
+        out.block = { disabled: $("bTakeoff").disabled, text: (el(".block") || {}).textContent || "" };
+        sv.job = null;
+        const { STRIPS } = await import("/src/data/services.js"), main = STRIPS.main.slice(), here = s.islandOf(sv.at);
+        STRIPS[here.easy ? "easy" : "main"] = ["fuel", "workshop", "cargo"];
+        s.hub.open(sv.at, "up");
+        out.noHangar = { nav: el('[data-tab="up"]').classList.contains("off"), why: (el(".note.off") || {}).textContent || "", button: el('[data-up="wing"]').disabled };
+        STRIPS.main = main; STRIPS.easy = main.slice();
+        s.respawn(); s.st.vel.set(10, 0, 0); $("pause").click();
+        out.moving = getComputedStyle($("bHub")).display === "none"; $("bResume").click();
+        Object.assign(sv.up, keep.up); Object.assign(sv, { coins: keep.coins, job: keep.job }); s.clock = keep.clock; s.spec(); s.dress(sv.up); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    check("the hub's areas all render", hub.areas.every(a => a.ok) && hub.map && hub.footer, hub.areas.filter(a => !a.ok).map(a => a.id).join(", ") || (!hub.map ? "map not drawn" : !hub.footer ? "no departure summary" : "") || `${hub.areas.map(a => a.id).join(", ")}, the map drawn, the departure summary with Take off and Back to the aircraft`);
+    check("back to the aircraft loads the job and leaves the plane where it stopped", hub.park.state === "fly" && hub.park.job && hub.park.moved < 0.01 && hub.park.cargo > 0 && hub.still.state === "fly" && hub.still.paid === 0,
+        `state ${hub.park.state}, ${hub.park.cargo} kg aboard, moved ${hub.park.moved.toFixed(3)} m; after 4 s parked: ${hub.still.state}, ${hub.still.paid} coins paid`);
+    check("the pause menu reopens the hub while parked, and pays nothing twice", hub.offered && hub.reopen.state === "hangar" && hub.reopen.tab === "missions" && hub.reopen.paid === 0 && hub.reopen.aboard && hub.moving,
+        `offered ${hub.offered}, reopened in ${hub.reopen.state} on ${hub.reopen.tab}, ${hub.reopen.paid} coins paid, not offered while moving: ${hub.moving}`);
+    check("a purchase takes a confirming tap", hub.armed.lv === 0 && /^Confirm · \d+ coins$/.test(hub.armed.text) && hub.bought === 1, `first tap "${hub.armed.text}", second tap bought ${hub.bought} level`);
+    check("an overload blocks the take-off and says why", hub.block.disabled && /Overloaded: 9 crates/.test(hub.block.text), hub.block.text);
+    check("a strip without a hangar shows upgrades as unavailable", hub.noHangar.nav && /no hangar/.test(hub.noHangar.why) && hub.noHangar.button, hub.noHangar.why);
 
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
@@ -1099,13 +1147,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const { validateContent, CONTENT, VERSIONS } = await import("/src/data/validate.js");
         const bad = JSON.parse(JSON.stringify(CONTENT));
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
-        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1;
+        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.services.SERVICES.upgrades.needs = "spaceport";
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
-    check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather and control profiles all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z"];
+    check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather, control profiles and services all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
+    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "services.SERVICES.upgrades.needs"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with six mistakes`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with seven mistakes`);
 
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node

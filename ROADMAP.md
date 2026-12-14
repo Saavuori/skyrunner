@@ -190,6 +190,40 @@ brake and stick ended 0.27 m apart at 30 and 60 fps and 0.43 m apart at 30 and 1
   30, 60 and 144 fps. The flight costs about 0.14 ms a frame at 60 fps, the same as before within the noise.
 - **Test:** that scripted flight at the three frame rates, compared to a micrometre.
 
+## Ground operations hub (addendum Release 1, with what the game has today)
+
+The hangar after a landing becomes the ground operations hub of `docs/MASTER_PLAN_ADDENDUM.md` section 21, built from
+the features that exist now. No save change: the save is still version 5.
+
+- **One panel, seven areas:** Missions (the job board, the job aboard, unloading it), Cargo (the manifest, hold and
+  lift bars, what the weight does), Fleet (the aircraft you fly with its numbers and gear, the others compared with
+  it), Upgrades, Map (a north-up chart of the strips you know, the next island and the jobs' destinations, with a
+  panel for each: distance, flight time, runway, wind, jobs), Services (the strip's facilities and what they offer)
+  and Flight log (the landing's pay, distances, replay and bests). A rail beside the area on a desktop or in
+  landscape; a bottom bar with *More* on a phone held upright.
+- **Departure summary:** the next strip and its runway, the aircraft, fuel and range, the load and take-off run, the
+  wind, weather and time; blocks (more crates aboard than the aircraft lifts, which switching aircraft could cause
+  before; a load the runway is too short for, while empty it isn't) say what to do and hold *Take off*; warnings
+  (a tight run or range) don't.
+- **Back to the aircraft:** leave the hub to the plane where it stopped, brakes on and the job loaded, and taxi and
+  take off yourself. Stopping counts as an arrival only after a touchdown, so taxiing to a stop no longer reopens the
+  hub (or charged the gear repair again); while parked on a strip the pause menu has *Ground operations*, which
+  fills the tank and pays nothing.
+- **Services by facility:** `src/data/services.js` (version 1) gives each kind of strip its facilities (fuel, hangar,
+  workshop, cargo shed) and each service the facility it needs. Every strip of the home archipelago has all four,
+  so nothing is lost today; a strip without one shows the service, greyed, with the reason.
+- **Confirming taps:** buying an upgrade or an aircraft and giving up a job take a second tap.
+- **Code:** the rules are in `src/ops.js` (services, purchases, jobs, the departure check), the screen in
+  `src/ui/hub.js`; `game.js` keeps the flow (`openHub`, `departHub`, `parkFromHub`, and `prepareLeg` split out of
+  `spawnOn`). Both new modules and the data are in the service worker (`skyrunner-v12`).
+- **Tests:** every area renders; back to the aircraft loads the job and leaves the plane where it stopped, and 4 s
+  parked pays nothing; the pause menu offers the hub only while parked and reopening pays nothing; a purchase takes
+  a confirming tap; an overload holds the take-off with its reason; a strip without a hangar shows Upgrades as
+  unavailable; the services data in the content checks. `tests/shots.js` adds `35-hub-missions`, `36-hub-map` and
+  `37-hub-fleet`.
+- **Not yet (later releases):** a flight history across flights, per-aircraft hours and condition, fuel and repair
+  prices, airstrip management and the exploration map need new save fields and the world's airfields.
+
 ## Flight model: lift that depends on how the air meets the wing
 
 The wing lifted the same whichever way the air met it. In a sideslip it kept its full lift (at 4° angle of attack
