@@ -14,6 +14,7 @@ import { emit } from "./render/effects.js";
 import { noiseBurst } from "./audio.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
+import { explore as contractsExplore } from "./world/contracts.js";
 import { DRIFT_OK, arrive, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 
 // ---------- per-frame game logic ----------
@@ -45,6 +46,9 @@ export function exploreReset() { exploreN = 0; surveying = newSurvey(); }
 function explore() {
     trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, st.wheels === 0);
     const found = survey(save, surveying, st.pos, { visKm: visKm(wx.vis), night: isNight() }, CADENCE);
+    // the contract in hand: a low pass flown, or a place it asked for found or charted (world/contracts.js)
+    const done = contractsExplore(save, st.pos);
+    if (done.length) { persist(); found.forEach(f => trackFound(f.id)); flash("Contract", done.join(" "), 6); return; }
     if (!found.length) return;
     persist();
     found.forEach(f => trackFound(f.id));

@@ -9,9 +9,10 @@ import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
 import { CHARTED, aim } from "../discovery.js";
+import { hudLine } from "../world/contracts.js";
 
 // ---------- HUD ----------
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoamark", "trimmark"].forEach(id => H[id] = $(id));
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoamark", "trimmark", "hobj"].forEach(id => H[id] = $(id));
 let hudT = 0;
 export function hud(dt) {
     _f.set(0, 0, -1).applyQuaternion(st.q); _r.set(1, 0, 0).applyQuaternion(st.q); _u.set(0, 1, 0).applyQuaternion(st.q);
@@ -75,6 +76,9 @@ export function hud(dt) {
     H.tdist.textContent = a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
     const job = save.job;
     H.tname.textContent = job && job.kind === "medical" ? `${nm} · ${mis.t <= job.limit ? mmss(job.limit - mis.t) + " left" : "late"}` : job && job.kind === "passengers" ? `${nm} · comfort ${Math.round(mis.comfort)}%` : st.cargo ? `${nm} · ${st.cargo} kg` : nm;
+    // the contract in hand: its leg and what it asks (world/contracts.js)
+    const ob = hudLine(save);
+    if (H.hobj.textContent !== ob) { H.hobj.textContent = ob; H.hobj.style.display = ob ? "" : "none"; }
     H.fuelL.textContent = Math.round(st.fuel) + " L";
     H.fuelbar.firstChild.style.width = (st.fuel / SP.cap * 100) + "%";
     H.fuelbar.classList.toggle("low", st.fuel < SP.cap * 0.2);

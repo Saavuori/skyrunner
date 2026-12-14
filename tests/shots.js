@@ -50,6 +50,22 @@ function helpers() {
             }
             D.settle(sv); s.saves.persist(sv);
         },
+        // Mission Control's scenes (Release 3): a pilot at a stage of the career, on Home Key with the chain charted (a
+        // new game: only the leads), no contract held; quals and the rest go on the record
+        career(stage) {
+            const s = window.__sky, sv = s.save;
+            s.map.close();
+            Object.assign(sv, { contracts: [], job: null, dest: null, trips: 0, at: "home.strip.00", coins: 640 });
+            sv.pilot = { xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 };
+            if (stage === "new") { this.explore(false); return; }
+            sv.visited = [0, 1, 2, 3].map(k => s.island(k).rw.id); sv.leads = [];
+            for (let m = 0; m <= 6; m++) { sv.places[s.island(m).id] = m <= 3 ? 3 : 2; sv.places[s.island(s.EASY + m).id] = 2; }
+            if (stage === "some") Object.assign(sv.pilot, { xp: 65, missions: 2, landings: ["g", "b", "f", "g"], quals: [], rep: { post: 2, survey: 1 } });
+            if (stage === "mid") Object.assign(sv.pilot, { xp: 520, missions: 11, landings: ["b", "g", "b", "b", "g", "f", "b", "g"], quals: ["checkride", "unpaved", "glide"], rep: { post: 6, market: 3, tours: 3 } });
+            s.discovery.settle(sv); s.saves.persist(sv);
+        },
+        // the hub's Mission Control on the strip the plane stands on
+        missions() { const s = window.__sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="missions"]').click(); },
         key(code) { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); },
         air({ ahead = 600, alt = 150, kt = 75, yaw = 0, thr = 0.7 } = {}) {
             const st = window.__sky.st, V = st.pos.constructor, f = new V(0, 0, -1).applyQuaternion(st.q);
@@ -145,7 +161,7 @@ const SCENES = [
     // developer mode: the hangar's Upgrades tab with everything free, then the switch on the Flying tab (off again)
     { name: "33-hangar-dev", run: () => { const s = __sky; s.clock = 12; s.save.plane = "runner"; s.spec(); s.dress(); s.save.dev = true; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="up"]').click(); SH.frames(240); } },
     // the ground operations hub: the mission board with a job picked, the destinations map, and the fleet
-    { name: "35-hub-missions", run: () => { const s = __sky; s.clock = 12; s.save.dev = false; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.arrive(); const q = sel => document.querySelector('#hangarCard ' + sel); s.discovery.raise(s.save, "home.island.01", s.discovery.CHARTED); q('[data-tab="missions"]').click(); q('[data-job="0"]').click(); SH.frames(240); } },
+    { name: "35-hub-missions", run: () => { const s = __sky; s.clock = 12; s.save.dev = false; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.arrive(); const q = sel => document.querySelector('#hangarCard ' + sel); s.discovery.raise(s.save, "home.island.01", s.discovery.CHARTED); q('[data-tab="missions"]').click(); SH.frames(240); } },
     { name: "36-hub-map", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="map"]').click(); SH.frames(240); } },
     { name: "37-hub-fleet", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="fleet"]').click(); SH.frames(240); } },
     { name: "34-settings-flying", run: () => { const s = __sky; s.clock = 11; s.save.dev = false; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("flying"); SH.frames(30); } },
@@ -157,6 +173,20 @@ const SCENES = [
     { name: "49-map-sighted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.04" }); SH.frames(2); } },
     { name: "50-map-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.easy.03" }); SH.frames(2); } },
     { name: "51-map-flight", run: () => { const s = __sky; s.clock = 17.5; SH.explore(true); s.respawn(); SH.air({ ahead: 1500, alt: 300 }); SH.fly(4); s.map.flight(); SH.frames(2); } },
+    // Mission Control (Release 3): the board on a new game; a pilot two contracts in, on the Locked list; a two-leg
+    // contract half flown; the board filtered and sorted; on a phone held upright; and the contract's line on the HUD
+    { name: "52-mc-new", run: () => { SH.career("new"); SH.missions(); SH.frames(120); } },
+    { name: "53-mc-locked", run: () => { SH.career("some"); SH.missions(); document.querySelector('#hangarCard [data-grp="locked"]').click(); SH.frames(60); } },
+    { name: "54-mc-progress", run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.respawn();
+        let o = null; for (let d = 0; d < 20 && !o; d++) { s.save.trips = d; o = C.here().offers.find(x => x.tpl === "mail_round" && x.ok); }
+        C.take(o.key); s.st.vel.set(0, 0, 0); s.arrive(o.legs[0].to); document.querySelector('#hangarCard [data-tab="missions"]').click(); SH.frames(120); } },
+    { name: "55-mc-filters", run: () => { SH.career("mid"); SH.missions(); const q = x => document.querySelector('#hangarCard ' + x); q('[data-grp="aviation"]').click();
+        const sel = q("[data-sort]"); sel.value = "reward"; sel.dispatchEvent(new Event("change", { bubbles: true })); SH.frames(60); } },
+    { name: "56-mc-phone", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); const all = document.querySelector('#hangarCard [data-all="1"]'); if (all) all.click();
+        const b = document.getElementById("hbody"), f = b.querySelector(".mfilt"); b.scrollTop = f.offsetTop - b.offsetTop - 30; SH.frames(60); } },
+    { name: "57-mc-hud", run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.clock = 12; s.respawn();
+        let o = null; for (let d = 0; d < 20 && !o; d++) { s.save.trips = d; o = C.here().offers.find(x => x.tpl === "medical_equipment" && x.ok) || C.here().offers.find(x => x.tpl === "mail_round" && x.ok); }
+        C.take(o.key); s.respawn(); SH.air({ ahead: 900, alt: 160 }); SH.fly(2); SH.quiet(); SH.frames(2); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
     { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },

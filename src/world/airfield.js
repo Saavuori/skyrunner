@@ -3,7 +3,7 @@ import { V3, rng } from "../util.js";
 import { landH } from "./islands.js";
 import { DEF, reach, save } from "../progress.js";
 import { EASY, island, islandOf } from "./islands.js";
-import { jobsAt, land, setLand } from "./jobs.js";
+import { land, setLand } from "./jobs.js";
 import { canvas, canvasTex, lightSprites, lin, scene, std, tileNoise } from "../render/graphics.js";
 import { SHORE } from "../render/sea.js";
 import { buildLand, papis, setPapis, setSocks, socks } from "./vegetation.js";
@@ -280,7 +280,8 @@ export function refreshLand(rebuild) {
     const max = reach();
     for (let k = Math.max(0, max - 1); k <= max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= max + 1) want.add(island(EASY + k)); }
     want.add(islandOf(save.at));
-    const dest = jobsAt(islandOf(save.at)).map(j => j.to);
+    // the places the contracts held go to (world/contracts.js): the board offers only places around these islands
+    const dest = (save.contracts || []).flatMap(c => c.legs.map(L => L.to));
     if (save.job) dest.push(save.job.to);
     if (save.dest) dest.push(save.dest);   // the strip picked on the map (src/ui/atlas.js)
     for (const id of dest) { const is = islandOf(id); want.add(is); is.islets.forEach(t => want.add(t)); }

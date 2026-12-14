@@ -3,6 +3,7 @@ import { CRATE, SURF, liftCrates, rangeEst, runEstimate } from "./world/jobs.js"
 import { FACILITIES, SERVICES, STRIPS } from "./data/services.js";
 import { UNKNOWN, isLead, level } from "./discovery.js";
 import { byId } from "./world/islands.js";
+import { accept, cancel, focus, legTarget } from "./world/contracts.js";
 
 // ---------- ground operations: what the strip offers and what the hub may do ----------
 // The rules behind the ground operations hub (src/ui/hub.js). The hub renders what these return and asks these
@@ -52,17 +53,22 @@ export function aircraftNumbers(id) {
 }
 
 // ---------- contracts and the load ----------
-// take a job from the board with a number of crates (or passengers): it becomes the job aboard
-export function acceptJob(is, job, crates) {
-    if (!job || save.job || !service(is, "loading").ok) return false;
-    const n = Math.min(crates, liftCrates());
-    if (n < 1) return false;
-    save.job = { to: job.to, crates: n, rate: job.rate, goods: job.goods, kind: job.kind || "cargo", limit: job.limit, bonus: job.bonus };
-    persist();
-    return true;
+// The rules are world/contracts.js's; these add the strip's own conditions (the mission board needs the cargo shed)
+// and save the result.
+// take contract `key` from the board here: { ok, why }. Its load goes aboard and its destination onto the map.
+export function acceptContract(is, key) {
+    const sv = service(is, "jobs");
+    if (!sv.ok) return { ok: false, why: sv.why };
+    const r = accept(save, is, key);
+    if (r.ok) { const t = legTarget(save); if (t && t !== is.rw.id) setDest(is, t); persist(); }
+    return r;
 }
-// unload the job aboard and give the delivery up (it costs nothing: the board will offer it again)
-export function cancelJob() { if (!save.job) return false; save.job = null; persist(); return true; }
+// give contract `id` up (its organisation's reputation suffers, as the hub says before the confirming tap)
+export function cancelContract(id) { if (!cancel(save, id)) return false; persist(); return true; }
+// put contract `id` in hand next, here
+export function focusContract(is, id) { if (!focus(save, id, is.rw.id)) return false; persist(); return true; }
+// unload a load that belongs to no contract and give the delivery up (one aboard a contract goes with the contract)
+export function cancelJob() { if (!save.job) return false; if (save.job.cid) return cancelContract(save.job.cid); save.job = null; persist(); return true; }
 
 // ---------- the next destination (picked on the map, src/ui/atlas.js) ----------
 // Fly to strip `id` next (when no job is aboard, which goes first): any strip the player knows of, even one known

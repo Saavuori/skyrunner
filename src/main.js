@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { $, Q, V3, clamp, smooth } from "./util.js";
 import { AC, SP, reach, save, saves, spec } from "./progress.js";
 import { EASY, island, islandOf, landH, rwElevAt } from "./world/islands.js";
-import { MISSION, SURF, approachKt, groundAt, jobsAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
+import { MISSION, SURF, approachKt, groundAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
+import * as contracts from "./world/contracts.js";
+import { acceptContract, cancelContract, focusContract } from "./ops.js";
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
 import { cloudShU, sky, sun } from "./render/sky.js";
 import { SHORE, drawShore, floor, sea, seaU, texOrigin } from "./render/sea.js";
@@ -35,7 +37,7 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrive, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrival, arrive, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { drawnPose, gameTick } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -212,7 +214,11 @@ function objectsIn(fn) {
     try { fn(); } finally { renderer._renderObjectDirect = f; }
     return { n, by };
 }
-window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
+window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+    // Mission Control (world/contracts.js): the module's functions as they are (board, accept, ... on a given save), and
+    // here/take/giveUp/toFront: the hub's actions (ops.js) on the live save at the strip the plane stands on
+    contracts: Object.defineProperties(Object.assign({}, contracts, { here: () => contracts.board(save, islandOf(save.at)), take: key => acceptContract(islandOf(save.at), key), giveUp: id => cancelContract(id), toFront: id => focusContract(islandOf(save.at), id) }), { list: { get: () => save.contracts }, pilot: { get: () => save.pilot } }),
+    hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, get arrival() { return arrival; }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b)
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,

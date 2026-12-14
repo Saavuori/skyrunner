@@ -1,7 +1,7 @@
-import { hypot, legacyNoise as noise, rng } from "./dmath.js";
+import { hypot, legacyNoise as noise } from "./dmath.js";
 import { MASS, SP, reach, save } from "../progress.js";
 import { EASY, island, landH, rwLocal } from "./islands.js";
-import { CRATE, GOODS, JOBS, MISSIONS, OFFER, PAY } from "../data/missions.js";
+import { CRATE, JOBS, MISSIONS } from "../data/missions.js";
 import { SURFACES } from "../data/islands.js";
 import { cdAirframe, propForce } from "../flight/aero.js";
 import { CHARTED, level } from "../discovery.js";
@@ -9,7 +9,8 @@ export { CRATE };
 
 // ---------- cargo and missions ----------
 export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-// what the job list says for each kind of mission (src/data/missions.js has the words, the pay and the chances)
+// what the hub says of each kind of load (src/data/missions.js has the words); the contracts themselves are built by
+// world/contracts.js
 export const MISSION = Object.fromEntries(Object.entries(MISSIONS).map(([k, m]) => [k, j => m.label.replace(/\{(\w+)\}/g, (_, f) => f === "limit" ? mmss(j.limit) : j[f])]));
 export const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
 // the airstrips a job from island `is` could go to: those along the chain up to the next new island, and the practice
@@ -25,25 +26,8 @@ function inRange(is) {
 }
 // The airstrips in range that aren't on the player's chart (src/discovery.js): no job goes to them. A contract names
 // its destination, runway and all, so taking one would give away what only charting it should reveal; the board
-// says how many there are instead, as a reason to go and look.
+// says how many there are instead, as a reason to go and look (and offers to chart them: world/contracts.js).
 export const unchartedInRange = is => inRange(is).filter(j => level(save, j.to) < CHARTED).length;
-// jobs from an island: the nearest charted airstrips in range (above); the goods change after every delivery. A job
-// goes to a strip: its to is the strip's ID (world/ids.js)
-export function jobsAt(is) {
-    const r = rng(911 + is.n * 131 + save.trips * 977), max = reach();
-    const out = inRange(is).filter(j => level(save, j.to) >= CHARTED);
-    return out.sort((a, b) => a.d - b.d).slice(0, JOBS.count).map(j => {
-        const [goods, f] = GOODS[Math.floor(r() * GOODS.length)], q = r(), base = Math.round((PAY.base + PAY.perKm * j.d / 1000) * f);
-        // missions: passengers who mind a rough ride, medicine against the clock, and a check flight where the
-        // examiner cuts the engine on the way in; plain cargo the rest of the time
-        const kind = OFFER.find(k => max >= MISSIONS[k].from && q < MISSIONS[k].upTo) || "cargo", M = MISSIONS[kind];
-        if (kind === "cargo") return { to: j.to, d: j.d, kind, goods, rate: base };
-        const job = { to: j.to, d: j.d, kind, goods: M.goods, rate: M.rate === 1 ? base : Math.round(base * M.rate) };
-        if (M.limit) job.limit = Math.round(j.d / M.limit.per + M.limit.add);
-        if (M.bonus) job.bonus = M.bonus;
-        return job;
-    });
-}
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
 export const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * flaps)));
 const kts = v => Math.round(v * 1.944 / 5) * 5;

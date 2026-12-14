@@ -32,7 +32,7 @@ let cvNow = cv, g = cv.getContext("2d");
 export const A = { open: false, opts: null, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
 export const LAYERS = [
     { id: "strips", label: "Airstrips", on: true, note: "Places by what you know of them" },
-    { id: "missions", label: "Missions", on: true, note: "The job aboard and the jobs on offer" },
+    { id: "missions", label: "Missions", on: true, note: "The load aboard and the contracts on offer" },
     { id: "tracks", label: "Flight tracks", on: true, note: "Every flight you piloted" },
     { id: "services", label: "Services", on: false, note: "Fuel, hangar, workshop, cargo: known once you land" },
     { id: "weather", label: "Weather", on: false, note: "Prevailing winds and the forecast" },
@@ -305,7 +305,7 @@ function draw() {
         // showers along it, from the leg's forecast
         if (layer("hazards") && o.here) { const fc = forecast(t); if (WEATHER[fc.kind].nCells) for (const f of [0.35, 0.65]) glyph("rain", sx(o.x + (ta.x - o.x) * f), sy(o.z + (ta.z - o.z) * f) - 8, 0.9); }
     }
-    // missions: the job aboard, and the jobs on offer here
+    // missions: the load aboard, and the contracts on offer here
     if (layer("missions")) {
         const mark = (id, col, big) => { const pl = byId(placeId(id)); if (!pl || level(save, id) < CHARTED) return; const x = sx(pl.rw.x), y = sy(pl.rw.z) - Math.max(14, pl.R * A.view.k) - 6, r = big ? 8 : 6; g.fillStyle = col; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.stroke(); g.fill(); };
         for (const j of opts.jobs || []) mark(j.to, "rgba(127,224,255,0.75)", false);
@@ -394,12 +394,12 @@ export function sheetHtml(id) {
     // the actions: in the hub, make it the next destination, or see its jobs; in flight the map is read only
     const acts = [], t = opts.target && opts.target(), isNext = t && t.id === pl.id;
     if (opts.mode === "hub" && pl.rw && !here) {
-        if (save.job) notes.push(`The job aboard goes first${save.job.to === pl.rw.id ? ": this is where it goes" : ""}.`);
+        if (save.job) notes.push(`The load aboard goes first${save.job.to === pl.rw.id ? ": this is where it goes" : ""}.`);
         else if (save.dest === pl.rw.id) acts.push(`<button class="alt" data-act="clear">Clear destination</button>`);
         else if (!isNext) acts.push(`<button class="main" data-act="dest">${p.lv >= CHARTED ? "Fly here next" : "Explore here next"}</button>`);
         if (isNext) notes.push("Your next destination.");
         const jobs = (opts.jobs || []).filter(j => j.to === pl.rw.id);
-        if (jobs.length) acts.push(`<button class="alt" data-act="jobs">${jobs.length === 1 ? "1 job" : jobs.length + " jobs"} there: ${MISSION[jobs[0].kind || "cargo"](jobs[0])}</button>`);
+        if (jobs.length) acts.push(`<button class="alt" data-act="jobs">${jobs.length === 1 ? "1 contract" : jobs.length + " contracts"} there: ${jobs[0].label || MISSION[jobs[0].kind || "cargo"](jobs[0])}</button>`);
     } else if (opts.mode === "flight" && isNext) notes.push("Your destination on this flight.");
     return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
         <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;

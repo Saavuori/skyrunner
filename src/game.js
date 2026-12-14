@@ -3,19 +3,18 @@ import { DEF, MASS, SP, devMode, persist, profile, reach, save, saveNote, saves,
 import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
-import { CRATE, jobsAt, land, mmss, rotateKt } from "./world/jobs.js";
+import { CRATE, land, mmss, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
 import { appr, landingSense, rwyNum, setAppr, takeoffSense } from "./world/beacons.js";
 import { planFlight, setWeather, wx } from "./world/weather.js";
-import { clock, setClock } from "./world/daytime.js";
+import { clock, isNight, setClock } from "./world/daytime.js";
 import { plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
 import { enterHangar, leaveHangar } from "./ui/hangar.js";
-import { hub, pick, resetPick, setHtab } from "./ui/hub.js";
+import { hub, resetPick, setHtab } from "./ui/hub.js";
 import { openAtlas } from "./ui/atlas.js";
-import { acceptJob } from "./ops.js";
 import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn } from "./flight/physics.js";
@@ -31,6 +30,7 @@ import { applyLayout } from "./ui/layout.js";
 import { MISSIONS, REWARDS } from "./data/missions.js";
 import { SIGHTED, aim, bearing, compass, visit } from "./discovery.js";
 import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "./tracks.js";
+import { arrive as contractsArrive } from "./world/contracts.js";
 
 // ---------- game flow ----------
 export let state = "menu";
@@ -128,7 +128,7 @@ export function crash(why, txt) {
     $("crashTxt").textContent = txt + ` You'll restart at ${islandOf(save.at).name} with a full tank.`;
     setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
 }
-export let arrival = { lines: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
+export let arrival = { lines: [], notes: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
 export function arrive(is) {
     // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
     const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && is.n > reach(), lines = [];
@@ -147,12 +147,12 @@ export function arrive(is) {
         if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", R.butter]);
         else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", R.smooth]);
     }
-    const job = save.job;
+    const job = save.job, comfort = Math.round(mis.comfort - (st.lastHeavy ? MISSIONS.passengers.comfort.heavy : firmTouch(st.lastSink, st.lastDrift) ? MISSIONS.passengers.comfort.firm : 0));
     if (job && job.to === id) {
-        const base = job.crates * job.rate;
+        const base = Number.isFinite(job.pay) ? job.pay : job.crates * job.rate;
         lines.push([job.kind === "passengers" ? `Flew ${job.crates} passengers` : `Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
-        if (job.kind === "passengers") { const C = MISSIONS.passengers.comfort, c = Math.round(mis.comfort - (st.lastHeavy ? C.heavy : firmTouch(st.lastSink, st.lastDrift) ? C.firm : 0)); lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= C.bonusAt ? Math.round(base * C.bonus) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
-        if (job.kind === "medical") lines.push(mis.t <= job.limit ? [`Medicine in time: ${mmss(mis.t)} of ${mmss(job.limit)}`, Math.round(base * MISSIONS.medical.onTime)] : [`Late by ${mmss(mis.t - job.limit)}: the clinic had to wait`, -Math.round(base * MISSIONS.medical.late)]);
+        if (job.kind === "passengers") { const C = MISSIONS.passengers.comfort, c = comfort; lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= C.bonusAt ? Math.round(base * C.bonus) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
+        if (job.kind === "medical") lines.push(mis.t <= job.limit ? [`${job.goods === "medicine" ? "Medicine" : "Delivered"} in time: ${mmss(mis.t)} of ${mmss(job.limit)}`, Math.round(base * MISSIONS.medical.onTime)] : [`Late by ${mmss(mis.t - job.limit)}: ${job.goods === "medicine" ? "the clinic" : "they"} had to wait`, -Math.round(base * MISSIONS.medical.late)]);
         if (job.kind === "glide") lines.push(mis.cut ? ["Check flight passed: dead-stick landing", job.bonus] : ["The examiner never got to cut the engine", 0]);
         if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * R.heavy)]);
         else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * R.firm)]);
@@ -161,6 +161,12 @@ export function arrive(is) {
         if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * R.shortField)]);
         save.job = null; save.trips++;
     }
+    // Mission Control (world/contracts.js): the landing goes on the pilot's record, and the contract in hand moves on:
+    // the leg judged against its objectives, legs flown in the air paid, the contract completed or run out of time
+    const firm = firmTouch(st.lastSink, st.lastDrift);
+    const C = contractsArrive(save, id, { job, landed: !!ld, firm, heavy: !!st.lastHeavy, gentle: gentleTouch(st.lastSink, st.lastDrift), drift: st.lastDrift || 0, ld,
+        night: isNight(), fuel: st.fuel / SP.cap, time: mis.t, comfort, cut: !!mis.cut, profile: save.profile });
+    lines.push(...C.lines);
     if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -R.repairs]);
     lines.forEach(l => save.coins += l[1]);
     save.coins = Math.max(0, save.coins);
@@ -171,7 +177,7 @@ export function arrive(is) {
     save.clock = setClock(clock % 24);
     persist();
     refreshLand();
-    arrival = { lines, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
+    arrival = { lines, notes: C.notes, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
     openHub(is, "log");
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
@@ -188,13 +194,7 @@ export function openHub(is, tab) {
 // whether the plane is parked on a strip, so the hub may open: on its wheels, stopped, engine near idle (the wheels
 // settle on and off their springs at rest, so one off the ground for a step still counts)
 export const parkedOn = () => st.wheels >= 2 && st.airT === 0 && st.vel.length() < 1 && st.thr < 0.35 ? runwayUnder() || null : null;
-// the job picked in the hub is loaded as you leave it
-function loadPicked(is) {
-    const jobs = save.job ? [] : jobsAt(is), sel = jobs[pick.job];
-    if (sel && pick.crates > 0) acceptJob(is, sel, pick.crates);
-}
 export function departHub(is) {
-    loadPicked(is);
     leaveHangar();
     spawnOn(is); state = "fly"; show(null);
     const tt = target();
@@ -203,7 +203,6 @@ export function departHub(is) {
 }
 // back to the plane where it stopped, brakes on, without taking off; the hub opens again from the pause menu
 export function parkFromHub(is) {
-    loadPicked(is);
     leaveHangar();
     prepareLeg(is);
     setBrakeOn(true);
