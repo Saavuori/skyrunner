@@ -141,6 +141,28 @@ islands, strips, winds and jobs are where they were, and old saves open in the s
   modules (the exempt drawing and weather modules are listed in the test); the version-5 migration (easy islands,
   jobs, damaged fields, a version-5 save unchanged) and an old save resuming on the same strip.
 
+## Flight model: drag that slows the plane
+
+The plane kept its speed with the throttle closed: it glided 15 to 1 and took about 40 s to slow from 110 to 65 kt
+holding its height, because the airframe was too clean and the propeller made no drag at idle or with the engine
+stopped. A weak engine made up for the missing drag, so the top speed looked right while every change of speed felt
+sluggish.
+
+- **Drag polar** (`src/data/aircraft.js`, version 2): the lift-free drag coefficient went from 0.025 to 0.032 and the
+  induced drag factor from 0.045 to 0.055, as on a fixed-gear high-wing plane. Each aircraft's `drag` still scales
+  the first.
+- **The propeller drags** (`src/flight/aero.js`): with the throttle closed, or the engine stopped, the windmilling
+  propeller drags like a 0.25 m² plate (the twin's two, 1.8 times that), fading quickly as power comes back. Full
+  power fades out at 112 m/s instead of 95, so the top speed (120 kt) and the climb (about 880 ft/min) stay as they
+  were; cruise at 70% power is about 4 kt slower.
+- **Result:** best glide about 9.8 to 1 at idle (bush 8.7, twin 8.7); from 110 to 65 kt holding the height in about
+  21 s instead of 39. Closing the throttle with hands off, the plane sinks 230 m in 40 s (it was 140 m); the trim
+  still holds the speed, as on a real plane, so to slow down you hold the height.
+- The take-off estimate on the island screen uses the same thrust and drag as the physics (`flight/aero.js`) instead
+  of its own copy. The crates each plane can lift are unchanged (static thrust is the same).
+- **Tests:** the glide ratio at idle, the time to slow down at idle, the top speed at full power, and the glide and top
+  speed of each aircraft.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
