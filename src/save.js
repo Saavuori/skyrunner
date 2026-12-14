@@ -25,13 +25,14 @@ export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, 
 // The graphics effects (render/post.js): each null to follow the Graphics setting's tier, or the player's own choice
 // (aa: "traa", "smaa", "fxaa" or "off"; the others true or false)
 export const FX = { aa: null, ao: null, bloom: null, lens: null };
-// a new game; invert, profile, hand, input, camera, fx (and gfx, renderer and stats, which the game adds when it first
-// needs them) are settings. `assist` (versions 1 and 2) is now the control profile: see withAssist()
+// a new game; invert, profile, hand, input, camera, fx (and gfx, renderer, stats and dev, which the game adds when it
+// first needs them: missing means the default) are settings. `assist` (versions 1 and 2) is now the control profile:
+// see withAssist()
 // Places are stable IDs (world/ids.js): at is the strip the plane stands on, visited every strip landed on (in the
 // order of the first landing), job.to the strip the cargo is for. worldId and generatorVersion say which world they
 // are in (world/planet.js).
 export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
-export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx"];
+export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
 const profileOf = assist => assist === false ? "pilot" : "arcade";

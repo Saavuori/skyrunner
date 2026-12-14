@@ -593,6 +593,34 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const sm = /^(\d+) fps[\s\S]*?(\d+) draws/.exec(stats.text);
     check("the frame-stats readout reports fps and draw calls", stats.hidden && stats.shown && stats.off && !!sm && Math.abs(+sm[1] - 50) <= 1 && +sm[2] > 10, stats.text.replace(/\n/g, " | "));
 
+    // developer mode (Settings, Flying): upgrades and aircraft cost nothing and the coins stay as they are; switched
+    // off, the prices are back and what was bought is kept
+    const dev = await page.evaluate(() => {
+        const s = window.__sky, sv = s.save, $ = id => document.getElementById(id), el = sel => $("hangarCard").querySelector(sel);
+        const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, owned: sv.owned, plane: sv.plane, clock: s.clock }));
+        const toggle = () => { s.openSettings("pMenu"); s.settingsTab("flying"); $("sDev").click(); $("sBack").click(); };
+        const upTab = () => el('[data-tab="up"]').click();
+        sv.coins = 0; sv.up.engine = 0; sv.owned = ["runner"]; sv.plane = "runner"; s.spec();
+        s.arrive(); upTab();
+        const off = { eng: el('[data-up="engine"]').disabled, ac: el('[data-ac="bush"]').disabled, note: !!el(".note.dev") };
+        toggle();
+        const menu = $("progress").textContent;
+        upTab(); el('[data-focus="wing"]').click();
+        const on = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, ac: el('[data-ac="bush"]').textContent, note: !!el(".note.dev"), chip: $("hPrev").textContent, menu };
+        el('[data-up="engine"]').click(); el('[data-up="engine"]').click(); el('[data-ac="bush"]').click();
+        const bought = { engine: sv.up.engine, owned: sv.owned.join(), plane: sv.plane, coins: sv.coins };
+        toggle(); upTab();
+        const back = { dev: sv.dev, eng: el('[data-up="engine"]').textContent, disabled: el('[data-up="engine"]').disabled, note: !!el(".note.dev"), engine: sv.up.engine };
+        Object.assign(sv.up, keep.up); Object.assign(sv, { coins: keep.coins, owned: keep.owned, plane: keep.plane });
+        s.clock = keep.clock; s.spec(); s.dress(sv.up); s.respawn(); s.saves.persist(sv);
+        return { off, on, bought, back };
+    });
+    check("developer mode makes upgrades and aircraft free", dev.off.eng && dev.off.ac && !dev.off.note
+        && dev.on.dev === true && dev.on.eng === "Upgrade · free" && dev.on.ac === "Buy · free" && dev.on.note && /free in developer mode/.test(dev.on.chip) && /developer mode/.test(dev.on.menu)
+        && dev.bought.engine === 2 && dev.bought.owned === "runner,bush" && dev.bought.plane === "bush" && dev.bought.coins === 0
+        && dev.back.dev === false && /^Needs \d+ coins$/.test(dev.back.eng) && dev.back.disabled && !dev.back.note && dev.back.engine === 2,
+        `with 0 coins: engine "${dev.on.eng}", Bush Runner "${dev.on.ac}"; bought engine level ${dev.bought.engine} and the ${dev.bought.plane} for ${dev.bought.coins} coins; switched off: "${dev.back.eng}", level ${dev.back.engine} kept`);
+
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
     const prof = await page.evaluate(() => {
@@ -930,12 +958,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b), J = o => JSON.parse(JSON.stringify(o));
     check("the world's maths matches the stored values in Node", sameAs(nodeProbe, goldenObj), differ(J(nodeProbe), goldenObj) || `${golden.length} bytes of heights, hashes, noise, streams, tile IDs and strips, every bit the same`);
     check("the world's maths is the same in the browser as in Node", sameAs(pageProbe, nodeProbe) && sameAs(pageProbe, goldenObj), differ(J(pageProbe), J(nodeProbe)) || differ(J(pageProbe), goldenObj) || "Chromium and Node agree on every number, and with the stored values");
-    // the strips: groundAt (what the wheels meet) is exactly the strip's own height all along every strip near home
+    // the strips: groundAt (what the wheels meet) is exactly the strip's own height all along every strip near home.
+    // The islands loaded are those around the farthest one reached: reach the sixth for this, then go back
     const flat = await page.evaluate(() => {
-        const s = window.__sky, bad = []; let n = 0;
+        const s = window.__sky, bad = [], vis = s.save.visited; let n = 0;
+        s.save.visited = [0, 1, 2, 3, 4, 5].map(k => s.island(k).rw.id); s.refreshLand();
         for (const is of s.land) { const rw = is.rw; if (!rw) continue;
             for (let i = 0; i <= 40; i++) for (const c of [-1, 0, 1]) { const f = i / 40 - 0.5, x = rw.x + rw.dx * rw.len * f + rw.dz * rw.hw * c, z = rw.z + rw.dz * rw.len * f - rw.dx * rw.hw * c; n++; if (s.groundAt(x, z) !== s.rwElevAt(rw, x, z)) { bad.push(`${rw.id} at ${f.toFixed(2)}`); break; } } }
-        return { n, bad, ids: s.land.filter(is => is.rw).map(is => is.rw.id) };
+        const ids = s.land.filter(is => is.rw).map(is => is.rw.id);
+        s.save.visited = vis; s.refreshLand();
+        return { n, bad, ids };
     });
     check("the strips are exactly flat under the wheels", flat.bad.length === 0 && flat.n > 1000, flat.bad.join(", ") || `${flat.n} points on ${flat.ids.length} strips (${flat.ids.join(", ")}): groundAt is the strip's own height at every one`);
 

@@ -178,6 +178,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 .padmap div{display:flex;gap:8px}
 .padmap b{min-width:86px;color:var(--gold)}
 .note.warn{color:#ffb4a6}
+.note.dev{color:var(--gold)}
 .small{min-height:38px}
 /* the layout editor: the HUD is up with outlines and handles on what can move */
 #ledit{display:none;position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:40;pointer-events:auto;background:rgba(11,34,54,.93);border-radius:14px;padding:8px 12px;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 20px)}
