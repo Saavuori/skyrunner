@@ -1,0 +1,8 @@
+# Not served: Blender sources and renders, docs, tests and their fixtures, tooling, logs.
+art
+docs
+tests
+vendor/make-addons.mjs
+*.log
+CLAUDE.md
+ROADMAP.md
