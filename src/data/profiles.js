@@ -14,7 +14,7 @@
 //   engine: the engine model tick.js runs ("simple": throttle and spool; "managed": the engine-management model the
 //           systems step adds, simple until then)
 //   systems: aircraft systems (flight/systems.js) that run in this profile
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const DEFAULT_PROFILE = "arcade";
 export const ENGINES = ["simple", "managed"];
@@ -23,7 +23,7 @@ export const PROFILES = {
     arcade: {
         name: "Arcade", short: "Assisted",
         desc: "The game helps: turns coordinate themselves, the trim follows your stick, the nose straightens itself in a crosswind just before touchdown, the engine's left pull is tamed, and stalls are gentle.",
-        coordRudder: 0.35, groundSteer: 0.8, turnCoord: 5, decrab: true, autoTrim: true, pFactor: 0.15, wingDrop: 0.35, stallBreak: 2.2, engine: "simple", systems: [],
+        coordRudder: 0.55, groundSteer: 0.8, turnCoord: 8, decrab: true, autoTrim: true, pFactor: 0.15, wingDrop: 0.35, stallBreak: 2.2, engine: "simple", systems: [],
     },
     pilot: {
         name: "Pilot", short: "Manual",

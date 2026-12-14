@@ -118,7 +118,7 @@ export function readControls(dt) {
     let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + pad.rudder + ta * (st.wheels > 0 ? P.groundSteer : P.coordRudder);
     const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z));
     // and flies balanced turns by itself: rudder against any sideslip, fading out low down, where de-crabbing takes over
-    if (P.turnCoord && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.5, 0.5) * smooth(8, 15, agl);
+    if (P.turnCoord && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.8, 0.8) * smooth(8, 15, agl);
     // and kicks out the crab: in the last few metres before touchdown the rudder turns the nose onto the
     // way the plane is actually moving over the ground, so the wheels meet the runway rolling straight
     if (P.decrab && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {
@@ -126,7 +126,7 @@ export function readControls(dt) {
         if (agl < 8 && gs > 10) {
             _f.set(0, 0, -1).applyQuaternion(st.q);
             const fl = Math.hypot(_f.x, _f.z) || 1, right = (_f.x * st.vel.z - _f.z * st.vel.x) / (fl * gs);
-            tr += clamp(right * 8, -0.8, 0.8) * smooth(8, 3, agl);
+            tr += clamp(right * 16, -1, 1) * smooth(8, 3, agl);
         }
     }
     aim.e = te; aim.a = ta; aim.r = clamp(tr, -1, 1);

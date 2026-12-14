@@ -38,7 +38,7 @@ export function validateContent(C = CONTENT) {
     const { AIRCRAFT, BASE, START } = C.aircraft;
     for (const k of ["thrust", "cap", "burn", "S", "sink", "brake"]) num(`aircraft.BASE.${k}`, BASE[k], 1e-6);
     // the drag polar and the propeller: within what a light plane can have, so a typo can't make it a glider or a brick
-    num("aircraft.BASE.cd0", BASE.cd0, 0.01, 0.1); num("aircraft.BASE.k", BASE.k, 0.02, 0.15); num("aircraft.BASE.propV", BASE.propV, 40, 200); num("aircraft.BASE.prop", BASE.prop, 0, 2); num("aircraft.BASE.fuse", BASE.fuse, 0, 20);
+    num("aircraft.BASE.cd0", BASE.cd0, 0.01, 0.1); num("aircraft.BASE.k", BASE.k, 0.02, 0.15); num("aircraft.BASE.propV", BASE.propV, 40, 200); num("aircraft.BASE.prop", BASE.prop, 0, 2); num("aircraft.BASE.fuse", BASE.fuse, 0, 20); num("aircraft.BASE.rudder", BASE.rudder, 0.5, 5);
     int("aircraft.BASE.crates", BASE.crates, 1);
     if (!AIRCRAFT[START]) bad("aircraft.START", `${START} is not an aircraft`);
     else if (AIRCRAFT[START].cost !== 0) bad("aircraft.START", "the starting aircraft must cost nothing");

@@ -111,7 +111,12 @@ export function physics(dt, c) {
     _F.addScaledVector(_f, propForce(pw, u, qd, st.hot));
 
     // control and stability moments as angular accelerations (body axes: x pitch, y yaw (+ = nose left), z roll (+ = left))
-    const qe = qn + pw * 0.35;   // the rudder and elevator sit in the propeller's slipstream
+    // The fin and rudder sit in the propeller's slipstream, which adds to the dynamic pressure on them as much as the
+    // propeller pushes: most at full power standing still, fading as the thrust does with speed. qe: the rudder's
+    // dynamic pressure. The slipstream blows along the nose, so it doesn't share the sideslip: the fin's pull back into
+    // the airflow grows only with the square root of it (qy). Full rudder holds about 15° of sideslip, a little more
+    // slow at full power.
+    const qe = qn + 0.35 * pw * st.hot * Math.max(0, 1 - Math.max(u, 0) / SP.propV), qy = Math.sqrt(qn * qe);
     const E = clamp(c.e + st.trim, -1, 1), wash = pw * 0.3 * Math.max(0, 1 - V / 30);
     // P-factor and engine torque: at high power and low speed the nose swings left and the plane rolls left
     const pf = pw * Math.max(0, 1 - V / 45) * SP.pf * P.pFactor;
@@ -130,7 +135,7 @@ export function physics(dt, c) {
     // the elevator pushes the nose down less far than it pulls it up (its travel is about 28° up and 21° down): holding
     // a wing upside down at a negative angle of attack takes most of the forward stick
     const aX = tX + 12 * qn * (0.07 + (E > 0 ? 0.35 : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x;
-    const aY = -6 * qn * beta - 2.5 * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
+    const aY = -6 * qy * beta - SP.rudder * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
     const aZ = tZ - 5 * qn * c.a + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z - 9 * qn * asym * wd;
 
     _T.set(0, 0, 0);
