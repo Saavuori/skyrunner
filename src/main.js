@@ -35,7 +35,8 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrive, flight, jolt, meas, msgT, pauseGame, pick, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrive, flight, jolt, meas, msgT, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { AREAS, htab, pick } from "./ui/hub.js";
 import { drawnPose, gameTick } from "./tick.js";
 import { hud } from "./ui/hud.js";
 import { REC, endReplay, recTick, replayFrame, rp, startReplay } from "./replay.js";
@@ -203,7 +204,7 @@ function objectsIn(fn) {
     try { fn(); } finally { renderer._renderObjectDirect = f; }
     return { n, by };
 }
-window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
+window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, MISSION, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, jobsAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; }, hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b)
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,

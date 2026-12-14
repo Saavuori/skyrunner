@@ -7,11 +7,12 @@ import { drawFrame } from "../render/post.js";
 import { OUT } from "../render/sky.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
 import { spanOf } from "../progress.js";
-import { htab, lookChip, state } from "../game.js";
+import { state } from "../game.js";
+import { htab, lookChip } from "./hub.js";
 import { _c, _l, fitView, setViewW, viewH, viewW } from "../main.js";
 
 // ---------- the hangar: the island stop, with the plane under work lights ----------
-// A scene of its own; the plane moves into it on arrival and back out for take-off.
+// A scene of its own; the plane moves into it when the ground operations hub opens (ui/hub.js) and back out when it closes.
 const hs = new THREE.Scene();
 OUT.scenes.push(hs);
 hs.background = lin("#15191d");

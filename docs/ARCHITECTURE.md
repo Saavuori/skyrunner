@@ -24,7 +24,8 @@ Sizes are lines, to show where the weight is. `src/` has 63 modules, about 7,500
 | --- | --- | --- |
 | Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
 | | `util.js` (7) | `$`, vector aliases; re-exports `clamp`, `smooth`, `noise`, `fbm` and `rng` from `world/dmath.js`. |
-| Game flow | `game.js` (349) | The state machine (below), spawning on a strip, arrival and pay, crashes, the hangar screen's contents and buttons, the menu (settings, save slots, export and import), the service-worker registration. |
+| Game flow | `game.js` (284) | The state machine (below), spawning on a strip (`spawnOn`, and `prepareLeg` for everything but the plane's place), arrival and pay, opening and leaving the ground operations hub (`openHub`, `departHub`, `parkFromHub`, `parkedOn`), crashes, the menu (settings, save slots, export and import), the service-worker registration. |
+| Ground operations | `ops.js` (85), `ui/hub.js` (307), `data/services.js` | The hub after a landing (docs/MASTER_PLAN_ADDENDUM.md, section 21). `ops.js` holds the rules: which services a strip offers (its kind's facilities in `data/services.js`), buying upgrades and aircraft, taking and giving up a job, and the departure check (blocks with what to do, warnings). `ui/hub.js` renders the areas (Missions, Cargo, Fleet, Upgrades, Map, Services, Flight log), the navigation (a rail, a bottom bar with More on a phone held upright), the departure summary and the confirming taps, and passes taps to `ops.js` and `game.js`; it changes no coins, upgrades or jobs itself. |
 | | `tick.js` (130) | The game logic in flight: the fixed step (`flightStep`: control lag, the engine model and systems the control profile asks for, flaps and spoilers, gusts and thermals, fuel, the flight clock, physics) and the drawn pose between steps; per frame, the time of day, missions, take-off and landing measurement, touchdowns, hints. |
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
 | Flight | `flight/physics.js` (190) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile), mission effects in flight (passenger comfort, the examiner's engine cut). |
@@ -70,7 +71,7 @@ Sizes are lines, to show where the weight is. `src/` has 63 modules, about 7,500
 | | `plane/rig.js` | An authored aircraft model (`assets/aircraft/*.glb`) by its node names (`assets/aircraft/README.md`): control surfaces, propellers with blade sets and blur discs, gear legs and wheels, light anchors with glows, the cockpit panel showing the instruments, glass, upgrade parts (`dressRig`), the pose of the moving parts (`poseRig`). |
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
-| Interface | `ui/input.js` (153), `ui/hud.js` (81), `ui/map.js` (39), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the HUD; the approach map; the cockpit instrument panel (canvas); the hangar scene and its camera; the frame-stats readout. |
+| Interface | `ui/input.js` (153), `ui/hud.js` (81), `ui/map.js` (39), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the HUD; the approach map; the cockpit instrument panel (canvas); the hangar scene behind the ground operations hub, and its camera; the frame-stats readout. |
 | | `ui/geomap.js` (402) | The developer's world map (`?geo`, `__sky.geoMap`), loaded only when asked for: the planet, the region round home or a river system, in relief, temperature, rain or biome families, with rivers, lakes and the home chain, drawn on a 2D canvas from a pool of `world/geoworker.js` workers. |
 | | `ui/settings.js` (137), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, with developer mode, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons; tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
@@ -93,17 +94,21 @@ own module (`setSave`, `setState`, `setClock`, …), because an importer can't a
   │             └────Main menu────────┼─┼─┼──────────────────────┘
   │                                   │ │ └─crash()──► crashed ──Try again──► fly
   │                                   │ │                 └──Watch the replay──► replay ──► crashed
-  │                                   │ └─stopped on a strip: arrive()──► hangar ──Take off──► fly
-  │                                   │                                    └──replay──► replay ──► hangar
+  │                                   │ └─stopped after a landing: arrive()──► hangar ──Take off──► fly (on the runway)
+  │                                   │                                         │ └──Back to the aircraft──► fly (parked)
+  │                                   │                                         └──replay──► replay ──► hangar
+  │                                   └──paused while parked on a strip: Ground operations──► hangar
   └── (page load)
 ```
 
 - **menu**: the title card over the home strip, the camera circling the plane. Nothing is simulated.
 - **fly**: `gameTick` runs every frame; the HUD is up.
-- **paused**: nothing runs; the pause card has the settings, Back to last airstrip, Main menu, and Reset progress.
+- **paused**: nothing runs; the pause card has the settings, Ground operations (only while parked on a strip), Back to last airstrip, Main menu, and Reset progress.
 - **crashed**: the wreck burns; the plane is hidden.
-- **hangar**: a scene of its own (`ui/hangar.js`) with the plane under work lights; `main.js` hands the whole frame
-  to `hangarFrame`.
+- **hangar**: the ground operations hub (`ui/hub.js`) over a scene of its own (`ui/hangar.js`) with the plane under
+  work lights; `main.js` hands the whole frame to `hangarFrame`. Stopping counts as an arrival (pay, then the hub)
+  only after a touchdown (`meas.kind === "landing"`); stopping again while taxiing does not, so the hub opens from
+  the pause menu then.
 - **replay**: the recorder plays back on a ghost plane; it returns to the state it came from.
 
 The panels (`pLoad`, `pMenu`, `pHangar`, `pCrash`, `pPause`) are switched by `show(id)`, which also hides the HUD
@@ -417,8 +422,8 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 - The save format's rules: versioned, migrated, backed up, never silently lost.
 
 **Refactor**
-- `game.js` (349 lines) mixes the state machine, arrival and pay, the hangar screen and the menu. Split into
-  `game/state.js`, `game/arrive.js`, `ui/menu.js` and `ui/hangarScreen.js` before more screens arrive.
+- `game.js` (284 lines) still mixes the state machine, arrival and pay and the menu (the hangar screen moved to
+  `ui/hub.js` and `ops.js`). Split into `game/state.js`, `game/arrive.js` and `ui/menu.js` next.
 - `main.js` `frame0` does every per-frame system inline; give scenery systems an `update(dt, camera)` each and keep
   the frame a list.
 - The module cycles (`main.js` ↔ `game.js` ↔ `tick.js` ↔ `physics.js`) work but make the order of evaluation

@@ -127,6 +127,10 @@ const SCENES = [
     { name: "24-settings-graphics", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("gfx"); SH.frames(30); } },
     // developer mode: the hangar's Upgrades tab with everything free, then the switch on the Flying tab (off again)
     { name: "33-hangar-dev", run: () => { const s = __sky; s.clock = 12; s.save.plane = "runner"; s.spec(); s.dress(); s.save.dev = true; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="up"]').click(); SH.frames(240); } },
+    // the ground operations hub: the mission board with a job picked, the destinations map, and the fleet
+    { name: "35-hub-missions", run: () => { const s = __sky; s.clock = 12; s.save.dev = false; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.arrive(); const q = sel => document.querySelector('#hangarCard ' + sel); q('[data-tab="missions"]').click(); q('[data-job="0"]').click(); SH.frames(240); } },
+    { name: "36-hub-map", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="map"]').click(); SH.frames(240); } },
+    { name: "37-hub-fleet", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="fleet"]').click(); SH.frames(240); } },
     { name: "34-settings-flying", run: () => { const s = __sky; s.clock = 11; s.save.dev = false; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("flying"); SH.frames(30); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
