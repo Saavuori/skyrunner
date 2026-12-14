@@ -115,11 +115,15 @@ export function gameTick(dt) {
         }
     }
     if (V > 4) st.parked = false;
+    // stopping after a landing is an arrival (ground operations open); stopping again while taxiing is not: the hub
+    // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
         st.parked = true;
         const on = land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; });
-        if (on) return arrive(on);
-        flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+        if (meas.kind === "landing") {
+            if (on) return arrive(on);
+            flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+        }
     }
     const t = target(), td = dist2(t);
     if (td < 2200 && hinted !== t.n && st.airT > 3) { hinted = t.n; flash(`Approach: runway ${rwyNum(t, appr.s)}`, `${wind.spd <= 2.5 ? "Calm wind" : slopeRules(t.rw, wind) || Math.abs(windOn(t.rw, appr.s).cross) > windOn(t.rw, appr.s).head ? `Wind ${windText(wind)}` : `Into the wind, from ${windText(wind).slice(5)}`}.${stripText(t.rw, appr.s)}${crossText(t)}${wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500) ? " A shower is passing near the field: expect sink and gusts, and keep a few knots extra." : ""} Line up the two gold beams and follow the flashing lead-in lights to the green threshold. Flaps 30°, about ${approachKt(MASS + st.cargo)} knots; two red, two white lights = on the glide path.`, 8); }
