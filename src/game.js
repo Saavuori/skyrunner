@@ -37,7 +37,8 @@ import { arrive as contractsArrive } from "./world/contracts.js";
 // ---------- game flow ----------
 export let state = "menu";
 export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings"];
-export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) restRing(); }
+// (in flight, body.learn labels the touch controls until the second island is reached)
+export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) { restRing(); document.body.classList.toggle("learn", reach() === 0); } }
 // where the next leg goes: the job aboard, else the strip picked on the map, else the next island along the chain
 export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islandOf(save.dest) : island(reach() + 1);
 // the next leg in words, from (x, z), saying only what is known of the place (src/discovery.js aim()): a charted strip
