@@ -224,6 +224,31 @@ the features that exist now. No save change: the save is still version 5.
 - **Not yet (later releases):** a flight history across flights, per-aircraft hours and condition, fuel and repair
   prices, airstrip management and the exploration map need new save fields and the world's airfields.
 
+## Flight model: lift that depends on how the air meets the wing
+
+The wing lifted the same whichever way the air met it. In a sideslip it kept its full lift (at 4° angle of attack
+and 50 m/s, 14.7 kN straight, still 14.7 kN with the air coming 80° from the side, where only 0.4 kN is left on a
+real wing), so the plane flew sideways on the rudder as if nothing had changed. Upside down it lifted nearly as well
+as the right way up (CL -0.75 to +1.6) with half the stick (-0.52 to hold 109 kt level), the engine ran on, and
+Arcade's auto-trim wound in the push, so the plane flew inverted hands off.
+
+- **Sideslip:** only the air flowing across the wing lifts it: the lift and the drag of making it fall with cos² of
+  the sideslip. The fuselage and fin meet a fully sideways flow like a flat plate (`fuse`, 6 m², in
+  `src/data/aircraft.js`, version 3). Flying sideways on full rudder now takes 12° of angle of attack to hold the
+  height at 63 kt, twice the 6° it took before.
+- **Upside down:** the cambered wing stalls at CL -0.6 (about -10°), so inverted flight takes some 60% more speed
+  than upright, and the elevator pushes the nose down less far than it pulls it up (as the real one travels further
+  up than down): holding the height upside down at 85 kt takes the whole forward stick. The same trim nose down
+  now settles at 97 kt hands off instead of 104.
+- **Fuel feed:** the float carburettor is fed by gravity, so below about zero g (pushing over, or upside down) the
+  fuel stops reaching the engine. It quits within about two seconds and catches again soon after the load is back
+  on the seat; the HUD shows "fuel starved", and the first time a message explains it. The load along the cabin
+  floor is now in `st.gz`.
+- **Arcade's auto-trim** trims only within about 60° of upright, so it no longer holds the plane on its back.
+- **Tests:** the lift in a 40° and an 80° sideslip against cos², a knife edge at full power and full top rudder
+  that loses over 100 m in 10 s, the engine starving upside down and passing 50% rpm within seconds of rolling
+  upright, and Arcade's trim left alone upside down.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

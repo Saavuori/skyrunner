@@ -1,4 +1,5 @@
 import { engineHeat, st } from "./physics.js";
+import { smooth } from "../util.js";
 
 // ---------- engine models and aircraft systems ----------
 // The extension points for the Simulation profile (src/data/profiles.js). tick.js runs, in every fixed physics step
@@ -13,9 +14,16 @@ import { engineHeat, st } from "./physics.js";
 // A system: { id, reset() (at each spawn), tick(dt) (in flight), and optionally hud() returning a short status }.
 // A system reads and writes the flight state `st`; anything it adds to st it also resets in reset().
 
+// the fuel feed: a float carburettor fed by gravity from the wing tanks. Below about zero g (a push-over, or upside
+// down) the fuel stops reaching the engine, which quits within a second or two; it catches again soon after the
+// load is back on the seat. st.feed is the fuel left in the carburettor (0..1); g: where the feed stops, drain and
+// fill: how fast it empties and refills (s).
+export const FEED = { g: 0.1, drain: 0.8, fill: 0.4 };
 // the simple engine: spools up slowly and down a bit faster; heat from flight/physics.js
 function simpleTick(dt) {
-    const rt = st.fuel > 0 && !st.engineOut ? st.thr : 0;
+    const fed = st.gz > FEED.g;
+    st.feed += ((fed ? 1 : 0) - st.feed) * Math.min(1, dt / (fed ? FEED.fill : FEED.drain));
+    const rt = st.fuel > 0 && !st.engineOut ? st.thr * smooth(0.15, 0.6, st.feed) : 0;
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
     engineHeat(dt);
 }

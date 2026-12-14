@@ -1,7 +1,7 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 2;
+export const VERSION = 3;
 
 // The Sky Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
@@ -9,8 +9,9 @@ export const VERSION = 2;
 // struts and skin), and k, the drag that grows with the square of the lift; together they give a best glide of about
 // 10 to 1 with the engine idling, as a fixed-gear high-wing plane has. propV: the airspeed (m/s) at which the
 // propeller stops pushing at full power. prop: the drag area (m²) of the propeller when the engine no longer drives
-// it, at idle or stopped: the windmilling disc that slows the plane as soon as the throttle closes.
-export const BASE = { thrust: 3000, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 0.8, crates: 4, cd0: 0.032, k: 0.055, propV: 112, prop: 0.25 };
+// it, at idle or stopped: the windmilling disc that slows the plane as soon as the throttle closes. fuse: the side
+// area (m²) of the fuselage and fin that a sideways airflow meets, so a plane skidding sideways slows like a plate.
+export const BASE = { thrust: 3000, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 0.8, crates: 4, cd0: 0.032, k: 0.055, propV: 112, prop: 0.25, fuse: 6 };
 
 // The aircraft: the upgrades apply to whichever one you fly. Each one's numbers scale the Sky Runner's:
 //   mass (kg, empty), S wing area, flap lift per notch, drag (the lift-free drag, cd0), thrust, prop (the idle

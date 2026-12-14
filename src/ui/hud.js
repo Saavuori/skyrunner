@@ -26,7 +26,7 @@ export function hud(dt) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.cht > 230 ? Math.round(st.cht) + "°C hot" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
+    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
     H.rpmlab.classList.toggle("hot", st.fuel > 0 && st.cht > 230);
     H.aoamark.style.bottom = (st.airT > 0.3 && st.ias > 8 ? clamp(st.alpha / 0.3, 0, 1) * 100 : 0) + "%";
     H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
