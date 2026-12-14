@@ -15,8 +15,9 @@ import * as geo from "./geo.js";
 import * as services from "./services.js";
 import * as discovery from "./discovery.js";
 import * as contracts from "./contracts.js";
+import * as terrain from "./terrain.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, contracts };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, contracts, terrain };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -175,6 +176,42 @@ export function validateContent(C = CONTENT) {
         int("geo.DRAINAGE.runoffUnit", DRAINAGE.runoffUnit, 1, 1000); int("geo.DRAINAGE.lake", DRAINAGE.lake, 1); int("geo.DRAINAGE.lakeMax", DRAINAGE.lakeMax, DRAINAGE.lake);
         for (const k of ["river", "riverPlanet", "lakeDepth", "edge"]) num(`geo.DRAINAGE.${k}`, DRAINAGE[k], 0);
         num("geo.DRAINAGE.wander", DRAINAGE.wander, 0, 0.9);
+    }
+
+    // the streamed terrain (data/terrain.js): its lattice, the home sea's cap under the floor, each tier's budgets
+    {
+        const { HEIGHT, TILES, COLOURS, PROPS, TIERS: T, PREDICT, PRIORITY, ORIGIN, CURVE } = C.terrain, D = HEIGHT.detail, Hm = HEIGHT.home;
+        num("terrain.HEIGHT.detail.wavelength", D.wavelength, 50); int("terrain.HEIGHT.detail.octaves", D.octaves, 1, 8);
+        num("terrain.HEIGHT.detail.base", D.base, 0, 50); num("terrain.HEIGHT.detail.perMetre", D.perMetre, 0, 1); num("terrain.HEIGHT.detail.max", D.max, 0, 1000);
+        // the generated ground must stay under the floor drawn under the sea, or it would show through the islands' sea
+        num("terrain.HEIGHT.home.cap", Hm.cap, -200, TILES.sea - 0.5); num("terrain.HEIGHT.home.clearKm", Hm.clearKm, 1); num("terrain.HEIGHT.home.rise", Hm.rise, 0.1);
+        int("terrain.HEIGHT.home.islands", Hm.islands, 1, 200); num("terrain.HEIGHT.home.footprint", Hm.footprint, 1.35, 5); num("terrain.HEIGHT.home.edge", Hm.edge, 0.01);
+        int("terrain.TILES.root", TILES.root, 0, 10); int("terrain.TILES.lattice", TILES.lattice, TILES.root + 4, C.world.LEVELS.max); num("terrain.TILES.sea", TILES.sea, -100, 0);
+        (Array.isArray(TILES.deepMargin) ? TILES.deepMargin : [NaN]).forEach((v, i) => num(`terrain.TILES.deepMargin[${i}]`, v, 0, 1000));
+        num("terrain.TILES.skirt.base", TILES.skirt.base, 0, 100); num("terrain.TILES.skirt.perCell", TILES.skirt.perCell, 0, 5);
+        for (const [k, v] of Object.entries(COLOURS)) if (typeof v === "string") hex(`terrain.COLOURS.${k}`, v); else num(`terrain.COLOURS.${k}`, v, -50, 50);
+        int("terrain.PROPS.level", PROPS.level, TILES.root, TILES.lattice); num("terrain.PROPS.tries", PROPS.tries, 0, 5000); num("terrain.PROPS.slope", PROPS.slope, 0, 5);
+        for (const k of ["tree", "rock"]) {
+            const P = PROPS.kinds[k], w = `terrain.PROPS.kinds.${k}`;
+            if (!P) { bad(w, "must be there: world/tilegen.js and world/stream.js draw it"); continue; }
+            hex(`${w}.colour`, P.colour); if (P.trunk) hex(`${w}.trunk`, P.trunk);
+            if (!Array.isArray(P.size) || !(P.size[0] > 0 && P.size[1] >= P.size[0])) bad(`${w}.size`, "needs [smallest, largest] above 0");
+        }
+        for (const tier of Object.keys(C.scenery.TIERS)) {
+            const t = T[tier], w = `terrain.TIERS.${tier}`;
+            if (!t) { bad(w, "every graphics tier needs its terrain budgets"); continue; }
+            int(`${w}.cells`, t.cells, 4, 64); if (t.cells & (t.cells - 1)) bad(`${w}.cells`, "must be a power of two (the tiles' vertices sit on one lattice)");
+            if (TILES.lattice - Math.log2(t.cells) <= TILES.root) bad(`${w}.cells`, "the finest level must be below the root");
+            num(`${w}.split`, t.split, 1, 8); num(`${w}.view`, t.view, 30000, 400000); int(`${w}.maxTiles`, t.maxTiles, 16, 4000); int(`${w}.builds`, t.builds, 1, 64);
+            int(`${w}.cache`, t.cache, t.maxTiles, 20000); int(`${w}.workers`, t.workers, 0, 8); num(`${w}.mainMs`, t.mainMs, 0.5, 30); num(`${w}.props`, t.props, 0, 4); num(`${w}.propsFar`, t.propsFar, 0, 20000);
+        }
+        for (const k of ["lead", "perKm", "maxLead", "near"]) num(`terrain.PREDICT.${k}`, PREDICT[k], 0, 100000);
+        num("terrain.PREDICT.ahead", PREDICT.ahead, -1, 1);
+        if (JSON.stringify(PRIORITY) !== JSON.stringify(["near", "ahead", "horizon", "airfield", "behind"])) bad("terrain.PRIORITY", "the order world/stream.js fetches in (docs/MASTER_PLAN_WORLD.md 5.2)");
+        num("terrain.ORIGIN.homeKm", ORIGIN.homeKm, 50, 3000); num("terrain.ORIGIN.authoredKm", ORIGIN.authoredKm, 0, ORIGIN.homeKm);
+        // the floating origin moves every 2 to 5 km (docs/MASTER_PLAN_WORLD.md)
+        num("terrain.ORIGIN.shiftKm", ORIGIN.shiftKm, 2, 5);
+        num("terrain.CURVE.start", CURVE.start, 0, 20000); num("terrain.CURVE.hazeFrom", CURVE.hazeFrom, 0, 10000); num("terrain.CURVE.hazeScale", CURVE.hazeScale, 100, 100000);
     }
 
     // weather
