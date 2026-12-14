@@ -388,12 +388,11 @@ offline. The archipelago, its strips, the physics and saves are unchanged.
   16 m), so the ground under the wheels (`groundAt`) is the drawn surface to the centimetre. Deterministic maths only.
 - **Tiles** (`src/world/tilegen.js`, made in Web Workers by `src/world/tileworker.js`): cube-sphere tiles of 32×32
   cells (down to about 500 m), coloured by height, slope, temperature and rain (beaches, grass, forest, dry ground, rock, tundra, snow), with
-  skirts that hide the steps between levels, and trees and rocks on the finer tiles (one instanced draw per kind per
-  tile).
+  skirts that hide the steps between levels, and trees and rocks on the finer tiles.
 - **Streaming** (`src/world/stream.js`): a quadtree round the camera and where the aircraft will be, culled by the
   horizon and the view, made nearest and most needed first (round the aircraft, ahead, the horizon and coasts,
-  airfields, behind), work no longer wanted dropped, a cache by tier with the least recently drawn going first, pooled
-  buffers; without workers the main thread makes the tiles. Budgets per tier in `src/data/terrain.js`.
+  airfields, behind), work no longer wanted dropped, a cache by tier with the least recently drawn going first, each
+  tile a slot of one batch; without workers the main thread makes the tiles. Budgets per tier in `src/data/terrain.js`.
 - **Floating origin** (`src/world/origin.js`, `reanchor` in `src/main.js`): beyond 500 km from Home Key (and away from
   the islands) the game's flat frame moves to the aircraft every 4 km, everything in it carried across in one place;
   the map, flight log and discoveries stay in the home frame. The physics is unchanged.
@@ -401,10 +400,13 @@ offline. The archipelago, its strips, the physics and saves are unchanged.
   vertex stage of every material, TSL, both backends); the haze thins with height, so from a few thousand metres the
   view reaches up to 120 km (High) or 60 km (Balanced).
 - **Measuring:** the terrain's numbers in `?stats` and `__sky.world`; `?tiles` colours the tiles by level;
-  `tests/perf.js` flies fast over a coast, a continent and its hills (docs/PERFORMANCE.md). Desktop frames stay at
-  1.6–1.9 ms (Balanced) and 3.3–4.5 ms (High) over the streamed land; the phone set-up (CPU ÷4) is over its 8 ms
-  budget there (9–12 ms of game time on WebGPU, 10–14 on WebGL2), which is next. The home scenes cost about 10% more on
-  WebGPU, from rendering in high precision (the chain's far islands need it too).
+  `tests/perf.js` flies fast over a coast, a continent and its hills (docs/PERFORMANCE.md). All the tiles are one
+  batched draw (a slot each in one `BatchedMesh`, their per-tile numbers in a small float texture), their props one
+  instanced draw per kind, new tiles a slot's worth of upload each, the most urgent first (one a frame on Balanced),
+  and the tiles chosen every other frame: on the phone set-up (CPU ÷4) the streamed land costs 5.1–6.4 ms of game time
+  on both backends (it was 9–14 ms), within the 8 ms budget; desktop frames are 1.0–1.1 ms (Balanced) and 2.0–2.9 ms
+  (High) there. The home scenes cost about 10% more on WebGPU, from rendering in high precision (the chain's far
+  islands need it too).
 - **Content:** the numbers in `src/data/terrain.js` (heights, tiles, colours, props, each tier's budgets, prediction,
   the frames, the curve and haze), checked by `src/data/validate.js`; the new modules are in the service worker's
   offline list (cache `skyrunner-v17`). No change to saves.

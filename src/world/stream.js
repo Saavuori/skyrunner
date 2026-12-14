@@ -8,16 +8,18 @@
 //     (round the aircraft and its landing area, ahead, the horizon and coasts, airfields, behind:
 //     docs/MASTER_PLAN_WORLD.md 5.2); a queued tile no longer wanted is dropped, and one that comes back unwanted is
 //     thrown away. Without workers, the main thread makes them, a few milliseconds a frame
-//   - keeping: made tiles stay in a cache of the tier's size, the least recently drawn going first; their meshes'
-//     buffers go back to a pool for the next tile
+//   - keeping: made tiles stay in a cache of the tier's size, the least recently drawn going first; their slots in
+//     the batch go to the next tile
 //   - drawing: a tile's vertices are directions from its centre and heights, projected on the GPU into whatever flat
 //     frame the game is in (world/origin.js), so the same tile serves every frame and neighbours meet to the
-//     millimetre. Their edges hang skirts to hide the steps between levels. Props stand on the finer tiles: one
-//     instanced draw per kind per tile.
+//     millimetre. Their edges hang skirts to hide the steps between levels. All the tiles are one batched mesh, each
+//     in a slot of its buffers (one draw, its ranges merged; a new tile sends only its own slot to the GPU, a few a
+//     frame, the most urgent first). Props stand on the finer tiles: one instanced draw per kind for all of them near
+//     enough.
 // Its budgets per graphics tier are TIERS in src/data/terrain.js; its numbers show in the ?stats overlay and in
 // window.__sky.world. Drawing code, so it may use Math freely; what decides the ground is in height.js / tilegen.js.
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, dot, float, fract, mix, normalize, pow, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, dot, float, fract, int, ivec2, mix, normalize, pow, textureLoad, uniform, vec2, vec3, vec4, vertexIndex } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { camera, scene } from "../render/graphics.js";
 import { dropAt } from "../render/curve.js";
@@ -41,17 +43,21 @@ export const ST = {
     stats: { drawn: 0, visible: 0, queued: 0, active: 0, cached: 0, made: 0, hits: 0, misses: 0, cancelled: 0, discarded: 0, evicted: 0, ms: 0, uploads: 0, bytes: 0, pool: 0, empty: 0, mode: "", gen: {}, props: 0, roots: 0, frameNo: 0 },
 };
 // a record: { key, t, level, state ("queued", "active", "made"), pri, seen (frame last wanted), used (frame last
-// drawn), c, tx, ty, size, ang (angular radius), minH, maxH, empty, data, mesh }
+// drawn), c, tx, ty, size, ang (angular radius), minH, maxH, empty, data, slot (in the batch), o (its centre in the
+// frame), vis (drawn this frame), pm (its props' matrices) }
 
 // ---------- the tiles' material: projection into the frame, slopes into normals ----------
+// Every tile is drawn by one batched mesh (one draw, or a few ranges of it): a tile's vertices sit in a slot of its
+// buffers, slot s holding vertices s·V to (s+1)·V − 1, and what the projection needs per tile (its centre in the
+// frame's axes, the slopes' matrix, its offset from the batch) is three texels of a small float texture, row s
 const uA = uniform(new THREE.Vector3()), uE = uniform(new THREE.Vector3()), uN = uniform(new THREE.Vector3());
 export const uDebug = uniform(ST.debug ? 1 : 0);
-const uC = uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.copy(object.userData.uC); });
-const uM = uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.copy(object.userData.uM); });
-const tileMat = (() => {
+function tileMaterial(tex, V) {
     const d = attribute("position", "vec3"), h = attribute("aH", "float"), g = attribute("aG", "vec2"), col = attribute("aC", "vec4");
-    // x = R (p·E) / (p·A), with p = c + d, less the centre's own x (the mesh sits there): worked out so that only the
-    // small terms are added in float32
+    const slot = int(vertexIndex).div(int(V));
+    const uC = textureLoad(tex, ivec2(0, slot)), uM = textureLoad(tex, ivec2(1, slot)), uO = textureLoad(tex, ivec2(2, slot));
+    // x = R (p·E) / (p·A), with p = c + d, less the centre's own x (the tile's offset from the batch adds it back):
+    // worked out so that only the small terms are added in float32
     const a = dot(d, uA), e = dot(d, uE), n = dot(d, uN), ca = uC.x, ce = uC.y, cn = uC.z, den = ca.mul(ca.add(a));
     const x = float(R).mul(e.mul(ca).sub(ce.mul(a))).div(den), z = float(-R).mul(n.mul(ca).sub(cn.mul(a))).div(den);
     const gF = vec2(uM.x.mul(g.x).add(uM.y.mul(g.y)), uM.z.mul(g.x).add(uM.w.mul(g.y)));
@@ -60,13 +66,13 @@ const tileMat = (() => {
     const lv = uC.w.floor(), par = fract(uC.w).mul(2);
     const dbg = vec3(fract(lv.mul(0.37).add(0.1)), fract(lv.mul(0.61).add(0.45)), fract(lv.mul(0.83).add(0.7))).mul(par.mul(0.35).add(0.65));
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
-    m.positionNode = vec3(x, h, z);
+    m.positionNode = vec3(uO.x.add(x), h, uO.y.add(z));
     m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     m.colorNode = mix(pow(col.rgb, vec3(2.2)), dbg, uDebug.mul(0.65));
     return m;
-})();
+}
 
-// ---------- props: one instanced draw per kind per tile ----------
+// ---------- props: one instanced draw per kind for all the tiles near enough ----------
 const propGeo = (() => {
     const paint = (g, hex) => { const c = new THREE.Color(hex).convertSRGBToLinear(), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
     const T = PROPS.kinds.tree, crown = paint(new THREE.ConeGeometry(0.32, 0.8, 7).translate(0, 0.6, 0), T.colour), trunk = paint(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 5).translate(0, 0.15, 0), T.trunk);
@@ -76,78 +82,133 @@ const propGeo = (() => {
 const propMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
-// ---------- geometry buffers: one index per tile size, the vertex buffers pooled ----------
-const POOL = [], POOL_MAX = 48;
-let INDEX = null;
-function takeGeometry(N, r) {
-    const D = r.data;
-    let g = POOL.pop();
-    if (g) {
-        g.attributes.position.array.set(D.pos); g.attributes.aH.array.set(D.h); g.attributes.aG.array.set(D.grad); g.attributes.aC.array.set(D.col);
-        for (const k of ["position", "aH", "aG", "aC"]) g.attributes[k].needsUpdate = true;
-        return g;
-    }
-    g = new THREE.BufferGeometry();
-    g.setIndex(INDEX);
-    g.setAttribute("position", new THREE.BufferAttribute(D.pos, 3));
-    g.setAttribute("aH", new THREE.BufferAttribute(D.h, 1));
-    g.setAttribute("aG", new THREE.BufferAttribute(D.grad, 2));
-    g.setAttribute("aC", new THREE.BufferAttribute(D.col, 4, true));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
-    return g;
+// ---------- the batch: the tiles' buffers in slots, made once per tier ----------
+// B: { mesh, tex, data (the texture's floats), K slots, V vertices and I indices a slot, used (slots made so far),
+// free (slots let go), inst (instance of each slot), tile (record in each slot), bx, bz (where the batch sits),
+// props: [instanced mesh per kind], propSet (the tiles whose props are in them), dirty }
+let B = null;
+const SLOT = 12;
+function makeBatch() {
+    const N = ST.N, V = tileVertices(N), index = tileIndex(N), I = index.length, K = ST.T.cache + 8;
+    if (B && B.K === K && B.V === V) { clearBatch(); return; }
+    dropBatch();
+    const data = new Float32Array(K * SLOT), tex = new THREE.DataTexture(data, 3, K, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V));
+    Object.assign(mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, receiveShadow: true, castShadow: false });
+    mesh.userData.stream = true;
+    const props = propGeo.map((g, kind) => makeProps(kind, 1024));
+    ST.B = B = { mesh, tex, data, K, V, I, index: new THREE.BufferAttribute(new Uint32Array(index), 1), used: 0, free: [], inst: [], tile: new Array(K).fill(null), bx: 0, bz: 0, props, propSet: new Set(), dirty: true };
 }
-function giveGeometry(g) { if (POOL.length < POOL_MAX) POOL.push(g); else g.dispose(); }
-const tileBytes = N => tileVertices(N) * (12 + 4 + 8 + 4);
+function makeProps(kind, cap) {
+    const im = new THREE.InstancedMesh(propGeo[kind], propMat, cap);
+    im.count = 0; im.frustumCulled = false; im.castShadow = false; im.userData.stream = true; im.userData.kind = kind;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    return im;
+}
+// every slot free again (the same tier, started again)
+function clearBatch() {
+    for (let s = 0; s < B.used; s++) B.mesh.setVisibleAt(B.inst[s], false);
+    B.free = []; for (let s = B.used - 1; s >= 0; s--) B.free.push(s);
+    B.tile.fill(null); B.propSet = new Set(); B.dirty = true;
+    for (const im of B.props) im.count = 0;
+}
+function dropBatch() {
+    if (!B) return;
+    for (const o of [B.mesh, ...B.props]) { if (o.parent) o.parent.remove(o); o.dispose(); }
+    B.mesh.material.dispose(); B.tex.dispose();
+    B = null;
+}
+// a made tile into a free slot: its vertices copied into the batch's buffers (only that range goes to the GPU). A
+// new slot is added to the batch with its index; a slot used again keeps its index, the same for every tile
+const _g = new THREE.BufferGeometry(), ATTR = [["position", "pos", 3], ["aH", "h", 1], ["aG", "grad", 2], ["aC", "col", 4]];
+function takeSlot(r) {
+    const D = r.data;
+    let s;
+    if (B.free.length) {
+        s = B.free.pop();
+        const A = B.mesh.geometry.attributes, o = s * B.V;
+        for (const [name, key, size] of ATTR) { const a = A[name]; a.array.set(D[key], o * size); a.addUpdateRange(o * size, B.V * size); a.needsUpdate = true; }
+    } else if (B.used < B.K) {
+        _g.setIndex(B.index);
+        _g.setAttribute("position", new THREE.BufferAttribute(D.pos, 3));
+        _g.setAttribute("aH", new THREE.BufferAttribute(D.h, 1));
+        _g.setAttribute("aG", new THREE.BufferAttribute(D.grad, 2));
+        _g.setAttribute("aC", new THREE.BufferAttribute(D.col, 4, true));
+        s = B.mesh.addGeometry(_g, B.V, B.I);
+        for (const [name] of ATTR) _g.deleteAttribute(name);
+        if (s !== B.used) throw new Error("streamed terrain: batch slots out of order");
+        B.inst[s] = B.mesh.addInstance(s); B.used++;
+        B.mesh.setVisibleAt(B.inst[s], false);
+    } else return false;
+    r.slot = s; B.tile[s] = r; r.vis = false;
+    return true;
+}
+const tileBytes = N => tileVertices(N) * (12 + 4 + 8 + 4) + tileIndex(N).length * 4;
 
 // ---------- placing a tile in the frame ----------
 function place(r) {
-    const F = frame, c = r.c, m = r.mesh;
-    const o = F.fromUnit(c);
-    m.position.set(o.x, 0, o.z);
+    const F = frame, c = r.c, o = F.fromUnit(c), D = B.data, i = r.slot * SLOT;
+    r.o = [o.x, o.z];
     const A = F.anchor, E = F.east, Nn = F.north, d = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
-    m.userData.uC.set(d(c, A), d(c, E), d(c, Nn), r.level + ((r.t.x + r.t.y) & 1) * 0.5);
+    D[i] = d(c, A); D[i + 1] = d(c, E); D[i + 2] = d(c, Nn); D[i + 3] = r.level + ((r.t.x + r.t.y) & 1) * 0.5;
     // the slopes, along the tile's own directions, into the frame's x and z: J⁻ᵀ, with J the frame's metres per metre
     const eps = 10, at = v => { const p = [c[0] + v[0] * eps / R, c[1] + v[1] * eps / R, c[2] + v[2] * eps / R]; return F.fromUnit(p); };
     const px = at(r.tx), py = at(r.ty), a = (px.x - o.x) / eps, b = (py.x - o.x) / eps, cc = (px.z - o.z) / eps, dd = (py.z - o.z) / eps, det = a * dd - b * cc;
-    m.userData.uM.set(dd / det, -cc / det, -b / det, a / det);
-    for (const im of m.children) placeProps(r, im, o);
-    r.placed = ST.frameNo;
+    D[i + 4] = dd / det; D[i + 5] = -cc / det; D[i + 6] = -b / det; D[i + 7] = a / det;
+    D[i + 8] = o.x - B.bx; D[i + 9] = o.z - B.bz;
+    B.tex.needsUpdate = true;
+    r.placed = ST.frameNo; r.pm = null;
 }
-function placeProps(r, im, o) {
-    const P = r.data.props, F = frame, c = r.c;
-    let k = 0;
+// a tile's props, as instance matrices about its centre (worked out when first wanted in this frame)
+function placeProps(r) {
+    const P = r.data.props, F = frame, c = r.c, o = r.o, n = propGeo.map(() => 0), k = propGeo.map(() => 0);
+    for (let i = 0; i < P.n; i++) n[P.kind[i]]++;
+    r.pm = n.map(m => new Float32Array(m * 16));
     for (let i = 0; i < P.n; i++) {
-        if (P.kind[i] !== im.userData.kind) continue;
-        const p = F.fromUnit([c[0] + P.at[i * 3], c[1] + P.at[i * 3 + 1], c[2] + P.at[i * 3 + 2]]), s = P.s[i];
-        _q.setFromAxisAngle(UP, P.yaw[i]); _s.set(s, s, s); _p.set(p.x - o.x, P.y[i] - 0.3, p.z - o.z);
-        im.setMatrixAt(k++, _m.compose(_p, _q, _s));
+        const p = F.fromUnit([c[0] + P.at[i * 3], c[1] + P.at[i * 3 + 1], c[2] + P.at[i * 3 + 2]]), s = P.s[i], kind = P.kind[i];
+        _q.setFromAxisAngle(UP, P.yaw[i]); _s.set(s, s, s); _p.set(p.x - o[0], P.y[i] - 0.3, p.z - o[1]);
+        _m.compose(_p, _q, _s).toArray(r.pm[kind], k[kind]++ * 16);
     }
-    im.instanceMatrix.needsUpdate = true;
+}
+// the props of these tiles into the shared instanced meshes
+function fillProps(list) {
+    for (let kind = 0; kind < B.props.length; kind++) {
+        let n = 0;
+        for (const r of list) n += r.pm[kind].length / 16;
+        let im = B.props[kind];
+        if (n > im.instanceMatrix.count) {
+            const big = makeProps(kind, Math.max(n, im.instanceMatrix.count * 2));
+            if (im.parent) { im.parent.remove(im); scene.add(big); }
+            im.dispose(); im = B.props[kind] = big;
+        }
+        const M = im.instanceMatrix.array;
+        let k = 0;
+        for (const r of list) {
+            const a = r.pm[kind], ox = r.o[0] - B.bx, oz = r.o[1] - B.bz;
+            M.set(a, k * 16);
+            for (let j = k * 16, e = j + a.length; j < e; j += 16) { M[j + 12] += ox; M[j + 14] += oz; }
+            k += a.length / 16;
+        }
+        im.count = n;
+        im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
+    }
 }
 function makeMesh(r) {
-    const g = takeGeometry(ST.N, r), m = new THREE.Mesh(g, tileMat);
-    m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = true;
-    m.userData = { uC: new THREE.Vector4(), uM: new THREE.Vector4(), stream: true };
-    const P = r.data.props;
-    if (P && P.n) for (let kind = 0; kind < propGeo.length; kind++) {
-        let n = 0; for (let i = 0; i < P.n; i++) if (P.kind[i] === kind) n++;
-        if (!n) continue;
-        const im = new THREE.InstancedMesh(propGeo[kind], propMat, n);
-        im.userData.kind = kind; im.frustumCulled = false; im.castShadow = false;
-        m.add(im);
-        ST.stats.props += n;
-    }
-    r.mesh = m;
+    if (!takeSlot(r)) return false;
     place(r);
-    // the vertex data now lives in the geometry: keep only what placing the props needs
-    r.data = { props: r.data.props };
+    // the vertex data now lives in the batch: keep only what placing the props needs
+    const P = r.data.props;
+    r.data = { props: P && P.n ? P : null };
+    r.pn = P ? P.n : 0;
+    ST.stats.props += r.pn;
+    return true;
 }
 function dropMesh(r) {
-    if (!r.mesh) return;
-    if (r.mesh.parent) r.mesh.parent.remove(r.mesh);
-    for (const im of r.mesh.children) { ST.stats.props -= im.count; im.dispose(); }
-    giveGeometry(r.mesh.geometry);
-    r.mesh = null;
+    if (r.slot == null) return;
+    if (B && B.tile[r.slot] === r) { B.mesh.setVisibleAt(B.inst[r.slot], false); B.tile[r.slot] = null; B.free.push(r.slot); }
+    ST.stats.props -= r.pn || 0;
+    r.slot = null; r.pm = null; r.vis = false;
 }
 
 // ---------- making tiles: workers, or the main thread ----------
@@ -245,7 +306,7 @@ function want(t, key, pri) {
     r.seen = ST.frame;
     return r;
 }
-const ready = r => r.state === "made" && (r.empty || r.mesh);
+const ready = r => r.state === "made" && (r.empty || r.slot != null);
 const _f = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere();
 function select(cam, vel) {
     const T = ST.T, F = frame, view = Math.min(T.view, camera.far);
@@ -308,78 +369,111 @@ function setTier() {
     resetStream();
     ST.tier = tier; ST.T = TIERS[tier]; ST.N = ST.T.cells;
     ST.maxLevel = TILES.lattice - (31 - Math.clz32(ST.N));
-    INDEX = new THREE.BufferAttribute(new Uint32Array(tileIndex(ST.N)), 1);
-    for (const g of POOL) g.dispose();
-    POOL.length = 0;
+    makeBatch();
     startWorkers(ST.T.workers);
 }
-// forget every tile (a new tier, or a test)
+// forget every tile (a new tier, or a test); the batch's buffers stay for the next tiles
 export function resetStream() {
     for (const r of ST.cache.values()) dropMesh(r);
-    ST.cache.clear(); ST.uploads.length = 0; ST.drawn.clear();
+    if (B) clearBatch();
+    ST.cache.clear(); ST.uploads.length = 0; ST.drawn.clear(); ST.list = null;
     ST.gen = (ST.gen || 0) + 1;
     ST.tier = null;
     stopWorkers();
 }
 ST.gen = 1;
+// where the batch sits: near the camera, so that what is near is drawn from small numbers; it moves in whole steps
+const STEP = 2048;
 // main.js calls this once a frame, after the camera is placed: cam is where it is, vel the aircraft's velocity
 export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
-    if (!ST.on) { for (const r of ST.drawn) if (r.mesh) r.mesh.visible = false; return; }
+    if (!ST.on) { if (B) { B.mesh.visible = false; for (const im of B.props) im.visible = false; } return; }
     setTier();
     ST.frame++;
     const S = ST.stats, T = ST.T, t0 = performance.now();
-    // a new frame: every tile is placed again (its own data does not change)
-    if (ST.frameNo !== frameNo) {
-        ST.frameNo = frameNo;
+    // the batch goes into the scene with its first tile (its shaders are built for the buffers it then has)
+    if (!B.mesh.parent && B.used) { scene.add(B.mesh); for (const im of B.props) scene.add(im); }
+    B.mesh.visible = true; for (const im of B.props) im.visible = true;
+    // a new frame, or the camera far from the batch: every tile is placed again (its own data does not change)
+    const bx = Math.round(cam.x / STEP) * STEP, bz = Math.round(cam.z / STEP) * STEP;
+    if (ST.frameNo !== frameNo || bx !== B.bx || bz !== B.bz) {
+        const moved = ST.frameNo !== frameNo;
+        ST.frameNo = frameNo; B.bx = bx; B.bz = bz;
         uA.value.fromArray(frame.anchor); uE.value.fromArray(frame.east); uN.value.fromArray(frame.north);
-        for (const r of ST.cache.values()) if (r.mesh) place(r);
+        B.mesh.position.set(bx, 0, bz);
+        for (const im of B.props) im.position.set(bx, 0, bz);
+        for (let s = 0; s < B.used; s++) {
+            const r = B.tile[s];
+            if (!r) continue;
+            if (moved) place(r);
+            else { B.data[s * SLOT + 8] = r.o[0] - bx; B.data[s * SLOT + 9] = r.o[1] - bz; }
+        }
+        B.tex.needsUpdate = true; B.dirty = true;
     }
-    // the meshes for tiles made since the last frame, a few a frame
+    // the meshes for tiles made since the last few frames: the most urgent first, a few a frame
     let up = 0;
-    while (ST.uploads.length && up < T.builds) {
-        const r = ST.uploads.shift();
-        if (ST.cache.get(r.key) !== r || r.state !== "upload") continue;
-        makeMesh(r); r.state = "made"; up++;
+    if (ST.uploads.length) {
+        ST.uploads = ST.uploads.filter(r => ST.cache.get(r.key) === r && r.state === "upload");
+        if (ST.uploads.length > T.builds) ST.uploads.sort((a, b) => a.pri - b.pri);
+        while (ST.uploads.length && up < T.builds) {
+            const r = ST.uploads[0];
+            if (!makeMesh(r)) break;   // no slot free until some are let go
+            ST.uploads.shift(); r.state = "made"; up++;
+        }
     }
     S.uploads = up;
-    const list = select(cam, vel);
-    // drop the queued tiles nobody wants now
-    for (const [k, r] of ST.cache) if (r.state === "queued" && r.seen !== ST.frame) { ST.cache.delete(k); S.cancelled++; }
+    // the tiles to draw, chosen every other frame (or at once when the camera jumps, or the frame moves); in between,
+    // last frame's choice, culled again
+    const L = ST.last, fresh = !ST.list || (ST.frame & 1) === 0 || ST.frameNo !== L.no || Math.hypot(cam.x - L.x, cam.y - L.y, cam.z - L.z) > 100;
+    let list = ST.list;
+    if (fresh) {
+        list = ST.list = select(cam, vel);
+        ST.last = { x: cam.x, y: cam.y, z: cam.z, no: ST.frameNo };
+        // drop the queued tiles nobody wants now
+        for (const [k, r] of ST.cache) if (r.state === "queued" && r.seen !== ST.frame) { ST.cache.delete(k); S.cancelled++; }
+    }
     if (ST.workers.length) dispatch(); else mainThreadWork(T.mainMs);
-    // draw: in the scene, culled against the view
+    // draw: the tiles in view, culled one by one, all in one batched draw
     _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_pm);
     const now = new Set(list);
-    for (const r of ST.drawn) if (!now.has(r) && r.mesh) r.mesh.visible = false;
+    for (const r of ST.drawn) if (!now.has(r) && r.vis) { B.mesh.setVisibleAt(B.inst[r.slot], false); r.vis = false; }
     let vis = 0;
+    const near = [];
     for (const r of list) {
-        if (!r.mesh) continue;
-        if (!r.mesh.parent) scene.add(r.mesh);
+        if (r.slot == null) continue;
         if (r.used !== ST.frame - 1 && r.used) S.hits++;
         r.used = ST.frame;
-        const m = r.mesh, d = Math.hypot(m.position.x - cam.x, m.position.z - cam.z);
-        _sph.center.set(m.position.x, (r.minH + r.maxH) / 2 - dropAt(d), m.position.z);
+        const d = Math.hypot(r.o[0] - cam.x, r.o[1] - cam.z);
+        _sph.center.set(r.o[0], (r.minH + r.maxH) / 2 - dropAt(d), r.o[1]);
         _sph.radius = r.size * 0.75 + (r.maxH - r.minH) / 2 + dropAt(d + r.size) - dropAt(d) + 50;
-        m.visible = _f.intersectsSphere(_sph);
-        if (m.visible) vis++;
-        for (const im of m.children) im.visible = d < T.propsFar + r.size;
+        const v = _f.intersectsSphere(_sph);
+        if (v !== r.vis) { B.mesh.setVisibleAt(B.inst[r.slot], v); r.vis = v; }
+        if (v) vis++;
+        if (r.data.props && d < T.propsFar + r.size) near.push(r);
     }
     ST.drawn = now;
-    evict();
+    // the props of the tiles near enough, refilled when that set changes or the batch moves
+    if (B.dirty || near.length !== B.propSet.size || near.some(r => !B.propSet.has(r))) {
+        for (const r of near) if (!r.pm) placeProps(r);
+        fillProps(near);
+        B.propSet = new Set(near); B.dirty = false;
+    }
     let queued = 0, active = 0, made = 0, empty = 0;
     for (const r of ST.cache.values()) { if (r.state === "queued") queued++; else if (r.state === "active") active++; else { made++; if (r.empty) empty++; } }
-    Object.assign(S, { drawn: list.length, visible: vis, queued, active, cached: made, empty, pool: POOL.length, frameNo, mode: ST.workers.length ? `${ST.workers.length} workers` : "main thread" });
-    S.bytes = (made - empty + POOL.length) * tileBytes(ST.N);
+    evict(made);
+    Object.assign(S, { drawn: list.length, visible: vis, queued, active, cached: made, empty, slots: B.used - B.free.length, frameNo, mode: ST.workers.length ? `${ST.workers.length} workers` : "main thread" });
+    S.shown = B.props.reduce((n, im) => n + im.count, 0);
+    S.bytes = B.used * tileBytes(ST.N);
     // this frame's own time on the main thread (choosing, uploading, any tiles made here), smoothed
     S.ms += (performance.now() - t0 - S.ms) * 0.05;
 }
-// the least recently drawn made tiles go once the cache is over its size
-function evict() {
+// the least recently drawn made tiles go once the cache is over its size, a few more than that at once (so that
+// the sort is not done every frame)
+function evict(n) {
     const T = ST.T;
-    let n = 0;
-    for (const r of ST.cache.values()) if (r.state === "made" || r.state === "upload") n++;
     if (n <= T.cache) return;
+    const to = Math.floor(T.cache * 0.94);
     const old = [...ST.cache.values()].filter(r => (r.state === "made" || r.state === "upload") && r.used !== ST.frame && r.seen !== ST.frame).sort((a, b) => Math.max(a.used, a.seen) - Math.max(b.used, b.seen));
-    for (let i = 0; i < old.length && n > T.cache; i++, n--) { dropMesh(old[i]); ST.cache.delete(old[i].key); ST.stats.evicted++; }
+    for (let i = 0; i < old.length && n > to; i++, n--) { dropMesh(old[i]); ST.cache.delete(old[i].key); ST.stats.evicted++; }
 }
 export function setStreamDebug(on) { ST.debug = !!on; uDebug.value = on ? 1 : 0; }
 export function setStreamOn(on) { ST.on = !!on; }
@@ -388,9 +482,15 @@ export function setStreamWorkers(on) { ST.wantWorkers = !!on; const t = ST.tier;
 // the stream's state for the tests and the stats overlay
 export function streamInfo() {
     const S = ST.stats, gen = Object.fromEntries(Object.entries(S.gen).map(([l, g]) => [l, { n: g.n, avg: +(g.ms / g.n).toFixed(2), max: +g.max.toFixed(2) }]));
-    return { ...S, gen, tier: ST.tier, cells: ST.N, maxLevel: ST.maxLevel, failed: ST.failed, mb: +(S.bytes / 1048576).toFixed(1) };
+    return { ...S, gen, tier: ST.tier, cells: ST.N, maxLevel: ST.maxLevel, failed: ST.failed, mb: +(S.bytes / 1048576).toFixed(1), capacity: B ? B.K : 0, draws: B ? 1 + B.props.filter(im => im.count).length : 0 };
 }
 // how long until nothing is queued or being made, and every made tile has its mesh (for the tests and shots)
 export const streamIdle = () => !ST.on || (ST.T && ![...ST.cache.values()].some(r => r.state === "queued" || r.state === "active" || r.state === "upload"));
 // the drawn tiles (the tests check their edges and heights)
-export const drawnTiles = () => [...ST.drawn].map(r => ({ key: r.key, t: r.t, level: r.level, minH: r.minH, maxH: r.maxH, visible: !!(r.mesh && r.mesh.visible) }));
+export const drawnTiles = () => [...ST.drawn].map(r => ({ key: r.key, t: r.t, level: r.level, minH: r.minH, maxH: r.maxH, visible: !!r.vis }));
+// a tile's vertices as the batch holds them: directions from its centre, and heights (the tests check them)
+export function tileArrays(r) {
+    if (!B || r.slot == null) return null;
+    const A = B.mesh.geometry.attributes, s = r.slot * B.V, e = s + B.V;
+    return { pos: A.position.array.subarray(s * 3, e * 3), h: A.aH.array.subarray(s, e) };
+}

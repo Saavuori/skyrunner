@@ -51,7 +51,7 @@ import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
-import { ST as STREAM, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo } from "./world/stream.js";
+import { ST as STREAM, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
 import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
 import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
 import { homeFrame, localFrame, RADIUS } from "./world/planet.js";
@@ -293,7 +293,7 @@ window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startRepl
 // the streamed terrain and the floating origin (step 5a-3)
 window.__sky.world = {
     get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,
-    follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
+    follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {
         const F = homeFrame, t = km * 1000 / RADIUS, b = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);

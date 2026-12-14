@@ -48,7 +48,7 @@ Sizes are lines, to show where the weight is. `src/` has 86 modules, about 12,50
 | | `world/height.js` (93) | The streamed terrain's height (step 5a-3; "Streamed terrain" below): `heightAt(p)` (the planet's geography from `geo.js` with a few octaves of detail, held under the sea's floor round the home archipelago), the height lattice (`latticeHeight`, cached) and `surfaceAt(p)`, the surface the tiles draw, as two triangles a lattice cell: what `groundAt` gives the wheels away from the islands. Deterministic maths only. |
 | | `world/tilegen.js` (132) | Makes one terrain tile (`buildTile(tile, cells)`): its vertices as directions from its centre and heights on the lattice, slopes, colours from height, slope, temperature and rain, the skirt round its edges, and its props (trees and rocks) on the finer tiles. Pure: runs in a worker or on the main thread, the same to the bit. |
 | | `world/tileworker.js` (15) | The module worker that runs `buildTile` for `stream.js` (its arrays transferred, not copied). |
-| | `world/stream.js` (396) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out, pooled buffers); the tiles' material (projection into the frame and the slopes, in TSL), props, the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
+| | `world/stream.js` (496) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the props (one instanced draw per kind for all the near tiles), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
 | | `world/origin.js` (56) | The floating origin: the flat frame the game runs in (`frame`, `setFrame`, `atHome`), `frameFor` (when to move it), mapping points and turns between frames, `toHome`/`fromHome` (for the map, tracks and discoveries, which stay in the home frame) and `globalOf` (a place as tile, offset, latitude and longitude). |
 | | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
@@ -474,7 +474,7 @@ Vertices are kept as directions from the tile's centre (small numbers, fine in f
 colours; a skirt hangs from the edges (4 m plus a third of a cell) to hide the steps where a tile meets a coarser one
 (at most a quarter of the skirt in the tests, over mountains). Neighbours of one level share their edge vertices
 exactly. Tiles above level 12 carry props: trees where it is warm and wet enough, rocks on steep and cold ground, by a
-hash of the tile, each kind one instanced draw per tile, shown within 5 km (High) or 2 km (Balanced, at half the density). A tile
+hash of the tile, shown within 5 km (High) or 2 km (Balanced, at half the density). A tile
 takes about 10 ms to make (Chrome, development desktop; `?stats` shows it per level).
 
 **Choosing** (`world/stream.js`, each frame). The level-6 tiles (about 64 km) within the view's reach, from under the
@@ -488,17 +488,25 @@ A tile is drawn only once its four children are made, so the view never has hole
 docs/MASTER_PLAN_WORLD.md 5.2: round the aircraft and its landing area, ahead, the horizon and coasts, airfields, then
 behind (airfields are a class with nothing in it until 5a-4 adds them). A queued tile no longer wanted is dropped
 (`cancelled`), one that comes back unwanted for 20 frames is thrown away (`discarded`). If workers can't start or one
-fails, the main thread makes the tiles from then on, `mainMs` a frame. Made tiles get their meshes a few a frame
-(`builds`), in buffers from a pool.
+fails, the main thread makes the tiles from then on, `mainMs` a frame. Made tiles go into the batch a few a frame
+(`builds`), the most urgent first.
 
-**Keeping.** Up to `cache` tiles stay made (480 on High, 260 on Balanced: at most about 17 MB and 9 MB of vertex data); the
-least recently drawn go first and their buffers go back to the pool. The tests fly a long way with a small cache and
+**Keeping.** Up to `cache` tiles stay made (480 on High, 260 on Balanced), each in a slot of the batch, whose buffers
+are made for that many once per tier (about 30 MB on High and 17 MB on Balanced, vertices and indices); the least
+recently drawn go first (a few more than needed at once) and their slots go to the next tiles. The tests fly a long way with a small cache and
 check it holds.
 
 **Drawing.** A tile's vertices are projected into the frame on the GPU (TSL, so WebGPU and WebGL2 alike): x and z from
-the direction's gnomonic projection, worked out so that only small numbers are added in float32; the mesh sits at its
-centre's place in the frame, so a tile made once serves every frame, and its normals come from the slopes turned into
-the frame. The renderer runs in high precision (`renderer.highPrecision`: the model-view matrix in doubles on the CPU),
+the direction's gnomonic projection, worked out so that only small numbers are added in float32, plus the tile's offset
+from the batch (which sits at the camera, moved in 2 km steps), so a tile made once serves every frame, and its normals
+come from the slopes turned into the frame. All the tiles are one `BatchedMesh`: tile s's vertices are slot s of its
+buffers, and what the projection needs per tile (its centre against the frame's axes, the slopes' matrix, its offset)
+is row s of a 3-texel-wide float texture, which the shader reads by `vertexIndex / V`. A new tile sends only its own
+slot to the GPU (its index was written when the slot was first made); a tile is shown or hidden by the batch's own
+per-instance visibility after a frustum test on the CPU, and the batch draws the visible slots as one draw (WebGL2's
+multi-draw, or merged ranges on WebGPU). The props of every tile within reach are refilled into one instanced mesh per
+kind when that set of tiles changes. The tiles to draw are chosen every other frame (at once after a jump or a move of
+the frame), and culled every frame. The renderer runs in high precision (`renderer.highPrecision`: the model-view matrix in doubles on the CPU),
 so nothing jitters even 500 km from the frame's centre. `?tiles` (or `__sky.world.debug(true)`) colours each level.
 
 **Floating origin** (`world/origin.js`, `reanchor` in `main.js`). The game runs in a flat frame: the home frame
@@ -618,9 +626,8 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 - Shadows: one directional shadow map in a box that follows the plane; there are no cascades.
 - Terrain is one mesh per island at a fixed resolution; level of detail is limited to thinning far forests and
   dropping far palm trunks and far airfield detail. The streamed terrain round them has its own levels of detail.
-- The streamed tiles meet coarser neighbours with skirts, not stitched edges; each tile is a draw (and up to two for
-  its props), with two per-object uniforms: on a slow phone CPU the stream's tiles cost more per draw than the
-  islands' batched meshes (docs/PERFORMANCE.md, step 5a-3).
+- The streamed tiles meet coarser neighbours with skirts, not stitched edges. Their batch's buffers are made whole for
+  the tier's cache (its index too, the same pattern in every slot), and their props are not culled by the view.
 - The streamed terrain casts no shadows, and the far sea's shallows over generated banks are the floor's colour, not
   turquoise (the shore map covers the authored islands only).
 - Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must

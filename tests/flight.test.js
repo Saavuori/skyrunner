@@ -1751,11 +1751,11 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55);
         out.frames = await settle();
         const info = W.info(); out.info = { drawn: info.drawn, visible: info.visible, mode: info.mode, mb: info.mb, props: info.props, max: TIERS[info.tier].maxTiles, tier: info.tier };
-        let worst = 0, pts = 0, drawsPer = 0;
+        let worst = 0, pts = 0;
+        const drawsPer = info.draws;
         for (const r of ST.drawn) {
-            const m = r.mesh; if (!m) continue;
-            drawsPer = Math.max(drawsPer, m.children.length);
-            const P = m.geometry.attributes.position.array, Hh = m.geometry.attributes.aH.array, G = (ST.N + 1) * (ST.N + 1);
+            const A = W.tileArrays(r); if (!A) continue;
+            const P = A.pos, Hh = A.h, G = (ST.N + 1) * (ST.N + 1);
             for (let v = 0; v < G; v += 13) { const q = W.frame.fromUnit([r.c[0] + P[v * 3], r.c[1] + P[v * 3 + 1], r.c[2] + P[v * 3 + 2]]); const g = s.groundAt(q.x, q.z); if (Hh[v] > -25) { worst = Math.max(worst, Math.abs(g - Hh[v])); pts++; } }
         }
         out.ground = { worst, pts, drawsPer };
@@ -1769,15 +1769,15 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         s.respawn(); W.reset(); await step();
         const T = ST.T, keep = T.cache, e0 = W.info().evicted;
         T.cache = 90;
-        let most = 0, meshes = 0, mb = 0, pool = 0;
+        let most = 0, meshes = 0, mb = 0, slots = 0;
         for (let k = 0; k < 60; k++) {
             W.teleport(W.along(500 + k * 6, 165 + (k % 10) * 0.5), 1200, 165 * Math.PI / 180, 0);
             await step(6); await wait(10);
-            const I = W.info(); most = Math.max(most, I.cached); mb = Math.max(mb, I.mb); pool = Math.max(pool, I.pool);
-            meshes = Math.max(meshes, [...ST.cache.values()].filter(r => r.mesh).length);
+            const I = W.info(); most = Math.max(most, I.cached); mb = Math.max(mb, I.mb); slots = Math.max(slots, I.slots);
+            meshes = Math.max(meshes, [...ST.cache.values()].filter(r => r.slot != null).length);
         }
         T.cache = keep;
-        out.long = { most, cache: 90, evicted: W.info().evicted - e0, meshes, mb, pool, inScene: (await import("/src/render/graphics.js")).scene.children.filter(o => o.userData.stream).length };
+        out.long = { most, cache: 90, evicted: W.info().evicted - e0, meshes, mb, slots, capacity: W.info().capacity, inScene: (await import("/src/render/graphics.js")).scene.children.filter(o => o.userData.stream).length };
         // without workers (none at all, or ones that fail to start) the main thread makes the tiles
         const Wk = window.Worker;
         window.Worker = class { constructor() { throw new Error("no workers here"); } };
@@ -1794,12 +1794,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("7000 km from home the numbers stay small", strm.far.shifts >= 1 && strm.far.far < 4100 && strm.far.round < 0.001 && strm.far.dy < 0.01 && strm.far.dv < 0.01,
         `${strm.far.shifts} shift(s); the aircraft never more than ${(strm.far.far / 1000).toFixed(2)} km from the frame's centre, which maps there and back within ${(strm.far.round * 1000).toFixed(3)} mm; the glide ends ${(strm.far.dy * 1000).toFixed(2)} mm off the same glide at Home Key`);
     check("a tile made in a worker is the one made on the main thread", strm.worker, strm.worker ? "heights, slopes, colours and props the same, bit for bit" : "they differ");
-    check("the streamed tiles come in within the tier's budget", strm.frames > 0 && strm.info.drawn > 20 && strm.info.drawn <= strm.info.max && /worker/.test(strm.info.mode) && strm.info.props > 0 && strm.ground.drawsPer <= 2,
-        `${strm.info.tier}: ${strm.info.drawn} tiles (${strm.info.visible} in view) of ${strm.info.max} in ${strm.frames} frames by ${strm.info.mode}, ${strm.info.mb} MB, ${strm.info.props} props in at most ${strm.ground.drawsPer} draws a tile`);
+    check("the streamed tiles come in within the tier's budget", strm.frames > 0 && strm.info.drawn > 20 && strm.info.drawn <= strm.info.max && /worker/.test(strm.info.mode) && strm.info.props > 0 && strm.ground.drawsPer <= 3,
+        `${strm.info.tier}: ${strm.info.drawn} tiles (${strm.info.visible} in view) of ${strm.info.max} in ${strm.frames} frames by ${strm.info.mode}, ${strm.info.mb} MB, ${strm.info.props} props, all in ${strm.ground.drawsPer} draws`);
     check("the ground under the wheels is where the tiles are drawn", strm.ground.pts > 500 && strm.ground.worst < 0.05, `${strm.ground.pts} vertices of the drawn tiles: groundAt within ${(strm.ground.worst * 100).toFixed(2)} cm`);
     check("tiles no longer wanted are dropped from the queue", strm.cancel.queued > 0 && strm.cancel.cancelled > 0 && strm.cancel.stale === 0, `${strm.cancel.queued} queued over the mountains; a jump of 3000 km cancels ${strm.cancel.cancelled}, none left behind`);
-    check("memory stays bounded on a long flight", strm.long.most <= strm.long.cache && strm.long.meshes <= strm.long.cache && strm.long.inScene <= strm.long.cache && strm.long.pool <= 48 && strm.long.evicted > 20,
-        `60 hops of 6 km: at most ${strm.long.most} tiles kept (budget ${strm.long.cache}; ${strm.long.evicted} let go), ${strm.long.meshes} meshes, ${strm.long.inScene} in the scene, ${strm.long.pool} pooled, ${strm.long.mb} MB`);
+    check("memory stays bounded on a long flight", strm.long.most <= strm.long.cache && strm.long.meshes <= strm.long.cache && strm.long.inScene <= 3 && strm.long.slots <= strm.long.meshes + 8 && strm.long.slots <= strm.long.capacity && strm.long.evicted > 20,
+        `60 hops of 6 km: at most ${strm.long.most} tiles kept (budget ${strm.long.cache}; ${strm.long.evicted} let go), ${strm.long.meshes} in the batch (${strm.long.slots} of its ${strm.long.capacity} slots used), ${strm.long.inScene} objects in the scene, ${strm.long.mb} MB`);
     check("without workers the main thread makes the tiles", strm.fallback.failed && strm.fallback.mode === "main thread" && strm.fallback.drawn > 20 && strm.fallback.frames > 0 && strm.home,
         `workers refused: ${strm.fallback.drawn} tiles drawn in ${strm.fallback.frames} frames on the ${strm.fallback.mode}; back home after a respawn: ${strm.home}`);
 

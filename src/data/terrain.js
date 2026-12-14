@@ -56,7 +56,7 @@ export const PROPS = {
 //   props      density of the props (0: none); propsFar: how far they are drawn (m)
 export const TIERS = {
     high: { cells: 32, split: 1.8, view: 120000, maxTiles: 300, builds: 4, cache: 480, workers: 3, mainMs: 6, props: 1, propsFar: 5000 },
-    balanced: { cells: 32, split: 1.1, view: 60000, maxTiles: 160, builds: 2, cache: 260, workers: 2, mainMs: 4, props: 0.5, propsFar: 2000 },
+    balanced: { cells: 32, split: 1.1, view: 60000, maxTiles: 160, builds: 1, cache: 260, workers: 2, mainMs: 4, props: 0.5, propsFar: 2000 },
 };
 
 // Prediction: tiles are also chosen for where the aircraft will be `lead` seconds ahead (more when higher: + `perKm`

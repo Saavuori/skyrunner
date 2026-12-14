@@ -366,11 +366,62 @@ for the same ground. Now: High 32 cells, split 1.8, view 120 km, at most 300 til
 to 5 km; Balanced 32 cells, split 1.1, view 60 km, at most 160 drawn, 260 kept, 2 workers, half the props to 2 km. The
 tiles kept cost at most about 17 MB (High) and 9 MB (Balanced) of vertex data, plus a pool of 48 meshes' buffers.
 
-**Against the 8 ms budget:** the home scenes are where they were (WebGPU at or under it, WebGL2 1–2 ms over over the
-sea). Over the streamed terrain the phone set-up is over: 9.2–11.7 ms of game time on WebGPU and 10.3–14.2 ms on
-WebGL2, in this harness's fast flight (500 kt and more over the ground). Next for it: fewer, larger tiles further out
-(a coarser split for the outer levels), one draw for all the tiles of a level (a `BatchedMesh` or one instanced draw
-per level, the projection in the shader as now), and the props of neighbouring tiles merged.
+**Against the 8 ms budget (first cut):** the home scenes are where they were (WebGPU at or under it, WebGL2 1–2 ms over
+over the sea). Over the streamed terrain the phone set-up was over: 9.2–11.7 ms of game time on WebGPU and 10.3–14.2 ms
+on WebGL2, in this harness's fast flight (500 kt and more over the ground), with worst frames of 32–44 ms.
+
+### Streamed terrain within the phone budget (same day)
+
+What changed (`world/stream.js`, `TIERS` in `src/data/terrain.js`):
+
+- **One draw for all the tiles.** Every tile is a slot of one `BatchedMesh` (the tier's cache plus 8 slots, made once
+  per tier); what was two uniforms per tile (its centre against the frame's axes, the slopes' matrix) plus its offset
+  is a row of a small float texture, which the shader finds by `vertexIndex / V`. The batch sits at the camera in 2 km
+  steps, so near tiles are still drawn from small numbers. Tiles are shown or hidden through the batch's per-instance
+  visibility after the same frustum test; WebGL2 draws them in one multi-draw, WebGPU in merged ranges of one object.
+- **Props merged:** one instanced mesh per kind (trees, rocks) for every tile within reach, refilled only when that set
+  of tiles changes or the batch moves; a tile's matrices are worked out once per frame of reference.
+- **Uploads spread and ordered:** a new tile writes only its own slot's vertex ranges (the slot's index stays as it
+  was first written), at most `builds` a frame, the most urgent first (`pri`, not arrival order). Balanced's `builds`
+  went from 2 to 1: at 2, the start of the hills scene (still filling in after the jump) showed 30–45 ms frames in two
+  runs of four; at 1, none in two runs, with nothing left to come by the time it is measured.
+- **Less per frame on the main thread:** the tiles are chosen every other frame (at once after a jump of 100 m or a
+  move of the frame) and culled every frame; the cache is trimmed to 94% of its size when over it, so the sort is rare.
+- Not needed in the end: coarser outer levels on Balanced. The triangles were never the cost on the CPU side.
+
+Same machine and harness; "before" is the first cut above, "after" the final run. Frame time (game time), and the
+worst frame in the 5 s window:
+
+| Backend | Set-up | coast-low | land-high | hills-low |
+| --- | --- | --- | --- | --- |
+| WebGPU | Phone, CPU ÷4, before | 11.26 ms (game 9.25), worst 35 | 11.20 (9.18), worst 32 | 13.94 (11.69), worst 35 |
+| WebGPU | Phone, CPU ÷4, after | 8.31 (6.09), worst 34.6 | 8.16 (6.04), worst 49.7 | 8.25 (6.09), worst 13.9 |
+| WebGPU | Phone, CPU ÷4, after (second run) | 7.31 (5.37), worst 13.7 | 7.54 (5.56), worst 12.5 | 8.06 (5.93), worst 30.5 |
+| WebGL2 | Phone, CPU ÷4, before | 13.56 (11.61), worst 34 | 12.24 (10.32), worst 33 | 16.33 (14.17), worst 34.9 |
+| WebGL2 | Phone, CPU ÷4, after | 6.91 (5.23), worst 12.0 | 7.29 (5.51), worst 13.7 | 8.20 (6.18), worst 34.8 |
+| WebGL2 | Phone, CPU ÷4, after (second run) | 6.81 (5.14), worst 12.8 | 7.62 (5.81), worst 33.3 | 8.26 (6.39), worst 15.4 |
+| WebGPU | Balanced | 1.67 (1.37) → 1.06 (0.78) | 1.62 (1.32) → 1.08 (0.81) | 1.89 (1.59) → 1.13 (0.85) |
+| WebGPU | High | 4.08 (3.33) → 2.77 (2.32) | 3.74 (3.12) → 2.87 (2.35) | 4.50 (3.86) → 2.89 (2.40) |
+| WebGL2 | Balanced | 1.71 (1.46) → 0.97 (0.74) | 1.57 (1.33) → 0.99 (0.76) | 1.87 (1.62) → 1.02 (0.79) |
+| WebGL2 | High | 3.53 (3.19) → 2.04 (1.71) | 3.26 (2.94) → 2.21 (1.86) | 4.12 (3.78) → 2.07 (1.74) |
+
+Draw calls over the streamed land: WebGPU Balanced 100/83/105 → 71/78/91 (the rest of the frame is the sky, sea,
+clouds and aircraft; the terrain is now 1 to 3 of them), WebGL2 Balanced 100/79/101 → 30/26/29, High 187–196 → 40–42
+on WebGL2. The stream's own time a frame on the phone set-up is 0.6–0.9 ms (was 0.9–1.5). The home scenes are as
+before (WebGPU phone 6.6–7.8 ms of game time, WebGL2 7.1–10.3).
+
+**Against the budget now:** game time over the streamed terrain on the phone set-up is 5.1–6.4 ms on both backends,
+under 8 ms with room to spare, and its p95 is 6.3–9.1 ms. Most windows have their worst frame at 12–17 ms, under twice
+the median frame. Single frames of 27–50 ms still turn up in about a third of the windows, and as often in the home
+scenes, which stream nothing (strip 27, climbout 31, low-sea 33–34 ms in the same runs): in a profiled run such a
+frame's gap was about 34 ms while the game's own time in it was about 8 ms and the stream's under 3.3 ms, so the stall
+is outside the frame (the browser, a garbage collection or the GPU process under the throttle), not tile uploads. Finding
+those needs a trace on a real phone.
+
+**Memory:** the batch's buffers are made whole for the tier (vertices and indices for `cache` + 8 tiles: about 17 MB on
+Balanced and 30 MB on High, of which the index, the same pattern in every slot, is 7 and 13 MB), against at most 9 and
+17 MB before, plus a pool. A shared index with per-slot base vertices would need multi-draw with base vertex, which
+neither backend offers here.
 
 ## Download sizes (step 1a)
 
