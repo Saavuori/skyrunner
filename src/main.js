@@ -7,6 +7,7 @@ import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
 import { cloudShU, sky, sun } from "./render/sky.js";
 import { SHORE, drawShore, floor, sea, seaU, texOrigin } from "./render/sea.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
+import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, forecast, placeCloud, setWeather, visKm, wx } from "./world/weather.js";
@@ -141,13 +142,16 @@ function frame0(now) {
         const ang = Math.atan2(st.pos.y - p.at.y, hd) * 180 / Math.PI, s = clamp(hd / 450, 1, 6);
         if (!p.is.detail || !p.is.detail.visible) continue;
         for (let k = 0; k < 4; k++) {
-            _pm.compose(_pp.set(-(p.hw + 8 + k * 6 * s), 0.7, p.z), _pq, _ps.setScalar(s));
+            // the Blender lenses stay in their housings (world/airfield.js), growing with distance; the procedural
+            // lights spread apart as they grow, so the four stay apart down to a pixel each
+            _pm.compose(_pp.set(-(p.hw + 8 + k * 6 * (p.q !== undefined ? 1 : s)), p.y ?? 0.7, p.z), p.q || _pq, _ps.setScalar(p.q !== undefined ? Math.min(s, 3) : s));
             p.inst.setMatrixAt(p.base + k, _pm); p.inst.setColorAt(p.base + k, ang > [3.5, 3.17, 2.83, 2.5][k] ? PAPI_W : PAPI_R);
         }
         p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
     tickFx(dt);
     vegFrame(land, camera.position.x, camera.position.z);
+    sceneryFrame(camera.position, tt);
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     const r0 = performance.now();
@@ -188,7 +192,9 @@ window.__sky = { AQ, adaptQuality, startReplay, endReplay, REC, recTick, set sta
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft };
+    AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
+    // the island scenery from assets/env (step 4b)
+    plantMatch, sceneryReady, sceneryState };
 // the renderer runs the loop: it updates its own per-frame values (lights, timers) and then calls frame()
 renderer.setAnimationLoop(frame);
 

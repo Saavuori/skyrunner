@@ -5,6 +5,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const url = require("url");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -336,8 +337,10 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     // hold the render loop: run one frame to build the world, then step the simulation by hand
+    // ?noenv: the island scenery (assets/env/) stays off in the pages that test other things: drawing it in SwiftShader
+    // would slow every frame they step by many times; the scenery has its own tests below, on pages of their own
     await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-    await page.goto(`http://localhost:${srv.address().port}/index.html`);
+    await page.goto(`http://localhost:${srv.address().port}/index.html?noenv`);
     await page.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250 });
     await page.evaluate(() => window.__raf(performance.now()));
     await page.evaluate(helpers);
@@ -884,13 +887,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const { validateContent, CONTENT, VERSIONS } = await import("/src/data/validate.js");
         const bad = JSON.parse(JSON.stringify(CONTENT));
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
-        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000";
+        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1;
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
     check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather and control profiles all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava"];
+    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with five mistakes`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with six mistakes`);
 
     // the physics runs in fixed steps; the plane is drawn between them, so it moves evenly even when a 144 Hz frame
     // holds one step and the next two
@@ -967,7 +970,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             if (!sessionStorage.getItem("seeded")) { localStorage.setItem("skyrunner-islands-v1", t); sessionStorage.setItem("seeded", "1"); }
             window.requestAnimationFrame = cb => { window.__raf = cb; return 1; };
         }, v1text);
-        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html?noenv`);
         if (why) { check("the menu's save slots", false, why); check("Export and Import in the menu", false, why); }
         else {
             await sp.evaluate(() => window.__sky.ready);
@@ -1001,7 +1004,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         fp.on("pageerror", e => ferr.push(e.message));
         await fp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await fp.route(/\/assets\/aircraft\/.*\.glb(\?|$)/, r => r.abort());
-        const why = await openGame(fp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(fp, `http://localhost:${srv.address().port}/index.html?noenv`);
         if (why) check("without the aircraft models the procedural plane flies", false, why);
         else {
             const fb = await fp.evaluate(async () => {
@@ -1023,6 +1026,119 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }
         await fp.close();
+    }
+
+    // ---------- step 4b: the island scenery from assets/env/ ----------
+    // every model the scenery data names is in the manifest, and every env model in the manifest is named there
+    {
+        const man = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "manifest.json"), "utf8"));
+        const { MODELS } = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "scenery.js")).href);
+        const listed = new Set(man.assets.filter(a => a.kind === "gltf" && a.id.startsWith("env.")).map(a => a.id.slice(4)));
+        const named = Object.values(MODELS).flat(), missing = named.filter(n => !listed.has(n)), extra = [...listed].filter(n => !named.includes(n));
+        const files = man.assets.filter(a => a.id.startsWith("env.")).filter(a => !fs.existsSync(path.join(ROOT, "assets", a.path)));
+        const lazy = man.assets.filter(a => a.id.startsWith("env.")).every(a => a.lazy && !a.required);
+        check("the scenery models and the manifest agree", !missing.length && !extra.length && !files.length && lazy,
+            `${named.length} models named in src/data/scenery.js, all listed, all lazy${missing.length ? "; not listed: " + missing.join(", ") : ""}${extra.length ? "; listed but unnamed: " + extra.join(", ") : ""}${files.length ? "; files missing: " + files.map(a => a.path).join(", ") : ""}`);
+    }
+    // the plants' heights in the data (the approaches keep clear of them) are those assets/env/README.md gives, and
+    // never under the models' own tops (impostors.json measures them)
+    {
+        const { PLANTS } = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "scenery.js")).href);
+        const imp = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "env", "impostors", "impostors.json"), "utf8"));
+        const readme = fs.readFileSync(path.join(ROOT, "assets", "env", "README.md"), "utf8"), said = {};
+        for (const m of readme.matchAll(/^\| (\w+)\.glb \| ([\d.]+) m/gm)) said[m[1]] = +m[2];
+        const off = Object.entries(PLANTS).filter(([p, P]) => !imp[p] || !said[p] || P.top < imp[p].plant_top_m || P.top > Math.max(said[p], imp[p].plant_top_m) + 0.5);
+        check("the plants' heights match their models", off.length === 0,
+            off.length ? off.map(([p, P]) => `${p}: ${P.top} m in the data, ${said[p]} m in the README, ${imp[p] ? imp[p].plant_top_m : "?"} m measured`).join("; ") : `${Object.keys(PLANTS).length} plants as the README gives them, none under its measured top (${Object.entries(PLANTS).map(([p, P]) => `${p} ${P.top}`).join(", ")})`);
+    }
+    // the scenery loads on the islands, by its rules: no tree on a strip or in an approach, palms by the shore, rocks
+    // on the steep ground; it comes out the same every time; and it draws in a fixed number of batches
+    {
+        const sp = await browser.newPage({ viewport: { width: 640, height: 360 } }), serr = [];
+        sp.on("pageerror", e => serr.push(e.message));
+        await sp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html`);
+        if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
+        else {
+            const sc = await sp.evaluate(async () => {
+                const s = window.__sky; await s.ready;
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                run(2); s.respawn(); run(2);
+                const st = await s.sceneryReady(240000); run(3);
+                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js");
+                const out = { st, islands: 0, plants: 0, onStrip: 0, inAppr: 0, palms: 0, palmsShore: 0, rocks: 0, cliffs: 0, cliffsSteep: 0, same: true, procHidden: true, envAirfields: 0, airfields: 0 };
+                for (const is of s.land) {
+                    if (!is.flora || !is.ground) continue;
+                    out.islands++;
+                    const g = is.ground.geometry, P = g.parameters, G = S.makeGrid(is, P.width, P.widthSegments, g.attributes.position, g.attributes.normal), F = is.flora;
+                    for (let i = 0; i < F.n; i++) {
+                        const x = F.x[i], z = F.z[i], name = S.PLANT_NAMES[F.kind[i]], top = F.y[i] + D.PLANTS[name].top * F.s[i];
+                        out.plants++;
+                        if (is.rw && I.rwBlend(is.rw, x, z) < 0.999) out.onStrip++;
+                        if (S.inApproach(is, x, z, top)) out.inAppr++;
+                        if (D.PLANTS[name].kind === "palm") { out.palms++; if (S.sample(G, G.shore, x, z) < 420) out.palmsShore++; }
+                    }
+                    // the same island placed again comes out the same
+                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep);
+                    if (again.x.length !== F.n || again.x.some((v, i) => Math.abs(v - F.x[i]) > 1e-3)) out.same = false;
+                    const R = S.scatterRocks(is, G, S.placeSettlements(is, G).keep);
+                    R.kind.forEach((k, i) => { out.rocks++; if (/cliff/.test(S.ROCK_NAMES[k])) { out.cliffs++; if (S.sample(G, G.ny, R.x[i], R.z[i]) < Math.cos(30 * Math.PI / 180)) out.cliffsSteep++; } });
+                    if (is.veg && is.veg.some(m => m.visible)) out.procHidden = false;
+                    if (is.rw) { out.airfields++; if (is.rwEnv) out.envAirfields++; }
+                }
+                const r = (await import("/src/render/graphics.js")).renderer;
+                run(1); out.drawn = r.info.render.drawCalls; out.state = s.sceneryState();
+                return out;
+            });
+            const A = sc.st;
+            check("the scenery loads and replaces the procedural plants", A.applied.ground && A.applied.flora && A.applied.airfield && !A.failed.length && sc.procHidden && sc.envAirfields === sc.airfields && sc.airfields > 0 && serr.length === 0,
+                `ground ${A.ground}; ${sc.plants} plants on ${sc.islands} islands (${A.plants.near} full models, ${A.plants.mid} decimated, ${A.plants.imp} impostors), ${A.props.items} props; the procedural palms ${sc.procHidden ? "hidden" : "still shown"}; ${sc.envAirfields} of ${sc.airfields} airfields with the Blender buildings${A.failed.length ? "; failed: " + A.failed.join(", ") : ""}${serr.length ? "; errors: " + serr.join(" | ") : ""}`);
+            check("the plants keep to their rules", sc.plants > 1000 && sc.onStrip === 0 && sc.inAppr === 0 && sc.palmsShore >= sc.palms * 0.97 && sc.cliffs > 0 && sc.cliffsSteep >= sc.cliffs * 0.9,
+                `${sc.onStrip} of ${sc.plants} plants on a strip, ${sc.inAppr} in an approach; ${sc.palmsShore} of ${sc.palms} palms within 420 m of the shore; ${sc.cliffsSteep} of ${sc.cliffs} cliff rocks on ground steeper than 30°`);
+            check("the scenery is the same every time", sc.same, sc.same ? "every island's plants placed again land on the same spots" : "a second placement differed");
+            const d = sc.state.draws, budget = 10 + 40;
+            check("the scenery draws in a fixed number of batches", d.flora <= 10 && d.flora + d.props <= budget && !sc.state.full,
+                `plants ${d.flora} draws (one per material and band, and the impostors), props ${d.props} (one per material of each model in sight); the whole frame ${sc.drawn} draws${sc.state.full ? "; a plant pool filled up" : ""}`);
+            // each plant drawn as the model you see just before the switch and as its impostor, side by side under
+            // the game's light: the same colour (each channel within 20%) and about the same size (the model 0.7–1.8
+            // times the impostor's cover, so a palm can't go bare before its impostor takes over)
+            const pm = await sp.evaluate(() => Promise.race([window.__sky.plantMatch(), new Promise(ok => setTimeout(() => ok({ plants: {}, late: true }), 180000))]));
+            const bad = [], say = [];
+            for (const [p, v] of Object.entries(pm.plants)) {
+                const [m, i, dist] = v, ratio = [0, 1, 2].map(c => i.rgb[c] / Math.max(1e-4, m.rgb[c])), cover = m.cover / Math.max(1e-6, i.cover);
+                const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2];
+                say.push(`${p} ${(lum(i.rgb) / lum(m.rgb)).toFixed(2)}× bright, cover ${cover.toFixed(2)} at ${dist} m`);
+                if (ratio.some(r => r < 0.8 || r > 1.25) || cover < 0.7 || cover > 1.8 || !(m.cover > 0) || !(i.cover > 0)) bad.push(`${p}: model ${m.rgb.join("/")} (cover ${m.cover}), impostor ${i.rgb.join("/")} (cover ${i.cover})`);
+            }
+            if (pm.late) bad.push("plantMatch() took over 3 minutes");
+            check("the impostors look like their models", bad.length === 0 && serr.length === 0, bad.length ? bad.join("; ") : `impostor against model: ${say.join("; ")}`);
+        }
+        await sp.close();
+    }
+    // the scenery fails to download: the islands keep their procedural ground, palms and buildings, and the game flies
+    {
+        // no service worker here: its own fetches would get past the page's route and download the files anyway
+        const nctx = await browser.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" }), np = await nctx.newPage(), nerr = [];
+        np.on("pageerror", e => nerr.push(e.message));
+        await np.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await nctx.route(/\/assets\/env\//, r => r.abort());
+        const why = await openGame(np, `http://localhost:${srv.address().port}/index.html`);
+        if (why) check("without the scenery files the procedural islands stay", false, why);
+        else {
+            const nb = await np.evaluate(async () => {
+                const s = window.__sky; await s.ready;
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                run(2); s.respawn(); run(2);
+                const st = await s.sceneryReady(300000);
+                for (let i = 0; i < 60; i++) s.tick(1 / 60);
+                run(3);
+                const home = s.island(s.save.at);
+                return { st, veg: !!(home.veg && home.veg.some(m => m.visible && m.count > 0)), env: !!home.rwEnv, ground: home.ground && home.ground.material.type, state: s.state };
+            });
+            check("without the scenery files the procedural islands stay", !nb.st.applied.ground && !nb.st.applied.flora && !nb.st.applied.airfield && nb.st.failed.length > 0 && nb.veg && !nb.env && nb.state === "fly" && nerr.length === 0,
+                `${nb.st.failed.length} files failed (${nb.st.pending} still loading); applied: ${Object.entries(nb.st.applied).filter(([, v]) => v).map(([k]) => k).join(", ") || "nothing"}; the procedural palms ${nb.veg ? "drawn" : "missing"}, the procedural airfield ${nb.env ? "replaced?" : "kept"}, ground material ${nb.ground}; ${nb.state}${nerr.length ? "; errors: " + nerr.join(" | ") : ""}`);
+        }
+        await nctx.close();
     }
 
     // assets: the loading screen waits for the required files, but never for ever and never for a broken one
@@ -1048,7 +1164,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     {
         const ctx = await browser.newContext(), sp = await ctx.newPage();
         await sp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html?noenv`);
         const on = !why && await sp.evaluate(() => Promise.race([new Promise(ok => setTimeout(() => ok(false), 30000)), (async () => {
             await navigator.serviceWorker.ready;
             if (!navigator.serviceWorker.controller) await new Promise(ok => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));

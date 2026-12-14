@@ -8,6 +8,10 @@ import { canvas, canvasTex, lin, scene, std } from "../render/graphics.js";
 import { SHORE } from "../render/sea.js";
 import { landMat, terrainColor } from "./terrain.js";
 import { buildRunway } from "./airfield.js";
+import { splatWeights } from "./ground.js";
+import { makeGrid } from "./scatter.js";
+import { sceneryAdd } from "./scenery.js";
+import { FL } from "./flora.js";
 
 // ---------- vegetation ----------
 function frondTexture() {
@@ -81,6 +85,11 @@ export function buildLand(is) {
     const nrm = g.attributes.normal;
     for (let i = 0; i < p.count; i++) terrainColor(is, p.getY(i), nrm.getY(i), p.getX(i) + is.x, p.getZ(i) + is.z, c).toArray(col, i * 3);
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    // the ground textures' weights (world/ground.js), for when they arrive
+    const wa = new Float32Array(p.count * 4), wb = new Float32Array(p.count * 2), w = new Float32Array(6);
+    for (let i = 0; i < p.count; i++) { splatWeights(is, p.getY(i), nrm.getY(i), p.getX(i) + is.x, p.getZ(i) + is.z, w); wa.set(w.subarray(0, 4), i * 4); wb.set(w.subarray(4, 6), i * 2); }
+    g.setAttribute("splatA", new THREE.BufferAttribute(wa, 4));
+    g.setAttribute("splatB", new THREE.BufferAttribute(wb, 2));
     const grp = new THREE.Group(), m = new THREE.Mesh(g, landMat);
     m.position.set(is.x, 0, is.z); m.receiveShadow = true;
     m.layers.enable(1);
@@ -112,7 +121,9 @@ export function buildLand(is) {
     is.veg = [tr, fr, bu];
     if (is.rw) grp.add(buildRunway(is));
     scene.add(grp);
-    is.mesh = grp;
+    is.mesh = grp; is.ground = m;
+    // the Blender scenery (world/scenery.js), placed from the same height grid, in the background
+    sceneryAdd(is, makeGrid(is, size, seg, p, nrm));
 }
 
 // Far forests are thinned: an island whose nearest shore is 1 km off draws all its trees and bushes, one 4 km
@@ -129,6 +140,8 @@ export function vegFrame(islands, cx, cz) {
             const d = Math.hypot(cx - is.x, cz - is.z) - is.R * 1.2, f = 1 - 0.6 * smooth(1000, 4000, d);
             for (const m of is.veg) m.count = Math.ceil(m.userData.n * f);
             is.veg[0].visible = d < 2500;
+            // once the island's Blender plants are in (world/flora.js), the procedural ones go
+            if (FL.on && is.flora) for (const m of is.veg) m.visible = false;
         }
         if (is.detail) is.detail.visible = Math.hypot(cx - is.rw.x, cz - is.rw.z) < far;
     }

@@ -14,9 +14,11 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".wasm": "application/wasm", ".glb": "model/gltf-binary" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".wasm": "application/wasm", ".glb": "model/gltf-binary", ".webp": "image/webp", ".jpg": "image/jpeg", ".ktx2": "image/ktx2" };
 const args = process.argv.slice(2);
 const WEBGL = args.includes("--webgl");
+// --noenv: without the island scenery (assets/env/), to see what it costs
+const NOENV = args.includes("--noenv");
 const SECS = +((args.find(a => a.startsWith("--secs=")) || "--secs=5").slice(7));
 // --fx={"ao":false,...}: the post effects set by hand (render/post.js), as in Settings, Graphics; --setups=High,Balanced,Phone
 const FXSET = JSON.parse((args.find(a => a.startsWith("--fx=")) || "--fx={}").slice(5));
@@ -73,10 +75,13 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         page.on("pageerror", e => errors.push(`${S.name}: ${e.message}`));
         // the graphics setting as the player would have picked it, before the game starts
         await page.addInitScript(([gfx, fx]) => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx, fx })), [S.gfx, FXSET]);
-        await page.goto(`http://localhost:${srv.address().port}/index.html${WEBGL ? "?webgl" : ""}`, { waitUntil: "domcontentloaded" });
+        await page.goto(`http://localhost:${srv.address().port}/index.html?${[WEBGL && "webgl", NOENV && "noenv"].filter(Boolean).join("&")}`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);
         await page.evaluate(placeFn);
+        // the island scenery (assets/env/) loads in the background: wait for it, so it is measured
+        await page.waitForTimeout(500);
+        await page.evaluate(() => window.__sky.sceneryReady && window.__sky.sceneryReady(120000));
         const info = await page.evaluate(async () => {
             const g = await import("/src/render/graphics.js"), a = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
             return { webgpu: g.usingWebGPU, adapter: a && a.info ? `${a.info.vendor} ${a.info.architecture}`.trim() : "", gfx: window.__sky.save.gfx };

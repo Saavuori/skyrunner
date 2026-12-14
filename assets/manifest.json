@@ -1,6 +1,6 @@
 {
-  "about": "Files made for Sky Runner, loaded by src/assets.js (its header explains each field). A file listed here that fails or is late leaves the game drawing its own procedural model.",
-  "version": 2,
+  "about": "Files made for Sky Runner, loaded by src/assets.js (its header explains each field). A file listed here that fails or is late leaves the game drawing its own procedural model or scenery. The island scenery (env.*) is lazy: it loads as the islands that use it are built.",
+  "version": 3,
   "wait": 20,
   "assets": [
     {
@@ -8,42 +8,825 @@
       "path": "aircraft/runner.glb",
       "kind": "gltf",
       "required": false,
-      "version": 1
+      "version": 2,
+      "size": 1386088
     },
     {
       "id": "aircraft.runner.lod1",
       "path": "aircraft/runner_lod1.glb",
       "kind": "gltf",
       "required": false,
-      "version": 1
+      "version": 2,
+      "size": 668132
     },
     {
       "id": "aircraft.bush",
       "path": "aircraft/bush.glb",
       "kind": "gltf",
       "required": false,
-      "version": 1
+      "version": 2,
+      "size": 1455392
     },
     {
       "id": "aircraft.bush.lod1",
       "path": "aircraft/bush_lod1.glb",
       "kind": "gltf",
       "required": false,
-      "version": 1
+      "version": 2,
+      "size": 716156
     },
     {
       "id": "aircraft.twin",
       "path": "aircraft/twin.glb",
       "kind": "gltf",
       "required": false,
-      "version": 1
+      "version": 2,
+      "size": 1402752
     },
     {
       "id": "aircraft.twin.lod1",
       "path": "aircraft/twin_lod1.glb",
       "kind": "gltf",
       "required": false,
-      "version": 1
+      "version": 2,
+      "size": 662552
+    },
+    {
+      "id": "env.palm_a",
+      "path": "env/vegetation/palm_a.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1126980
+    },
+    {
+      "id": "env.palm_b",
+      "path": "env/vegetation/palm_b.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1138636
+    },
+    {
+      "id": "env.palm_c",
+      "path": "env/vegetation/palm_c.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1133316
+    },
+    {
+      "id": "env.palm_d",
+      "path": "env/vegetation/palm_d.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1119288
+    },
+    {
+      "id": "env.tree_rainforest",
+      "path": "env/vegetation/tree_rainforest.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 742804
+    },
+    {
+      "id": "env.tree_broadleaf",
+      "path": "env/vegetation/tree_broadleaf.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 716648
+    },
+    {
+      "id": "env.tree_flowering",
+      "path": "env/vegetation/tree_flowering.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 713508
+    },
+    {
+      "id": "env.shrub_round",
+      "path": "env/vegetation/shrub_round.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 615156
+    },
+    {
+      "id": "env.shrub_flowering",
+      "path": "env/vegetation/shrub_flowering.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 602836
+    },
+    {
+      "id": "env.mangrove",
+      "path": "env/vegetation/mangrove.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 630056
+    },
+    {
+      "id": "env.boulder_granite_a",
+      "path": "env/rocks/boulder_granite_a.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 191264
+    },
+    {
+      "id": "env.boulder_granite_b",
+      "path": "env/rocks/boulder_granite_b.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 491136
+    },
+    {
+      "id": "env.boulder_basalt",
+      "path": "env/rocks/boulder_basalt.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 152152
+    },
+    {
+      "id": "env.outcrop_basalt",
+      "path": "env/rocks/outcrop_basalt.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 612700
+    },
+    {
+      "id": "env.outcrop_granite",
+      "path": "env/rocks/outcrop_granite.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 579172
+    },
+    {
+      "id": "env.cliff_chunk_a",
+      "path": "env/rocks/cliff_chunk_a.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 531212
+    },
+    {
+      "id": "env.cliff_chunk_b",
+      "path": "env/rocks/cliff_chunk_b.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 511508
+    },
+    {
+      "id": "env.cliff_chunk_c",
+      "path": "env/rocks/cliff_chunk_c.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 522012
+    },
+    {
+      "id": "env.hangar",
+      "path": "env/airfield/hangar.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 742836
+    },
+    {
+      "id": "env.terminal",
+      "path": "env/airfield/terminal.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 533580
+    },
+    {
+      "id": "env.control_tower",
+      "path": "env/airfield/control_tower.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 395172
+    },
+    {
+      "id": "env.fuel_tank",
+      "path": "env/airfield/fuel_tank.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 250484
+    },
+    {
+      "id": "env.windsock",
+      "path": "env/airfield/windsock.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 69472
+    },
+    {
+      "id": "env.papi",
+      "path": "env/airfield/papi.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 51664
+    },
+    {
+      "id": "env.runway_edge_light",
+      "path": "env/airfield/runway_edge_light.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 18776
+    },
+    {
+      "id": "env.house_stilt",
+      "path": "env/village/house_stilt.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 450156
+    },
+    {
+      "id": "env.house_tin_cottage",
+      "path": "env/village/house_tin_cottage.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 405060
+    },
+    {
+      "id": "env.house_tin_cottage_b",
+      "path": "env/village/house_tin_cottage_b.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 416184
+    },
+    {
+      "id": "env.house_concrete_a",
+      "path": "env/village/house_concrete_a.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 395184
+    },
+    {
+      "id": "env.house_concrete_b",
+      "path": "env/village/house_concrete_b.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 536580
+    },
+    {
+      "id": "env.chapel",
+      "path": "env/village/chapel.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 575960
+    },
+    {
+      "id": "env.shop",
+      "path": "env/village/shop.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 431892
+    },
+    {
+      "id": "env.jetty",
+      "path": "env/village/jetty.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 212460
+    },
+    {
+      "id": "env.lighthouse",
+      "path": "env/village/lighthouse.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 221216
+    },
+    {
+      "id": "env.canoe_outrigger",
+      "path": "env/village/canoe_outrigger.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 53108
+    },
+    {
+      "id": "env.net_rack",
+      "path": "env/village/net_rack.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 48204
+    },
+    {
+      "id": "env.drums_cluster",
+      "path": "env/village/drums_cluster.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 70324
+    },
+    {
+      "id": "env.fishing_boat",
+      "path": "env/boats/fishing_boat.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 227244
+    },
+    {
+      "id": "env.sailing_yacht",
+      "path": "env/boats/sailing_yacht.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 231744
+    },
+    {
+      "id": "env.ferry",
+      "path": "env/boats/ferry.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 273808
+    },
+    {
+      "id": "env.cargo_coaster",
+      "path": "env/boats/cargo_coaster.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 241796
+    },
+    {
+      "id": "env.shipwreck",
+      "path": "env/landmarks/shipwreck.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1349056
+    },
+    {
+      "id": "env.aircraft_wreck",
+      "path": "env/landmarks/aircraft_wreck.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 520104
+    },
+    {
+      "id": "env.bunker",
+      "path": "env/landmarks/bunker.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 282648
+    },
+    {
+      "id": "env.waterfall",
+      "path": "env/landmarks/waterfall.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1801300
+    },
+    {
+      "id": "env.stone_ruin",
+      "path": "env/landmarks/stone_ruin.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 363540
+    },
+    {
+      "id": "env.tex.beach_sand_color",
+      "path": "env/textures/beach_sand_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 1339518
+    },
+    {
+      "id": "env.tex.beach_sand_normal",
+      "path": "env/textures/beach_sand_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 232838
+    },
+    {
+      "id": "env.tex.beach_sand_orm",
+      "path": "env/textures/beach_sand_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 47076
+    },
+    {
+      "id": "env.tex.wet_sand_color",
+      "path": "env/textures/wet_sand_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 117016
+    },
+    {
+      "id": "env.tex.wet_sand_normal",
+      "path": "env/textures/wet_sand_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 79554
+    },
+    {
+      "id": "env.tex.wet_sand_orm",
+      "path": "env/textures/wet_sand_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 73656
+    },
+    {
+      "id": "env.tex.tropical_grass_color",
+      "path": "env/textures/tropical_grass_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 1247800
+    },
+    {
+      "id": "env.tex.tropical_grass_normal",
+      "path": "env/textures/tropical_grass_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 721016
+    },
+    {
+      "id": "env.tex.tropical_grass_orm",
+      "path": "env/textures/tropical_grass_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 343104
+    },
+    {
+      "id": "env.tex.forest_floor_color",
+      "path": "env/textures/forest_floor_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 294940
+    },
+    {
+      "id": "env.tex.forest_floor_normal",
+      "path": "env/textures/forest_floor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 750520
+    },
+    {
+      "id": "env.tex.forest_floor_orm",
+      "path": "env/textures/forest_floor_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 66838
+    },
+    {
+      "id": "env.tex.mossy_rock_color",
+      "path": "env/textures/mossy_rock_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 241230
+    },
+    {
+      "id": "env.tex.mossy_rock_normal",
+      "path": "env/textures/mossy_rock_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 793470
+    },
+    {
+      "id": "env.tex.mossy_rock_orm",
+      "path": "env/textures/mossy_rock_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 224520
+    },
+    {
+      "id": "env.tex.granite_rock_color",
+      "path": "env/textures/granite_rock_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 273360
+    },
+    {
+      "id": "env.tex.granite_rock_normal",
+      "path": "env/textures/granite_rock_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 807112
+    },
+    {
+      "id": "env.tex.granite_rock_orm",
+      "path": "env/textures/granite_rock_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 254834
+    },
+    {
+      "id": "env.tex.volcanic_rock_color",
+      "path": "env/textures/volcanic_rock_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 106894
+    },
+    {
+      "id": "env.tex.volcanic_rock_normal",
+      "path": "env/textures/volcanic_rock_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 784408
+    },
+    {
+      "id": "env.tex.volcanic_rock_orm",
+      "path": "env/textures/volcanic_rock_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 175556
+    },
+    {
+      "id": "env.tex.gravel_color",
+      "path": "env/textures/gravel_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 234742
+    },
+    {
+      "id": "env.tex.gravel_normal",
+      "path": "env/textures/gravel_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 633084
+    },
+    {
+      "id": "env.tex.gravel_orm",
+      "path": "env/textures/gravel_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 341154
+    },
+    {
+      "id": "env.tex.packed_dirt_color",
+      "path": "env/textures/packed_dirt_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 96492
+    },
+    {
+      "id": "env.tex.packed_dirt_normal",
+      "path": "env/textures/packed_dirt_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 415048
+    },
+    {
+      "id": "env.tex.packed_dirt_orm",
+      "path": "env/textures/packed_dirt_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 30714
+    },
+    {
+      "id": "env.tex.coral_rubble_color",
+      "path": "env/textures/coral_rubble_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 304620
+    },
+    {
+      "id": "env.tex.coral_rubble_normal",
+      "path": "env/textures/coral_rubble_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 681598
+    },
+    {
+      "id": "env.tex.coral_rubble_orm",
+      "path": "env/textures/coral_rubble_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 277152
+    },
+    {
+      "id": "env.tex.asphalt_color",
+      "path": "env/textures/asphalt_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 393540
+    },
+    {
+      "id": "env.tex.asphalt_normal",
+      "path": "env/textures/asphalt_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 581928
+    },
+    {
+      "id": "env.tex.asphalt_orm",
+      "path": "env/textures/asphalt_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 252056
+    },
+    {
+      "id": "env.tex.concrete_apron_color",
+      "path": "env/textures/concrete_apron_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 108844
+    },
+    {
+      "id": "env.tex.concrete_apron_normal",
+      "path": "env/textures/concrete_apron_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 27662
+    },
+    {
+      "id": "env.tex.concrete_apron_orm",
+      "path": "env/textures/concrete_apron_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 14150
+    },
+    {
+      "id": "env.tex.ground_macro",
+      "path": "env/textures/ground_macro.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 76962
+    },
+    {
+      "id": "env.impostors",
+      "path": "env/impostors/impostors.json",
+      "kind": "json",
+      "lazy": true,
+      "version": 1,
+      "size": 3175
+    },
+    {
+      "id": "env.imp.palm_a",
+      "path": "env/impostors/palm_a_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 55982
+    },
+    {
+      "id": "env.imp.palm_b",
+      "path": "env/impostors/palm_b_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 47496
+    },
+    {
+      "id": "env.imp.palm_c",
+      "path": "env/impostors/palm_c_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 41948
+    },
+    {
+      "id": "env.imp.palm_d",
+      "path": "env/impostors/palm_d_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 30136
+    },
+    {
+      "id": "env.imp.tree_rainforest",
+      "path": "env/impostors/tree_rainforest_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 46646
+    },
+    {
+      "id": "env.imp.tree_broadleaf",
+      "path": "env/impostors/tree_broadleaf_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 58906
+    },
+    {
+      "id": "env.imp.tree_flowering",
+      "path": "env/impostors/tree_flowering_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 61034
+    },
+    {
+      "id": "env.imp.shrub_round",
+      "path": "env/impostors/shrub_round_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 62140
+    },
+    {
+      "id": "env.imp.shrub_flowering",
+      "path": "env/impostors/shrub_flowering_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 56834
+    },
+    {
+      "id": "env.imp.mangrove",
+      "path": "env/impostors/mangrove_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 90628
     }
   ]
 }
