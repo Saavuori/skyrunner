@@ -34,7 +34,7 @@ Your progress saves itself after every landing and every purchase, in this brows
 - **Weather:** every flight has its own forecast: fair, hazy, scattered showers or showers, given on the island screen with the visibility and cloud base. The wind veers and changes strength from flight to flight. Showers are grey rain shafts under dark clouds that drift with the wind: inside one it rains, the visibility closes in, the air sinks and the wings get bumped, and near the ground the rain's outflow gusts. Under fair-weather cumulus the air rises and is a little bumpy.
 - **Time of day:** the clock runs twelve times faster in the air and moves on while you turn round on the ground. The sun rises in the east and sets in the west, through golden hour and sunset to a moonlit night with stars. At night the runway lights glow and your landing light comes on; the island screen gives the departure time and offers *Wait for morning*.
 - **Missions:** some jobs are missions. *Passengers* pay for a smooth ride: banks past 40°, hard pulls or pushes, the stall horn and a firm landing cost comfort, and the pay follows it (the HUD shows their comfort). *Medicine* runs against the clock (the HUD counts down): on time pays half again, late costs. On a *check flight* the examiner cuts the engine once the strip is within an easy glide; a dead-stick landing pays a bonus.
-- **More aircraft:** buy them under Upgrades in the hangar, and switch between the ones you own; upgrades fit every aircraft. The *Bush Runner* (1200 coins) has a bigger wing, stronger flaps, fat tyres that roll over grass and gravel and tougher gear, but it is slower and takes less crosswind. The *Twin Runner* (2600 coins) has two counter-rotating engines with no swing on take-off, a bigger tank and four more crates, and takes more crosswind, but it is heavier, slower to answer, thirsty, and stalls faster.
+- **More aircraft:** buy them under Fleet in ground operations, and switch between the ones you own; upgrades fit every aircraft. The *Bush Runner* (1200 coins) has a bigger wing, stronger flaps, fat tyres that roll over grass and gravel and tougher gear, but it is slower and takes less crosswind. The *Twin Runner* (2600 coins) has two counter-rotating engines with no swing on take-off, a bigger tank and four more crates, and takes more crosswind, but it is heavier, slower to answer, thirsty, and stalls faster.
 - **Island types:** from the fifth island on, besides the green tropical islands: volcanic cones with black sand and bare dark rock, rocky plateaus with cliffs all round and the strip on top (130 to 270 ft up: arrive at its height), and low coral atolls of white sand and palms with a shallow lagoon. The island screen names the type. Every approach runs down a valley cut through the hills, so a 3° glide path clears the ground on every island.
 - **Easy islands:** beside every main island, 1.5 to 2.2 km off the chain, lies a small companion island with a long, level, paved strip laid along its light wind, and fair weather. They show up as short cargo jobs marked *easy strip*, and the first landing on each pays 60 coins. Good for practising landings, crosswinds aside.
 - **Cameras:** the chase camera behind the plane, the cockpit, cameras on the wing, the tail and the nose, an orbit camera you turn round the plane by dragging (pinch or the mouse wheel to zoom), and a landing camera that watches you come in from beside the destination strip once you are within 4 km. The camera button on the HUD, C (Shift+C back) or Y on a gamepad steps through them. In the chase and cockpit views, drag the view to look around; let go and it springs back. The views sway a little under g, shake in rough air and near the stall, and jolt on touchdown; *Camera motion* in Settings turns that down or off.
@@ -56,13 +56,21 @@ The next airstrip shows its direction from far away, and tells you which end to 
 
 The island screen, the take-off call and the approach call name the runway too.
 
-## The hangar
+## Ground operations
 
-Landing at an airstrip rolls your plane into the hangar. Drag the picture to look around it. The panel beside it (below it on a phone held upright) has three tabs:
+Landing and stopping at an airstrip rolls your plane into the hangar and opens ground operations. Drag the picture to look around the plane. The panel beside it (below it on a phone held upright) has a row of areas down its side (along the bottom on a phone, with *More* for the rest):
 
-- **Report:** the coins you earned, your take-off and landing distances, and your bests.
-- **Cargo:** the jobs on offer and how many crates to load; the crates appear on the pallet beside the plane.
+- **Missions:** the jobs on offer to nearby airstrips, with the distance, the pay and whether the destination is new to you, and the job aboard, which you can unload and give up.
+- **Cargo:** what is loaded or about to be, how many crates the hold takes and your engine lifts, and what the weight does to the take-off, rotate and approach speeds; the crates appear on the pallet beside the plane.
+- **Fleet:** the aircraft you fly, with its mass, tank, hold, lift, range and the state of its gear; your other aircraft and the ones for sale, compared with yours. Buy one or switch to it here.
 - **Upgrades:** tap one to fly the camera to that part and see its next level on the plane before you buy it.
+- **Map:** the airstrips you know (visited ones, the next island and where the jobs here go) on a north-up chart. Tap one for its distance, flight time, runway, wind and the jobs to it.
+- **Services:** what this airstrip has (fuel, hangar, workshop, cargo shed): the tank is filled free at every stop, the gear repaired after a heavy landing, and at night you can wait for morning.
+- **Flight log:** the coins you earned on this landing, your take-off and landing distances, *Watch the landing*, and your bests.
+
+Anything that costs coins asks you to tap again to confirm. Under the areas, the departure summary gives the next airstrip, its runway, your load, fuel and range, the take-off run, the wind, the weather and the time. If something stops the take-off (more crates aboard than this aircraft lifts, or a load too heavy for this runway) it says so and what to do, and *Take off* waits until it is fixed.
+
+*Take off* puts you on the runway, lined up into the wind with the job loaded. *Back to the aircraft* takes you out to the plane where it stopped, brakes on and the job loaded: taxi and take off yourself. While parked on a strip, pause and choose *Ground operations* to open it again (nothing is paid twice).
 
 Every level of every upgrade changes how the plane looks:
 
