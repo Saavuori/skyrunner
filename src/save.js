@@ -18,9 +18,10 @@ import { HOME_STRIP, ID_RE, LEGACY_EASY, legacyStrip, reachOf } from "./world/id
 import { GENERATOR_VERSION, WORLD_ID } from "./world/planet.js";
 import { fromVisited, newDiscovery, settle } from "./discovery.js";
 import { cleanTracks } from "./tracks.js";
-import { LEGS } from "./data/contracts.js";
+import { byId, islandOf } from "./world/islands.js";
+import { payFor } from "./world/delivery.js";
 
-export const VERSION = 7, SLOTS = 3;
+export const VERSION = 8, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -36,13 +37,10 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null };
 // are in (world/planet.js).
 // Discovery (src/discovery.js, version 6): places, each place's state by its ID (1 sighted, 2 charted, 3 visited;
 // missing: unknown); leads, the rumoured places [{ id, from: the strip it was heard at }]; tracks, the piloted flights
-// (src/tracks.js); dest, the strip picked on the map to fly to next (null: the next island along the chain).
-// Mission Control (src/world/contracts.js, version 7): contracts, the contracts held (the first in hand), each with its
-// legs, the leg in progress and the flights used; job, the load aboard, belongs to the one in hand (job.cid); pilot, the
-// pilot's record: experience, contracts completed and run out, the last landings' grades, qualifications, reputation
-// with each organisation, and the number the next contract's ID takes.
-export const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
-export const DEF = { coins: 0, contracts: [], pilot: newPilot(), up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
+// (src/tracks.js); dest, the strip picked to fly to next (null: the next island along the chain).
+// Deliveries (src/world/delivery.js, version 8): job, the load aboard, { to: its destination (always dest too), from:
+// the strip its pay was quoted from, crates, pay }; trips, the deliveries made.
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -111,9 +109,9 @@ export const MIGRATE = {
         s.version = 6;
         return s;
     },
-    // 6 → 7: Mission Control. The pilot's record starts with the deliveries already made counted as Beginner contracts
-    // (MIGRATED_XP experience each), so nobody loses ground; qualifications are earned from here on. A job aboard
-    // becomes a one-leg contract in hand, paying what it paid, with three flights to deliver it.
+    // 6 → 7: Mission Control (since replaced: 7 → 8). The pilot's record starts with the deliveries already made counted
+    // as Beginner contracts (MIGRATED_XP experience each), so nobody loses ground; qualifications are earned from here
+    // on. A job aboard becomes a one-leg contract in hand, paying what it paid, with three flights to deliver it.
     6: s => {
         const trips = Number.isInteger(s.trips) && s.trips > 0 ? s.trips : 0;
         s.pilot = Object.assign(newPilot(), { missions: trips, xp: trips * MIGRATED_XP });
@@ -121,7 +119,7 @@ export const MIGRATE = {
         const j = s.job;
         if (j && typeof j === "object" && typeof j.to === "string" && Number.isInteger(j.crates) && j.crates > 0) {
             const kind = MISSION_KINDS[j.kind] ? j.kind : "cargo", pay = j.crates * (Number.isFinite(j.rate) ? j.rate : 0), at = typeof s.at === "string" ? s.at : null;
-            const L = { do: Object.keys(LEGS).find(k => LEGS[k].kind === kind), from: at, to: j.to, km: 0, obj: [], crates: j.crates, goods: typeof j.goods === "string" ? j.goods : "cargo", kind, pay, done: false, ok: null, paid: false };
+            const L = { do: LEG_OF[kind], from: at, to: j.to, km: 0, obj: [], crates: j.crates, goods: typeof j.goods === "string" ? j.goods : "cargo", kind, pay, done: false, ok: null, paid: false };
             if (Number.isFinite(j.limit)) L.limit = j.limit;
             s.pilot.seq = 1;
             s.contracts.push({ id: "c1", tpl: "legacy", name: MISSION_KINDS[kind], cat: kind === "passengers" ? "pax" : kind === "medical" ? "medical" : kind === "glide" ? "tech" : "cargo", tier: 1, org: kind === "medical" ? "clinic" : kind === "passengers" ? "tours" : kind === "glide" ? "school" : "post",
@@ -131,9 +129,35 @@ export const MIGRATE = {
         s.version = 7;
         return s;
     },
+    // 7 → 8: the contract board gives way to deliveries (src/world/delivery.js): a destination and a load. The contract
+    // in hand becomes the plain delivery: its next step's destination, with its load if the load is aboard or waits
+    // here, and the pay worked out again by the new rules from the strip the plane stands on. A load aboard without a
+    // contract stays aboard the same way. The contracts and the pilot's record go; coins, the deliveries made (trips),
+    // aircraft, upgrades and discovery stay as they are.
+    7: s => {
+        const at = typeof s.at === "string" ? s.at : null, j = s.job && typeof s.job === "object" ? s.job : null;
+        const c = Array.isArray(s.contracts) ? s.contracts[0] : null, L = c && Array.isArray(c.legs) && Number.isInteger(c.leg) ? c.legs[c.leg] : null;
+        let to = null, crates = 0;
+        if (j && typeof j.to === "string" && Number.isInteger(j.crates) && j.crates > 0) { to = j.to; crates = j.crates; }
+        else if (L && typeof L.to === "string") {
+            // a load leg's load not aboard yet: loaded here if it waits here, else the strip where it waits is next
+            const load = Number.isInteger(L.crates) && L.crates > 0 && typeof L.from === "string";
+            if (load && L.from !== at) to = L.from;
+            else { to = L.to; if (load) crates = L.crates; }
+        }
+        if (to === at) { to = null; crates = 0; }
+        const from = at && byId(at), dest = to && byId(to);
+        s.job = crates && from && from.rw && dest && dest.rw ? { to, from: at, crates, pay: payFor(islandOf(at), dest, crates).total } : null;
+        s.dest = to || (typeof s.dest === "string" && s.dest !== at ? s.dest : null);
+        delete s.contracts; delete s.pilot;
+        s.version = 8;
+        return s;
+    },
 };
-// what a job aboard before Mission Control is called once it is a contract, by its kind
+// (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
+const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
 const MISSION_KINDS = { cargo: "Cargo delivery", passengers: "Passenger flight", medical: "Medicine run", glide: "Check flight" };
+const LEG_OF = { cargo: "deliver", passengers: "pax", medical: "medical", glide: "glide" };
 export const MIGRATED_XP = 20;
 export function migrate(s) {
     if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not a saved game");
@@ -156,13 +180,8 @@ export function normalize(s) {
     if (!Array.isArray(s.leads)) s.leads = [];
     s.tracks = cleanTracks(s.tracks);
     if (s.dest === undefined) s.dest = null;
-    // Mission Control: the record filled in; the load aboard belongs to the contract in hand, or to none
-    if (!Array.isArray(s.contracts)) s.contracts = [];
-    s.pilot = Object.assign(newPilot(), s.pilot && typeof s.pilot === "object" && !Array.isArray(s.pilot) ? s.pilot : {});
-    if (s.job && typeof s.job === "object" && "cid" in s.job) {
-        const i = s.contracts.findIndex(c => c && c.id === s.job.cid);
-        if (i < 0) delete s.job.cid; else if (i > 0) s.contracts.unshift(s.contracts.splice(i, 1)[0]);
-    }
+    // the load aboard goes where the plane is headed
+    if (!s.newer && s.job && typeof s.job === "object" && typeof s.job.to === "string") s.dest = s.job.to;
     // discovery kept consistent with the strips landed on (a newer game's save is only read: its places stay as they are)
     if (!s.newer && s.visited.every(v => typeof v === "string") && validPlaces(s)) settle(s);
     return fillSettings(s);
@@ -170,11 +189,6 @@ export function normalize(s) {
 // the discovery fields are well formed: each place's state a whole number from 1 to 3 under an ID, each lead an ID
 const validPlaces = s => Object.entries(s.places).every(([k, v]) => ID_RE.test(k) && Number.isInteger(v) && v >= 1 && v <= 3)
     && s.leads.every(l => l && typeof l === "object" && typeof l.id === "string" && ID_RE.test(l.id) && (l.from === null || typeof l.from === "string"));
-// a contract held is well formed: an ID, legs that each say what to do and where, the leg in progress among them (or
-// just past the last, waiting to report), and whole numbers of flights
-const validContract = c => c && typeof c === "object" && typeof c.id === "string" && typeof c.name === "string" && Array.isArray(c.legs) && c.legs.length > 0
-    && c.legs.every(L => L && LEGS[L.do] && typeof L.to === "string" && Number.isFinite(L.pay) && Array.isArray(L.obj) && (!LEGS[L.do].load || (Number.isInteger(L.crates) && L.crates > 0 && typeof L.from === "string")))
-    && Number.isInteger(c.leg) && c.leg >= 0 && c.leg <= c.legs.length && Number.isInteger(c.flights) && c.flights >= 0 && Number.isInteger(c.due) && c.due > 0;
 // what is wrong with a save, beyond what normalize() fills in: an empty list for a good one
 export function problems(s) {
     const out = [], fin = v => typeof v === "number" && Number.isFinite(v), whole = v => Number.isInteger(v) && v >= 0, id = v => typeof v === "string" && ID_RE.test(v);
@@ -193,12 +207,8 @@ export function problems(s) {
     if (!fin(s.clock)) out.push("clock");
     for (const u of UPGRADES) if (!Number.isInteger(s.up[u.id]) || s.up[u.id] < 0 || s.up[u.id] > u.cost.length) out.push("up." + u.id);
     if (!fin(s.best.to) || !fin(s.best.ld)) out.push("best");
-    if (s.job !== null && (typeof s.job !== "object" || !(s.newer || id(s.job.to)) || !whole(s.job.crates))) out.push("job");
+    if (s.job !== null && (typeof s.job !== "object" || !(s.newer || id(s.job.to)) || !whole(s.job.crates) || ("pay" in s.job && !fin(s.job.pay)))) out.push("job");
     if (!s.owned.every(p => typeof p === "string")) out.push("owned");
-    if (!s.contracts.every(validContract)) out.push("contracts");
-    const P = s.pilot;
-    if (!["xp", "missions", "failed", "seq"].every(k => whole(P[k])) || !Array.isArray(P.landings) || !P.landings.every(g => "bgfh".includes(g) && g.length === 1)
-        || !Array.isArray(P.quals) || !P.quals.every(q => typeof q === "string") || typeof P.rep !== "object" || Array.isArray(P.rep) || !Object.values(P.rep).every(Number.isFinite)) out.push("pilot");
     return out;
 }
 // read a record's text: the save, or null when there is none or it can't be used

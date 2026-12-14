@@ -280,10 +280,10 @@ export function refreshLand(rebuild) {
     const max = reach();
     for (let k = Math.max(0, max - 1); k <= max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= max + 1) want.add(island(EASY + k)); }
     want.add(islandOf(save.at));
-    // the places the contracts held go to (world/contracts.js): the board offers only places around these islands
-    const dest = (save.contracts || []).flatMap(c => c.legs.map(L => L.to));
+    // where the load aboard goes, and the strip picked to fly to (the hub's Fly to list or the map)
+    const dest = [];
     if (save.job) dest.push(save.job.to);
-    if (save.dest) dest.push(save.dest);   // the strip picked on the map (src/ui/atlas.js)
+    if (save.dest) dest.push(save.dest);
     for (const id of dest) { const is = islandOf(id); want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     setLand([...want]);

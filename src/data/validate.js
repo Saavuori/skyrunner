@@ -14,10 +14,10 @@ import * as world from "./world.js";
 import * as geo from "./geo.js";
 import * as services from "./services.js";
 import * as discovery from "./discovery.js";
-import * as contracts from "./contracts.js";
+import * as pay from "./pay.js";
 import * as terrain from "./terrain.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, contracts, terrain };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -73,23 +73,34 @@ export function validateContent(C = CONTENT) {
         }
     }
 
-    // missions
+    // missions: the crate and the landing rewards
     const M = C.missions;
-    int("missions.CRATE", M.CRATE, 1);
-    num("missions.JOBS.range", M.JOBS.range, 0.1, 1);
-    for (const k of ["cargo", "passengers", "medical", "glide"]) if (!M.MISSIONS[k]) bad(`missions.MISSIONS.${k}`, "missing: contracts' legs fly as it");
-    for (const [k, m] of Object.entries(M.MISSIONS)) {
-        const w = `missions.MISSIONS.${k}`;
-        str(`${w}.label`, m.label);
-        for (const [, f] of (m.label || "").matchAll(/\{(\w+)\}/g)) if (!["goods", "limit", "bonus"].includes(f)) bad(`${w}.label`, `{${f}} is not something a load has`);
-        if (m.onTime !== undefined) { num(`${w}.onTime`, m.onTime, 0, 5); num(`${w}.late`, m.late, 0, 1); }
-        if (m.comfort) for (const [c, v] of Object.entries(m.comfort)) num(`${w}.comfort.${c}`, v, 0, 100);
-        if (m.cut) for (const [c, v] of Object.entries(m.cut)) num(`${w}.cut.${c}`, v, 0, 10000);
-    }
+    int("missions.CRATE", M.CRATE, 1, 500);
     const R = M.REWARDS;
     num("missions.REWARDS.newIsland.base", R.newIsland.base, 0); num("missions.REWARDS.newIsland.perIsland", R.newIsland.perIsland, 0);
-    for (const k of ["butter", "smooth", "newStrip", "repairs", "crosswindFrom"]) num(`missions.REWARDS.${k}`, R[k], 0, 1000);
-    for (const k of ["gentle", "firm", "heavy", "crosswind", "shortField"]) num(`missions.REWARDS.${k}`, R[k], 0, 1);
+    for (const k of ["butter", "smooth", "newStrip", "repairs"]) num(`missions.REWARDS.${k}`, R[k], 0, 1000);
+
+    // pay: the formula's rates; difficulty points that are never negative; five levels whose multipliers start at 1 and
+    // rise, so a harder strip never pays less; the landing's shares; a surface for every surface a strip can have
+    const PY = C.pay, PA = PY.PAY;
+    num("pay.PAY.base", PA.base, 0, 1000); num("pay.PAY.perKm", PA.perKm, 0, 1000); num("pay.PAY.perKgKm", PA.perKgKm, 1e-6, 10);
+    const DF = PY.DIFFICULTY;
+    num("pay.DIFFICULTY.long", DF.long, 100, 3000); num("pay.DIFFICULTY.perShort", DF.perShort, 0, 5);
+    for (const k of ["slope", "high", "plateau", "cone"]) num(`pay.DIFFICULTY.${k}`, DF[k], 0, 5);
+    num("pay.DIFFICULTY.highFrom", DF.highFrom, 0, 2000);
+    num("pay.DIFFICULTY.cross.from", DF.cross && DF.cross.from, 0, 40); num("pay.DIFFICULTY.cross.per", DF.cross && DF.cross.per, 0.5, 40);
+    for (const k of Object.keys(C.islands.SURFACES)) if (k !== "rough") num(`pay.DIFFICULTY.surface.${k}`, (DF.surface || {})[k], 0, 5);
+    const pl = Object.keys(PY.LEVELS).map(Number);
+    if (pl.join() !== "1,2,3,4,5") bad("pay.LEVELS", "must be the five levels 1 to 5");
+    pl.forEach((l, i) => {
+        const L = PY.LEVELS[l], w = `pay.LEVELS.${l}`;
+        str(`${w}.name`, L.name); num(`${w}.mult`, L.mult, 1, 10);
+        if (i === 0 && L.mult !== 1) bad(`${w}.mult`, "the easiest level pays ×1");
+        if (i && L.mult <= PY.LEVELS[pl[i - 1]].mult) bad(`${w}.mult`, "must be more than the level below's");
+    });
+    for (const k of ["gentle", "firm", "heavy", "crosswind", "shortField"]) num(`pay.LANDING.${k}`, PY.LANDING[k], 0, 1);
+    num("pay.LANDING.crosswindFrom", PY.LANDING.crosswindFrom, 0, 30);
+    num("pay.SUGGEST.run", PY.SUGGEST.run, 0.2, 1);
 
     // islands
     const I = C.islands;
@@ -334,7 +345,7 @@ export function validateContent(C = CONTENT) {
         unique(`services.STRIPS.${k}`, L);
         L.forEach((f, i) => { if (!fac.includes(f)) bad(`services.STRIPS.${k}[${i}]`, `${f} is not a facility`); });
     }
-    for (const k of ["refuel", "repair", "upgrades", "aircraft", "jobs", "loading", "rest"]) if (!SV.SERVICES[k]) bad(`services.SERVICES.${k}`, "missing: the hub needs it");
+    for (const k of ["refuel", "repair", "upgrades", "aircraft", "loading", "rest"]) if (!SV.SERVICES[k]) bad(`services.SERVICES.${k}`, "missing: the hub needs it");
     for (const [k, v] of Object.entries(SV.SERVICES)) {
         str(`services.SERVICES.${k}.name`, v.name);
         if (v.needs !== null && !fac.includes(v.needs)) bad(`services.SERVICES.${k}.needs`, `${v.needs} is not a facility`);
@@ -367,96 +378,5 @@ export function validateContent(C = CONTENT) {
     for (const k of ["landed", "crashed", "abandoned"]) str(`discovery.OUTCOMES.${k}`, DC.OUTCOMES[k]);
     for (const k of ["reveal", "place", "sighted"]) num(`discovery.FOG.${k}`, DC.FOG[k], 100, 20000);
 
-    // contracts (Mission Control): five tiers whose gates name real qualifications, each qualification earned by a
-    // template that grants it, and 40 to 60 templates that each name a known category, tier and organisation, use
-    // only the legs, objectives, slots and filters the board knows, and give every slot a leg; a new game, which knows
-    // only rumours, must still find Beginner work
-    validateContracts(C.contracts, C.profiles, { bad, num, int, str, unique });
     return errs;
-}
-const SLOT_FILTERS = ["state", "surf", "short", "type", "high", "easy", "xwind", "need", "far", "near"];
-function validateContracts(K, P, { bad, num, int, str, unique }) {
-    const tiers = Object.keys(K.TIERS).map(Number), ids = K.TEMPLATES.map(t => t.id);
-    if (tiers.join() !== "1,2,3,4,5") bad("contracts.TIERS", "must be the five tiers 1 to 5");
-    for (const t of tiers) {
-        const T = K.TIERS[t], w = `contracts.TIERS.${t}`;
-        str(`${w}.name`, T.name); str(`${w}.desc`, T.desc); num(`${w}.pay`, T.pay, 0.5, 10);
-        if (t === 1 && Object.keys(T.needs).length) bad(w, "Beginner work is open from a new game: it needs nothing");
-        if (t > 1 && !Object.keys(T.needs).length) bad(w, "a higher tier must be locked behind something");
-        for (const k of Object.keys(T.needs)) if (!["missions", "xp", "quals", "landings", "reach"].includes(k)) bad(`${w}.needs.${k}`, "is not something a tier can need");
-        for (const q of T.needs.quals || []) if (!K.QUALS[q]) bad(`${w}.needs.quals`, `${q} is not a qualification`);
-        if (T.needs.landings) { int(`${w}.needs.landings.of`, T.needs.landings.of, 1, 20); int(`${w}.needs.landings.good`, T.needs.landings.good, 1, T.needs.landings.of); }
-        // a tier's qualifications must be earnable below it
-        for (const q of T.needs.quals || []) { const by = K.QUALS[q] && K.TEMPLATES.find(x => x.id === K.QUALS[q].by); if (by && by.tier >= t) bad(`${w}.needs.quals`, `${q} is earned at tier ${by.tier}: it can't open tier ${t}`); }
-    }
-    for (const [q, Q] of Object.entries(K.QUALS)) {
-        str(`contracts.QUALS.${q}.name`, Q.name);
-        const by = K.TEMPLATES.find(t => t.id === Q.by);
-        if (!by) bad(`contracts.QUALS.${q}.by`, `${Q.by} is not a template`);
-        else if (by.grants !== q) bad(`contracts.QUALS.${q}.by`, `${Q.by} doesn't grant ${q}`);
-    }
-    for (const [k, v] of Object.entries(K.ORGS)) str(`contracts.ORGS.${k}`, v);
-    for (const [k, c] of Object.entries(K.CATS)) { str(`contracts.CATS.${k}.name`, c.name); if (!K.GROUPS[c.group]) bad(`contracts.CATS.${k}.group`, `${c.group} is not a group of the board`); }
-    for (const [k, L] of Object.entries(K.LEGS)) if (L.kind && !["cargo", "passengers", "medical", "glide"].includes(L.kind)) bad(`contracts.LEGS.${k}.kind`, `${L.kind} is not a mission kind`);
-    for (const [k, o] of Object.entries(K.OBJECTIVES)) { str(`contracts.OBJECTIVES.${k}.text`, o.text); num(`contracts.OBJECTIVES.${k}.bonus`, o.bonus, 0, 1); }
-    for (const [k, n] of Object.entries(K.NEEDS)) { num(`contracts.NEEDS.${k}.chance`, n.chance, 0.01, 0.99); str(`contracts.NEEDS.${k}.text`, n.text); }
-    for (const k of ["base", "perKm", "perCrate"]) num(`contracts.REWARD.${k}`, K.REWARD[k], 0, 1000);
-    for (const p of Object.keys(P.PROFILES)) num(`contracts.XP_PROFILE.${p}`, K.XP_PROFILE[p], 1, 2);
-    for (const p of Object.keys(K.XP_PROFILE)) if (!P.PROFILES[p]) bad(`contracts.XP_PROFILE.${p}`, "is not a control profile");
-    const B = K.BOARD;
-    int("contracts.BOARD.max", B.max, 4, 40); int("contracts.BOARD.recommended", B.recommended, 1, B.max); int("contracts.BOARD.active", B.active, 1, 10);
-    for (const k of ["cancelRep", "expireRep"]) int(`contracts.BOARD.${k}`, B[k], 0, 20);
-    num("contracts.BOARD.cruise", B.cruise, 10, 200); num("contracts.BOARD.perLanding", B.perLanding, 0, 10); int("contracts.BOARD.landings", B.landings, 5, 100);
-    if (K.TEMPLATES.length < 40 || K.TEMPLATES.length > 60) bad("contracts.TEMPLATES", `${K.TEMPLATES.length} templates: the library should hold 40 to 60`);
-    unique("contracts.TEMPLATES ids", ids);
-    for (const c of Object.keys(K.CATS)) if (!K.TEMPLATES.some(t => t.cat === c)) bad("contracts.TEMPLATES", `no template in category ${c}`);
-    for (const t of tiers) if (!K.TEMPLATES.some(x => x.tier === t)) bad("contracts.TEMPLATES", `no template at tier ${t}`);
-    if (!K.TEMPLATES.some(t => t.tier === 1 && Object.values(t.dest).every(d => d.state === "lead" || d.state === "unsurveyed"))) bad("contracts.TEMPLATES", "a new game knows only rumours: some Beginner template must go to a lead");
-    for (const t of K.TEMPLATES) {
-        const w = `contracts.TEMPLATES.${t.id}`, slots = Object.keys(t.dest || {});
-        if (!/^[a-z][a-z0-9_]*$/.test(t.id || "")) bad(w, "ids are lower-case letters, digits and _ (saves store them)");
-        str(`${w}.name`, t.name); str(`${w}.desc`, t.desc);
-        if (!K.CATS[t.cat]) bad(`${w}.cat`, `${t.cat} is not a category`);
-        if (!K.TIERS[t.tier]) bad(`${w}.tier`, `${t.tier} is not a tier`);
-        if (!K.ORGS[t.org]) bad(`${w}.org`, `${t.org} is not an organisation`);
-        num(`${w}.pay`, t.pay, 0.2, 5); int(`${w}.xp`, t.xp, 1, 2000); int(`${w}.rep`, t.rep, 0, 20); num(`${w}.bonus`, t.bonus, 0, 1); int(`${w}.slack`, t.slack, 0, 10);
-        if (!slots.length) bad(`${w}.dest`, "needs a destination slot");
-        slots.forEach((k, i) => {
-            const f = t.dest[k];
-            if (!/^[A-Z]$/.test(k)) bad(`${w}.dest.${k}`, "slots are single capital letters");
-            for (const key of Object.keys(f)) if (!SLOT_FILTERS.includes(key)) bad(`${w}.dest.${k}.${key}`, `is not a filter (${SLOT_FILTERS.join(", ")})`);
-            if (!K.STATES.includes(f.state)) bad(`${w}.dest.${k}.state`, `${f.state} is not one of ${K.STATES.join(", ")}`);
-            if (f.need && !K.NEEDS[f.need]) bad(`${w}.dest.${k}.need`, `${f.need} is not a local need`);
-            if (f.near && slots.indexOf(f.near) < 0 || f.near && slots.indexOf(f.near) >= i) bad(`${w}.dest.${k}.near`, `${f.near} must be a slot named before it`);
-            if (!t.legs.some(L => L.to === k)) bad(`${w}.dest.${k}`, "no leg goes there");
-        });
-        for (const [, f] of t.desc.matchAll(/\{(\w+)\}/g)) if (f === "need" ? !(t.dest.A && t.dest.A.need) : !slots.includes(f)) bad(`${w}.desc`, `{${f}} is not one of its slots${f === "need" ? " (slot A has no need)" : ""}`);
-        if (!Array.isArray(t.legs) || !t.legs.length) { bad(`${w}.legs`, "needs a leg"); continue; }
-        t.legs.forEach((L, i) => {
-            const lw = `${w}.legs[${i}]`, D = K.LEGS[L.do];
-            if (!D) return bad(`${lw}.do`, `${L.do} is not a kind of leg`);
-            if (L.to !== "home" && !slots.includes(L.to)) bad(`${lw}.to`, `${L.to} is not home or a slot`);
-            if (D.load) {
-                str(`${lw}.goods`, L.goods);
-                if (!Array.isArray(L.crates) || L.crates.length !== 2) bad(`${lw}.crates`, "needs [least, most]");
-                else { int(`${lw}.crates[0]`, L.crates[0], 1, 10); int(`${lw}.crates[1]`, L.crates[1], L.crates[0], 10); }
-            } else if (L.goods || L.crates) bad(lw, `a ${L.do} leg carries no load`);
-            for (const o of L.obj || []) if (!K.OBJECTIVES[o]) bad(`${lw}.obj`, `${o} is not an objective`);
-            const has = o => (L.obj || []).includes(o);
-            if (has("time") !== !!L.time) bad(`${lw}.time`, "a time objective and a time limit go together");
-            if (L.time) { num(`${lw}.time.per`, L.time.per, 5, 200); num(`${lw}.time.add`, L.time.add, 0, 1000); if (L.do !== "medical") bad(`${lw}.time`, "only a medical leg runs against the clock"); }
-            if (has("fuel") !== (L.fuel !== undefined)) bad(`${lw}.fuel`, "a fuel objective and a fuel share go together");
-            if (L.fuel !== undefined) num(`${lw}.fuel`, L.fuel, 0.05, 0.95);
-            if (has("comfort") && L.do !== "pax") bad(`${lw}.obj`, "only passengers feel comfort");
-            if (has("deadstick") && L.do !== "glide") bad(`${lw}.obj`, "only a check flight cuts the engine");
-            if ((L.obj || []).length && !D.land) bad(`${lw}.obj`, "objectives are judged on a landing");
-        });
-        const N = t.needs || {};
-        for (const q of N.quals || []) if (!K.QUALS[q]) bad(`${w}.needs.quals`, `${q} is not a qualification`);
-        for (const [o, n] of Object.entries(N.rep || {})) { if (!K.ORGS[o]) bad(`${w}.needs.rep`, `${o} is not an organisation`); int(`${w}.needs.rep.${o}`, n, 1, 100); }
-        if (N.sink !== undefined) num(`${w}.needs.sink`, N.sink, 1, 10);
-        if (N.rough !== undefined) num(`${w}.needs.rough`, N.rough, 0.1, 1);
-        if (t.grants && (!K.QUALS[t.grants] || K.QUALS[t.grants].by !== t.id)) bad(`${w}.grants`, `${t.grants} is not a qualification earned by this template`);
-        if (t.effect && t.effect !== "leads") bad(`${w}.effect`, `${t.effect} is not a world effect`);
-    }
 }

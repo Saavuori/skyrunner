@@ -43,13 +43,6 @@ body.hudmore #more{display:flex}
 #stall{background:var(--warn);text-shadow:none;font:var(--t2) "Russo One",sans-serif;padding:3px 16px;border-radius:999px;display:none;animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
 /* the contract in hand: a short chip; the whole line for a while when it changes, or on a tap */
-#hobj{pointer-events:auto;position:relative;display:flex;align-items:center;gap:0;max-width:100%;min-height:40px;padding:0 12px;background:none;font:700 var(--t3)/1.3 Barlow,sans-serif;text-shadow:none}
-#hobj::before{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:-1}
-#hobj svg{width:15px;height:15px;flex:none;margin-right:6px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
-#hobjN{white-space:nowrap}
-#hobjD{display:none;white-space:pre;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
-#hobj.open #hobjD{display:block}
-#hobj:empty,#hobj.none{display:none}
 /* the approach: the runway, the wind and the speed, as a line of cues */
 #cue{display:none;align-items:center;gap:10px;padding:5px 14px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:700 13px/1.25 Barlow,sans-serif;white-space:nowrap;max-width:100%;text-shadow:none}
 #cue.show{display:flex}
@@ -177,9 +170,6 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 #hmain{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0}
 #harea{margin:12px max(16px,env(safe-area-inset-right)) 4px 16px;font:19px "Russo One",sans-serif;flex:none}
 .note.off{color:#ffb4a8;font-weight:700}
-.contract{background:rgba(255,201,53,.12);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;margin:6px 0}
-.contract h3{margin:0 0 4px;font:17px "Russo One",sans-serif}
-.contract p{margin:0 0 8px}
 button.confirm{background:var(--red);color:#fff}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;margin:8px 0}
 .facts div{background:rgba(255,255,255,.07);border-radius:10px;padding:5px 9px;display:flex;flex-direction:column}
@@ -251,40 +241,6 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 .job b{font:15px "Russo One",sans-serif}
 .job span{color:rgba(255,255,255,.8)}
 .job.sel{border-color:var(--gold);background:rgba(255,201,53,.16)}
-/* Mission Control: the pilot's tiers and qualifications, the contracts held, the board's filters and its cards */
-.pilot{background:rgba(255,255,255,.05);border-radius:14px;padding:8px 10px;margin:4px 0 6px}
-.tiers{display:flex;flex-wrap:wrap;gap:5px}
-.tier{display:inline-block;padding:2px 8px;border-radius:10px;font:700 12px/1.4 Barlow,sans-serif;white-space:nowrap;color:var(--navy);background:#7dff9a}
-.tier.t2{background:#7fe0ff}.tier.t3{background:var(--gold)}.tier.t4{background:#ff9c6b}.tier.t5{background:#e9a2ff}
-.tier.lock{background:rgba(255,255,255,.1);color:rgba(255,255,255,.6)}.tier.lock::before{content:"🔒 ";font-size:10px}
-.facts.small{margin:6px 0}.facts.small b{font-size:14px}
-.chips.quals{margin:2px 0 0;gap:4px}.chips.quals span{font-size:11.5px;padding:2px 8px}
-.chips span.dim{background:rgba(255,255,255,.06);color:rgba(255,255,255,.5)}
-.mfilt{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px;scrollbar-width:none;touch-action:pan-x}
-.mfilt button{flex:none;min-height:36px;padding:0 10px;font:700 13px Barlow,sans-serif;background:rgba(255,255,255,.1);border-radius:18px;white-space:nowrap}
-.mfilt button.sel{background:var(--gold);color:var(--navy)}
-.mfilt i{font-style:normal;margin-left:5px;opacity:.75}
-.msort{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 8px;font:700 13px Barlow,sans-serif}
-.msort select{font:700 14px Barlow,sans-serif;min-height:36px;margin-left:4px;border-radius:10px;border:0;padding:0 8px;background:rgba(255,255,255,.14);color:#fff}
-.msort option{color:#000}
-.msort button,.cc .row button,.cc button.small{min-height:38px;font-size:14px;padding:0 12px;box-shadow:none}
-.cards{display:flex;flex-direction:column;gap:8px}
-.cc{background:rgba(255,255,255,.07);border:2px solid transparent;border-radius:14px;padding:9px 11px;font-size:14px;display:flex;flex-direction:column;gap:3px}
-.cc.rec{border-color:rgba(255,201,53,.55)}
-.cc.held{background:rgba(255,201,53,.1);border-color:rgba(255,201,53,.4);margin:6px 0}.cc.held.now{border-color:var(--gold)}
-.cc.unfit{opacity:.85}.cc.lock{background:rgba(255,255,255,.04)}
-.cch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.cch b{font:16px "Russo One",sans-serif}
-.ccsub{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.65)}.ccsub em{font-style:normal;color:var(--gold)}
-.cc p{margin:2px 0}.ccr{font-weight:700}
-.ccf{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:rgba(255,255,255,.8)}
-.ccp{font-size:14px}.ccp b{color:var(--gold)}.ccp small{color:rgba(255,255,255,.6);font-size:12px}
-.cco{font-size:13px;color:#bfffcc}
-.risks{display:flex;flex-wrap:wrap;gap:4px}.risks span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(255,156,107,.16);color:#ffcdb3}
-.reqs{list-style:none;margin:2px 0;padding:0;font-size:13px}.reqs li::before{content:"✓ ";color:#7dff9a;font-weight:700}.reqs li.no{color:#ffb4a8}.reqs li.no::before{content:"✗ ";color:#ff8a7a}
-.miss{font-size:13px;color:#ffb4a8}
-.cc .row{margin-top:4px;gap:8px}
-.legs{margin:2px 0;padding-left:20px;font-size:13px}.legs li.done{color:rgba(255,255,255,.55);text-decoration:line-through}.legs li.now{font-weight:700;color:#fff}.legs li.miss{text-decoration-color:#ff8a7a}
-.cc .next{font-size:14px}
 .flight.notes{background:rgba(125,255,154,.1)}
 /* the HUD's line for the contract in hand */
 
@@ -471,23 +427,28 @@ button.confirm{background:var(--red);color:#fff}
 .job{background:rgba(255,255,255,.05);border:0;border-radius:12px}
 .up{background:rgba(255,255,255,.05);border:1.5px solid transparent}
 .up.sel{border-color:var(--gold);background:rgba(255,201,53,.08)}
-/* Mission Control: the shared look (neutral tier tags, quieter cards with 44 px headers) */
-.tier,.tier.t2,.tier.t3,.tier.t4,.tier.t5{background:rgba(255,255,255,.12);color:#fff}
-.tier.lock{background:none;color:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.chips.quals span{background:rgba(255,255,255,.1);color:#fff}
-.mfilt button,.msort select{min-height:44px}
-.msort{margin:4px 0}
-.cards{gap:6px}
-.cc{background:rgba(255,255,255,.05);border:0;border-radius:12px;padding:0 12px 10px;gap:2px}
-.cc.rec{border:0}
-.cch{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;background:none;padding:0;text-align:left;border-radius:8px}
-.cch b{flex:1 1 auto;font:var(--t2) "Russo One",sans-serif}
-.cc.rec .cch b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin:0 8px 2px 0;vertical-align:middle}
-.cc.held{background:rgba(255,201,53,.07);border:0;margin:6px 0}
-.cc.held.now{box-shadow:inset 3px 0 0 var(--gold)}
-.cco{color:var(--dim)}
-.risks span{background:none;padding:0;color:#ffcdb3}
-.miss{margin-top:4px}
+/* Fly to: a row a destination (name, distance, landing difficulty in dots, pay); the cargo stepper and its effects */
+.flyhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 2px;font:600 var(--t3)/1.3 Barlow,sans-serif;color:var(--dim)}
+.flyhead button{font:600 14px Barlow,sans-serif;padding:0 12px}
+.dlist{display:flex;flex-direction:column}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto 47px 3.6em;align-items:center;gap:12px;min-height:48px;padding:0 4px;background:none;border-radius:0;border-bottom:1px solid var(--line);text-align:left;font:600 var(--t2)/1.3 Barlow,sans-serif;color:#fff}
+.drow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drow .km{color:var(--dim);font-size:14px;white-space:nowrap;text-align:right}
+.drow i{font:var(--t2) "Russo One",sans-serif;font-style:normal;text-align:right;color:var(--gold)}
+.drow i.np{font:600 13px Barlow,sans-serif;color:var(--dim)}
+.drow.far{opacity:.5}
+.drow.sel{background:rgba(255,201,53,.1);box-shadow:inset 3px 0 0 var(--gold);padding-left:10px}
+.dots{display:inline-flex;gap:3px;align-items:center}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2)}
+.dots i.f{background:#fff}
+.dots.unk{justify-content:center;font:700 13px Barlow,sans-serif;color:var(--dim)}
+.loadctl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.loadctl .step{width:56px;height:56px;padding:0;border-radius:50%;font:28px/1 "Russo One",sans-serif;background:rgba(255,255,255,.1)}
+.loadctl .step:disabled{opacity:.35;cursor:default}
+.loadval{display:flex;flex-direction:column;align-items:center;text-align:center}
+.loadval b{font:var(--t1) "Russo One",sans-serif}
+.loadval span{font-size:var(--t3);color:var(--dim)}
+.facts div.tight b{color:#ffcdb3}
 /* the map's panel: a title, a few rows, the actions */
 #mapSheet{background:var(--sheet)}
 .mhead{background:var(--sheet)}

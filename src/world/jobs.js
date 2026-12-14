@@ -1,37 +1,19 @@
-import { hypot, legacyNoise as noise } from "./dmath.js";
-import { MASS, SP, reach, save } from "../progress.js";
-import { EASY, island, landH, rwLocal } from "./islands.js";
-import { CRATE, JOBS, MISSIONS } from "../data/missions.js";
+import { legacyNoise as noise } from "./dmath.js";
+import { MASS, SP } from "../progress.js";
+import { landH, rwLocal } from "./islands.js";
+import { CRATE } from "../data/missions.js";
 import { SURFACES } from "../data/islands.js";
 import { cdAirframe, propForce } from "../flight/aero.js";
-import { CHARTED, level } from "../discovery.js";
 import { atHome, frame } from "./origin.js";
 import { surfaceAt as streamedAt } from "./height.js";
 import { homeDistance } from "./geo.js";
 import { HEIGHT } from "../data/terrain.js";
 export { CRATE };
 
-// ---------- cargo and missions ----------
+// ---------- cargo and flight numbers ----------
 export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-// what the hub says of each kind of load (src/data/missions.js has the words); the contracts themselves are built by
-// world/contracts.js
-export const MISSION = Object.fromEntries(Object.entries(MISSIONS).map(([k, m]) => [k, j => m.label.replace(/\{(\w+)\}/g, (_, f) => f === "limit" ? mmss(j.limit) : j[f])]));
+// the range on a full tank, cruising (m)
 export const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
-// the airstrips a job from island `is` could go to: those along the chain up to the next new island, and the practice
-// strips beside the islands reached, that a full tank reaches with fuel to spare
-function inRange(is) {
-    const out = [], max = reach();
-    for (let k = 0; k <= max + 1; k++) for (const n of k <= max ? [k, EASY + k] : [k]) {
-        if (n === is.n) continue;
-        const to = island(n), d = hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
-        if (d < rangeEst() * JOBS.range) out.push({ to: to.rw.id, d });
-    }
-    return out;
-}
-// The airstrips in range that aren't on the player's chart (src/discovery.js): no job goes to them. A contract names
-// its destination, runway and all, so taking one would give away what only charting it should reveal; the board
-// says how many there are instead, as a reason to go and look (and offers to chart them: world/contracts.js).
-export const unchartedInRange = is => inRange(is).filter(j => level(save, j.to) < CHARTED).length;
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
 export const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * flaps)));
 const kts = v => Math.round(v * 1.944 / 5) * 5;

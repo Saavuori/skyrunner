@@ -7,11 +7,12 @@ import { live as liveTrack, points } from "../tracks.js";
 import { CHART, FOG, OUTCOMES } from "../data/discovery.js";
 import { FACILITIES } from "../data/services.js";
 import { WEATHER, forecast } from "../world/weather.js";
-import { MISSION, SURF, rangeEst } from "../world/jobs.js";
+import { CRATE, SURF, rangeEst } from "../world/jobs.js";
 import { landingSense, rwyNum } from "../world/beacons.js";
 import { isNight } from "../world/daytime.js";
 import { st } from "../flight/physics.js";
-import { facilitiesAt } from "../ops.js";
+import { facilitiesAt, suggestLoad } from "../ops.js";
+import { difficulty, payFor } from "../world/delivery.js";
 import { toHome } from "../world/origin.js";
 
 // ---------- the map: the player's atlas ----------
@@ -21,7 +22,7 @@ import { toHome } from "../world/origin.js";
 // rumoured ones as a dashed area with a question mark; unknown ones not at all, under a hatched fog that only flying
 // clears. Layers switch on and off: airstrips, missions, services, weather, hazards, ownership, flight tracks and the
 // aircraft's range. Tapping a place opens its panel, which shows only what is known of it.
-// It opens from the hub (where a destination can be picked, and its jobs found) and from the pause menu in flight
+// It opens from the hub (where a destination can be picked: Fly here) and from the pause menu in flight
 // (read only, with the flight so far). It renders state and asks: the rules are in discovery.js and ops.js.
 // Pan with a drag (mouse or one finger), zoom with the wheel, a pinch or the buttons; every target is at least 44 px.
 
@@ -33,7 +34,7 @@ let cvNow = cv, g = cv.getContext("2d");
 export const A = { open: false, opts: null, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
 export const LAYERS = [
     { id: "strips", label: "Airstrips", on: true, note: "Places by what you know of them" },
-    { id: "missions", label: "Missions", on: true, note: "The load aboard and the contracts on offer" },
+    { id: "missions", label: "Deliveries", on: true, note: "Where the load aboard goes" },
     { id: "tracks", label: "Flight tracks", on: true, note: "Every flight you piloted" },
     { id: "services", label: "Services", on: false, note: "Fuel, hangar, workshop, cargo: known once you land" },
     { id: "weather", label: "Weather", on: false, note: "Prevailing winds and the forecast" },
@@ -306,10 +307,9 @@ function draw() {
         // showers along it, from the leg's forecast
         if (layer("hazards") && o.here) { const fc = forecast(t); if (WEATHER[fc.kind].nCells) for (const f of [0.35, 0.65]) glyph("rain", sx(o.x + (ta.x - o.x) * f), sy(o.z + (ta.z - o.z) * f) - 8, 0.9); }
     }
-    // missions: the load aboard, and the contracts on offer here
+    // deliveries: where the load aboard goes
     if (layer("missions")) {
         const mark = (id, col, big) => { const pl = byId(placeId(id)); if (!pl || level(save, id) < CHARTED) return; const x = sx(pl.rw.x), y = sy(pl.rw.z) - Math.max(14, pl.R * A.view.k) - 6, r = big ? 8 : 6; g.fillStyle = col; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.stroke(); g.fill(); };
-        for (const j of opts.jobs || []) mark(j.to, "rgba(127,224,255,0.75)", false);
         if (save.job) mark(save.job.to, CYAN, true);
     }
     // weather: the prevailing wind at every charted place; in flight the wind where the aircraft is
@@ -393,15 +393,17 @@ export function sheetHtml(id) {
             if (!here) notes.push(`Landing on runway ${rwyNum(pl, s)} from here.`);
         }
     }
-    // the actions: in the hub, make it the next destination, or see its jobs; in flight the map is read only
+    // the actions: in the hub, fly there next (a charted strip with what a load pays there; an uncharted one to explore,
+    // for no pay); in flight the map is read only
     const acts = [], t = opts.target && opts.target(), isNext = t && t.id === pl.id;
     if (opts.mode === "hub" && pl.rw && !here) {
-        if (save.job) notes.push(`The load aboard goes first${save.job.to === pl.rw.id ? ": this is where it goes" : ""}.`);
-        else if (save.dest === pl.rw.id) acts.push(`<button class="alt" data-act="clear">Clear destination</button>`);
-        else if (!isNext) acts.push(`<button class="main" data-act="dest">${p.lv >= CHARTED ? "Fly here next" : "Explore here next"}</button>`);
-        if (isNext) notes.push("Your next destination.");
-        const jobs = (opts.jobs || []).filter(j => j.to === pl.rw.id);
-        if (jobs.length) acts.push(`<button class="alt" data-act="jobs">${jobs.length === 1 ? "1 contract" : jobs.length + " contracts"} there: ${jobs[0].label || MISSION[jobs[0].kind || "cargo"](jobs[0])}</button>`);
+        if (p.lv >= CHARTED) {
+            const D = difficulty(pl), n = save.job && save.dest === pl.rw.id ? save.job.crates : suggestLoad(o.here), q = payFor(o.here, pl, n);
+            facts.push(fact("Landing", `${D.level} of 5 · ${D.name}${D.why.length ? ": " + D.why.join(", ") : ""}`), fact("Pays", n ? `${q.total} coins for ${n * CRATE} kg` : "nothing without a load"));
+        }
+        if (save.dest === pl.rw.id) { notes.push(save.job ? `Your destination: ${save.job.crates * CRATE} kg aboard for it.` : "Your destination."); acts.push(`<button class="alt" data-act="clear">Clear destination</button>`); }
+        else acts.push(`<button class="main" data-act="dest">${p.lv >= CHARTED ? "Fly here" : "Explore here"}</button>`);
+        if (p.lv < CHARTED) notes.push("Not charted yet: no cargo goes there, so the flight pays nothing but what you find.");
     } else if (opts.mode === "flight" && isNext) notes.push("Your destination on this flight.");
     return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
         <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;
@@ -465,10 +467,10 @@ export function zoomBy(f, px = A.W / 2, py = A.H / 2) {
     A.view.cx = x - (px - A.W / 2) / A.view.k; A.view.cz = z - (py - A.H / 2) / A.view.k;
     draw();
 }
-// Open the map. opts: mode "hub" (on a strip: here is the strip; picking a destination and finding jobs work) or
-// "flight" (from the pause menu: read only, with the flight so far); target(): where the next leg goes; jobs: the
-// jobs offered here; sel: a place to show; track: a flight from the log to show; onDest(id) / onClearDest() /
-// onJobs(id) / onClose(): what the hub does about the panel's buttons and the map closing.
+// Open the map. opts: mode "hub" (on a strip: here is the strip; a destination can be picked) or "flight" (from the
+// pause menu: read only, with the flight so far); target(): where the next leg goes; sel: a place to show; track: a
+// flight from the log to show; onDest(id) / onClearDest() / onClose(): what the hub does about the panel's buttons and
+// the map closing.
 export function openAtlas(opts = {}) {
     A.opts = opts; A.open = true; A.sel = null; A.track = null;
     // the key press that opened the map (M in flight) must not also close it, whichever listener hears it first
@@ -568,7 +570,6 @@ $("mapSheet").addEventListener("click", e => {
     if (act === "unsel") { A.sel = null; A.track = null; sheet(); return draw(); }
     if (act === "dest" && pl && o.onDest) { o.onDest(pl.rw.id); return refresh(); }
     if (act === "clear" && o.onClearDest) { o.onClearDest(); return refresh(); }
-    if (act === "jobs" && pl && o.onJobs) { const id = pl.rw.id; closeAtlas(); return o.onJobs(id); }
 });
 addEventListener("keydown", e => {
     if (!A.open || e === A.openedBy) return;
