@@ -54,12 +54,16 @@ compare. Three set-ups:
   game draws it at its 1.3× cap, 1097×507), with Chrome's CPU throttling at 4×. This is a rough stand-in for a
   mid-range phone's CPU; it doesn't slow the GPU, so it says nothing about a phone's GPU.
 
-Each goes through three scenes, each settled for 1.5 s (4 s for the first, while the shaders compile and the scenery
-and shadows build) and then sampled for 5 s (`--secs=` changes that):
+Each goes through six scenes, each settled for 1.5 s (4 s for the first of each kind, while the shaders compile and
+the scenery and shadows build, or the first terrain streams in) and then sampled for 5 s (`--secs=` changes that):
 
 - **strip**: parked on the home island's runway at 10:00, fair weather: the most scenery in view.
 - **climbout**: 120 m up, 700 m past the runway, climbing away from the island at 75 kt.
 - **low-sea**: 40 m over the sea at 85 kt, turned away from the island, at 15:00.
+- **coast-low**, **land-high**, **hills-low** (step 5a-3): the streamed terrain, flown fast so tiles keep coming in
+  (the aircraft is carried on at 150 or 250 m/s on top of its own speed): 150 m up along a generated coast 550 km from
+  home; 2,500 m over a continent 2,100 km away; 250 m over its cold uplands 4,100 km away. The terrain's own lines
+  follow: tiles drawn, their memory, tiles still to come and the stream's own time a frame on the main thread.
 
 Single runs vary, more so when the machine is busy: to compare a change, run each side three times and compare the
 medians (`--json=<file>` writes a run's numbers for that).
@@ -315,6 +319,58 @@ is within the tier's plant distance (5 km on Balanced, 8 km on High) of its shor
 Left for the phone: WebGL2 at the strip and over the sea (9.5 and 10.8 ms): the airfield's detail and strip objects
 (about 18) merged per material, the plane's sprites (nav lights, glows) in one instanced draw, and fewer cloud
 objects on Balanced. Then real phones.
+
+## Step 5a-3: streamed terrain (14 December 2026)
+
+Same machine and harness, all three set-ups on both backends, one run each (the "before" runs are the 5a-2 code, the
+morning of the same day; the machine was otherwise idle for both). The six columns per row: average frame time, the
+game's own time per frame (`cpu`), how much of it is `renderer.render()`, and draw calls.
+
+**The home scenes**, before → after:
+
+| Backend | Set-up | strip | climbout | low-sea |
+| --- | --- | --- | --- | --- |
+| WebGPU | High | 2.96 → 3.29 ms (game 2.35 → 2.63) | 2.78 → 2.89 (2.03 → 2.12) | 3.01 → 3.41 (2.34 → 2.74) |
+| WebGPU | Balanced | 1.15 → 1.35 (0.89 → 1.06) | 1.06 → 1.22 (0.78 → 0.93) | 1.18 → 1.45 (0.91 → 1.16) |
+| WebGPU | Phone, CPU ÷4 | 7.63 → 8.18 (6.12 → 6.64) | 7.37 → 7.83 (5.56 → 5.93) | 8.82 → 9.48 (6.77 → 7.59) |
+| WebGL2 | High | 3.34 → 3.51 (3.08 → 3.23) | 2.18 → 2.32 (1.90 → 2.02) | 2.98 → 3.14 (2.67 → 2.82) |
+| WebGL2 | Balanced | 1.37 → 1.43 (1.13 → 1.20) | 1.22 → 1.22 (0.97 → 0.98) | 1.38 → 1.48 (1.12 → 1.24) |
+| WebGL2 | Phone, CPU ÷4 | 11.50 → 9.74 (9.73 → 8.35) | 8.74 → 8.93 (6.93 → 7.24) | 10.35 → 11.49 (8.54 → 9.77) |
+
+Draw calls at home are unchanged (the home sea's tiles are never made; the stream costs 0.01–0.1 ms a frame there).
+Most of the rise on WebGPU is `renderer.highPrecision` (each object's model-view matrix in doubles on the CPU): with it
+off, Balanced measured 1.19 / 1.11 / 1.26 ms, so it costs about 15% of `render()`. It stays on: the archipelago's chain
+runs 1,800 km from Home Key in the home frame, where float32 positions would shimmer by centimetres to decimetres, and
+the far streamed tiles are up to 120 km out in any frame.
+
+**The streamed terrain** (after only), frame time (game, render()), draws, tiles drawn, memory and the stream's own
+time a frame:
+
+| Backend | Set-up | coast-low | land-high | hills-low |
+| --- | --- | --- | --- | --- |
+| WebGPU | High | 4.08 ms (3.33, 2.92), 190 draws, 97 tiles, 4.6 MB, 0.27 ms | 3.74 (3.12, 2.43), 149, 286, 14.4 MB, 0.51 | 4.50 (3.86, 3.09), 196, 298, 15.7 MB, 0.55 |
+| WebGPU | Balanced | 1.67 (1.37, 1.10), 100, 66, 3.2 MB, 0.17 | 1.62 (1.32, 0.95), 83, 147, 7.0 MB, 0.22 | 1.89 (1.59, 1.20), 105, 157, 8.5 MB, 0.27 |
+| WebGPU | Phone, CPU ÷4 | 11.26 (9.25, 7.28), p95 13.4 | 11.20 (9.18, 6.58), p95 14.0 | 13.94 (11.69, 8.75), p95 22.7 |
+| WebGL2 | High | 3.53 (3.19, 2.79), 187, 94, 4.5 MB, 0.22 | 3.26 (2.94, 2.27), 149, 286, 14.4 MB, 0.47 | 4.12 (3.78, 3.03), 194, 298, 15.7 MB, 0.49 |
+| WebGL2 | Balanced | 1.71 (1.46, 1.20), 100, 66, 3.2 MB, 0.15 | 1.57 (1.33, 0.99), 79, 147, 7.0 MB, 0.22 | 1.87 (1.62, 1.26), 101, 157, 8.5 MB, 0.24 |
+| WebGL2 | Phone, CPU ÷4 | 13.56 (11.61, 9.44), p95 15.9 | 12.24 (10.32, 7.72), p95 15.7 | 16.33 (14.17, 11.12), p95 25.3 |
+
+On the phone set-up the stream's own work is 0.9–1.5 ms a frame (choosing the tiles; the tiles themselves are made in
+the workers), and the worst frames are 32–44 ms, when several new meshes go to the GPU at once. The draw count is what
+the tiles cost: each is a draw (with a per-tile uniform update), and up to two more for its trees and rocks.
+
+**Budgets chosen** (`TIERS` in `src/data/terrain.js`). A first set (Balanced: 16 cells, split at 1.7× a tile's size,
+220 tiles) measured 15–17 ms a frame on the phone set-up with 113–217 tiles and 180 draws; tiles of 32 cells split at
+1.1× their size (a finer cell for its distance than before: 1/35 of it against 1/27) halved the tiles and the draws
+for the same ground. Now: High 32 cells, split 1.8, view 120 km, at most 300 tiles drawn, 480 kept, 3 workers, props
+to 5 km; Balanced 32 cells, split 1.1, view 60 km, at most 160 drawn, 260 kept, 2 workers, half the props to 2 km. The
+tiles kept cost at most about 17 MB (High) and 9 MB (Balanced) of vertex data, plus a pool of 48 meshes' buffers.
+
+**Against the 8 ms budget:** the home scenes are where they were (WebGPU at or under it, WebGL2 1–2 ms over over the
+sea). Over the streamed terrain the phone set-up is over: 9.2–11.7 ms of game time on WebGPU and 10.3–14.2 ms on
+WebGL2, in this harness's fast flight (500 kt and more over the ground). Next for it: fewer, larger tiles further out
+(a coarser split for the outer levels), one draw for all the tiles of a level (a `BatchedMesh` or one instanced draw
+per level, the projection in the shader as now), and the props of neighbouring tiles merged.
 
 ## Download sizes (step 1a)
 

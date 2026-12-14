@@ -212,14 +212,14 @@ const SCENES = [
     // the streamed terrain (step 5a-3): high over generated land with the planet's curve; a low pass along a generated
     // coast; the home archipelago from high up, with nothing generated showing through its sea; the tiles' levels
     // in the debug overlay; and flying far from home after the frame has moved
-    { name: "58-streamed-high", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); await SH.away(2100, 120, 2500, 100, 95); SH.frames(30); await SH.stream(); } },
-    { name: "59-streamed-coast", run: async () => { const s = __sky; s.world.debug(false); s.clock = 15.5; s.respawn(); s.setWeather("fair"); const km = s.world.coast(500, 900, 165); await SH.away(km - 1.2, 165, 90, 175, 85); SH.frames(30); await SH.stream(); } },
-    { name: "60-home-seamless", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 2500, alt: 1400, kt: 90, yaw: 0.3 }); SH.quiet(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: 0.3, dist: 22 }); SH.frames(30); await SH.stream(); } },
-    { name: "61-tiles-debug", run: async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair"); s.world.debug(true); await SH.away(2050, 40, 2000, 40, 90); SH.frames(30); await SH.stream(); } },
+    { name: "58-streamed-high", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); await SH.away(2100, 120, 2500, 100, 95); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "59-streamed-coast", run: async () => { const s = __sky; s.world.debug(false); s.clock = 15.5; s.respawn(); s.setWeather("fair"); const km = s.world.coast(500, 900, 165); await SH.away(km - 1.2, 165, 90, 175, 85); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "60-home-seamless", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 2500, alt: 1400, kt: 90, yaw: 0.3 }); SH.quiet(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: 0.3, dist: 22 }); SH.frames(30); await SH.stream(); SH.quiet(); } },
+    { name: "61-tiles-debug", run: async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair"); s.world.debug(true); await SH.away(2050, 40, 2000, 40, 90); SH.frames(30); await SH.stream(); SH.quiet(); } },
     { name: "62-far-shifted", run: async () => { const s = __sky, W = s.world; W.debug(false); s.clock = 9.5; s.respawn(); s.setWeather("fair"); await SH.away(2100, 120, 260, 300, 85);
         // just short of the frame's edge: a second of flying moves the frame to the aircraft
         const st = s.st, f = W.frameNo, hd = 300 * Math.PI / 180; st.pos.x += Math.sin(hd) * 3990; st.pos.z -= Math.cos(hd) * 3990; st.pos.y = Math.max(0, s.groundAt(st.pos.x, st.pos.z)) + 260;
-        SH.fly(1.5); window.__shifted = W.frameNo - f; await SH.stream(); SH.fly(0.5); } },
+        SH.fly(1.5); window.__shifted = W.frameNo - f; await SH.stream(); SH.fly(0.5); SH.quiet(); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
     { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },

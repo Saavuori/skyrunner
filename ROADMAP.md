@@ -377,6 +377,46 @@ The island screen's handful of random cargo jobs became a board of contracts wit
   leg; expiry and waiting; the hub's board, filters, sorting, locked cards, accepting and giving up; the v6
   migration; the content checks catch broken templates. Shots 52 to 57.
 
+## Sky Runner 2.0, step 5a-3: streamed terrain
+
+The planet's own ground, generated round the archipelago and streamed in as the aircraft flies, so a flight can go on
+over a whole planet: no seams between tiles, no jitter far from home, memory held to a budget, the same everywhere and
+offline. The archipelago, its strips, the physics and saves are unchanged.
+
+- **Heights** (`src/world/height.js`): step 5a-2's geography with a few octaves of detail, held 26 m under the sea round
+  the archipelago (200 km from the chain, and under every island's footprint), on one lattice for the planet (about
+  16 m), so the ground under the wheels (`groundAt`) is the drawn surface to the centimetre. Deterministic maths only.
+- **Tiles** (`src/world/tilegen.js`, made in Web Workers by `src/world/tileworker.js`): cube-sphere tiles of 32×32
+  cells (down to about 500 m), coloured by height, slope, temperature and rain (beaches, grass, forest, dry ground, rock, tundra, snow), with
+  skirts that hide the steps between levels, and trees and rocks on the finer tiles (one instanced draw per kind per
+  tile).
+- **Streaming** (`src/world/stream.js`): a quadtree round the camera and where the aircraft will be, culled by the
+  horizon and the view, made nearest and most needed first (round the aircraft, ahead, the horizon and coasts,
+  airfields, behind), work no longer wanted dropped, a cache by tier with the least recently drawn going first, pooled
+  buffers; without workers the main thread makes the tiles. Budgets per tier in `src/data/terrain.js`.
+- **Floating origin** (`src/world/origin.js`, `reanchor` in `src/main.js`): beyond 500 km from Home Key (and away from
+  the islands) the game's flat frame moves to the aircraft every 4 km, everything in it carried across in one place;
+  the map, flight log and discoveries stay in the home frame. The physics is unchanged.
+- **The curve and the haze** (`src/render/curve.js`): the ground and sea fall away over the planet's curve (in the
+  vertex stage of every material, TSL, both backends); the haze thins with height, so from a few thousand metres the
+  view reaches up to 120 km (High) or 60 km (Balanced).
+- **Measuring:** the terrain's numbers in `?stats` and `__sky.world`; `?tiles` colours the tiles by level;
+  `tests/perf.js` flies fast over a coast, a continent and its hills (docs/PERFORMANCE.md). Desktop frames stay at
+  1.6–1.9 ms (Balanced) and 3.3–4.5 ms (High) over the streamed land; the phone set-up (CPU ÷4) is over its 8 ms
+  budget there (9–12 ms of game time on WebGPU, 10–14 on WebGL2), which is next. The home scenes cost about 10% more on
+  WebGPU, from rendering in high precision (the chain's far islands need it too).
+- **Content:** the numbers in `src/data/terrain.js` (heights, tiles, colours, props, each tier's budgets, prediction,
+  the frames, the curve and haze), checked by `src/data/validate.js`; the new modules are in the service worker's
+  offline list (cache `skyrunner-v17`). No change to saves.
+- **Tests:** neighbouring tiles meet without cracks (shared edges exact, steps to a coarser tile within its skirt);
+  the wheels' ground is the drawn surface (in Node and at the drawn tiles' vertices in the game); the generated ground
+  stays under the archipelago's sea; streamed heights and whole tiles in `tests/fixtures/determinism.json` (new keys
+  only) and a worker's tile the same as the main thread's; moving the frame doesn't move the aircraft; 7000 km away
+  the numbers stay small; obsolete work cancelled; memory bounded on a long flight; the main thread's fallback.
+  Screenshots 58–62.
+- **Left for 5a-4 and 5a-5:** airfields, settlements, roads and rivers on the generated land, the kits' plants on it,
+  and its shadows.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
