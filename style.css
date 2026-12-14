@@ -400,3 +400,103 @@ body.editing #trim{display:flex}
 .places .job i{font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
 .found{background:rgba(127,224,255,.1);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:3px}
 .found b{color:#bdf0ff}
+/* ---------- the panels: one primary action (gold), the rest quiet; key and value rows instead of boxes; details on a tap ---------- */
+.card{background:rgba(11,30,47,.95);border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+h2{font:var(--t1)/1.15 "Russo One",sans-serif;color:#fff;margin:0 0 6px}
+.main{background:var(--gold);color:var(--navy);font-size:17px;padding:10px 28px;box-shadow:none}
+.main:active{transform:translateY(1px);box-shadow:none}
+.main:disabled{background:rgba(255,255,255,.14);color:rgba(255,255,255,.5);cursor:default}
+.alt{background:rgba(255,255,255,.1);font-size:15px}
+button.confirm{background:var(--red);color:#fff}
+.quiet{background:none;color:var(--dim);font:600 13px Barlow,sans-serif;padding:0 10px}
+.quiet:hover{color:#fff}
+.note{font-size:13px;color:var(--dim)}
+.chev{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;opacity:.8}
+[aria-expanded="true"]>.chev{transform:rotate(180deg)}
+/* the pause and crash screens: a short column, the main action first */
+.card.menu{max-width:360px;display:flex;flex-direction:column;gap:8px;padding:18px}
+.card.menu p{margin:0 0 4px}
+.card.menu .main{width:100%}
+.card.menu .list{display:flex;flex-direction:column;margin-top:4px;border-top:1px solid var(--line)}
+.card.menu .list .alt{background:none;border-radius:0;text-align:left;border-bottom:1px solid var(--line);font:600 16px Barlow,sans-serif;padding:0 4px}
+.card.menu .list .alt:hover{background:rgba(255,255,255,.05)}
+.card.menu .quiet{align-self:center}
+@media (max-height:500px) and (orientation:landscape){.card.menu{max-width:600px;display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:start}
+  .card.menu>h2,.card.menu>p{grid-column:1/3}.card.menu .main{grid-column:1}.card.menu .list{grid-column:2;grid-row:2/6;margin-top:0;border-top:0}.card.menu .quiet{grid-column:1;justify-self:start}}
+#pCrash .card.menu .list{grid-row:auto}
+/* the main menu: the tips behind "How to fly" */
+.how{margin-top:10px;border-top:1px solid var(--line)}
+.how summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font:700 15px Barlow,sans-serif;color:var(--gold);list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.how[open] summary::after{transform:rotate(-135deg)}
+.tips{margin-top:2px}
+#progress:empty{display:none}
+/* the hub */
+#hangarCard{background:var(--sheet)}
+#hTop h2{font-size:26px}
+#hCoins{margin-top:2px;font:var(--t2) "Russo One",sans-serif}
+#hnav{background:none;border-right:1px solid var(--line)}
+#hnav button{color:var(--dim)}
+#hnav button.sel{background:rgba(255,201,53,.12);color:var(--gold)}
+#hnav i{background:var(--gold);color:var(--navy)}
+#harea{font:17px "Russo One",sans-serif}
+#hbody h4{font:var(--t2) "Russo One",sans-serif;color:#fff}
+#hfoot{background:var(--sheet);border-top:1px solid var(--line);padding-top:4px}
+.dline{width:100%;display:flex;align-items:center;gap:8px;background:none;padding:0 2px;min-height:44px;font:600 14px/1.3 Barlow,sans-serif;color:var(--dim);text-align:left;border-radius:8px}
+.dline>span{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dline b{color:#fff}
+.wdot{font:700 11px/18px Barlow,sans-serif;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:var(--navy);text-align:center}
+.ready{gap:4px;margin:0 2px 4px;font-size:13px;color:var(--dim)}
+.ready b{color:#fff}
+.ready:empty{display:none}
+.ready .block{color:#ffd8d2;background:rgba(255,91,75,.16);box-shadow:inset 3px 0 0 var(--warn);border-radius:6px;padding:5px 9px}
+#hfoot .row{margin-top:4px}
+#hfoot .row #bTakeoff{flex:1 1 auto}
+#hfoot .row .alt{font-size:14px}
+/* key and value rows */
+.facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 20px;margin:6px 0}
+.facts div{background:none;border-radius:0;padding:7px 0;flex-direction:row;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line)}
+.facts span{font-size:var(--t3);flex:none;color:var(--dim)}
+.facts b{font-size:14px;text-align:right}
+/* the arrival: what the landing paid, as a receipt */
+.reward{gap:0;margin:4px 0 10px}
+.reward>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.reward span{font:var(--t2) "Russo One",sans-serif;white-space:nowrap}
+.reward .total{border-bottom:0;font-weight:700}
+.flight{background:none;padding:0 0 0 12px;margin:10px 0;font-size:13px;color:var(--dim);box-shadow:inset 2px 0 0 var(--line)}
+.flight b{color:#fff}
+.flight.notes{background:none;box-shadow:inset 2px 0 0 var(--gold);color:#fff}
+.found{background:none;padding:0 0 0 12px;box-shadow:inset 2px 0 0 #7fe0ff}
+.job{background:rgba(255,255,255,.05);border:0;border-radius:12px}
+.up{background:rgba(255,255,255,.05);border:1.5px solid transparent}
+.up.sel{border-color:var(--gold);background:rgba(255,201,53,.08)}
+/* Mission Control: the shared look (neutral tier tags, quieter cards with 44 px headers) */
+.tier,.tier.t2,.tier.t3,.tier.t4,.tier.t5{background:rgba(255,255,255,.12);color:#fff}
+.tier.lock{background:none;color:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.chips.quals span{background:rgba(255,255,255,.1);color:#fff}
+.mfilt button,.msort select{min-height:44px}
+.msort{margin:4px 0}
+.cards{gap:6px}
+.cc{background:rgba(255,255,255,.05);border:0;border-radius:12px;padding:0 12px 10px;gap:2px}
+.cc.rec{border:0}
+.cch{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;background:none;padding:0;text-align:left;border-radius:8px}
+.cch b{flex:1 1 auto;font:var(--t2) "Russo One",sans-serif}
+.cc.rec .cch b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin:0 8px 2px 0;vertical-align:middle}
+.cc.held{background:rgba(255,201,53,.07);border:0;margin:6px 0}
+.cc.held.now{box-shadow:inset 3px 0 0 var(--gold)}
+.cco{color:var(--dim)}
+.risks span{background:none;padding:0;color:#ffcdb3}
+.miss{margin-top:4px}
+/* the map's panel: a title, a few rows, the actions */
+#mapSheet{background:var(--sheet)}
+.mhead{background:var(--sheet)}
+.dest.map .facts{grid-template-columns:1fr;margin:2px 0 6px}
+.dest.map .facts b{font-weight:700}
+.dest.map .note{margin:4px 0 0}
+.dest.map .row .alt{font-size:15px}
+/* the main menu on a phone on its side: a smaller title; the save slots quieter than Fly */
+.slot.sel{background:rgba(255,201,53,.14);color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+#slots .small{background:none;color:var(--dim);font:600 14px Barlow,sans-serif}
+@media (max-height:500px){h1{font-size:44px}#pMenu .card>p{font-size:14px}}
+body.learn #btns{row-gap:20px}

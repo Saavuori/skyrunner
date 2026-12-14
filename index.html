@@ -63,34 +63,39 @@
 <div class="panel" id="pMenu"><div class="card">
   <h1>Sky Runner</h1>
   <p>Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
-  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bFull">Full screen</button><span class="note" id="progress"></span></div>
+  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
+  <p class="note" id="progress"></p>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
   <p class="note" id="saveNote"></p>
+  <details class="how"><summary>How to fly</summary>
   <div class="tips">
     <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more when loaded. Your take-off run is measured.</div>
     <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
-    <div><b>Find the runway</b> Line up the two gold beams, bright one nearer, and follow the flashing lead-in lights. The map under the instruments shows which way the runway lies and its number.</div>
+    <div><b>Find the runway</b> Line up the two gold beams, bright one nearer, and follow the flashing lead-in lights. Near the destination a round map shows which way the runway lies and its number, and a line of cues gives the runway, the wind and the speed to fly.</div>
     <div><b>Land</b> Into the wind (watch the windsock). Flaps 30°, about 60 kt, more when loaded. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
     <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
     <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the Flaps and Brake buttons and the rudder bar. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
-  <div class="row"><button class="alt" id="bSet1">Settings</button></div>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the round flaps and brake buttons (and trim in Pilot and Simulation) and the rudder bar. Tap the numbers at the top for more instruments, and the contract chip for its whole objective. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
+  </details>
+
 </div></div>
 
-<div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
+<div class="panel" id="pHangar"><div id="hTop"><h2 id="hName"></h2><div id="hSub"></div><div id="hCoins" class="coins"></div></div><div id="hPrev"></div><div class="card" id="hangarCard"></div></div>
 
 <div id="rpskip">Replay · tap to return</div>
-<div class="panel" id="pCrash"><div class="card">
+<div class="panel" id="pCrash"><div class="card menu">
   <h2 id="crashWhy">Crashed</h2>
   <p id="crashTxt"></p>
-  <div class="row"><button class="main" id="bRetry">Try again</button><button class="alt" id="bReplayCrash">Watch the replay</button></div>
+  <button class="main" id="bRetry">Try again</button>
+  <div class="list"><button class="alt" id="bReplayCrash">Watch the replay</button></div>
 </div></div>
 
-<div class="panel" id="pPause"><div class="card">
+<div class="panel" id="pPause"><div class="card menu">
   <h2>Paused</h2>
-  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bMenu">Main menu</button></div>
-  <div class="row"><button class="alt" id="bSet2">Settings</button><button class="alt" id="bReset">Reset progress</button></div>
+  <button class="main" id="bResume">Resume</button>
+  <div class="list"><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
+  <button class="quiet" id="bReset">Reset progress</button>
 </div></div>
 
 <div id="pMap" aria-hidden="true" role="dialog" aria-label="Map">
