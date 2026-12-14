@@ -419,6 +419,36 @@ offline. The archipelago, its strips, the physics and saves are unchanged.
 - **Left for 5a-4 and 5a-5:** airfields, settlements, roads and rivers on the generated land, the kits' plants on it,
   and its shadows.
 
+## Phone UI: minimal and uncluttered
+
+The world and the aircraft are the hero; the overlay says only what the pilot needs now, and the rest is a tap away.
+No change to saves: the touch layout keeps its keys (`thr`, `btns`, `rud`, `pad`), so saved custom layouts place the
+new controls.
+
+- **In flight:** speed, the arrow and distance to the target, and height over a soft shade at the top instead of a
+  boxed bar; the fuel is a gold line under them, red when low. A tap on the numbers opens attitude, climb, fuel and
+  range, and rpm (open by default on a big screen). Warnings (engine out, starved, hot, fuel low) are a red chip only
+  while they apply; the angle-of-attack bar shows only near the stall; the approach map shows on a phone only within
+  6 km of the destination or with the numbers opened. Camera and pause are round icon buttons at the top right.
+- **The contract** is a chip (its name and leg) that shows its whole objective for a few seconds when it changes and
+  on a tap.
+- **The approach cue:** the paragraph on final is now one line: runway, wind, crosswind when it matters, the strip,
+  a shower near the field, flaps and speed. Through the first flights a short message adds how to fly it.
+- **Controls:** a thin-outlined throttle (its percentage only while held), round flaps and brake buttons (the icon's
+  flap droops per notch, the brake becomes the air brake in the air) with trim beside them in Pilot and Simulation,
+  a slim rudder bar and a lighter stick ring; every target 44 px or more; labelled only until the second island.
+- **Hub:** the departure summary is one line (where, how far, runway, a count of notes) with a tap for the rest; what
+  blocks the take-off always shows. Take off is the one gold button; coins sit under the airstrip's name. The arrival
+  is a receipt with a total; key and value rows replace the boxes of facts.
+- **Map:** the place panel is a few rows (distance and flight time, the runway in one line, wind, approach, services).
+- **Pause and crash:** a short column with the main action first (two columns on a phone on its side); Reset progress
+  is a quiet link. The main menu keeps the tips behind *How to fly*.
+- **Not changed:** the Missions board's content (it is being replaced by destination-and-cargo jobs next); it only
+  takes the shared styling.
+- **Tests:** a phone check (instruments closed and opened by a tap, no warning at rest, every control 44 px and on
+  screen, an old custom layout moving the new controls, the cue's short line on final and gone after a respawn).
+  Screenshots 63–75 on a phone in both orientations.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
