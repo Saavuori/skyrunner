@@ -3,7 +3,8 @@ import { CRATE, SURF, liftCrates, rangeEst, runEstimate } from "./world/jobs.js"
 import { FACILITIES, SERVICES, STRIPS } from "./data/services.js";
 import { UNKNOWN, isLead, level } from "./discovery.js";
 import { byId } from "./world/islands.js";
-import { accept, cancel, focus, legTarget } from "./world/contracts.js";
+import { payFor, pays } from "./world/delivery.js";
+import { SUGGEST } from "./data/pay.js";
 
 // ---------- ground operations: what the strip offers and what the hub may do ----------
 // The rules behind the ground operations hub (src/ui/hub.js). The hub renders what these return and asks these
@@ -52,36 +53,57 @@ export function aircraftNumbers(id) {
     return n;
 }
 
-// ---------- contracts and the load ----------
-// The rules are world/contracts.js's; these add the strip's own conditions (the mission board needs the cargo shed)
-// and save the result.
-// take contract `key` from the board here: { ok, why }. Its load goes aboard and its destination onto the map.
-export function acceptContract(is, key) {
-    const sv = service(is, "jobs");
-    if (!sv.ok) return { ok: false, why: sv.why };
-    const r = accept(save, is, key);
-    if (r.ok) { const t = legTarget(save); if (t && t !== is.rw.id) setDest(is, t); persist(); }
-    return r;
+// ---------- the destination and the load ----------
+// save.dest is the strip picked to fly to next (null: the next island along the chain). save.job is the load aboard
+// for it: { to, from, crates, pay }, only to a destination that pays (charted or visited: world/delivery.js), with at
+// least one crate. Its pay is quoted from the strip it leaves (from), here in the hub and again at the take-off.
+// the most crates the aircraft can take: what the hold takes and the engine lifts
+export const maxLoad = () => liftCrates();
+// what the load aboard pays from strip `is` to its destination: job.from and job.pay set
+export function quote(is) {
+    const j = save.job, to = j && byId(j.to);
+    if (!j) return null;
+    j.from = is.rw.id; j.pay = to && to.rw ? payFor(is, to, j.crates).total : 0;
+    return j;
 }
-// give contract `id` up (its organisation's reputation suffers, as the hub says before the confirming tap)
-export function cancelContract(id) { if (!cancel(save, id)) return false; persist(); return true; }
-// put contract `id` in hand next, here
-export function focusContract(is, id) { if (!focus(save, id, is.rw.id)) return false; persist(); return true; }
-// unload a load that belongs to no contract and give the delivery up (one aboard a contract goes with the contract)
-export function cancelJob() { if (!save.job) return false; if (save.job.cid) return cancelContract(save.job.cid); save.job = null; persist(); return true; }
-
-// ---------- the next destination (picked on the map, src/ui/atlas.js) ----------
-// Fly to strip `id` next (when no job is aboard, which goes first): any strip the player knows of, even one known
-// only by a lead, so a rumour can be followed; not the strip the plane is on, nor a place with no strip
+// The load the hub suggests from strip `is`: the most crates the aircraft lifts whose take-off run, on the level, stays
+// within SUGGEST.run of the runway (src/data/pay.js); at least one if it lifts any
+export function suggestLoad(is) {
+    const roll = (SURF[is.rw.surf] || SURF.paved).roll, max = maxLoad();
+    for (let n = max; n > 1; n--) if (runEstimate(MASS + n * CRATE, roll, 0) <= is.rw.len * SUGGEST.run) return n;
+    return Math.min(1, max);
+}
+// Fly to strip `id` next: any strip the player knows of, even one known only by a lead, so a rumour can be followed;
+// not the strip the plane is on, nor a place with no strip. A destination that pays takes the load aboard with it
+// (or the suggested load, if there is none, where the strip loads cargo); one that doesn't (not charted yet: flown to explore) takes none.
 export function setDest(is, id) {
     const pl = byId(id);
     if (!pl || !pl.rw || pl.rw.id === is.rw.id) return false;
     if (level(save, id) === UNKNOWN && !isLead(save, id)) return false;
-    save.dest = pl.rw.id; persist();
+    save.dest = pl.rw.id;
+    if (!pays(save, pl.rw.id, is) || !service(is, "loading").ok) save.job = null;
+    else {
+        const n = save.job ? Math.min(save.job.crates, maxLoad()) : suggestLoad(is);
+        save.job = n > 0 ? { to: pl.rw.id, crates: n } : null;
+        quote(is);
+    }
+    persist();
     return true;
 }
-// back to the next island along the chain
-export function clearDest() { if (!save.dest) return false; save.dest = null; persist(); return true; }
+// back to the next island along the chain: the load comes off with the destination
+export function clearDest() { if (!save.dest && !save.job) return false; save.dest = null; save.job = null; persist(); return true; }
+// Load `crates` for the destination picked (0 unloads): false if there is no destination that pays, or the strip
+// can't load cargo. At most what the aircraft lifts.
+export function setLoad(is, crates) {
+    const to = save.dest;
+    if (!to || !pays(save, to, is) || !service(is, "loading").ok) return false;
+    const n = Math.max(0, Math.min(maxLoad(), Math.floor(+crates || 0)));
+    save.job = n > 0 ? { to, crates: n } : null;
+    quote(is); persist();
+    return true;
+}
+// unload, keeping the destination
+export function cancelJob() { if (!save.job) return false; save.job = null; persist(); return true; }
 
 // ---------- departure readiness ----------
 // The checks before a take-off from strip `is` with `crates` aboard to strip `t`: the numbers the hub's summary shows,

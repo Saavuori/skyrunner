@@ -1,7 +1,7 @@
 import { $ } from "../util.js";
 import { AC, MASS, SP, UPS, devMode, price, reach, save } from "../progress.js";
 import { TYPE_NAMES, islandOf } from "../world/islands.js";
-import { CRATE, MISSION, SURF, approachKt, liftCrates, rotateKt } from "../world/jobs.js";
+import { CRATE, SURF, approachKt, rangeEst, rotateKt } from "../world/jobs.js";
 import { landingSense, rwyNum, stripText, takeoffSense } from "../world/beacons.js";
 import { WEATHER, planFlight, visKm } from "../world/weather.js";
 import { clock, clockText, isNight } from "../world/daytime.js";
@@ -13,13 +13,12 @@ import { REC, startReplay } from "../replay.js";
 import { chime } from "../audio.js";
 import { refreshLand } from "../world/airfield.js";
 import { FACILITIES, SERVICES } from "../data/services.js";
-import { acceptContract, aircraftNumbers, buyUpgrade, cancelContract, cancelJob, chooseAircraft, clearDest, facilitiesAt, focusContract, readiness, runCheck, service, setDest, upgradeCost } from "../ops.js";
-import { BOARD, CATS, GROUPS, ORGS, QUALS, TIERS, board, legList, objText, pilotOf, stepText } from "../world/contracts.js";
+import { aircraftNumbers, buyUpgrade, chooseAircraft, clearDest, facilitiesAt, maxLoad, readiness, runCheck, service, setDest, setLoad, suggestLoad, upgradeCost } from "../ops.js";
+import { destinations, difficulty, payFor, pays } from "../world/delivery.js";
 import { arrival, departHub, parkFromHub, restUntilMorning, show, target } from "../game.js";
 import { CHARTED, SIGHTED, VISITED, aim, bearing, compass, leadArea, level, tally } from "../discovery.js";
 import { CHART } from "../data/discovery.js";
 import { drawPreview, openAtlas } from "./atlas.js";
-import { unchartedInRange } from "../world/jobs.js";
 import { byId } from "../world/islands.js";
 
 // ---------- the ground operations hub ----------
@@ -32,7 +31,7 @@ import { byId } from "../world/islands.js";
 // the areas: main ones stay in the phone's bottom bar, the others go under More there. need: the service the area's
 // actions depend on (src/data/services.js)
 const ICON = {
-    missions: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h5"/>',
+    missions: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     cargo: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',
     fleet: '<path d="M2.5 13.5l8-2.2 3.6-7.3h1.9l-1 7.5 6.5 1.2v2.1l-6.5 1 .9 4.7h-1.8l-3.8-4.9-7.8-.6z"/>',
     up: '<path d="M12 20V5M6 11l6-6 6 6"/><path d="M5 20h14"/>',
@@ -42,8 +41,8 @@ const ICON = {
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
 };
 export const AREAS = [
-    { id: "missions", label: "Missions", title: "Mission control", main: true, need: "jobs" },
-    { id: "cargo", label: "Cargo", title: "Cargo and loading", main: true, need: "loading" },
+    { id: "missions", label: "Fly to", title: "Fly to", main: true },
+    { id: "cargo", label: "Cargo", title: "Cargo", main: true, need: "loading" },
     { id: "fleet", label: "Fleet", title: "Hangar and fleet", main: true },
     { id: "up", label: "Upgrades", title: "Upgrades", main: true, need: "upgrades" },
     { id: "map", label: "Map", title: "Map and discoveries" },
@@ -52,25 +51,20 @@ export const AREAS = [
 ];
 const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>`;
 const pct = (a, b) => Math.round(a / b * 100) + "%";
-const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const CRUISE = 46;   // m/s: what rangeEst() assumes, for flight-time estimates
 
-// the hub's own state: the area on show, Mission Control's filters (pick: the group on show, the full board or the
-// recommended few, the sort, a tier, a destination picked on the map, and the last refusal), a purchase or a
-// cancellation waiting for its confirming tap, the phone's More menu
-export let htab = "log", pick = { grp: "now", all: false, sort: "rec", tier: 0, dest: null, why: "" };
+// the hub's own state: the area on show, the Fly to list's order (pick.sort: "near" or "pay"), a purchase waiting for
+// its confirming tap, the phone's More menu
+export let htab = "log", pick = { sort: "near" };
 let arm = null, more = false, here = null, footOpen = false;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 export function setHtab(v) { htab = v; arm = null; more = false; }
-export function resetPick() { arm = null; pick.dest = null; pick.why = ""; footOpen = false; }
+export function resetPick() { arm = null; footOpen = false; }
 
 // the strip the plane is on, the load aboard, and where the leg goes
 function leg(is) {
     const job = save.job, crates = job ? job.crates : 0;
     return { job, crates, t: target() };
 }
-// Mission Control's board here (world/contracts.js), or null where the strip has no mission board
-const boardAt = is => service(is, "jobs").ok ? board(save, is) : null;
 // a button that spends coins: the first tap arms it, the second buys (free things need one tap)
 const confirmBtn = (key, attr, label, cost, disabled) => arm === key && cost > 0
     ? `<button class="confirm" ${attr}>Confirm · ${cost} coins</button>`
@@ -107,99 +101,43 @@ function flightList() {
     const nm = id => { if (!id) return "nowhere"; const pl = byId(id); return !pl ? "?" : level(save, id) >= CHARTED ? pl.name : "an uncharted strip"; };
     return `<h4>Recent flights</h4><div class="jobs places">${T.map(t => `<button class="job" data-track="${t.no}"><b>${nm(t.from)} → ${t.out === "landed" ? nm(t.to) : t.out === "crashed" ? "crashed" : "turned back"}</b><span>${t.km} km · ${Math.max(1, Math.round(t.s / 60))} min · ${(AC[t.ac] || {}).name || ""}${t.wx ? " · " + (WEATHER[t.wx] || { name: t.wx }).name : ""}</span>${t.found && t.found.length ? `<i>${t.found.length} found</i>` : ""}</button>`).join("")}</div>`;
 }
-// ---------- Mission Control (docs/MASTER_PLAN_ADDENDUM.md, section 23) ----------
-// The board's words and buttons; what is on it, whether it may be taken and what taking it does are world/contracts.js's.
-const loadWords = L => L.do === "pax" ? (L.goods === "passengers" || L.goods === "tourists" ? plural(L.crates, "passenger") : L.goods) : `${plural(L.crates, "crate")} · ${L.crates * CRATE} kg`;
-const tierTag = (t, lock) => `<span class="tier t${t}">${lock ? "Locked · " : ""}T${t} ${TIERS[t].name}</span>`;
-const reqList = reqs => reqs.length ? `<ul class="reqs">${reqs.map(r => `<li class="${r.ok ? "ok" : "no"}">${r.text}</li>`).join("")}</ul>` : "";
-// the pilot: tiers open and locked, experience, landings, qualifications
-function pilotBlock(B) {
-    const p = pilotOf(save), g = p.landings.slice(-5), good = g.filter(x => x === "b" || x === "g").length;
-    return `<div class="pilot"><div class="tiers">${B.tiers.map(t => `<span class="tier t${t.t}${t.open ? "" : " lock"}">T${t.t} ${t.name}</span>`).join("")}</div>
-        <div class="facts small"><div><span>Experience</span><b>${p.xp} XP</b></div><div><span>Contracts done</span><b>${p.missions}</b></div><div><span>Last landings</span><b>${g.length ? `${good} of ${g.length} good` : "none yet"}</b></div></div>
-        <div class="chips quals">${Object.entries(QUALS).map(([k, q]) => `<span class="${p.quals.includes(k) ? "" : "dim"}">${q.name}</span>`).join("")}</div></div>`;
+// ---------- Fly to: the destinations ----------
+// Every strip charted or visited, with how far, how hard to land on (1 to 5 dots) and what the load pays there; then
+// the places not charted yet, to explore for no pay. A strip beyond the aircraft's range is dimmed (and goes after the
+// rest when sorted by pay). The rules are world/delivery.js's; picking one is ops.js setDest.
+const dots = D => `<span class="dots" role="img" aria-label="Landing ${D.level} of 5: ${D.name.toLowerCase()}">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= D.level ? "f" : ""}"></i>`).join("")}</span>`;
+function flyArea(is) {
+    const { paid, explore } = destinations(save, is), job = save.job, n = job ? job.crates : suggestLoad(is);
+    const range = rangeEst() / 1000, rows = paid.map(d => ({ d, pay: payFor(is, d.is, n).total, far: d.km > range }));
+    if (pick.sort === "pay") rows.sort((a, b) => a.far - b.far || b.pay - a.pay || a.d.km - b.d.km);
+    const row = (id, name, km, diff, pay, sel, far) => `<button class="drow${sel ? " sel" : ""}${far ? " far" : ""}" data-go="${id}" aria-pressed="${sel}"${far ? ` aria-description="beyond your range"` : ""}><b>${name}</b><span class="km">${km}</span>${diff}<i class="${/^\d+$/.test(pay) ? "" : "np"}">${pay}</i></button>`;
+    const list = rows.map(({ d, pay, far }) => row(d.id, d.is.name, `${d.km.toFixed(1)} km`, dots(d.diff), n ? `${pay}` : "—", save.dest === d.id, far)).join("");
+    const exp = explore.map(d => row(d.id, d.name, d.lead ? `~${Math.max(1, Math.round(d.km))} km` : `${d.km.toFixed(1)} km`, `<span class="dots unk" role="img" aria-label="Landing unknown">?</span>`, "no pay", save.dest === d.id)).join("");
+    const head = `<div class="flyhead"><span>${!service(is, "loading").ok ? "No cargo loads here" : `Pay for ${n * CRATE} kg${job ? " aboard" : ""}`}</span><button class="alt small" data-sort="1" aria-label="Sort: ${pick.sort === "pay" ? "best pay first" : "nearest first"}">${pick.sort === "pay" ? "Best pay first" : "Nearest first"}</button></div>`;
+    return `${rows.length ? head + `<div class="dlist">${list}</div>` : `<p class="note">No charted airstrips yet. Fly to the next island and land: every strip you chart or visit becomes a destination.</p>`}
+        ${exp ? `<h4>To explore</h4><div class="dlist">${exp}</div>` : ""}
+        <p class="note">Further, harder to land on and more cargo: more pay.${rows.some(r => r.far) ? ` Dimmed: beyond your range of about ${range.toFixed(0)} km.` : ""}</p>`;
 }
-// the contracts held, the one in hand first: where each stands and what to do next
-function heldBlock(is) {
-    const C = save.contracts;
-    if (!C.length) return "";
-    return `<h4>Your contracts</h4>${C.map((c, i) => {
-        const blocked = i > 0 && save.job && save.job.cid && save.job.cid !== c.id;
-        return `<div class="cc held${i === 0 ? " now" : ""}"><div class="cch"><b>${c.name}</b>${tierTag(c.tier)}</div>
-            <div class="ccsub">${i === 0 ? "In hand" : "Waiting its turn"} · leg ${Math.min(c.leg + 1, c.legs.length)} of ${c.legs.length} · ${c.flights} of ${plural(c.due, "flight")} used · ${ORGS[c.org] || ""}</div>
-            <p class="next">Next: <b>${stepText(save, c)}</b>.</p>
-            <ol class="legs">${legList(save, c).map(l => `<li class="${l.state}${l.ok === false ? " miss" : ""}">${l.text}</li>`).join("")}</ol>
-            <div class="row">${i > 0 ? `<button class="alt small" data-cfocus="${c.id}" ${blocked ? "disabled" : ""}>${blocked ? "After the load aboard" : "Fly this one next"}</button>` : ""}
-            ${arm === "cancel:" + c.id ? `<button class="confirm small" data-cancel="${c.id}">Confirm: give it up</button>` : `<button class="alt small" data-cancel="${c.id}">Give up</button>`}</div>
-            ${arm === "cancel:" + c.id ? `<p class="note warn">Giving it up costs ${BOARD.cancelRep} reputation with ${ORGS[c.org] || "them"}${save.job && save.job.cid === c.id ? ", and its load comes off" : ""}. Legs already done stay paid.</p>` : ""}</div>`;
-    }).join("")}`;
-}
-// one offer's card: what, where, how far and long, what it pays and asks, its risks, and what is missing
-function offerCard(o, full) {
-    const objs = [...new Set(o.legs.flatMap(L => L.obj.map(x => objText(x, L))))], pax = o.legs.find(L => L.do === "pax"), load = o.legs.find(L => L.crates);
-    const firstPlace = o.legs[0].to;
-    return `<div class="cc${o.ok ? "" : " unfit"}${o.rec ? " rec" : ""}" data-key="${o.key}"><div class="cch"><b>${o.name}</b>${tierTag(o.tier)}</div>
-        <div class="ccsub">${CATS[o.cat].name} · ${ORGS[o.org]}${o.rec ? " · <em>recommended</em>" : ""}</div>
-        <p class="ccd">${o.desc}</p><div class="ccr">${o.route}</div>
-        <div class="ccf"><span>${o.km.toFixed(1)} km</span><span>about ${o.mins} min</span><span>${plural(o.legs.length, "leg")}</span>${load ? `<span>${pax && !o.legs.some(L => L.crates && L.do !== "pax") ? loadWords(pax) : loadWords(load)}</span>` : ""}<span>due within ${plural(o.due, "flight")}</span></div>
-        <div class="ccp"><b>${o.pay + o.bonus} coins</b> <small>${o.pay} + ${o.bonus} on completion</small> · ${o.xp} XP${o.grants ? ` · earns <b>${QUALS[o.grants].name}</b>` : ""}</div>
-        ${objs.length ? `<div class="cco">Objectives: ${objs.join("; ")}</div>` : ""}
-        ${o.risks.length ? `<div class="risks">${o.risks.map(r => `<span>${r}</span>`).join("")}</div>` : ""}
-        ${o.reqs.length ? reqList(o.reqs) : ""}
-        ${o.missing.length ? `<div class="miss"><b>Your aircraft can't fly it yet:</b> ${o.missing.join(" ")}</div>` : ""}
-        <div class="row"><button class="main small" data-accept="${o.key}" ${!o.ok || full ? "disabled" : ""}>${!o.ok ? "Not with this aircraft" : full ? `You hold ${BOARD.active} already` : "Accept"}</button><button class="alt small" data-atlas-sel="${firstPlace}">On the map</button></div></div>`;
-}
-// a locked template's card: what it is, and every prerequisite, met or not
-const lockedCard = o => `<div class="cc lock"><div class="cch"><b>${o.name}</b>${tierTag(o.tier, true)}</div>
-    <div class="ccsub">${CATS[o.cat].name} · ${ORGS[o.org]}${o.grants ? ` · earns ${QUALS[o.grants].name}` : ""}</div><p class="ccd">${o.desc}</p>
-    <div class="cco">To unlock:</div>${reqList(o.reqs)}</div>`;
-const SORTS = { rec: ["Recommended", (a, b) => b.score - a.score], reward: ["Reward", (a, b) => (b.pay + b.bonus) - (a.pay + a.bonus)], distance: ["Distance", (a, b) => a.km - b.km], deadline: ["Deadline", (a, b) => a.due - b.due], tier: ["Tier", (a, b) => a.tier - b.tier || b.score - a.score] };
-function missionsArea(is) {
-    const { job } = leg(is), off = offNote(is, "jobs"), B = boardAt(is);
-    if (job && !job.cid) {
-        // a load that belongs to no contract (an old save's, or a test's): deliver it or give it up
-        const t = islandOf(job.to);
-        return `${off}<div class="contract"><h3>Aboard: ${job.kind === "passengers" ? plural(job.crates, "passenger") : `${job.crates * CRATE} kg of ${job.goods}`}</h3>
-            <p>For <b>${t.name}</b>, ${(Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z) / 1000).toFixed(1)} km away. ${MISSION[job.kind || "cargo"](job)}. Pays <b>${Number.isFinite(job.pay) ? job.pay : job.crates * job.rate} coins</b> on delivery.</p>
-            ${arm === "cancel" ? `<button class="confirm" data-unload="1">Confirm: unload and give it up</button>` : `<button class="alt" data-unload="1">Unload and give it up</button>`}</div>`;
-    }
-    if (!B) return `${off}${heldBlock(is)}`;
-    const unc = unchartedInRange(is), uncNote = unc ? `<p class="note">${unc === 1 ? "One more airstrip" : `${unc} more airstrips`} in range ${unc === 1 ? "isn't" : "aren't"} on your chart: no delivery goes where you haven't charted. Charting contracts send you to look.</p>` : "";
-    const full = save.contracts.length >= BOARD.active;
-    const fits = o => (!pick.tier || o.tier === pick.tier) && (!pick.dest || o.legs.some(L => L.to === pick.dest));
-    const offers = B.offers.filter(fits).sort(SORTS[pick.sort][1]), locked = B.locked.filter(o => !pick.tier || o.tier === pick.tier);
-    const counts = { now: B.offers.filter(o => o.ok).length, locked: B.locked.length };
-    for (const g of Object.keys(GROUPS)) counts[g] = B.offers.filter(o => o.group === g).length;
-    const grp = pick.grp;
-    let list;
-    if (grp === "locked") list = locked.length ? locked.map(lockedCard).join("") : `<p class="note">Nothing is locked: every tier is open to you.</p>`;
-    else {
-        const shown = grp === "now" ? (pick.all || pick.dest ? offers : offers.filter(o => o.rec)) : offers.filter(o => o.group === grp);
-        const more = grp !== "now" ? B.locked.filter(o => o.group === grp).length : 0;
-        list = (shown.length ? shown.map(o => offerCard(o, full)).join("") : `<p class="note">${grp === "now" ? "Nothing on the board here fits." : "No contract of this kind on the board here today."}${B.offers.length && grp === "now" ? "" : " Other strips, other days and new places bring other work."}</p>`)
-            + (grp === "now" && !pick.dest && offers.length > shown.length ? `<p><button class="alt small" data-all="1">Show the full board: ${plural(offers.length, "contract")}</button></p>` : grp === "now" && pick.all && !pick.dest ? `<p><button class="alt small" data-all="0">Only the recommended</button></p>` : "")
-            + (more ? `<p class="note">${plural(more, "more contract")} of this kind ${more === 1 ? "is" : "are"} locked: see Locked.</p>` : "");
-    }
-    const chip = (id, label) => `<button class="${grp === id ? "sel" : ""}" data-grp="${id}">${label}<i>${counts[id]}</i></button>`;
-    return `${off}${pilotBlock(B)}${heldBlock(is)}
-        ${pick.why ? `<p class="note off">${pick.why}</p>` : ""}
-        <h4>The board here</h4>
-        <div class="mfilt">${chip("now", "Available now")}${Object.entries(GROUPS).map(([g, n]) => chip(g, n)).join("")}${chip("locked", "Locked")}</div>
-        <div class="msort"><label>Sort <select data-sort="1">${Object.entries(SORTS).map(([k, [n]]) => `<option value="${k}" ${pick.sort === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-            <label>Tier <select data-tierf="1"><option value="0">All</option>${Object.keys(TIERS).map(t => `<option value="${t}" ${pick.tier === +t ? "selected" : ""}>T${t} ${TIERS[t].name}</option>`).join("")}</select></label>
-            ${pick.dest ? `<button class="alt small" data-dest-clear="1">Only to ${islandOf(pick.dest).name}: show all</button>` : ""}</div>
-        <div class="cards">${list}</div>${uncNote}
-        <p class="note">Contracts are judged the same in every control profile; Pilot and Simulation earn a little more experience. Deadlines count the flights you make while a contract is in hand.</p>`;
-}
+// ---------- Cargo: the load for the destination ----------
+// One control, the load in crates of 50 kg, and what it does: the pay, the weight, the take-off run against this
+// runway and the range against the distance. It warns; only the departure checks (the footer) stop a take-off.
 function cargoArea(is) {
-    const { job, crates } = leg(is), kg = crates * CRATE, m = MASS + kg, off = offNote(is, "loading");
-    const manifest = job ? `<p>Aboard: <b>${job.kind === "passengers" ? plural(job.crates, "passenger") : `${kg} kg of ${job.goods}`}</b> for <b>${islandOf(job.to).name}</b>.${job.cid ? " It belongs to the contract in hand: see Missions." : " Unload it under Missions."}</p>`
-        : `<p class="note">Nothing loaded. A contract's load goes aboard when you accept it, where it waits. <button class="alt" data-tab="missions">Mission control</button></p>`;
-    const bar = (n, of, label) => `<div class="bar"><span>${label}</span><i><b style="width:${of ? Math.min(100, n / of * 100) : 0}%"></b></i><span>${n} of ${of}</span></div>`;
-    return `${off}${manifest}
-        ${bar(crates, SP.crates, "Hold")}${bar(crates, liftCrates(), "Engine lifts")}
-        <p class="note">${kg ? `Loaded: ${m} kg, ${pct(kg, MASS)} over empty. Rotate at about ${rotateKt(m)} kt and approach at about ${approachKt(m)} kt (empty: ${rotateKt(MASS)} and ${approachKt(MASS)}). Heavier means slower climbs, sluggish controls and a softer touchdown needed.`
-            : `Every crate pays, but makes the plane heavier: longer take-off runs, faster stalls, slower climbs and harder landings. Empty, rotate at about ${rotateKt(MASS)} kt.`}</p>`;
+    const off = offNote(is, "loading"), t = save.dest && byId(save.dest);
+    if (off) return off;
+    if (!t || !pays(save, save.dest, is)) return `<p class="note">${t ? "Cargo goes only to strips you have charted: this one isn't yet." : "Pick where to fly first: cargo goes to a charted airstrip."}</p><div class="row"><button class="main" data-tab="missions">Fly to…</button></div>`;
+    const n = save.job ? save.job.crates : 0, max = maxLoad(), kg = n * CRATE, q = payFor(is, t, n), D = difficulty(t);
+    const R = readiness(is, t, n), ts = takeoffSense(is.rw, t, t.wind), est = runCheck(R, (is.rw.slope || 0) * ts);
+    const tightRun = est > R.len * 0.75, tightRange = R.range < R.d * 1.15;
+    return `<div class="loadctl" role="group" aria-label="Load">
+            <button class="step" data-load="${n - 1}" aria-label="One crate less" ${n <= 0 ? "disabled" : ""}>−</button>
+            <div class="loadval"><b>${kg} kg</b><span>${n} of ${max} ${max === 1 ? "crate" : "crates"}</span></div>
+            <button class="step" data-load="${n + 1}" aria-label="One crate more" ${n >= max ? "disabled" : ""}>+</button></div>
+        <div class="facts" aria-live="polite">
+            <div><span>Pays at ${t.name}</span><b>${n ? `${q.total} coins` : "nothing: no load"}</b></div>
+            <div><span>Weight</span><b>${MASS + kg} kg${kg ? ` (+${pct(kg, MASS)})` : ""}</b></div>
+            <div class="${tightRun ? "tight" : ""}"><span>Take-off run</span><b>about ${est} m of ${R.len} m</b></div>
+            <div class="${tightRange ? "tight" : ""}"><span>Range</span><b>${(R.range / 1000).toFixed(1)} km for ${(R.d / 1000).toFixed(1)} km</b></div></div>
+        <p class="note">${q.km.toFixed(1)} km to ${t.name}, landing ${D.level} of 5 (${D.name.toLowerCase()}, ×${D.mult})${D.why.length ? `: ${D.why.join(", ")}` : ""}. ${kg ? `Rotate at about ${rotateKt(MASS + kg)} kt, approach at about ${approachKt(MASS + kg)} kt.` : `Empty, the flight pays nothing.`}</p>`;
 }
 function fleetArea(is) {
     const a = AC[save.plane], cur = aircraftNumbers(save.plane), off = offNote(is, "aircraft");
@@ -215,7 +153,7 @@ function fleetArea(is) {
     }).join("");
     return `${devMode() ? `<p class="note dev">Developer mode is on: upgrades and aircraft cost nothing. Switch it off under Settings, Flying.</p>` : ""}
         <div class="up sel current"><h3>${a.name}<small>flying</small></h3>${facts}</div>${off}
-        <h4>Your fleet and aircraft for sale</h4><div class="ups">${planes}</div><p class="note">Upgrades fit every aircraft. Switching aircraft keeps the job aboard if the new one can lift it.</p>`;
+        <h4>Your fleet and aircraft for sale</h4><div class="ups">${planes}</div><p class="note">Upgrades fit every aircraft. Switching aircraft keeps the load aboard: lighten it under Cargo if the new one lifts less.</p>`;
 }
 function upArea(is) {
     const off = offNote(is, "upgrades"), ok = !off;
@@ -253,7 +191,7 @@ function servicesArea(is) {
         ${row("refuel", `Tank full: ${Math.round(SP.cap)} L, free at every stop.`)}
         ${row("repair", repaired ? `The gear was repaired after the heavy landing: ${-repaired[1]} coins.` : "The aircraft needs no repairs.")}
         ${row("rest", night ? `It is ${clockText(clock)}${isNight() ? ", night" : ": the light is going"}.` : `It is ${clockText(clock)}, daylight.`, night ? `<button class="alt" data-wait="1">Wait for morning</button>` : "")}
-        ${row("jobs", "Jobs to nearby airstrips: see Missions.")}${row("loading", "Crates and passengers: see Cargo.")}
+        ${row("loading", "Crates for the strip you fly to: see Cargo.")}
         ${row("upgrades", "Engine, propeller, tank, wing and more: see Upgrades.")}${row("aircraft", "Aircraft for sale: see Fleet.")}`;
 }
 
@@ -286,17 +224,14 @@ export function hub(is) {
     here = is;
     const { crates } = leg(is), kg = crates * CRATE;
     const area = AREAS.find(a => a.id === htab) || AREAS[0];
-    const body = { log: logArea, missions: missionsArea, cargo: cargoArea, fleet: fleetArea, up: upArea, map: mapArea, services: servicesArea }[area.id](is);
+    const body = { log: logArea, missions: flyArea, cargo: cargoArea, fleet: fleetArea, up: upArea, map: mapArea, services: servicesArea }[area.id](is);
     const can = service(is, "upgrades").ok ? UPS.filter(u => { const c = upgradeCost(u.id); return c !== null && save.coins >= c; }).length : 0;
-    const badge = { missions: save.contracts.length ? String(save.contracts.length) : "", cargo: kg ? `${kg} kg` : "", up: can ? String(can) : "", log: arrival.at === is.rw.id && arrival.lines.length ? "new" : "" };
+    const badge = { cargo: kg ? `${kg} kg` : "", up: can ? String(can) : "", log: arrival.at === is.rw.id && arrival.lines.length ? "new" : "" };
     const navBtn = a => { const off = a.need && !service(is, a.need).ok; return `<button data-tab="${a.id}" class="${htab === a.id ? "sel" : ""}${a.main ? "" : " sec"}${off ? " off" : ""}"${off ? ` title="${service(is, a.need).why}"` : ""}>${icon(a.id)}<span>${a.label}</span>${badge[a.id] ? `<i>${badge[a.id]}</i>` : ""}</button>`; };
     const card = $("hangarCard"), old = $("hbody"), keep = old && old.dataset.tab === htab ? old.scrollTop : 0;
     card.innerHTML = `<nav id="hnav" class="${more ? "more" : ""}" aria-label="Ground operations">${AREAS.filter(a => a.main).map(navBtn).join("")}<button data-more="1" class="morebtn${!area.main ? " sel" : ""}">${icon("more")}<span>More</span></button><div class="secrow">${AREAS.filter(a => !a.main).map(navBtn).join("")}</div></nav>
         <div id="hmain"><h3 id="harea">${area.title}</h3><div id="hbody" data-tab="${htab}">${body}</div><div id="hfoot">${footer(is)}</div></div>`;
     $("hbody").scrollTop = keep;
-    // the board's filter chips scroll sideways: keep the chosen one in sight
-    const chips = card.querySelector(".mfilt"), chosen = chips && chips.querySelector(".sel");
-    if (chosen) chips.scrollLeft = Math.max(0, chosen.offsetLeft - chips.offsetLeft - 24);
     $("hName").textContent = is.name;
     $("hCoins").textContent = `${save.coins} coins`;
     const has = facilitiesAt(is).map(f => FACILITIES[f].name);
@@ -306,12 +241,10 @@ export function hub(is) {
     show("pHangar");
     if (htab === "map") mapPreview(is);
 }
-// the map, full screen, from the hub: a destination can be picked on it, and a place's jobs found
+// the map, full screen, from the hub: a destination can be picked on it (Fly here), as on the Fly to list
 function mapOpts(is) {
-    const B = boardAt(is), jobs = B ? B.offers.filter(o => o.ok).map(o => ({ to: o.legs[0].to, kind: o.legs[0].kind || "cargo", label: o.name })) : [];
-    return { mode: "hub", here: is, target, jobs,
+    return { mode: "hub", here: is, target,
         onDest: id => setDest(is, id), onClearDest: () => clearDest(),
-        onJobs: id => { setHtab("missions"); Object.assign(pick, { grp: "now", dest: id }); hub(is); },
         onClose: () => { if (here === is) hub(is); } };
 }
 export function openHubMap(is, extra = {}) { openAtlas(Object.assign(mapOpts(is), extra)); }
@@ -344,13 +277,9 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.atlas) return openHubMap(is);
     if (ds.atlasSel) return openHubMap(is, { sel: ds.atlasSel });
     if (ds.track) return openHubMap(is, { track: +ds.track });
-    if (ds.grp) { pick.grp = ds.grp; pick.why = ""; arm = null; return hub(is); }
-    if (ds.all) { pick.all = ds.all === "1"; return hub(is); }
-    if (ds.destClear) { pick.dest = null; return hub(is); }
-    if (ds.accept) { const r = acceptContract(is, ds.accept); pick.why = r.ok ? "" : r.why; arm = null; if (r.ok) chime([523, 784]); return hub(is); }
-    if (ds.cfocus) { focusContract(is, ds.cfocus); arm = null; return hub(is); }
-    if (ds.cancel) { if (arm !== "cancel:" + ds.cancel) { arm = "cancel:" + ds.cancel; return hub(is); } cancelContract(ds.cancel); arm = null; return hub(is); }
-    if (ds.unload) { if (arm !== "cancel") { arm = "cancel"; return hub(is); } cancelJob(); arm = null; return hub(is); }
+    if (ds.sort) { pick.sort = pick.sort === "pay" ? "near" : "pay"; return hub(is); }
+    if (ds.go) { if (save.dest === ds.go) clearDest(); else if (setDest(is, ds.go)) chime([523, 784]); arm = null; return hub(is); }
+    if (ds.load !== undefined) { setLoad(is, +ds.load); arm = null; return hub(is); }
     if (ds.ac) {
         const id = ds.ac, own = save.owned.includes(id), cost = own ? 0 : price(AC[id].cost);
         if (cost > 0 && arm !== "ac:" + id) { if (save.coins >= cost) arm = "ac:" + id; return hub(is); }
@@ -381,13 +310,5 @@ $("hangarCard").addEventListener("click", e => {
         setBoughtT(0); orbit.seek = true;
         hub(is);
     }
-});
-// Mission Control's sort and tier filter
-$("hangarCard").addEventListener("change", e => {
-    const ds = e.target.dataset || {};
-    if (!here || !(ds.sort || ds.tierf)) return;
-    if (ds.sort) pick.sort = SORTS[e.target.value] ? e.target.value : "rec";
-    if (ds.tierf) pick.tier = +e.target.value || 0;
-    hub(here);
 });
 addEventListener("resize", () => { if (here && htab === "map" && $("pHangar").classList.contains("on")) mapPreview(here); });

@@ -212,6 +212,8 @@ The flight log should let the player select a prior route and review its destina
 
 ## 23. Mission Control and Difficulty Progression
 
+> **Superseded (2026-12-14).** The user replaced the contract board with destination + cargo: pick any charted or visited strip, set the load in kg, and the pay grows with the distance, the load and how hard the strip is to land on (`src/data/pay.js`). Contracts, tiers, qualifications, experience and standing were removed, and old saves migrate (save version 8). The rest of this section is kept as the record of the earlier design and is not to be built.
+
 ### 23.1 Product goal
 
 Mission Control should become a substantial, reusable contract system that provides a clear next objective at every stage of the career. It should offer a broad range of work, while ensuring new players encounter only jobs that are suitable for their experience and starting aircraft.
@@ -714,6 +716,8 @@ Implement the systems as playable increments. Each release must work with existi
 
 ### Release 3 — Mission Control 2.0
 
+> **Superseded (2026-12-14).** The user replaced the contract board with destination + cargo: pick any charted or visited strip, set the load in kg, and the pay grows with the distance, the load and how hard the strip is to land on (`src/data/pay.js`). Contracts, tiers, qualifications, experience and standing were removed, and old saves migrate (save version 8). This release was built and then replaced; what follows no longer applies.
+
 **Scope**
 - Introduce the five difficulty tiers and central eligibility rules.
 - Build the initial 40–60 reusable mission-template library.
@@ -728,6 +732,8 @@ Implement the systems as playable increments. Each release must work with existi
 - Active and multi-stage missions survive save / load correctly.
 
 ### Release 4 — Cargo and Local Trading
+
+> **Superseded (2026-12-14).** The user replaced the contract board with destination + cargo: pick any charted or visited strip, set the load in kg, and the pay grows with the distance, the load and how hard the strip is to land on (`src/data/pay.js`). Contracts, tiers, qualifications, experience and standing were removed, and old saves migrate (save version 8). Cargo is now one load in kg, up to the payload, with no manifest, handling properties or trading; what follows is superseded.
 
 **Scope**
 - Add richer cargo definitions, manifest management, handling properties, and local supply / demand.

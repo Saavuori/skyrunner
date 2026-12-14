@@ -50,30 +50,33 @@ function helpers() {
             }
             D.settle(sv); s.saves.persist(sv);
         },
-        // Mission Control's scenes (Release 3): a pilot at a stage of the career, on Home Key with the chain charted (a
-        // new game: only the leads), no contract held; quals and the rest go on the record
+        // the deliveries' scenes: a game at a stage, on Home Key with the chain charted (a new game: only the leads),
+        // nothing aboard and no destination
         career(stage) {
             const s = window.__sky, sv = s.save;
             s.map.close();
-            Object.assign(sv, { contracts: [], job: null, dest: null, trips: 0, at: "home.strip.00", coins: 640 });
-            sv.pilot = { xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 };
-            if (stage === "new") { this.explore(false); return; }
-            sv.visited = [0, 1, 2, 3].map(k => s.island(k).rw.id); sv.leads = [];
-            for (let m = 0; m <= 6; m++) { sv.places[s.island(m).id] = m <= 3 ? 3 : 2; sv.places[s.island(s.EASY + m).id] = 2; }
-            if (stage === "some") Object.assign(sv.pilot, { xp: 65, missions: 2, landings: ["g", "b", "f", "g"], quals: [], rep: { post: 2, survey: 1 } });
-            if (stage === "mid") Object.assign(sv.pilot, { xp: 520, missions: 11, landings: ["b", "g", "b", "b", "g", "f", "b", "g"], quals: ["checkride", "unpaved", "glide"], rep: { post: 6, market: 3, tours: 3 } });
-            s.discovery.settle(sv); s.saves.persist(sv);
+            Object.assign(sv, { job: null, dest: null, trips: 0, at: "home.strip.00", coins: 640 });
+            if (stage === "new") { this.explore(false); s.refreshLand(); return; }
+            sv.visited = [0, 1, 2, 3].map(k => s.island(k).rw.id); sv.leads = [{ id: s.island(9).id, from: s.island(3).rw.id }];
+            for (let m = 0; m <= 8; m++) { sv.places[s.island(m).id] = m <= 3 ? 3 : 2; sv.places[s.island(s.EASY + m).id] = 2; }
+            sv.places[s.island(9).id] = 1;
+            s.discovery.settle(sv); s.saves.persist(sv); s.refreshLand();
         },
-        // in flight on a contract's first leg, some way out from Home Key (the phone scenes)
+        // in flight to Palmera with 150 kg aboard, some way out from Home Key (the phone scenes)
         phoneFlight() {
-            const s = window.__sky, C = s.contracts;
+            const s = window.__sky;
             this.career("mid"); s.clock = 10.5;
-            let o = null; for (let d = 0; d < 20 && !o; d++) { s.save.trips = d; o = C.here().offers.find(x => x.tpl === "mail_round" && x.ok) || C.here().offers.find(x => x.ok); }
-            if (o) C.take(o.key);
+            s.delivery.go("home.strip.02"); s.delivery.load(3);
             s.respawn(); s.setWeather("fair"); this.air({ ahead: 900, alt: 160, kt: 78, yaw: 0.5 });
         },
-        // the hub's Mission Control on the strip the plane stands on
+        // the hub's Fly to list on the strip the plane stands on
         missions() { const s = window.__sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="missions"]').click(); },
+        // landed at Palmera with 150 kg for it, gently: the receipt with its breakdown
+        receipt() {
+            const s = window.__sky;
+            this.career("mid"); s.clock = 12; s.respawn(); s.delivery.go("home.strip.02"); s.delivery.load(3);
+            s.st.vel.set(0, 0, 0); s.st.lastSink = 0.6; s.st.lastDrift = 0; s.st.lastHeavy = false; s.arrive("home.strip.02");
+        },
         key(code) { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); },
         air({ ahead = 600, alt = 150, kt = 75, yaw = 0, thr = 0.7 } = {}) {
             const st = window.__sky.st, V = st.pos.constructor, f = new V(0, 0, -1).applyQuaternion(st.q);
@@ -203,20 +206,15 @@ const SCENES = [
     { name: "49-map-sighted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.04" }); SH.frames(2); } },
     { name: "50-map-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.easy.03" }); SH.frames(2); } },
     { name: "51-map-flight", run: () => { const s = __sky; s.clock = 17.5; SH.explore(true); s.respawn(); SH.air({ ahead: 1500, alt: 300 }); SH.fly(4); s.map.flight(); SH.frames(2); } },
-    // Mission Control (Release 3): the board on a new game; a pilot two contracts in, on the Locked list; a two-leg
-    // contract half flown; the board filtered and sorted; on a phone held upright; and the contract's line on the HUD
-    { name: "52-mc-new", run: () => { SH.career("new"); SH.missions(); SH.frames(120); } },
-    { name: "53-mc-locked", run: () => { SH.career("some"); SH.missions(); document.querySelector('#hangarCard [data-grp="locked"]').click(); SH.frames(60); } },
-    { name: "54-mc-progress", run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.respawn();
-        let o = null; for (let d = 0; d < 20 && !o; d++) { s.save.trips = d; o = C.here().offers.find(x => x.tpl === "mail_round" && x.ok); }
-        C.take(o.key); s.st.vel.set(0, 0, 0); s.arrive(o.legs[0].to); document.querySelector('#hangarCard [data-tab="missions"]').click(); SH.frames(120); } },
-    { name: "55-mc-filters", run: () => { SH.career("mid"); SH.missions(); const q = x => document.querySelector('#hangarCard ' + x); q('[data-grp="aviation"]').click();
-        const sel = q("[data-sort]"); sel.value = "reward"; sel.dispatchEvent(new Event("change", { bubbles: true })); SH.frames(60); } },
-    { name: "56-mc-phone", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); const all = document.querySelector('#hangarCard [data-all="1"]'); if (all) all.click();
-        const b = document.getElementById("hbody"), f = b.querySelector(".mfilt"); b.scrollTop = f.offsetTop - b.offsetTop - 30; SH.frames(60); } },
-    { name: "57-mc-hud", run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.clock = 12; s.respawn();
-        let o = null; for (let d = 0; d < 20 && !o; d++) { s.save.trips = d; o = C.here().offers.find(x => x.tpl === "medical_equipment" && x.ok) || C.here().offers.find(x => x.tpl === "mail_round" && x.ok); }
-        C.take(o.key); s.respawn(); SH.air({ ahead: 900, alt: 160 }); SH.fly(2); SH.quiet(); SH.frames(2); } },
+    // deliveries: Fly to on a new game and some way in (nearest first, then best pay first, with a destination picked);
+    // the cargo stepper with the live pay; the arrival receipt with its breakdown; the map's Fly here; the HUD line
+    { name: "52-fly-new", run: () => { SH.career("new"); SH.missions(); SH.frames(120); } },
+    { name: "53-fly-list", run: () => { SH.career("mid"); SH.missions(); SH.frames(60); } },
+    { name: "54-fly-by-pay", run: () => { SH.career("mid"); SH.missions(); document.querySelector('#hangarCard [data-sort]').click(); document.querySelector('#hangarCard [data-go="home.strip.05"]').click(); SH.frames(60); } },
+    { name: "55-cargo", run: () => { SH.career("mid"); SH.missions(); document.querySelector('#hangarCard [data-go="home.strip.04"]').click(); document.querySelector('#hangarCard [data-tab="cargo"]').click(); SH.frames(60); } },
+    { name: "56-receipt", run: () => { SH.receipt(); SH.frames(120); } },
+    { name: "57-map-fly-here", run: () => { const s = __sky; SH.career("mid"); s.clock = 12; s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.06" }); SH.frames(2); } },
+    { name: "76-delivery-hud", run: () => { const s = __sky; SH.career("mid"); s.clock = 12; s.delivery.go("home.strip.04"); s.delivery.load(4); s.respawn(); SH.air({ ahead: 900, alt: 160 }); SH.fly(2); SH.quiet(); SH.frames(2); } },
     // the streamed terrain (step 5a-3): high over generated land with the planet's curve; a low pass along a generated
     // coast; the home archipelago from high up, with nothing generated showing through its sea; the tiles' levels
     // in the debug overlay; and flying far from home after the frame has moved
@@ -228,18 +226,17 @@ const SCENES = [
         // just short of the frame's edge: a second of flying moves the frame to the aircraft
         const st = s.st, f = W.frameNo, hd = 300 * Math.PI / 180; st.pos.x += Math.sin(hd) * 3990; st.pos.z -= Math.cos(hd) * 3990; st.pos.y = Math.max(0, s.groundAt(st.pos.x, st.pos.z)) + 260;
         SH.fly(1.5); window.__shifted = W.frameNo - f; await SH.stream(); SH.fly(0.5); SH.quiet(); } },
-    // the phone UI: a phone on its side in flight with a contract in hand (its chip collapsed, then opened), the
-    // approach cue on final, the same flight held upright; the hub held upright (the departure line collapsed and
-    // opened, the cargo area with a load aboard, the arrival after a first landing); the map's panel upright; the pause menu,
+    // the phone UI: a phone on its side in flight with a load aboard, the approach cue on final, the same flight held
+    // upright; the hub held upright (Fly to, the departure line collapsed and opened, the cargo stepper, the arrival
+    // after a first landing, the receipt of a delivery); the map's panel upright; the pause menu,
     // the main menu and the touch layout editor on a phone on its side
     { name: "63-phone-flight", vp: { width: 844, height: 390 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); SH.frames(2); } },
-    { name: "64-phone-contract", vp: { width: 844, height: 390 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); const c = document.getElementById("hobj"); c.click(); SH.frames(2); } },
+    { name: "64-phone-receipt", vp: { width: 390, height: 844 }, run: () => { SH.receipt(); SH.frames(120); } },
     { name: "65-phone-approach", vp: { width: 844, height: 390 }, run: () => { const s = __sky; SH.career("mid"); s.clock = 13; s.respawn(); s.setWeather("fair"); s.setWind(5, 1.2); SH.final(1600, 85, 68); SH.fly(4.5); SH.frames(2); } },
     { name: "66-phone-portrait-flight", vp: { width: 390, height: 844 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); SH.frames(2); } },
     { name: "67-phone-hub", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); SH.frames(60); } },
     { name: "68-phone-hub-footer", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); const f = document.querySelector("#hfoot [data-foot]"); if (f) f.click(); SH.frames(60); } },
-    { name: "69-phone-cargo", vp: { width: 390, height: 844 }, run: () => { const s = __sky, C = s.contracts; SH.career("mid"); s.clock = 12; s.respawn();
-        const o = C.here().offers.find(x => x.ok && x.legs.some(L => L.crates && L.do !== "pax")); if (o) C.take(o.key); s.st.vel.set(0, 0, 0); s.arrive(); document.querySelector('#hangarCard [data-tab="cargo"]').click(); SH.frames(120); } },
+    { name: "69-phone-cargo", vp: { width: 390, height: 844 }, run: () => { SH.career("mid"); SH.missions(); document.querySelector('#hangarCard [data-go="home.strip.03"]').click(); document.querySelector('#hangarCard [data-tab="cargo"]').click(); SH.frames(120); } },
     { name: "70-phone-arrival", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("new"); s.clock = 12; s.respawn(); s.st.vel.set(0, 0, 0); s.arrive(1); SH.frames(120); } },
     { name: "71-phone-map", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.03" }); SH.frames(2); } },
     { name: "72-phone-pause", vp: { width: 844, height: 390 }, run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 700, alt: 120, kt: 75 }); SH.fly(2); document.getElementById("pause").click(); SH.frames(2); } },

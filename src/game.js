@@ -5,13 +5,13 @@ import { reachOf } from "./world/ids.js";
 import { atHome, setFrame } from "./world/origin.js";
 import { homeFrame } from "./world/planet.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
-import { CRATE, land, mmss, rotateKt } from "./world/jobs.js";
+import { CRATE, land, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
 import { appr, landingSense, rwyNum, setAppr, takeoffSense } from "./world/beacons.js";
 import { planFlight, setWeather, wx } from "./world/weather.js";
-import { clock, isNight, setClock } from "./world/daytime.js";
+import { clock, setClock } from "./world/daytime.js";
 import { plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
 import { enterHangar, leaveHangar } from "./ui/hangar.js";
@@ -29,10 +29,12 @@ import { systemsReset } from "./flight/systems.js";
 import { buzzGear } from "./ui/haptics.js";
 import { openSettings } from "./ui/settings.js";
 import { applyLayout } from "./ui/layout.js";
-import { MISSIONS, REWARDS } from "./data/missions.js";
+import { REWARDS } from "./data/missions.js";
+import { LANDING } from "./data/pay.js";
+import { difficulty, payFor } from "./world/delivery.js";
+import { quote } from "./ops.js";
 import { SIGHTED, aim, bearing, compass, visit } from "./discovery.js";
 import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "./tracks.js";
-import { arrive as contractsArrive } from "./world/contracts.js";
 
 // ---------- game flow ----------
 export let state = "menu";
@@ -95,9 +97,11 @@ export function prepareLeg(is) {
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
     st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
+    // the load aboard: its pay quoted from this strip (src/ops.js)
+    if (save.job) quote(is);
     st.cargo = save.job ? save.job.crates * CRATE : 0;
     recReset();
-    mis.t = 0; mis.comfort = 100; mis.cool = 0; st.engineOut = false; mis.cut = false; mis.primed = false;
+    mis.t = 0; st.engineOut = false;
     setAppr({ n: t.n, s: landingSense(t, rw.x, rw.z) });
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
@@ -106,7 +110,7 @@ export function prepareLeg(is) {
     snapPose();
     // the flight log: a flight that flew and didn't land or crash was given up; this leg starts a new one
     if (endTrack(save, "abandoned")) persist();
-    startTrack(rw.id, { ac: save.plane, wx: wx.kind, hr: clock, job: save.job ? (save.job.kind === "cargo" ? save.job.goods : save.job.kind) : null });
+    startTrack(rw.id, { ac: save.plane, wx: wx.kind, hr: clock, job: save.job ? "cargo" : null });
     exploreReset();
 }
 export function play() {
@@ -117,7 +121,7 @@ export function play() {
     state = "fly"; show(null);
     const L = legText(target(), st.pos.x, st.pos.z);
     if (reach() === 0) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
-    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of ${save.job.goods} to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
+    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
     else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
 }
 export const dist2 = is => Math.hypot(is.rw.x - st.pos.x, is.rw.z - st.pos.z);
@@ -153,26 +157,24 @@ export function arrive(is) {
         if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Butter-smooth landing", R.butter]);
         else if (!firmTouch(st.lastSink, st.lastDrift)) lines.push(["Smooth landing", R.smooth]);
     }
-    const job = save.job, comfort = Math.round(mis.comfort - (st.lastHeavy ? MISSIONS.passengers.comfort.heavy : firmTouch(st.lastSink, st.lastDrift) ? MISSIONS.passengers.comfort.firm : 0));
+    // the load, if this is where it goes (src/data/pay.js): the pay quoted at the take-off, its parts on the receipt,
+    // and the landing's bonus or deduction on top
+    const job = save.job, P = LANDING;
     if (job && job.to === id) {
-        const base = Number.isFinite(job.pay) ? job.pay : job.crates * job.rate;
-        lines.push([job.kind === "passengers" ? `Flew ${job.crates} passengers` : `Delivered ${job.crates * CRATE} kg of ${job.goods}`, base]);
-        if (job.kind === "passengers") { const C = MISSIONS.passengers.comfort, c = comfort; lines.push([`Passenger comfort ${Math.max(0, c)}%`, c >= C.bonusAt ? Math.round(base * C.bonus) : -Math.round(base * (1 - Math.max(0, c) / 100))]); }
-        if (job.kind === "medical") lines.push(mis.t <= job.limit ? [`${job.goods === "medicine" ? "Medicine" : "Delivered"} in time: ${mmss(mis.t)} of ${mmss(job.limit)}`, Math.round(base * MISSIONS.medical.onTime)] : [`Late by ${mmss(mis.t - job.limit)}: ${job.goods === "medicine" ? "the clinic" : "they"} had to wait`, -Math.round(base * MISSIONS.medical.late)]);
-        if (job.kind === "glide") lines.push(mis.cut ? ["Check flight passed: dead-stick landing", job.bonus] : ["The examiner never got to cut the engine", 0]);
-        if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(base * R.heavy)]);
-        else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(base * R.firm)]);
-        else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(base * R.gentle)]);
-        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > R.crosswindFrom) lines.push(["Clean crosswind landing", Math.round(base * R.crosswind)]);
-        if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(base * R.shortField)]);
+        const from = islandOf(job.from || save.at), q = payFor(from, is, job.crates), pay = Number.isFinite(job.pay) ? job.pay : q.total, D = difficulty(is);
+        // the breakdown: the trip (its base and distance) and the load, then what the strip's difficulty adds (taking
+        // the rounding, so the lines add up to the pay)
+        const dist = Math.round(q.base + q.dist), load = Math.round(q.load);
+        lines.push([`Delivery to ${is.name}, ${q.km.toFixed(1)} km`, dist]);
+        lines.push([`Load: ${q.kg} kg`, load]);
+        lines.push([`Difficulty ${D.level} of 5, ${D.name.toLowerCase()}: ×${D.mult}`, pay - dist - load]);
+        if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(pay * P.heavy)]);
+        else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(pay * P.firm)]);
+        else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(pay * P.gentle)]);
+        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > P.crosswindFrom) lines.push(["Clean crosswind landing", Math.round(pay * P.crosswind)]);
+        if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(pay * P.shortField)]);
         save.job = null; save.trips++;
     }
-    // Mission Control (world/contracts.js): the landing goes on the pilot's record, and the contract in hand moves on:
-    // the leg judged against its objectives, legs flown in the air paid, the contract completed or run out of time
-    const firm = firmTouch(st.lastSink, st.lastDrift);
-    const C = contractsArrive(save, id, { job, landed: !!ld, firm, heavy: !!st.lastHeavy, gentle: gentleTouch(st.lastSink, st.lastDrift), drift: st.lastDrift || 0, ld,
-        night: isNight(), fuel: st.fuel / SP.cap, time: mis.t, comfort, cut: !!mis.cut, profile: save.profile });
-    lines.push(...C.lines);
     if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -R.repairs]);
     lines.forEach(l => save.coins += l[1]);
     save.coins = Math.max(0, save.coins);
@@ -183,7 +185,7 @@ export function arrive(is) {
     save.clock = setClock(clock % 24);
     persist();
     refreshLand();
-    arrival = { lines, notes: C.notes, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
+    arrival = { lines, notes: [], ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
     openHub(is, "log");
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
@@ -202,10 +204,12 @@ export function openHub(is, tab) {
 export const parkedOn = () => st.wheels >= 2 && st.airT === 0 && st.vel.length() < 1 && st.thr < 0.35 ? runwayUnder() || null : null;
 export function departHub(is) {
     leaveHangar();
+    // (the destination picked in the hub may be an island not built yet)
+    refreshLand();
     spawnOn(is); state = "fly"; show(null);
     const tt = target();
     const L = legText(tt, st.pos.x, st.pos.z);
-    flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of ${save.job.goods} for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
+    flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of cargo for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
 }
 // back to the plane where it stopped, brakes on, without taking off; the hub opens again from the pause menu
 export function parkFromHub(is) {

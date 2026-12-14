@@ -1,9 +1,8 @@
 import { Q, V3, clamp, noise, smooth } from "../util.js";
-import { MASS, SP, profile, save } from "../progress.js";
-import { SURF, approachKt, bumpAt, groundAt, surfaceAt } from "../world/jobs.js";
+import { MASS, SP, profile } from "../progress.js";
+import { SURF, bumpAt, groundAt, surfaceAt } from "../world/jobs.js";
 import { UP } from "../render/graphics.js";
-import { crash, flash, target } from "../game.js";
-import { MISSIONS } from "../data/missions.js";
+import { crash, flash } from "../game.js";
 import { cdAirframe, propForce } from "./aero.js";
 
 // ---------- flight model ----------
@@ -27,8 +26,8 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
-// the mission in flight: time since take-off, the passengers' comfort, and whether the examiner has cut the engine
-export const mis = { t: 0, comfort: 100, cool: 0, cut: false, pv: new V3() };
+// the flight in progress: the time since take-off
+export const mis = { t: 0 };
 export const _n = new V3(), _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q(), _up = new V3();
 // The wing is cambered: it lifts at zero angle of attack and stalls at CL 1.6 the right way up, but upside down
 // (a negative angle) it gives at most -0.6 before it stalls at about -10°: flying inverted takes some 60% more speed.
@@ -45,26 +44,9 @@ function CLof(a, brk = 3.5) {
 export const CHT = { green: 120, red: 245 };
 export const chtTarget = (rpm, V) => 70 + 170 * rpm ** 1.3 * (1.25 - 0.45 * Math.min(1, V / 50));
 export let hotWarned = false;
+// the flight's clock: from the moment the wheels leave the ground
 export function missionTick(dt) {
-    const job = save.job, kind = job ? job.kind : null;
     if (st.wheels === 0 || mis.t > 0) mis.t += dt;
-    mis.cool -= dt;
-    if (kind === "passengers" && st.airT > 1 && mis.primed) {
-        // how hard the seats push: the plane's acceleration plus gravity, along its up axis
-        _u.set(0, 1, 0).applyQuaternion(st.q);
-        const gz = ((st.vel.y - mis.pv.y) / dt + 9.81) * _u.y / 9.81 + ((st.vel.x - mis.pv.x) * _u.x + (st.vel.z - mis.pv.z) * _u.z) / dt / 9.81;
-        _r.set(1, 0, 0).applyQuaternion(st.q);
-        const C = MISSIONS.passengers.comfort, bankD = Math.abs(Math.asin(clamp(_r.y, -1, 1))) * 57.3, rough = bankD > C.bank ? C.bankLoss : 0, hard = gz > C.gHigh || gz < C.gLow ? C.gLoss : 0, stall = st.alpha > C.stallAlpha ? C.stallLoss : 0;
-        const loss = rough + hard + stall;
-        if (loss) { mis.comfort = Math.max(0, mis.comfort - loss * dt); if (mis.cool <= 0) { mis.cool = C.nag; flash("Passengers", stall ? "Screams from the cabin: the stall horn scared them." : hard ? "Coffee everywhere: ease the stick, smoother pulls and pushes." : "Steep turns make them queasy: keep the bank under 40°.", 3); } }
-    }
-    mis.pv.copy(st.vel); mis.primed = true;
-    const G = MISSIONS.glide.cut;
-    if (kind === "glide" && !mis.cut && st.airT > G.after) {
-        // the examiner pulls the throttle once the strip is within an easy glide
-        const t = target(), d = Math.hypot(t.rw.x - st.pos.x, t.rw.z - st.pos.z), agl = st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z));
-        if (d < Math.min(G.within, agl * G.glide) && d > G.closest) { mis.cut = st.engineOut = true; flash("Engine failure!", `The examiner has cut the engine. Glide at about ${approachKt(MASS + st.cargo) + 5} kt, flaps up until the landing is made, and put it down on the strip ahead.`, 6); }
-    }
 }
 export function engineHeat(dt) {
     const T = st.fuel > 0 ? chtTarget(st.rpm, st.ias) : 30;

@@ -1,22 +1,21 @@
 import { $, clamp } from "../util.js";
 import { SP, save } from "../progress.js";
-import { groundAt, mmss } from "../world/jobs.js";
+import { groundAt } from "../world/jobs.js";
 import { appr, rwyNum } from "../world/beacons.js";
 import { ac, eng, eng2, engGain, horn, hornGain, windF, windGain } from "../audio.js";
-import { _f, _r, _u, mis, sinkLimit, st, wind, windOn } from "../flight/physics.js";
+import { _f, _r, _u, sinkLimit, st, wind, windOn } from "../flight/physics.js";
 import { insideView } from "../render/cameras.js";
 import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
 import { CHARTED, aim } from "../discovery.js";
-import { hudLine } from "../world/contracts.js";
 import { toHome } from "../world/origin.js";
 
 // ---------- HUD ----------
 // A few numbers over the view (speed, height, where to and how far, the fuel as a line under them); the rest only when
 // it matters (a warning, the approach cue, the stall) or on a tap: the numbers open the attitude, climb, fuel, range and
-// engine, and the contract's chip opens its whole line.
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "hobj", "hobjN", "hobjD", "warn", "cue", "strip"].forEach(id => H[id] = $(id));
+// engine.
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip"].forEach(id => H[id] = $(id));
 let hudT = 0;
 // the instruments' second row: open by default on a big screen, closed on a phone
 const compact = () => matchMedia("(max-height: 500px), (max-width: 500px), (pointer: coarse)").matches;
@@ -26,10 +25,6 @@ setHudMore(!compact());
 addEventListener("resize", () => { if (!moreChosen) setHudMore(!compact()); });
 H.strip.addEventListener("click", () => { moreChosen = true; setHudMore(!document.body.classList.contains("hudmore")); });
 H.strip.addEventListener("keydown", e => { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); e.stopPropagation(); H.strip.click(); } });
-// the contract's chip: its whole line for a while when it changes, or on a tap
-let objT = 0;
-const openObj = on => { H.hobj.classList.toggle("open", on); H.hobj.setAttribute("aria-expanded", String(on)); };
-H.hobj.addEventListener("click", () => { const on = !H.hobj.classList.contains("open"); openObj(on); objT = on ? 8 : 0; });
 // the approach cue (tick.js): a line of short cues, shown on final until the wheels are down or the target is left behind
 let cueFor = null;
 export function setCue(html, t) { H.cue.innerHTML = html; H.cue.classList.toggle("show", !!html); cueFor = html ? t : null; }
@@ -85,7 +80,6 @@ export function hud(dt) {
     // the target as far as it is known (src/discovery.js): a rumoured island is an area, not a runway
     const t = target(), a = aim(save, t);
     drawMap(t, appr.s, a);
-    if (objT > 0) { objT -= dt; if (objT <= 0) openObj(false); }
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
     { const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944), w = wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm";
       H.amaplab.textContent = a.lv < CHARTED ? `${a.lead ? "rumoured" : "not charted"} · ${w}` : `RWY ${rwyNum(t, appr.s)} · ${w}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
@@ -97,16 +91,7 @@ export function hud(dt) {
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
     H.tdist.textContent = a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
-    const job = save.job;
-    H.tname.textContent = job && job.kind === "medical" ? `${nm} · ${mis.t <= job.limit ? mmss(job.limit - mis.t) + " left" : "late"}` : job && job.kind === "passengers" ? `${nm} · comfort ${Math.round(mis.comfort)}%` : st.cargo ? `${nm} · ${st.cargo} kg` : nm;
-    // the contract in hand: its name and leg in the chip, then what it asks (world/contracts.js)
-    const ob = hudLine(save);
-    if (H.hobj.textContent !== ob) {
-        const cut = ob.indexOf(" · ");
-        H.hobjN.textContent = cut < 0 ? ob : ob.slice(0, cut); H.hobjD.textContent = cut < 0 ? "" : ob.slice(cut);
-        H.hobj.classList.toggle("none", !ob); H.hobj.setAttribute("aria-label", ob ? `Contract: ${ob}` : "");
-        if (ob) { openObj(true); objT = 7; }
-    }
+    H.tname.textContent = st.cargo ? `${nm} · ${st.cargo} kg` : nm;
     // near the destination the approach map shows on a phone too; the cue goes once the wheels are down or the place behind
     const near = a.known && Math.hypot(dx, dz) < 6000;
     if (near !== document.body.classList.contains("near")) document.body.classList.toggle("near", near);
