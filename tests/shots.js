@@ -33,6 +33,23 @@ function helpers() {
     window.SH = {
         frames(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { now += dt * 1000; window.__raf(now); } },
         // fly the real simulation for secs of game time, with keys held
+        // the exploration map's scenes (Release 2): a new game's discoveries, or a game some way in: three islands
+        // visited along flown tracks (one ending in a crash), one charted, a few sighted, and the leads they gave
+        explore(mid) {
+            const s = window.__sky, sv = s.save, D = s.discovery, T = s.tracks;
+            s.map.close(); T.dropTrack();
+            Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], tracks: [], dest: null, job: null, at: "home.strip.00" });
+            D.visit(sv, "home.strip.00");
+            if (mid) {
+                const fly = (a, b, out, wob) => { const A = s.island(a).rw, B = s.island(b).rw; T.startTrack(A.id, { ac: "runner", wx: "fair", hr: 9 + a, job: null });
+                    for (let i = 0; i <= 16; i++) { const f = i / 16; T.trackPoint(A.x + (B.x - A.x) * f + Math.sin(f * Math.PI) * wob, 250, A.z + (B.z - A.z) * f, i * 25, true, true); }
+                    T.endTrack(sv, out, out === "landed" ? B.id : null); if (out === "landed") D.visit(sv, B.id); };
+                fly(0, 1, "landed", 500); fly(1, 2, "landed", -600); fly(2, 3, "crashed", 700);
+                D.raise(sv, "home.island.03", D.CHARTED); D.raise(sv, "home.island.04", D.SIGHTED); D.raise(sv, "home.easy.02", D.SIGHTED); D.raise(sv, "home.islet.02.0", D.SIGHTED);
+                sv.at = s.island(2).rw.id;
+            }
+            D.settle(sv); s.saves.persist(sv);
+        },
         key(code) { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); },
         air({ ahead = 600, alt = 150, kt = 75, yaw = 0, thr = 0.7 } = {}) {
             const st = window.__sky.st, V = st.pos.constructor, f = new V(0, 0, -1).applyQuaternion(st.q);
@@ -128,10 +145,18 @@ const SCENES = [
     // developer mode: the hangar's Upgrades tab with everything free, then the switch on the Flying tab (off again)
     { name: "33-hangar-dev", run: () => { const s = __sky; s.clock = 12; s.save.plane = "runner"; s.spec(); s.dress(); s.save.dev = true; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="up"]').click(); SH.frames(240); } },
     // the ground operations hub: the mission board with a job picked, the destinations map, and the fleet
-    { name: "35-hub-missions", run: () => { const s = __sky; s.clock = 12; s.save.dev = false; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.arrive(); const q = sel => document.querySelector('#hangarCard ' + sel); q('[data-tab="missions"]').click(); q('[data-job="0"]').click(); SH.frames(240); } },
+    { name: "35-hub-missions", run: () => { const s = __sky; s.clock = 12; s.save.dev = false; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.arrive(); const q = sel => document.querySelector('#hangarCard ' + sel); s.discovery.raise(s.save, "home.island.01", s.discovery.CHARTED); q('[data-tab="missions"]').click(); q('[data-job="0"]').click(); SH.frames(240); } },
     { name: "36-hub-map", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="map"]').click(); SH.frames(240); } },
     { name: "37-hub-fleet", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="fleet"]').click(); SH.frames(240); } },
     { name: "34-settings-flying", run: () => { const s = __sky; s.clock = 11; s.save.dev = false; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("flying"); SH.frames(30); } },
+    // the exploration map (Release 2): a new game; a game some way in, with its flight tracks and leads; the panel of a
+    // charted island and of a sighted one; a phone held upright; the map from the pause menu in flight
+    { name: "46-map-new", run: () => { const s = __sky; s.clock = 12; SH.explore(false); s.respawn(); s.arrive(); s.map.hub(); SH.frames(2); } },
+    { name: "47-map-progress", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub(); SH.frames(2); } },
+    { name: "48-map-charted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.03" }); SH.frames(2); } },
+    { name: "49-map-sighted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.04" }); SH.frames(2); } },
+    { name: "50-map-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.easy.03" }); SH.frames(2); } },
+    { name: "51-map-flight", run: () => { const s = __sky; s.clock = 17.5; SH.explore(true); s.respawn(); SH.air({ ahead: 1500, alt: 300 }); SH.fly(4); s.map.flight(); SH.frames(2); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
     { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },
@@ -178,7 +203,8 @@ const SCENES = [
         const t0 = Date.now();
         try {
             // every scene starts from the chase camera, outside any replay
-            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (g) g.style.display = "none"; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
+            if (sc.vp) await page.setViewportSize(sc.vp);
+            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it
@@ -186,6 +212,7 @@ const SCENES = [
             await page.waitForTimeout(50);
             await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);
+            if (sc.vp) { await page.evaluate(() => __sky.map.close()); await page.setViewportSize({ width: W, height: H }); }
         } catch (e) { console.log(`FAIL  ${sc.name}: ${e.message.split("\n")[0]}`); errors.push(sc.name + ": " + e.message.split("\n")[0]); }
     }
     console.log(errors.length ? "errors:\n  " + errors.join("\n  ") : "no page errors");

@@ -1,6 +1,8 @@
 import { AC, MASS, SP, UPS, persist, price, save, spec } from "./progress.js";
 import { CRATE, SURF, liftCrates, rangeEst, runEstimate } from "./world/jobs.js";
 import { FACILITIES, SERVICES, STRIPS } from "./data/services.js";
+import { UNKNOWN, isLead, level } from "./discovery.js";
+import { byId } from "./world/islands.js";
 
 // ---------- ground operations: what the strip offers and what the hub may do ----------
 // The rules behind the ground operations hub (src/ui/hub.js). The hub renders what these return and asks these
@@ -62,13 +64,27 @@ export function acceptJob(is, job, crates) {
 // unload the job aboard and give the delivery up (it costs nothing: the board will offer it again)
 export function cancelJob() { if (!save.job) return false; save.job = null; persist(); return true; }
 
+// ---------- the next destination (picked on the map, src/ui/atlas.js) ----------
+// Fly to strip `id` next (when no job is aboard, which goes first): any strip the player knows of, even one known
+// only by a lead, so a rumour can be followed; not the strip the plane is on, nor a place with no strip
+export function setDest(is, id) {
+    const pl = byId(id);
+    if (!pl || !pl.rw || pl.rw.id === is.rw.id) return false;
+    if (level(save, id) === UNKNOWN && !isLead(save, id)) return false;
+    save.dest = pl.rw.id; persist();
+    return true;
+}
+// back to the next island along the chain
+export function clearDest() { if (!save.dest) return false; save.dest = null; persist(); return true; }
+
 // ---------- departure readiness ----------
 // The checks before a take-off from strip `is` with `crates` aboard to strip `t`: the numbers the hub's summary shows,
 // warnings, and blocks: anything that stops the take-off, each with what to do about it. A block is only raised when
-// carrying less would clear it, so the plane is never stuck on a strip.
-export function readiness(is, t, crates) {
+// carrying less would clear it, so the plane is never stuck on a strip. to: the point the leg is reckoned to (by
+// default the target's runway; for a place not yet charted, where the player believes it is: discovery.js aim()).
+export function readiness(is, t, crates, to = t.rw) {
     const kg = crates * CRATE, m = MASS + kg, roll = (SURF[is.rw.surf] || SURF.paved).roll, len = Math.round(is.rw.len);
-    const d = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), range = rangeEst(), lift = liftCrates();
+    const d = Math.hypot(to.x - is.rw.x, to.z - is.rw.z), range = rangeEst(), lift = liftCrates();
     const run = slope => Math.round(runEstimate(m, roll, slope) / 10) * 10, empty = slope => Math.round(runEstimate(MASS, roll, slope) / 10) * 10;
     const R = { kg, mass: m, d, range, lift, len, blocks: [], warns: [] };
     R.run = run; R.empty = empty;

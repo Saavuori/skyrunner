@@ -13,8 +13,13 @@ import { REC, startReplay } from "../replay.js";
 import { chime } from "../audio.js";
 import { refreshLand } from "../world/airfield.js";
 import { FACILITIES, SERVICES } from "../data/services.js";
-import { aircraftNumbers, buyUpgrade, cancelJob, chooseAircraft, facilitiesAt, readiness, runCheck, service, upgradeCost } from "../ops.js";
-import { arrival, departHub, parkFromHub, restUntilMorning, show, target } from "../game.js";
+import { aircraftNumbers, buyUpgrade, cancelJob, chooseAircraft, clearDest, facilitiesAt, readiness, runCheck, service, setDest, upgradeCost } from "../ops.js";
+import { arrival, departHub, legText, parkFromHub, restUntilMorning, show, target } from "../game.js";
+import { CHARTED, SIGHTED, VISITED, aim, bearing, compass, leadArea, level, tally } from "../discovery.js";
+import { CHART } from "../data/discovery.js";
+import { drawPreview, openAtlas } from "./atlas.js";
+import { unchartedInRange } from "../world/jobs.js";
+import { byId } from "../world/islands.js";
 
 // ---------- the ground operations hub ----------
 // What you see on any airstrip once the plane has stopped (docs/MASTER_PLAN_ADDENDUM.md, section 21): the plane under
@@ -40,7 +45,7 @@ export const AREAS = [
     { id: "cargo", label: "Cargo", title: "Cargo and loading", main: true, need: "loading" },
     { id: "fleet", label: "Fleet", title: "Hangar and fleet", main: true },
     { id: "up", label: "Upgrades", title: "Upgrades", main: true, need: "upgrades" },
-    { id: "map", label: "Map", title: "Destinations" },
+    { id: "map", label: "Map", title: "Map and discoveries" },
     { id: "services", label: "Services", title: "Services" },
     { id: "log", label: "Flight log", title: "Flight log" },
 ];
@@ -52,9 +57,9 @@ const CRUISE = 46;   // m/s: what rangeEst() assumes, for flight-time estimates
 // the hub's own state: the area on show, the job and load picked (loaded on departure), a purchase waiting for its
 // confirming tap, the phone's More menu, and the strip picked on the map
 export let htab = "log", pick = { job: -1, crates: 2 };
-let arm = null, more = false, mapSel = null, here = null;
+let arm = null, more = false, here = null;
 export function setHtab(v) { htab = v; arm = null; more = false; }
-export function resetPick() { pick = { job: -1, crates: Math.max(1, Math.ceil(liftCrates() / 2)) }; arm = null; mapSel = null; }
+export function resetPick() { pick = { job: -1, crates: Math.max(1, Math.ceil(liftCrates() / 2)) }; arm = null; }
 
 // the strip the plane is on, the job aboard or picked, and where the leg goes
 function leg(is) {
@@ -77,8 +82,24 @@ function logArea(is) {
     return `${fresh && lines.length ? `<div class="reward">${lines.map(l => `<div>${l[0]} <span class="${l[1] < 0 ? "neg" : ""}">${l[1] < 0 ? "−" : "+"}${Math.abs(l[1])}</span></div>`).join("")}</div>` : fresh ? `<p class="note">Refuelled. You've been here before, so no reward this time.</p>` : `<p class="note">No new flight since you landed here.</p>`}
         ${fresh && rep.length ? `<div class="flight">${rep.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
         ${fresh && ld && REC.len > 40 ? `<p><button class="alt" data-replay="1">Watch the landing</button></p>` : ""}
+        ${fresh ? foundBlock() : ""}
         <div class="facts"><div><span>Islands reached</span><b>${reach() + 1}</b></div><div><span>Airstrips visited</span><b>${save.visited.length}</b></div><div><span>Deliveries</span><b>${save.trips}</b></div>
-        <div><span>Best take-off run</span><b>${save.best.to ? save.best.to + " m" : "none yet"}</b></div><div><span>Best landing roll</span><b>${save.best.ld ? save.best.ld + " m" : "none yet"}</b></div></div>`;
+        <div><span>Best take-off run</span><b>${save.best.to ? save.best.to + " m" : "none yet"}</b></div><div><span>Best landing roll</span><b>${save.best.ld ? save.best.ld + " m" : "none yet"}</b></div></div>
+        ${flightList()}`;
+}
+// what the last flight found: places sighted and charted on the way, and the leads the locals gave on landing
+function foundBlock() {
+    const name = id => { const pl = byId(id), lv = level(save, id); return lv >= CHARTED ? pl.name : pl.rw ? "an uncharted island" : "an islet"; };
+    const lines = arrival.found.map(id => `${level(save, id) >= CHARTED ? "Charted" : "Sighted"} <b>${name(id)}</b>.`);
+    for (const id of arrival.leads) { const L = leadArea(id), d = Math.hypot(L.x - here.rw.x, L.z - here.rw.z); lines.push(`The locals talk of an island about <b>${Math.max(1, Math.round(d / 1000))} km ${compass(bearing(here.rw.x, here.rw.z, L.x, L.z))}</b>: a new lead on the map.`); }
+    return lines.length ? `<div class="found">${lines.map(l => `<div>${l}</div>`).join("")}<div><button class="alt" data-atlas="1">See them on the map</button></div></div>` : "";
+}
+// the route atlas: the last flights, newest first; each opens on the map
+function flightList() {
+    const T = save.tracks.slice(-8).reverse();
+    if (!T.length) return `<h4>Recent flights</h4><p class="note">Your flights are drawn on the map once you have flown one.</p>`;
+    const nm = id => { if (!id) return "nowhere"; const pl = byId(id); return !pl ? "?" : level(save, id) >= CHARTED ? pl.name : "an uncharted strip"; };
+    return `<h4>Recent flights</h4><div class="jobs places">${T.map(t => `<button class="job" data-track="${t.no}"><b>${nm(t.from)} → ${t.out === "landed" ? nm(t.to) : t.out === "crashed" ? "crashed" : "turned back"}</b><span>${t.km} km · ${Math.max(1, Math.round(t.s / 60))} min · ${(AC[t.ac] || {}).name || ""}${t.wx ? " · " + (WEATHER[t.wx] || { name: t.wx }).name : ""}</span>${t.found && t.found.length ? `<i>${t.found.length} found</i>` : ""}</button>`).join("")}</div>`;
 }
 function loadControls(sel) {
     const maxCrates = liftCrates(), kg = pick.crates * CRATE;
@@ -94,12 +115,14 @@ function missionsArea(is) {
             ${arm === "cancel" ? `<button class="confirm" data-unload="1">Confirm: unload and give it up</button>` : `<button class="alt" data-unload="1">Unload and give it up</button>`}</div>
             <p class="note">Deliver it to take another job. Giving it up costs nothing; the board here may offer it again.</p>`;
     }
-    if (!jobs.length) return `${off}<p class="note">${off ? "" : "No airstrip is in range for cargo yet. Upgrade the tank or propeller to reach further."}</p><p class="note">With no job, the gold beams lead on to <b>${target().name}</b>.</p>`;
-    return `${off}<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty to ${target().name}</span></button>${jobs.map((j, i) => {
+    const unc = off ? 0 : unchartedInRange(is), uncNote = unc ? `<p class="note">${unc === 1 ? "One more airstrip" : `${unc} more airstrips`} in range ${unc === 1 ? "isn't" : "aren't"} on your chart: no contract goes where you haven't charted. Fly over ${unc === 1 ? "it" : "them"} low to chart ${unc === 1 ? "it" : "them"}, and the board will offer work there.</p>` : "";
+    const next = legText(target(), is.rw.x, is.rw.z).name;
+    if (!jobs.length) return `${off}<p class="note">${off ? "" : unc ? "No charted airstrip is in range for cargo yet." : "No airstrip is in range for cargo yet. Upgrade the tank or propeller to reach further."}</p>${uncNote}<p class="note">With no job, you fly on to <b>${next}</b>.</p>`;
+    return `${off}<div class="jobs"><button class="job${pick.job < 0 ? " sel" : ""}" data-job="-1"><b>No cargo</b><span>Fly empty to ${next}</span></button>${jobs.map((j, i) => {
         const t = islandOf(j.to);
         return `<button class="job${pick.job === i ? " sel" : ""}" data-job="${i}"><b>${t.name}</b><span>${(j.d / 1000).toFixed(1)} km · ${MISSION[j.kind || "cargo"](j)}${t.easy ? " · easy strip" : ""}</span><span>${j.rate} coins a ${j.kind === "passengers" ? "seat" : "crate"}${save.visited.includes(j.to) ? "" : " · new airstrip"}</span></button>`;
     }).join("")}</div>
-        ${sel ? loadControls(sel) + `<p class="note">The job is loaded when you leave: Take off, or go back to the aircraft. See Cargo for what the load does to the plane.</p>` : `<p class="note">Pick a job and how much to load. Gentle and short landings pay extra; a firm one breaks crates.</p>`}`;
+        ${sel ? loadControls(sel) + `<p class="note">The job is loaded when you leave: Take off, or go back to the aircraft. See Cargo for what the load does to the plane.</p>` : `<p class="note">Pick a job and how much to load. Gentle and short landings pay extra; a firm one breaks crates.</p>`}${uncNote}`;
 }
 function cargoArea(is) {
     const { job, sel, crates } = leg(is), kg = crates * CRATE, m = MASS + kg, off = offNote(is, "loading");
@@ -137,64 +160,24 @@ function upArea(is) {
             ${confirmBtn("up:" + u.id, `data-up="${u.id}"`, lv >= max ? "Maxed" : save.coins < cost ? `Needs ${cost} coins` : `Upgrade · ${cost || "free"}`, lv >= max ? 0 : cost, !ok || lv >= max || save.coins < cost)}</div>`;
     }).join("")}</div>`;
 }
-// the strips the map knows: every one visited, the next island, and where the jobs here go
-function known(is) {
-    const out = new Map(), add = (id, k) => { const s = islandOf(id); if (s && s.rw && !out.has(s.rw.id)) out.set(s.rw.id, { is: s, k }); };
-    add(is.rw.id, "here");
-    add(target().rw.id, save.visited.includes(target().rw.id) ? "visited" : "next");
-    if (save.job) add(save.job.to, "job");
-    for (const j of leg(is).jobs) add(j.to, save.visited.includes(j.to) ? "visited" : "job");
-    for (const id of save.visited) add(id, "visited");
-    return [...out.values()];
-}
-function destPanel(is, d) {
-    const t = d.is, dist = Math.hypot(t.rw.x - is.rw.x, t.rw.z - is.rw.z), brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360;
-    const ls = landingSense(t, is.rw.x, is.rw.z), jobs = leg(is).jobs.map((j, i) => [j, i]).filter(([j]) => j.to === t.rw.id);
-    const kind = t.easy ? "easy practice strip" : TYPE_NAMES[t.type] ? `${TYPE_NAMES[t.type]} island` : "island";
-    const state = d.k === "here" ? "You are here" : save.visited.includes(t.rw.id) ? "Visited" : "Not visited yet: what you know is from the chart";
-    return `<div class="dest"><h3>${t.name}<small>${kind}</small></h3><p class="note">${state}.</p>
-        ${d.k === "here" ? "" : `<div class="facts"><div><span>Distance</span><b>${(dist / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°</b></div><div><span>Flight time</span><b>about ${Math.max(1, Math.round(dist / CRUISE / 60))} min</b></div>`}
-        ${d.k === "here" ? `<div class="facts">` : ""}<div><span>Runway</span><b>${Math.round(t.rw.len)} m ${(SURF[t.rw.surf] || SURF.paved).name}</b></div><div><span>Landing on</span><b>runway ${rwyNum(t, ls)}${stripText(t.rw, ls, true) ? `, ${stripText(t.rw, ls, true)}` : ""}</b></div><div><span>Wind</span><b>${windText(t.wind)}</b></div></div>
-        ${jobs.length ? `<p>${plural(jobs.length, "job")} there from here: ${jobs.map(([j, i]) => `<button class="alt" data-tab="missions" data-job="${i}">${MISSION[j.kind || "cargo"](j)}</button>`).join(" ")}</p>` : ""}</div>`;
-}
+// the map area: a small copy of the map (tap it, or the button, for the full-screen map), what has been found, the
+// leads to follow and the places charted
 function mapArea(is) {
-    const pts = known(is), d = pts.find(p => p.is.rw.id === mapSel) || pts.find(p => p.k === "next") || pts[0];
-    mapSel = d.is.rw.id;
-    return `<canvas id="hmapc" aria-label="Map of the known airstrips"></canvas>
-        <div class="legend"><span class="k-here">here</span><span class="k-visited">visited</span><span class="k-next">next island</span><span class="k-job">job</span></div>
-        ${destPanel(is, d)}
-        <div class="jobs dests">${pts.map(p => `<button class="job${p.is.rw.id === mapSel ? " sel" : ""}" data-dest="${p.is.rw.id}"><b>${p.is.name}</b><span>${p.k === "here" ? "here" : `${(Math.hypot(p.is.rw.x - is.rw.x, p.is.rw.z - is.rw.z) / 1000).toFixed(1)} km · ${p.k === "next" ? "next island" : p.k === "job" ? "job destination" : "visited"}`}</span></button>`).join("")}</div>`;
-}
-const MAPCOL = { here: "#4dff70", visited: "#ffffff", next: "#ffc935", job: "#7fe0ff" };
-function drawMapArea(is) {
-    const c = $("hmapc");
-    if (!c) return;
-    const W = c.clientWidth || 300, H = Math.round(Math.min(280, Math.max(170, W * 0.62))), dpr = Math.min(2, devicePixelRatio || 1);
-    c.style.height = H + "px"; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    const g = c.getContext("2d"), pts = known(is), pad = 34;
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const p of pts) { x0 = Math.min(x0, p.is.x - p.is.R); x1 = Math.max(x1, p.is.x + p.is.R); z0 = Math.min(z0, p.is.z - p.is.R); z1 = Math.max(z1, p.is.z + p.is.R); }
-    const k = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad) / Math.max(1, z1 - z0)), ox = (W - (x1 - x0) * k) / 2 - x0 * k, oz = (H - (z1 - z0) * k) / 2 - z0 * k;
-    // north up: north is -z in the game's frame
-    const P = (x, z) => [ox + x * k, oz + z * k];
-    c._pick = (px, py) => { let best = null, bd = 26; for (const p of pts) { const [sx, sy] = P(p.is.rw.x, p.is.rw.z), dd = Math.hypot(sx - px, sy - py); if (dd < bd) { bd = dd; best = p.is.rw.id; } } return best; };
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = "#123a57"; g.fillRect(0, 0, W, H);
-    const sel = pts.find(p => p.is.rw.id === mapSel);
-    if (sel && sel.k !== "here") { const [ax, ay] = P(is.rw.x, is.rw.z), [bx, by] = P(sel.is.rw.x, sel.is.rw.z); g.setLineDash([7, 6]); g.strokeStyle = "#ffc935"; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]); }
-    for (const p of pts) {
-        const s = p.is, [sx, sy] = P(s.x, s.z);
-        g.fillStyle = s.easy ? "#c9b98a" : "#5f8a4a"; g.beginPath(); g.arc(sx, sy, Math.max(4, s.R * k), 0, Math.PI * 2); g.fill();
-        const rw = s.rw, h = Math.max(rw.len * k, 10) / 2, [rx, ry] = P(rw.x, rw.z);
-        g.strokeStyle = MAPCOL[p.k]; g.lineWidth = p.is.rw.id === mapSel ? 5 : 3; g.lineCap = "round";
-        g.beginPath(); g.moveTo(rx - rw.dx * h, ry - rw.dz * h); g.lineTo(rx + rw.dx * h, ry + rw.dz * h); g.stroke();
-        if (p.k !== "visited" || p.is.rw.id === mapSel || pts.length < 9) { g.fillStyle = "rgba(255,255,255,0.9)"; g.font = "600 12px Barlow, Arial, sans-serif"; g.textAlign = "center"; g.fillText(s.name, rx, ry - Math.max(10, s.R * k) - 4); }
+    const n = tally(save), places = [], o = is.rw;
+    const dist = (x, z) => Math.hypot(x - o.x, z - o.z), lab = (x, z) => `${(dist(x, z) / 1000).toFixed(1)} km ${compass(bearing(o.x, o.z, x, z))}`;
+    for (const l of save.leads) { if (level(save, l.id) !== 0) continue; const L = leadArea(l.id); places.push({ id: l.id, d: dist(L.x, L.z), html: `<b>Rumoured island</b><span>about ${Math.max(1, Math.round(dist(L.x, L.z) / 1000))} km ${compass(bearing(o.x, o.z, L.x, L.z))}</span><i>lead</i>` }); }
+    for (const [id, lv] of Object.entries(save.places)) {
+        const pl = byId(id);
+        if (!pl || pl.id === is.id) continue;
+        if (lv === SIGHTED) { if (pl.rw) places.push({ id, d: dist(pl.x, pl.z), html: `<b>Uncharted ${pl.easy ? "islet" : "island"}</b><span>${lab(pl.x, pl.z)}</span><i>sighted: chart it</i>` }); }
+        else if (pl.rw) places.push({ id, d: dist(pl.rw.x, pl.rw.z) - (lv === VISITED ? 0 : 1e6), html: `<b>${pl.name}</b><span>${lab(pl.rw.x, pl.rw.z)}</span><i>${lv === VISITED ? "visited" : "charted"}</i>` });
     }
-    // a north arrow and the scale
-    g.fillStyle = "rgba(255,255,255,0.75)"; g.font = "700 12px Barlow, Arial, sans-serif"; g.textAlign = "center"; g.fillText("N", W - 16, 18);
-    g.beginPath(); g.moveTo(W - 16, 22); g.lineTo(W - 20, 32); g.lineTo(W - 12, 32); g.fill();
-    const km = [1, 2, 5, 10, 20, 50].find(v => v * 1000 * k > 50) || 50;
-    g.fillRect(12, H - 14, km * 1000 * k, 2); g.textAlign = "left"; g.fillText(km + " km", 12, H - 18);
+    places.sort((a, b) => a.d - b.d);
+    return `<canvas id="hmapc" role="button" tabindex="0" aria-label="The map: tap to open it full screen"></canvas>
+        <div class="row"><button class="main" data-atlas="1">Open the map</button></div>
+        <div class="chips tally"><span><b>${n.visited}</b>visited</span><span><b>${n.charted}</b>charted</span><span><b>${n.sighted}</b>sighted</span><span><b>${n.leads}</b>${n.leads === 1 ? "lead" : "leads"}</span></div>
+        <p class="note">Islands you see from the air are <b>sighted</b>. Fly within ${(CHART.near / 1000).toFixed(1)} km of one, below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft, for a few seconds to <b>chart</b> it: its name, runway and approach. Land on it to <b>visit</b>: the locals then tell of islands further on.</p>
+        ${places.length ? `<h4>Places</h4><div class="jobs places">${places.map(p => `<button class="job" data-atlas-sel="${p.id}">${p.html}</button>`).join("")}</div>` : ""}`;
 }
 function servicesArea(is) {
     const has = facilitiesAt(is), repaired = arrival.at === is.rw.id && arrival.lines.find(l => /Gear repairs/.test(l[0]));
@@ -210,14 +193,17 @@ function servicesArea(is) {
 
 // ---------- the departure summary ----------
 function footer(is) {
-    const { t, crates } = leg(is), R = readiness(is, t, crates), ts = takeoffSense(is.rw, t, t.wind), grade = (is.rw.slope || 0) * ts;
+    const { t, crates } = leg(is), a = aim(save, t), R = readiness(is, t, crates, a), ts = takeoffSense(is.rw, t, t.wind), grade = (is.rw.slope || 0) * ts;
     const est = runCheck(R, grade), ls = landingSense(t, is.rw.x, is.rw.z), fc = planFlight(t), W = WEATHER[fc.kind];
     const brg = (Math.atan2(t.rw.x - is.rw.x, -(t.rw.z - is.rw.z)) * 180 / Math.PI + 360) % 360, xk = Math.round(Math.abs(windOn(t.rw, ls, t.wind).cross) * 1.944);
     const night = isNight(), dusk = !night && isNight(clock + 1.2);
+    const dir = compass(bearing(is.rw.x, is.rw.z, a.x, a.z));
     const lines = [
-        `Next: <b>${t.name}</b>${TYPE_NAMES[t.type] ? ` (${TYPE_NAMES[t.type]})` : ""}, ${(R.d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}.`,
+        a.known ? `Next: <b>${t.name}</b>${TYPE_NAMES[t.type] ? ` (${TYPE_NAMES[t.type]})` : ""}, ${(R.d / 1000).toFixed(1)} km on ${String(Math.round(brg)).padStart(3, "0")}°, runway <b>${rwyNum(t, ls)}</b>${stripText(t.rw, ls, true) ? ` (${stripText(t.rw, ls, true)})` : ""}.`
+            : a.lead ? `Next: <b>${a.name}</b>, about ${Math.max(1, Math.round(R.d / 1000))} km ${dir}: a lead, not on your chart. Fly into its area to sight it, then low over it to chart its strip.`
+            : `Next: <b>${a.name}</b>, ${(R.d / 1000).toFixed(1)} km ${dir}: sighted, not charted. Fly low over it to chart its runway before landing.`,
         `${AC[save.plane].name} · fuel full, range ${(R.range / 1000).toFixed(1)} km · ${R.kg ? `${R.kg} kg aboard` : "empty"} · take-off run about ${est} m of ${R.len} m${grade >= 0.005 ? " uphill" : grade <= -0.005 ? " downhill" : ""}.`,
-        `Wind ${windText(t.wind)}${t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across)` : ""} · ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, ${Math.round(visKm(W.vis))} km${W.nCells ? `, cloud base ${Math.round(W.base * 3.28 / 100) * 100} ft` : ""} · departing ${clockText(clock)}${night ? ", <b>night</b>: the runways are lit" : dusk ? ": the light is going" : ""}.`,
+        `Wind ${windText(t.wind)}${a.known && t.wind.spd > 2.5 && xk >= 4 ? ` (${xk} kt across)` : ""} · ${W.name === "fair" ? "fair" : `<b>${W.name}</b>`}, ${Math.round(visKm(W.vis))} km${W.nCells ? `, cloud base ${Math.round(W.base * 3.28 / 100) * 100} ft` : ""} · departing ${clockText(clock)}${night ? ", <b>night</b>: the runways are lit" : dusk ? ": the light is going" : ""}.`,
     ];
     const issues = [...R.blocks.map(b => `<div class="block">${b.text} ${b.fix}</div>`), ...R.warns.map(w => `<div class="warn">${w.text} ${w.fix}</div>`)].join("");
     return `<div class="ready">${lines.map(l => `<div>${l}</div>`).join("")}${issues}</div>
@@ -243,8 +229,17 @@ export function hub(is) {
     setCrates(crates);
     lookChip();
     show("pHangar");
-    if (htab === "map") drawMapArea(is);
+    if (htab === "map") mapPreview(is);
 }
+// the map, full screen, from the hub: a destination can be picked on it, and a place's jobs found
+function mapOpts(is) {
+    return { mode: "hub", here: is, target, jobs: leg(is).jobs,
+        onDest: id => setDest(is, id), onClearDest: () => clearDest(),
+        onJobs: id => { const i = leg(is).jobs.findIndex(j => j.to === id); setHtab("missions"); pick.job = i; hub(is); },
+        onClose: () => { if (here === is) hub(is); } };
+}
+export function openHubMap(is, extra = {}) { openAtlas(Object.assign(mapOpts(is), extra)); }
+function mapPreview(is) { const c = $("hmapc"); if (c) drawPreview(c, mapOpts(is)); }
 // the plane shows the upgrade being looked at: its next level as a preview, or the level just bought
 export function lookChip() {
     const u = focus && UPS.find(x => x.id === focus), lv = u ? save.up[u.id] : 0, max = u ? u.cost.length : 0, cost = u && lv < max ? price(u.cost[lv]) : 0, el = $("hPrev");
@@ -261,7 +256,7 @@ export function lookChip() {
 $("hangarCard").addEventListener("click", e => {
     const is = here;
     if (!is) return;
-    if (e.target.id === "hmapc") { const id = e.target._pick && e.target._pick(e.offsetX, e.offsetY); if (id) { mapSel = id; hub(is); } return; }
+    if (e.target.id === "hmapc") return openHubMap(is);
     const b = e.target.closest("button"), ds = b ? b.dataset : {};
     if (b && b.id === "bTakeoff") return departHub(is);
     if (b && b.id === "bPark") return parkFromHub(is);
@@ -269,7 +264,9 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.replay) return startReplay("hangar");
     if (ds.more) { more = !more; return hub(is); }
     if (ds.tab) { setHtab(ds.tab); if (ds.job !== undefined) pick.job = +ds.job; setFocus(null); setPreview(false); setBoughtT(0); orbit.seek = true; return hub(is); }
-    if (ds.dest) { mapSel = ds.dest; return hub(is); }
+    if (ds.atlas) return openHubMap(is);
+    if (ds.atlasSel) return openHubMap(is, { sel: ds.atlasSel });
+    if (ds.track) return openHubMap(is, { track: +ds.track });
     if (ds.job !== undefined) { pick.job = +ds.job; arm = null; return hub(is); }
     if (ds.load) { pick.crates = clamp(pick.crates + +ds.load, 1, Math.max(1, liftCrates())); return hub(is); }
     if (ds.unload) { if (arm !== "cancel") { arm = "cancel"; return hub(is); } cancelJob(); arm = null; return hub(is); }
@@ -304,4 +301,4 @@ $("hangarCard").addEventListener("click", e => {
         hub(is);
     }
 });
-addEventListener("resize", () => { if (here && htab === "map" && $("pHangar").classList.contains("on")) drawMapArea(here); });
+addEventListener("resize", () => { if (here && htab === "map" && $("pHangar").classList.contains("on")) mapPreview(here); });

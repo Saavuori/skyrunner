@@ -18,15 +18,16 @@ Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 63 modules, about 7,500 lines.
+Sizes are lines, to show where the weight is. `src/` has 77 modules, about 10,500 lines.
 
 | Area | Module | What it does |
 | --- | --- | --- |
 | Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
 | | `util.js` (7) | `$`, vector aliases; re-exports `clamp`, `smooth`, `noise`, `fbm` and `rng` from `world/dmath.js`. |
-| Game flow | `game.js` (284) | The state machine (below), spawning on a strip (`spawnOn`, and `prepareLeg` for everything but the plane's place), arrival and pay, opening and leaving the ground operations hub (`openHub`, `departHub`, `parkFromHub`, `parkedOn`), crashes, the menu (settings, save slots, export and import), the service-worker registration. |
-| Ground operations | `ops.js` (85), `ui/hub.js` (307), `data/services.js` | The hub after a landing (docs/MASTER_PLAN_ADDENDUM.md, section 21). `ops.js` holds the rules: which services a strip offers (its kind's facilities in `data/services.js`), buying upgrades and aircraft, taking and giving up a job, and the departure check (blocks with what to do, warnings). `ui/hub.js` renders the areas (Missions, Cargo, Fleet, Upgrades, Map, Services, Flight log), the navigation (a rail, a bottom bar with More on a phone held upright), the departure summary and the confirming taps, and passes taps to `ops.js` and `game.js`; it changes no coins, upgrades or jobs itself. |
-| | `tick.js` (137) | The game logic in flight: the fixed step (`flightStep`: control lag, the engine model and systems the control profile asks for, flaps and spoilers, gusts and thermals, fuel, the flight clock, physics) and the drawn pose between steps; per frame, the time of day, missions, take-off and landing measurement, touchdowns, hints. |
+| Game flow | `game.js` (319) | The state machine (below), spawning on a strip (`spawnOn`, and `prepareLeg` for everything but the plane's place), arrival and pay, opening and leaving the ground operations hub (`openHub`, `departHub`, `parkFromHub`, `parkedOn`), crashes, the menu (settings, save slots, export and import), the service-worker registration. |
+| Ground operations | `ops.js` (101), `ui/hub.js` (304), `data/services.js` | The hub after a landing (docs/MASTER_PLAN_ADDENDUM.md, section 21). `ops.js` holds the rules: which services a strip offers (its kind's facilities in `data/services.js`), buying upgrades and aircraft, taking and giving up a job, and the departure check (blocks with what to do, warnings). `ui/hub.js` renders the areas (Missions, Cargo, Fleet, Upgrades, Map, Services, Flight log), the navigation (a rail, a bottom bar with More on a phone held upright), the departure summary and the confirming taps, and passes taps to `ops.js` and `game.js`; it changes no coins, upgrades or jobs itself. |
+| Exploration | `discovery.js` (187), `tracks.js` (75), `ui/atlas.js` (587), `data/discovery.js` | The exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22; below). `discovery.js` holds the rules, pure: the four states per place and the leads, raising a state (never lowering), what a landing gives (`visit`), migrating an old save (`fromVisited`), one look round from the aircraft (`survey`) and what the player may be shown of a place (`aim`, `leadArea`). `tracks.js` records the flight being flown and ends it into the save's log. `ui/atlas.js` is the full-screen map: drawing, panning and pinching, the layers, the destination panel, and a small copy for the hub. |
+| | `tick.js` (161) | The game logic in flight: the fixed step (`flightStep`: control lag, the engine model and systems the control profile asks for, flaps and spoilers, gusts and thermals, fuel, the flight clock, physics) and the drawn pose between steps; per frame, the time of day, missions, take-off and landing measurement, touchdowns, hints. |
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
 | Flight | `flight/physics.js` (213) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile; lift from the air across the wing only, falling with cos² of the sideslip; a cambered wing that lifts less upside down; the rudder (the aircraft's `rudder`) against the fin's pull into the airflow, both in the propeller's slipstream, which fades with the thrust; the load on the cabin floor `st.gz`), mission effects in flight (passenger comfort, the examiner's engine cut). |
 | | `flight/aero.js` (21) | The airframe's drag polar (`cdAirframe`: the lift-free drag plus the induced drag) and the propeller (`propForce`: thrust that fades with airspeed, and the windmilling drag when the throttle is closed), from the aircraft's numbers in `SP`. Shared by the physics and the take-off estimate, so the two can't drift apart. |
@@ -159,7 +160,7 @@ whenever a panel is up.
 | Key | Holds |
 | --- | --- |
 | `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats, dev }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
-| `skyrunner-v2-slot0` … `slot2` | `{ version: 5, savedAt, coins, up, at, visited, worldId, generatorVersion, job, trips, best, clock, plane, owned }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`) |
+| `skyrunner-v2-slot0` … `slot2` | `{ version: 6, savedAt, coins, up, at, visited, places, leads, tracks, dest, worldId, generatorVersion, job, trips, best, clock, plane, owned }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |
@@ -170,7 +171,7 @@ the way out. Reading a slot: parse, `migrate` (version 1 → 2 adds `version` an
 a slot; 4 → 5 turns island numbers into IDs, below), `normalize` (fill in what is missing from `DEF`, keep unknown fields), `problems` (types and ranges). A slot
 that fails is replaced by its backup (or a new game), its text is kept as `.bad`, and the menu says what happened. A
 save written by a newer version is read but never written back. Export writes the slot's game as
-`{ game: "skyrunner", kind: "save", version: 5, exported, save }`; import takes that or a bare version-1 save, checks
+`{ game: "skyrunner", kind: "save", version: 6, exported, save }`; import takes that or a bare version-1 save, checks
 it the same way, and asks before replacing a slot that has a game in it (the replaced game stays as the backup).
 
 Version 5 (step 5a-1): places by stable ID, not by number. `at: 4` became `at: "home.strip.04"`; `max` (the farthest
@@ -183,7 +184,51 @@ read with its places taken as Home Key if this version can't read them. One limi
 before it notices it is newer, so it would take a version-5 slot for damaged (it keeps the text as `.bad` and starts
 over); only an old offline copy of the game could meet one.
 
-Nothing about the world is saved: islands come from seeds. A save is a few hundred bytes.
+Version 6 (Release 2): discovery. `places`, `leads`, `tracks` and `dest` are new. An older save keeps everything and
+gets discoveries that match where it has been (`discovery.js` `fromVisited`): every strip landed on visited, every
+main island up to the farthest reached charted (the old game showed them all), the job's destination charted (it was
+offered), the easy islands and islets up to there sighted, and the leads a landing at its strip gives; the next island
+along the chain is always a lead (`settle`, run by `normalize` on every load). No tracks, no destination.
+`normalize` drops a damaged track, a destination that isn't a strip and any place state out of range.
+
+Nothing about the world is saved: islands come from seeds. A save is a few kilobytes: the tracks are most of it (at
+most 24 flights of 160 points, each point four small integers).
+
+## Discovery and map
+
+Release 2 of the addendum (section 22). Each place (an island or islet, by ID; a strip counts as its island) is
+unknown, sighted, charted or visited, stored as 0–3 in `save.places` (absent is unknown). States only go up
+(`raise`). The numbers are in `data/discovery.js` (version 1), which `data/validate.js` checks, including that a
+lead's area is always within sighting range of its island, so following a lead finds it.
+
+- **Sighted** when the aircraft is within sighting range of the coast: `SIGHT.base` (3.5 km) plus `SIGHT.perM` (8 m a
+  metre of height, up to 600 m), capped at 60% of the weather's visibility, times 0.6 at night, times the island's
+  size against 500 m (0.55–1.25).
+- **Charted** after `CHART.hold` (5 s) in a row within `CHART.near` (800 m) of the coast and below `CHART.maxAlt`
+  (600 m); leaving starts it over.
+- **Visited** by landing on its strip (`game.js` `arrive` → `visit`), which also gives up to `LEADS.perVisit` (2) new
+  leads: the islands either side of it along the chain and its easy islands (`rumours`). A lead is shown as a circle
+  of `LEADS.r` (1.5 km) round a point fixed by the place's ID (`leadArea`), never the place itself.
+- `tick.js` runs `explore()` every `CADENCE` (0.5 s) of flight, counted in physics steps: it records the track and
+  surveys the candidates (`candidates`: the chain up to five islands past the reach, their easy islands and
+  islets), announcing a sighting or a charting on the HUD. Only piloted flight surveys, so fast travel, when it
+  comes, discovers nothing.
+- What the game shows follows the state: jobs go only to charted strips (`world/jobs.js`; `unchartedInRange` counts
+  the rest for the board's note); the gold beams show a target once sighted; the approach map draws other strips
+  once sighted, and a target not yet sighted as a dashed circle; the approach call, the runway briefing and the
+  target's name need it charted (`game.js` `legText`, `discovery.js` `aim`: "Uncharted island" at the island's
+  middle, "Rumoured island" at its lead's middle).
+- **Tracks** (`tracks.js`): from take-off to landing, crash or giving up, a point every `TRACKS.step` (250 m) or
+  sooner in a turn, as `[x/10, z/10, height, seconds]` integers, halved (every other point dropped, the step
+  doubled) whenever there are more than `TRACKS.points` (160). A flight is kept if it left the ground and flew
+  `TRACKS.minKm`; its record holds its number, kind (`piloted` now; `fasttravel` reserved), from, to, outcome,
+  aircraft, weather, hour, job, distance, time, what it found and the points. The log keeps the last `TRACKS.max` (24).
+- **The map** (`ui/atlas.js`, `#pMap` over everything): a 2D canvas, north up. Coastlines and two contour lines are
+  traced once per place from `landH` along 48 rays. The fog is a hatched pattern with a mask cut out of it: soft
+  discs round every track point and round each place known. Labels are placed greedily, the picked place first.
+  The hub opens it with `mode: "hub"` (a destination can be picked: `ops.setDest`, and a place's jobs found), the
+  pause menu with `mode: "flight"` (read only, with the flight so far). While it is open `main.js` draws no 3D frame.
+  `drawPreview` draws the same map into the hub's Map area.
 
 ## World foundation
 

@@ -57,6 +57,9 @@ function helpers() {
         const off = (s.st.pos.x - rw.x) * rx + (s.st.pos.z - rw.z) * rz, vr = s.st.vel.x * rx + s.st.vel.z * rz;
         s.stick.x = Math.max(-1, Math.min(1, -0.08 * off - 0.35 * vr));
     }
+    // every island of the chain and its easy island charted (Release 2: contracts go only to charted strips), as a
+    // copy of the save's places to put in for a count of jobs
+    window.chartChain = s => { const p = Object.assign({}, s.save.places); for (let m = 0; m < 14; m++) { p[s.island(m).id] = Math.max(p[s.island(m).id] || 0, 2); p[s.island(s.EASY + m).id] = Math.max(p[s.island(s.EASY + m).id] || 0, 2); } return p; };
     window.T = {
         // a full-power take-off run on the home strip, holding the centre line, rotating at 50 kt
         // surf: the strip's surface for this run; grade: its slope the way we take off (+ uphill)
@@ -636,9 +639,10 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             for (let t = 0; t < 30; t++) { s.save.trips = t; if (s.forecast(e).kind !== "fair" && s.forecast(e).kind !== "hazy") { out.bad.push(`${e.name} gets showers`); break; } }
         }
         s.save.trips = 0;
-        const vis = s.save.visited; s.save.visited = ["home.strip.00"];
+        // contracts go only to charted strips (Release 2): chart the chain for the count
+        const vis = s.save.visited, pl = s.save.places; s.save.visited = ["home.strip.00"]; s.save.places = chartChain(s);
         out.jobs = s.jobsAt(s.island(0)).map(j => s.islandOf(j.to).name + (s.islandOf(j.to).easy ? " (easy)" : ""));
-        s.save.visited = vis;
+        s.save.visited = vis; s.save.places = pl;
         return out;
     });
     check("an easy island beside every main island", easy.bad.length === 0 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
@@ -686,10 +690,10 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
     const mi = await page.evaluate(() => {
-        const s = __sky, out = {}, vis = s.save.visited, at = s.save.at, kinds = {};
-        s.save.visited = [0, 1, 2, 3, 4, 5].map(k => s.island(k).rw.id);
+        const s = __sky, out = {}, vis = s.save.visited, at = s.save.at, kinds = {}, pl = s.save.places;
+        s.save.visited = [0, 1, 2, 3, 4, 5].map(k => s.island(k).rw.id); s.save.places = chartChain(s);
         for (let t = 0; t < 40; t++) { s.save.trips = t; for (const j of s.jobsAt(s.island(3))) kinds[j.kind] = (kinds[j.kind] || 0) + 1; }
-        s.save.trips = 0; out.kinds = kinds;
+        s.save.trips = 0; out.kinds = kinds; s.save.places = pl;
         const fly = (job, setup, secs, steer) => {
             s.save.at = "home.strip.00"; s.save.job = job; T.reset ? 0 : 0; s.respawn(); s.setWeather("calm"); s.setWind(0);
             setup(); const dt = 1 / 60;
@@ -819,7 +823,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const hub = await page.evaluate(async () => {
         const s = window.__sky, sv = s.save, $ = id => document.getElementById(id), el = q => $("hangarCard").querySelector(q), out = {};
         const keep = JSON.parse(JSON.stringify({ coins: sv.coins, up: sv.up, job: sv.job, clock: s.clock }));
-        s.respawn(); sv.job = null; sv.coins = 1000; s.arrive();
+        s.respawn(); sv.job = null; sv.coins = 1000; s.discovery.raise(sv, "home.island.01", s.discovery.CHARTED); s.arrive();
         out.areas = s.hub.AREAS.map(a => { el(`[data-tab="${a.id}"]`).click(); if (a.id === "map") out.map = !!el("#hmapc") && el("#hmapc").width > 0; return { id: a.id, ok: s.hub.tab === a.id && $("harea").textContent.length > 0 && $("hbody").textContent.length > 20 }; });
         out.footer = !!$("bTakeoff") && !!$("bPark") && /Next: /.test($("hfoot").textContent);
         const c0 = sv.coins;
@@ -857,6 +861,137 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("a purchase takes a confirming tap", hub.armed.lv === 0 && /^Confirm · \d+ coins$/.test(hub.armed.text) && hub.bought === 1, `first tap "${hub.armed.text}", second tap bought ${hub.bought} level`);
     check("an overload blocks the take-off and says why", hub.block.disabled && /Overloaded: 9 crates/.test(hub.block.text), hub.block.text);
     check("a strip without a hangar shows upgrades as unavailable", hub.noHangar.nav && /no hangar/.test(hub.noHangar.why) && hub.noHangar.button, hub.noHangar.why);
+
+    // ---------- Release 2: the exploration map (discovery.js, tracks.js, ui/atlas.js) ----------
+    // a new game knows its home strip and the leads to the next islands, nothing else; scripted positions sight, chart
+    // and visit a place, in that order, and the states never go back; the real flight loop charts a place flown low over
+    const disc = await page.evaluate(async () => {
+        const s = __sky, sv = s.save, D = s.discovery, S = await import("/src/save.js"), DD = await import("/src/data/discovery.js"), out = {};
+        const fr = S.normalize(S.fresh());
+        out.fresh = { places: JSON.stringify(fr.places), leads: fr.leads.map(l => l.id).join(), tracks: fr.tracks.length, dest: fr.dest, tally: D.tally(fr) };
+        const t = { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"] }, is1 = s.island(1), live = D.newSurvey(), seq = [];
+        const look = (dx, y, n = 1, cond = {}) => { for (let i = 0; i < n; i++) D.survey(t, live, { x: is1.x + is1.R + dx, y, z: is1.z }, cond, DD.CADENCE); seq.push(D.level(t, is1.id)); };
+        look(9000, 300);                                       // far out at sea: nothing
+        look(3000, 300, 1, { visKm: 3 });                      // within range, but in murk that shows only 1.8 km: nothing
+        look(3000, 300);                                       // sighted
+        look(300, 1500, 30);                                   // close but high, for 15 s: still only sighted
+        look(300, 200, Math.round(DD.CHART.hold / DD.CADENCE) - 2); look(2000, 200);   // low, then away before the hold is done
+        look(300, 200, Math.round(DD.CHART.hold / DD.CADENCE) - 2);                     // low again: the hold starts over
+        look(300, 200, 2);                                     // the hold done: charted
+        out.seq = seq.join();
+        out.back = [D.raise(t, is1.id, D.SIGHTED), D.raise(t, is1.id, D.UNKNOWN), D.level(t, is1.id)];
+        const v = D.visit(t, is1.rw.id);
+        out.visit = { lv: D.level(t, is1.id), first: v.first, leads: v.leads.join(), visited: t.visited.includes(is1.rw.id), again: D.visit(t, is1.rw.id).first };
+        out.after = [D.raise(t, is1.id, D.CHARTED), D.level(t, is1.id)];
+        // islets are charted but never visited (no strip); an ID that isn't a place is refused
+        const islet = is1.islets[0].id;
+        out.islet = [D.raise(t, islet, D.CHARTED), D.raise(t, islet, D.VISITED), D.level(t, islet), D.raise(t, "home.island.zz", 1)];
+        // the real flight: over Gull Rock, low, for a few seconds, from a save that has only sighted it
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest }));
+        Object.assign(sv, { places: { "home.island.00": 3, [is1.id]: D.SIGHTED }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null });
+        s.respawn(); s.setWeather("calm"); s.setWind(0);
+        const y = s.landH(is1, is1.x, is1.z) + 250;
+        s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
+        for (let i = 0; i < 60 * (DD.CHART.hold + 1.5); i++) s.tick(1 / 60);
+        out.flown = { lv: D.level(sv, is1.id), found: (s.tracks.live || { found: [] }).found.join(), msg: document.getElementById("msg").textContent, y: Math.round(s.st.pos.y) };
+        out.saved = JSON.parse(localStorage.getItem("skyrunner-v2-slot0") || "{}").places;
+        s.tracks.dropTrack(); Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    check("a new game reveals only its home strip and the leads to the next islands", disc.fresh.places === '{"home.island.00":3}' && disc.fresh.leads === "home.island.01,home.easy.00" && disc.fresh.tracks === 0 && disc.fresh.dest === null && disc.fresh.tally.sighted + disc.fresh.tally.charted === 0,
+        `places ${disc.fresh.places}, leads ${disc.fresh.leads}, ${disc.fresh.tracks} tracks`);
+    check("sighting, charting and visiting take their actions, in order", disc.seq === "0,0,1,1,1,1,1,2" && disc.visit.lv === 3 && disc.visit.first && disc.visit.visited && !disc.visit.again,
+        `far, in murk, in sight, high over it, low but not long enough (twice), low for ${5} s → ${disc.seq}; landing → state ${disc.visit.lv}, new leads ${disc.visit.leads || "none (all nearby already sighted)"}`);
+    check("discovery states never go back", disc.back.join() === "false,false,2" && disc.after.join() === "false,3" && disc.islet.join() === "true,false,2,false",
+        `charted, then asked to be sighted or unknown: ${disc.back.join()}; visited, then charted: ${disc.after.join()}; an islet charts but is never visited: ${disc.islet.join()}`);
+    check("flying low over a place charts it in the real flight loop", disc.flown.lv === 2 && disc.flown.found.includes("home.island.01") && /Charted/.test(disc.flown.msg) && disc.saved && disc.saved["home.island.01"] === 2,
+        `state ${disc.flown.lv} at ${disc.flown.y} m, found on this flight: ${disc.flown.found}; "${disc.flown.msg}"; saved as ${disc.saved && disc.saved["home.island.01"]}`);
+
+    // the map: opens from the hub (its area's button, the small copy, a place in the list) and from the pause menu in
+    // flight; Escape and ✕ close it; the destination panel shows only what is known; a destination can be picked
+    const amap = await page.evaluate(async () => {
+        const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), el = q => $("hangarCard").querySelector(q), out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest }));
+        const is1 = s.island(1), is2 = s.island(2), e0 = s.island(s.EASY);
+        Object.assign(sv, { places: { "home.island.00": 3, [is1.id]: D.CHARTED, [is2.id]: D.SIGHTED }, leads: [{ id: e0.id, from: "home.strip.00" }], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null });
+        s.respawn(); s.arrive();
+        const on = () => s.atlas.open && getComputedStyle($("pMap")).display !== "none";
+        el('[data-tab="map"]').click();
+        out.area = { canvas: !!el("#hmapc") && el("#hmapc").width > 0, list: [...el(".places").querySelectorAll(".job")].map(b => b.textContent) };
+        el('[data-atlas="1"]').click(); out.button = on();
+        $("mapClose").click(); out.closed = !on() && s.state === "hangar" && s.hub.tab === "map";
+        el("#hmapc").click(); out.preview = on();
+        dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" })); out.escape = !on() && s.state === "hangar";
+        el(`[data-atlas-sel="${is2.id}"]`).click(); out.listSel = on() && s.atlas.sel === is2.id;
+        // the panels: a lead, a sighted island, a charted one
+        const txt = id => { s.map.select(id); return $("mapSheet").textContent; };
+        const secret = is => [is.name, String(Math.round(is.rw.len)) + " m"];
+        const lead = txt(e0.id), sighted = txt(is2.id), charted = txt(is1.id);
+        out.panel = { lead: secret(e0).filter(w => lead.includes(w)), sighted: secret(is2).filter(w => sighted.includes(w)), charted: secret(is1).filter(w => charted.includes(w)).length, leadSays: /Rumour/.test(lead) && /unknown/.test(lead), sightedSays: /Sighted/.test(sighted) && /not charted/.test(sighted) };
+        // the map itself names neither: what it labels is listed in the canvas's picks, and the names are not drawn
+        out.labels = { lead: s.legText(e0, 0, 0).name, sighted: s.legText(is2, 0, 0).name, charted: s.legText(is1, 0, 0).name, name: is1.name };
+        // pick the sighted island as the next destination, then clear it
+        s.map.select(is2.id); $("mapSheet").querySelector('[data-act="dest"]').click();
+        out.dest = { save: sv.dest, target: s.target().id };
+        s.map.close(); out.dest.foot = $("hfoot").textContent;
+        s.map.hub(); s.map.select(is2.id); $("mapSheet").querySelector('[data-act="clear"]').click(); out.cleared = sv.dest === null && s.target().id === is1.id;
+        s.map.close();
+        // from the pause menu in flight: read only, the flight so far drawn; closing it leaves the game paused
+        s.respawn(); s.tick(1 / 60);
+        $("pause").click(); out.pauseOffers = getComputedStyle($("bMap")).display !== "none";
+        $("bMap").click(); out.flight = { open: on(), state: s.state, mode: s.atlas.opts.mode, acts: (s.map.select(is1.id), $("mapSheet").querySelectorAll('[data-act="dest"]').length) };
+        $("mapClose").click(); out.flight.after = s.state;
+        $("bResume").click();
+        dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" })); out.keyM = on() && s.state === "paused";
+        dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" })); out.keyM = out.keyM && !on();
+        $("bResume").click();
+        Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    check("the map opens from the hub and from the pause menu", amap.area.canvas && amap.button && amap.closed && amap.preview && amap.escape && amap.listSel && amap.pauseOffers && amap.flight.open && amap.flight.state === "paused" && amap.flight.mode === "flight" && amap.flight.after === "paused" && amap.keyM,
+        `hub: the button ${amap.button}, ✕ back to the hub ${amap.closed}, the small copy ${amap.preview}, Escape ${amap.escape}, a place in the list ${amap.listSel}; in flight: the pause menu's Map ${amap.flight.open} (${amap.flight.state}), M ${amap.keyM}`);
+    check("the destination panel hides what isn't known", amap.panel.lead.length === 0 && amap.panel.sighted.length === 0 && amap.panel.charted === 2 && amap.panel.leadSays && amap.panel.sightedSays && amap.flight.acts === 0
+        && amap.labels.lead === "Rumoured islet" && amap.labels.sighted === "Uncharted island" && amap.labels.charted === amap.labels.name,
+        `a lead shows ${amap.panel.lead.join(", ") || "no name or runway"}; a sighted island ${amap.panel.sighted.join(", ") || "no name or runway"}; a charted one its name and runway; legs to them are called "${amap.labels.lead}", "${amap.labels.sighted}", "${amap.labels.charted}"; read only in flight`);
+    check("a destination picked on the map becomes the next leg", amap.dest.save === "home.strip.02" && amap.dest.target === "home.island.02" && /Uncharted island/.test(amap.dest.foot) && !/Palmera/.test(amap.dest.foot) && amap.cleared,
+        `picked ${amap.dest.save}, the target is ${amap.dest.target}; the departure summary: "${amap.dest.foot.slice(0, 90)}…"; cleared back to the chain ${amap.cleared}`);
+
+    // flight tracks: points are thinned to a bound, the log keeps the latest flights, a flight that never left the
+    // ground is not kept, and the tracks are saved
+    const trk = await page.evaluate(async () => {
+        const s = __sky, T = s.tracks, DD = await import("/src/data/discovery.js"), S = await import("/src/save.js"), t = { places: {}, leads: [], visited: ["home.strip.00"], tracks: [] }, out = {};
+        T.startTrack("home.strip.00", { ac: "runner", wx: "fair", hr: 9, job: null });
+        for (let i = 0; i < 4000; i++) T.trackPoint(i * 40, 300, (i % 7) * 300, i, true);
+        out.pts = T.live.pts.length / 4; out.max = DD.TRACKS.points; out.span = T.points(T.live).slice(-1)[0].x;
+        T.endTrack(t, "landed", "home.strip.01");
+        out.rec = { kind: t.tracks[0].kind, out: t.tracks[0].out, km: t.tracks[0].km, to: t.tracks[0].to };
+        for (let n = 0; n < DD.TRACKS.max + 10; n++) { T.startTrack("home.strip.00", {}); T.trackPoint(0, 200, 0, 0, true, true); T.trackPoint(0, 200, -2000, 40, true, true); T.endTrack(t, "abandoned", null); }
+        out.count = t.tracks.length; out.nos = t.tracks[0].no < t.tracks[t.tracks.length - 1].no;
+        T.startTrack("home.strip.00", {}); T.trackPoint(0, 0, 0, 0, false, true); T.trackPoint(0, 0, -500, 20, false, true); out.ground = T.endTrack(t, "abandoned", null);
+        const sv = Object.assign(S.fresh(), { tracks: t.tracks }), back = S.parse(JSON.stringify(Object.assign({ version: S.VERSION }, sv)));
+        out.saved = back && back.tracks.length === t.tracks.length && JSON.stringify(back.tracks[3].pts) === JSON.stringify(t.tracks[3].pts);
+        out.bytes = JSON.stringify(t.tracks).length;
+        // a damaged track is dropped, the rest kept
+        const bad = S.parse(JSON.stringify(Object.assign({ version: S.VERSION }, S.fresh(), { tracks: [t.tracks[0], { no: "x", pts: "nonsense" }] })));
+        out.cleaned = bad && bad.tracks.length === 1;
+        return out;
+    });
+    check("flight tracks are thinned, bounded and saved", trk.pts <= trk.max && trk.span > 150000 && trk.rec.kind === "piloted" && trk.rec.out === "landed" && trk.count <= 24 && trk.nos && trk.ground === null && trk.saved && trk.cleaned,
+        `4000 points of a 160 km flight kept as ${trk.pts}, to its end; ${trk.count} flights kept of 35, the latest; a flight on the ground not kept; saved and loaded the same (${(trk.bytes / 1024).toFixed(0)} KB for all); a damaged track dropped`);
+
+    // an old save (version 5, mid-game) migrates with every field kept, and its discoveries come from where it has been
+    const m6 = await page.evaluate(async text => {
+        const S = await import("/src/save.js"), D = __sky.discovery, old = JSON.parse(text), sv = S.parse(text), out = {};
+        out.lost = Object.keys(old).filter(k => k !== "version" && JSON.stringify(old[k]) !== JSON.stringify(sv[k]));
+        out.version = sv.version;
+        out.lv = ["home.island.00", "home.island.04", "home.easy.01", "home.island.05", "home.island.06", "home.easy.02", "home.island.07"].map(id => D.level(sv, id)).join();
+        out.leads = sv.leads.map(l => l.id).join(); out.tracks = sv.tracks.length; out.dest = sv.dest;
+        out.problems = S.problems(sv);
+        out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
+        return out;
+    }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 6 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === null && m6.problems.length === 0 && m6.again,
+        m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
 
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
@@ -1429,7 +1564,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 5 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 6 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -1478,8 +1613,74 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 5 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 6 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
+        }
+        await ctx.close();
+    }
+
+    // the map on a phone: discoveries survive a reload; in portrait the map pans with a finger, zooms with a pinch, and a
+    // tap opens a place's panel as a bottom sheet; every control is a 44 px target inside the screen; in landscape the
+    // panel moves to the side
+    {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), mp = await ctx.newPage(), merr = [];
+        mp.on("pageerror", e => merr.push(e.message));
+        await mp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        const url = `http://localhost:${srv.address().port}/index.html?noenv`;
+        let why = await openGame(mp, url);
+        if (!why) {
+            await mp.evaluate(() => window.__sky.ready);
+            await mp.evaluate(() => { const s = __sky, D = s.discovery; window.__raf(performance.now()); D.raise(s.save, "home.island.01", D.CHARTED); D.raise(s.save, "home.easy.00", D.SIGHTED); s.saves.persist(s.save); });
+            await mp.reload({ waitUntil: "commit" });
+            why = await openGame(mp, url) ;
+        }
+        if (why) { check("discoveries survive a reload", false, why); check("the map works by touch on a phone", false, why); }
+        else {
+            await mp.evaluate(() => window.__sky.ready);
+            const ph = await mp.evaluate(() => {
+                const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), out = {};
+                window.__raf(performance.now());
+                out.kept = [D.level(sv, "home.island.01"), D.level(sv, "home.easy.00"), D.level(sv, "home.island.02")].join();
+                s.respawn(); s.arrive(); s.map.hub();
+                const cv = $("mapc"), r = cv.getBoundingClientRect(), A = s.atlas;
+                const fire = (type, id, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", isPrimary: id === 1, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true }));
+                const v0 = { ...A.view };
+                // one finger drags the map 120 px right and 80 px down: the world under it follows
+                fire("pointerdown", 1, 200, 400); for (let i = 1; i <= 6; i++) fire("pointermove", 1, 200 + i * 20, 400 + i * 80 / 6); fire("pointerup", 1, 320, 480);
+                out.pan = { dx: Math.round((v0.cx - A.view.cx) * A.view.k), dz: Math.round((v0.cz - A.view.cz) * A.view.k), sel: A.sel };
+                // two fingers spread from 100 to 250 px apart: zoomed in 2.5 times
+                const k0 = A.view.k;
+                fire("pointerdown", 1, 145, 420); fire("pointerdown", 2, 245, 420);
+                for (let i = 1; i <= 5; i++) { fire("pointermove", 1, 145 - i * 15, 420); fire("pointermove", 2, 245 + i * 15, 420); }
+                fire("pointerup", 2, 320, 420); fire("pointerup", 1, 70, 420);
+                out.pinch = A.view.k / k0;
+                // a tap on Gull Rock opens its panel as a bottom sheet
+                s.map.close(); s.map.hub();
+                const pk = A.picks.find(q => q.id === "home.island.01");
+                fire("pointerdown", 1, pk.x, pk.y); fire("pointerup", 1, pk.x, pk.y);
+                const sh = $("mapSheet").getBoundingClientRect();
+                out.tap = { sel: A.sel, sheet: !$("mapSheet").hidden, bottom: Math.round(sh.bottom), top: Math.round(sh.top), width: Math.round(sh.width), text: $("mapSheet").textContent.slice(0, 40) };
+                // every visible control: at least 44 px each way and inside the screen
+                const small = [], outside = [];
+                for (const b of $("pMap").querySelectorAll("button, input, label")) {
+                    const q = b.getBoundingClientRect(); if (!q.width || getComputedStyle(b).visibility === "hidden") continue;
+                    if (b.tagName === "INPUT") continue;
+                    if (q.width < 44 || q.height < 44) small.push(`${b.id || b.textContent.trim().slice(0, 16)} ${Math.round(q.width)}×${Math.round(q.height)}`);
+                    if (q.left < 0 || q.top < 0 || q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5) outside.push(b.id || b.textContent.trim().slice(0, 16));
+                }
+                $("mapLayersBtn").click();
+                for (const b of $("mapLayers").querySelectorAll("label")) { const q = b.getBoundingClientRect(); if (q.height < 44) small.push(`layer ${b.textContent.slice(0, 12)} ${Math.round(q.height)}`); }
+                $("mapLayersBtn").click();
+                out.small = small; out.outside = outside;
+                return out;
+            });
+            await mp.setViewportSize({ width: 844, height: 390 });
+            const land = await mp.evaluate(() => { const $ = id => document.getElementById(id), sh = $("mapSheet").getBoundingClientRect(), z = $("mapZoom").getBoundingClientRect(); return { width: Math.round(sh.width), right: Math.round(sh.right), height: Math.round(sh.height), overlap: z.right > sh.left && z.left < sh.right && z.bottom > sh.top, open: __sky.atlas.open }; });
+            await mp.evaluate(() => __sky.map.close());
+            check("discoveries survive a reload", ph.kept === "2,1,0", `after a reload Gull Rock is charted, the first easy island sighted, Palmera unknown: ${ph.kept}`);
+            check("the map works by touch on a phone", Math.abs(ph.pan.dx - 120) <= 2 && Math.abs(ph.pan.dz - 80) <= 2 && !ph.pan.sel && Math.abs(ph.pinch - 2.5) < 0.05 && ph.tap.sel === "home.island.01" && ph.tap.sheet && ph.tap.bottom <= 844 && ph.tap.top > 844 * 0.4 && ph.tap.width === 390
+                && ph.small.length === 0 && ph.outside.length === 0 && land.open && land.width < 844 * 0.5 && land.right <= 844 && !land.overlap && merr.length === 0,
+                `drag moved the map ${ph.pan.dx}, ${ph.pan.dz} px (no tap); pinch zoomed ${ph.pinch.toFixed(2)}×; a tap opened "${ph.tap.text}…" as a sheet from ${ph.tap.top} to ${ph.tap.bottom} px; ${ph.small.length ? "small: " + ph.small.join(", ") : "every control 44 px or more"}${ph.outside.length ? "; off screen: " + ph.outside.join(", ") : ""}; landscape: a ${land.width} px side panel, zoom buttons clear of it${merr.length ? "; errors: " + merr.join(" | ") : ""}`);
         }
         await ctx.close();
     }

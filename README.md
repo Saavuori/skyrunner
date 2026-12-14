@@ -60,13 +60,13 @@ The island screen, the take-off call and the approach call name the runway too.
 
 Landing and stopping at an airstrip rolls your plane into the hangar and opens ground operations. Drag the picture to look around the plane. The panel beside it (below it on a phone held upright) has a row of areas down its side (along the bottom on a phone, with *More* for the rest):
 
-- **Missions:** the jobs on offer to nearby airstrips, with the distance, the pay and whether the destination is new to you, and the job aboard, which you can unload and give up.
+- **Missions:** the jobs on offer to nearby airstrips you have charted, with the distance, the pay and whether the destination is new to you, and the job aboard, which you can unload and give up. Airstrips in range that aren't on your chart yet get no contracts: the board tells you how many there are.
 - **Cargo:** what is loaded or about to be, how many crates the hold takes and your engine lifts, and what the weight does to the take-off, rotate and approach speeds; the crates appear on the pallet beside the plane.
 - **Fleet:** the aircraft you fly, with its mass, tank, hold, lift, range and the state of its gear; your other aircraft and the ones for sale, compared with yours. Buy one or switch to it here.
 - **Upgrades:** tap one to fly the camera to that part and see its next level on the plane before you buy it.
-- **Map:** the airstrips you know (visited ones, the next island and where the jobs here go) on a north-up chart. Tap one for its distance, flight time, runway, wind and the jobs to it.
+- **Map:** a small copy of your chart, what you have found so far, the leads to follow and the places you know. Tap it, or *Open the map*, for the full map (below).
 - **Services:** what this airstrip has (fuel, hangar, workshop, cargo shed): the tank is filled free at every stop, the gear repaired after a heavy landing, and at night you can wait for morning.
-- **Flight log:** the coins you earned on this landing, your take-off and landing distances, *Watch the landing*, and your bests.
+- **Flight log:** the coins you earned on this landing, what you found on the way and the leads the locals gave you, your take-off and landing distances, *Watch the landing*, your bests, and your recent flights: tap one to see its track on the map.
 
 Anything that costs coins asks you to tap again to confirm. Under the areas, the departure summary gives the next airstrip, its runway, your load, fuel and range, the take-off run, the wind, the weather and the time. If something stops the take-off (more crates aboard than this aircraft lifts, or a load too heavy for this runway) it says so and what to do, and *Take off* waits until it is fixed.
 
@@ -84,6 +84,23 @@ Every level of every upgrade changes how the plane looks:
 | Cargo hold | a belly pod, a bigger pod, cargo doors, a long pod with a gold band |
 
 On *Graphics: High* a stock sister ship stands on each apron for comparison.
+
+## Exploring and the map
+
+You start knowing only your home strip. The rest of the archipelago is under a hatched fog on the map until you fly out and find it. Each place goes through four stages:
+
+- **Rumoured:** the locals tell you of an island somewhere inside a dashed gold circle. You get two such leads with your first landing on each airstrip, and the next island along the chain is always one.
+- **Sighted:** you have seen it from the air: a rough grey shape marked *?*. Sighting range depends on your height (higher sees further), the weather's visibility, night (shorter) and the size of the island; in fair weather a big island shows from several kilometres away. You don't know its name or its runway yet.
+- **Charted:** fly within 0.8 km of its coast, below 2,000 ft, for 5 seconds. The map then shows its coastline, terrain, runway with its numbers and surface, prevailing wind and approach hazards, and the board offers jobs to it. The beams, the approach map and the approach call show a strip's details only once it is charted.
+- **Visited:** you have landed on it: its services (fuel, hangar, workshop, cargo) and the flights you made to it show up too.
+
+A stage is never lost. While flying to a place you haven't charted, the HUD calls it *Uncharted island* or *Rumoured island* and points at where you think it is (about the middle of a lead's circle).
+
+**The map** opens from ground operations (the Map area) and, in flight, from the pause menu's *Map* or the **M** key (the game stays paused; the map is read only there). Drag to move it, pinch or scroll to zoom, or use + and −, and the corner button shows everything you know. Tap a place for its panel: only what you know of it, with distance and direction from you. In ground operations a place with a strip can be made your next destination (*Fly here next*, or *Explore here next* for one you haven't charted); a job aboard always goes first. *Clear destination* goes back to the next island along the chain.
+
+The layers button turns on and off: airstrips, missions (the job aboard and the jobs on offer), your flight tracks (every piloted flight, the last 24 kept; tap one for where it went, in what, in what weather, how it ended and what it found), services, weather (prevailing winds and the forecast), hazards (slopes, cliffs, volcanoes, showers on your leg, night), your home base, and your aircraft's range. Airstrip ownership will come later; for now the home base is marked.
+
+On a phone the panel slides up from the bottom when held upright and sits at the side in landscape; every button is a finger's width.
 
 ## Distances
 

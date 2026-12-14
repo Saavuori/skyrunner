@@ -224,6 +224,37 @@ the features that exist now. No save change: the save is still version 5.
 - **Not yet (later releases):** a flight history across flights, per-aircraft hours and condition, fuel and repair
   prices, airstrip management and the exploration map need new save fields and the world's airfields.
 
+## Exploration map (addendum Release 2)
+
+The map and discovery of `docs/MASTER_PLAN_ADDENDUM.md` section 22. Save version 6.
+
+- **Discovery:** each place is unknown, rumoured (a lead), sighted, charted or visited, and never goes back. A new
+  game knows its home strip and two leads. Sighting depends on height, visibility, night and the island's size;
+  charting takes 5 s within 800 m of the coast below 600 m; landing visits, and the locals give up to two leads.
+  The numbers are data (`src/data/discovery.js`, version 1, checked by `validate.js`).
+- **What is shown follows what is known:** jobs only to charted strips (the board counts the uncharted ones in
+  range); the beams once sighted; the name, runway and approach briefing once charted. A leg to an uncharted place
+  is flown to "Uncharted island" or "Rumoured island", aimed at its middle or its lead's.
+- **The map:** full screen, from the hub's Map area and the pause menu (and M) in flight. Fog of war, coastlines and
+  terrain for charted places, rough shapes for sighted ones, dashed circles for leads; pan, pinch and wheel zoom;
+  layers for airstrips, missions, tracks, services, weather, hazards, home base and range; a panel for each place
+  that shows only what is known; in the hub, *Fly here next* sets the next destination. A bottom sheet on a phone
+  held upright, a side panel in landscape; every control at least 44 px, clear of the notch.
+- **Flight tracks:** each piloted flight's path, thinned to at most 160 points, with its outcome, aircraft, weather,
+  hour, job and finds; the last 24 kept, listed in the Flight log and drawn on the map. Fast travel will record its
+  own kind of track.
+- **Save version 6:** `places`, `leads`, `tracks`, `dest`. Older saves keep everything; their discoveries are worked
+  out from where they have been (visited strips visited, islands up to the reach and the job's destination charted,
+  easy islands and islets up to there sighted, the leads a landing gives).
+- **Ownership:** the layer marks the home base only; owning airstrips comes in a later release.
+- **Code:** `src/discovery.js` (rules, pure), `src/tracks.js`, `src/ui/atlas.js`, `src/data/discovery.js`; the hub's
+  Map and Flight log areas use them; `ops.setDest`/`clearDest`. Service worker `skyrunner-v15`.
+- **Tests:** a new game's discoveries; sighting, charting and visiting with scripted positions, and in the real flight
+  loop; states never go back; tracks thinned, bounded and saved; a version-5 save (`tests/fixtures/save-v5.json`)
+  migrates with all progress; the panel hides what isn't known; the map opens from the hub and the pause menu; a
+  destination picked becomes the leg; on a phone page, discoveries survive a reload and the map pans, pinches and
+  taps by touch with 44 px targets in portrait and landscape. `tests/shots.js` adds `46-map-new` to `51-map-flight`.
+
 ## Flight model: lift that depends on how the air meets the wing
 
 The wing lifted the same whichever way the air met it. In a sideslip it kept its full lift (at 4° angle of attack

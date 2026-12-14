@@ -35,14 +35,18 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrive, flight, jolt, meas, msgT, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
-import { AREAS, htab, pick } from "./ui/hub.js";
+import { arrive, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { drawnPose, gameTick } from "./tick.js";
 import { hud } from "./ui/hud.js";
 import { REC, endReplay, recTick, replayFrame, rp, startReplay } from "./replay.js";
 import { AQ, adaptQuality, applyGfx } from "./render/quality.js";
 import { statsFrame } from "./ui/stats.js";
 import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
+import * as discovery from "./discovery.js";
+import { SIGHTED, level } from "./discovery.js";
+import * as tracks from "./tracks.js";
+import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
 import "./audio.js";
 import "./ui/map.js";
@@ -68,6 +72,8 @@ function frame0(now) {
     fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     pollInput(dt);
+    // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
+    if (atlasOn()) return;
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
@@ -133,7 +139,9 @@ function frame0(now) {
     {
         const rw = t.rw, Lx = rw.dx * appr.s, Lz = rw.dz * appr.s, h = rw.len / 2, fade = 0.3 + 0.7 * smooth(600, 3000, Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z));
         beams[0].position.set(rw.x - Lx * h, 700, rw.z - Lz * h); beams[1].position.set(rw.x + Lx * h, 700, rw.z + Lz * h);
-        beams.forEach(b => b.material.opacity = b.userData.o * fade);
+        // the beams mark a strip the pilot has seen: none over a place known only by rumour (src/discovery.js)
+        const seen = level(save, t.id) >= SIGHTED;
+        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen; });
         placeGuide(t, appr.s);
         guideMat.uniforms.uTime.value = tt;
         guideMat.uniforms.uScale.value = rwGlowMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];
@@ -212,6 +220,8 @@ window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startRepl
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
+    // the exploration map (Release 2): the discovery rules, the flight log, and the map itself
+    discovery, tracks, legText, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn
     geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
 // ?geo opens the developer's world map (?geo=region, ?geo=rivers) once the game has loaded

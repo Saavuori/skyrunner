@@ -2,7 +2,7 @@ import { $, clamp, smooth } from "../util.js";
 import { profile, save } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { _f, st } from "../flight/physics.js";
-import { pauseGame, play, resumeGame, state } from "../game.js";
+import { openFlightMap, pauseGame, play, resumeGame, state } from "../game.js";
 import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
@@ -27,6 +27,7 @@ addEventListener("keydown", e => {
         if (e.code === "KeyB" || e.code === "KeyX") brakeOn = !brakeOn;
         if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
+        if (e.code === "KeyM") openFlightMap();
     } else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
 });
 addEventListener("keyup", e => { keys[e.code] = false; });

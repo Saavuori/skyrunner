@@ -8,6 +8,7 @@ import { insideView } from "../render/cameras.js";
 import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
+import { CHARTED, aim } from "../discovery.js";
 
 // ---------- HUD ----------
 const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoamark", "trimmark"].forEach(id => H[id] = $(id));
@@ -58,20 +59,22 @@ export function hud(dt) {
         H.sinkmark.style.left = Math.min(100, mv / scale * 100) + "%";
         H.sinkbar.style.cssText = `--g:${1.6 / scale * 100}%;--y:${lim / scale * 100}%;--o:${1.4 * lim / scale * 100}%`;
     }
-    drawMap(target(), appr.s);
+    // the target as far as it is known (src/discovery.js): a rumoured island is an area, not a runway
+    const t = target(), a = aim(save, t);
+    drawMap(t, appr.s, a);
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
-    { const xw = windOn(target().rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
-      H.amaplab.textContent = `RWY ${rwyNum(target(), appr.s)} · ${wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm"}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
+    { const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944), w = wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm";
+      H.amaplab.textContent = a.lv < CHARTED ? `${a.lead ? "rumoured" : "not charted"} · ${w}` : `RWY ${rwyNum(t, appr.s)} · ${w}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
     H.ias.textContent = Math.round(st.ias * 1.944);
     if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
     const vsr = Math.round(st.vel.y * 196.85 / 50) * 50; H.vs.textContent = vsr ? (vsr > 0 ? "▲" : "▼") + Math.abs(vsr) : "";
-    const t = target(), dx = t.rw.x - st.pos.x, dz = t.rw.z - st.pos.z;
+    const dx = a.x - st.pos.x, dz = a.z - st.pos.z, nm = a.known ? t.name : a.name;
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
-    H.tdist.textContent = (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
+    H.tdist.textContent = a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
     const job = save.job;
-    H.tname.textContent = job && job.kind === "medical" ? `${t.name} · ${mis.t <= job.limit ? mmss(job.limit - mis.t) + " left" : "late"}` : job && job.kind === "passengers" ? `${t.name} · comfort ${Math.round(mis.comfort)}%` : st.cargo ? `${t.name} · ${st.cargo} kg` : t.name;
+    H.tname.textContent = job && job.kind === "medical" ? `${nm} · ${mis.t <= job.limit ? mmss(job.limit - mis.t) + " left" : "late"}` : job && job.kind === "passengers" ? `${nm} · comfort ${Math.round(mis.comfort)}%` : st.cargo ? `${nm} · ${st.cargo} kg` : nm;
     H.fuelL.textContent = Math.round(st.fuel) + " L";
     H.fuelbar.firstChild.style.width = (st.fuel / SP.cap * 100) + "%";
     H.fuelbar.classList.toggle("low", st.fuel < SP.cap * 0.2);
