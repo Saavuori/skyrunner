@@ -177,48 +177,52 @@ def forest_floor(n, T):
     return dict(color=blur(c, 0.4), height=blur(h, 0.5), rough=rough, ppm=ppm, aok=6)
 
 
-def _rock_height(n, seed, crack_cells=4):
+def _rock_height(n, seed, crack_cells=4, fmin=1):
     """weathered rock: broad undulation, ridged relief, a few warped, broken cracks"""
     F1, F2, ID, _, _ = voronoi(n, crack_cells, seed + 2, 0.9)
     wx = (spectral(n, seed + 5, 2.0, 1, 12) - 0.5) * n / crack_cells * 0.5
     wy = (spectral(n, seed + 6, 2.0, 1, 12) - 0.5) * n / crack_cells * 0.5
     E = warp(F2 - F1, wx, wy)
-    gate = sstep(0.35, 0.5, spectral(n, seed + 7, 2.0, 1, 10))
+    gate = sstep(0.35, 0.5, spectral(n, seed + 7, 2.0, fmin, 10 * fmin))
     crack = (1 - sstep(0.0, 0.03, E)) * gate
     F1b, F2b, IDb, _, _ = voronoi(n, crack_cells * 4, seed + 3, 0.9)
     Eb = warp(F2b - F1b, wx * 0.3, wy * 0.3)
     crack2 = (1 - sstep(0.0, 0.02, Eb)) * sstep(0.55, 0.7, spectral(n, seed + 8, 2.0, 2, 20))
-    ridged = 1 - np.abs(2 * spectral(n, seed + 1, 2.0, 2, None) - 1)
-    h = spectral(n, seed, 2.4, 1, None) * 0.5 + ridged * 0.18 + spectral(n, seed + 9, 1.6, 8, None) * 0.06
+    ridged = 1 - np.abs(2 * spectral(n, seed + 1, 2.0, max(2, fmin), None) - 1)
+    h = spectral(n, seed, 2.4, fmin, None) * 0.5 + ridged * 0.18 + spectral(n, seed + 9, 1.6, 8, None) * 0.06
     h += warp(ID, wx, wy) * 0.08 - crack * 0.12 - crack2 * 0.03
     return h, crack, crack2, ID
 
 
 def granite_rock(n, T):
+    """weathered granite slab. Nothing in it is tile-sized: the broad variation comes from the game's macro map
+    (ground_macro), so the 6 m repeat does not show from the air"""
     ppm = n / T
     r = rng(41)
-    h, crack, crack2, ID = _rock_height(n, 42, 3)
-    mottle = spectral(n, 44, 2.2, 1, 30)
-    c = palette(mottle, [(0, '#77716b'), (0.5, '#8f8880'), (1, '#a69d93')])
-    # crystals: fine, low-contrast speckle (quartz pale, biotite dark)
+    h, crack, crack2, ID = _rock_height(n, 42, 9, fmin=3)
+    mottle = spectral(n, 44, 1.8, 3, 60)
+    c = palette(mottle, [(0, '#7d776f'), (0.5, '#8d867e'), (1, '#9d958b')])
+    # crystals: fine, low-contrast speckle (quartz pale, feldspar warm, biotite dark)
     g = blur(r.random((n, n)), 0.55)
     g = (g - g.mean()) / g.std()
     c = c * (1 + 0.07 * g)[..., None]
     dark = sstep(1.6, 2.4, -g); pale = sstep(1.7, 2.5, g)
     c = lerp(c, c * 0.45, dark * 0.6); c = lerp(c, np.array([0.86, 0.84, 0.8]), pale * 0.5)
-    # weathering: brown stain, dark rain streaks, lichen colonies
-    stain = sstep(0.5, 0.8, spectral(n, 45, 2.0, 1, 12))
-    c = lerp(c, c * np.array([0.85, 0.78, 0.66]), stain * 0.6)
-    streak = sstep(0.6, 0.9, spectral(n, 46, 1.6, 2, 80, aniso=(np.pi / 2, 6)))
-    c = c * (1 - 0.25 * streak)[..., None]
-    lich = sstep(0.68, 0.74, spectral(n, 47, 1.8, 3, 120)) * sstep(0.45, 0.7, spectral(n, 48, 2, 1, 8))
-    c = lerp(c, palette(spectral(n, 49, 1, 20, 300), [(0, '#a9a690'), (1, '#c9c5ae')]), lich * 0.8)
-    orange = sstep(0.8, 0.84, spectral(n, 50, 1.6, 10, 200)) * sstep(0.5, 0.7, spectral(n, 51, 2, 1, 8))
-    c = lerp(c, np.array([0.72, 0.45, 0.18]), orange * 0.7)
-    c = c * (1 - 0.6 * crack)[..., None] * (1 - 0.3 * crack2)[..., None]
+    warm = sstep(0.62, 0.8, spectral(n, 52, 1.2, 40, 200))
+    c = lerp(c, c * np.array([1.08, 0.98, 0.88]), warm * 0.5)
+    # weathering: small brown stains, short dark runs, scattered lichen rosettes
+    stain = sstep(0.55, 0.8, spectral(n, 45, 2.0, 4, 30))
+    c = lerp(c, c * np.array([0.88, 0.82, 0.72]), stain * 0.45)
+    streak = sstep(0.62, 0.9, spectral(n, 46, 1.6, 6, 80, aniso=(np.pi / 2, 6)))
+    c = c * (1 - 0.14 * streak)[..., None]
+    lich = sstep(0.7, 0.75, spectral(n, 47, 1.8, 8, 160)) * sstep(0.4, 0.65, spectral(n, 48, 2, 4, 16))
+    c = lerp(c, palette(spectral(n, 49, 1, 20, 300), [(0, '#a9a690'), (1, '#c9c5ae')]), lich * 0.6)
+    orange = sstep(0.82, 0.86, spectral(n, 50, 1.6, 14, 220)) * sstep(0.5, 0.7, spectral(n, 51, 2, 4, 16))
+    c = lerp(c, np.array([0.70, 0.47, 0.24]), orange * 0.45)
+    c = c * (1 - 0.45 * crack)[..., None] * (1 - 0.25 * crack2)[..., None]
     hm = h * 0.15 + g * 0.0002
     rough = 0.74 + 0.1 * mottle + 0.08 * lich
-    return dict(color=c, height=hm, rough=rough, ppm=ppm, aok=12)
+    return dict(color=c, height=hm, rough=rough, ppm=ppm, aok=12, eq=0.95)
 
 
 def volcanic_rock(n, T):
@@ -371,10 +375,12 @@ def asphalt(n, T):
 
 
 def concrete_apron(n, T):
+    """one 5 m apron slab with saw-cut joints on the tile edges. Its blemishes are small and many (no single stain a
+    tile wide), so the slabs do not read as identical copies; slab-to-slab tone comes from the macro map"""
     ppm = n / T
     r = rng(121)
     y, x = np.mgrid[0:n, 0:n]
-    base = palette(spectral(n, 122, 2.2, 1, 60), [(0, '#8e8a82'), (0.5, '#a39f96'), (1, '#b5b1a7')])
+    base = palette(spectral(n, 122, 1.6, 3, 80), [(0, '#97938b'), (0.5, '#a39f96'), (1, '#afaba1')])
     # broom-finish lines across, aggregate specks, pores
     broom = spectral(n, 123, 1.2, 20, None, aniso=(0.0, 12))
     grain = blur(r.random((n, n)), 0.6)
@@ -392,15 +398,44 @@ def concrete_apron(n, T):
     joint = sstep(jw * (1 + chip), jw * 0.5, dj)
     h = h - joint * 0.006
     c = lerp(c, np.array([0.12, 0.12, 0.12]), joint * 0.9)
-    # tyre marks, rust drip, oil spots, water stains near joints
-    stain = sstep(0.62, 0.85, spectral(n, 126, 2.4, 1, 12))
-    c = c * (1 - 0.22 * stain)[..., None]
-    edge_dirt = sstep(0.06 * n, 0.0, dj) * spectral(n, 127, 2, 1, 20)
+    # hairline shrinkage cracks, small water stains, dirt along the joints, many small drips of oil and rust
+    F1c, F2c, _, _, _ = voronoi(n, 5, 131, 0.9)
+    wx = (spectral(n, 132, 2.0, 2, 12) - 0.5) * n * 0.03
+    hair = (1 - sstep(0.0, 0.006, warp(F2c - F1c, wx, wx * 0.7))) * sstep(0.5, 0.65, spectral(n, 133, 2, 3, 12))
+    c = c * (1 - 0.35 * hair)[..., None]; h = h - hair * 0.0006
+    stain = sstep(0.6, 0.85, spectral(n, 126, 2.0, 5, 30))
+    c = c * (1 - 0.12 * stain)[..., None]
+    edge_dirt = sstep(0.05 * n, 0.0, dj) * spectral(n, 127, 2, 4, 30)
     c = c * (1 - 0.25 * edge_dirt)[..., None]
-    oil = sstep(0.72, 0.9, spectral(n, 129, 1.7, 2, 40)) * sstep(0.5, 0.7, spectral(n, 128, 2.5, 1, 6))
-    c = c * (1 - 0.35 * oil)[..., None]
+    oil = sstep(0.8, 0.92, spectral(n, 129, 1.4, 12, 80)) * sstep(0.55, 0.75, spectral(n, 128, 2.0, 4, 12))
+    c = c * (1 - 0.3 * oil)[..., None]
+    rust = sstep(0.86, 0.95, spectral(n, 134, 1.4, 16, 120))
+    c = lerp(c, c * np.array([0.95, 0.8, 0.62]), rust * 0.6)
     rough = 0.82 - 0.25 * oil + 0.06 * grain
-    return dict(color=c, height=h, rough=rough, ppm=ppm, aok=30)
+    return dict(color=c, height=h, rough=rough, ppm=ppm, aok=30, eq=0.95)
+
+
+def equalize(c, k, sigma_frac=0.2):
+    """flatten the tile-sized (1-2 cycles per tile) brightness variation that shows as a grid from the air"""
+    n = c.shape[0]
+    lum = c.mean(-1)
+    low = blur(lum, n * sigma_frac)
+    f = lum.mean() / np.maximum(low, 1e-3)
+    return c * ((1 - k) + k * f)[..., None]
+
+
+def macro(n=1024, period_m=256.0):
+    """ground_macro: one 1024 px tile covering 256 m, three independent low-frequency fields (R brightness, G
+    green-brown/hue shift, B moisture/dark patches), mean 0.5, for the game to modulate every ground set with"""
+    from PIL import Image
+    R = spectral(n, 901, 2.2, 1, 64); G = spectral(n, 902, 2.0, 1, 48); Bc = spectral(n, 903, 2.4, 1, 96)
+    a = np.stack([R, G, Bc], -1)
+    a = (a - a.mean((0, 1))) / a.std((0, 1)) * 0.16 + 0.5
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB')
+    im.save(os.path.join(TEX_SRC, 'ground_macro.png'))
+    p = os.path.join(TEX_OUT, 'ground_macro.webp')
+    im.save(p, 'WEBP', quality=85, method=6)
+    return dict(name='ground_macro', bytes=os.path.getsize(p), period_m=period_m)
 
 
 FN = dict(beach_sand=beach_sand, wet_sand=wet_sand, tropical_grass=tropical_grass, forest_floor=forest_floor,
@@ -416,7 +451,8 @@ def make(name):
     h = d['height']
     nrm = normal_from_height(h, d['ppm'])
     ao = cavity_ao(h * d['ppm'] / 100.0, radii=(2, 6, 18), k=d.get('aok', 10))
-    c = np.clip(d['color'], 0, 1) * (0.75 + 0.25 * ao)[..., None]   # a little baked occlusion in the albedo
+    c = equalize(np.clip(d['color'], 0, 1), d.get('eq', 0.8))
+    c = np.clip(c, 0, 1) * (0.75 + 0.25 * ao)[..., None]   # a little baked occlusion in the albedo
     if mul > 1:
         c = downsample(c, mul); h = downsample(h, mul); ao = downsample(ao, mul)
         r_ = downsample(np.asarray(d['rough'], float) * np.ones((n, n)), mul)
@@ -455,9 +491,31 @@ def swatch_board(names, out):
     board.save(out)
 
 
+def aerial_board(folder, out):
+    """compose the 300 m aerial renders (env_previews.textures_aerial) into a 4 x 3 sheet"""
+    from PIL import Image, ImageDraw, ImageFont
+    names = list(SPEC)
+    board = Image.new('RGB', (1600, 900), (20, 20, 22))
+    dr = ImageDraw.Draw(board)
+    try:
+        font = ImageFont.truetype(r"C:\Windows\Fontsahnschrift.ttf", 17)
+    except Exception:
+        font = None
+    for i, nm in enumerate(names):
+        im = Image.open(os.path.join(folder, f'aerial_{nm}.png')).convert('RGB').resize((396, 223), Image.LANCZOS)
+        x = (i % 4) * 400 + 2; y = (i // 4) * 300 + 2
+        board.paste(im, (x, y))
+        dr.text((x + 6, y + 230), f'{nm}: {SPEC[nm][0]:g} m tile, seen from 300 m', fill=(230, 230, 230), font=font)
+    board.save(out)
+
+
 if __name__ == '__main__':
     names = sys.argv[1:] or list(SPEC)
-    if names == ['board']:
+    if names[0] == 'macro':
+        print(macro())
+    elif names[0] == 'aerial':
+        aerial_board(names[1], names[2])
+    elif names == ['board']:
         swatch_board(list(SPEC), os.path.join(ROOT, 'docs', 'art', 'env', 'textures_swatches.png'))
     else:
         for nm in names:

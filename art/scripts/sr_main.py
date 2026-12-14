@@ -46,4 +46,67 @@ def build(ac, stages=None):
     if 'floats' in stages:
         import sr_floats
         sr_floats.build_floats(ctx)
+    ctx.shells_fixed = fix_shells(ctx.root if hasattr(ctx, 'root') else None, ac)
     return ctx
+
+
+def fix_shells(root, ac):
+    """turn every closed exterior shell that faces inward the right way out. The game draws front faces only, so an
+    inside-out part shows its far side from within (a mirrored wing registration, hollow tyres and spinners).
+    Open shells, the cockpit, the glass and the panel face are left alone."""
+    import bpy, bmesh
+    from mathutils import Vector
+    root = root or bpy.data.objects[ac]
+    out = []
+
+    def walk(o):
+        yield o
+        for c in o.children:
+            yield from walk(c)
+    for o in walk(root):
+        # skip the cabin lining, the glass, the panel face and the ducts built to face inward (inlets, exhaust bores)
+        if o.type != 'MESH' or any(k in o.name for k in ('Cockpit', 'Glass', 'PanelFace', 'inlet', 'bore', 'filter_in')):
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        seen = set(); flipped = 0
+        for f0 in bm.faces:
+            if f0.index in seen:
+                continue
+            isl = []; stack = [f0]; seen.add(f0.index)
+            while stack:
+                f = stack.pop(); isl.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen:
+                            seen.add(g.index); stack.append(g)
+            fs = set(isl)
+            closed = all(sum(1 for g in e.link_faces if g in fs) == 2 for f in isl for e in f.edges)
+            if len(isl) < 4:
+                continue
+            if not closed:
+                # an open shell (a spinner open at its backplate, a fairing): flip it only when nearly all of its area
+                # faces its own centre. Cabin parts are lined on purpose and are left alone.
+                if any(k in o.name.lower() for k in ('cockpit', 'cabin', 'interior', 'lining', 'panel')):
+                    continue
+                A = sum(f.calc_area() for f in isl)
+                c = sum((f.calc_center_median() * f.calc_area() for f in isl), Vector()) / max(A, 1e-12)
+                outw = sum(f.calc_area() for f in isl if f.normal.dot(f.calc_center_median() - c) > 0) / max(A, 1e-12)
+                if outw < 0.2:
+                    bmesh.ops.reverse_faces(bm, faces=isl)
+                    flipped += 1
+                continue
+            c = sum((v.co for f in isl for v in f.verts), Vector()) / sum(len(f.verts) for f in isl)
+            vol = 0.0
+            for f in isl:
+                vs = [v.co - c for v in f.verts]
+                for i in range(1, len(vs) - 1):
+                    vol += vs[0].dot(vs[i].cross(vs[i + 1])) / 6
+            if vol < 0:
+                bmesh.ops.reverse_faces(bm, faces=isl)
+                flipped += 1
+        if flipped:
+            bm.to_mesh(o.data); o.data.update()
+            out.append((o.name, flipped))
+        bm.free()
+    return out

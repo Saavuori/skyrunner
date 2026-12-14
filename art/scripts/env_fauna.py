@@ -1,5 +1,5 @@
 # Sky Runner environment: a seabird with a looping wing-flap animation (node animation, no skin), and a sea turtle
-# with a slow paddle loop. Untextured flat materials (K_), so they are tiny. Origin at the body centre; the head
+# with a slow paddle loop. The bird's plumage is baked to one 256 px texture set; the turtle has flat materials (K_). Origin at the body centre; the head
 # points toward Blender -Y (game +Z).
 import bpy, json, math, os, struct
 import numpy as np
@@ -46,11 +46,9 @@ def _key_loop(o, frames, fn):
 def seabird():
     name = 'seabird'
     c, root = C.asset(name, CAT)
-    white = C.flat('K_BirdWhite', (0.86, 0.87, 0.86), rough=0.7)
-    grey = C.flat('K_BirdGrey', (0.42, 0.45, 0.48), rough=0.65)
-    black = C.flat('K_BirdBlack', (0.03, 0.03, 0.03), rough=0.6)
-    beak = C.flat('K_BirdBeak', (0.75, 0.55, 0.08), rough=0.5)
-    M = [white, grey, black, beak]
+    import env_mats as Mt
+    fm = Mt.birdmat(f'{name}.plumage')
+    M = [fm, fm, fm, fm]          # one plumage material, baked to a small texture set
     b = C.MB()
     b.sphere(0.1, seg=10, rings=7, scale=(0.85, 2.3, 0.9), mi=0)
     b.sphere(0.065, at=(0, -0.24, 0.05), seg=8, rings=6, mi=0)
@@ -76,12 +74,12 @@ def seabird():
     nodes = {}
     for side, s in (('L', -1), ('R', 1)):
         p = panel([(0.0, 0.2, 0.0), (0.3, 0.17, 0.03)], [1])
-        inner = p.obj(f'{name}.Wing{side}', c, M, parent=root, at=(s * 0.07, 0, 0.03), sharp=None)
+        inner = p.obj(f'{name}.Wing{side}', c, M, parent=root, at=(s * 0.07, 0, 0.03), sharp=None, recalc=False)
         if s < 0:
             inner.data.transform(__import__('mathutils').Matrix.Scale(-1, 4, (1, 0, 0)))
             inner.data.flip_normals()
         q = panel([(0.0, 0.17, 0.0), (0.2, 0.12, 0.08), (0.36, 0.05, 0.16)], [1, 2])
-        outer = q.obj(f'{name}.Wing{side}Tip', c, M, parent=inner, at=(s * 0.3, 0.03, 0), sharp=None)
+        outer = q.obj(f'{name}.Wing{side}Tip', c, M, parent=inner, at=(s * 0.3, 0.03, 0), sharp=None, recalc=False)
         if s < 0:
             outer.data.transform(__import__('mathutils').Matrix.Scale(-1, 4, (1, 0, 0)))
             outer.data.flip_normals()
@@ -101,6 +99,10 @@ def seabird():
                 for kp in fc.keyframe_points:
                     kp.interpolation = 'LINEAR'
     root['kind'] = 'bird'; root['flap_hz'] = FPS / frames; root['wingspan_m'] = 1.4
+    sc.frame_set(0)
+    for o in (body,) + tuple(x for v in nodes.values() for x in v[:2]):
+        o.data.materials.clear(); o.data.materials.append(fm)
+    C.bake(name, [body] + [x for v in nodes.values() for x in v[:2]], 256, ao_samples=32, ao_dist=0.15)
     r = C.ship(name, CAT, anim=True)
     merge_animations(os.path.join(C.OUT, CAT, name + '.glb'), 'Flap')
     C.save()
