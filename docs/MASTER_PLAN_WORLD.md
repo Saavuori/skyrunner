@@ -8,12 +8,23 @@
 
 ## 0. Adoption decisions
 
-These were agreed when the addendum was adopted. They override the sections below where they differ.
+These were agreed when the addendum was adopted (decision 5 shortly after). They override the sections below where they differ.
 
 1. **A flat local frame for flight and rendering.** Cube-sphere tile IDs give world identity and the global map. The aircraft flies and the scene is drawn in a flat local frame around the aircraft, re-anchored as it travels (the floating origin). The horizon's curvature is a vertex-shader drop with distance, not real spherical geometry. The flight model (flat ground, gravity down, `groundAt(x, z)`) and its tests are unchanged.
 2. **Determinism across browsers.** Anything that affects geography, IDs, placement or physics uses integer hashing and the project's own maths functions, never `Math.sin`, `Math.exp`, `Math.pow` and the like, whose last bits may differ between JavaScript engines. Heights used by physics are never computed on the GPU. Tests compare known coordinates against stored values.
 3. **Rivers from a coarse drainage pass.** Drainage is computed per macro-region on a coarse grid, deterministic and cached, then refined per tile. Airfields are placed, and their runways cut into the terrain, before tile terrain is built, so the strip, the drawn mesh and `groundAt` always agree.
 4. **Separate offline and online worlds.** A local world is decided by the game itself and works fully offline. A shared online world is decided by the server. Money, ownership and missions never sync between the two. Personal discovery, which only ever grows, may merge. The backend (section 11) is opt-in, and so is any analytics; the game must work fully without it.
+
+5. **Supabase instead of Oracle Cloud** (decided 2026-12-14). The optional backend in section 11 runs on Supabase, not on an Oracle Free Tier VM. Section 11's division of work still holds: terrain and flight stay on the client, and the backend keeps only compact state. It maps onto Supabase like this:
+   - Postgres holds the section 11.4 tables. Row-level security on every table, keyed to the signed-in player and world.
+   - Supabase Auth gives player accounts. Accounts are optional: the game never requires one to play offline.
+   - Server-validated actions (purchases, ownership, mission rewards, the economy ledger) are Postgres functions called over RPC, or Edge Functions where they need more than SQL. They run as transactions keyed by an operation ID, so a retry is never applied twice. The client never writes balances, ownership or rewards directly.
+   - Realtime channels carry presence and small co-op sessions later (section 11.7's limits still apply: no high-rate authoritative physics).
+   - Storage keeps save backups only. Game assets stay on the static host (Vercel).
+   - The client library (`@supabase/supabase-js`) is vendored into `vendor/` like three.js and loaded only when the player turns online features on. Only the public anon key ships in the client; the service-role key never leaves the backend.
+   - Free-tier limits (database size, project pausing when idle, egress) and their current values are checked before launch. The plan keeps backups exportable so the project can move to a paid tier or self-hosted Supabase.
+
+   Sections 11.3, 11.5, 11.7 and 11.8 (Docker Compose, Caddy, the VM's ports and SSH) no longer apply. Their intent (HTTPS, no public database, strong secrets, rate limits, tested backups) carries over to the Supabase project settings.
 
 Also agreed:
 - Today's archipelago is kept as an authored starting region anchored in the new world, so old saves map onto real places. The save migrates from island numbers (`at`, `max`, `seen`) to stable IDs.
@@ -29,7 +40,7 @@ Delivery order (the "Step 5a" of the project plan; Ground Operations Releases 1 
 | 5a-3 | Streamed quadtree terrain, floating origin, worker generation, predictive loading, measured on the phone budget (Phase 4) |
 | 5a-4 | Biomes: the first three or four families, with Blender art for each (Phase 3) |
 | 5a-5 | Settlements and airfields with runway data, discovery states (Phase 5) |
-| later | The Oracle backend pilot, opt-in, before multiplayer (Phase 7) |
+| later | The backend pilot on Supabase (decision 5), opt-in, before multiplayer (Phase 7) |
 
 ## 1. Product vision
 
