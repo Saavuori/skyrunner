@@ -1147,11 +1147,11 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const { validateContent, CONTENT, VERSIONS } = await import("/src/data/validate.js");
         const bad = JSON.parse(JSON.stringify(CONTENT));
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
-        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.services.SERVICES.upgrades.needs = "spaceport";
+        bad.missions.OFFER.push("ferry"); bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport";
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
-    check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather, control profiles and services all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "services.SERVICES.upgrades.needs"];
+    check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, islands, weather, control profiles, services and the planet's geography all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
+    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.OFFER[3]", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
     check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with seven mistakes`);
 
@@ -1230,6 +1230,98 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const caught = ["const a = Math.sin(x);", "y = x ** 1.4;", "r = Math.random()", "Math.hypot(a, b)"].every(t => lint(t).length) && !lint("// Math.sin in a comment\nconst k = Math.imul(a, b) + Math.sqrt(c);").length;
         check("world generation uses only the deterministic maths", hits.length === 0 && stale.length === 0 && caught && checked.includes("islands.js") && checked.includes("jobs.js"),
             hits.length ? `Math functions in ${hits.join(", ")}` : stale.length ? `exempt but gone: ${stale.join(", ")}` : !caught ? "the check misses what it should catch" : `${checked.join(", ")} checked; exempt: ${Object.keys(EXEMPT).join(", ")}`);
+    }
+
+    // ---------- the planet: macro-geography, climate and drainage (world/geo.js, climate.js, drainage.js) ----------
+    {
+        const imp = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
+        const [G, Cl, Dr, P, I] = await Promise.all(["src/world/geo.js", "src/world/climate.js", "src/world/drainage.js", "src/world/planet.js", "src/world/islands.js"].map(imp));
+        const { DRAINAGE, HOME_SEA } = await imp("src/data/geo.js");
+        // land on a quarter of the planet or so, and the height continuous everywhere: points 50 m apart never differ
+        // by a cliff (no seams between plates, warps or cube faces)
+        let land = 0, worst = 0, bad = 0;
+        const M = 20000, S = {};
+        for (let i = 0; i < M; i++) { const y = 1 - (2 * i + 1) / M, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; if (G.elevationAt([Math.cos(a) * r, y, Math.sin(a) * r]) >= 0) land++; }
+        let q = 777; const rnd = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648;
+        for (let i = 0; i < 6000; i++) {
+            const y = rnd() * 2 - 1, r = Math.sqrt(1 - y * y), a = rnd() * 2 * Math.PI, p = [Math.cos(a) * r, y, Math.sin(a) * r], d = 50 / P.RADIUS, t = [p[0] + d * (rnd() - 0.5), p[1] + d * (rnd() - 0.5), p[2] + d * (rnd() - 0.5)];
+            const dh = Math.abs(G.elevationAt(p) - G.elevationAt(t)); if (dh > worst) worst = dh; if (dh > 40) bad++;
+        }
+        const share = land / M;
+        check("the planet has a believable share of land and no seams", share > 0.25 && share < 0.4 && bad === 0, `${(share * 100).toFixed(1)}% of ${M} evenly spread points are land; 6000 pairs of points about 50 m apart differ by at most ${worst.toFixed(1)} m`);
+        // the home archipelago stays in open sea: every authored island of the chain on the shallow bank, no generated
+        // land near it, and deep water round about
+        const chain = [], isl = [];
+        for (let k = 0; k < HOME_SEA.islands; k++) { const is = I.island(k); isl.push(is); chain.push(G.elevationAt(P.homeFrame.toUnit(is.x, is.z))); }
+        let landNear = 0, deep = 0, n = 0;
+        for (const is of isl) for (let i = 0; i < 48; i++) {
+            const a = i * 2.399963229728653, d = (30 + (i % 8) * (HOME_SEA.clear - 30) / 7) * 1000, x = is.x + Math.cos(a) * d, z = is.z + Math.sin(a) * d, h = G.elevationAt(P.homeFrame.toUnit(x, z));
+            n++; if (h >= 0) landNear++;
+        }
+        for (let i = 0; i < 720; i++) { const a = i / 720 * 2 * Math.PI, d = (60 + (i % 12) * 50) * 1000; if (G.elevationAt(P.homeFrame.toUnit(Math.cos(a) * d, Math.sin(a) * d)) < -1000) deep++; }
+        const H = G.elevationAt(P.homeFrame.anchor);
+        check("the home archipelago sits on a submerged bank in open sea", chain.every(h => h < 0 && h > -200) && H < 0 && landNear === 0 && deep > 200,
+            `the chain's ${chain.length} islands on the bank at ${Math.min(...chain).toFixed(0)} to ${Math.max(...chain).toFixed(0)} m, Home Key at ${H.toFixed(1)} m; ${landNear} of ${n} points 30 to ${HOME_SEA.clear} km from the chain are land; ${deep} of 720 points 60 to 610 km from Home Key deeper than 1 km`);
+        // climate: warm at the equator, cold at the poles, a lapse rate, and the rain in plausible bounds
+        const eq = Cl.climateAt(1, 0, 0, 0), pole = Cl.climateAt(0, 1, 0, 0), high = Cl.climateAt(1, 0, 0, 3000), cg = Cl.climateGrid();
+        let rmin = Infinity, rmax = 0;
+        for (let i = 0; i < cg.rain.length; i++) { rmin = Math.min(rmin, cg.rain[i]); rmax = Math.max(rmax, cg.rain[i]); }
+        check("the climate is warm at the equator, cold at the poles and on the mountains", eq.temperature > 22 && pole.temperature < -10 && Math.abs(eq.temperature - high.temperature - 19.5) < 1e-9 && rmin >= 0 && rmax < 12000,
+            `${eq.temperature.toFixed(1)} °C at the equator, ${pole.temperature.toFixed(1)} °C at the pole, ${high.temperature.toFixed(1)} °C 3 km up at the equator; rain ${rmin.toFixed(0)} to ${rmax.toFixed(0)} mm a year`);
+        // the coarse basins: every cell drains to the sea or a terminal lake, never uphill on the filled surface, never
+        // round in a loop, and the water only grows downstream (but at a lake, where it evaporates)
+        const B = Dr.basins(), N = B.down.length, out = Dr.basins().grid.N;
+        const geoG = G.geoGrid();
+        let up = 0, loops = 0, shrink = 0, lost = 0;
+        const done = new Uint8Array(N);
+        for (let i = 0; i < N; i++) {
+            const d = B.down[i];
+            if (geoG.outlet[i]) { if (d !== -1) lost++; continue; }
+            if (d < 0) { lost++; continue; }
+            if (B.level[d] > B.level[i]) up++;
+            if (B.flow[d] < B.pass[i] || B.area[d] < B.area[i]) shrink++;
+            let j = i, n = 0; while (j >= 0 && !done[j] && !geoG.outlet[j] && n <= N) { j = B.down[j]; n++; }
+            if (n > N) loops++; done[i] = 1;
+        }
+        const lakes = B.lakes.filter(l => l.real), terminal = lakes.filter(l => l.terminal).length;
+        check("the basins drain every cell to the sea, downhill, without loops", up === 0 && loops === 0 && shrink === 0 && lost === 0 && out === N,
+            `${N} cells of ${(4 * Math.PI * (P.RADIUS / 1000) ** 2 / N).toFixed(0)} km²: ${up} uphill, ${loops} loops, ${shrink} where the water shrinks downstream, ${lost} without a way out; ${lakes.length} lakes (${terminal} terminal)`);
+        // two neighbouring macro-regions on the fine grid: each fine cell runs down to the sea or out of the region,
+        // never uphill or in a loop, the water grows downstream; and the rivers leaving one enter the other with
+        // exactly the same water (no halo, no order between regions)
+        // (not the macro-region the determinism probe builds, so the time is a fresh build's)
+        const A = { face: 4, level: 2, x: 2, y: 1 };
+        let t0 = performance.now(); const ra = Dr.macroDrainage(A); const tA = performance.now() - t0;
+        const toB = new Map();
+        for (const e of ra.exits) { const t = P.decodeTile(e.to), m = Dr.macroOf(t), k = `${m.face}/${m.x}/${m.y}`; toB.set(k, (toB.get(k) || []).concat([e])); }
+        const [bk, bExits] = [...toB.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+        const [bf, bx, by] = bk.split("/").map(Number);
+        t0 = performance.now(); const rb = Dr.macroDrainage({ face: bf, level: 2, x: bx, y: by }); const tB = performance.now() - t0;
+        const fine = r => {
+            const n = r.size * r.size, o = { up: 0, loops: 0, shrink: 0, ends: 0, rivers: 0 }, seen = new Uint8Array(n);
+            for (let i = 0; i < n; i++) {
+                const d = r.down[i];
+                if (d >= 0) { if (r.level[d] > r.level[i]) o.up++; if (r.area[d] < r.area[i]) o.shrink++; }
+                if (r.flow[i] >= DRAINAGE.river) o.rivers++;
+                let j = i, k = 0; while (j >= 0 && !seen[j] && k <= n) { j = r.down[j]; k++; }
+                if (k > n) o.loops++; else o.ends++;
+                seen[i] = 1;
+            }
+            return o;
+        };
+        const fa = fine(ra), fb = fine(rb);
+        const entries = new Map(rb.entries.map(e => [`${e.from}>${e.to}`, e]));
+        let agree = 0, differ = 0;
+        for (const e of bExits) {
+            const from = Dr.fineId(A.face, ra.x0 + e.from % ra.size, ra.y0 + Math.floor(e.from / ra.size)), t = P.decodeTile(e.to), m = entries.get(`${from}>${(t.y - rb.y0) * rb.size + (t.x - rb.x0)}`);
+            if (m && m.flow === e.flow && m.area === e.area) agree++; else differ++;
+        }
+        check("the fine drainage runs downhill, without loops, and agrees across the regions' border", fa.up + fb.up + fa.loops + fb.loops + fa.shrink + fb.shrink === 0 && fa.ends === ra.size ** 2 && differ === 0 && agree > 0 && fa.rivers > 0,
+            `macro-regions ${P.tileKey(A)} and ${P.tileKey(rb.tile)} (${ra.size}×${ra.size} cells of ${(Math.PI / 2 * P.RADIUS / 1000 / 1024).toFixed(1)} km): ${fa.up + fb.up} uphill, ${fa.loops + fb.loops} loops, ${fa.shrink + fb.shrink} where the area shrinks; ${fa.rivers + fb.rivers} river cells; ${agree} rivers cross the border with the same water on both sides, ${differ} differ`);
+        // the time a macro-region takes (MASTER_PLAN_WORLD 13: a macro-region's drainage in well under the time it
+        // takes to fly across one): docs/ARCHITECTURE.md records it
+        check("a macro-region's drainage takes under 4 s", tA < 4000 && tB < 4000, `${tA.toFixed(0)} ms and ${tB.toFixed(0)} ms in Node, the planet's coarse passes already built`);
+        check("macro-regions are kept in memory by tile and generator version", Dr.macroDrainage(A) === ra && Dr.drainageKey(A) === `${P.GENERATOR_VERSION}:${P.encodeTile(A)}`, `key ${Dr.drainageKey(A)}`);
     }
 
     // save version 5 in detail: old island numbers, easy islands, a damaged max, and a version-5 save left alone

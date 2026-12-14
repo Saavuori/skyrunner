@@ -211,7 +211,12 @@ window.__sky = { AQ, objectsIn, groundFiles, propsAtlas, adaptQuality, startRepl
     // the authored aircraft and the post-processing (step 4a)
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the island scenery from assets/env (step 4b)
-    plantMatch, sceneryReady, sceneryState };
+    plantMatch, sceneryReady, sceneryState,
+    // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn
+    geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
+// ?geo opens the developer's world map (?geo=region, ?geo=rivers) once the game has loaded
+const GEO_VIEW = new URLSearchParams(location.search).get("geo");
+if (GEO_VIEW !== null) ready.then(() => window.__sky.geoMap({ view: GEO_VIEW || "planet" }));
 // the renderer runs the loop: it updates its own per-frame values (lights, timers) and then calls frame()
 renderer.setAnimationLoop(frame);
 

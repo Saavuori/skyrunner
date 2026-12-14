@@ -215,3 +215,44 @@ export function legacyNoise(x, y) {
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export function legacyFbm(x, y) { let a = 1, s = 0, t = 0, f = 1; for (let i = 0; i < 4; i++) { s += legacyNoise(x * f, y * f) * a; t += a; a *= 0.5; f *= 2.03; } return s / t; }
+
+// ---------- noise in three dimensions ----------
+// The planet's fields (world/geo.js, world/climate.js) are sampled on the unit sphere through 3D noise, so they have
+// no seams where the cube's faces meet. Gradient noise on the integer lattice (Perlin's twelve edge directions, four
+// repeated to make sixteen), quintic fade: in about [-1, 1], zero on the lattice.
+const G3 = [1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 1, 1, 0, 0, -1, 1, -1, 1, 0, 0, -1, -1];
+// The lattice hash is lighter than hash3 (one finaliser over a sum of products): it is called eight times a sample.
+const GA = 0x27d4eb2d, GB = 0x165667b1, GC = 0x2545f491;
+function grad3(s0, X, Y, Z, dx, dy, dz) {
+    const h = (mix32((s0 + X + Y + Z) >>> 0) & 15) * 3;
+    return G3[h] * dx + G3[h + 1] * dy + G3[h + 2] * dz;
+}
+export function gnoise3(x, y, z, seed = 0) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi;
+    const u = fade(fx), v = fade(fy), w = fade(fz), s0 = mix32((seed ^ 0x9e3779b9) >>> 0);
+    const X0 = Math.imul(xi, GA), Y0 = Math.imul(yi, GB), Z0 = Math.imul(zi, GC), X1 = X0 + GA | 0, Y1 = Y0 + GB | 0, Z1 = Z0 + GC | 0;
+    const a = grad3(s0, X0, Y0, Z0, fx, fy, fz), b = grad3(s0, X1, Y0, Z0, fx - 1, fy, fz), c = grad3(s0, X0, Y1, Z0, fx, fy - 1, fz), d = grad3(s0, X1, Y1, Z0, fx - 1, fy - 1, fz);
+    const e = grad3(s0, X0, Y0, Z1, fx, fy, fz - 1), f = grad3(s0, X1, Y0, Z1, fx - 1, fy, fz - 1), h = grad3(s0, X0, Y1, Z1, fx, fy - 1, fz - 1), k = grad3(s0, X1, Y1, Z1, fx - 1, fy - 1, fz - 1);
+    const lo = a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v, hi = e + (f - e) * u + (h - e) * v + (e - f - h + k) * u * v;
+    return lo + (hi - lo) * w;
+}
+// fractal sum of gnoise3, as fbm: octaves `lacunarity` times finer and `gain` times weaker, each with its own seed,
+// normalised to the noise's range
+export function fbm3(x, y, z, { octaves = 4, lacunarity = 2.03, gain = 0.5, seed = 0 } = {}) {
+    let a = 1, s = 0, t = 0, f = 1;
+    for (let i = 0; i < octaves; i++) { s += gnoise3(x * f, y * f, z * f, (seed + Math.imul(i, 0x632be5ab)) >>> 0) * a; t += a; a *= gain; f *= lacunarity; }
+    return s / t;
+}
+// ridged fractal sum: each octave folded to a crest, (1 − |n|)², and weighted by the octave above it, so the crests
+// join into chains and the valleys between stay smooth. In [0, 1].
+export function ridged3(x, y, z, { octaves = 4, lacunarity = 2.03, gain = 0.5, seed = 0 } = {}) {
+    let a = 1, s = 0, t = 0, f = 1, wgt = 1;
+    for (let i = 0; i < octaves; i++) {
+        let n = gnoise3(x * f, y * f, z * f, (seed + Math.imul(i, 0x632be5ab)) >>> 0);
+        n = 1 - (n < 0 ? -n : n); n *= n;
+        s += n * a * wgt; t += a;
+        wgt = clamp(n * 1.6, 0, 1);
+        a *= gain; f *= lacunarity;
+    }
+    return s / t;
+}

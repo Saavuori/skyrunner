@@ -132,6 +132,14 @@ const SCENES = [
     { name: "36-hub-map", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="map"]').click(); SH.frames(240); } },
     { name: "37-hub-fleet", run: () => { const s = __sky; s.clock = 12; s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="fleet"]').click(); SH.frames(240); } },
     { name: "34-settings-flying", run: () => { const s = __sky; s.clock = 11; s.save.dev = false; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("flying"); SH.frames(30); } },
+    // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
+    // and the climate layers
+    { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },
+    { name: "41-geo-region", run: () => __sky.geoMap({ view: "region", layer: "relief", rivers: true }) },
+    { name: "42-geo-rivers", run: () => __sky.geoMap({ view: "rivers", layer: "relief", rivers: true }) },
+    { name: "43-geo-rain", run: () => __sky.geoMap({ view: "planet", layer: "rain", rivers: false }) },
+    { name: "44-geo-temperature", run: () => __sky.geoMap({ view: "planet", layer: "temperature", rivers: false }) },
+    { name: "45-geo-biomes", run: () => __sky.geoMap({ view: "region", layer: "biomes", rivers: true }) },
 ];
 
 (async () => {
@@ -170,7 +178,7 @@ const SCENES = [
         const t0 = Date.now();
         try {
             // every scene starts from the chase camera, outside any replay
-            await page.evaluate(() => { const s = window.__sky; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
+            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (g) g.style.display = "none"; if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

@@ -249,6 +249,45 @@ Arcade's auto-trim wound in the push, so the plane flew inverted hands off.
   that loses over 100 m in 10 s, the engine starving upside down and passing 50% rpm within seconds of rolling
   upright, and Arcade's trim left alone upside down.
 
+## Sky Runner 2.0, step 5a-2: the planet's geography, climate and rivers
+
+The large world's continents, climate and rivers, generated and shown on a developer map. Nothing a player sees
+changes: the home islands, strips, ground, physics and saves are untouched, and the game does not read the new
+geography yet (5a-3 streams terrain from it).
+
+- **Macro-geography** (`src/world/geo.js`): plates on the sphere with wandering boundaries, continents from each
+  plate's continental or oceanic lean and a warped fractal crust (about 34% land: a few large continents, smaller ones
+  and islands), coastal plains, plateaus and hills, shelves, slopes and abyssal plains; mountain ranges where plates
+  converge (higher where continents collide), volcanic island arcs and trenches at sea, mid-ocean ridges and rift
+  valleys where they part, worn ranges along old sutures, hotspot island chains. Continuous everywhere.
+- **The home sea:** the generated planet is turned so the home archipelago lies in open tropical sea; the chain sits
+  on the crest of a submerged volcanic arc (a bank 30 m deep that 5a-3 blends the authored islands onto), and no
+  generated land comes within 200 km of it.
+- **Climate** (`src/world/climate.js`): temperature by latitude and height, wind belts, rain carried in from the sea
+  by the wind with rain shadows behind ranges, wet tropics, dry subtropics, aridity and runoff; indicative biome
+  families for the map.
+- **Rivers and lakes** (`src/world/drainage.js`): the planet's basins on a 32 km grid (depressions filled, every cell
+  draining to the sea or a lake, lakes sized by how much water reaches them against evaporation), refined per
+  1,024 km macro-region on a 4 km grid with wandering channels. A river leaving one macro-region enters the next with
+  exactly the same water: each is built alone, in any order, in memory or a Web Worker (`src/world/geoworker.js`).
+  A macro-region takes about half a second (0.3 to 1.4 s) in Node, the planet's coarse passes 1 to 2 s once in Node.
+- **The developer's world map** (`?geo`, `src/ui/geomap.js`): the planet, the region round home and a river system
+  close up, in shaded relief, temperature, rain and biome families, with rivers, lakes and the home chain, drawn by
+  workers. Not part of the game's interface.
+- **Content:** the numbers are in `src/data/geo.js` and checked by `src/data/validate.js`; 3D gradient noise in
+  `src/world/dmath.js`; the new modules are in the service worker's offline list (cache `skyrunner-v14`).
+- **Tests:** heights, climate, the coarse grids and a macro-region's drainage at known inputs, added to
+  `tests/fixtures/determinism.json` (the earlier values unchanged) and compared bit for bit in Node, Chromium and
+  Chrome; the share of land and continuity; the home chain on its bank in open sea; temperatures and rain in bounds;
+  basins and fine drainage running downhill to an outlet without loops, with water growing downstream; rivers
+  agreeing across a macro-region border; a macro-region's time under 4 s. Screenshots of the map (scenes 40–45).
+- **Later: tune geography and climate.** The look is a first pass, to be tuned later. Review notes, with what this
+  step already did about them: too many inland lakes (now capped to 8–40 coarse cells and 60 m deep, 6 lakes on the
+  planet: check they fall in plausible places); lakes drawn grey in the climate views (now drawn as blue water);
+  the biome legend's names overlapping (now two columns); long thin ocean trench and ridge lines reading as streaks
+  (trenches made shallower and wider: look again). Also open: the wide subtropical deserts, coarse 32 km basins
+  showing as straight river runs on the planet view, and coves inside land cells routed like land.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

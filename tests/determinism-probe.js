@@ -1,5 +1,5 @@
-// The world's deterministic maths at known inputs: maths functions, hashes, noise, random streams, tile IDs and the
-// home archipelago's islands, strips and heights. tests/flight.test.js runs probe() in Node and in the browser and
+// The world's deterministic maths at known inputs: maths functions, hashes, noise, random streams, tile IDs, the
+// home archipelago's islands, strips and heights, and the planet's geography, climate and drainage. tests/flight.test.js runs probe() in Node and in the browser and
 // compares both, number for number, with the stored values in tests/fixtures/determinism.json; any difference
 // means the world would not be the same everywhere (or that a change moved it: then regenerate the file with
 // tests/fixtures/make-determinism.mjs, and say so in the ROADMAP). An ES module with relative imports, so the same
@@ -8,6 +8,18 @@ import * as D from "../src/world/dmath.js";
 import * as P from "../src/world/planet.js";
 import * as I from "../src/world/islands.js";
 import * as ids from "../src/world/ids.js";
+import * as G from "../src/world/geo.js";
+import * as C from "../src/world/climate.js";
+import * as W from "../src/world/drainage.js";
+
+// a digest of a typed array: every value's bits folded through the hash, so one changed bit anywhere changes it
+function digest(a) {
+    const f = a instanceof Float64Array ? a : a instanceof Float32Array ? Float64Array.from(a) : null;
+    const u = f ? new Uint32Array(f.buffer, f.byteOffset, f.length * 2) : Uint32Array.from(a, v => v >>> 0);
+    let h = 0x811c9dc5 ^ u.length;
+    for (let i = 0; i < u.length; i++) h = D.mix32((h ^ u[i]) >>> 0) ^ i;
+    return (h >>> 0).toString(16);
+}
 
 export function probe() {
     const out = {};
@@ -66,5 +78,19 @@ export function probe() {
     // IDs
     out.ids = { strip: [0, 7, 100, 103].map(ids.stripId), island: [0, 7, 100, 103].map(ids.islandId), parse: ["home.strip.07", "home.strip.easy.03", "home.islet.04.1", "home.strip.7", "home.strip.100", "away.strip.01"].map(ids.parseHome),
         reach: ids.reachOf(["home.strip.00", "home.strip.easy.09", "home.strip.04", "nonsense"]), byId: ["home.island.03", "home.strip.easy.02", "home.islet.03.0"].map(id => { const is = I.byId(id); return is ? is.id : null; }) };
+    // the planet's macro-geography, climate and drainage (step 5a-2): heights and climate at fixed points, the coarse
+    // grids and one macro-region's fine drainage as digests
+    const dirs = [];
+    for (let i = 0; i < 40; i++) { const y = 1 - (2 * i + 1) / 40, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; dirs.push([D.dcos(a) * r, y, D.dsin(a) * r]); }
+    dirs.push(P.homeFrame.anchor, P.homeFrame.toUnit(...[I.island(10).x, I.island(10).z]));
+    const S = {};
+    out.geo = dirs.map(p => { G.sample(p[0], p[1], p[2], S); return [S.h, S.crust, S.plate, S.edge, S.uplift, G.zoneOf(S.h)]; });
+    out.climate = dirs.map(p => { const h = G.elevationAt(p), c = C.climateAt(p[0], p[1], p[2], h); return [c.temperature, c.rain, c.moist, c.aridity, c.biome]; });
+    const gg = G.geoGrid(), cg = C.climateGrid(), B = W.basins();
+    out.grids = { h: digest(gg.h), coastKm: digest(gg.coastKm), tSea: digest(cg.tSea), rain: digest(cg.rain), runoff: digest(cg.runoff),
+        level: digest(B.level), down: digest(B.down), flow: digest(B.flow), lakes: B.lakes.filter(l => l.real).map(l => [l.head, l.level, l.cells.length, l.terminal]) };
+    const R = W.macroDrainage({ face: 4, level: 2, x: 1, y: 1 });
+    out.drainage = { elev: digest(R.elev), down: digest(R.down), flow: digest(R.flow), area: digest(R.area), level: digest(R.level), lake: digest(R.lake),
+        exits: R.exits.slice(0, 12).map(e => [e.from, e.to, e.area, e.flow]), entries: R.entries.slice(0, 12).map(e => [e.from, e.to, e.area, e.flow]) };
     return out;
 }

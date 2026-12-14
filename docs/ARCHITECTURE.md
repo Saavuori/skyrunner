@@ -36,8 +36,13 @@ Sizes are lines, to show where the weight is. `src/` has 63 modules, about 7,500
 | Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), cargo, mission kinds and pay, island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (235) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
-| World | `world/dmath.js` (217) | The deterministic maths (pure): `dsin`, `dcos`, `dtan`, `datan`, `datan2`, `dexp`, `dlog`, `dpow`, `hypot`; integer hashes (`mix32`, `hash2`, `hash3`, `hashStr`, `hashNum`); the generators (`rng`, the game's mulberry32, and `sfc32`) and the named streams (`stream`); value and gradient noise, `fbm`, domain `warp`; the home archipelago's noise (`legacyNoise`, `legacyFbm`). |
+| World | `world/dmath.js` (258) | The deterministic maths (pure): `dsin`, `dcos`, `dtan`, `datan`, `datan2`, `dexp`, `dlog`, `dpow`, `hypot`; integer hashes (`mix32`, `hash2`, `hash3`, `hashStr`, `hashNum`); the generators (`rng`, the game's mulberry32, and `sfc32`) and the named streams (`stream`); value and gradient noise, `fbm`, domain `warp`; 3D gradient noise on the sphere (`gnoise3`, `fbm3`, `ridged3`); the home archipelago's noise (`legacyNoise`, `legacyFbm`). |
 | | `world/planet.js` (134) | World identity (`WORLD_ID`, `worldStream`), cube-sphere tile IDs (`encodeTile`, `decodeTile`, `tileKey`, `neighbours`, `parentTile`, `childTiles`), tiles to the sphere and back, flat local frames (`localFrame`, `homeFrame`). Pure. |
+| | `world/geo.js` (412) | The planet's macro-geography (step 5a-2): plates, continents, mountain ranges, island arcs, trenches, ridges, rifts, old sutures, hotspot chains, the home archipelago's bank. `elevationAt(p)`, `sample(x, y, z)` (height, crust, plate, boundary), `zoneOf(h)`, `geoGrid()` (the coarse grid's heights, sea, outlets, distance to the coast). Pure. |
+| | `world/grid.js` (89) | A whole level of cube-sphere tiles as one grid: 8 neighbours per cell across the cube's edges, cell centres, `sample`/`weights` (bilinear, continuous over the edges); `queue`, a binary heap with insertion-order ties. Pure. |
+| | `world/climate.js` (137) | Annual climate on the coarse grid: zonal temperature, wind and rain, moisture carried on the wind with rain shadows, aridity, runoff (`climateGrid`, `climateAt`), and the indicative biome families for the map (`biomeOf`). Pure. |
+| | `world/drainage.js` (267) | Basins, rivers and lakes: the whole planet on the coarse grid (`basins`), then a macro-region at a time on the fine grid (`macroDrainage`, cached by tile and generator version), agreeing across region borders. Pure, typed arrays, Worker-ready. |
+| | `world/geoworker.js` (58) | Runs geo, climate and drainage jobs in a module Web Worker (map heights, basins, climate, a macro-region), answering with transferred typed arrays; `project` (the map's projections). |
 | | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
 | | `world/jobs.js` (73) | Jobs and missions on offer, speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates (with the flight model's thrust and drag from `flight/aero.js`), surfaces, `groundAt`, the list of built islands `land`. |
@@ -67,6 +72,7 @@ Sizes are lines, to show where the weight is. `src/` has 63 modules, about 7,500
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
 | Interface | `ui/input.js` (154), `ui/hud.js` (81), `ui/map.js` (39), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the HUD; the approach map; the cockpit instrument panel (canvas); the hangar scene behind the ground operations hub, and its camera; the frame-stats readout. |
+| | `ui/geomap.js` (402) | The developer's world map (`?geo`, `__sky.geoMap`), loaded only when asked for: the planet, the region round home or a river system, in relief, temperature, rain or biome families, with rivers, lakes and the home chain, drawn on a 2D canvas from a pool of `world/geoworker.js` workers. |
 | | `ui/settings.js` (137), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, with developer mode, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons; tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
 
@@ -253,6 +259,107 @@ old sin-hash value noise computed with `dsin` (`legacyNoise`, `legacyFbm`), whic
 gave. Against the old code the strips are within 6e-11 m in place, heading, length and height, and the land within
 4e-9 m. `groundAt(x, z)` is still the highest `landH` of the built islands (`land`), and on every strip exactly the
 strip's own height. New terrain should use the integer-hashed `vnoise`, `gnoise`, `fbm` and `warp` instead.
+
+## Geography, climate and drainage
+
+Step 5a-2 generates the planet around the home archipelago at the scale of continents (MASTER_PLAN_WORLD sections 3
+and 4.1): its land and sea, its climate and its rivers. Nothing in the game uses it yet, and nothing the player sees
+changed; 5a-3 streams terrain from it and 5a-4 grows biomes on it. Everything is a pure function of the world seed and
+generator version, on the deterministic maths, and its tunable numbers are in `src/data/geo.js` (checked by
+`data/validate.js`). Changing one moves the world: do it only with a new generator version once a world is played.
+
+**Plates** (`world/geo.js`). Fifteen plate seeds are spread over the sphere at least 26° apart; a plate's cell is
+everything nearer its seed than any other, looked up through a domain warp so the boundaries wander. About 40% of the
+plates lean continental. Each plate turns about its own pole, so at every boundary the two plates' relative motion
+says whether they converge or part, and how fast. The crust field is that lean, blended between plates over 650 km of
+their boundary and tilted across each plate (passive margins), plus a nine-octave fbm pushed about by two domain
+warps: where it is above zero is land. That gives a third of the surface as land (34%), in a few large continents,
+some smaller ones and islands, with coasts that wander at every scale.
+
+On land the height rises from low coastal plains to plateaus where a slow field is high, with hills everywhere and
+ridged relief that grows with height. Under the sea a shelf runs to 150 m, a slope falls to the abyss at 4.4 km, with
+abyssal hills. At converging boundaries a mountain range rises on the overriding plate, set in from the boundary,
+textured by ridged noise; where two continents collide it is higher and wider; at sea the same uplift makes a ridge
+of volcanic cones (an island arc), with a trench on the sinking plate. Parting plates make mid-ocean ridges at sea and
+rift valleys with raised shoulders on land. Boundary features fade out near triple junctions (the third plate's
+distance, taken as the nearest over every other plate, so the fade itself never jumps). A second, finer set of cells
+draws old sutures inside the continents, some raised as worn ranges, and fourteen hotspots leave chains of volcanoes
+that shrink along the plate's motion. The fine textures (hills, relief, ridges, cones) are sampled at the unwarped
+point, so the warps bend coasts and boundaries but never stretch the texture. Continuity is tested: points 50 m apart
+never differ by more than a few metres.
+
+**The home sea.** The archipelago is authored, so the generated world keeps out of its way: the whole generated
+planet is turned about the polar axis (`GEO.turn`, 44°) so that home falls in open tropical sea, about 650 km from the
+nearest continent; the chain's first 26 islands sit on the crest of a submerged volcanic arc, a bank 30 m deep (the
+islands' own sea floor is at −25 m), which carries on along the chain's direction beyond its ends (curving gently)
+and falls to the ocean floor within a few hundred kilometres, with generated volcanic islands along its far parts.
+No generated land comes within 200 km of the chain. The home strips, `groundAt` and the physics are untouched: the
+game does not read `elevationAt` yet. 5a-3 blends the authored islands onto this bank.
+
+**Grids** (`world/grid.js`). The planet-wide passes run on a whole level of tiles as one grid: level 7 (98,304 cells
+of about 32 km, 870 km²) for the coarse geography, climate and basins; drainage refines at level 10 (about 4 km).
+Every cell has eight neighbours; the four across its edges come from `planet.neighbours`, so they fold over the cube's
+edges exactly; diagonals stay within a face. `sample` interpolates a grid field bilinearly, continuous across the
+cube's edges.
+
+**Climate** (`world/climate.js`). Annual means, no seasons yet. Temperature is a zonal mean by latitude at sea level,
+colder in high-latitude continental interiors, less 6.5 °C per km of height. The prevailing wind is a band by
+latitude (easterly trades, westerlies, polar easterlies). Rain is the zonal mean (wet equator, dry subtropics, wet
+westerlies) times the air's moisture, which the wind carries across the coarse grid: 64 sweeps, in each of which every
+cell takes the moisture of the point one cell upwind (semi-Lagrangian, bilinear), mixes a little with its neighbours
+(more near the equator), is filled by the sea, rains out slowly over land (less where much of the rain comes back to
+the air: the wet tropics) and fast where the ground rises under the wind. So windward slopes are wet and the lee of a
+range is dry (rain shadows); the subtropical interiors are deserts, the equatorial ones rain forest. Where the trade
+winds meet (the ITCZ) the air rises and rains whatever came on the wind. Aridity is rain over potential evaporation
+(which rises with temperature); runoff is what is left after evaporation (Fu's form of the Budyko curve). `biomeOf`
+sorts a point into indicative families (ocean, ice, boreal/tundra, desert/steppe, tropical, temperate) for the map
+only; 5a-4 builds the real biomes.
+
+**Drainage** (`world/drainage.js`), in two passes:
+
+- `basins()`, once for the planet on the coarse grid. A priority flood from every outlet (sea) cell fills each hollow
+  to the height at which it spills (heap ties broken by insertion order, so the result is fixed). Each cell drains to
+  its steepest lower neighbour on that filled surface, or over a flat back along the flood: so every path goes
+  downhill or level to an outlet and none loops, and the flood's order, reversed, has every cell after all of its
+  upstream cells. The water adds up in that order, in whole numbers: area in fine cells, flow as fine cells × runoff
+  (in 10 mm units). Filled hollows are lakes only as far as the water reaching them outlasts evaporation from their
+  surface: filled, they spill on (less what evaporated); not, they are terminal lakes at the level where inflow and
+  evaporation balance and nothing flows on (dry basins and salt lakes in the deserts, overflowing lakes where it is
+  wet). Lakes smaller than 8 cells (about 7,000 km²), larger than 40 (35,000 km²: a wider filled basin stands for a plain
+  whose sill the river has cut, or a salt flat) or shallower than 60 m are only routed through, so lakes are
+  occasional.
+- `macroDrainage(tile)`, a macro-region (level 2, 1,024 km) on the fine grid (level 10, 256 × 256 cells of about
+  4 km). Each coarse cell's 8 × 8 fine cells are routed on their own: water leaves the coarse cell only where the
+  basins say, at its *crossing* into the cell downstream (the lowest point of their shared edge, the ends counting a
+  little higher), and comes in at the crossings of the cells upstream with exactly the coarse flows. Inside, a small
+  priority flood from the crossing (or, at the coast, from the cell's fine sea) routes every fine cell to it: flats are
+  spread in an order shuffled by each cell's hash and each cell takes the steepest way down with each way's slope
+  scaled by its hash (random eight directions), so channels wander instead of running straight along the grid. The
+  water's level is held between the coarse cell's filled height and the next one's, so it never rises downstream.
+
+**Rivers across region borders.** Everything a coarse cell's routing needs is its own fine heights, the crossings of
+its edges (which depend on the fine heights either side of the edge) and the planet-wide basins: none of it depends on
+which macro-region asks or in which order regions are built. So a river leaving one macro-region enters the next at the
+same fine cell with exactly the same area and flow (whole numbers, compared exactly in the tests), with no halo to
+compute and nothing to reconcile, and a region can be built alone, in any order, in a worker. The price: inside a
+coarse cell a river is routed to the crossing the coarse network chose, so the fine rivers follow the coarse basins
+(their divides are 32 km cells). Sea inside a land coarse cell (a cove narrower than a cell) is routed through like land.
+
+**Cost** (Node 22 on the development desktop; one thread): the coarse geography 0.8–1.4 s (98,304 heights), the climate 0.2–0.3 s,
+the basins 40–80 ms (once per world, together about 1–2 s); a macro-region's fine drainage 0.28–1.4 s, median 0.48 s over 32 macro-regions
+(65,536 heights at about 10 µs each are most of it), kept in memory (the last 48, by tile ID and generator version).
+`tests/flight.test.js` requires a macro-region in under 4 s. MASTER_PLAN_WORLD 13 asks for a macro-region well within
+the time it takes to fly across one: hours, at these speeds.
+
+**The map** (`ui/geomap.js`, developer tool). `?geo` in the URL (`?geo=region`, `?geo=rivers`) opens it over the game
+once it has loaded, `window.__sky.geoMap({ view, layer, rivers })` opens it from a test or the console (resolving when
+drawn) and Esc closes it. Views: the planet (equirectangular, coarse rivers), the region round home (azimuthal
+equidistant, 5,200 km across, fine rivers of every macro-region with land in view) and the biggest river system
+within reach of home; layers: shaded relief in natural colours, temperature, rain (with the wind) and biome families;
+lakes, the coastline, the chain of authored islands and Home Key marked. The heights, climate and drainage are worked
+out in a pool of module workers (`world/geoworker.js`), so the page stays responsive; a planet view takes a few
+seconds, the home region about ten the first time. `tests/shots.js` draws all three views and the climate layers
+(scenes 40–45).
 
 ## World generation and seeding
 
