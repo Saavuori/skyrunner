@@ -78,9 +78,19 @@
 
 <div class="panel" id="pPause"><div class="card">
   <h2>Paused</h2>
-  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bMenu">Main menu</button></div>
+  <div class="row"><button class="main" id="bResume">Resume</button><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bMenu">Main menu</button></div>
   <div class="row"><button class="alt" id="bSet2">Settings</button><button class="alt" id="bReset">Reset progress</button></div>
 </div></div>
+
+<div id="pMap" aria-hidden="true" role="dialog" aria-label="Map">
+  <canvas id="mapc" aria-label="Map of the islands you have found: drag to move, pinch or scroll to zoom, tap a place for what you know of it"></canvas>
+  <div id="mapTop"><div id="mapTitle"><b>Chart · home archipelago</b><span id="mapCount"></span></div><button class="mbtn" id="mapLayersBtn" aria-label="Map layers" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button><button class="mbtn" id="mapClose" aria-label="Close the map">✕</button></div>
+  <div id="mapLayers" hidden></div>
+  <div id="mapNote"></div>
+  <div id="mapZoom"><button class="mbtn" id="mapIn" aria-label="Zoom in">+</button><button class="mbtn" id="mapOut" aria-label="Zoom out">−</button><button class="mbtn" id="mapFit" aria-label="Show everything you know"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  <div id="mapFoot"><div id="mapScale"><i></i><span></span></div><div id="mapLegend"><span class="lg-v">visited</span><span class="lg-c">charted</span><span class="lg-s">sighted</span><span class="lg-l">rumour</span><span class="lg-f">unexplored</span></div></div>
+  <div id="mapSheet" hidden></div>
+</div>
 
 <div class="panel" id="pSettings"><div class="card" id="setCard"></div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>

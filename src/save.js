@@ -16,8 +16,10 @@ import { UPGRADES } from "./data/upgrades.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
 import { HOME_STRIP, ID_RE, LEGACY_EASY, legacyStrip, reachOf } from "./world/ids.js";
 import { GENERATOR_VERSION, WORLD_ID } from "./world/planet.js";
+import { fromVisited, newDiscovery, settle } from "./discovery.js";
+import { cleanTracks } from "./tracks.js";
 
-export const VERSION = 5, SLOTS = 3;
+export const VERSION = 6, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -31,7 +33,10 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null };
 // Places are stable IDs (world/ids.js): at is the strip the plane stands on, visited every strip landed on (in the
 // order of the first landing), job.to the strip the cargo is for. worldId and generatorVersion say which world they
 // are in (world/planet.js).
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
+// Discovery (src/discovery.js, version 6): places, each place's state by its ID (1 sighted, 2 charted, 3 visited;
+// missing: unknown); leads, the rumoured places [{ id, from: the strip it was heard at }]; tracks, the piloted flights
+// (src/tracks.js); dest, the strip picked on the map to fly to next (null: the next island along the chain).
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -90,6 +95,16 @@ export const MIGRATE = {
         s.version = 5;
         return s;
     },
+    // 5 → 6: discovery (src/discovery.js). Nothing is lost: every strip landed on is visited and its island with it;
+    // every main island up to the farthest reached becomes charted, the practice islands and islets among them
+    // sighted, a job's destination charted; leads come from the strip the plane stands on. The flight log starts
+    // empty, and no destination is picked. A visited list that isn't a list is left for problems() to find.
+    5: s => {
+        if (Array.isArray(s.visited)) fromVisited(s); else { s.places = {}; s.leads = []; }
+        s.tracks = []; s.dest = null;
+        s.version = 6;
+        return s;
+    },
 };
 export function migrate(s) {
     if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not a saved game");
@@ -108,8 +123,17 @@ export function normalize(s) {
     if (!AIRCRAFT[s.plane] || !s.owned.includes(s.plane)) s.plane = START;
     if (!Array.isArray(s.visited)) s.visited = [];
     if (typeof s.at === "string" && !s.visited.includes(s.at)) s.visited.push(s.at);
+    if (!s.places || typeof s.places !== "object" || Array.isArray(s.places)) s.places = {};
+    if (!Array.isArray(s.leads)) s.leads = [];
+    s.tracks = cleanTracks(s.tracks);
+    if (s.dest === undefined) s.dest = null;
+    // discovery kept consistent with the strips landed on (a newer game's save is only read: its places stay as they are)
+    if (!s.newer && s.visited.every(v => typeof v === "string") && validPlaces(s)) settle(s);
     return fillSettings(s);
 }
+// the discovery fields are well formed: each place's state a whole number from 1 to 3 under an ID, each lead an ID
+const validPlaces = s => Object.entries(s.places).every(([k, v]) => ID_RE.test(k) && Number.isInteger(v) && v >= 1 && v <= 3)
+    && s.leads.every(l => l && typeof l === "object" && typeof l.id === "string" && ID_RE.test(l.id) && (l.from === null || typeof l.from === "string"));
 // what is wrong with a save, beyond what normalize() fills in: an empty list for a good one
 export function problems(s) {
     const out = [], fin = v => typeof v === "number" && Number.isFinite(v), whole = v => Number.isInteger(v) && v >= 0, id = v => typeof v === "string" && ID_RE.test(v);
@@ -121,6 +145,8 @@ export function problems(s) {
         if (!s.visited.every(id)) out.push("visited");
         if ("max" in s) out.push("max");
         if (typeof s.worldId !== "string" || !whole(s.generatorVersion)) out.push("world");
+        if (!validPlaces(s)) out.push("places");
+        if (s.dest !== null && !id(s.dest)) out.push("dest");
     }
     if (!whole(s.trips)) out.push("trips");
     if (!fin(s.clock)) out.push("clock");

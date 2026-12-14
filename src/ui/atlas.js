@@ -1,0 +1,589 @@
+import { $, clamp } from "../util.js";
+import { AC, save } from "../progress.js";
+import { TYPE_NAMES, byId, islandOf, landH } from "../world/islands.js";
+import { HOME_STRIP } from "../world/ids.js";
+import { CHARTED, SIGHTED, UNKNOWN, VISITED, STATES, aim, bearing, candidates, compass, isLead, leadArea, leadOf, level, placeId, tally } from "../discovery.js";
+import { live as liveTrack, points } from "../tracks.js";
+import { CHART, FOG, OUTCOMES } from "../data/discovery.js";
+import { FACILITIES } from "../data/services.js";
+import { WEATHER, forecast } from "../world/weather.js";
+import { MISSION, SURF, rangeEst } from "../world/jobs.js";
+import { landingSense, rwyNum } from "../world/beacons.js";
+import { isNight } from "../world/daytime.js";
+import { st } from "../flight/physics.js";
+import { facilitiesAt } from "../ops.js";
+
+// ---------- the map: the player's atlas ----------
+// The full-screen exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22): the home archipelago as far as the
+// player has found it, drawn on a 2D canvas, north up. Places are drawn by their discovery state (src/discovery.js):
+// visited and charted ones with their coastline, terrain, runway and name; sighted ones as a rough, nameless shape;
+// rumoured ones as a dashed area with a question mark; unknown ones not at all, under a hatched fog that only flying
+// clears. Layers switch on and off: airstrips, missions, services, weather, hazards, ownership, flight tracks and the
+// aircraft's range. Tapping a place opens its panel, which shows only what is known of it.
+// It opens from the hub (where a destination can be picked, and its jobs found) and from the pause menu in flight
+// (read only, with the flight so far). It renders state and asks: the rules are in discovery.js and ops.js.
+// Pan with a drag (mouse or one finger), zoom with the wheel, a pinch or the buttons; every target is at least 44 px.
+
+const pMap = $("pMap"), cv = $("mapc");
+// the canvas the drawing goes to: the map's own, or for a moment the hub's small copy (drawPreview)
+let cvNow = cv, g = cv.getContext("2d");
+// the map's own state: open or not, how it was opened (opts), the view (the world point in the middle, x and z in
+// metres, and k pixels a metre), the place or track picked, the layers, and what it draws (model)
+export const A = { open: false, opts: null, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
+export const LAYERS = [
+    { id: "strips", label: "Airstrips", on: true, note: "Places by what you know of them" },
+    { id: "missions", label: "Missions", on: true, note: "The job aboard and the jobs on offer" },
+    { id: "tracks", label: "Flight tracks", on: true, note: "Every flight you piloted" },
+    { id: "services", label: "Services", on: false, note: "Fuel, hangar, workshop, cargo: known once you land" },
+    { id: "weather", label: "Weather", on: false, note: "Prevailing winds and the forecast" },
+    { id: "hazards", label: "Hazards", on: true, note: "Slopes, cliffs, volcanoes, showers, night" },
+    { id: "ownership", label: "Home base", on: false, note: "Your base; airstrip ownership comes later" },
+    { id: "range", label: "Range", on: false, note: "How far a full tank takes you" },
+];
+const layer = id => LAYERS.find(l => l.id === id).on;
+export const atlasOn = () => A.open;
+const KMIN = 0.0015, KMAX = 0.25;   // px a metre: the whole region to 4 m a pixel
+
+// ---------- colours ----------
+const LAND = {
+    tropical: ["#5d9455", "#4a7d45", "#3b6638"], volcanic: ["#6b625c", "#544b46", "#3e3632"], rocky: ["#b0a68f", "#968c76", "#7b725f"],
+    atoll: ["#e8dcb5", "#d9cc9f", "#cbbd8e"], easy: ["#8db86c", "#77a35b", "#628c4b"], islet: ["#6e9160", "#5b7d50", "#4a6a42"],
+};
+const GOLD = "#ffc935", CYAN = "#7fe0ff", HERE = "#4dff70", WHITE = "#f4f1e8", CORAL = "#ff8a6a";
+const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "islet"] || LAND.tropical;
+
+// ---------- what there is to draw ----------
+// the places the player knows of (sighted or better, or with a lead), with their state
+function buildModel() {
+    const s = save, seen = new Set(), places = [];
+    const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id)].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
+    for (const pl of [...candidates(s), ...extra]) {
+        if (seen.has(pl.id)) continue;
+        seen.add(pl.id);
+        const lv = level(s, pl.id), lead = isLead(s, pl.id);
+        if (lv === UNKNOWN && !lead) continue;
+        places.push({ pl, id: pl.id, lv, lead, area: lead ? leadArea(pl.id) : null });
+    }
+    A.model = { places, fog: null };
+}
+const placeById = id => A.model.places.find(p => p.id === id);
+// where the map is seen from: the strip in the hub, the aircraft in flight
+function origin() {
+    const o = A.opts || {};
+    if (o.mode === "flight") return { x: st.pos.x, z: st.pos.z, plane: true };
+    const h = o.here || islandOf(save.at);
+    return { x: h.rw.x, z: h.rw.z, here: h };
+}
+
+// ---------- coastlines ----------
+// A place's coast and two contour lines (22 m and 60 m), traced from the terrain (world/islands.js landH) along 48
+// rays from its middle: the outermost point on each ray above each height. Kept once traced.
+const outlines = new Map(), RAYS = 48, TIERS = [0.4, 22, 60];
+function outline(pl) {
+    let o = outlines.get(pl.id);
+    if (o) return o;
+    o = TIERS.map(() => []);
+    const R = pl.R * 1.45, N = 28;
+    for (let i = 0; i < RAYS; i++) {
+        const a = i / RAYS * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), found = TIERS.map(() => 0);
+        for (let j = N; j >= 0; j--) {
+            const r = j / N * R, h = landH(pl, pl.x + dx * r, pl.z + dz * r);
+            TIERS.forEach((t, l) => { if (!found[l] && h > t) found[l] = r; });
+            if (found[2]) break;
+        }
+        // the coast to a few metres: halve the step it lies in
+        if (found[0]) { let lo = found[0], hi = Math.min(R, found[0] + R / N); for (let b = 0; b < 5; b++) { const m = (lo + hi) / 2; if (landH(pl, pl.x + dx * m, pl.z + dz * m) > TIERS[0]) lo = m; else hi = m; } found[0] = lo; }
+        TIERS.forEach((t, l) => o[l].push([pl.x + dx * found[l], pl.z + dz * found[l]]));
+    }
+    outlines.set(pl.id, o);
+    return o;
+}
+// a sighted place: its coast smoothed into a rough shape, all that a look from afar gives
+function rough(pl) {
+    const c = outline(pl)[0];
+    return c.map((_, i) => {
+        let x = 0, z = 0;
+        for (let j = -5; j <= 5; j++) { const p = c[(i + j + RAYS) % RAYS]; x += p[0]; z += p[1]; }
+        return [x / 11, z / 11];
+    });
+}
+
+// ---------- the view ----------
+const sx = x => A.W / 2 + (x - A.view.cx) * A.view.k, sy = z => A.H / 2 + (z - A.view.cz) * A.view.k;
+const wx = px => A.view.cx + (px - A.W / 2) / A.view.k, wz = py => A.view.cz + (py - A.H / 2) / A.view.k;
+// the room the controls leave for the map (CSS px): the top bar, and the panel when it is open
+function room() {
+    if (cvNow !== cv) return { x0: 0, y0: 0, x1: A.W, y1: A.H };
+    const top = 70, side = A.sel || A.track ? sheetBox() : null;
+    if (side && side.portrait) return { x0: 0, y0: top, x1: A.W, y1: A.H - side.h };
+    if (side) return { x0: 0, y0: top, x1: A.W - side.w - 20, y1: A.H };
+    return { x0: 0, y0: top, x1: A.W, y1: A.H - 50 };
+}
+// show a box of the world (x0, z0, x1, z1) in the room left for the map
+function frame(x0, z0, x1, z1, max = 0.05) {
+    const r = room(), w = Math.max(200, r.x1 - r.x0 - 40), h = Math.max(200, r.y1 - r.y0 - 40);
+    A.view.k = clamp(Math.min(w / Math.max(1, x1 - x0), h / Math.max(1, z1 - z0)), KMIN, max);
+    // the box's middle at the room's middle
+    A.view.cx = (x0 + x1) / 2 - ((r.x0 + r.x1) / 2 - A.W / 2) / A.view.k;
+    A.view.cz = (z0 + z1) / 2 - ((r.y0 + r.y1) / 2 - A.H / 2) / A.view.k;
+}
+// everything known: the places, the leads' areas, where the map is seen from, and the tracks
+function fitAll() {
+    const o = origin(), b = [o.x - 2500, o.z - 2500, o.x + 2500, o.z + 2500];
+    const grow = (x, z, r = 0) => { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], z - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], z + r); };
+    for (const p of A.model.places) p.area ? grow(p.area.x, p.area.z, p.area.r) : grow(p.pl.x, p.pl.z, p.pl.R + 600);
+    frame(...b);
+}
+function focusOn(x, z, r) { frame(x - r, z - r, x + r, z + r, 0.06); }
+
+// ---------- fog ----------
+// What flying has revealed, as a mask over the region (one pixel ~ 100 m): soft discs round every track point (and
+// the flight so far), wider ones round the places charted or visited, smaller round those sighted. Drawn once each
+// time the map opens; the fog itself is a hatched screen-space pattern with the mask cut out of it.
+let dot = null, fogCv = null;
+function makeDot() {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.55, "rgba(0,0,0,0.95)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    return c;
+}
+let hatch = null;
+function makeHatch() {
+    const c = document.createElement("canvas"); c.width = c.height = 48;
+    const x = c.getContext("2d");
+    x.fillStyle = "rgba(8,22,36,0.86)"; x.fillRect(0, 0, 48, 48);
+    x.strokeStyle = "rgba(160,200,230,0.07)"; x.lineWidth = 1.5;
+    for (let i = -48; i < 96; i += 12) { x.beginPath(); x.moveTo(i, 48); x.lineTo(i + 48, 0); x.stroke(); }
+    return c;
+}
+function buildFog() {
+    const pts = [], add = (x, z, r) => pts.push([x, z, r]);
+    for (const t of save.tracks) for (const p of points(t)) add(p.x, p.z, FOG.reveal);
+    if (liveTrack) for (const p of points(liveTrack)) add(p.x, p.z, FOG.reveal);
+    const o = origin(); add(o.x, o.z, FOG.reveal);
+    for (const p of A.model.places) if (p.lv >= CHARTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.place); else if (p.lv === SIGHTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.sighted);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z, r] of pts) { x0 = Math.min(x0, x - r); z0 = Math.min(z0, z - r); x1 = Math.max(x1, x + r); z1 = Math.max(z1, z + r); }
+    const m = Math.max((x1 - x0) / 640, (z1 - z0) / 640, 40), c = document.createElement("canvas");
+    c.width = Math.ceil((x1 - x0) / m); c.height = Math.ceil((z1 - z0) / m);
+    const x = c.getContext("2d");
+    dot = dot || makeDot();
+    for (const [px, pz, r] of pts) x.drawImage(dot, (px - x0 - r) / m, (pz - z0 - r) / m, 2 * r / m, 2 * r / m);
+    A.model.fog = { c, x0, z0, m };
+}
+function drawFog() {
+    const F = A.model.fog;
+    if (!F) return;
+    fogCv = fogCv || document.createElement("canvas");
+    if (fogCv.width !== cvNow.width || fogCv.height !== cvNow.height) { fogCv.width = cvNow.width; fogCv.height = cvNow.height; }
+    const f = fogCv.getContext("2d");
+    f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = "source-over"; f.clearRect(0, 0, fogCv.width, fogCv.height);
+    hatch = hatch || makeHatch();
+    f.fillStyle = f.createPattern(hatch, "repeat"); f.fillRect(0, 0, fogCv.width, fogCv.height);
+    f.globalCompositeOperation = "destination-out"; f.imageSmoothingEnabled = true;
+    f.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
+    f.drawImage(F.c, sx(F.x0), sy(F.z0), F.c.width * F.m * A.view.k, F.c.height * F.m * A.view.k);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fogCv, 0, 0); g.restore();
+}
+
+// ---------- drawing ----------
+const path = (pts, close = true) => { g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(sx(x), sy(z)) : g.moveTo(sx(x), sy(z))); if (close) g.closePath(); };
+let labels = [];
+function label(text, x, y, { size = 13, col = "#fff", weight = 700, font = "Barlow", force = false, below = false } = {}) {
+    g.font = `${weight} ${size}px ${font}, Arial, sans-serif`;
+    const w = g.measureText(text).width, h = size + 4, box = [x - w / 2 - 3, below ? y : y - h, x + w / 2 + 3, below ? y + h : y];
+    if (!force && labels.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) return false;
+    labels.push(box);
+    g.textAlign = "center"; g.textBaseline = below ? "top" : "bottom";
+    g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(6,20,32,0.85)"; g.strokeText(text, x, below ? y + 2 : y - 2);
+    g.fillStyle = col; g.fillText(text, x, below ? y + 2 : y - 2);
+    return true;
+}
+function glyph(kind, x, y, s = 1) {
+    g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = "round"; g.lineCap = "round";
+    if (kind === "volcano") { g.fillStyle = "#ff9b54"; g.beginPath(); g.moveTo(-8, 6); g.lineTo(0, -7); g.lineTo(8, 6); g.closePath(); g.fill(); g.fillStyle = "#3e3632"; g.fillRect(-2, -7, 4, 3); }
+    else if (kind === "cliff") { g.strokeStyle = "#ffd28a"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, 5); g.lineTo(-3, -5); g.lineTo(3, -5); g.lineTo(8, 5); g.stroke(); }
+    else if (kind === "slope") { g.fillStyle = GOLD; g.beginPath(); g.moveTo(-8, 6); g.lineTo(8, 6); g.lineTo(8, -6); g.closePath(); g.fill(); }
+    else if (kind === "rain") { g.fillStyle = "rgba(190,205,220,0.9)"; g.beginPath(); g.arc(-4, -2, 5, 0, 7); g.arc(3, -4, 6, 0, 7); g.arc(7, 0, 4, 0, 7); g.fill(); g.strokeStyle = "#9fd0ff"; g.lineWidth = 1.6; for (const i of [-5, 0, 5]) { g.beginPath(); g.moveTo(i, 4); g.lineTo(i - 2, 9); g.stroke(); } }
+    else if (kind === "home") { g.fillStyle = GOLD; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -9); g.lineTo(8, -1); g.lineTo(6, -1); g.lineTo(6, 8); g.lineTo(-6, 8); g.lineTo(-6, -1); g.closePath(); g.stroke(); g.fill(); }
+    g.restore();
+}
+function arrow(x, y, from, len, col) {
+    // the wind blows from `from` (radians, 0 = from the north): the arrow points where it goes
+    const dx = -Math.sin(from), dy = Math.cos(from);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(x - dx * len / 2, y - dy * len / 2); g.lineTo(x + dx * len / 2, y + dy * len / 2); g.stroke();
+    const hx = x + dx * len / 2, hy = y + dy * len / 2;
+    g.beginPath(); g.moveTo(hx + dx * 3, hy + dy * 3); g.lineTo(hx - dx * 6 - dy * 5, hy - dy * 6 + dx * 5); g.lineTo(hx - dx * 6 + dy * 5, hy - dy * 6 - dx * 5); g.closePath(); g.fill();
+}
+function drawPlace(p, o) {
+    const pl = p.pl, k = A.view.k, X = sx(pl.x), Y = sy(pl.z), sel = A.sel === p.id;
+    if (p.lv >= CHARTED) {
+        const ol = outline(pl), C = landOf(pl);
+        // the shallows, the beach and the land in three tiers
+        path(ol[0]); g.strokeStyle = "rgba(110,205,215,0.28)"; g.lineWidth = clamp(180 * k, 3, 22); g.lineJoin = "round"; g.stroke();
+        g.fillStyle = C[0]; g.fill(); g.strokeStyle = "#efe2b8"; g.lineWidth = 1.4; g.stroke();
+        if (ol[1].some(q => q[0] !== pl.x)) { path(ol[1]); g.fillStyle = C[1]; g.fill(); }
+        if (ol[2].some(q => q[0] !== pl.x)) { path(ol[2]); g.fillStyle = C[2]; g.fill(); }
+        if (pl.lagoon) { g.fillStyle = "#58c3cf"; g.beginPath(); g.arc(sx(pl.lagoon.x), sy(pl.lagoon.z), pl.lagoon.R * k * 0.9, 0, 7); g.fill(); }
+        if (pl.cone) { g.strokeStyle = "rgba(255,255,255,0.25)"; g.lineWidth = 1; for (const f of [0.75, 0.45, 0.18]) { g.beginPath(); g.arc(sx(pl.cone.x), sy(pl.cone.z), pl.cone.R * f * k, 0, 7); g.stroke(); } }
+        if (pl.rw && layer("strips")) {
+            const rw = pl.rw, h = Math.max(rw.len * k, 12) / 2, w = clamp(rw.hw * 2 * k, 3, 9), ax = sx(rw.x) - rw.dx * h, ay = sy(rw.z) - rw.dz * h, bx = sx(rw.x) + rw.dx * h, by = sy(rw.z) + rw.dz * h;
+            g.lineCap = "butt"; g.strokeStyle = "#14222c"; g.lineWidth = w + 3; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+            g.strokeStyle = rw.surf === "paved" ? WHITE : rw.surf === "grass" ? "#b9e08e" : "#d8c9a6"; g.lineWidth = w; g.stroke();
+            // the runway numbers at each end once there is room
+            if (rw.len * k > 70) { g.font = "700 11px Barlow, Arial, sans-serif"; g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; for (const s of [1, -1]) { const ex = sx(rw.x) - rw.dx * s * (h + 10), ey = sy(rw.z) - rw.dz * s * (h + 10); g.fillText(rwyNum(pl, s), ex, ey); } }
+            if (layer("hazards")) {
+                if (Math.abs(rw.slope || 0) >= 0.01) glyph("slope", bx + 12, by - 10, 0.9);
+                if (pl.plateau) glyph("cliff", X - pl.R * k * 0.7, Y + pl.R * k * 0.7, 0.9);
+            }
+        }
+        if (pl.cone && layer("hazards")) glyph("volcano", sx(pl.cone.x), sy(pl.cone.z), 1);
+    } else if (p.lv === SIGHTED) {
+        // a rough shape, dotted: seen from afar, not charted
+        path(rough(pl)); g.fillStyle = "rgba(150,175,160,0.5)"; g.fill();
+        g.setLineDash([3, 4]); g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 1.4; g.stroke(); g.setLineDash([]);
+        g.font = "700 15px Barlow, Arial, sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", X, Y);
+    }
+    if (p.lv === VISITED && layer("strips")) { g.fillStyle = "#fff"; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.arc(X + pl.R * k * 0.75 + 4, Y - pl.R * k * 0.75 - 4, 5, 0, 7); g.fill(); g.stroke(); }
+    if (sel) { g.strokeStyle = GOLD; g.lineWidth = 3; g.setLineDash([]); g.beginPath(); g.arc(X, Y, Math.max(18, pl.R * k + 8), 0, 7); g.stroke(); }
+    A.picks.push({ id: p.id, x: X, y: Y, r: Math.max(24, pl.R * k) });
+}
+function drawLead(p) {
+    const a = p.area, X = sx(a.x), Y = sy(a.z), r = Math.max(16, a.r * A.view.k), sel = A.sel === p.id;
+    g.fillStyle = "rgba(255,201,53,0.09)"; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill();
+    g.setLineDash([8, 7]); g.strokeStyle = sel ? GOLD : "rgba(255,201,53,0.75)"; g.lineWidth = sel ? 3 : 2; g.stroke(); g.setLineDash([]);
+    g.font = "22px 'Russo One', Arial, sans-serif"; g.fillStyle = GOLD; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", X, Y);
+    A.picks.push({ id: p.id, x: X, y: Y, r: Math.max(24, Math.min(r, 60)) });
+}
+function drawTrack(t, col, w, dash = null) {
+    const P = points(t);
+    if (P.length < 2) return;
+    g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round"; g.lineCap = "round";
+    g.beginPath(); P.forEach((p, i) => i ? g.lineTo(sx(p.x), sy(p.z)) : g.moveTo(sx(p.x), sy(p.z))); g.stroke(); g.setLineDash([]);
+}
+function plane(x, y, head, col) {
+    g.save(); g.translate(x, y); g.rotate(head);
+    g.fillStyle = col; g.strokeStyle = "#0b2236"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(3, -4); g.lineTo(13, 0); g.lineTo(3, 2); g.lineTo(2.5, 8); g.lineTo(6, 11); g.lineTo(-6, 11); g.lineTo(-2.5, 8); g.lineTo(-3, 2); g.lineTo(-13, 0); g.lineTo(-3, -4); g.closePath(); g.stroke(); g.fill();
+    g.restore();
+}
+function grid() {
+    const k = A.view.k, step = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(v => v * k >= 90) || 50000;
+    g.strokeStyle = "rgba(255,255,255,0.05)"; g.lineWidth = 1; g.beginPath();
+    for (let x = Math.floor(wx(0) / step) * step; x <= wx(A.W); x += step) { g.moveTo(sx(x), 0); g.lineTo(sx(x), A.H); }
+    for (let z = Math.floor(wz(0) / step) * step; z <= wz(A.H); z += step) { g.moveTo(0, sy(z)); g.lineTo(A.W, sy(z)); }
+    g.stroke();
+}
+// the whole map, into the canvas as it is sized now
+function draw() {
+    if (!A.model) return;
+    const W = A.W, H = A.H, o = origin(), opts = A.opts || {};
+    g.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
+    A.picks = []; labels = [];
+    const bg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
+    bg.addColorStop(0, "#15496b"); bg.addColorStop(1, "#0d3350");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    grid();
+    const places = A.model.places;
+    for (const p of places) if (p.lv >= SIGHTED) drawPlace(p, o);
+    if (layer("tracks")) {
+        save.tracks.forEach(t => { if (t.no !== A.track) drawTrack(t, t.kind === "piloted" ? "rgba(255,255,255,0.5)" : "rgba(127,224,255,0.7)", 2, t.kind === "piloted" ? null : [4, 6]); });
+        if (opts.mode === "flight" && liveTrack) drawTrack(liveTrack, CORAL, 3);
+    }
+    const tr = A.track && save.tracks.find(t => t.no === A.track);
+    if (tr) { drawTrack(tr, "rgba(6,20,32,0.7)", 7); drawTrack(tr, GOLD, 3.5); const P = points(tr), a = P[0], b = P[P.length - 1]; g.fillStyle = HERE; g.beginPath(); g.arc(sx(a.x), sy(a.z), 6, 0, 7); g.fill(); g.fillStyle = tr.out === "crashed" ? CORAL : GOLD; g.beginPath(); g.arc(sx(b.x), sy(b.z), 6, 0, 7); g.fill(); }
+    drawFog();
+    for (const p of places) if (p.lead) drawLead(p);
+    // the aircraft's range from here
+    if (layer("range")) { g.setLineDash([3, 7]); g.strokeStyle = "rgba(127,224,255,0.55)"; g.lineWidth = 2; g.beginPath(); g.arc(sx(o.x), sy(o.z), rangeEst() * A.view.k, 0, 7); g.stroke(); g.setLineDash([]); }
+    // the next leg: from here to the target, as far as it is known
+    const t = opts.target && opts.target(), ta = t && aim(save, t);
+    if (ta && !(o.here && o.here === t)) {
+        g.setLineDash([9, 7]); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.moveTo(sx(o.x), sy(o.z)); g.lineTo(sx(ta.x), sy(ta.z)); g.stroke(); g.setLineDash([]);
+        // showers along it, from the leg's forecast
+        if (layer("hazards") && o.here) { const fc = forecast(t); if (WEATHER[fc.kind].nCells) for (const f of [0.35, 0.65]) glyph("rain", sx(o.x + (ta.x - o.x) * f), sy(o.z + (ta.z - o.z) * f) - 8, 0.9); }
+    }
+    // missions: the job aboard, and the jobs on offer here
+    if (layer("missions")) {
+        const mark = (id, col, big) => { const pl = byId(placeId(id)); if (!pl || level(save, id) < CHARTED) return; const x = sx(pl.rw.x), y = sy(pl.rw.z) - Math.max(14, pl.R * A.view.k) - 6, r = big ? 8 : 6; g.fillStyle = col; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.stroke(); g.fill(); };
+        for (const j of opts.jobs || []) mark(j.to, "rgba(127,224,255,0.75)", false);
+        if (save.job) mark(save.job.to, CYAN, true);
+    }
+    // weather: the prevailing wind at every charted place; in flight the wind where the aircraft is
+    if (layer("weather")) {
+        for (const p of places) if (p.lv >= CHARTED && p.pl.rw) arrow(sx(p.pl.x) - p.pl.R * A.view.k - 16, sy(p.pl.z), p.pl.wind0.from, 22, "rgba(127,224,255,0.9)");
+    }
+    // services, known once landed: a letter for each facility
+    if (layer("services")) for (const p of places) if (p.lv === VISITED && p.pl.rw) {
+        const f = facilitiesAt(p.pl), x0 = sx(p.pl.x) - f.length * 8, y = sy(p.pl.z) + Math.max(14, p.pl.R * A.view.k) + 22;
+        f.forEach((id, i) => { g.fillStyle = "rgba(125,255,154,0.85)"; g.beginPath(); g.arc(x0 + 8 + i * 16, y, 7, 0, 7); g.fill(); g.fillStyle = "#0b2236"; g.font = "700 10px Barlow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(FACILITIES[id].name[0], x0 + 8 + i * 16, y + 0.5); });
+    }
+    if (layer("ownership")) { const h = islandOf(HOME_STRIP); glyph("home", sx(h.x) + h.R * A.view.k * 0.6 + 12, sy(h.z) + h.R * A.view.k * 0.6 + 12, 1.1); label("Home base", sx(h.x) + h.R * A.view.k * 0.6 + 12, sy(h.z) + h.R * A.view.k * 0.6 + 24, { size: 11, col: GOLD, below: true }); }
+    // the aircraft (or the strip the hub is on) keeps its room: no name is put over it
+    labels.push([sx(o.x) - 15, sy(o.z) - 15, sx(o.x) + 15, sy(o.z) + 15]);
+    if (o.plane) label("You", sx(o.x), sy(o.z) + 14, { size: 12, col: HERE, below: true, force: true });
+    // names: the picked one, here, the target, then the rest as room allows
+    const order = places.slice().sort((a, b) => (b.id === A.sel) - (a.id === A.sel) || (b.pl === (o.here || null)) - (a.pl === (o.here || null)) || b.lv - a.lv);
+    for (const p of order) {
+        const pl = p.pl, y = p.area ? sy(p.area.z) - Math.max(16, p.area.r * A.view.k) - 2 : sy(pl.z) - Math.max(10, pl.R * A.view.k) - 4, x = p.area ? sx(p.area.x) : sx(pl.x);
+        if (p.lv >= CHARTED && layer("strips")) label(pl.name, x, y, { force: p.id === A.sel, col: p.lv === VISITED ? "#fff" : "#e8f2ff" });
+        else if (p.lv === SIGHTED) label(pl.rw ? "Uncharted" : "Islet", x, y, { size: 12, col: "rgba(255,255,255,0.75)" });
+        else if (p.lead) label("Rumoured island", x, y, { size: 12, col: GOLD, force: p.id === A.sel });
+    }
+    // where the map is seen from: the aircraft, or the strip the hub is on
+    if (o.plane) { const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); plane(sx(o.x), sy(o.z), Math.atan2(f.x, -f.z), "#fff"); }
+    else { g.strokeStyle = HERE; g.lineWidth = 3; g.beginPath(); g.arc(sx(o.x), sy(o.z), 11, 0, 7); g.stroke(); g.fillStyle = HERE; g.beginPath(); g.arc(sx(o.x), sy(o.z), 4, 0, 7); g.fill(); }
+    if (cvNow === cv) scaleBar();
+}
+function scaleBar() {
+    const km = [0.5, 1, 2, 5, 10, 20, 50].find(v => v * 1000 * A.view.k >= 60) || 50, el = $("mapScale");
+    el.style.setProperty("--w", Math.round(km * 1000 * A.view.k) + "px");
+    el.lastChild.textContent = (km < 1 ? km * 1000 + " m" : km + " km");
+}
+
+// ---------- the panel ----------
+const km = d => (d / 1000).toFixed(1);
+const head = d => String(Math.round(d)).padStart(3, "0") + "°";
+const fact = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+const hrs = h => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round(h % 1 * 60) % 60).padStart(2, "0")}`;
+const placeName = id => { const pl = byId(placeId(id)); return !pl ? "somewhere" : level(save, id) >= CHARTED ? pl.name : pl.rw ? "an uncharted strip" : "an islet"; };
+const windWords = w => `from ${head(((w.from * 180 / Math.PI) % 360 + 360) % 360)} at ${Math.round(w.spd * 1.944)} kt`;
+// What the panel says of a place: only what is known (the rule the tests check). An unknown place with a lead gives
+// no name, no runway and no services; a sighted one its rough size and where it lies; a charted one its name, runway,
+// approach and prevailing wind; a visited one its services and visits too.
+export function sheetHtml(id) {
+    const p = placeById(id) || (() => { const pl = byId(placeId(id)); return pl && { pl, id: pl.id, lv: level(save, pl.id), lead: isLead(save, pl.id), area: isLead(save, pl.id) ? leadArea(pl.id) : null }; })();
+    // a place the player knows nothing of has no panel
+    if (!p || (p.lv === UNKNOWN && !p.lead)) return "";
+    const pl = p.pl, o = origin(), opts = A.opts || {}, here = o.here && o.here.id === pl.id;
+    const at = p.area || (p.lv >= CHARTED && pl.rw ? pl.rw : pl), d = Math.hypot(at.x - o.x, at.z - o.z), brg = bearing(o.x, o.z, at.x, at.z);
+    const state = here ? "here" : p.lead ? "lead" : STATES[p.lv];
+    const BADGE = { here: "You are here", lead: "Rumour", sighted: "Sighted", charted: "Charted", visited: "Visited" };
+    const unknown = "<i>unknown</i>";
+    let title, sub = "", facts = [], notes = [];
+    const where = here ? "" : fact("Distance", p.lead ? `about ${Math.max(1, Math.round(d / 1000))} km ${compass(brg)}` : p.lv === SIGHTED ? `${km(d)} km ${compass(brg)}` : `${km(d)} km on ${head(brg)}`);
+    if (p.lead) {
+        const L = leadOf(save, pl.id);
+        title = pl.rw ? (pl.easy ? "Rumoured islet" : "Rumoured island") : "Rumoured islet";
+        notes.push(`Pilots at ${L && L.from ? placeName(L.from) : "the strips"} talk of ${pl.easy ? "a small island with a strip" : "an island with an airstrip"} somewhere in the circle on the map.`);
+        facts = [where, fact("Where", `within about ${km(p.area.r)} km of the circle's middle`), fact("Name", unknown), fact("Runway", unknown), fact("Services", unknown)];
+        notes.push("Fly into the circle to sight it, then low over it to chart its strip.");
+    } else if (p.lv === SIGHTED) {
+        title = pl.rw ? (pl.easy ? "Uncharted islet" : "Uncharted island") : "Islet";
+        facts = [where, fact("Size", `about ${km(pl.R * 2)} km across`), fact("Name", unknown), fact("Runway", pl.rw ? "not charted" : "none seen"), fact("Services", unknown)];
+        notes.push(`Seen from afar. Fly within ${km(CHART.near)} km of its coast, below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft, for ${CHART.hold} s to chart it.`);
+    } else {
+        title = pl.name || "Islet";
+        sub = pl.rw ? (pl.easy ? "practice strip" : TYPE_NAMES[pl.type] ? `${TYPE_NAMES[pl.type]} island` : "island") : "islet";
+        if (!here && pl.rw) facts.push(where, fact("Flight time", `about ${Math.max(1, Math.round(d / 46 / 60))} min`));
+        else if (!here) facts.push(where);
+        if (pl.rw) {
+            const rw = pl.rw, s = landingSense(pl, o.x, o.z);
+            facts.push(fact("Runway", `${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}`), fact("Runways", `${rwyNum(pl, 1)} / ${rwyNum(pl, -1)}`), fact("Slope", Math.abs(rw.slope || 0) >= 0.005 ? `${Math.abs(rw.slope * 100).toFixed(1)}%` : "level"), fact("Prevailing wind", windWords(pl.wind0)));
+            const hz = [Math.abs(rw.slope || 0) >= 0.01 && "sloping strip: land uphill", pl.plateau && "clifftop strip: no undershoot", pl.cone && "volcano beside the strip", rw.surf !== "paved" && `${rw.surf} surface: longer runs`].filter(Boolean);
+            facts.push(fact("Approach", hz.length ? hz.join("; ") : "no hazards known"));
+            if (p.lv === VISITED) {
+                const f = facilitiesAt(pl).map(x => FACILITIES[x].name), n = save.tracks.filter(t => t.to === rw.id).length;
+                facts.push(fact("Services", f.length ? f.join(", ") : "none"), fact("Flights here", n ? `${n} in the log` : "none in the log"));
+            } else facts.push(fact("Services", "unknown until you land"));
+            if (!here) notes.push(`Landing on runway ${rwyNum(pl, s)} from here.`);
+        }
+    }
+    // the actions: in the hub, make it the next destination, or see its jobs; in flight the map is read only
+    const acts = [], t = opts.target && opts.target(), isNext = t && t.id === pl.id;
+    if (opts.mode === "hub" && pl.rw && !here) {
+        if (save.job) notes.push(`The job aboard goes first${save.job.to === pl.rw.id ? ": this is where it goes" : ""}.`);
+        else if (save.dest === pl.rw.id) acts.push(`<button class="alt" data-act="clear">Clear destination</button>`);
+        else if (!isNext) acts.push(`<button class="main" data-act="dest">${p.lv >= CHARTED ? "Fly here next" : "Explore here next"}</button>`);
+        if (isNext) notes.push("Your next destination.");
+        const jobs = (opts.jobs || []).filter(j => j.to === pl.rw.id);
+        if (jobs.length) acts.push(`<button class="alt" data-act="jobs">${jobs.length === 1 ? "1 job" : jobs.length + " jobs"} there: ${MISSION[jobs[0].kind || "cargo"](jobs[0])}</button>`);
+    } else if (opts.mode === "flight" && isNext) notes.push("Your destination on this flight.");
+    return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
+        <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;
+}
+// a flight from the log: where it went, in what, in what weather, how it ended, what it found
+export function trackHtml(no) {
+    const t = save.tracks.find(x => x.no === no);
+    if (!t) return "";
+    const found = (t.found || []).map(placeName);
+    return `<div class="dest map"><div class="mhead"><h3>Flight ${t.no}<small>${t.kind === "piloted" ? "piloted" : "fast travel"}</small></h3><span class="badge b-${t.out}">${OUTCOMES[t.out] || t.out}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
+        <div class="facts">${fact("From", placeName(t.from))}${fact("To", t.to ? placeName(t.to) : "nowhere")}${fact("Flown", `${t.km} km in ${Math.max(1, Math.round(t.s / 60))} min`)}${fact("Aircraft", (AC[t.ac] || {}).name || "unknown")}${fact("Weather", t.wx ? (WEATHER[t.wx] || { name: t.wx }).name : "unknown")}${t.hr !== null ? fact("Left at", hrs(t.hr)) : ""}${fact("Carrying", t.job || "nothing")}${fact("Found", found.length ? found.join(", ") : "nothing new")}</div></div>`;
+}
+function sheetBox() {
+    const el = $("mapSheet"), portrait = A.H > A.W;
+    return { portrait, w: portrait ? A.W : Math.min(380, A.W * 0.44), h: portrait ? Math.min(A.H * 0.55, el.offsetHeight || A.H * 0.4) : A.H };
+}
+function sheet() {
+    const el = $("mapSheet"), html = A.track ? trackHtml(A.track) : A.sel ? sheetHtml(A.sel) : "";
+    el.innerHTML = html;
+    el.hidden = !html;
+    pMap.classList.toggle("sheet", !!html);
+    pMap.style.setProperty("--sheetH", (html ? el.offsetHeight : 0) + "px");
+}
+export function select(id, { center = false } = {}) {
+    A.sel = id; A.track = null;
+    sheet();
+    const p = id && placeById(id);
+    if (p && center) { const a = p.area || p.pl; focusOn(a.x, a.z, Math.max(3000, (a.r || a.R) * 2.5)); }
+    draw();
+}
+export function selectTrack(no) {
+    A.track = no; A.sel = null;
+    sheet();
+    const t = save.tracks.find(x => x.no === no);
+    if (t) { const P = points(t); let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of P) b = [Math.min(b[0], p.x), Math.min(b[1], p.z), Math.max(b[2], p.x), Math.max(b[3], p.z)]; frame(b[0] - 1500, b[1] - 1500, b[2] + 1500, b[3] + 1500); }
+    draw();
+}
+
+// ---------- the controls ----------
+function size() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    A.W = Math.max(1, Math.round(r.width)); A.H = Math.max(1, Math.round(r.height)); A.dpr = dpr;
+    cv.width = Math.round(A.W * dpr); cv.height = Math.round(A.H * dpr);
+}
+function counts() {
+    const n = tally(save);
+    $("mapCount").textContent = `${n.visited} visited · ${n.charted} charted · ${n.sighted} sighted · ${n.leads} ${n.leads === 1 ? "lead" : "leads"}`;
+    const o = A.opts || {}, notes = [];
+    if (isNight()) notes.push("Night: islands are harder to see, so sighting ranges are shorter. The strips are lit.");
+    const t = o.target && o.target();
+    if (t && o.mode === "hub" && layer("weather")) { const fc = forecast(t); notes.push(`Forecast for the next leg: ${WEATHER[fc.kind].name}, wind ${windWords(fc.wind)}.`); }
+    if (o.mode === "flight" && layer("weather")) notes.push(`Wind here ${windWords({ from: (A.opts.wind || {}).from || 0, spd: (A.opts.wind || {}).spd || 0 })}.`);
+    $("mapNote").innerHTML = notes.map(n => `<span>${n}</span>`).join("");
+}
+function layersHtml() {
+    return LAYERS.map(l => `<label><input type="checkbox" data-layer="${l.id}" ${l.on ? "checked" : ""}><span><b>${l.label}</b><i>${l.note}</i></span></label>`).join("");
+}
+export function zoomBy(f, px = A.W / 2, py = A.H / 2) {
+    const x = wx(px), z = wz(py);
+    A.view.k = clamp(A.view.k * f, KMIN, KMAX);
+    A.view.cx = x - (px - A.W / 2) / A.view.k; A.view.cz = z - (py - A.H / 2) / A.view.k;
+    draw();
+}
+// Open the map. opts: mode "hub" (on a strip: here is the strip; picking a destination and finding jobs work) or
+// "flight" (from the pause menu: read only, with the flight so far); target(): where the next leg goes; jobs: the
+// jobs offered here; sel: a place to show; track: a flight from the log to show; onDest(id) / onClearDest() /
+// onJobs(id) / onClose(): what the hub does about the panel's buttons and the map closing.
+export function openAtlas(opts = {}) {
+    A.opts = opts; A.open = true; A.sel = null; A.track = null;
+    // the key press that opened the map (M in flight) must not also close it, whichever listener hears it first
+    A.openedBy = window.event || null;
+    pMap.classList.add("on"); pMap.setAttribute("aria-hidden", "false");
+    $("mapLayers").hidden = true; $("mapLayers").innerHTML = layersHtml();
+    size();
+    buildModel(); buildFog();
+    counts(); sheet();
+    fitAll();
+    if (opts.track) selectTrack(opts.track);
+    else if (opts.sel) select(placeId(opts.sel) || opts.sel, { center: true });
+    else draw();
+}
+export function closeAtlas() {
+    if (!A.open) return;
+    A.open = false; pMap.classList.remove("on"); pMap.setAttribute("aria-hidden", "true");
+    const cb = A.opts && A.opts.onClose;
+    A.opts = null;
+    if (cb) cb();
+}
+// what the map knows now (after a panel's button changed it): built again and drawn
+function refresh() { buildModel(); buildFog(); counts(); sheet(); draw(); }
+
+// the nearest place (or track) to a point on the screen, within reach of a finger
+function pick(px, py) {
+    let best = null, bd = Infinity;
+    for (const q of A.picks) { const d = Math.hypot(q.x - px, q.y - py); if (d <= q.r && d / q.r < bd) { bd = d / q.r; best = q.id; } }
+    if (best) return select(best);
+    if (layer("tracks")) {
+        let tb = null, td = 16;
+        for (const t of save.tracks) {
+            const P = points(t);
+            for (let i = 1; i < P.length; i++) {
+                const ax = sx(P[i - 1].x), ay = sy(P[i - 1].z), bx = sx(P[i].x), by = sy(P[i].z), L = (bx - ax) ** 2 + (by - ay) ** 2;
+                const u = L ? clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L, 0, 1) : 0, d = Math.hypot(ax + (bx - ax) * u - px, ay + (by - ay) * u - py);
+                if (d < td) { td = d; tb = t.no; }
+            }
+        }
+        if (tb) return selectTrack(tb);
+    }
+    if (A.sel || A.track) { A.sel = null; A.track = null; sheet(); draw(); }
+}
+// pointers: one drags the map, two pinch it (and drag it by their middle); a short press that hardly moves is a tap
+const ptr = new Map();
+let gest = null;
+const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function pinchStart() {
+    const [a, b] = [...ptr.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    gest = { pinch: true, tap: false, d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), k0: A.view.k, wx0: wx(mx), wz0: wz(my) };
+}
+cv.addEventListener("pointerdown", e => {
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    const p = local(e);
+    ptr.set(e.pointerId, p);
+    if (ptr.size === 1) gest = { tap: true, x0: p.x, y0: p.y, t0: performance.now(), last: p };
+    else if (ptr.size === 2) pinchStart();
+    e.preventDefault();
+});
+cv.addEventListener("pointermove", e => {
+    if (!ptr.has(e.pointerId) || !gest) return;
+    const p = local(e);
+    ptr.set(e.pointerId, p);
+    if (gest.pinch && ptr.size >= 2) {
+        const [a, b] = [...ptr.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        A.view.k = clamp(gest.k0 * Math.hypot(a.x - b.x, a.y - b.y) / gest.d0, KMIN, KMAX);
+        A.view.cx = gest.wx0 - (mx - A.W / 2) / A.view.k; A.view.cz = gest.wz0 - (my - A.H / 2) / A.view.k;
+        draw();
+    } else if (!gest.pinch) {
+        if (Math.hypot(p.x - gest.x0, p.y - gest.y0) > 8) gest.tap = false;
+        A.view.cx -= (p.x - gest.last.x) / A.view.k; A.view.cz -= (p.y - gest.last.y) / A.view.k;
+        gest.last = p;
+        draw();
+    }
+});
+const up = e => {
+    if (!ptr.has(e.pointerId)) return;
+    const p = local(e);
+    ptr.delete(e.pointerId);
+    if (gest && gest.tap && ptr.size === 0 && performance.now() - gest.t0 < 600) pick(p.x, p.y);
+    // a finger left after a pinch carries on dragging from where it is
+    if (ptr.size === 1) { const q = [...ptr.values()][0]; gest = { tap: false, x0: q.x, y0: q.y, t0: 0, last: q }; }
+    else if (!ptr.size) gest = null;
+};
+cv.addEventListener("pointerup", up);
+cv.addEventListener("pointercancel", e => { ptr.delete(e.pointerId); if (!ptr.size) gest = null; });
+cv.addEventListener("wheel", e => { e.preventDefault(); const p = local(e); zoomBy(Math.exp(-e.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+$("mapIn").onclick = () => zoomBy(1.6);
+$("mapOut").onclick = () => zoomBy(1 / 1.6);
+$("mapFit").onclick = () => { fitAll(); draw(); };
+$("mapClose").onclick = closeAtlas;
+$("mapLayersBtn").onclick = () => { const L = $("mapLayers"); L.hidden = !L.hidden; $("mapLayersBtn").setAttribute("aria-expanded", String(!L.hidden)); };
+$("mapLayers").addEventListener("change", e => { const id = e.target.dataset.layer; if (!id) return; LAYERS.find(l => l.id === id).on = e.target.checked; counts(); draw(); });
+$("mapSheet").addEventListener("click", e => {
+    const b = e.target.closest("[data-act]"), act = b && b.dataset.act, o = A.opts || {}, pl = A.sel && byId(A.sel);
+    if (!act) return;
+    if (act === "unsel") { A.sel = null; A.track = null; sheet(); return draw(); }
+    if (act === "dest" && pl && o.onDest) { o.onDest(pl.rw.id); return refresh(); }
+    if (act === "clear" && o.onClearDest) { o.onClearDest(); return refresh(); }
+    if (act === "jobs" && pl && o.onJobs) { const id = pl.rw.id; closeAtlas(); return o.onJobs(id); }
+});
+addEventListener("keydown", e => {
+    if (!A.open || e === A.openedBy) return;
+    if (e.code === "Escape" || e.code === "KeyM") { e.stopImmediatePropagation(); closeAtlas(); }
+    else if (e.code === "Equal" || e.code === "NumpadAdd") zoomBy(1.6);
+    else if (e.code === "Minus" || e.code === "NumpadSubtract") zoomBy(1 / 1.6);
+}, true);
+addEventListener("resize", () => { if (A.open) { size(); sheet(); draw(); } });
+
+// ---------- a small copy for the hub ----------
+// the whole known map, fitted into another canvas (the hub's Map area), with no controls: tapping it opens the map
+export function drawPreview(c, opts) {
+    const keep = { opts: A.opts, view: { ...A.view }, W: A.W, H: A.H, dpr: A.dpr, sel: A.sel, track: A.track, model: A.model, picks: A.picks };
+    const W = c.clientWidth || 300, H = Math.round(Math.min(260, Math.max(160, W * 0.56))), dpr = Math.min(2, devicePixelRatio || 1);
+    c.style.height = H + "px"; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    Object.assign(A, { opts, W, H, dpr, sel: null, track: null });
+    cvNow = c; g = c.getContext("2d");
+    try { buildModel(); buildFog(); fitAll(); draw(); }
+    finally { cvNow = cv; g = cv.getContext("2d"); Object.assign(A, keep); }
+}

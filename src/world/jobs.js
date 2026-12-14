@@ -4,6 +4,7 @@ import { EASY, island, landH, rwLocal } from "./islands.js";
 import { CRATE, GOODS, JOBS, MISSIONS, OFFER, PAY } from "../data/missions.js";
 import { SURFACES } from "../data/islands.js";
 import { cdAirframe, propForce } from "../flight/aero.js";
+import { CHARTED, level } from "../discovery.js";
 export { CRATE };
 
 // ---------- cargo and missions ----------
@@ -11,16 +12,26 @@ export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).pad
 // what the job list says for each kind of mission (src/data/missions.js has the words, the pay and the chances)
 export const MISSION = Object.fromEntries(Object.entries(MISSIONS).map(([k, m]) => [k, j => m.label.replace(/\{(\w+)\}/g, (_, f) => f === "limit" ? mmss(j.limit) : j[f])]));
 export const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
-// jobs from an island: the nearest airstrips already reached (or the next new one) that a full tank reaches with fuel to spare;
-// the goods change after every delivery. A job goes to a strip: its to is the strip's ID (world/ids.js)
-export function jobsAt(is) {
-    const r = rng(911 + is.n * 131 + save.trips * 977), out = [];
-    const max = reach();
+// the airstrips a job from island `is` could go to: those along the chain up to the next new island, and the practice
+// strips beside the islands reached, that a full tank reaches with fuel to spare
+function inRange(is) {
+    const out = [], max = reach();
     for (let k = 0; k <= max + 1; k++) for (const n of k <= max ? [k, EASY + k] : [k]) {
         if (n === is.n) continue;
         const to = island(n), d = hypot(to.rw.x - is.rw.x, to.rw.z - is.rw.z);
         if (d < rangeEst() * JOBS.range) out.push({ to: to.rw.id, d });
     }
+    return out;
+}
+// The airstrips in range that aren't on the player's chart (src/discovery.js): no job goes to them. A contract names
+// its destination, runway and all, so taking one would give away what only charting it should reveal; the board
+// says how many there are instead, as a reason to go and look.
+export const unchartedInRange = is => inRange(is).filter(j => level(save, j.to) < CHARTED).length;
+// jobs from an island: the nearest charted airstrips in range (above); the goods change after every delivery. A job
+// goes to a strip: its to is the strip's ID (world/ids.js)
+export function jobsAt(is) {
+    const r = rng(911 + is.n * 131 + save.trips * 977), max = reach();
+    const out = inRange(is).filter(j => level(save, j.to) >= CHARTED);
     return out.sort((a, b) => a.d - b.d).slice(0, JOBS.count).map(j => {
         const [goods, f] = GOODS[Math.floor(r() * GOODS.length)], q = r(), base = Math.round((PAY.base + PAY.perKm * j.d / 1000) * f);
         // missions: passengers who mind a rough ride, medicine against the clock, and a check flight where the

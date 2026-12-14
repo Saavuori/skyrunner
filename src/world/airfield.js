@@ -282,6 +282,7 @@ export function refreshLand(rebuild) {
     want.add(islandOf(save.at));
     const dest = jobsAt(islandOf(save.at)).map(j => j.to);
     if (save.job) dest.push(save.job.to);
+    if (save.dest) dest.push(save.dest);   // the strip picked on the map (src/ui/atlas.js)
     for (const id of dest) { const is = islandOf(id); want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     setLand([...want]);
