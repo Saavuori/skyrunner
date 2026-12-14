@@ -141,6 +141,15 @@ islands, strips, winds and jobs are where they were, and old saves open in the s
   modules (the exempt drawing and weather modules are listed in the test); the version-5 migration (easy islands,
   jobs, damaged fields, a version-5 save unchanged) and an old save resuming on the same strip.
 
+## Developer mode
+
+- **Free upgrades for trying things out:** a *Developer mode* switch on the settings screen's Flying tab (or `?dev` in
+  the address) makes every upgrade level and aircraft cost nothing. The coins stay as they are, and what was bought
+  stays bought when it is switched off. The hangar's Upgrades tab and the main menu say when it is on. It is a setting
+  of the device (`dev`, beside `stats`), so it never goes into a save slot or an exported save, and needs no
+  migration: a missing value means off. `price()` in `src/progress.js` is the one place the hangar asks what
+  something costs. Tested in `tests/flight.test.js` through the settings screen and the hangar's buttons.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
