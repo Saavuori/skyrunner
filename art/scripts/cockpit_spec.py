@@ -125,7 +125,7 @@ LAYOUT = {
         switch_u=(-0.41, -0.12), switch_v=-0.125,
         breakers=['ALT L', 'ALT R', 'INST', 'COM 1', 'COM 2', 'NAV', 'XPDR', 'FLAPS', 'PUMP L', 'PUMP R', 'LIGHTS', 'PITOT'],
         breaker_u=(0.14, 0.47), breaker_v=(-0.070, -0.125),
-        key=(-0.468, -0.140), trim_on='pedestal'),
+        key=(-0.468, -0.140), quadrant=(-0.02, -0.170), trim_on='pedestal'),
 }
 
 # trim and flap indicators that sit off the panel (on the pedestal or tunnel) are placed by cockpit_build.py
@@ -168,7 +168,7 @@ def placards(ac):
     ]
     if ac == 'bush':
         P += [('tape1', 34, 9, 'tape', ['GPS / 12V']), ('tape2', 40, 9, 'tape', ['CHECK FUEL DRAINS!']),
-              ('flapjb', 50, 12, 'plate', ['FLAPS  0 / 15 / 30 / 40', 'MAX 75 KT']),
+              ('flapjb', 50, 12, 'plate', ['FLAPS  UP / 10 / 30', 'PULL UP  -  MAX 75 KT']),
               ('plungerlab', 80, 9, 'plate', ['THROTTLE     PROP     MIXTURE'])]
     if ac == 'twin':
         P += [('vmc', 60, 10, 'plate', ['VMC 60 KT  —  VYSE 88 KT']), ('engine', 40, 9, 'plate', ['L ENG    R ENG']),

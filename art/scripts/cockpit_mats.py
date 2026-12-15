@@ -17,7 +17,7 @@ def lin(c):
 PALETTE = {
     'runner': dict(wear=0.18, dirt=0.10,
         panel=('paint', dict(col='#2b2d30', rough=0.62, wrinkle=1.0, under='#9a9ea3')),
-        glare=('vinyl', dict(col='#151617', rough=0.72)),
+        glare=('vinyl', dict(col='#151617', rough=0.88)),
         bezel=('paint', dict(col='#121314', rough=0.45, wrinkle=0.0, under='#5a5d61')),
         radio=('anod', dict(col='#1d1e20', rough=0.42)),
         knob=('plastic', dict(col='#161616', rough=0.38, stipple=0.4)),
@@ -45,7 +45,7 @@ PALETTE = {
         tunnel=('carpet', dict(col='#2c323c'))),
     'bush': dict(wear=0.85, dirt=0.75,
         panel=('paint', dict(col='#35372f', rough=0.78, wrinkle=0.6, under='#a8acae')),
-        glare=('vinyl', dict(col='#1b1b19', rough=0.8)),
+        glare=('vinyl', dict(col='#1b1b19', rough=0.88)),
         bezel=('paint', dict(col='#141414', rough=0.55, wrinkle=0.0, under='#80848a')),
         radio=('anod', dict(col='#202122', rough=0.5)),
         knob=('plastic', dict(col='#181818', rough=0.5, stipple=0.4)),
@@ -305,7 +305,9 @@ def stitched(ac, zone, axis='x', across='y', pitch=0.0055, inset=0.07):
     B = NB(m)
     b = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
     tc = B.N('ShaderNodeTexCoord')
-    sg = B.N('ShaderNodeSeparateXYZ'); B.L(tc.outputs['Generated'], sg.inputs[0])
+    # 'gen' is the part's own 0..1 box coordinate, stored on the mesh by cockpit_build (it survives joining for the bake)
+    at = B.N('ShaderNodeAttribute'); at.attribute_name = 'gen'
+    sg = B.N('ShaderNodeSeparateXYZ'); B.L(at.outputs['Vector'], sg.inputs[0])
     so = B.N('ShaderNodeSeparateXYZ'); B.L(tc.outputs['Object'], so.inputs[0])
     g = sg.outputs['XYZ'.index(across.upper())]
     a = so.outputs['XYZ'.index(axis.upper())]
@@ -459,9 +461,9 @@ def glass(ac, kind='window'):
         dust = image(os.path.join(C.tex_dir(ac), 'gaugeglass_dust.png'), 'Non-Color')
         td = N('ShaderNodeTexImage'); td.image = dust
         # dust: rougher and a touch whiter where the texture says
-        mr = N('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.02; mr.inputs['To Max'].default_value = 0.16
+        mr = N('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.02; mr.inputs['To Max'].default_value = 0.07
         L(td.outputs['Color'], mr.inputs['Value']); L(mr.outputs['Result'], b.inputs['Roughness'])
-        mt = N('ShaderNodeMapRange'); mt.inputs['To Min'].default_value = 1.0; mt.inputs['To Max'].default_value = 0.85
+        mt = N('ShaderNodeMapRange'); mt.inputs['To Min'].default_value = 1.0; mt.inputs['To Max'].default_value = 0.93
         L(td.outputs['Color'], mt.inputs['Value']); L(mt.outputs['Result'], b.inputs['Transmission Weight'])
     # Cycles: refraction counts as a caustic, so light coming in through real glass would be lost. Camera and glossy
     # rays see the glass; every other ray (diffuse bounces, shadows) goes straight through a faint tint. The export
