@@ -1,0 +1,1420 @@
+{
+ "aircraft": "runner",
+ "name": "SKY RUNNER",
+ "registration": "SR-101",
+ "version": 1,
+ "conventions": {
+  "frame": "glTF axes: +X right, +Y up, +Z aft (towards the pilot); metres; positions are in the Cockpit root frame, whose origin is the game's aircraft origin (src/plane/model.js)",
+  "rotate": "angle_deg = rest_deg + deg_per_unit * clamp(value, min, max); node.localRotation = bindLocalRotation * AngleAxis(angle_deg, axis); axis is in the node's own local frame. With a \"table\", angle_deg is read (linearly between entries) from [value, angle_deg] pairs instead.",
+  "translate": "node.localPosition = bindLocalPosition + axis * (rest_m + m_per_unit * clamp(value, min, max)), axis in the parent's frame as rotated by the node's bind rotation",
+  "bind_pose": "the files hold every part in its modelled pose (needles pointing at 12 o'clock, levers at rest, yokes centred); apply the channels on top of that pose every frame",
+  "dials": "needle and card axes are the instrument's local +Z, which points out of the dial towards the pilot. clockwise_* fields give the same mapping as the pilot sees it (clockwise positive)",
+  "unity": "Unity imports glTF (glTFast) and FBX with X mirrored: a rotation about local X keeps its sign, rotations about local Y or Z change sign, and translations along X change sign"
+ },
+ "eye": {
+  "pilot": [
+   -0.29,
+   0.58,
+   -1.15
+  ],
+  "copilot": [
+   0.29,
+   0.58,
+   -1.15
+  ]
+ },
+ "inputs": {
+  "airspeed_kt": "indicated airspeed, kt (game: st.ias)",
+  "bank_deg": "bank angle, deg, right wing down positive",
+  "pitch_deg": "pitch attitude, deg, nose up positive",
+  "altitude_ft": "indicated altitude, ft",
+  "turn_rate_dps": "turn rate, deg/s, right positive (standard rate = 3)",
+  "lateral_g": "slip ball: lateral acceleration, g",
+  "heading_deg": "magnetic heading, deg",
+  "vertical_speed_fpm": "vertical speed, ft/min",
+  "rpm": "engine rpm (game: 600 + 2100 * st.rpm)",
+  "oil_temp_c": "oil temperature, °C",
+  "oil_press_psi": "oil pressure, psi",
+  "cht_c": "cylinder head temperature, °C (red line 245)",
+  "fuel_fraction": "tank contents, 0..1",
+  "amps": "ammeter, A",
+  "flap_deg": "flap angle, deg",
+  "trim": "pitch trim, physics st.trim",
+  "clock_hours": "hours, 0..12 (fractional)",
+  "clock_minutes": "minutes, 0..60 (fractional)",
+  "clock_seconds": "seconds, 0..60",
+  "pitch": "pitch input, -1 push .. +1 pull",
+  "roll": "roll input, -1 left .. +1 right",
+  "rudder": "rudder, -1 left .. +1 right",
+  "brake_left": "left toe brake 0..1",
+  "brake_right": "right toe brake 0..1",
+  "throttle": "0 idle .. 1 full",
+  "prop": "0 low rpm .. 1 high rpm",
+  "mixture": "0 cut-off .. 1 full rich",
+  "flap_select": "flap selector, game flapPos 0..2",
+  "ignition": "key position 0 OFF, 1 R, 2 L, 3 BOTH, 4 START",
+  "fuel_selector": "see unit"
+ },
+ "instruments": {
+  "ASI": {
+   "node": "INST_ASI",
+   "kind": "ASI",
+   "title": "AIRSPEED",
+   "size_mm": 80,
+   "centre": [
+    -0.39,
+    0.34892,
+    -1.93096
+   ],
+   "parts": [
+    {
+     "node": "INST_ASI_needle",
+     "parent": "INST_ASI",
+     "pivot": [
+      -0.39,
+      0.34818,
+      -1.93711
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "airspeed_kt",
+       "unit": "kt",
+       "rest_deg": 149.0,
+       "deg_per_unit": -1.8625,
+       "min": 0,
+       "max": 160,
+       "clockwise_deg_per_unit": 1.8625,
+       "clockwise_rest_deg": -149.0
+      }
+     ]
+    }
+   ]
+  },
+  "AI": {
+   "node": "INST_AI",
+   "kind": "AI",
+   "title": "ATTITUDE",
+   "size_mm": 80,
+   "centre": [
+    -0.29,
+    0.34892,
+    -1.93096
+   ],
+   "parts": [
+    {
+     "node": "INST_AI_roll",
+     "parent": "INST_AI",
+     "pivot": [
+      -0.29,
+      0.34416,
+      -1.97047
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "bank_deg",
+       "unit": "deg (right bank +)",
+       "rest_deg": -0.0,
+       "deg_per_unit": 1.0,
+       "min": -180,
+       "max": 180,
+       "clockwise_deg_per_unit": -1.0,
+       "clockwise_rest_deg": 0.0
+      }
+     ]
+    },
+    {
+     "node": "INST_AI_ball",
+     "parent": "INST_AI_roll",
+     "pivot": [
+      -0.29,
+      0.34416,
+      -1.97047
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "input": "pitch_deg",
+       "unit": "deg (nose up +)",
+       "rest_deg": 0.0,
+       "deg_per_unit": 1.0,
+       "min": -30,
+       "max": 30,
+       "pilot_view": "positive = the horizon moves down (nose up)"
+      }
+     ]
+    }
+   ]
+  },
+  "ALT": {
+   "node": "INST_ALT",
+   "kind": "ALT",
+   "title": "ALTITUDE",
+   "size_mm": 80,
+   "centre": [
+    -0.19,
+    0.34892,
+    -1.93096
+   ],
+   "parts": [
+    {
+     "node": "INST_ALT_needle10000",
+     "parent": "INST_ALT",
+     "pivot": [
+      -0.19,
+      0.34799,
+      -1.9387
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "altitude_ft",
+       "unit": "ft",
+       "rest_deg": -0.0,
+       "deg_per_unit": -0.0036,
+       "min": -1000,
+       "max": 30000,
+       "clockwise_deg_per_unit": 0.0036,
+       "clockwise_rest_deg": 0.0,
+       "note": "one turn per 100,000 ft"
+      }
+     ]
+    },
+    {
+     "node": "INST_ALT_needle1000",
+     "parent": "INST_ALT",
+     "pivot": [
+      -0.19,
+      0.34811,
+      -1.93771
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "altitude_ft",
+       "unit": "ft",
+       "rest_deg": -0.0,
+       "deg_per_unit": -0.036,
+       "min": -1000,
+       "max": 30000,
+       "clockwise_deg_per_unit": 0.036,
+       "clockwise_rest_deg": 0.0,
+       "note": "one turn per 10,000 ft"
+      }
+     ]
+    },
+    {
+     "node": "INST_ALT_needle100",
+     "parent": "INST_ALT",
+     "pivot": [
+      -0.19,
+      0.34824,
+      -1.93662
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "altitude_ft",
+       "unit": "ft",
+       "rest_deg": -0.0,
+       "deg_per_unit": -0.36,
+       "min": -1000,
+       "max": 30000,
+       "clockwise_deg_per_unit": 0.36,
+       "clockwise_rest_deg": 0.0,
+       "note": "one turn per 1,000 ft"
+      }
+     ]
+    }
+   ]
+  },
+  "TC": {
+   "node": "INST_TC",
+   "kind": "TC",
+   "title": "TURN COORDINATOR",
+   "size_mm": 80,
+   "centre": [
+    -0.39,
+    0.24964,
+    -1.91899
+   ],
+   "parts": [
+    {
+     "node": "INST_TC_plane",
+     "parent": "INST_TC",
+     "pivot": [
+      -0.39,
+      0.24892,
+      -1.92494
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "turn_rate_dps",
+       "unit": "deg/s (right +)",
+       "rest_deg": -0.0,
+       "deg_per_unit": -6.666666666666667,
+       "min": -6,
+       "max": 6,
+       "clockwise_deg_per_unit": 6.666666666666667,
+       "clockwise_rest_deg": 0.0,
+       "note": "standard rate (3 deg/s) puts the wing on the L/R mark, 20 deg"
+      }
+     ]
+    },
+    {
+     "node": "INST_TC_ball",
+     "parent": "INST_TC",
+     "pivot": [
+      -0.39,
+      0.24382,
+      -1.92715
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "lateral_g",
+       "unit": "g (ball right +)",
+       "rest_deg": -0.0,
+       "deg_per_unit": 53.3,
+       "min": -0.3,
+       "max": 0.3,
+       "clockwise_deg_per_unit": -53.3,
+       "clockwise_rest_deg": 0.0,
+       "note": "pivot at the centre of the tube arc, above the ball"
+      }
+     ]
+    }
+   ]
+  },
+  "HI": {
+   "node": "INST_HI",
+   "kind": "HI",
+   "title": "HEADING",
+   "size_mm": 80,
+   "centre": [
+    -0.29,
+    0.24964,
+    -1.91899
+   ],
+   "parts": [
+    {
+     "node": "INST_HI_card",
+     "parent": "INST_HI",
+     "pivot": [
+      -0.29,
+      0.24874,
+      -1.92643
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "heading_deg",
+       "unit": "deg",
+       "rest_deg": -0.0,
+       "deg_per_unit": 1.0,
+       "min": null,
+       "max": null,
+       "clockwise_deg_per_unit": -1.0,
+       "clockwise_rest_deg": 0.0,
+       "note": "continuous; the card turns anticlockwise as heading grows"
+      }
+     ]
+    }
+   ]
+  },
+  "VSI": {
+   "node": "INST_VSI",
+   "kind": "VSI",
+   "title": "VERTICAL SPEED",
+   "size_mm": 80,
+   "centre": [
+    -0.19,
+    0.24964,
+    -1.91899
+   ],
+   "parts": [
+    {
+     "node": "INST_VSI_needle",
+     "parent": "INST_VSI",
+     "pivot": [
+      -0.19,
+      0.2489,
+      -1.92514
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "vertical_speed_fpm",
+       "unit": "ft/min",
+       "rest_deg": 90.0,
+       "deg_per_unit": -0.0773,
+       "min": -2000,
+       "max": 2000,
+       "clockwise_deg_per_unit": 0.0773,
+       "clockwise_rest_deg": -90.0
+      }
+     ]
+    }
+   ]
+  },
+  "CLOCK": {
+   "node": "INST_CLOCK",
+   "kind": "CLOCK",
+   "title": "CLOCK",
+   "size_mm": 57,
+   "centre": [
+    -0.478,
+    0.23971,
+    -1.91779
+   ],
+   "parts": [
+    {
+     "node": "INST_CLOCK_hour",
+     "parent": "INST_CLOCK",
+     "pivot": [
+      -0.478,
+      0.23885,
+      -1.92494
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "clock_hours",
+       "unit": "h (0..12, fractional)",
+       "rest_deg": -0.0,
+       "deg_per_unit": -30.0,
+       "min": null,
+       "max": null,
+       "clockwise_deg_per_unit": 30.0,
+       "clockwise_rest_deg": 0.0
+      }
+     ]
+    },
+    {
+     "node": "INST_CLOCK_minute",
+     "parent": "INST_CLOCK",
+     "pivot": [
+      -0.478,
+      0.23897,
+      -1.92394
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "clock_minutes",
+       "unit": "min (fractional)",
+       "rest_deg": -0.0,
+       "deg_per_unit": -6.0,
+       "min": null,
+       "max": null,
+       "clockwise_deg_per_unit": 6.0,
+       "clockwise_rest_deg": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  "AMM": {
+   "node": "INST_AMM",
+   "kind": "AMM",
+   "title": "AMPS",
+   "size_mm": 57,
+   "centre": [
+    -0.478,
+    0.16029,
+    -1.90821
+   ],
+   "parts": [
+    {
+     "node": "INST_AMM_needle",
+     "parent": "INST_AMM",
+     "pivot": [
+      -0.478,
+      0.15955,
+      -1.91437
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "amps",
+       "unit": "A",
+       "rest_deg": -0.0,
+       "deg_per_unit": -1.5,
+       "min": -60,
+       "max": 60,
+       "clockwise_deg_per_unit": 1.5,
+       "clockwise_rest_deg": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  "TACH": {
+   "node": "INST_TACH",
+   "kind": "TACH",
+   "title": "RPM",
+   "size_mm": 80,
+   "centre": [
+    0.165,
+    0.34892,
+    -1.93096
+   ],
+   "parts": [
+    {
+     "node": "INST_TACH_needle",
+     "parent": "INST_TACH",
+     "pivot": [
+      0.165,
+      0.34818,
+      -1.93711
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "rpm",
+       "unit": "rpm",
+       "rest_deg": 137.5,
+       "deg_per_unit": -0.09166666666666666,
+       "min": 0,
+       "max": 3000,
+       "clockwise_deg_per_unit": 0.09166666666666666,
+       "clockwise_rest_deg": -137.5,
+       "note": "the web panel shows 600 + 2100 * st.rpm while the engine has fuel"
+      }
+     ]
+    }
+   ]
+  },
+  "FUEL_L": {
+   "node": "INST_FUEL_L",
+   "kind": "FUEL",
+   "title": "FUEL",
+   "size_mm": 57,
+   "centre": [
+    0.262,
+    0.35885,
+    -1.93215
+   ],
+   "parts": [
+    {
+     "node": "INST_FUEL_L_needle",
+     "parent": "INST_FUEL_L",
+     "pivot": [
+      0.262,
+      0.35811,
+      -1.93831
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "fuel_fraction",
+       "unit": "0..1 of the tank",
+       "rest_deg": 100.0,
+       "deg_per_unit": -200.0,
+       "min": 0,
+       "max": 1,
+       "clockwise_deg_per_unit": 200.0,
+       "clockwise_rest_deg": -100.0
+      }
+     ]
+    }
+   ]
+  },
+  "FUEL_R": {
+   "node": "INST_FUEL_R",
+   "kind": "FUEL",
+   "title": "FUEL",
+   "size_mm": 57,
+   "centre": [
+    0.33,
+    0.35885,
+    -1.93215
+   ],
+   "parts": [
+    {
+     "node": "INST_FUEL_R_needle",
+     "parent": "INST_FUEL_R",
+     "pivot": [
+      0.33,
+      0.35811,
+      -1.93831
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "fuel_fraction",
+       "unit": "0..1 of the tank",
+       "rest_deg": 100.0,
+       "deg_per_unit": -200.0,
+       "min": 0,
+       "max": 1,
+       "clockwise_deg_per_unit": 200.0,
+       "clockwise_rest_deg": -100.0
+      }
+     ]
+    }
+   ]
+  },
+  "FLAP": {
+   "node": "INST_FLAP",
+   "kind": "FLAP",
+   "title": "FLAPS",
+   "size_mm": 57,
+   "centre": [
+    0.398,
+    0.35885,
+    -1.93215
+   ],
+   "parts": [
+    {
+     "node": "INST_FLAP_needle",
+     "parent": "INST_FLAP",
+     "pivot": [
+      0.398,
+      0.35811,
+      -1.93831
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "flap_deg",
+       "unit": "deg",
+       "rest_deg": 60.0,
+       "deg_per_unit": -4.0,
+       "min": 0,
+       "max": 30,
+       "clockwise_deg_per_unit": 4.0,
+       "clockwise_rest_deg": -60.0,
+       "note": "web: 0, 10, 30 deg for flapPos 0, 1, 2"
+      }
+     ]
+    }
+   ]
+  },
+  "OILT": {
+   "node": "INST_OILT",
+   "kind": "OILT",
+   "title": "OIL °C",
+   "size_mm": 57,
+   "centre": [
+    0.14,
+    0.24765,
+    -1.91875
+   ],
+   "parts": [
+    {
+     "node": "INST_OILT_needle",
+     "parent": "INST_OILT",
+     "pivot": [
+      0.14,
+      0.24691,
+      -1.9249
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "oil_temp_c",
+       "unit": "°C",
+       "rest_deg": 150.0,
+       "deg_per_unit": -1.6666666666666667,
+       "min": 30,
+       "max": 150,
+       "clockwise_deg_per_unit": 1.6666666666666667,
+       "clockwise_rest_deg": -150.0
+      }
+     ]
+    }
+   ]
+  },
+  "OILP": {
+   "node": "INST_OILP",
+   "kind": "OILP",
+   "title": "OIL PSI",
+   "size_mm": 57,
+   "centre": [
+    0.207,
+    0.24765,
+    -1.91875
+   ],
+   "parts": [
+    {
+     "node": "INST_OILP_needle",
+     "parent": "INST_OILP",
+     "pivot": [
+      0.207,
+      0.24691,
+      -1.9249
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "oil_press_psi",
+       "unit": "psi",
+       "rest_deg": 100.0,
+       "deg_per_unit": -2.0,
+       "min": 0,
+       "max": 100,
+       "clockwise_deg_per_unit": 2.0,
+       "clockwise_rest_deg": -100.0
+      }
+     ]
+    }
+   ]
+  },
+  "CHT": {
+   "node": "INST_CHT",
+   "kind": "CHT",
+   "title": "CHT °C",
+   "size_mm": 57,
+   "centre": [
+    0.274,
+    0.24765,
+    -1.91875
+   ],
+   "parts": [
+    {
+     "node": "INST_CHT_needle",
+     "parent": "INST_CHT",
+     "pivot": [
+      0.274,
+      0.24691,
+      -1.9249
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "cht_c",
+       "unit": "°C",
+       "rest_deg": 143.47826086956522,
+       "deg_per_unit": -0.8695652173913043,
+       "min": 50,
+       "max": 280,
+       "clockwise_deg_per_unit": 0.8695652173913043,
+       "clockwise_rest_deg": -143.47826086956522,
+       "note": "red line 245 °C (physics.js CHT.red)"
+      }
+     ]
+    }
+   ]
+  },
+  "TRIM": {
+   "node": "INST_TRIM",
+   "kind": "TRIM",
+   "title": "TRIM",
+   "size_mm": 57,
+   "centre": [
+    0.0,
+    -0.175,
+    -1.76
+   ],
+   "parts": [
+    {
+     "node": "INST_TRIM_needle",
+     "parent": "INST_TRIM",
+     "pivot": [
+      0.0,
+      -0.175,
+      -1.7662
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "trim",
+       "unit": "physics st.trim",
+       "rest_deg": -15.0,
+       "deg_per_unit": -150.0,
+       "min": -0.5,
+       "max": 0.3,
+       "clockwise_deg_per_unit": 150.0,
+       "clockwise_rest_deg": 15.0,
+       "note": "DN at -0.5, T/O at 0, UP at +0.3, as the web panel"
+      }
+     ]
+    }
+   ]
+  },
+  "COMPASS": {
+   "node": null,
+   "kind": "COMPASS",
+   "parts": [
+    {
+     "node": "INST_COMPASS_card",
+     "parent": "Cockpit",
+     "pivot": [
+      0.0,
+      0.515,
+      -1.995
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "input": "heading_deg",
+       "unit": "deg",
+       "rest_deg": 0.0,
+       "deg_per_unit": 1.0,
+       "min": null,
+       "max": null,
+       "note": "about the vertical; the card stays pointing north while the aircraft turns under it"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "controls": [
+  {
+   "node": "CTL_IGNITION",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.468,
+    0.06155,
+    -1.89177
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "ignition",
+     "unit": "0 OFF, 1 R, 2 L, 3 BOTH, 4 START",
+     "rest_deg": 90.0,
+     "deg_per_unit": -45.0,
+     "min": 0,
+     "max": 4,
+     "clockwise_rest_deg": -90.0,
+     "clockwise_deg_per_unit": 45.0
+    }
+   ]
+  },
+  {
+   "node": "CTL_THROTTLE",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.045,
+    -0.00532,
+    -1.90335
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "throttle",
+     "unit": "0 idle .. 1 full",
+     "rest_deg": 0.0,
+     "deg_per_unit": -48.0,
+     "min": 0,
+     "max": 1,
+     "note": "pivot inside the quadrant; forward swings the knob up and towards the panel"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PROP",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.02,
+    -0.00532,
+    -1.90335
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "prop",
+     "unit": "0 low rpm .. 1 high rpm",
+     "rest_deg": 0.0,
+     "deg_per_unit": -48.0,
+     "min": 0,
+     "max": 1,
+     "note": "pivot inside the quadrant; forward swings the knob up and towards the panel"
+    }
+   ]
+  },
+  {
+   "node": "CTL_MIXTURE",
+   "parent": "Cockpit",
+   "pivot": [
+    0.005,
+    -0.00532,
+    -1.90335
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "mixture",
+     "unit": "0 cut-off .. 1 full rich",
+     "rest_deg": 0.0,
+     "deg_per_unit": -48.0,
+     "min": 0,
+     "max": 1,
+     "note": "pivot inside the quadrant; forward swings the knob up and towards the panel"
+    }
+   ]
+  },
+  {
+   "node": "CTL_FLAP",
+   "parent": "Cockpit",
+   "pivot": [
+    0.126,
+    0.0126,
+    -1.88839
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "flap_select",
+     "unit": "0 UP, 1 10°, 2 30° (web flapPos)",
+     "rest_deg": -20.0,
+     "deg_per_unit": 20.0,
+     "min": 0,
+     "max": 2,
+     "note": "the paddle tips up for UP and down for 30°"
+    }
+   ]
+  },
+  {
+   "node": "CTL_TRIM_wheel",
+   "parent": "Cockpit",
+   "pivot": [
+    0.0,
+    -0.335,
+    -1.796
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "trim",
+     "unit": "physics st.trim (-0.5 DN .. +0.3 UP)",
+     "rest_deg": 0.0,
+     "deg_per_unit": 900.0,
+     "min": -0.5,
+     "max": 0.3,
+     "note": "rolling the top of the wheel forward trims nose down"
+    }
+   ]
+  },
+  {
+   "node": "CTL_FUELSEL",
+   "parent": "Cockpit",
+   "pivot": [
+    0.0,
+    -0.492,
+    -1.64
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "fuel_selector",
+     "unit": "0 LEFT, 1 BOTH, 2 RIGHT, 3 OFF",
+     "table": [
+      [
+       0,
+       90
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       2,
+       -90
+      ],
+      [
+       3,
+       -180
+      ]
+     ],
+     "min": 0,
+     "max": 3,
+     "note": "positions are detents; table gives the angle (deg, right-handed about the plate normal) per position"
+    }
+   ]
+  },
+  {
+   "node": "CTL_YOKE_L",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.29,
+    0.1454,
+    -1.90642
+   ],
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "pitch",
+     "unit": "-1 push .. +1 pull",
+     "rest_m": 0.0,
+     "m_per_unit": 0.075,
+     "min": -1,
+     "max": 1,
+     "note": "the column slides along its shaft (game +Z is towards the pilot)"
+    }
+   ]
+  },
+  {
+   "node": "CTL_YOKE_L_wheel",
+   "parent": "CTL_YOKE_L",
+   "pivot": [
+    -0.29,
+    0.1454,
+    -1.60642
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "roll",
+     "unit": "-1 left .. +1 right",
+     "rest_deg": 0.0,
+     "deg_per_unit": -42.0,
+     "min": -1,
+     "max": 1,
+     "clockwise_deg_per_unit": 42.0,
+     "note": "about the shaft; right roll turns the wheel clockwise as the pilot sees it"
+    }
+   ]
+  },
+  {
+   "node": "CTL_YOKE_R",
+   "parent": "Cockpit",
+   "pivot": [
+    0.29,
+    0.1454,
+    -1.90642
+   ],
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "pitch",
+     "unit": "-1 push .. +1 pull",
+     "rest_m": 0.0,
+     "m_per_unit": 0.075,
+     "min": -1,
+     "max": 1,
+     "note": "the column slides along its shaft (game +Z is towards the pilot)"
+    }
+   ]
+  },
+  {
+   "node": "CTL_YOKE_R_wheel",
+   "parent": "CTL_YOKE_R",
+   "pivot": [
+    0.29,
+    0.1454,
+    -1.60642
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "roll",
+     "unit": "-1 left .. +1 right",
+     "rest_deg": 0.0,
+     "deg_per_unit": -42.0,
+     "min": -1,
+     "max": 1,
+     "clockwise_deg_per_unit": 42.0,
+     "note": "about the shaft; right roll turns the wheel clockwise as the pilot sees it"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_PL",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.375,
+    -0.44,
+    -2.13
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rudder",
+     "unit": "-1 left .. +1 right",
+     "rest_deg": 0.0,
+     "deg_per_unit": 11.0,
+     "min": -1,
+     "max": 1,
+     "note": "right rudder pushes the right pedal forward (top towards the nose)"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_PL_toe",
+   "parent": "CTL_PEDAL_PL",
+   "pivot": [
+    -0.375,
+    -0.345,
+    -2.07
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "brake_left",
+     "unit": "0..1",
+     "rest_deg": 0.0,
+     "deg_per_unit": -14.0,
+     "min": 0,
+     "max": 1,
+     "note": "toe brake: the pad top tips towards the nose about its bottom hinge"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_PR",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.205,
+    -0.44,
+    -2.13
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rudder",
+     "unit": "-1 left .. +1 right",
+     "rest_deg": 0.0,
+     "deg_per_unit": -11.0,
+     "min": -1,
+     "max": 1,
+     "note": "right rudder pushes the right pedal forward (top towards the nose)"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_PR_toe",
+   "parent": "CTL_PEDAL_PR",
+   "pivot": [
+    -0.205,
+    -0.345,
+    -2.07
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "brake_right",
+     "unit": "0..1",
+     "rest_deg": 0.0,
+     "deg_per_unit": -14.0,
+     "min": 0,
+     "max": 1,
+     "note": "toe brake: the pad top tips towards the nose about its bottom hinge"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_CL",
+   "parent": "Cockpit",
+   "pivot": [
+    0.205,
+    -0.44,
+    -2.13
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rudder",
+     "unit": "-1 left .. +1 right",
+     "rest_deg": 0.0,
+     "deg_per_unit": 11.0,
+     "min": -1,
+     "max": 1,
+     "note": "right rudder pushes the right pedal forward (top towards the nose)"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_CL_toe",
+   "parent": "CTL_PEDAL_CL",
+   "pivot": [
+    0.205,
+    -0.345,
+    -2.07
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "brake_left",
+     "unit": "0..1",
+     "rest_deg": 0.0,
+     "deg_per_unit": -14.0,
+     "min": 0,
+     "max": 1,
+     "note": "toe brake: the pad top tips towards the nose about its bottom hinge"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_CR",
+   "parent": "Cockpit",
+   "pivot": [
+    0.375,
+    -0.44,
+    -2.13
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rudder",
+     "unit": "-1 left .. +1 right",
+     "rest_deg": 0.0,
+     "deg_per_unit": -11.0,
+     "min": -1,
+     "max": 1,
+     "note": "right rudder pushes the right pedal forward (top towards the nose)"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_CR_toe",
+   "parent": "CTL_PEDAL_CR",
+   "pivot": [
+    0.375,
+    -0.345,
+    -2.07
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "brake_right",
+     "unit": "0..1",
+     "rest_deg": 0.0,
+     "deg_per_unit": -14.0,
+     "min": 0,
+     "max": 1,
+     "note": "toe brake: the pad top tips towards the nose about its bottom hinge"
+    }
+   ]
+  }
+ ],
+ "textures": [
+  "cockpit_runner_controls_color.png",
+  "cockpit_runner_controls_normal.png",
+  "cockpit_runner_controls_orm.png",
+  "cockpit_runner_lightmap.png",
+  "cockpit_runner_panel_color.png",
+  "cockpit_runner_panel_normal.png",
+  "cockpit_runner_panel_orm.png",
+  "cockpit_runner_seats_color.png",
+  "cockpit_runner_seats_normal.png",
+  "cockpit_runner_seats_orm.png",
+  "cockpit_runner_shell_color.png",
+  "cockpit_runner_shell_normal.png",
+  "cockpit_runner_shell_orm.png",
+  "gaugeglass_dust.png",
+  "instruments_runner.png",
+  "instruments_runner_sdf.png"
+ ],
+ "lightmap": {
+  "file": "textures/cockpit_runner_lightmap.png",
+  "uv": "TEXCOORD_1 (UVLightmap; the second UV set)",
+  "scale": 31.0183,
+  "encoding": "png sRGB: irradiance = scale * srgb_to_linear(texel)",
+  "use": "sky light only (direct and bounced, the airframe occluding); multiply the albedo by irradiance, add the sun at runtime"
+ },
+ "files": {
+  "glb": "cockpit_runner.glb",
+  "fbx": "cockpit_runner.fbx"
+ }
+}

@@ -1,0 +1,150 @@
+{
+ "aircraft": "runner",
+ "triangles": 180460,
+ "tris_by_object": {
+  "Static_Shell": 41728,
+  "Static_Panel": 88066,
+  "Static_Instruments": 4316,
+  "Static_GaugeGlass": 1472,
+  "INST_ASI_needle": 148,
+  "INST_AI_roll": 12,
+  "INST_AI_ball": 3024,
+  "INST_ALT_needle10000": 40,
+  "INST_ALT_needle1000": 28,
+  "INST_ALT_needle100": 148,
+  "INST_TC_plane": 128,
+  "INST_TC_ball": 224,
+  "INST_HI_card": 72,
+  "INST_VSI_needle": 148,
+  "INST_CLOCK_hour": 28,
+  "INST_CLOCK_minute": 148,
+  "INST_AMM_needle": 148,
+  "INST_TACH_needle": 148,
+  "INST_FUEL_L_needle": 148,
+  "INST_FUEL_R_needle": 148,
+  "INST_FLAP_needle": 148,
+  "INST_OILT_needle": 148,
+  "INST_OILP_needle": 148,
+  "INST_CHT_needle": 148,
+  "CTL_IGNITION": 140,
+  "INST_COMPASS_card": 240,
+  "CTL_THROTTLE": 616,
+  "CTL_PROP": 160,
+  "CTL_MIXTURE": 424,
+  "CTL_FLAP": 228,
+  "CTL_TRIM_wheel": 640,
+  "INST_TRIM_needle": 148,
+  "CTL_FUELSEL": 136,
+  "CTL_YOKE_L": 80,
+  "CTL_YOKE_L_wheel": 2480,
+  "CTL_YOKE_R": 80,
+  "CTL_YOKE_R_wheel": 2480,
+  "Static_Controls": 96,
+  "CTL_PEDAL_PL": 96,
+  "CTL_PEDAL_PL_toe": 372,
+  "CTL_PEDAL_PR": 96,
+  "CTL_PEDAL_PR_toe": 372,
+  "CTL_PEDAL_CL": 96,
+  "CTL_PEDAL_CL_toe": 372,
+  "CTL_PEDAL_CR": 96,
+  "CTL_PEDAL_CR_toe": 372,
+  "Static_Seats": 28240,
+  "Static_Glass": 1486
+ },
+ "materials": [
+  "CK_Controls_runner",
+  "CK_GaugeGlass_runner",
+  "CK_Glass_runner",
+  "CK_Instruments_runner",
+  "CK_Panel_runner",
+  "CK_Seats_runner",
+  "CK_Shell_runner"
+ ],
+ "draws": 48,
+ "statics": {
+  "Shell": 41728,
+  "Seats": 28240,
+  "Panel": 88066,
+  "Controls": 96,
+  "Instruments": 4316,
+  "Glass": 1486,
+  "GaugeGlass": 1472
+ },
+ "moving": 41,
+ "glb_mb": 12.72,
+ "fbx_mb": 14.84,
+ "textures": {
+  "cockpit_runner_controls_color.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_controls_normal.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_controls_orm.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_lightmap.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_panel_color.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_panel_normal.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_panel_orm.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_seats_color.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_seats_normal.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_seats_orm.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_shell_color.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_shell_normal.png": [
+   2048,
+   2048
+  ],
+  "cockpit_runner_shell_orm.png": [
+   2048,
+   2048
+  ],
+  "gaugeglass_dust.png": [
+   512,
+   512
+  ],
+  "instruments_runner.png": [
+   2048,
+   2048
+  ],
+  "instruments_runner_sdf.png": [
+   2048,
+   2048
+  ]
+ },
+ "check": {
+  "checked": 41,
+  "worst_pivot_error_m": 4.5686387377952276e-06,
+  "mesh_nodes": 48,
+  "primitives": 48,
+  "materials": 7,
+  "images": 13
+ }
+}
