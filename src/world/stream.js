@@ -456,7 +456,7 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
     const S = ST.stats, T = ST.T, t0 = performance.now();
     // the batch goes into the scene with its first tile (its shaders are built for the buffers it then has)
     if (!B.mesh.parent && B.used) { scene.add(B.mesh); scene.add(B.propGroup); }
-    B.mesh.visible = true; for (const im of B.props) im.visible = true;
+    B.mesh.visible = true;
     // a new frame, or the camera far from the batch: every tile is placed again (its own data does not change)
     const bx = Math.round(cam.x / STEP) * STEP, bz = Math.round(cam.z / STEP) * STEP;
     if (ST.frameNo !== frameNo || bx !== B.bx || bz !== B.bz) {
@@ -524,8 +524,13 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
         if (changed) { for (const im of B.props) im.count = 0; }
         biomeFloraFrame(near, cam, changed ? (ST.frameNo !== B.flFrame ? "moved" : true) : false, T.propsFar);
         B.flFrame = ST.frameNo;
-    } else if (changed) fillProps(near);
+    } else {
+        if (changed) fillProps(near);
+        if (BF.state === "warming") biomeFloraFrame(near, cam, false, T.propsFar);
+    }
     if (changed) { B.propSet = new Set(near); B.dirty = false; B.models = models; }
+    // an empty instanced mesh is hidden: drawn, three.js would send its whole instance buffers to the GPU every frame
+    for (const im of B.props) im.visible = im.count > 0;
     let queued = 0, active = 0, made = 0, empty = 0;
     for (const r of ST.cache.values()) { if (r.state === "queued") queued++; else if (r.state === "active") active++; else { made++; if (r.empty) empty++; } }
     evict(made);

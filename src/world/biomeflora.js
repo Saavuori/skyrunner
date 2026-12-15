@@ -42,14 +42,36 @@ export function wantBiomeFlora() {
     const ids = ["env.impostors", ...IMP_NAMES.map(p => "env.imp." + p), ...(normalsWanted() ? IMP_NAMES.map(p => "env.imp." + p + ".normal") : [])];
     BF.loading = Promise.all([...KINDS.map(k => wantKit(k.model)), ...ids.map(wantAsset)]).then(got => {
         if (got.some(g => !g) || KINDS.some(k => !kit(k.model))) { BF.state = "failed"; console.warn("streamed plants: a model or picture is missing; the procedural shapes stay"); return false; }
-        try { start(); BF.state = "ready"; return true; } catch (e) { BF.state = "failed"; console.warn("streamed plants couldn't start:", e); return false; }
+        try { start(); } catch (e) { BF.state = "failed"; console.warn("streamed plants couldn't start:", e); return false; }
+        warmStart(); return true;
     }, e => { BF.state = "failed"; console.warn("streamed plants:", e); return false; });
     return BF.loading;
 }
 export const biomeFloraReady = () => BF.state === "ready";
 
+// Before any plant is drawn, every pool is drawn for a few frames with one instance of each of its models, shrunk to
+// nothing (an empty batch is skipped), so their shaders are built for every pass the frame has: otherwise the first
+// forest met stalls a frame (100 ms or more on a phone) while they build
+const WARM_FRAMES = 3;
+function warmStart() {
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    BF.warm = { left: WARM_FRAMES, h: [] };
+    for (const b of ["near", "mid"]) for (const kind of KINDS.keys()) BF.warm.h.push([b, BF.pools[b].add(kind, zero, _c.setRGB(1, 1, 1))]);
+    rebuildImpostors([]); BF.imp.geo.instanceCount = 1;
+    BF.state = "warming";
+}
+function warmFrame() {
+    for (const o of GROUP.children) o.visible = true;
+    if (--BF.warm.left > 0) return;
+    for (const [b, h] of BF.warm.h) BF.pools[b].drop(h);
+    BF.imp.geo.instanceCount = 0; BF.warm = null; BF.state = "ready";
+    for (const o of GROUP.children) o.visible = false;
+}
+
 // ---------- pools: one BatchedMesh per material for the near models (LOD0) and one for the middle ones (LOD1) ----------
-const CAP = { near: 2000, mid: 9000 };
+// The most of each band at once (the tiers' lod0 and mesh distances hold a few hundred at most in a forest): each
+// instance's matrix is a texel row of a texture sent whole when one changes, so they are kept small
+const CAP = { near: 600, mid: 2500 };
 function pool(band, L) {
     const meshes = new Map(), geo = new Map(), per = new Map();
     KINDS.forEach((k, i) => { const K = kit(k.model); const lod = (!NO_LOD1[i] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([i, g.clone()]); } });
@@ -141,6 +163,7 @@ function rebuildImpostors(list) {
 // frame); changed: that set or the frame changed since the last call (every model and impostor is placed again);
 // far: the terrain tier's propsFar; on: whether the streamed world is drawn at all
 export function biomeFloraFrame(list, cam, changed, far, on = true) {
+    if (BF.state === "warming") { warmFrame(); return; }
     if (BF.state !== "ready") return;
     const T = TIERS[tierOf()], tier = tierOf();
     uMesh.value = T.mesh; uWhole.value = T.mesh; uFar.value = far; uDensity.value = 1;
