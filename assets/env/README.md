@@ -1,6 +1,6 @@
 # Environment assets
 
-Scenery for Sky Runner's archipelago: vegetation, rocks, the airfield set, villages, boats, landmarks, ground textures,
+Scenery for Sky Runner's archipelago and the generated world's biomes: vegetation, rocks, the airfield set, villages, boats, landmarks, ground textures,
 tree impostors, a cumulus sprite sheet and two animated animals. Everything here was modelled and textured in this
 repository. The procedural Blender materials are baked to images, and nothing was downloaded. The sources are in
 `art/blender/environment.blend`, `art/scripts/env_*.py` and `art/textures/env/` (see "Rebuilding" below). The preview
@@ -9,18 +9,19 @@ renders are in `docs/art/env/`.
 The game loads these through `assets/manifest.json` (each file lazy, with a version: bump it when the file changes);
 the procedural scenery stays the fallback for anything that is missing or fails.
 
-Total: about 43 MB, of which:
+Total: about 60 MB, of which:
 
 | group | MB |
 |---|---:|
-| ground textures | 16.3 |
+| ground textures | 24.1 |
+| biome plants and rock | 9.4 |
 | vegetation | 8.9 |
 | landmarks | 4.0 |
 | village | 3.8 |
 | rocks | 3.5 |
 | airfield | 3.4 |
 | boats | 1.0 |
-| impostors | 1.9 |
+| impostors | 3.4 |
 | sky | 0.1 |
 | fauna | 0.06 |
 
@@ -140,6 +141,34 @@ from the LOD0 (`env_impostor.py`, packed by `env_impostor_pack.py`):
   `top_file`, `top_views`, `top_quad_m` and `top_origin` (and the files' `*_kb`).
 - Draw two crossed quads, or one camera-facing quad that blends between the halves by view angle; beyond the LOD1
   distance. `docs/art/env/impostors_sheet.jpg` shows every impostor plain and lit by its normals.
+
+## Biomes: `biome/` (9.4 MB)
+
+Plants and a rock for the generated world's four families of country (step 5a-4; `src/data/biomes.js` places them,
+`src/world/biomeflora.js` draws them). Built by `art/scripts/env_biome.py` into the `biome` collection of
+`art/blender/environment.blend` (one `A_<name>` collection each, LOD0 and LOD1), with the same materials, bake, export
+and checks as the islands' plants.
+
+| file | family | height | LOD0 tris | LOD1 tris |
+|---|---|---|---:|---:|
+| tree_oak.glb | temperate | 19 m, broad round crown | 3440 | 476 |
+| tree_pine.glb | temperate, boreal | 22 m, bare trunk, flat-topped crown of needle tufts | 4312 | 608 |
+| shrub_hedge.glb | temperate, tundra | 3.4 m | 1580 | 378 |
+| tree_spruce.glb | boreal | 21.5 m, narrow cone of drooping whorls | 6446 | 410 |
+| tree_birch.glb | boreal | 17 m, white bark, light open crown | 3152 | 524 |
+| tree_acacia.glb | tropical savanna, arid | 9.3 m, flat umbrella crown on three leaders | 2856 | 508 |
+| cactus_saguaro.glb | arid | 8.7 m, ribbed column with three arms | 4608 | 1096 |
+| shrub_dry.glb | arid | 2.6 m, grey-green scrub | 1548 | 420 |
+| rock_sandstone.glb | arid | 3 m, red sandstone (sculpted and baked as the granite boulders) | 1638 | 200 |
+
+- Foliage is `veg.LeafB`, a 2 × 2 atlas of spruce sprays, pine tufts, birch leaves and dry leaflets
+  (`art/textures/env/leaf_biome_*`), alpha-cutout cards as the islands' plants; bark is `veg.BarkB`, four columns
+  (birch, pine, acacia, the cactus's 16 ribs; `bark_biome_*`), made by `env_foliage.py` (`biomeleaves`, `biomebark`).
+- LOD1s are cards per branch end (one spray per whorl for the spruce), keeping the LOD0's outline.
+- Each plant has impostors in `impostors/` (front and side, normal and top pictures), listed in `impostors.json`
+  with the islands' plants; their colour gains are `imp` and `impFlat` in `src/data/biomes.js`'s `KINDS`.
+- The game draws simple coloured shapes in their place until they load, or if they fail (`fallback` and `colour` in
+  `KINDS`).
 
 ## Rocks: `rocks/` (3.5 MB)
 
@@ -273,7 +302,7 @@ The seabird has one baked 256² texture set (`seabird.Baked`): white head and bo
 with feather rows and a white trailing edge, black wing tips with white mirrors, a yellow bill with a red spot. The
 turtle uses flat colours only.
 
-## Ground textures: `textures/` (16.3 MB, 2.8 MB of it the 512 px sets)
+## Ground textures: `textures/` (24.1 MB, 3.8 MB of it the 512 px sets)
 
 Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent space, OpenGL +Y, as glTF expects) and
 `<name>_orm.webp` (R occlusion, G roughness, B metallic = 0):
@@ -292,6 +321,11 @@ Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent sp
 | coral_rubble | 3 | 1024 | 1024 |
 | asphalt | 4 | 1024 | 1024 |
 | concrete_apron (saw-cut joints on the tile edges, so 5 m slabs) | 5 | 1024 | 1024 |
+| meadow_grass (temperate grass with clover and seed heads) | 3 | 1024 | 1024 |
+| needle_moss (boreal moss, needles and lichen) | 4 | 1024 | 1024 |
+| dry_earth (cracked clay with dry tufts) | 4 | 1024 | 1024 |
+| desert_sand (wind ripples) | 4 | 1024 | 1024 |
+| snow (wind-packed, sastrugi) | 4 | 1024 | 1024 |
 
 - Set the UV scale so one repeat covers the size above: `uv = worldXZ / tile`.
 - Every texture tiles seamlessly. The brightness variation at one to two cycles per tile is flattened out of each set,
@@ -310,7 +344,16 @@ Tileable sets, each `<name>_color.webp` (sRGB), `<name>_normal.webp` (tangent sp
   - rock on slopes above 35°.
 - The normals are fine detail; use strength 0.6–1.0 on terrain.
 
-`docs/art/env/textures_cycles.png` and `docs/art/env/textures_swatches.png` show all twelve.
+`docs/art/env/textures_cycles.png` and `docs/art/env/textures_swatches.png` show the first twelve; the last five are
+the biomes' (step 5a-4).
+
+**The biomes' detail textures.** The streamed ground uses eight of the sets (tropical grass, meadow, forest floor,
+needle moss, dry earth, desert sand, granite rock, snow) as luminance detail over its vertex colours:
+`biome_detail_a.webp` and `biome_detail_b.webp` (512², RGBA, lossless, linear data) hold one set's luminance over its
+mean, × 0.5, in each channel (the first four in `a`, the rest in `b`), so the shader's weighted sum × 2 averages 1;
+`biome_detail_a_512.webp` and `_b_512` are the 256² versions for Balanced. The dry earth and the moss are a little
+softer than their sets, so their cracks and lichen don't read as a grid from a low pass. Made by
+`art/scripts/env_ground_detail.py` (plain Python) from the sets in `art/textures/env/`.
 
 **Half-size sets for phones.** Every set also comes at 512 px: `<name>_color_512.webp`, `<name>_normal_512.webp` and
 `<name>_orm_512.webp` next to the originals (2.8 MB for all twelve; `art/scripts/env_ground_half.py`). Use them for the
@@ -346,7 +389,10 @@ The sources are in `art/scripts/`:
 | `env_landmarks.py` | landmarks |
 | `env_fauna.py` | animals |
 | `env_impostor.py` and `env_impostor_pack.py` | impostors |
-| `env_ground_half.py` | the 512 px ground sets (plain Python) |
+| `env_ground_half.py` | the 512 px ground sets (plain Python; `python env_ground_half.py <set> ...` for some) |
+| `env_ground_detail.py` | the biomes' packed detail textures (plain Python) |
+| `env_biome.py` | the biomes' plants and sandstone rock (`build_all`, `ship_all`, by name) |
+| `manifest_add.py` | adds or refreshes entries of `assets/manifest.json` (id, path, kind; bumps the version of a changed file) |
 | `env_wreck.py` | the shipwreck |
 | `env_cover.py` | measures a plant's LOD1 against its LOD0 (cover and size from six views) |
 | `env_clouds.py` | cloud sheet |

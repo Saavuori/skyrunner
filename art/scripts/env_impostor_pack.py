@@ -7,7 +7,8 @@
 #                                the viewer; n * 0.5 + 0.5), the same alpha
 #   <name>_impostor_top.webp     1024 x 512 RGBA: the view from straight above, albedo on the left half, normals on
 #                                the right (image right = +X, image up = -Z), centred on the plant's origin
-# Colour is bled into the transparent texels so mipmaps do not darken the edges. The JSON keeps every field it had
+# Colour is bled into the transparent texels so mipmaps do not darken the edges. The JSON keeps the plants not rendered
+# this time, and every field it had
 # and adds the new files' names, the top view's size, and each picture's mean colour.
 import os, sys, json
 import numpy as np
@@ -44,7 +45,9 @@ def mean_srgb(path):
 def main(rdir):
     os.makedirs(OUT, exist_ok=True); os.makedirs(SRC, exist_ok=True)
     meta = json.load(open(os.path.join(rdir, 'meta.json')))
-    out = {}
+    # the plants rendered this time replace their entries; the rest are kept
+    jp = os.path.join(OUT, 'impostors.json')
+    out = json.load(open(jp)) if os.path.exists(jp) else {}
     for nm, m in meta.items():
         alb = np.concatenate([_load(rdir, nm, v) for v in ('front', 'side')], 1)
         nrm = np.concatenate([_load(rdir, nm, v, '_n') for v in ('front', 'side')], 1)

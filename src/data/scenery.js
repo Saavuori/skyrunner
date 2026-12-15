@@ -6,7 +6,7 @@
 // has (or if it fails) the procedural scenery stays.
 // Placement is seeded per island from its own hashed seeds, so nothing here moves an island, a strip or a wind;
 // changing a number here changes where the scenery stands, so bump VERSION.
-export const VERSION = 2;
+export const VERSION = 3;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
@@ -16,6 +16,8 @@ export const MODELS = {
     village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster"],
     boats: ["fishing_boat", "sailing_yacht", "ferry", "cargo_coaster"],
     landmarks: ["shipwreck", "aircraft_wreck", "bunker", "waterfall", "stone_ruin"],
+    // the generated world's plants and rocks by biome (src/data/biomes.js KINDS; drawn by world/biomeflora.js)
+    biome: ["tree_oak", "tree_pine", "tree_spruce", "tree_birch", "shrub_hedge", "tree_acacia", "cactus_saguaro", "shrub_dry", "rock_sandstone"],
 };
 
 // What each graphics setting draws (distances in metres):
@@ -34,7 +36,9 @@ export const TIERS = {
 
 // ---------- ground ----------
 // The tileable sets in assets/env/textures and the metres one repeat covers (assets/env/README.md)
-export const GROUND_SETS = { beach_sand: 4, wet_sand: 4, tropical_grass: 3, forest_floor: 4, mossy_rock: 4, granite_rock: 6, volcanic_rock: 4, gravel: 2, packed_dirt: 4, coral_rubble: 3, asphalt: 4, concrete_apron: 5 };
+export const GROUND_SETS = { beach_sand: 4, wet_sand: 4, tropical_grass: 3, forest_floor: 4, mossy_rock: 4, granite_rock: 6, volcanic_rock: 4, gravel: 2, packed_dirt: 4, coral_rubble: 3, asphalt: 4, concrete_apron: 5,
+    // the generated world's biomes (src/data/biomes.js LAYERS: their detail textures are made from these)
+    meadow_grass: 3, needle_moss: 4, dry_earth: 4, desert_sand: 4, snow: 4 };
 // The ground shader blends six slots; each island type says which set fills each slot, and may tint it (sRGB, a
 // multiplier: dark for black volcanic sand). sand: beaches; wet: the waterline and the shallows; grass: open land;
 // forest: under the trees and in the wet hollows; rock: steep slopes and high ground; dirt: paths, the strip's

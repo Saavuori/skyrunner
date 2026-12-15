@@ -68,7 +68,7 @@ function cullable(bm, geos) {
 // all the models share a batch per side (one- or two-sided) and shadow setting: four draws for every building, boat
 // and rock in sight instead of one per model (about thirty), and a fraction of the texture memory. The models' own
 // textures are never sent to the GPU. High keeps a batch per model with its full-size maps.
-const PROP_MODELS = Object.entries(MODELS).filter(([k]) => k !== "vegetation").flatMap(([, v]) => v);
+const PROP_MODELS = Object.entries(MODELS).filter(([k]) => k !== "vegetation" && k !== "biome").flatMap(([, v]) => v);
 const AT = { size: 0, cap: 0, layers: new Map(), a: null, b: null, ctx: null, mats: new Map(), shared: new Map() };
 function atlasLayer(K, mat) {
     const T = TIERS[save.gfx] || TIERS.balanced, S = T.props.atlas || 0;

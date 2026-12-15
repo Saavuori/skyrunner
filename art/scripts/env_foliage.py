@@ -357,11 +357,240 @@ def make_tree_bark():
     return save_set('tree_bark', c * (0.8 + 0.2 * ao)[..., None], normal_from_height(h, n / 1.0), ao, 0.88 * np.ones((n, n)), quality=85)
 
 
+# ---------------------------------------------------------------- the generated world's plants (step 5a-4)
+def _stroke_needles(P, p0, d, L, n, spread, cols, r, width, h, side_both=True):
+    """needles along a twig from p0 in direction d (unit), n of them each side, angled `spread` rad off the twig"""
+    for i in range(n):
+        t = (i + 0.5) / n
+        q = p0 + d * L * t
+        for sgn in ((-1, 1) if side_both else (1,)):
+            a = math.atan2(d[1], d[0]) + sgn * (spread + r.normal(0, 0.12))
+            ln = L * (0.16 + 0.06 * r.random()) * (1.1 - 0.5 * t)
+            e = q + np.array([math.cos(a), math.sin(a)]) * ln
+            c = cols[r.integers(0, len(cols))] * (0.85 + 0.3 * r.random())
+            P.line([tuple(q), tuple(e)], c, width, h + r.random() * 0.6)
+
+
+def spruce_spray(P, x0, y0, S, seed):
+    """a flat spruce/fir spray: a main shoot with alternate side shoots, all thick with short blue-green needles"""
+    r = R(seed)
+    cols = [col(c) for c in ('#1b2c20', '#24392a', '#2f4a34', '#3e5c40')]
+    stem = col('#3b2e22')
+    base = np.array([x0 + S / 2, y0 + S - 3.0]); tip = np.array([x0 + S / 2 + r.normal(0, S * 0.03), y0 + S * 0.06])
+    d = (tip - base) / np.linalg.norm(tip - base); Lm = np.linalg.norm(tip - base)
+    P.line([tuple(base), tuple(tip)], stem, max(1.5, S * 0.01), 0.4)
+    _stroke_needles(P, base + d * Lm * 0.1, d, Lm * 0.9, 80, 0.95, cols, r, max(1.0, S * 0.007), 1.2)
+    for k in range(14):
+        t = 0.12 + 0.8 * k / 13
+        side = 1 if k % 2 else -1
+        q = base + d * Lm * t
+        ang = math.atan2(d[1], d[0]) + side * (0.75 + 0.15 * r.random())
+        Ls = S * 0.42 * (1 - t) ** 0.7 * (0.85 + 0.3 * r.random()) + S * 0.06
+        dd = np.array([math.cos(ang), math.sin(ang)])
+        P.line([tuple(q), tuple(q + dd * Ls)], stem, max(1, S * 0.005), 0.6)
+        _stroke_needles(P, q, dd, Ls, max(8, int(Ls / S * 120)), 0.9, cols, r, max(1.0, S * 0.0065), 1.0 + r.random())
+        # a few tertiary shoots
+        for j in range(3):
+            u = 0.25 + 0.55 * r.random()
+            a2 = ang + side * (0.7 + 0.2 * r.random()) * (1 if j else -1)
+            d2 = np.array([math.cos(a2), math.sin(a2)])
+            q2 = q + dd * Ls * u
+            L2 = Ls * 0.35
+            _stroke_needles(P, q2, d2, L2, max(6, int(L2 / S * 120)), 0.9, cols, r, max(1.0, S * 0.0065), 1.6 + r.random())
+    return 0.7
+
+
+def pine_tufts(P, x0, y0, S, seed):
+    """Scots pine shoots: a forked twig ending in brushes of long paired needles, yellow-green"""
+    r = R(seed)
+    cols = [col(c) for c in ('#33492a', '#425c30', '#55703a', '#6c8444')]
+    stem = col('#6a4a30')
+    base = np.array([x0 + S / 2, y0 + S - 3.0])
+    tips = []
+    def grow(p, ang, L, depth):
+        e = p + np.array([math.cos(ang), math.sin(ang)]) * L
+        if not (x0 + S * 0.14 < e[0] < x0 + S * 0.86 and y0 + S * 0.12 < e[1] < y0 + S * 0.9):
+            if depth > 0:
+                tips.append((p, ang))
+            return
+        P.line([tuple(p), tuple(e)], stem, max(1.2, S * (0.012 - depth * 0.003)), 0.5)
+        if depth >= 3:
+            tips.append((e, ang)); return
+        for k in range(2 + (depth == 0)):
+            grow(e, ang + r.normal(0, 0.45) + (k - 0.5) * 0.7, L * (0.65 + 0.2 * r.random()), depth + 1)
+    grow(base, -math.pi / 2 + r.normal(0, 0.1), S * 0.26, 0)
+    for e, ang in tips:
+        if not (x0 + S * 0.1 < e[0] < x0 + S * 0.9 and y0 + S * 0.1 < e[1] < y0 + S * 0.9):
+            continue
+        # a brush: needles along the last 40% of the shoot, angled forward, and a fan at its tip
+        for i in range(70):
+            t = r.random()
+            q = e - np.array([math.cos(ang), math.sin(ang)]) * S * 0.06 * t
+            a = ang + r.normal(0, 0.75)
+            ln = S * (0.06 + 0.04 * r.random())
+            c = cols[r.integers(0, len(cols))] * (0.85 + 0.3 * r.random())
+            P.line([tuple(q), tuple(q + np.array([math.cos(a), math.sin(a)]) * ln)], c, max(1.0, S * 0.0045), 1.2 + 1.5 * r.random())
+    return 0.65
+
+
+def birch_leaves(P, x0, y0, S, seed):
+    """birch: thin dark twigs, hanging, with small bright toothed leaves, loosely spaced"""
+    r = R(seed)
+    cols = [col(c) for c in ('#46702a', '#5d8832', '#78a03e', '#93b650')]
+    stem = col('#3a2c24')
+    base = np.array([x0 + S / 2, y0 + S - 3.0])
+    twigs = []
+    for k in range(7):
+        ang = -math.pi / 2 + (k - 3) * 0.28 + r.normal(0, 0.1)
+        pts = [base]
+        d = np.array([math.cos(ang), math.sin(ang)])
+        for i in range(10):
+            d = d + np.array([r.normal(0, 0.08), 0.05 * i / 10]); d /= np.linalg.norm(d)
+            q = pts[-1] + d * S * 0.085
+            if not (x0 + 12 < q[0] < x0 + S - 12 and y0 + 12 < q[1] < y0 + S - 12):
+                break
+            pts.append(q)
+        if len(pts) < 4:
+            continue
+        P.line([tuple(p) for p in pts], stem, max(1, S * 0.004), 0.5)
+        twigs.append(pts)
+    leaves = []
+    for i in range(170):
+        tw = twigs[r.integers(0, len(twigs))]
+        p = tw[r.integers(2, len(tw))] + r.normal(0, S * 0.015, 2)
+        ang = r.random() * 2 * math.pi
+        L = S * (0.06 + 0.03 * r.random()); Wd = L * 0.75
+        q = np.clip(p + np.array([math.cos(ang), math.sin(ang)]) * L * 0.5, [x0 + L, y0 + L], [x0 + S - L, y0 + S - L])
+        c = cols[r.integers(0, len(cols))] * (0.9 + 0.2 * r.random())
+        if r.random() < 0.04:
+            c = col('#b0a040')
+        leaves.append((r.random(), q, L, Wd, ang, c))
+    leaves.sort(key=lambda z: z[0])
+    for z, q, L, Wd, ang, c in leaves:
+        P.ellipse_leaf(q[0], q[1], L, Wd * (0.5 + 0.5 * r.random()), ang, c * (0.85 + 0.3 * z), 1 + 2 * z, tip=0.6, cup=0.4)
+    return 0.6
+
+
+def dry_leaflets(P, x0, y0, S, seed):
+    """acacia and dry scrub: grey-brown thorny twigs with feathery pairs of tiny olive leaflets"""
+    r = R(seed)
+    cols = [col(c) for c in ('#4f5a2e', '#626c38', '#788047', '#8e9058')]
+    stem = col('#4d4034')
+    thorn = col('#d8cfb8')
+    base = np.array([x0 + S / 2, y0 + S - 3.0])
+    shoots = []
+    def grow(p, ang, L, depth):
+        n = 6
+        pts = [p]
+        for i in range(n):
+            ang += r.normal(0, 0.18)
+            pts.append(pts[-1] + np.array([math.cos(ang), math.sin(ang)]) * L / n)
+        pts = [q for q in pts if x0 + 10 < q[0] < x0 + S - 10 and y0 + 10 < q[1] < y0 + S - 10]
+        if len(pts) < 3:
+            return
+        n = len(pts) - 1
+        P.line([tuple(q) for q in pts], stem, max(1, S * (0.009 - depth * 0.003)), 0.5)
+        for q in pts[1:-1]:
+            if r.random() < 0.5:
+                a = ang + (1 if r.random() < 0.5 else -1) * 1.1
+                P.line([tuple(q), tuple(q + np.array([math.cos(a), math.sin(a)]) * S * 0.025)], thorn, max(1, S * 0.003), 0.7)
+        shoots.append(pts)
+        if depth < 2:
+            for k in range(2):
+                j = r.integers(1, n + 1)
+                grow(pts[j], ang + (k - 0.5) * 1.3 + r.normal(0, 0.2), L * 0.62, depth + 1)
+    grow(base, -math.pi / 2, S * 0.62, 0)
+    # bipinnate leaves: a short rachis with 6-10 pairs of tiny leaflets
+    for i in range(170):
+        sh = shoots[r.integers(0, len(shoots))]
+        p = sh[r.integers(1, len(sh))]
+        ang = r.random() * 2 * math.pi
+        Lr = S * (0.08 + 0.05 * r.random())
+        e = p + np.array([math.cos(ang), math.sin(ang)]) * Lr
+        if not (x0 + S * 0.05 < e[0] < x0 + S * 0.95 and y0 + S * 0.05 < e[1] < y0 + S * 0.97):
+            continue
+        d = np.array([math.cos(ang), math.sin(ang)]); nrm = np.array([-d[1], d[0]])
+        c0 = cols[r.integers(0, len(cols))] * (0.85 + 0.3 * r.random())
+        P.line([tuple(p), tuple(p + d * Lr)], c0 * 0.8, max(1, S * 0.002), 1.5)
+        for j in range(r.integers(6, 11)):
+            q = p + d * Lr * (j + 1) / 11
+            for sg in (-1, 1):
+                P.ellipse_leaf(*(q + nrm * sg * S * 0.011), S * 0.02, S * 0.009, ang + sg * 1.2, c0 * (0.9 + 0.2 * r.random()), 1.6 + r.random(), n=6, tip=0.5, cup=0.2)
+    return 0.75
+
+
+def make_biome_leaves():
+    """leaf_biome: the generated world's foliage cards, 2 x 2 like leaf_clusters (0 spruce, 1 pine, 2 birch, 3 dry)"""
+    S = 512
+    P = Painter(S * 2, S * 2, ss=2)
+    for i, f in enumerate([spruce_spray, pine_tufts, birch_leaves, dry_leaflets]):
+        f(P, (i % 2) * S, (i // 2) * S, S, 600 + i)
+    rgb, a, h = P.result(blur_h=1.2)
+    return save_card('leaf_biome', rgb, a, h, 0.7, strength=1.5)
+
+
+def make_biome_bark():
+    """bark_biome: four bark columns side by side, each tiling on its own (u once round the trunk, v repeating):
+    0 birch (chalk white, dark lenticel dashes), 1 pine (orange-brown plates), 2 acacia (dark grey, fissured),
+    3 cactus skin (green, a waxy sheen, areoles with pale spines on 16 ribs)"""
+    n = 512
+    y, x = np.mgrid[0:n, 0:n] / n
+    cols_ = []
+    # birch
+    F1, F2, ID, _, _ = voronoi(n, 26, 701, 0.9)
+    dash = (np.abs(((y * 11 + spectral(n, 702, 2, 1, 6) * 2) % 1) - 0.5) < 0.04) * sstep(0.55, 0.7, spectral(n, 703, 1.6, 2, 40, aniso=(0, 6)))
+    h = spectral(n, 704, 2, 2, None) * 0.002 - dash * 0.002
+    c = palette(spectral(n, 705, 2, 1, 40), [(0, '#c8c3b6'), (0.5, '#dcd8cd'), (1, '#ebe8df')])
+    blot = sstep(0.74, 0.84, spectral(n, 706, 2.2, 3, 30))
+    c = c * (1 - 0.85 * dash)[..., None]
+    c = lerp(c, col('#3a342e'), blot * 0.55)
+    c = lerp(c, col('#b89a7a'), sstep(0.7, 0.85, spectral(n, 707, 1.6, 3, 60)) * 0.35)
+    cols_.append((c, h, 0.75 * np.ones((n, n))))
+    # pine: plates
+    F1, F2, ID, _, _ = voronoi(n, 9, 711, 0.9)
+    wx = (spectral(n, 712, 2, 1, 10) - 0.5) * n * 0.03
+    E = warp(F2 - F1, wx, wx * 0.5)
+    gap = 1 - sstep(0.0, 0.05, E)
+    plate = warp(ID, wx, wx * 0.5)
+    h = (1 - gap) * (0.004 + plate * 0.003) + spectral(n, 713, 1.8, 6, None) * 0.001
+    c = palette(plate * 0.5 + spectral(n, 714, 2, 2, 60) * 0.5, [(0, '#7a4a2c'), (0.5, '#a0663e'), (1, '#c48452')])
+    c = lerp(c, col('#2c2018'), gap * 0.85)
+    cols_.append((c, h, 0.85 * np.ones((n, n))))
+    # acacia: fissured dark bark
+    fiss = spectral(n, 721, 1.6, 3, 80, aniso=(np.pi / 2, 0.14))
+    plates = sstep(0.38, 0.55, fiss)
+    h = plates * 0.004 + spectral(n, 722, 2, 2, None) * 0.0015
+    c = palette(spectral(n, 723, 2, 1, 40), [(0, '#383028'), (0.5, '#4e463c'), (1, '#675e52')])
+    c = c * (0.6 + 0.4 * plates)[..., None]
+    c = lerp(c, col('#8a7a5e'), sstep(0.7, 0.8, spectral(n, 724, 1.8, 2, 60)) * 0.4)
+    cols_.append((c, h, 0.88 * np.ones((n, n))))
+    # cactus: 16 ribs around (shading only: the model has the ribs), areoles in columns along the ridges
+    ribs = 16
+    ph = (x * ribs) % 1
+    ridge = 1 - np.abs(ph - 0.5) * 2
+    c = palette(spectral(n, 731, 2, 1, 30) * 0.5 + ridge * 0.5, [(0, '#33492c'), (0.5, '#4a6638'), (1, '#628048')])
+    lines = sstep(0.6, 0.9, spectral(n, 732, 1.3, 8, 200, aniso=(np.pi / 2, 0.1)))
+    c = c * (1 - 0.08 * lines)[..., None]
+    ar_y = (y * 22) % 1
+    areole = (np.abs(ph - 0.5) < 0.06) * (np.abs(ar_y - 0.5) < 0.05)
+    spine = (np.abs(ph - 0.5) < 0.22) * (np.abs(ar_y - 0.5) < 0.012) + (np.abs(ph - 0.5) < 0.015) * (np.abs(ar_y - 0.5) < 0.2)
+    c = lerp(c, col('#d9cfb0'), np.clip(spine * 0.8 + areole, 0, 1))
+    c = lerp(c, col('#8c8a6a'), sstep(0.75, 0.9, spectral(n, 733, 2, 1, 6)) * 0.3)     # dusty, scarred patches
+    h = ridge * 0.003 + areole * 0.002 + spine * 0.001
+    cols_.append((c, h, (0.45 + 0.3 * lines - 0.2 * spine)))
+    C_ = np.concatenate([c_ for c_, _, _ in cols_], 1)
+    Nn = np.concatenate([normal_from_height(h_, n / 1.0) for _, h_, _ in cols_], 1)
+    AO = np.concatenate([cavity_ao(h_ * 100, (2, 6), 8) for _, h_, _ in cols_], 1)
+    Rg = np.concatenate([r_ for _, _, r_ in cols_], 1)
+    return save_set('bark_biome', C_ * (0.8 + 0.2 * AO)[..., None], Nn, AO, np.clip(Rg, 0, 1), quality=85)
+
+
 if __name__ == '__main__':
     what = sys.argv[1:] or ['fronds', 'clusters', 'grass', 'palmbark', 'treebark']
     for w in what:
         print(w, {'fronds': make_fronds, 'clusters': make_clusters, 'grass': make_grass_fern,
-                  'palmbark': make_palm_bark, 'treebark': make_tree_bark}[w](), flush=True)
+                  'palmbark': make_palm_bark, 'treebark': make_tree_bark, 'biomeleaves': make_biome_leaves,
+                  'biomebark': make_biome_bark}[w](), flush=True)
 
 
 def make_chainlink():
