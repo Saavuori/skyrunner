@@ -5,6 +5,11 @@
 frame rate the headset can hold. You sit in a cockpit you could reach out and touch, over the same world as on the
 desktop and phone, with nothing that makes you sick.  
 **Priority order:** performance first, then look, then features. A dropped frame in VR is worse than a missing effect.  
+**Progress (16 December 2026):** Phase 2's cockpit art has started early, alongside Phase 0. The three cockpits are
+modelled in `art/blender/cockpits.blend` by `art/scripts/cockpit_*.py` and exported to `art/export/quest/cockpits/`
+(FBX for Unity, GLB, a JSON sidecar with every needle's and control's pivot, axis and value-to-angle mapping, baked
+2K atlases and a sky lightmap). See that folder's README for the numbers and section 3.1 for what is still to do
+(hands, the pilot's body, a reflection cube map for the glass, the real-time sun shadow, ASTC).  
 **Relationship to the other plans:** this adds a platform. It doesn't replace `MASTER_PLAN.md`,
 `MASTER_PLAN_ADDENDUM.md` or `MASTER_PLAN_WORLD.md`. The web game (desktop and phone) stays as it is, and every rule
 in `CLAUDE.md` still holds for it.

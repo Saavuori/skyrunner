@@ -21,6 +21,26 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Quest 3 cockpit art, started early (16 December 2026)
+
+Phase 2 of `docs/QUEST3_PLAN.md` (the hero cockpit) has begun alongside Phase 0. Nothing in the web game changed.
+
+- **Three cockpit interiors** at true scale for the native Quest build, modelled by script in
+  `art/blender/cockpits.blend` (`art/scripts/cockpit_*.py`) inside each aircraft's own fuselage: the Sky Runner's clean
+  tourer cabin with yokes and a lever quadrant, the Bush Runner's worn cabin with sticks, push-pull engine knobs, a
+  Johnson-bar flap lever, a floor tunnel with the trim wheel and a cargo floor, and the Twin Runner's leather cabin with
+  doubled engine gauges, a six-lever quadrant and two fuel selectors. Original designs: no real makes or panels.
+- **Working instruments:** six-pack, engine gauges (two of each on the twin), fuel, ammeter, flap and trim indicators,
+  clock and the wet compass, with every needle, card and drum its own part on its true axis, scripted 4K dial faces
+  (2K exported, with a distance field for sharp markings), separate cover glass, generic radios.
+- **Controls as parts** (yokes or sticks, levers or knobs, flap switch or lever, trim wheel, pedals with toe brakes,
+  fuel selectors, key), and a JSON sidecar per aircraft giving each part's pivot, axis and value-to-angle mapping.
+- **Textures:** the procedural materials baked into one 2K atlas per material (from 4K sources), seven materials per
+  cockpit, and a 2K lightmap of the sky light on a second UV set.
+- **Budgets:** Sky Runner 180k triangles and 48 draws, Bush Runner 164k and 47, Twin Runner 203k and 56 (limits 250k
+  and 60). Exports in `art/export/quest/cockpits/` (FBX for Unity, GLB); Cycles review renders and a contact sheet in
+  `docs/art/cockpits/`.
+
 ## Done in this round
 
 - **Atmosphere:** distant islands, sea and clouds fade into the sky in their own direction, warmer towards the sun, instead of one flat haze colour.
