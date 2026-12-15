@@ -596,6 +596,20 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         return { kinds, same: a === b };
     });
     check("the weather changes between flights", fcs.same && Object.keys(fcs.kinds).length >= 4 && (fcs.kinds.fair || 0) > 10, `60 flights to island 6: ${Object.entries(fcs.kinds).map(([k, v]) => `${v} ${k}`).join(", ")}; the same flight always gets the same forecast`);
+    const still = await page.evaluate(() => {
+        const s = __sky, at = s.save.at, trips = s.save.trips, I = s.island, out = { home: 0, easyFrom: 0, easyTo: 0, open: 0, openMax: 0 };
+        for (let i = 0; i < 40; i++) {
+            s.save.trips = i;
+            s.save.at = I(0).rw.id; out.home = Math.max(out.home, s.forecast(I(1)).wind.spd, s.forecast(I(s.EASY)).wind.spd);
+            s.save.at = I(s.EASY + 2).rw.id; out.easyFrom = Math.max(out.easyFrom, s.forecast(I(3)).wind.spd);
+            s.save.at = I(3).rw.id; out.easyTo = Math.max(out.easyTo, s.forecast(I(s.EASY + 3)).wind.spd);
+            const w = s.forecast(I(4)).wind.spd; out.open += w > 0.5; out.openMax = Math.max(out.openMax, w);
+        }
+        s.save.at = at; s.save.trips = trips;
+        return out;
+    });
+    check("still air from Home Key and to or from the easy islands", still.home === 0 && still.easyFrom === 0 && still.easyTo === 0 && still.open > 30,
+        `40 flights each: from Home Key at most ${still.home} m/s, from an easy island ${still.easyFrom}, to one ${still.easyTo}; island 4 to 5 still windy (${still.open} of 40, up to ${still.openMax.toFixed(1)} m/s)`);
     const air = await page.evaluate(() => {
         const s = __sky; s.setWeather("showers", 7, { x: 0, z: 0 }, { x: 0, z: 0 });
         const c = s.wx.cells[0], P = s.st.pos.constructor;
