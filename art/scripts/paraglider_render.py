@@ -650,6 +650,9 @@ def main():
                 o.hide_render = True
             pose((0, 0, 0), spin=False)
             shoot('paraglider_rear_motor_cage', camera('cam_rear', wpt((-2.75, 1.25, 1.35)), wpt((-0.80, 0.0, 0.92)), 40, dof=(2.3, 4.0)))
+            # bring the wing back for the shots that follow (LinesAlpha stays hidden: Lines stands for it)
+            for o in [bpy.data.objects['Wing']] + list(bpy.data.objects['Wing'].children_recursive):
+                o.hide_render = o.name == 'LinesAlpha'
         clear_scene()
     if air:
         coast_scene()
