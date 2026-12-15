@@ -1,0 +1,146 @@
+{
+ "module": "islands",
+ "VERSION": 2,
+ "source": "src/data/islands.js",
+ "digest": "2bd97146",
+ "exports": {
+  "EASY_NAMES": [
+   "Turtle Key",
+   "Sandpiper",
+   "Mango Cay",
+   "Heron Isle",
+   "Lagoon Key",
+   "Starfish Cay",
+   "Palm Spit",
+   "Pebble Key",
+   "Kite Island",
+   "Shell Key",
+   "Breeze Cay",
+   "Dolphin Key",
+   "Oyster Cay",
+   "Driftnet Key",
+   "Little Light"
+  ],
+  "NAMES": [
+   "Home Key",
+   "Gull Rock",
+   "Palmera",
+   "Coral Cay",
+   "Windward",
+   "Saltmarsh",
+   "Pelican Isle",
+   "Driftwood",
+   "Lantern Key",
+   "Tern Island",
+   "Cobalt Cay",
+   "Far Reach",
+   "Whale Back",
+   "Sunset Atoll",
+   "Last Light"
+  ],
+  "STRIPS": {
+   "pavedUntil": 3,
+   "unpaved": {
+    "base": 0.35,
+    "per": 0.03,
+    "max": 0.7
+   },
+   "grassShare": 0.55,
+   "slopeFrom": 4,
+   "slopeChance": 0.45,
+   "slope": {
+    "min": 0.01,
+    "rand": 0.015
+   }
+  },
+  "SURFACES": {
+   "paved": {
+    "name": "paved runway",
+    "roll": 0.02,
+    "brake": 1,
+    "bump": 0
+   },
+   "grass": {
+    "name": "grass strip",
+    "roll": 0.065,
+    "brake": 0.55,
+    "bump": 0.035
+   },
+   "gravel": {
+    "name": "gravel strip",
+    "roll": 0.045,
+    "brake": 0.7,
+    "bump": 0.025
+   },
+   "dirt": {
+    "name": "dirt strip",
+    "roll": 0.055,
+    "brake": 0.62,
+    "bump": 0.03
+   },
+   "rough": {
+    "name": "rough ground",
+    "roll": 0.1,
+    "brake": 0.45,
+    "bump": 0.06
+   }
+  },
+  "TYPES": {
+   "tropical": {
+    "name": "",
+    "upTo": 0.34
+   },
+   "volcanic": {
+    "name": "volcanic",
+    "upTo": 0.58,
+    "hill": 0.5,
+    "cone": {
+     "R": 0.38,
+     "h": 140,
+     "hRand": 90,
+     "clear": 70
+    },
+    "palette": {
+     "sand": "#4a4541",
+     "rock": "#4d4642",
+     "rock2": "#3a3532"
+    }
+   },
+   "rocky": {
+    "name": "rocky",
+    "upTo": 0.8,
+    "hill": 0.25,
+    "plateau": {
+     "h": 35,
+     "hRand": 45
+    },
+    "maxLen": 1.15,
+    "palms": 0,
+    "bushes": 0.7,
+    "palette": {
+     "sand": "#a39c8e",
+     "grass": "#6c7a45",
+     "grass2": "#56653a",
+     "rock": "#8a857c",
+     "rock2": "#6a655d"
+    }
+   },
+   "atoll": {
+    "name": "coral atoll",
+    "upTo": 1,
+    "hill": 0,
+    "lagoon": {
+     "R": 0.36,
+     "clear": 55
+    },
+    "elev": 2.2,
+    "palms": 1.4,
+    "bushes": 0.25,
+    "palette": {
+     "sand": "#efe6cb"
+    }
+   }
+  },
+  "TYPES_FROM": 4
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "module": "terrain",
+ "VERSION": 2,
+ "source": "src/data/terrain.js",
+ "digest": "6d8baedd",
+ "exports": {
+  "COLOURS": {
+   "seabed": "#3a5a5c",
+   "shallows": "#b9a77d"
+  },
+  "CURVE": {
+   "start": 1500,
+   "hazeFrom": 300,
+   "hazeScale": 700
+  },
+  "HEIGHT": {
+   "detail": {
+    "wavelength": 2400,
+    "octaves": 5,
+    "base": 2,
+    "perMetre": 0.06,
+    "max": 160
+   },
+   "home": {
+    "cap": -26,
+    "clearKm": 200,
+    "rise": 50,
+    "islands": 90,
+    "footprint": 1.4,
+    "edge": 1
+   }
+  },
+  "ORIGIN": {
+   "homeKm": 500,
+   "authoredKm": 150,
+   "shiftKm": 4
+  },
+  "PREDICT": {
+   "lead": 12,
+   "perKm": 6,
+   "maxLead": 40,
+   "near": 3000,
+   "ahead": 0.5
+  },
+  "PRIORITY": [
+   "near",
+   "ahead",
+   "horizon",
+   "airfield",
+   "behind"
+  ],
+  "TIERS": {
+   "high": {
+    "cells": 32,
+    "split": 1.8,
+    "view": 120000,
+    "maxTiles": 300,
+    "builds": 4,
+    "cache": 480,
+    "workers": 3,
+    "mainMs": 6,
+    "props": 1,
+    "propsFar": 5000
+   },
+   "balanced": {
+    "cells": 32,
+    "split": 1.1,
+    "view": 60000,
+    "maxTiles": 160,
+    "builds": 1,
+    "cache": 260,
+    "workers": 2,
+    "mainMs": 4,
+    "props": 0.5,
+    "propsFar": 2000
+   }
+  },
+  "TILES": {
+   "root": 6,
+   "lattice": 18,
+   "sea": -24.5,
+   "deepMargin": [
+    140,
+    120,
+    90,
+    60,
+    40,
+    25,
+    15,
+    10,
+    8
+   ],
+   "skirt": {
+    "base": 4,
+    "perCell": 0.35
+   }
+  }
+ }
+}

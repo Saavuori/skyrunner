@@ -1,0 +1,62 @@
+{
+ "module": "profiles",
+ "VERSION": 2,
+ "source": "src/data/profiles.js",
+ "digest": "cfa1108c",
+ "exports": {
+  "DEFAULT_PROFILE": "arcade",
+  "ENGINES": [
+   "simple",
+   "managed"
+  ],
+  "PROFILES": {
+   "arcade": {
+    "name": "Arcade",
+    "short": "Assisted",
+    "desc": "The game helps: turns coordinate themselves, the trim follows your stick, the nose straightens itself in a crosswind just before touchdown, the engine's left pull is tamed, and stalls are gentle.",
+    "coordRudder": 0.55,
+    "groundSteer": 0.8,
+    "turnCoord": 8,
+    "decrab": true,
+    "autoTrim": true,
+    "pFactor": 0.15,
+    "wingDrop": 0.35,
+    "stallBreak": 2.2,
+    "engine": "simple",
+    "systems": []
+   },
+   "pilot": {
+    "name": "Pilot",
+    "short": "Manual",
+    "desc": "You fly it: rudder for balanced turns and for the engine's pull at full power, your own trim, and the crosswind is yours to fly: crab on the approach, straighten with the rudder before touchdown. Stalls bite.",
+    "coordRudder": 0,
+    "groundSteer": 0,
+    "turnCoord": 0,
+    "decrab": false,
+    "autoTrim": false,
+    "pFactor": 1,
+    "wingDrop": 1,
+    "stallBreak": 3.5,
+    "engine": "simple",
+    "systems": []
+   },
+   "simulation": {
+    "name": "Simulation",
+    "short": "Pilot plus systems",
+    "desc": "Pilot, plus the aircraft's systems to manage as they arrive: engine management first, then failures. For now it flies as Pilot.",
+    "coordRudder": 0,
+    "groundSteer": 0,
+    "turnCoord": 0,
+    "decrab": false,
+    "autoTrim": false,
+    "pFactor": 1,
+    "wingDrop": 1,
+    "stallBreak": 3.5,
+    "engine": "managed",
+    "systems": [
+     "engine"
+    ]
+   }
+  }
+ }
+}
