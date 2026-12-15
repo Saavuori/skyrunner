@@ -288,6 +288,14 @@ const SCENES = [
     // a home island's grass strip, for comparing with the generated ones (the same mown look, its tone from data;
     // shot before them, while the game is in the home frame)
     { name: "90-home-grass-strip", run: async () => { const s = __sky; let k = 1; while (k < 60 && !(s.island(k).rw && s.island(k).rw.surf === "grass")) k++; s.clock = 10; Object.assign(s.save, { at: s.island(k).rw.id, dest: null, job: null }); s.refreshLand(); s.respawn(); await s.sceneryReady(60000); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.16, dist: 45 }); SH.frames(60); SH.quiet(); } },
+    // owning airstrips (Releases 5 and 6, simplified; a phone held upright): the card of a strip for sale at a visited
+    // strip; the card of one you own with an upgrade built, the next one armed and the breakdown open; the preview of
+    // a reposition; the map with your strips flagged and the home base; the receipt with the "Your strips" line
+    { name: "91-phone-buy-strip", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("mid"); Object.assign(s.save, { coins: 2400, bases: { "home.strip.00": [] }, home: "home.strip.00", moves: [], at: "home.strip.02" }); s.clock = 12; s.respawn(); s.hub.open("home.strip.02", "services"); SH.frames(60); } },
+    { name: "92-phone-own-strip", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("mid"); Object.assign(s.save, { coins: 1900, bases: { "home.strip.00": [], "home.strip.02": ["depot"], "home.strip.03": [] }, home: "home.strip.00", moves: [], at: "home.strip.02" }); s.clock = 12; s.respawn(); s.hub.open("home.strip.02", "services"); document.querySelector("#hbody [data-ledger]").click(); SH.frames(60); } },
+    { name: "93-phone-reposition", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("mid"); Object.assign(s.save, { coins: 1900, bases: { "home.strip.00": [], "home.strip.02": [], "home.strip.03": [] }, home: "home.strip.00", moves: [], at: "home.strip.02" }); s.clock = 17.5; s.respawn(); s.setWeather("fair"); s.hub.open("home.strip.02", "services"); document.querySelector('#hbody [data-move="home.strip.03"]').click(); SH.frames(60); } },
+    { name: "94-phone-map-bases", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("mid"); Object.assign(s.save, { coins: 1900, bases: { "home.strip.00": [], "home.strip.01": [], "home.strip.03": [] }, home: "home.strip.03", moves: [{ from: "home.strip.00", to: "home.strip.03", km: 9.1, cost: 55, h: 0.56, hr: 9, ac: "runner" }], at: "home.strip.01" }); s.clock = 12; s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.03" }); SH.frames(2); } },
+    { name: "95-phone-receipt-strips", vp: { width: 390, height: 844 }, run: () => { const s = __sky; SH.career("mid"); Object.assign(s.save, { bases: { "home.strip.00": [], "home.strip.02": ["depot"] }, home: "home.strip.00", moves: [] }); SH.receipt(); SH.frames(120); } },
     // the generated world's settlements and airfields (step 5a-5): a village beside its grass strip; a town's paved
     // strip with its buildings; a remote strip in the tropics and a dirt one in arid land; a boreal settlement's
     // log cabins; a final approach to a generated strip; the map and the Fly to list there, with places in every state
@@ -305,6 +313,9 @@ const SCENES = [
     { name: "89-gen-flyto", run: async () => { const s = __sky, D = s.discovery, gw = await s.world.fields.gateway(), list = s.world.sites.sitesNear(gw.u, 30).map(r => s.world.fields.placeFor(r)).filter(p => p !== gw);
         await SH.genAt(gw, { clock: 12 }); list.slice(0, 4).forEach(p => D.raise(s.save, p.id, D.CHARTED)); list.slice(4, 6).forEach(p => D.raise(s.save, p.id, D.SIGHTED)); s.save.at = gw.rw.id;
         s.arrive(gw.rw.id); document.querySelector('#hangarCard [data-tab="missions"]').click(); SH.frames(60); } },
+    // a generated village strip you own, with the hangar and the runway lights you built there, at dusk
+    { name: "96-gen-owned-strip", run: async () => { const s = __sky, pl = await SH.genPlace(p => p.tier === "village" || p.tier === "fishing"); Object.assign(s.save, { bases: { "home.strip.00": [], [pl.rw.id]: ["hangar", "lights"] }, home: "home.strip.00", moves: [] });
+        await SH.genAt(pl, { clock: 18.1 }); s.world.fields.rebuild(pl.rw.id); SH.frames(10); SH.townCam(pl, { dist: 70, pitch: 0.32, skew: 0.7 }); SH.quiet(); } },
     // the phone UI: a phone on its side in flight with a load aboard, the approach cue on final, the same flight held
     // upright; the hub held upright (Fly to, the departure line collapsed and opened, the cargo stepper, the arrival
     // after a first landing, the receipt of a delivery); the map's panel upright; the pause menu,

@@ -10,7 +10,8 @@ import { biomeAt, slowClimate } from "./biome.js";
 import { setGenHooks } from "./islands.js";
 import { leadOffset, setGenDiscovery } from "../discovery.js";
 import { setGenAim } from "./delivery.js";
-import { DETAIL, LAYOUT, STRIP, TIERS } from "../data/settlements.js";
+import { DETAIL, LAYOUT, LIT, STRIP, TIERS } from "../data/settlements.js";
+import { FIX, fixesOf } from "../bases.js";
 import { buildRunway, dropRunway, setGenRebuild } from "./airfield.js";
 import { dropProps, mergedProps, placeOwner, propsKitArrived } from "./props.js";
 import { TIERS as PTIERS } from "../data/scenery.js";
@@ -253,7 +254,9 @@ function makeStrip(F) {
     if (F.afLods) for (const g of F.afLods) { F.root.remove(g); disposeAll(g); }
     const merge = [];
     F.small = undefined;
-    F.g = buildRunway(F.isL, { ground: (x, z) => groundHeight(S.toUnit(x, z)), owner: F.owner, models: T.buildings, lights: ["town", "hub", "port"].includes(s.tier), sister: false, merge, groundColour: groundColour(F, S) });
+    // (the owner's upgrades add their buildings and lights: src/bases.js)
+    const ups = fixesOf(save, s.strip).map(id => FIX[id]).filter(Boolean), models = [...T.buildings, ...ups.map(f => f.model).filter(m => m && !T.buildings.includes(m))];
+    F.g = buildRunway(F.isL, { ground: (x, z) => groundHeight(S.toUnit(x, z)), owner: F.owner, models, lights: LIT.includes(s.tier) || ups.some(f => f.lights), sister: false, merge, groundColour: groundColour(F, S) });
     // the airfield's buildings, edge-light and PAPI housings merged as the houses are (the windsock stays a prop: its
     // sock swings), once they are near enough to be drawn (merging is tens of milliseconds on a phone, and a
     // settlement passed high above never needs it)
@@ -300,6 +303,8 @@ function drop(F) {
 }
 // the airfield's models arrived: every strip built without them again
 setGenRebuild(() => { for (const F of FD.near.values()) { dropProps(F.owner); makeStrip(F); } });
+// a strip's upgrades changed (bought, or the strip sold): built again with them, if it is built
+export function rebuildField(strip) { for (const F of FD.near.values()) if (F.s.strip === strip) { dropProps(F.owner); makeStrip(F); } }
 
 // Before any settlement is drawn, a strip of every surface with lights, merged buildings and stand-in houses is drawn for
 // a few frames, shrunk to nothing in front of the camera, so their shaders are built then (once the airfield's models

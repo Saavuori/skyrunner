@@ -1,7 +1,6 @@
 import { $, clamp } from "../util.js";
 import { AC, save } from "../progress.js";
 import { TYPE_NAMES, byId, islandOf, landH } from "../world/islands.js";
-import { HOME_STRIP } from "../world/ids.js";
 import { CHARTED, SIGHTED, UNKNOWN, VISITED, STATES, aim, bearing, candidates, compass, isLead, leadArea, leadOf, level, placeId, tally } from "../discovery.js";
 import { REGION } from "../data/settlements.js";
 import { live as liveTrack, points } from "../tracks.js";
@@ -15,6 +14,7 @@ import { st } from "../flight/physics.js";
 import { facilitiesAt, suggestLoad } from "../ops.js";
 import { difficulty, payFor } from "../world/delivery.js";
 import { atHome, toHome } from "../world/origin.js";
+import { canMove, owns, yieldOf, fixesOf } from "../bases.js";
 
 // ---------- the map: the player's atlas ----------
 // The full-screen exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22): the home archipelago as far as the
@@ -40,7 +40,7 @@ export const LAYERS = [
     { id: "services", label: "Services", on: false, note: "Fuel, hangar, workshop, cargo: known once you land" },
     { id: "weather", label: "Weather", on: false, note: "Prevailing winds and the forecast" },
     { id: "hazards", label: "Hazards", on: true, note: "Slopes, cliffs, volcanoes, showers, night" },
-    { id: "ownership", label: "Home base", on: false, note: "Your base; airstrip ownership comes later" },
+    { id: "ownership", label: "Your strips", on: true, note: "The airstrips you own, and your home base" },
     { id: "range", label: "Range", on: false, note: "How far a full tank takes you" },
 ];
 const layer = id => LAYERS.find(l => l.id === id).on;
@@ -216,6 +216,7 @@ function glyph(kind, x, y, s = 1) {
     else if (kind === "cliff") { g.strokeStyle = "#ffd28a"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, 5); g.lineTo(-3, -5); g.lineTo(3, -5); g.lineTo(8, 5); g.stroke(); }
     else if (kind === "slope") { g.fillStyle = GOLD; g.beginPath(); g.moveTo(-8, 6); g.lineTo(8, 6); g.lineTo(8, -6); g.closePath(); g.fill(); }
     else if (kind === "rain") { g.fillStyle = "rgba(190,205,220,0.9)"; g.beginPath(); g.arc(-4, -2, 5, 0, 7); g.arc(3, -4, 6, 0, 7); g.arc(7, 0, 4, 0, 7); g.fill(); g.strokeStyle = "#9fd0ff"; g.lineWidth = 1.6; for (const i of [-5, 0, 5]) { g.beginPath(); g.moveTo(i, 4); g.lineTo(i - 2, 9); g.stroke(); } }
+    else if (kind === "base") { g.strokeStyle = "#0b2236"; g.lineWidth = 4.5; g.beginPath(); g.moveTo(-5, 9); g.lineTo(-5, -9); g.stroke(); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(-5, -9); g.lineTo(8, -5); g.lineTo(-5, -1); g.closePath(); g.fillStyle = GOLD; g.strokeStyle = "#0b2236"; g.lineWidth = 1.5; g.fill(); g.stroke(); }
     else if (kind === "home") { g.fillStyle = GOLD; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -9); g.lineTo(8, -1); g.lineTo(6, -1); g.lineTo(6, 8); g.lineTo(-6, 8); g.lineTo(-6, -1); g.closePath(); g.stroke(); g.fill(); }
     g.restore();
 }
@@ -304,6 +305,12 @@ function draw() {
     }
     const tr = A.track && save.tracks.find(t => t.no === A.track);
     if (tr) { drawTrack(tr, "rgba(6,20,32,0.7)", 7); drawTrack(tr, GOLD, 3.5); const P = points(tr), a = P[0], b = P[P.length - 1]; g.fillStyle = HERE; g.beginPath(); g.arc(sx(a.x), sy(a.z), 6, 0, 7); g.fill(); g.fillStyle = tr.out === "crashed" ? CORAL : GOLD; g.beginPath(); g.arc(sx(b.x), sy(b.z), 6, 0, 7); g.fill(); }
+    // the repositions: dashed between the two strips, drawn apart from the piloted tracks
+    if (layer("tracks")) for (const m of save.moves || []) {
+        const a = byId(m.from), b = byId(m.to);
+        if (!a || !b || !a.rw || !b.rw || !!a.gen !== genSide() || !!b.gen !== genSide() || !Number.isFinite(a.rw.x + b.rw.x)) continue;
+        g.setLineDash([4, 6]); g.strokeStyle = "rgba(255,201,53,0.55)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sx(a.rw.x), sy(a.rw.z)); g.lineTo(sx(b.rw.x), sy(b.rw.z)); g.stroke(); g.setLineDash([]);
+    }
     drawFog();
     for (const p of places) if (p.lead) drawLead(p);
     // the aircraft's range from here
@@ -329,7 +336,14 @@ function draw() {
         const f = facilitiesAt(p.pl), x0 = sx(p.pl.x) - f.length * 8, y = sy(p.pl.z) + Math.max(14, p.pl.R * A.view.k) + 22;
         f.forEach((id, i) => { g.fillStyle = "rgba(125,255,154,0.85)"; g.beginPath(); g.arc(x0 + 8 + i * 16, y, 7, 0, 7); g.fill(); g.fillStyle = "#0b2236"; g.font = "700 10px Barlow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(FACILITIES[id].name[0], x0 + 8 + i * 16, y + 0.5); });
     }
-    if (layer("ownership")) { const h = islandOf(HOME_STRIP); glyph("home", sx(h.x) + h.R * A.view.k * 0.6 + 12, sy(h.z) + h.R * A.view.k * 0.6 + 12, 1.1); label("Home base", sx(h.x) + h.R * A.view.k * 0.6 + 12, sy(h.z) + h.R * A.view.k * 0.6 + 24, { size: 11, col: GOLD, below: true }); }
+    // your strips (src/bases.js): a gold flag on each, the home base a gold house with its label
+    if (layer("ownership")) for (const p of places) {
+        const pl = p.pl;
+        if (!pl.rw || !owns(save, pl.rw.id)) continue;
+        const r = Math.max(10, pl.R * A.view.k * 0.6), x = sx(pl.x) + r + 12, y = sy(pl.z) + r + 12, home = save.home === pl.rw.id;
+        glyph(home ? "home" : "base", x, y, 1.1);
+        if (home) label("Home base", x, y + 12, { size: 11, col: GOLD, below: true });
+    }
     // the aircraft (or the strip the hub is on) keeps its room: no name is put over it
     labels.push([sx(o.x) - 15, sy(o.z) - 15, sx(o.x) + 15, sy(o.z) + 15]);
     if (o.plane) label("You", sx(o.x), sy(o.z) + 14, { size: 12, col: HERE, below: true, force: true });
@@ -398,6 +412,7 @@ export function sheetHtml(id) {
                 const f = facilitiesAt(pl).map(x => FACILITIES[x].name), n = save.tracks.filter(t => t.to === rw.id).length;
                 facts.push(fact("Services", f.length ? f.join(", ") : "none"), fact("Flights here", n ? `${n} in the log` : "none yet"));
             } else facts.push(fact("Services", "unknown until you land"));
+            if (owns(save, rw.id)) { const y = yieldOf(pl, fixesOf(save, rw.id)); facts.push(fact("Yours", `${save.home === rw.id ? "home base · " : ""}${y.net < 0 ? "−" : "+"}${Math.abs(y.net)} a delivery`)); }
             if (!here) notes.push(`Landing on runway ${rwyNum(pl, s)} from here.`);
         }
     }
@@ -413,6 +428,12 @@ export function sheetHtml(id) {
         else acts.push(`<button class="main" data-act="dest">${p.lv >= CHARTED ? "Fly here" : "Explore here"}</button>`);
         if (p.lv < CHARTED) notes.push("Not charted yet: no cargo goes there, so the flight pays nothing but what you find.");
     } else if (opts.mode === "flight" && isNext) notes.push("Your destination on this flight.");
+    // a strip you own: reposition there, from the hub of another of yours (src/bases.js)
+    if (pl.rw && !here && owns(save, pl.rw.id)) {
+        const c = opts.mode === "hub" && o.here ? canMove(save, o.here, pl.rw.id, true) : null;
+        if (c && c.ok) acts.push(`<button class="alt" data-act="move">Reposition · ${c.q.cost}</button>`);
+        else notes.push(opts.mode === "hub" && c ? `Reposition: ${c.why}` : "Yours: reposition here from the hub of another strip you own.");
+    }
     return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
         <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;
 }
@@ -579,6 +600,7 @@ $("mapSheet").addEventListener("click", e => {
     if (act === "unsel") { A.sel = null; A.track = null; sheet(); return draw(); }
     if (act === "dest" && pl && o.onDest) { o.onDest(pl.rw.id); return refresh(); }
     if (act === "clear" && o.onClearDest) { o.onClearDest(); return refresh(); }
+    if (act === "move" && pl && o.onMove) { o.onMove(pl.rw.id); return closeAtlas(); }
 });
 addEventListener("keydown", e => {
     if (!A.open || e === A.openedBy) return;

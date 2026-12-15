@@ -972,7 +972,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 9 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 10 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
 
     // ---------- deliveries: a destination, a load, and what it pays (world/delivery.js, data/pay.js, the hub) ----------
@@ -1107,9 +1107,160 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.loose = variant(o => { o.contracts = []; o.job = { to: "home.strip.01", crates: 2, rate: 30, goods: "mail", kind: "cargo" }; });
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v7.json"), "utf8"));
-    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 9 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
+    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 10 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
+
+    // ---------- Releases 5 and 6, simplified: owning airstrips and repositioning between them (src/bases.js) ----------
+    // the rules on plain saves: a strip you have landed at can be bought once, for its price, if you can pay; a
+    // practice strip, a hub or a port can't, each with a reason; selling gives back a share and never Home Key; at most
+    // two upgrades, each once; what the strips bring a delivery, a remote strip less than its upkeep and a town more
+    const own = await page.evaluate(async () => {
+        const s = __sky, B = s.bases, I = n => s.island(n), out = {};
+        const save = (o = {}) => Object.assign({ coins: 0, visited: ["home.strip.00", "home.strip.01", "home.strip.easy.01"], places: {}, leads: [], job: null, at: "home.strip.01", dest: null, plane: "runner" }, B.newBases(), o);
+        const a = save({ coins: 100 }), price = B.priceOf(I(1));
+        out.poor = { ok: B.buy(a, I(1)), coins: a.coins, why: B.assess(a, I(1)).why };
+        const b = save({ coins: price + 50 });
+        out.notVisited = { ok: B.buy(b, I(3)), why: B.assess(b, I(3)).why };
+        out.first = B.buy(b, I(1)); out.coins = b.coins; out.twice = B.buy(b, I(1)); out.coins2 = b.coins; out.owned = Object.keys(b.bases).join();
+        out.practice = B.assess(save({ coins: 1e6 }), I(s.EASY + 1)); out.practiceBuy = B.buy(save({ coins: 1e6 }), I(s.EASY + 1));
+        const fake = tier => ({ gen: true, tier, n: 1e6, rw: { id: `gen.0.1.${tier.length}.strip`, len: 500 }, facilities: ["fuel"] });
+        out.hub = B.assess(save({ coins: 1e6 }), fake("hub")).why; out.port = B.assess(save({ coins: 1e6 }), fake("port")).why;
+        // selling: a share back, the upgrades with it; Home Key stays; a home base sold leaves Home Key home
+        const c = save({ coins: 1e5 }); B.buy(c, I(1)); B.setHome(c, I(1).rw.id); const before = c.coins, sell = B.assess(c, I(1)).sell;
+        out.sell = { ok: B.sell(c, I(1)), got: c.coins - before, sell, home: c.home, owned: Object.keys(c.bases).join(), again: B.sell(c, I(1)), homeKey: B.sell(c, I(0)), why: B.assess(c, I(0)).why };
+        // upgrades: a home island has every facility and lights, so only the fuel depot; at most two at a strip, each once
+        const d = save({ coins: 1e5 }); B.buy(d, I(1));
+        out.homeOffer = B.fixOffer(d, I(1)).map(f => f.id).join();
+        out.depot = [B.buyFix(d, I(1), "depot"), B.buyFix(d, I(1), "depot"), B.buyFix(d, I(1), "hangar")];
+        const g = save({ coins: 1e5, bases: { "home.strip.00": [], [fake("homestead").rw.id]: [] } }), gh = fake("homestead");
+        out.genOffer = B.fixOffer(g, gh).map(f => f.id).join();
+        out.genFix = [B.buyFix(g, gh, "hangar"), B.buyFix(g, gh, "lights"), B.buyFix(g, gh, "depot")]; out.genFacilities = B.facilities(g, gh).join(); out.genLit = B.lit(g, gh);
+        // what the strips bring: per strip and in all; the trade-off
+        const y = t => B.yieldOf(fake(t)).net;
+        out.nets = { homestead: y("homestead"), outpost: y("outpost"), village: y("village"), town: y("town"), near: B.yieldOf(I(1)).net, far: B.yieldOf(I(14)).net };
+        const e = save({ bases: { "home.strip.00": [], "home.strip.01": ["depot"], "home.strip.14": [] } }), L = B.ledger(e);
+        out.ledger = { n: L.rows.length, net: L.net, sum: L.rows.reduce((a, r) => a + r.income - r.upkeep, 0), depot: L.rows[1].income - B.yieldOf(I(1)).income };
+        out.bonus = [B.bonus(e, "home.strip.00", "home.strip.03", 400), B.bonus(e, "home.strip.03", "home.strip.01", 400), B.bonus(e, "home.strip.03", "home.strip.04", 400)];
+        // the prices, for the record
+        out.prices = [0, 1, 5, 14].map(n => `${I(n).name} ${B.priceOf(I(n))} (${B.yieldOf(I(n)).net > 0 ? "+" : ""}${B.yieldOf(I(n)).net})`).concat(["homestead", "village", "town"].map(t => `${t} ${B.priceOf(fake(t))}`));
+        return out;
+    });
+    check("a visited strip is bought once, for its price, only with the coins for it", !own.poor.ok && own.poor.coins === 100 && /Needs/.test(own.poor.why) && !own.notVisited.ok && /Land here/.test(own.notVisited.why)
+        && own.first && own.coins === 50 && !own.twice && own.coins2 === 50 && own.owned === "home.strip.00,home.strip.01",
+        `100 coins: refused ("${own.poor.why}"); not landed at: refused; bought for its price, ${own.coins} coins left; bought again: refused, still ${own.coins2}; prices ${own.prices.join(", ")}`);
+    check("practice strips, hubs and ports aren't for sale, each with a reason", !own.practice.sale && !own.practiceBuy && /flying school/.test(own.practice.why) && /town/.test(own.hub) && /port/.test(own.port),
+        `"${own.practice.why}" "${own.hub}" "${own.port}"`);
+    check("a strip is sold at a disclosed share, never Home Key", own.sell.ok && own.sell.got === own.sell.sell && own.sell.sell > 0 && own.sell.home === "home.strip.00" && own.sell.owned === "home.strip.00" && !own.sell.again && !own.sell.homeKey && /stays yours/.test(own.sell.why),
+        `sold for ${own.sell.got} (shown ${own.sell.sell}); the home base went back to Home Key; selling again or Home Key refused`);
+    check("an owned strip takes at most two upgrades, each once, where they make sense", own.homeOffer === "depot" && own.depot.join() === "true,false,false" && own.genOffer === "hangar,cargo,lights,depot"
+        && own.genFix.join() === "true,true,false" && /hangar/.test(own.genFacilities) && own.genLit,
+        `a home island: ${own.homeOffer}; a homestead: ${own.genOffer}, two built (hangar and lights: its facilities ${own.genFacilities}, lit), a third refused`);
+    check("what the strips bring a delivery: a trade-off, and the owner's bonus", own.nets.homestead < 0 && own.nets.town > own.nets.village && own.nets.village > 0 && own.nets.near > own.nets.far && own.nets.far < 0
+        && own.ledger.n === 3 && own.ledger.net === own.ledger.sum && own.ledger.depot === 12 && own.bonus.join() === "40,40,0",
+        `net a delivery: homestead ${own.nets.homestead}, outpost ${own.nets.outpost}, village ${own.nets.village}, town ${own.nets.town}, Gull Rock ${own.nets.near}, the last island ${own.nets.far}; three strips ${own.ledger.net}; bonus on 400 to or from yours ${own.bonus[0]}, elsewhere ${own.bonus[2]}`);
+
+    // in the game: a delivery pays the bonus and one "Your strips" line (income less upkeep), the receipt adds up; a
+    // landing without a delivery earns nothing from the strips; gear repairs are free at your own strip; coins never go
+    // below zero; the hub's card buys once however fast it is tapped, and its breakdown opens
+    const og = await page.evaluate(async () => {
+        const calm = () => new Promise(r => setTimeout(r, 450));   // the hub ignores taps for a moment after a purchase
+        const s = __sky, sv = s.save, B = s.bases, $ = id => document.getElementById(id), out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, visited: sv.visited, at: sv.at, job: sv.job, dest: sv.dest, coins: sv.coins, trips: sv.trips, bases: sv.bases, home: sv.home, moves: sv.moves, tracks: sv.tracks }));
+        Object.assign(sv, { at: "home.strip.00", job: null, dest: null, coins: 0, visited: ["home.strip.00", "home.strip.01", "home.strip.02"], bases: { "home.strip.00": [], "home.strip.01": ["depot"] } });
+        sv.places = Object.assign({}, sv.places, { "home.island.01": 3, "home.island.02": 3 });
+        s.respawn(); s.delivery.go("home.strip.02"); s.delivery.load(3); s.respawn();
+        const quote = sv.job.pay, L = B.ledger(sv);
+        s.st.vel.set(0, 0, 0); s.st.lastSink = 0.5; s.st.lastDrift = 0; s.st.lastHeavy = false; s.arrive("home.strip.02");
+        const lines = s.arrival.lines;
+        out.d = { lines: lines.map(l => `${l[0]} ${l[1]}`), coins: sv.coins, sum: lines.reduce((a, l) => a + l[1], 0), net: L.net, bonus: Math.round(quote * 0.1), receipt: $("hbody").textContent };
+        // a landing without a load: no income
+        const c0 = sv.coins; s.st.vel.set(0, 0, 0); s.arrive("home.strip.01"); out.empty = { lines: s.arrival.lines.map(l => l[0]).join(), got: sv.coins - c0 };
+        // a heavy landing at your own strip: the gear mended free
+        const landed = n => Object.assign(s.meas, { kind: "landing", strip: s.island(n), td: s.st.pos.clone(), past: 60 });
+        const c1 = sv.coins; s.respawn(); s.st.vel.set(0, 0, 0); s.st.lastHeavy = true; s.st.lastSink = 4; landed(1); s.arrive("home.strip.01");
+        out.heavy = { lines: s.arrival.lines.map(l => l[0]).join(), notes: s.arrival.notes.join(), got: sv.coins - c1 }; s.st.lastHeavy = false;
+        // far strips that cost more than they earn, a small delivery and no coins: never below zero
+        sv.bases = { "home.strip.00": [], "home.strip.10": [], "home.strip.11": [], "home.strip.12": [], "home.strip.13": [], "home.strip.14": [] };
+        sv.at = "home.strip.01"; sv.coins = 0; s.respawn(); s.delivery.go("home.strip.02"); s.delivery.load(1); sv.job.pay = 1; s.respawn(); sv.job.pay = 1;
+        s.st.vel.set(0, 0, 0); s.st.lastHeavy = true; s.st.lastSink = 4; landed(2); s.arrive("home.strip.02"); s.st.lastHeavy = false;
+        out.floor = { coins: sv.coins, net: B.ledger(sv).net, sum: s.arrival.lines.reduce((a, l) => a + l[1], 0) };
+        // the hub's card: Buy, Confirm, and a third tap straight after: bought once; the breakdown line opens
+        Object.assign(sv, { bases: { "home.strip.00": [] }, home: "home.strip.00", coins: 5000, at: "home.strip.01", job: null, dest: null });
+        s.respawn(); s.hub.open("home.strip.01", "services");
+        const card = () => $("hbody").querySelector(".base"), btn = q => $("hbody").querySelector(q);
+        out.card = card().textContent.replace(/\s+/g, " ").trim();
+        const price = B.priceOf(s.island(1));
+        btn('[data-base="buy"]').click(); out.armed = btn('[data-base="buy"]').textContent;
+        btn('[data-base="buy"]').click(); const after = sv.coins;
+        const again = btn('[data-base="buy"],[data-base="sell"]'); if (again) again.click();
+        out.buy = { paid: 5000 - after, price, then: sv.coins, owned: B.owns(sv, "home.strip.01"), card: card().textContent.replace(/\s+/g, " ").trim(), sub: $("hSub").textContent };
+        await calm(); btn("[data-ledger]").click(); out.ledger = $("hbody").querySelector(".ledger") ? $("hbody").querySelector(".ledger").textContent.replace(/\s+/g, " ").trim() : "";
+        Object.assign(sv, keep); s.refreshLand(); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    check("a delivery pays the owner's bonus and one line for your strips, and the receipt adds up", og.d.lines.includes(`Your strip at Home Key: +10% ${og.d.bonus}`) && og.d.lines.includes(`Your strips (2) ${og.d.net}`) && og.d.coins === og.d.sum && /Your strips/.test(og.d.receipt)
+        && og.empty.got === 0 && !/Your strips/.test(og.empty.lines),
+        `${og.d.lines.join("; ")}; a landing with nothing to deliver: ${og.empty.got} coins`);
+    check("gear repairs are free at your own strip, and coins never go below zero", !/Gear repairs/.test(og.heavy.lines) && /free/.test(og.heavy.notes) && og.floor.coins === 0 && og.floor.net < 0 && og.floor.sum < 0,
+        `a heavy landing at Gull Rock (yours): "${og.heavy.notes}"; five far strips (${og.floor.net} a delivery) and a 1-coin delivery with no coins: ${og.floor.coins}`);
+    check("the hub's card buys a strip once, however fast it is tapped", /For sale/.test(og.card) && /a delivery/.test(og.card) && /Confirm/.test(og.armed) && og.buy.paid === og.buy.price && og.buy.then === 5000 - og.buy.price && og.buy.owned && /Your airstrip/.test(og.buy.card) && /Your strip/.test(og.buy.sub) && /Home Key/.test(og.ledger) && /Gull Rock/.test(og.ledger),
+        `"${og.card.slice(0, 90)}"; tapped three times: paid ${og.buy.paid} once (price ${og.buy.price}); then "${og.buy.card.slice(0, 80)}"; breakdown "${og.ledger.slice(0, 80)}"`);
+
+    // repositioning: only parked, with nothing aboard, from a strip you own to another; it costs coins and game time and
+    // is logged apart; no landing, discovery, flight, delivery or income. From the map's card too, and the map flags
+    // your strips
+    const rp = await page.evaluate(async () => {
+        const calm = () => new Promise(r => setTimeout(r, 450));
+        const s = __sky, sv = s.save, B = s.bases, $ = id => document.getElementById(id), out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, visited: sv.visited, at: sv.at, job: sv.job, dest: sv.dest, coins: sv.coins, trips: sv.trips, bases: sv.bases, home: sv.home, moves: sv.moves, tracks: sv.tracks, clock: sv.clock }));
+        Object.assign(sv, { at: "home.strip.00", job: null, dest: null, coins: 3000, visited: ["home.strip.00", "home.strip.01", "home.strip.02", "home.strip.03"], bases: { "home.strip.00": [], "home.strip.03": [] }, moves: [] });
+        sv.places = Object.assign({}, sv.places, { "home.island.01": 3, "home.island.02": 3, "home.island.03": 3 });
+        s.respawn();
+        // in flight: refused
+        out.flying = { rec: B.move("home.strip.03"), state: s.state, coins: sv.coins };
+        s.hub.open("home.strip.00", "services");
+        // not owned: refused; a load aboard: refused
+        out.unowned = B.move("home.strip.02"); out.unownedWhy = B.canMove(sv, s.island(0), "home.strip.02", true).why;
+        s.delivery.go("home.strip.02"); s.delivery.load(2); out.withLoad = { rec: B.move("home.strip.03"), why: B.canMove(sv, s.island(0), "home.strip.03", true).why }; s.delivery.clear();
+        // from a strip not yours: refused
+        out.notFrom = B.canMove(sv, s.island(1), "home.strip.03", true).why;
+        // the preview, then Reposition
+        s.hub.open("home.strip.00", "services"); await calm();
+        $("hbody").querySelector('[data-move="home.strip.03"]').click();
+        out.preview = $("hbody").querySelector(".move").textContent.replace(/\s+/g, " ").trim();
+        const q = B.moveQuote(s.island(0), s.island(3), "runner"), before = { coins: sv.coins, clock: s.clock, tracks: sv.tracks.length, visited: sv.visited.join(), places: JSON.stringify(sv.places), trips: sv.trips, leads: sv.leads.length, best: JSON.stringify(sv.best) };
+        $("hbody").querySelector('[data-moveok="home.strip.03"]').click();
+        // (a second tap at once does nothing)
+        const again = $("hbody").querySelector("[data-moveok],[data-move]"); if (again) again.click();
+        out.moved = { at: sv.at, state: s.state, paid: before.coins - sv.coins, cost: q.cost, h: q.h, clock: s.clock, clock0: before.clock, saveClock: sv.clock, tracks: sv.tracks.length - before.tracks, visited: sv.visited.join() === before.visited, places: JSON.stringify(sv.places) === before.places, trips: sv.trips - before.trips, leads: sv.leads.length - before.leads, best: JSON.stringify(sv.best) === before.best,
+            moves: JSON.parse(JSON.stringify(sv.moves)), lines: s.arrival.at === "home.strip.03" ? s.arrival.lines.length : 0, sub: $("hSub").textContent };
+        // the flight log lists it apart
+        await calm(); s.hub.open("home.strip.03", "log"); out.log = $("hbody").textContent.replace(/\s+/g, " ");
+        // the map: the place card of a strip you own offers Reposition from the hub; the flags drawn; from flight, none
+        s.map.hub({ sel: "home.island.00" }); out.card = $("mapSheet").textContent.replace(/\s+/g, " ").trim(); out.btn = !!$("mapSheet").querySelector('[data-act="move"]');
+        $("mapSheet").querySelector('[data-act="move"]').click(); out.fromMap = { open: s.atlas.open, tab: s.hub.tab, preview: !!$("hbody").querySelector(".move") };
+        s.respawn(); s.map.flight(); s.map.select("home.island.03"); out.flightBtn = !!$("mapSheet").querySelector('[data-act="move"]'); out.flightNote = $("mapSheet").textContent; s.map.close();
+        // home base: a choice that moves nothing
+        s.hub.open("home.strip.03", "services"); const at0 = sv.at; $("hbody").querySelector('[data-base="home"]').click(); out.home = { home: sv.home, at: sv.at === at0 };
+        // saved and loaded: the same
+        s.saves.persist(sv); const L = s.saves.load().save; out.loaded = { at: L.at, home: L.home, moves: L.moves.length, bases: JSON.stringify(L.bases) === JSON.stringify(sv.bases), coins: L.coins === sv.coins, clock: L.clock === sv.clock };
+        Object.assign(sv, keep); s.clock = keep.clock; s.refreshLand(); s.respawn(); s.saves.persist(sv);
+        return out;
+    });
+    const rm = rp.moved, wrap = h => ((h % 24) + 24) % 24;
+    check("repositioning needs the aircraft parked at a strip you own, nothing aboard, and a strip you own to go to", rp.flying.rec === null && rp.flying.coins === 3000 && rp.unowned === null && /own/.test(rp.unownedWhy) && rp.withLoad.rec === null && /Unload/.test(rp.withLoad.why) && /from a strip you own/.test(rp.notFrom),
+        `in flight: refused; to a strip not yours: "${rp.unownedWhy}"; with a load: "${rp.withLoad.why}"; from Gull Rock (not yours): "${rp.notFrom}"`);
+    check("the reposition preview shows distance, cost, time and arrival, then moves for coins and game time", /Distance/.test(rp.preview) && new RegExp(`${rm.cost} coins`).test(rp.preview) && /Takes/.test(rp.preview) && /On arrival/.test(rp.preview) && /arrive \d\d:\d\d/.test(rp.preview)
+        && rm.at === "home.strip.03" && rm.state === "hangar" && rm.paid === rm.cost && rm.moves.length === 1 && Math.abs(rm.clock - wrap(rm.clock0 + rm.moves[0].h)) < 1e-6 && Math.abs(rm.moves[0].h - rm.h) < 0.01 && rm.saveClock === rm.clock && /Your strip/.test(rm.sub),
+        `"${rp.preview.slice(0, 140)}"; paid ${rm.paid} once, clock ${rm.clock0.toFixed(2)} → ${rm.clock.toFixed(2)} (${rm.h.toFixed(2)} h)`);
+    check("a reposition awards nothing and is logged apart from the flights", rm.tracks === 0 && rm.visited && rm.places && rm.trips === 0 && rm.leads === 0 && rm.best && rm.lines === 0 && rm.moves.length === 1 && rm.moves[0].from === "home.strip.00" && rm.moves[0].to === "home.strip.03" && rm.moves[0].cost === rm.cost
+        && /Repositions/.test(rp.log) && /Home Key → Coral Cay/.test(rp.log),
+        `no track, landing, discovery, lead, delivery or receipt; the log: ${JSON.stringify(rm.moves[0])}`);
+    check("the map flags your strips and offers Reposition from the hub, not in flight", rp.btn && /Yours/.test(rp.card) && !rp.fromMap.open && rp.fromMap.tab === "services" && rp.fromMap.preview && !rp.flightBtn && /reposition/i.test(rp.flightNote),
+        `Home Key's card: "${rp.card.slice(0, 100)}"; its Reposition opens the preview in the hub; in flight no button`);
+    check("a home base is chosen without moving, and everything survives a save and load", rp.home.home === "home.strip.03" && rp.home.at && rp.loaded.at === "home.strip.03" && rp.loaded.home === "home.strip.03" && rp.loaded.moves === 1 && rp.loaded.bases && rp.loaded.coins && rp.loaded.clock,
+        `home ${rp.home.home}, still at the same strip; loaded at ${rp.loaded.at} with the strips, the move, the coins and the clock`);
 
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
@@ -1429,12 +1580,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const bad = JSON.parse(JSON.stringify(CONTENT));
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
         bad.missions.CRATE = 0; bad.pay.PAY.perKgKm = -1; bad.pay.LEVELS[4].mult = 1.2; bad.pay.LEVELS[1].mult = 1.1; bad.pay.DIFFICULTY.surface.grass = "lots"; bad.pay.LANDING.heavy = 2; bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport"; bad.terrain.TIERS.balanced.cells = 24; bad.terrain.HEIGHT.home.cap = -10;
+        bad.bases.FIXES[0].adds = "spaceport"; bad.bases.KINDS.hub = { demand: 1 }; bad.bases.REPOSITION.perKm = -1;
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
     check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, pay, islands, weather, control profiles, services and the planet's geography all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap"];
+    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap", "bases.FIXES.hangar.adds", "bases.KINDS.hub.price", "bases.REPOSITION.perKm"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with fifteen mistakes, six of them in the pay table and the crate`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with eighteen mistakes, six of them in the pay table and the crate, three in the airstrips' table`);
 
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
@@ -1899,12 +2051,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 10, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 11, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 9 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 10 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -1953,7 +2105,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 9 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 10 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -2238,8 +2390,55 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
             return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
-        check("a version-8 save loads with the settlements' version (save version 9)", m9.lost.length === 0 && m9.version === 9 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
+        check("a version-8 save loads with the settlements' version (save version 10)", m9.lost.length === 0 && m9.version === 10 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
+
+        // repositioning across the frames: from Home Key to a generated airfield you own (lit by its new lights), the
+        // aircraft parked on it in its own frame, a save that loads there, and back home again
+        const gr = await page.evaluate(async () => {
+            const s = __sky, W = s.world, sv = s.save, B = s.bases, D = s.discovery, out = {};
+            const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, dest: sv.dest, coins: sv.coins, trips: sv.trips, bases: sv.bases, home: sv.home, moves: sv.moves, tracks: sv.tracks }));
+            const gw = await W.fields.gateway(), v = W.fields.find(gw.u, 60, p => ["village", "outpost", "fishing", "homestead"].includes(p.tier));
+            Object.assign(sv, { at: "home.strip.00", job: null, dest: null, coins: 20000, moves: [] });
+            D.visit(sv, v.rw.id);
+            out.v = `${v.name} (${v.tier}), ${B.priceOf(v)} coins, ${B.yieldOf(v).net} a delivery`;
+            out.bought = B.buy(sv, v) && B.buyFix(sv, v, "lights"); W.fields.rebuild(v.rw.id);
+            s.respawn(); s.hub.open("home.strip.00", "services");
+            const before = { coins: sv.coins, visited: sv.visited.join(), tracks: sv.tracks.length }, q = B.moveQuote(s.island(0), v, sv.plane);
+            out.rec = B.move(v.rw.id);
+            out.after = { at: sv.at, state: s.state, paid: before.coins - sv.coins, cost: q.cost, km: q.km, visited: sv.visited.join() === before.visited, tracks: sv.tracks.length - before.tracks };
+            s.hub.park();
+            for (let i = 0; i < 90; i++) s.tick(1 / 60);
+            const F = [...W.fields.FD.near.values()].find(f => f.pl.id === v.id);
+            out.stand = { on: (s.hub.parkedOn() || {}).id, home: W.atHome(), state: s.state, built: !!F, lit: !!(F && F.isL.glow) };
+            // saved and loaded there: the same strip, and the aircraft put back on it
+            s.saves.persist(sv); const L = s.saves.load().save;
+            out.loaded = { at: L.at, bases: JSON.stringify(L.bases) === JSON.stringify(sv.bases), moves: L.moves.length };
+            s.respawn(); for (let i = 0; i < 30; i++) s.tick(1 / 60); out.respawned = (s.hub.parkedOn() || {}).id;
+            // and back to Home Key
+            s.hub.open(v.rw.id, "services"); out.back = !!B.move("home.strip.00"); s.hub.park(); for (let i = 0; i < 30; i++) s.tick(1 / 60);
+            out.home = { at: sv.at, frame: W.atHome(), on: (s.hub.parkedOn() || {}).id, moves: sv.moves.length };
+            Object.assign(sv, keep); s.refreshLand(); s.respawn(); s.saves.persist(sv);
+            return out;
+        });
+        check("repositioning reaches a generated airfield you own, across the frames, and back", gr.bought && gr.rec && gr.after.at === gr.rec.to && gr.after.state === "hangar" && gr.after.paid === gr.after.cost && gr.after.visited && gr.after.tracks === 0
+            && gr.stand.on === gr.rec.to.replace(/\.strip$/, "") && !gr.stand.home && gr.stand.built && gr.stand.lit && gr.loaded.at === gr.rec.to && gr.loaded.bases && gr.loaded.moves === 1 && gr.respawned === gr.stand.on
+            && gr.back && gr.home.at === "home.strip.00" && gr.home.frame && gr.home.on === "home.island.00" && gr.home.moves === 2,
+            `${gr.v}: ${gr.after.km && gr.after.km.toFixed(0)} km for ${gr.after.cost} coins; parked on ${gr.stand.on} (its own frame: ${!gr.stand.home}), its new lights built: ${gr.stand.lit}; loaded at ${gr.loaded.at}; back on ${gr.home.on}`);
+
+        // a version-9 save: everything kept; Home Key owned and home, no repositions yet; and ownership a hand-edited save
+        // got wrong is put right
+        const m10 = await page.evaluate(async text => {
+            const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text), out = {};
+            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(sv[k]));
+            Object.assign(out, { version: sv.version, bases: JSON.stringify(sv.bases), home: sv.home, moves: JSON.stringify(sv.moves), problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) });
+            const odd = S.parse(JSON.stringify(Object.assign({}, sv, { bases: { "home.strip.01": ["depot", "depot", "spaceport", "hangar", "lights"], "Not An ID": [] }, home: "home.strip.07", moves: [{ from: "x" }, { from: "home.strip.00", to: "home.strip.01", km: 3, cost: 45, h: 0.5, hr: 9, ac: "runner" }] })));
+            out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
+            return out;
+        }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
+        check("a version-9 save loads with Home Key owned (save version 10)", m10.lost.length === 0 && m10.version === 10 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+            && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
+            m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
     }
 
     // ---------- step 4b: the island scenery from assets/env/ ----------

@@ -4,7 +4,7 @@ import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
 import { atHome, setFrame, toHome } from "./world/origin.js";
 import { homeFrame, localFrame } from "./world/planet.js";
-import { aimHere, fieldsAt, live, nearPlaces } from "./world/fields.js";
+import { aimHere, fieldsAt, live, nearPlaces, rebuildField } from "./world/fields.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, land, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
@@ -32,9 +32,12 @@ import { openSettings } from "./ui/settings.js";
 import { applyLayout } from "./ui/layout.js";
 import { REWARDS } from "./data/missions.js";
 import { LANDING } from "./data/pay.js";
+import { BONUS } from "./data/bases.js";
+const BONUS_SHARE = BONUS.share;
 import { destinations, difficulty, payFor } from "./world/delivery.js";
 import { quote } from "./ops.js";
 import { SIGHTED, aim, bearing, compass, visit } from "./discovery.js";
+import { bonus, ledger, move as moveBase, owns } from "./bases.js";
 import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "./tracks.js";
 
 // ---------- game flow ----------
@@ -200,9 +203,18 @@ export function arrive(is) {
         else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(pay * P.gentle)]);
         if (ld && st.lastDrift < 0.5 && Math.abs(windOn(live(is).rw, landingSense(live(is), st.pos.x, st.pos.z)).cross) > P.crosswindFrom) lines.push(["Clean crosswind landing", Math.round(pay * P.crosswind)]);
         if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(pay * P.shortField)]);
+        // your airstrips (src/bases.js): the bonus if this delivery starts or ends at one, and what they all bring and
+        // cost a delivery, netted into one line
+        const b = bonus(save, job.from || save.at, id, pay);
+        if (b) lines.push([`Your strip at ${owns(save, id) ? is.name : from.name}: +${Math.round(BONUS_SHARE * 100)}%`, b]);
+        const L = ledger(save);
+        if (L.rows.length) lines.push([`Your strips (${L.rows.length})`, L.net]);
         save.job = null; save.trips++;
     }
-    if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -R.repairs]);
+    // the gear mended free at a strip of your own
+    const notes = [];
+    if (ld && st.lastHeavy && owns(save, id)) notes.push("Your mechanic mended the gear after the heavy landing: free at your own strip.");
+    else if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -R.repairs]);
     lines.forEach(l => save.coins += l[1]);
     save.coins = Math.max(0, save.coins);
     if (ld && (!save.best.ld || ld.roll < save.best.ld)) { ld.best = true; save.best.ld = ld.roll; }
@@ -212,7 +224,7 @@ export function arrive(is) {
     save.clock = setClock(clock % 24);
     persist();
     refreshLand();
-    arrival = { lines, notes: [], ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
+    arrival = { lines, notes, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
     openHub(is, "log");
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
@@ -256,11 +268,30 @@ export function departHub(is) {
 // back to the plane where it stopped, brakes on, without taking off; the hub opens again from the pause menu
 export function parkFromHub(is) {
     leaveHangar();
-    prepareLeg(is);
+    // (after a ferry or a reposition the aircraft is put on the strip it was moved to, in that strip's frame)
+    if (runwayUnder() !== is) spawnOn(is); else prepareLeg(is);
     setBrakeOn(true);
     state = "fly"; show(null);
     flash(`Parked at ${is.name}`, `Brakes on${save.job ? `, ${st.cargo} kg aboard for ${legText(target(), st.pos.x, st.pos.z).name}` : ""}. Taxi to the runway and take off when ready, or pause for ground operations.`, 5);
 }
+// Reposition (fast travel, src/bases.js): from strip `is`, where the aircraft is parked with the hub open, to another
+// strip you own. It costs coins and game time, and is a move on paper: no landing, no discovery, nothing delivered,
+// no flight in the log (the repositions are logged apart) and no income. Like the ferry, the hub opens at the other
+// strip; the aircraft is put there (in its frame) when it leaves the hub. Returns the move's record, or null.
+export function reposition(is, to) {
+    const rec = moveBase(save, is, to, state === "hangar", clock);
+    if (!rec) return null;
+    endTrack(save, "abandoned");
+    save.clock = setClock((clock + rec.h) % 24);
+    persist();
+    refreshLand();
+    const t = islandOf(to);
+    flash(`Repositioned to ${t.name}`, `${rec.km.toFixed(rec.km < 10 ? 1 : 0)} km on paper for ${rec.cost} coins. The aircraft is waiting on the apron.`, 5);
+    openHub(t, "services");
+    return rec;
+}
+// an owned strip's upgrades changed: its buildings and lights built again (a generated one; an island's has them all)
+export function rebuildBase(id) { rebuildField(id); }
 export function restUntilMorning(is) { save.clock = setClock(6.2); persist(); hub(is); }
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
