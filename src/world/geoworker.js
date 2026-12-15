@@ -4,12 +4,15 @@
 // builds the planet's coarse passes itself the first time it needs them (they are deterministic, so every worker
 // gets the same), and answers with plain typed arrays, transferred, not copied. 5a-3's streamed terrain will use the
 // same jobs. Messages: { id, job, ... } in, { id, ok, ... } or { id, error } out.
-//   heights   rows y0..y1 of a map projection (see project() below): Float32Array of heights
+//   heights   rows y0..y1 of a map projection (see project() below): Float32Array of heights; with `biomes`, also
+//             each pixel's biome (world/biome.js): Uint8Array of 6 a pixel (the four families' weights, tundra and
+//             snow, × 255)
 //   basins    the coarse drainage (world/drainage.js basins()) and the coarse heights
 //   climate   the climate grid (world/climate.js climateGrid()) and the distance to the coast
 //   drainage  one macro-region on the fine grid (world/drainage.js macroDrainage())
 import { sample, geoGrid } from "./geo.js";
 import { climateGrid } from "./climate.js";
+import { biomeAt } from "./biome.js";
 import { basins, macroDrainage } from "./drainage.js";
 import { RADIUS } from "./planet.js";
 import { PI, dcos, dsin, hypot } from "./dmath.js";
@@ -36,9 +39,13 @@ if (typeof self !== "undefined" && typeof window === "undefined") {
         try {
             let res, transfer = [];
             if (m.job === "heights") {
-                const { proj, W, H, y0, y1 } = m, h = new Float32Array((y1 - y0) * W), p = [0, 0, 0], S = {};
-                for (let j = y0; j < y1; j++) for (let i = 0; i < W; i++) { project(proj, i, j, W, H, p); h[(j - y0) * W + i] = sample(p[0], p[1], p[2], S).h; }
-                res = { h, y0, y1 }; transfer = [h.buffer];
+                const { proj, W, H, y0, y1 } = m, h = new Float32Array((y1 - y0) * W), p = [0, 0, 0], S = {}, b = m.biomes ? new Uint8Array((y1 - y0) * W * 6) : null, o = {};
+                for (let j = y0; j < y1; j++) for (let i = 0; i < W; i++) {
+                    const k = (j - y0) * W + i;
+                    project(proj, i, j, W, H, p); h[k] = sample(p[0], p[1], p[2], S).h;
+                    if (b && h[k] >= 0) { biomeAt(p[0], p[1], p[2], h[k], 0, o); for (let f = 0; f < 4; f++) b[k * 6 + f] = Math.round(o.w[f] * 255); b[k * 6 + 4] = Math.round(o.tundra * 255); b[k * 6 + 5] = Math.round(o.snow * 255); }
+                }
+                res = { h, b, y0, y1 }; transfer = b ? [h.buffer, b.buffer] : [h.buffer];
             } else if (m.job === "basins") {
                 const B = basins(), G = geoGrid();
                 res = { down: copy(B.down), flow: copy(B.flow), area: copy(B.area), level: copy(B.level), lake: copy(B.lake), lakes: B.lakes.map(l => l.level), outlet: copy(G.outlet), h: copy(G.h) };

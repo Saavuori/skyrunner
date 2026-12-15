@@ -4,7 +4,7 @@
 // Every number here shapes generatorVersion 1 of the world (src/data/world.js): once a world has been played, change
 // them only with a new generatorVersion (docs/MASTER_PLAN_WORLD.md 2.3). Lengths are kilometres unless named
 // otherwise, heights metres. tests/flight.test.js holds the result to stored values (tests/fixtures/determinism.json).
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const GEO = {
     // the generated world's turn about the polar axis (degrees) against the tiles: chosen so the home archipelago
@@ -78,12 +78,6 @@ export const CLIMATE = {
     // potential evaporation: mm a year at `base` plus `perDegree` for every °C above zero
     evaporation: { base: 260, perDegree: 58, min: 120 },
 };
-
-// The indicative biome families for the developer map (world/climate.js): the first that matches wins. 5a-4 builds the
-// real biomes; these only show where they would fall. `cold` is the mean temperature below which it is boreal or
-// polar, `ice` below which it is an ice cap, `tropical` above which it is tropical, `arid` the aridity index
-// (rain / evaporation) below which it is a desert or steppe.
-export const BIOMES = { ice: -9, cold: 2, tropical: 20, arid: 0.22, families: ["ocean", "ice", "cold", "arid", "tropical", "temperate"] };
 
 // Drainage (world/drainage.js): the planet's basins on a coarse grid of cube-sphere tiles (level `coarse`), refined per
 // macro-region (level 2 tiles) on a finer grid (level `fine`, `fine - coarse` levels below). Water from each fine cell
