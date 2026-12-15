@@ -55,7 +55,7 @@ namespace SkyRunner.Core
         public static string Of(double[] a)
         {
             var u = new uint[a.Length * 2];
-            for (int i = 0; i < a.Length; i++) { ulong b = (ulong)BitConverter.DoubleToInt64Bits(a[i]); u[2 * i] = (uint)b; u[2 * i + 1] = (uint)(b >> 32); }
+            for (int i = 0; i < a.Length; i++) { ulong b = double.IsNaN(a[i]) ? 0x7FF8000000000000UL : (ulong)BitConverter.DoubleToInt64Bits(a[i]); /* V8's one NaN */ u[2 * i] = (uint)b; u[2 * i + 1] = (uint)(b >> 32); }
             return Fold(u);
         }
         public static string Of(float[] a) { var d = new double[a.Length]; for (int i = 0; i < a.Length; i++) d[i] = a[i]; return Of(d); }
