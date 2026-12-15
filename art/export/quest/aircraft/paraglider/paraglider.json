@@ -1,0 +1,565 @@
+{
+  "name": "Paraglider trike (powered paraglider, single seat)",
+  "version": 1,
+  "frame": {
+    "units": "metres, kilograms, degrees",
+    "gltf": "GLB files: +X = the pilot's left, +Y = up, +Z = forward (glTF's front). Origin: on the ground (tyres resting, unloaded) straight under the hang point.",
+    "unity": "After a glTF import into Unity (glTFast / UnityGLTF negate X): +X = right, +Y = up, +Z = forward. Every point below is given in both frames.",
+    "pivots": "Every moving node keeps identity rotation and has its origin on its pivot; rotate it about the axis given here (in its parent's frame, which for all of them is the aircraft frame or the Wing node's, both unrotated)."
+  },
+  "dimensions": {
+    "length": 2.66,
+    "width_wheel_track": 1.6,
+    "width_overall": 1.765,
+    "height_chassis": 1.85,
+    "height_with_wing_inflated": 9.6,
+    "wheelbase": 1.65,
+    "main_tyre_diameter": 0.41,
+    "main_tyre_width": 0.165,
+    "nose_tyre_diameter": 0.36,
+    "prop_diameter": 1.4,
+    "cage_diameter": 1.63
+  },
+  "eye_point": {
+    "gltf": [
+      0.0,
+      1.32,
+      -0.08
+    ],
+    "unity": [
+      0.0,
+      1.32,
+      -0.08
+    ],
+    "note": "seated pilot, eyes level; 0.80 m above the seat cushion"
+  },
+  "hang_point": {
+    "gltf": [
+      0.0,
+      1.5,
+      0.0
+    ],
+    "unity": [
+      0.0,
+      1.5,
+      0.0
+    ],
+    "note": "the middle of the two riser attachments; the Wing node pivots here (pendulum)",
+    "left_gltf": [
+      0.46,
+      1.5,
+      0.0
+    ],
+    "right_gltf": [
+      -0.46,
+      1.5,
+      0.0
+    ],
+    "left_unity": [
+      -0.46,
+      1.5,
+      0.0
+    ],
+    "right_unity": [
+      0.46,
+      1.5,
+      0.0
+    ]
+  },
+  "moving_parts": {
+    "Wing": {
+      "pivot_gltf": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "pivot_unity": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "children": [
+        "Canopy",
+        "Lines",
+        "LinesAlpha",
+        "Risers",
+        "ToggleL",
+        "ToggleR",
+        "BrakeLineL",
+        "BrakeLineR"
+      ],
+      "bank_axis_gltf": [
+        0,
+        0,
+        1
+      ],
+      "bank_axis_unity": [
+        0,
+        0,
+        1
+      ],
+      "pitch_axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "pitch_axis_unity": [
+        1,
+        0,
+        0
+      ],
+      "limits_deg": {
+        "bank": [
+          -35,
+          35
+        ],
+        "pitch": [
+          -25,
+          25
+        ]
+      },
+      "sign": {
+        "gltf": "right-handed: +angle about +Z (forward) = right wing down; +angle about +X (left) = leading edge down",
+        "unity": "left-handed: +angle about +Z = left wing down (use -bank for right); +angle about +X = leading edge down"
+      },
+      "note": "The pendulum: rotate the Wing node about the hang point. The rest pose is the trim pose: the hang line vertical, the chord at the rigging angle, 2 deg leading edge down."
+    },
+    "Prop": {
+      "pivot_gltf": [
+        0.0,
+        1.05,
+        -0.9
+      ],
+      "pivot_unity": [
+        0.0,
+        1.05,
+        -0.9
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        1
+      ],
+      "axis_unity": [
+        0,
+        0,
+        1
+      ],
+      "turns": "clockwise seen from the seat looking forward: glTF +angle about +Z; Unity -angle about +Z. 2400 rpm at full power after the 2.6:1 belt reduction, 900 at idle",
+      "blades": 3,
+      "diameter": 1.4
+    },
+    "PropDisc": {
+      "pivot_gltf": [
+        0.0,
+        1.05,
+        -0.9
+      ],
+      "pivot_unity": [
+        0.0,
+        1.05,
+        -0.9
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        1
+      ],
+      "axis_unity": [
+        0,
+        0,
+        1
+      ],
+      "note": "Show instead of Prop above about 600 rpm (cross-fade); spin it slowly about the same axis."
+    },
+    "NoseWheel": {
+      "pivot_gltf": [
+        0.0,
+        0.66,
+        1.36
+      ],
+      "pivot_unity": [
+        0.0,
+        0.66,
+        1.36
+      ],
+      "axis_gltf": [
+        0.0,
+        0.9404,
+        -0.3401
+      ],
+      "axis_unity": [
+        0.0,
+        0.9404,
+        -0.3401
+      ],
+      "limits_deg": [
+        -30,
+        30
+      ],
+      "sign": {
+        "gltf": "+angle = steer left",
+        "unity": "+angle = steer right"
+      },
+      "note": "The steering: fork, horn and the wheel (child NoseWheelRoll). The axis (up along it) is raked 20 deg back. The foot bar drives it 1:1."
+    },
+    "NoseWheelRoll": {
+      "pivot_gltf": [
+        0.0,
+        0.18,
+        1.5
+      ],
+      "pivot_unity": [
+        0.0,
+        0.18,
+        1.5
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "axis_unity": [
+        1,
+        0,
+        0
+      ],
+      "radius": 0.18,
+      "sign": "+angle rolls forward in both frames"
+    },
+    "WheelL": {
+      "pivot_gltf": [
+        0.8,
+        0.205,
+        -0.15
+      ],
+      "pivot_unity": [
+        -0.8,
+        0.205,
+        -0.15
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "axis_unity": [
+        1,
+        0,
+        0
+      ],
+      "radius": 0.205
+    },
+    "WheelR": {
+      "pivot_gltf": [
+        -0.8,
+        0.205,
+        -0.15
+      ],
+      "pivot_unity": [
+        0.8,
+        0.205,
+        -0.15
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "axis_unity": [
+        1,
+        0,
+        0
+      ],
+      "radius": 0.205
+    },
+    "FootBar": {
+      "pivot_gltf": [
+        0.0,
+        0.36,
+        1.02
+      ],
+      "pivot_unity": [
+        0.0,
+        0.36,
+        1.02
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "axis_unity": [
+        0,
+        1,
+        0
+      ],
+      "limits_deg": [
+        -30,
+        30
+      ],
+      "sign": {
+        "gltf": "+angle = right foot forward = steer left",
+        "unity": "+angle = left foot forward = steer right"
+      },
+      "note": "Linked 1:1 to the fork like a handlebar: push the left foot forward to steer right. Give NoseWheel the same angle."
+    },
+    "Throttle": {
+      "pivot_gltf": [
+        0.31,
+        0.5,
+        0.22
+      ],
+      "pivot_unity": [
+        -0.31,
+        0.5,
+        0.22
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "axis_unity": [
+        1,
+        0,
+        0
+      ],
+      "travel_deg": [
+        0,
+        55
+      ],
+      "note": "Hand lever by the left hip. 0 = idle (lever leaning back 20 deg); +55 deg about +X swings the knob forward = full power (the same sign in glTF and Unity)."
+    },
+    "ToggleL": {
+      "pivot_gltf": [
+        0.5929,
+        0.3179,
+        -0.055
+      ],
+      "pivot_unity": [
+        -0.5929,
+        0.3179,
+        -0.055
+      ],
+      "pivot_in": "Wing node",
+      "pivot_aircraft_gltf": [
+        0.5929,
+        1.8179,
+        -0.055
+      ],
+      "pivot_aircraft_unity": [
+        -0.5929,
+        1.8179,
+        -0.055
+      ],
+      "travel_axis_gltf": [
+        0,
+        -1,
+        0
+      ],
+      "travel_axis_unity": [
+        0,
+        -1,
+        0
+      ],
+      "travel_m": [
+        0.0,
+        0.6
+      ],
+      "slack_m": 0.08,
+      "note": "Translate the node down by the pull (0 = hands up, trim; 0.60 = full brake, hands at the hips). The first 0.08 m is slack: no brake."
+    },
+    "ToggleR": {
+      "pivot_gltf": [
+        -0.5929,
+        0.3179,
+        -0.055
+      ],
+      "pivot_unity": [
+        0.5929,
+        0.3179,
+        -0.055
+      ],
+      "pivot_in": "Wing node",
+      "pivot_aircraft_gltf": [
+        -0.5929,
+        1.8179,
+        -0.055
+      ],
+      "pivot_aircraft_unity": [
+        0.5929,
+        1.8179,
+        -0.055
+      ],
+      "travel_axis_gltf": [
+        0,
+        -1,
+        0
+      ],
+      "travel_axis_unity": [
+        0,
+        -1,
+        0
+      ],
+      "travel_m": [
+        0.0,
+        0.6
+      ],
+      "slack_m": 0.08
+    },
+    "BrakeLineL": {
+      "pivot_gltf": [
+        0.5929,
+        0.3179,
+        -0.055
+      ],
+      "pivot_in": "Wing node",
+      "scale_axis": "Y",
+      "scale": "set local scale Y to 0.06 + the toggle's travel (m): the mesh is 1 m of line hanging down from the pulley"
+    },
+    "Lines": {
+      "note": "The suspension lines as thin 3-sided prisms (PG_Wing, opaque). Sharp up close; on a headset they can alias (shimmer) at a distance."
+    },
+    "LinesAlpha": {
+      "pivot_gltf": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "pivot_in": "Wing node (same origin as Lines)",
+      "lod": "LOD0 and paraglider_wing.glb only",
+      "note": "The same lines as flat strips 8 mm wide, each turned to face the eye point, with PG_LinesAlpha: a soft opaque core in a clear strip, so the texture's mips fade distant lines instead of breaking them up. Show either Lines or LinesAlpha, not both. Best with alpha-to-coverage (MSAA) or alpha blending, mipmaps and anisotropic filtering on."
+    },
+    "BrakeLineR": {
+      "pivot_gltf": [
+        -0.5929,
+        0.3179,
+        -0.055
+      ],
+      "pivot_in": "Wing node",
+      "scale_axis": "Y",
+      "scale": "set local scale Y to 0.06 + the toggle's travel (m)"
+    }
+  },
+  "wing": {
+    "flat_span": 12.0,
+    "flat_area": 34.0,
+    "flat_aspect": 4.235294117647059,
+    "projected_span": 10.367,
+    "projected_area": 30.32,
+    "projected_aspect": 3.55,
+    "root_chord": 3.507,
+    "tip_chord": 0.928,
+    "cells": 48,
+    "line_length_centre_B": 6.991,
+    "riser_length": 0.5,
+    "hang_to_canopy": 7.5,
+    "tip_drop": 2.523,
+    "trim_chord_pitch_deg": -2.0,
+    "model": "ram-air, 48 cells, reflex-leaning profile, closed tip cells and stabilos",
+    "lines": "A, B, C, D rows on 12 loaded ribs a side, 3 levels of cascade; brakes 8 points a side"
+  },
+  "mass": {
+    "empty_kg": 92.0,
+    "wing_kg": 5.8,
+    "fuel_l": 16.0,
+    "fuel_kg_full": 11.8,
+    "pilot_kg_design": 85.0,
+    "loaded_kg": 194.6,
+    "max_takeoff_kg": 230.0,
+    "note": "empty = the trike with its engine, without the wing and fuel"
+  },
+  "engine": {
+    "type": "single-cylinder two-stroke, air cooled, 313 cc, electric start, 2.6:1 belt reduction",
+    "power_kw": 20.0,
+    "static_thrust_n": 900
+  },
+  "triangles": {
+    "LOD0": {
+      "Chassis": 24256,
+      "Prop": 1996,
+      "PropDisc": 192,
+      "Throttle": 268,
+      "FootBar": 1276,
+      "NoseWheel": 764,
+      "WheelL": 2916,
+      "WheelR": 2916,
+      "NoseWheelRoll": 2748,
+      "Canopy": 28858,
+      "Lines": 1164,
+      "Risers": 1328,
+      "LinesAlpha": 388,
+      "ToggleL": 544,
+      "BrakeLineL": 8,
+      "ToggleR": 544,
+      "BrakeLineR": 8,
+      "total": 70174
+    },
+    "first_person_rig": 39764,
+    "wing": {
+      "Canopy": 28858,
+      "Lines": 1164,
+      "Risers": 1328,
+      "LinesAlpha": 388,
+      "ToggleL": 544,
+      "BrakeLineL": 8,
+      "ToggleR": 544,
+      "BrakeLineR": 8
+    },
+    "LOD1": {
+      "Chassis_LOD1": 10088,
+      "Prop_LOD1": 624,
+      "PropDisc_LOD1": 128,
+      "Throttle_LOD1": 132,
+      "FootBar_LOD1": 632,
+      "NoseWheel_LOD1": 460,
+      "WheelL_LOD1": 1488,
+      "WheelR_LOD1": 1488,
+      "NoseWheelRoll_LOD1": 1392,
+      "Canopy_LOD1": 8962,
+      "Lines_LOD1": 1164,
+      "Risers_LOD1": 1008,
+      "ToggleL_LOD1": 348,
+      "BrakeLineL_LOD1": 8,
+      "ToggleR_LOD1": 348,
+      "BrakeLineR_LOD1": 8,
+      "total": 28278
+    },
+    "LOD2": {
+      "Chassis_LOD2": 4664,
+      "Prop_LOD2": 280,
+      "PropDisc_LOD2": 64,
+      "Throttle_LOD2": 96,
+      "FootBar_LOD2": 308,
+      "NoseWheel_LOD2": 384,
+      "WheelL_LOD2": 544,
+      "WheelR_LOD2": 544,
+      "NoseWheelRoll_LOD2": 484,
+      "Canopy_LOD2": 1562,
+      "Lines_LOD2": 348,
+      "Risers_LOD2": 624,
+      "ToggleL_LOD2": 200,
+      "BrakeLineL_LOD2": 8,
+      "ToggleR_LOD2": 200,
+      "BrakeLineR_LOD2": 8,
+      "total": 10318
+    }
+  },
+  "files": {
+    "paraglider_lod0.glb": 20306612,
+    "paraglider_fp.glb": 19540512,
+    "paraglider_wing.glb": 5813948,
+    "paraglider_lod1.glb": 5897972,
+    "paraglider_lod2.glb": 5362096,
+    "paraglider.fbx": 15388124
+  },
+  "materials": {
+    "PG_Chassis": "the trike on LOD0 and the first-person rig: a 2048 baked atlas (base colour, ORM, normal)",
+    "PG_ChassisLow": "the trike on LOD1 and LOD2: a 256 px palette (base colour, ORM, flat normal), no per-part detail",
+    "PG_Glass": "the wind deflector and the instrument glass: alpha blended, base colour alpha 0.22",
+    "PG_Wing": "canopy (top 0..0.46 V, underside 0.5..0.96 V), ribs, lines, risers, toggles, maillons; 2048 atlas; double sided",
+    "PG_PropDisc": "the spinning-propeller disc: alpha blended, double sided",
+    "PG_LinesAlpha": "the LinesAlpha strips: 64x80 RGBA, one row per line colour, alpha soft core; double sided, alpha blended (or alpha-to-coverage)"
+  }
+}
