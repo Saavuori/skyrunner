@@ -14,17 +14,22 @@
 //     frame the game is in (world/origin.js), so the same tile serves every frame and neighbours meet to the
 //     millimetre. Their edges hang skirts to hide the steps between levels. All the tiles are one batched mesh, each
 //     in a slot of its buffers (one draw, its ranges merged; a new tile sends only its own slot to the GPU, a few a
-//     frame, the most urgent first). Props stand on the finer tiles: one instanced draw per kind for all of them near
-//     enough.
+//     frame, the most urgent first). The near ground is drawn with detail textures by its biome (world/biome.js), and
+//     plants and rocks stand on the finer tiles: drawn by world/biomeflora.js as the Blender models, near, and their
+//     impostors further off, a few draws for all of them; procedural shapes until those have loaded (or if they fail).
 // Its budgets per graphics tier are TIERS in src/data/terrain.js; its numbers show in the ?stats overlay and in
 // window.__sky.world. Drawing code, so it may use Math freely; what decides the ground is in height.js / tilegen.js.
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, dot, float, fract, int, ivec2, mix, normalize, pow, textureLoad, uniform, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { attribute, cameraViewMatrix, dot, exp2, float, fract, int, ivec2, max, mix, normalize, pow, select as pick, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { camera, scene } from "../render/graphics.js";
 import { dropAt } from "../render/curve.js";
 import { save } from "../progress.js";
-import { HEIGHT, PREDICT, PROPS, TIERS, TILES } from "../data/terrain.js";
+import { HEIGHT, PREDICT, TIERS, TILES } from "../data/terrain.js";
+import { DETAIL, KINDS, TIERS as BIOME_TIERS } from "../data/biomes.js";
+import { TIERS as SCENERY_TIERS } from "../data/scenery.js";
+import { wantAsset, listedAsset } from "../assets.js";
+import { BF, biomeFloraClear, biomeFloraDraws, biomeFloraHide, biomeFloraDrop, biomeFloraFrame, biomeFloraReady, wantBiomeFlora } from "./biomeflora.js";
 import { RADIUS, childTiles, neighbours, tileKey, tileToUnit, unitToTile } from "./planet.js";
 import { homeDistance } from "./geo.js";
 import { buildTile, tileIndex, tileVertices } from "./tilegen.js";
@@ -46,13 +51,20 @@ export const ST = {
 // drawn), c, tx, ty, size, ang (angular radius), minH, maxH, empty, data, slot (in the batch), o (its centre in the
 // frame), vis (drawn this frame), pm (its props' matrices) }
 
-// ---------- the tiles' material: projection into the frame, slopes into normals ----------
+// ---------- the tiles' material: projection into the frame, slopes into normals, the biome's detail textures ----------
 // Every tile is drawn by one batched mesh (one draw, or a few ranges of it): a tile's vertices sit in a slot of its
 // buffers, slot s holding vertices s·V to (s+1)·V − 1, and what the projection needs per tile (its centre in the
-// frame's axes, the slopes' matrix, its offset from the batch) is three texels of a small float texture, row s
+// frame's axes, the slopes' matrix, its offset from the batch, where it starts on the height lattice) is three texels
+// of a small float texture, row s
 const uA = uniform(new THREE.Vector3()), uE = uniform(new THREE.Vector3()), uN = uniform(new THREE.Vector3());
 export const uDebug = uniform(ST.debug ? 1 : 0);
-function tileMaterial(tex, V) {
+// the detail textures (src/data/biomes.js LAYERS, packed four to a picture as each set's brightness about its mean:
+// art/scripts/env_ground_detail.py): mid-grey (no change) until they have loaded; uTwo blends in a second, larger scale
+// (High), uDetail turns them off
+const flatTex = (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })();
+const uFinest = uniform(13), uTwo = uniform(0), uDetail = uniform(DETAIL.strength);
+const DT = { nodes: { a: [], b: [] }, state: "idle", tier: "" };
+function tileMaterial(tex, V, N) {
     const d = attribute("position", "vec3"), h = attribute("aH", "float"), g = attribute("aG", "vec2"), col = attribute("aC", "vec4");
     const slot = int(vertexIndex).div(int(V));
     const uC = textureLoad(tex, ivec2(0, slot)), uM = textureLoad(tex, ivec2(1, slot)), uO = textureLoad(tex, ivec2(2, slot));
@@ -65,22 +77,59 @@ function tileMaterial(tex, V) {
     // the debug overlay: a colour for each level, lighter and darker on alternate tiles
     const lv = uC.w.floor(), par = fract(uC.w).mul(2);
     const dbg = vec3(fract(lv.mul(0.37).add(0.1)), fract(lv.mul(0.61).add(0.45)), fract(lv.mul(0.83).add(0.7))).mul(par.mul(0.35).add(0.65));
+    // the vertex's place on the height lattice, from its index in the slot (the grid, then the skirt's four edges:
+    // y = 0, x = N, y = N, x = 0): the detail textures' coordinates, the same for every tile that shares a point, in
+    // whatever frame, so they meet across tiles and never slide when the frame moves
+    const W = N + 1, G = W * W, loc = int(vertexIndex).sub(slot.mul(int(V))), inGrid = loc.lessThan(int(G));
+    const sk = max(loc.sub(int(G)), int(0)), edge = sk.div(int(W)), q = sk.mod(int(W));
+    const si = pick(edge.equal(int(1)), int(N), pick(edge.equal(int(3)), int(0), q)), sj = pick(edge.equal(int(0)), int(0), pick(edge.equal(int(2)), int(N), q));
+    const I = pick(inGrid, loc.mod(int(W)), si), J = pick(inGrid, loc.div(int(W)), sj), step = exp2(uFinest.sub(lv));
+    const vUV = varying(vec2(uO.z.add(float(I).mul(step)), uO.w.add(float(J).mul(step))).mul(DETAIL.repeat));
+    const w0 = attribute("aL0", "vec4"), w1 = attribute("aL1", "vec4");
+    const tA = texture(flatTex, vUV), tB = texture(flatTex, vUV), fA = texture(flatTex, vUV.div(DETAIL.far)), fB = texture(flatTex, vUV.div(DETAIL.far));
+    DT.nodes.a.push(tA, fA); DT.nodes.b.push(tB, fB);
+    // each picture is brightness about its mean, 0.5 = the mean: × 2 gives a factor that averages 1
+    const near = dot(tA, w0).add(dot(tB, w1)).mul(2), far = dot(fA, w0).add(dot(fB, w1)).mul(2);
+    const detail = mix(float(1), near.mul(mix(float(1), far, uTwo.mul(0.7))), uDetail);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
     m.positionNode = vec3(uO.x.add(x), h, uO.y.add(z));
     m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
-    m.colorNode = mix(pow(col.rgb, vec3(2.2)), dbg, uDebug.mul(0.65));
+    m.colorNode = mix(pow(col.rgb, vec3(2.2)).mul(detail), dbg, uDebug.mul(0.65));
     return m;
 }
+// the detail pictures for this tier (the 512² ones where the scenery's ground is 512² or less: Balanced)
+async function wantDetail(tier) {
+    if (DT.tier === tier) return;
+    DT.tier = tier;
+    const small = (SCENERY_TIERS[tier] || SCENERY_TIERS.balanced).ground.size <= 512;
+    const id = async k => { const base = `env.tex.biome_detail_${k}`; return small && await listedAsset(base + "_512") ? base + "_512" : base; };
+    const [a, b] = await Promise.all([wantAsset(await id("a")), wantAsset(await id("b"))]);
+    if (DT.tier !== tier) return;
+    if (!a || !b) { DT.state = "failed"; console.warn("streamed terrain: the detail textures are missing; the ground is drawn without them"); return; }
+    for (const t of [a, b]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; }
+    for (const nd of DT.nodes.a) nd.value = a;
+    for (const nd of DT.nodes.b) nd.value = b;
+    DT.state = "ready";
+}
 
-// ---------- props: one instanced draw per kind for all the tiles near enough ----------
+// ---------- props while the models load: one instanced draw per shape for all the tiles near enough ----------
+// src/data/biomes.js gives each kind a shape (a cone, a round crown, a column, a rock) and a colour: the procedural
+// stand-ins world/biomeflora.js's models replace once they have loaded, and the fallback if they fail
+const SHAPES = ["cone", "round", "column", "rock"];
 const propGeo = (() => {
-    const paint = (g, hex) => { const c = new THREE.Color(hex).convertSRGBToLinear(), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
-    const T = PROPS.kinds.tree, crown = paint(new THREE.ConeGeometry(0.32, 0.8, 7).translate(0, 0.6, 0), T.colour), trunk = paint(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 5).translate(0, 0.15, 0), T.trunk);
-    const rock = paint(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.6, 0.8).translate(0, 0.15, 0), PROPS.kinds.rock.colour);
-    return [mergeGeometries([crown.toNonIndexed(), trunk.toNonIndexed()]), rock];
+    const paint = (g, hex) => { const c = new THREE.Color(hex).convertSRGBToLinear(), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
+    const trunk = () => paint(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 5).translate(0, 0.15, 0), "#3a3028");
+    const cone = mergeGeometries([paint(new THREE.ConeGeometry(0.32, 0.8, 7).translate(0, 0.6, 0), "#ffffff"), trunk()]);
+    const round = mergeGeometries([paint(new THREE.IcosahedronGeometry(0.36, 1).scale(1, 0.85, 1).translate(0, 0.58, 0), "#ffffff"), trunk()]);
+    const column = paint(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7).translate(0, 0.45, 0), "#ffffff");
+    const rock = paint(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.6, 0.8).translate(0, 0.15, 0), "#ffffff");
+    return [cone, round, column, rock];
 })();
+// each kind: its shape, its height at scale 1 (m) and its colour (linear)
+const KSHAPE = KINDS.map(k => SHAPES.indexOf(k.fallback)), KSIZE = KINDS.map(k => k.kind === "rock" ? 2.5 : k.kind === "shrub" ? 3 : k.kind === "cactus" ? 9 : 14);
+const KCOL = KINDS.map(k => new THREE.Color(k.colour).convertSRGBToLinear());
 const propMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 
 // ---------- the batch: the tiles' buffers in slots, made once per tier ----------
 // B: { mesh, tex, data (the texture's floats), K slots, V vertices and I indices a slot, used (slots made so far),
@@ -94,15 +143,17 @@ function makeBatch() {
     dropBatch();
     const data = new Float32Array(K * SLOT), tex = new THREE.DataTexture(data, 3, K, THREE.RGBAFormat, THREE.FloatType);
     tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-    const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V));
+    const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V, N));
     Object.assign(mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, receiveShadow: true, castShadow: false });
     mesh.userData.stream = true;
-    const props = propGeo.map((g, kind) => makeProps(kind, 1024));
-    ST.B = B = { mesh, tex, data, K, V, I, index: new THREE.BufferAttribute(new Uint32Array(index), 1), used: 0, free: [], inst: [], tile: new Array(K).fill(null), bx: 0, bz: 0, props, propSet: new Set(), dirty: true };
+    const props = propGeo.map((g, shape) => makeProps(shape, 1024)), propGroup = new THREE.Group();
+    propGroup.name = "streamed props (fallback shapes)"; propGroup.userData.stream = true; propGroup.add(...props);
+    ST.B = B = { mesh, tex, data, K, V, I, propGroup, index: new THREE.BufferAttribute(new Uint32Array(index), 1), used: 0, free: [], inst: [], tile: new Array(K).fill(null), bx: 0, bz: 0, props, propSet: new Set(), dirty: true };
 }
-function makeProps(kind, cap) {
-    const im = new THREE.InstancedMesh(propGeo[kind], propMat, cap);
-    im.count = 0; im.frustumCulled = false; im.castShadow = false; im.userData.stream = true; im.userData.kind = kind;
+function makeProps(shape, cap) {
+    const im = new THREE.InstancedMesh(propGeo[shape], propMat, cap);
+    im.count = 0; im.frustumCulled = false; im.castShadow = false; im.userData.kind = shape;
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     return im;
 }
@@ -116,12 +167,13 @@ function clearBatch() {
 function dropBatch() {
     if (!B) return;
     for (const o of [B.mesh, ...B.props]) { if (o.parent) o.parent.remove(o); o.dispose(); }
+    if (B.propGroup.parent) B.propGroup.parent.remove(B.propGroup);
     B.mesh.material.dispose(); B.tex.dispose();
     B = null;
 }
 // a made tile into a free slot: its vertices copied into the batch's buffers (only that range goes to the GPU). A
 // new slot is added to the batch with its index; a slot used again keeps its index, the same for every tile
-const _g = new THREE.BufferGeometry(), ATTR = [["position", "pos", 3], ["aH", "h", 1], ["aG", "grad", 2], ["aC", "col", 4]];
+const _g = new THREE.BufferGeometry(), ATTR = [["position", "pos", 3], ["aH", "h", 1], ["aG", "grad", 2], ["aC", "col", 4], ["aL0", "lay0", 4], ["aL1", "lay1", 4]];
 function takeSlot(r) {
     const D = r.data;
     let s;
@@ -135,6 +187,8 @@ function takeSlot(r) {
         _g.setAttribute("aH", new THREE.BufferAttribute(D.h, 1));
         _g.setAttribute("aG", new THREE.BufferAttribute(D.grad, 2));
         _g.setAttribute("aC", new THREE.BufferAttribute(D.col, 4, true));
+        _g.setAttribute("aL0", new THREE.BufferAttribute(D.lay0, 4, true));
+        _g.setAttribute("aL1", new THREE.BufferAttribute(D.lay1, 4, true));
         s = B.mesh.addGeometry(_g, B.V, B.I);
         for (const [name] of ATTR) _g.deleteAttribute(name);
         if (s !== B.used) throw new Error("streamed terrain: batch slots out of order");
@@ -144,7 +198,7 @@ function takeSlot(r) {
     r.slot = s; B.tile[s] = r; r.vis = false;
     return true;
 }
-const tileBytes = N => tileVertices(N) * (12 + 4 + 8 + 4) + tileIndex(N).length * 4;
+const tileBytes = N => tileVertices(N) * (12 + 4 + 8 + 4 + 8) + tileIndex(N).length * 4;
 
 // ---------- placing a tile in the frame ----------
 function place(r) {
@@ -156,46 +210,52 @@ function place(r) {
     const eps = 10, at = v => { const p = [c[0] + v[0] * eps / R, c[1] + v[1] * eps / R, c[2] + v[2] * eps / R]; return F.fromUnit(p); };
     const px = at(r.tx), py = at(r.ty), a = (px.x - o.x) / eps, b = (py.x - o.x) / eps, cc = (px.z - o.z) / eps, dd = (py.z - o.z) / eps, det = a * dd - b * cc;
     D[i + 4] = dd / det; D[i + 5] = -cc / det; D[i + 6] = -b / det; D[i + 7] = a / det;
-    D[i + 8] = o.x - B.bx; D[i + 9] = o.z - B.bz;
+    D[i + 8] = o.x - B.bx; D[i + 9] = o.z - B.bz; D[i + 10] = r.org[0]; D[i + 11] = r.org[1];
     B.tex.needsUpdate = true;
-    r.placed = ST.frameNo; r.pm = null;
+    r.placed = ST.frameNo; r.pm = null; r.pp = null;
 }
-// a tile's props, as instance matrices about its centre (worked out when first wanted in this frame)
+// a tile's props: their places in the frame (pp: x, y, z each), and as the stand-ins' instance matrices about its
+// centre, by shape, with their colours (worked out when first wanted in this frame)
 function placeProps(r) {
-    const P = r.data.props, F = frame, c = r.c, o = r.o, n = propGeo.map(() => 0), k = propGeo.map(() => 0);
-    for (let i = 0; i < P.n; i++) n[P.kind[i]]++;
-    r.pm = n.map(m => new Float32Array(m * 16));
+    const P = r.data.props, F = frame, c = r.c, o = r.o, n = SHAPES.map(() => 0), k = SHAPES.map(() => 0);
+    r.pp = new Float32Array(P.n * 3);
+    for (let i = 0; i < P.n; i++) n[KSHAPE[P.kind[i]]]++;
+    r.pm = n.map(m => new Float32Array(m * 16)); r.pc = n.map(m => new Float32Array(m * 3));
     for (let i = 0; i < P.n; i++) {
-        const p = F.fromUnit([c[0] + P.at[i * 3], c[1] + P.at[i * 3 + 1], c[2] + P.at[i * 3 + 2]]), s = P.s[i], kind = P.kind[i];
+        const p = F.fromUnit([c[0] + P.at[i * 3], c[1] + P.at[i * 3 + 1], c[2] + P.at[i * 3 + 2]]), kind = P.kind[i], sh = KSHAPE[kind], s = P.s[i] * KSIZE[kind];
+        r.pp[i * 3] = p.x; r.pp[i * 3 + 1] = P.y[i]; r.pp[i * 3 + 2] = p.z;
         _q.setFromAxisAngle(UP, P.yaw[i]); _s.set(s, s, s); _p.set(p.x - o[0], P.y[i] - 0.3, p.z - o[1]);
-        _m.compose(_p, _q, _s).toArray(r.pm[kind], k[kind]++ * 16);
+        _m.compose(_p, _q, _s).toArray(r.pm[sh], k[sh] * 16);
+        const t = 0.85 + 0.3 * P.tint[i] / 255; _c.copy(KCOL[kind]).multiplyScalar(t).toArray(r.pc[sh], k[sh]++ * 3);
     }
 }
-// the props of these tiles into the shared instanced meshes
+// the stand-ins of these tiles into the shared instanced meshes
 function fillProps(list) {
-    for (let kind = 0; kind < B.props.length; kind++) {
+    for (let sh = 0; sh < B.props.length; sh++) {
         let n = 0;
-        for (const r of list) n += r.pm[kind].length / 16;
-        let im = B.props[kind];
+        for (const r of list) n += r.pm[sh].length / 16;
+        let im = B.props[sh];
         if (n > im.instanceMatrix.count) {
-            const big = makeProps(kind, Math.max(n, im.instanceMatrix.count * 2));
-            if (im.parent) { im.parent.remove(im); scene.add(big); }
-            im.dispose(); im = B.props[kind] = big;
+            const big = makeProps(sh, Math.max(n, im.instanceMatrix.count * 2));
+            if (im.parent) { const g = im.parent; g.remove(im); g.add(big); }
+            im.dispose(); im = B.props[sh] = big;
         }
-        const M = im.instanceMatrix.array;
+        const M = im.instanceMatrix.array, C = im.instanceColor.array;
         let k = 0;
         for (const r of list) {
-            const a = r.pm[kind], ox = r.o[0] - B.bx, oz = r.o[1] - B.bz;
-            M.set(a, k * 16);
+            const a = r.pm[sh], ox = r.o[0] - B.bx, oz = r.o[1] - B.bz;
+            M.set(a, k * 16); C.set(r.pc[sh], k * 3);
             for (let j = k * 16, e = j + a.length; j < e; j += 16) { M[j + 12] += ox; M[j + 14] += oz; }
             k += a.length / 16;
         }
         im.count = n;
         im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
+        im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, n * 3); im.instanceColor.needsUpdate = true;
     }
 }
 function makeMesh(r) {
     if (!takeSlot(r)) return false;
+    r.org = r.data.org;
     place(r);
     // the vertex data now lives in the batch: keep only what placing the props needs
     const P = r.data.props;
@@ -208,6 +268,7 @@ function dropMesh(r) {
     if (r.slot == null) return;
     if (B && B.tile[r.slot] === r) { B.mesh.setVisibleAt(B.inst[r.slot], false); B.tile[r.slot] = null; B.free.push(r.slot); }
     ST.stats.props -= r.pn || 0;
+    biomeFloraDrop(r);
     r.slot = null; r.pm = null; r.vis = false;
 }
 
@@ -369,11 +430,14 @@ function setTier() {
     resetStream();
     ST.tier = tier; ST.T = TIERS[tier]; ST.N = ST.T.cells;
     ST.maxLevel = TILES.lattice - (31 - Math.clz32(ST.N));
+    uFinest.value = ST.maxLevel; uTwo.value = (BIOME_TIERS[tier] || BIOME_TIERS.balanced).detailFar ? 1 : 0;
     makeBatch();
+    wantDetail(tier);
     startWorkers(ST.T.workers);
 }
 // forget every tile (a new tier, or a test); the batch's buffers stay for the next tiles
 export function resetStream() {
+    biomeFloraClear();
     for (const r of ST.cache.values()) dropMesh(r);
     if (B) clearBatch();
     ST.cache.clear(); ST.uploads.length = 0; ST.drawn.clear(); ST.list = null;
@@ -386,12 +450,12 @@ ST.gen = 1;
 const STEP = 2048;
 // main.js calls this once a frame, after the camera is placed: cam is where it is, vel the aircraft's velocity
 export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
-    if (!ST.on) { if (B) { B.mesh.visible = false; for (const im of B.props) im.visible = false; } return; }
+    if (!ST.on) { if (B) { B.mesh.visible = false; for (const im of B.props) im.visible = false; } biomeFloraHide(); return; }
     setTier();
     ST.frame++;
     const S = ST.stats, T = ST.T, t0 = performance.now();
     // the batch goes into the scene with its first tile (its shaders are built for the buffers it then has)
-    if (!B.mesh.parent && B.used) { scene.add(B.mesh); for (const im of B.props) scene.add(im); }
+    if (!B.mesh.parent && B.used) { scene.add(B.mesh); scene.add(B.propGroup); }
     B.mesh.visible = true; for (const im of B.props) im.visible = true;
     // a new frame, or the camera far from the batch: every tile is placed again (its own data does not change)
     const bx = Math.round(cam.x / STEP) * STEP, bz = Math.round(cam.z / STEP) * STEP;
@@ -451,17 +515,23 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
         if (r.data.props && d < T.propsFar + r.size) near.push(r);
     }
     ST.drawn = now;
-    // the props of the tiles near enough, refilled when that set changes or the batch moves
-    if (B.dirty || near.length !== B.propSet.size || near.some(r => !B.propSet.has(r))) {
-        for (const r of near) if (!r.pm) placeProps(r);
-        fillProps(near);
-        B.propSet = new Set(near); B.dirty = false;
-    }
+    // the props of the tiles near enough, placed again when that set changes or the batch or frame moves: the Blender
+    // models (world/biomeflora.js) once they have all loaded, the procedural stand-ins until then
+    if (near.length) wantBiomeFlora();
+    const models = biomeFloraReady(), changed = B.dirty || models !== B.models || near.length !== B.propSet.size || near.some(r => !B.propSet.has(r));
+    if (changed) for (const r of near) if (!r.pp) placeProps(r);
+    if (models) {
+        if (changed) { for (const im of B.props) im.count = 0; }
+        biomeFloraFrame(near, cam, changed ? (ST.frameNo !== B.flFrame ? "moved" : true) : false, T.propsFar);
+        B.flFrame = ST.frameNo;
+    } else if (changed) fillProps(near);
+    if (changed) { B.propSet = new Set(near); B.dirty = false; B.models = models; }
     let queued = 0, active = 0, made = 0, empty = 0;
     for (const r of ST.cache.values()) { if (r.state === "queued") queued++; else if (r.state === "active") active++; else { made++; if (r.empty) empty++; } }
     evict(made);
     Object.assign(S, { drawn: list.length, visible: vis, queued, active, cached: made, empty, slots: B.used - B.free.length, frameNo, mode: ST.workers.length ? `${ST.workers.length} workers` : "main thread" });
-    S.shown = B.props.reduce((n, im) => n + im.count, 0);
+    S.shown = B.models ? BF.stats.near + BF.stats.mid + BF.stats.imp : B.props.reduce((n, im) => n + im.count, 0);
+    S.plants = B.models ? "models" : BF.state;
     S.bytes = B.used * tileBytes(ST.N);
     // this frame's own time on the main thread (choosing, uploading, any tiles made here), smoothed
     S.ms += (performance.now() - t0 - S.ms) * 0.05;
@@ -482,7 +552,7 @@ export function setStreamWorkers(on) { ST.wantWorkers = !!on; const t = ST.tier;
 // the stream's state for the tests and the stats overlay
 export function streamInfo() {
     const S = ST.stats, gen = Object.fromEntries(Object.entries(S.gen).map(([l, g]) => [l, { n: g.n, avg: +(g.ms / g.n).toFixed(2), max: +g.max.toFixed(2) }]));
-    return { ...S, gen, tier: ST.tier, cells: ST.N, maxLevel: ST.maxLevel, failed: ST.failed, mb: +(S.bytes / 1048576).toFixed(1), capacity: B ? B.K : 0, draws: B ? 1 + B.props.filter(im => im.count).length : 0 };
+    return { ...S, gen, tier: ST.tier, cells: ST.N, maxLevel: ST.maxLevel, failed: ST.failed, mb: +(S.bytes / 1048576).toFixed(1), capacity: B ? B.K : 0, draws: B ? 1 + B.props.filter(im => im.count).length + biomeFloraDraws() : 0, detail: DT.state, flora: { ...BF.stats, state: BF.state, full: BF.full } };
 }
 // how long until nothing is queued or being made, and every made tile has its mesh (for the tests and shots)
 export const streamIdle = () => !ST.on || (ST.T && ![...ST.cache.values()].some(r => r.state === "queued" || r.state === "active" || r.state === "upload"));

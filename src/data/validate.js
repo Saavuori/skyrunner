@@ -16,8 +16,9 @@ import * as services from "./services.js";
 import * as discovery from "./discovery.js";
 import * as pay from "./pay.js";
 import * as terrain from "./terrain.js";
+import * as biomes from "./biomes.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -148,9 +149,9 @@ export function validateContent(C = CONTENT) {
     // the planet's geography, climate and drainage (data/geo.js): every number finite, ranges in order, latitude tables
     // from the equator up, grid levels the tiles have
     {
-        const { GEO, HOME_SEA, CLIMATE, BIOMES, DRAINAGE } = C.geo;
+        const { GEO, HOME_SEA, CLIMATE, DRAINAGE } = C.geo;
         const finite = (w, o) => { if (typeof o === "number") num(w, o); else if (Array.isArray(o)) o.forEach((v, i) => finite(`${w}[${i}]`, v)); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) finite(`${w}.${k}`, v); else if (typeof o !== "string") bad(w, `${JSON.stringify(o)} is not a number`); };
-        for (const [k, o] of Object.entries({ GEO, HOME_SEA, CLIMATE, BIOMES, DRAINAGE })) finite(`geo.${k}`, o);
+        for (const [k, o] of Object.entries({ GEO, HOME_SEA, CLIMATE, DRAINAGE })) finite(`geo.${k}`, o);
         const range = (w, r, lo = -Infinity, hi = Infinity) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [low, high]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], lo, hi); if (!(r[0] <= r[1])) bad(w, "low must not be above high"); };
         const P = GEO.plates;
         int("geo.GEO.plates.count", P.count, 3, 64); num("geo.GEO.plates.minSep", P.minSep, 1, 60); num("geo.GEO.plates.continental", P.continental, 0, 1); num("geo.GEO.plates.blend", P.blend, 1);
@@ -178,9 +179,6 @@ export function validateContent(C = CONTENT) {
         for (const k of ["sea", "land", "lift", "windward"]) num(`geo.CLIMATE.march.${k}`, M[k], 0);
         lat("geo.CLIMATE.march.recycle", M.recycle, 0, 0.99); lat("geo.CLIMATE.march.itcz", M.itcz, 0, 1);
         num("geo.CLIMATE.lapse", CLIMATE.lapse, 0, 15); num("geo.CLIMATE.evaporation.min", CLIMATE.evaporation.min, 1);
-        if (!(BIOMES.ice < BIOMES.cold && BIOMES.cold < BIOMES.tropical)) bad("geo.BIOMES", "ice, cold and tropical must rise");
-        num("geo.BIOMES.arid", BIOMES.arid, 0, 5);
-        for (const f of ["ocean", "ice", "cold", "arid", "tropical", "temperate"]) if (!BIOMES.families.includes(f)) bad("geo.BIOMES.families", `${f} must be there: world/climate.js names it`);
         // the drainage grids: the coarse one over the whole planet, the fine one per macro-region (level 2)
         int("geo.DRAINAGE.coarse", DRAINAGE.coarse, 3, 9); int("geo.DRAINAGE.fine", DRAINAGE.fine, DRAINAGE.coarse + 1, 12);
         if (DRAINAGE.fine - DRAINAGE.coarse > 5) bad("geo.DRAINAGE.fine", "at most 5 levels below the coarse grid");
@@ -191,7 +189,7 @@ export function validateContent(C = CONTENT) {
 
     // the streamed terrain (data/terrain.js): its lattice, the home sea's cap under the floor, each tier's budgets
     {
-        const { HEIGHT, TILES, COLOURS, PROPS, TIERS: T, PREDICT, PRIORITY, ORIGIN, CURVE } = C.terrain, D = HEIGHT.detail, Hm = HEIGHT.home;
+        const { HEIGHT, TILES, COLOURS, TIERS: T, PREDICT, PRIORITY, ORIGIN, CURVE } = C.terrain, D = HEIGHT.detail, Hm = HEIGHT.home;
         num("terrain.HEIGHT.detail.wavelength", D.wavelength, 50); int("terrain.HEIGHT.detail.octaves", D.octaves, 1, 8);
         num("terrain.HEIGHT.detail.base", D.base, 0, 50); num("terrain.HEIGHT.detail.perMetre", D.perMetre, 0, 1); num("terrain.HEIGHT.detail.max", D.max, 0, 1000);
         // the generated ground must stay under the floor drawn under the sea, or it would show through the islands' sea
@@ -200,14 +198,7 @@ export function validateContent(C = CONTENT) {
         int("terrain.TILES.root", TILES.root, 0, 10); int("terrain.TILES.lattice", TILES.lattice, TILES.root + 4, C.world.LEVELS.max); num("terrain.TILES.sea", TILES.sea, -100, 0);
         (Array.isArray(TILES.deepMargin) ? TILES.deepMargin : [NaN]).forEach((v, i) => num(`terrain.TILES.deepMargin[${i}]`, v, 0, 1000));
         num("terrain.TILES.skirt.base", TILES.skirt.base, 0, 100); num("terrain.TILES.skirt.perCell", TILES.skirt.perCell, 0, 5);
-        for (const [k, v] of Object.entries(COLOURS)) if (typeof v === "string") hex(`terrain.COLOURS.${k}`, v); else num(`terrain.COLOURS.${k}`, v, -50, 50);
-        int("terrain.PROPS.level", PROPS.level, TILES.root, TILES.lattice); num("terrain.PROPS.tries", PROPS.tries, 0, 5000); num("terrain.PROPS.slope", PROPS.slope, 0, 5);
-        for (const k of ["tree", "rock"]) {
-            const P = PROPS.kinds[k], w = `terrain.PROPS.kinds.${k}`;
-            if (!P) { bad(w, "must be there: world/tilegen.js and world/stream.js draw it"); continue; }
-            hex(`${w}.colour`, P.colour); if (P.trunk) hex(`${w}.trunk`, P.trunk);
-            if (!Array.isArray(P.size) || !(P.size[0] > 0 && P.size[1] >= P.size[0])) bad(`${w}.size`, "needs [smallest, largest] above 0");
-        }
+        for (const k of ["seabed", "shallows"]) hex(`terrain.COLOURS.${k}`, COLOURS[k]);
         for (const tier of Object.keys(C.scenery.TIERS)) {
             const t = T[tier], w = `terrain.TIERS.${tier}`;
             if (!t) { bad(w, "every graphics tier needs its terrain budgets"); continue; }
@@ -223,6 +214,66 @@ export function validateContent(C = CONTENT) {
         // the floating origin moves every 2 to 5 km (docs/MASTER_PLAN_WORLD.md)
         num("terrain.ORIGIN.shiftKm", ORIGIN.shiftKm, 2, 5);
         num("terrain.CURVE.start", CURVE.start, 0, 20000); num("terrain.CURVE.hazeFrom", CURVE.hazeFrom, 0, 10000); num("terrain.CURVE.hazeScale", CURVE.hazeScale, 100, 100000);
+    }
+
+    // the biomes (data/biomes.js): four families, thresholds in order, colours, the detail layers and the plants' kinds,
+    // every model one of the scenery's, chances in [0, 1], budgets for every graphics tier
+    {
+        const { FAMILIES, NAMES, CLIMATE: BC, GROUND: BG, PALETTE, LAYERS, DETAIL, KINDS, PLANTS: BP, TIERS: BT, WEATHER: BW } = C.biomes;
+        if (JSON.stringify(FAMILIES) !== JSON.stringify(["tropical", "temperate", "boreal", "arid"])) bad("biomes.FAMILIES", "the four families, in the order world/biome.js keeps their weights");
+        for (const f of FAMILIES) { str(`biomes.NAMES.${f}`, NAMES[f]); }
+        const pos = (w, v, hi = Infinity) => num(w, v, 0, hi);
+        pos("biomes.CLIMATE.warp.amp", BC.warp.amp, 1000); pos("biomes.CLIMATE.warp.wavelength", BC.warp.wavelength, 20000); int("biomes.CLIMATE.warp.octaves", BC.warp.octaves, 1, 8);
+        pos("biomes.CLIMATE.jitter.temperature", BC.jitter.temperature, 10); pos("biomes.CLIMATE.jitter.aridity", BC.jitter.aridity, 0.6); pos("biomes.CLIMATE.jitter.wavelength", BC.jitter.wavelength, 20000); int("biomes.CLIMATE.jitter.octaves", BC.jitter.octaves, 1, 8);
+        for (const k of ["tropical", "boreal", "arid", "coast"]) for (const [q, v] of Object.entries(BC[k])) num(`biomes.CLIMATE.${k}.${q}`, v, -50, 1000);
+        for (const k of ["tropical", "boreal", "arid"]) if (!(BC[k].span > 0)) bad(`biomes.CLIMATE.${k}.span`, "must be above 0: the families blend across it");
+        if (!(BC.boreal.below + BC.boreal.span < BC.tropical.above - BC.tropical.span)) bad("biomes.CLIMATE", "the boreal blend must end below where the tropical one starts (temperate lies between)");
+        if (!(BG.snow.below < BG.treeline.below && BG.treeline.below < BC.boreal.below)) bad("biomes.GROUND", "snow, the treeline and the boreal line must rise");
+        if (!(BG.rock.from < BG.rock.full)) bad("biomes.GROUND.rock", "from must be below full");
+        for (const f of FAMILIES) {
+            const c = BG.cover[f], w = `biomes.GROUND.cover.${f}`;
+            if (!c) { bad(w, "every family needs its forest cover"); continue; }
+            num(`${w}.cover[0]`, c.cover[0], 0, 1); num(`${w}.cover[1]`, c.cover[1], 0, 1); num(`${w}.a[0]`, c.a[0], 0, 10); num(`${w}.a[1]`, c.a[1], c.a[0], 10);
+            for (const k of ["open", "dry", "forest"]) hex(`biomes.PALETTE.${f}.${k}`, PALETTE[f] && PALETTE[f][k]);
+        }
+        for (const k of ["tundra", "rock", "aridRock", "snow", "beach", "shingle"]) hex(`biomes.PALETTE.${k}`, PALETTE[k]);
+        pos("biomes.GROUND.patches.wavelength", BG.patches.wavelength, 1e5); pos("biomes.GROUND.patches.edge", BG.patches.edge, 0.5); pos("biomes.GROUND.variation.amount", BG.variation.amount, 0.5);
+        if (LAYERS.length !== 8) bad("biomes.LAYERS", "eight layers: two pictures of four");
+        for (const l of LAYERS) if (!(l in C.scenery.GROUND_SETS)) bad(`biomes.LAYERS.${l}`, "not one of the ground sets (data/scenery.js GROUND_SETS)");
+        num("biomes.DETAIL.repeat", DETAIL.repeat, 1, 16); if (!Number.isInteger(DETAIL.repeat)) bad("biomes.DETAIL.repeat", "whole repeats a lattice cell, so the tiles' textures meet"); num("biomes.DETAIL.far", DETAIL.far, 1, 32); num("biomes.DETAIL.strength", DETAIL.strength, 0, 2);
+        const models = new Set(Object.values(C.scenery.MODELS).flat()), names = KINDS.map(k => k.model);
+        unique("biomes.KINDS", names);
+        if (KINDS.length > 255) bad("biomes.KINDS", "at most 255 kinds: the tiles keep a byte");
+        KINDS.forEach((k, i) => {
+            const w = `biomes.KINDS[${i}]`;
+            if (!models.has(k.model)) bad(`${w}.model`, `${k.model} is not one of the scenery's models (data/scenery.js MODELS)`);
+            if (!["tree", "shrub", "cactus", "rock"].includes(k.kind)) bad(`${w}.kind`, "tree, shrub, cactus or rock");
+            if (!["cone", "round", "column", "rock"].includes(k.fallback)) bad(`${w}.fallback`, "cone, round, column or rock");
+            if (!/^#[0-9a-f]{6}$/i.test(k.colour || "")) bad(`${w}.colour`, "a #rrggbb colour");
+            if (!(Array.isArray(k.scale) && k.scale[0] > 0 && k.scale[1] >= k.scale[0])) bad(`${w}.scale`, "[smallest, largest] above 0");
+            if (k.sink !== undefined) num(`${w}.sink`, k.sink, 0, 0.8);
+            for (const g of ["imp", "impFlat"]) if (k[g] !== undefined && !(Array.isArray(k[g]) && k[g].length === 3 && k[g].every(v => v > 0 && v < 3))) bad(`${w}.${g}`, "three colour gains above 0");
+        });
+        int("biomes.PLANTS.level", BP.level, C.terrain.TILES.root, C.terrain.TILES.lattice); num("biomes.PLANTS.above", BP.above, -30, 100); num("biomes.PLANTS.slope", BP.slope, 0, 5);
+        BP.share.forEach((v, i) => { num(`biomes.PLANTS.share[${i}]`, v, 0, 1); if (i && !(v <= BP.share[i - 1])) bad("biomes.PLANTS.share", "must fall level by level (a coarse tile keeps a subset)"); });
+        if (BP.share[0] !== 1) bad("biomes.PLANTS.share", "the finest tiles keep every spot (share[0] = 1)");
+        const T = C.terrain.TIERS, finest = t => C.terrain.TILES.lattice - Math.log2(T[t].cells);
+        for (const t of Object.keys(T)) if (finest(t) - BP.share.length + 1 > BP.level) bad("biomes.PLANTS.share", `needs a share for every level from ${BP.level} to ${finest(t)} (the ${t} tier's finest)`);
+        const kindsIn = (w, o) => { if (!o) return; for (const [m, v] of Object.entries(o)) { if (!names.includes(m)) bad(`${w}.${m}`, "not one of KINDS"); num(`${w}.${m}`, v, 0, 100); } };
+        for (const f of [...FAMILIES, "tundra"]) {
+            const r = BP[f], w = `biomes.PLANTS.${f}`;
+            if (!r) { bad(w, "every family (and the tundra) needs its plants"); continue; }
+            for (const k of ["forest", "open", "rocks"]) if (r[k] !== undefined) num(`${w}.${k}`, r[k], 0, 1);
+            for (const k of ["plants", "openPlants", "coastPlants", "rockKinds"]) kindsIn(`${w}.${k}`, r[k]);
+            for (const k of ["rockKinds"]) if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind !== "rock") bad(`${w}.${k}.${m}`, "is not a rock"); }
+        }
+        for (const tier of Object.keys(C.scenery.TIERS)) {
+            const t = BT[tier], w = `biomes.TIERS.${tier}`;
+            if (!t) { bad(w, "every graphics tier needs its plant distances"); continue; }
+            num(`${w}.lod0`, t.lod0, 0, 1000); num(`${w}.mesh`, t.mesh, t.lod0, 5000); num(`${w}.rocks`, t.rocks, 0, 10000);
+            for (const k of ["shadows", "detailFar"]) if (typeof t[k] !== "boolean") bad(`${w}.${k}`, "true or false");
+        }
+        for (const f of FAMILIES) { const v = BW[f]; if (!v) { bad(`biomes.WEATHER.${f}`, "every family needs its weather leanings"); continue; } for (const k of ["showers", "haze", "gust"]) num(`biomes.WEATHER.${f}.${k}`, v[k], 0, 5); }
     }
 
     // weather

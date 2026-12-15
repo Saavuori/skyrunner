@@ -2,7 +2,7 @@
 // Plain data, no logic: world/height.js (the height of the generated world), world/tilegen.js (a tile's mesh),
 // world/stream.js (which tiles are drawn, built and kept) and world/origin.js (the flat frames the game runs in) read
 // it. docs/ARCHITECTURE.md ("Streamed terrain") explains how they fit together.
-export const VERSION = 1;
+export const VERSION = 2;
 
 // The height of the generated world: world/geo.js's elevation plus detail. Detail is a fractal noise of `octaves`
 // octaves from `wavelength` metres down, as tall as `base` + `perMetre` × |elevation| metres, at most `max`.
@@ -27,25 +27,9 @@ export const TILES = {
     skirt: { base: 4, perCell: 0.35 },
 };
 
-// The colours of the generated ground (sRGB), by height, slope, temperature and dryness (indicative only: the real
-// biome art is world step 5a-4). Temperature is the latitude's mean at sea level, `lapse` °C colder per km up.
-export const COLOURS = {
-    seabed: "#3a5a5c", shallows: "#b9a77d", sand: "#d4c290", grass: "#5f7d36", forest: "#2f4d24", dry: "#a08a58",
-    rock: "#6c655c", snow: "#eef1f4", tundra: "#7d7a5c",
-    beach: 3, snowBelow: -6, tundraBelow: 2, steep: 0.65, rocky: 0.45, arid: 0.6, lapse: 6.5,
-};
-
-// Props on generated land: one batched draw per kind per tile, on tiles of level `level` and finer, drawn within the
-// tier's propsFar metres. A tile tries `tries` spots per km² (× the tier's density); a spot keeps a prop if the
-// ground is above `above` m, flatter than `slope`, and a random draw passes the kind's chance at that temperature and
-// dryness.
-export const PROPS = {
-    level: 12, tries: 260, above: 3, slope: 0.55,
-    kinds: {
-        tree: { colour: "#2d4a22", trunk: "#4b3a28", size: [6, 14], warm: 4, wet: 0.5 },
-        rock: { colour: "#7a736a", size: [1.5, 5], warm: -40, wet: 0 },
-    },
-};
+// The sea floor's colours (sRGB) under the generated world's sea: deep water, and the shallows by the shore. The land's
+// own colours, and its plants and rocks, come from its biome (src/data/biomes.js).
+export const COLOURS = { seabed: "#3a5a5c", shallows: "#b9a77d" };
 
 // What each graphics tier may spend on the streamed terrain:
 //   cells      a tile's cells along an edge (2^k); the finest level is lattice − log2(cells)
