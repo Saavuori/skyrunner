@@ -1,0 +1,29 @@
+# The Quest build's shared core (quest/): its data must match src/data, and the C# world generation and flight model
+# must match the web build (tests/fixtures/determinism.json, quest/Tests/Fixtures/cross-probes.json,
+# tests/fixtures/golden-flights.json). No Unity here: the core builds and tests with the .NET SDK alone.
+name: Quest shared core
+
+on:
+  push:
+    paths: ["quest/**", "src/world/**", "src/flight/**", "src/data/**", "src/progress.js", "tests/fixtures/**", "tests/determinism-probe.js", ".github/workflows/quest-core.yml"]
+  pull_request:
+    paths: ["quest/**", "src/world/**", "src/flight/**", "src/data/**", "src/progress.js", "tests/fixtures/**", "tests/determinism-probe.js", ".github/workflows/quest-core.yml"]
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: The exported data matches src/data
+        run: node quest/tools/export-data.mjs --check
+      - name: The cross-check fixture matches the web build
+        run: node quest/tools/make-probes.mjs --check
+      - name: The C# core matches the web build
+        run: dotnet test quest/Tests/Core.Tests --logger "console;verbosity=normal"

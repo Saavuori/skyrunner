@@ -54,7 +54,7 @@ namespace SkyRunner.Core.Flight
         }
         public static double ChtTarget(double rpm, double V) => 70 + 170 * Math.Pow(rpm, 1.3) * (1.25 - 0.45 * Js.Min(1, V / 50));
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
-        static double Sq(double v) => v * v;   // JS `v ** 2` (V8 and .NET both give x * x exactly)
+        static double Sq(double v) => v * v;   // JS `v ** 2` (.NET's Math.Pow(v, 2) replays the golden flights no differently)
 
         public void EngineHeat(double dt)
         {
