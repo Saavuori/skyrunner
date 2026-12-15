@@ -16,12 +16,13 @@ import { UPGRADES } from "./data/upgrades.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
 import { HOME_STRIP, ID_RE, LEGACY_EASY, legacyStrip, reachOf } from "./world/ids.js";
 import { GENERATOR_VERSION, WORLD_ID } from "./world/planet.js";
+import { VERSION as SETTLEMENTS } from "./data/settlements.js";
 import { fromVisited, newDiscovery, settle } from "./discovery.js";
 import { cleanTracks } from "./tracks.js";
 import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
 
-export const VERSION = 8, SLOTS = 3;
+export const VERSION = 9, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -40,7 +41,7 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null };
 // (src/tracks.js); dest, the strip picked to fly to next (null: the next island along the chain).
 // Deliveries (src/world/delivery.js, version 8): job, the load aboard, { to: its destination (always dest too), from:
 // the strip its pay was quoted from, crates, pay }; trips, the deliveries made.
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -153,6 +154,10 @@ export const MIGRATE = {
         s.version = 8;
         return s;
     },
+    // 8 → 9: the generated world's settlements (step 5a-5) have IDs a save may hold (gen.F.X.Y, from world/ids.js);
+    // the save says which version of their placement (src/data/settlements.js) made them, so a later change to it can
+    // carry them over. A version-8 save holds none yet.
+    8: s => Object.assign(s, { settlements: SETTLEMENTS, version: 9 }),
 };
 // (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
 const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
@@ -199,7 +204,7 @@ export function problems(s) {
         if (!id(s.at)) out.push("at");
         if (!s.visited.every(id)) out.push("visited");
         if ("max" in s) out.push("max");
-        if (typeof s.worldId !== "string" || !whole(s.generatorVersion)) out.push("world");
+        if (typeof s.worldId !== "string" || !whole(s.generatorVersion) || !whole(s.settlements)) out.push("world");
         if (!validPlaces(s)) out.push("places");
         if (s.dest !== null && !id(s.dest)) out.push("dest");
     }
