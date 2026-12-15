@@ -396,7 +396,10 @@ Fly to list now offers a ferry to the mainland.
   thread). Every strip is long enough for the starting aircraft, light, with a 1.5× margin (checked by the tests).
 - **Drawn:** the islands' runway builder with markings by surface (a new packed-dirt texture), a windsock, edge lights
   and PAPI at towns and bigger, the airfield's Blender models by tier (fuel tank, hangar, terminal, tower), and the
-  houses by biome, merged per settlement (one or two draws), plain boxes until the models load. Two new houses made in
+  houses by biome, merged per settlement (one or two draws), plain boxes until the models load. The unpaved strips
+  take the colour of the ground round them (`STRIP_LOOK` in `src/data/scenery.js`): grass a little lighter and greener
+  than the field, with soft mowing stripes on the Blender meadow-grass set; gravel and dirt mixed towards the ground.
+  The home islands' grass strips use the same mown look, so they no longer stand out lime green. Two new houses made in
   Blender with LOD1s: a boreal log cabin and an arid adobe house (`art/scripts/env_village_b.py`, saved in
   `art/blender/environment.blend`, `assets/env/village/`). Built within 10 km of the aircraft, dropped beyond 13 km;
   the settlements round it come from a worker of their own.

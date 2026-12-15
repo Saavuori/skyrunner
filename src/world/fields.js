@@ -6,6 +6,7 @@ import { atHome, frame, frameNo, fromHome, mapPoint, mapTurn } from "./origin.js
 import { RADIUS, homeFrame } from "./planet.js";
 import { cellKey, cellsNear, frameOf, gateway as findGateway, houseModels, knownKey, put, site, sitesNear, village } from "./sites.js";
 import { groundHeight } from "./height.js";
+import { biomeAt, slowClimate } from "./biome.js";
 import { setGenHooks } from "./islands.js";
 import { leadOffset, setGenDiscovery } from "../discovery.js";
 import { setGenAim } from "./delivery.js";
@@ -233,13 +234,26 @@ function build(pl) {
     FD.near.set(s.key, F); FD.stats.built++;
 }
 // the strip and the airfield's buildings, in the settlement's group (again once the airfield's models arrive)
+// the colour of the ground round a settlement's strip (sRGB, 0 to 255), as the terrain is drawn: its biome's at four
+// points beside the strip, clear of the levelled pad, averaged (worked out once)
+const _bio = {}, _slow = {};
+function groundColour(F, S) {
+    if (F.groundColour) return F.groundColour;
+    const rw = F.s.rw, l = hypot(rw.dx, rw.dz) || 1, ax = rw.dx / l, az = rw.dz / l, out = [0, 0, 0];
+    for (const [a, c] of [[-0.3, 1], [0.3, 1], [-0.3, -1], [0.3, -1]]) {
+        const off = rw.hw + 90, x = ax * a * rw.len + az * c * off, z = az * a * rw.len - ax * c * off, p = S.toUnit(x, z);
+        const b = biomeAt(p[0], p[1], p[2], groundHeight(p), 0.02, _bio, slowClimate(p[0], p[1], p[2], _slow));
+        for (let k = 0; k < 3; k++) out[k] += b.colour[k] / 4;
+    }
+    return (F.groundColour = out);
+}
 function makeStrip(F) {
     const s = F.s, T = TIERS[s.tier], S = frameOf(s);
     if (F.g) { F.root.remove(F.g); unStrip(F); }
     if (F.afLods) for (const g of F.afLods) { F.root.remove(g); disposeAll(g); }
     const merge = [];
     F.small = undefined;
-    F.g = buildRunway(F.isL, { ground: (x, z) => groundHeight(S.toUnit(x, z)), owner: F.owner, models: T.buildings, lights: ["town", "hub", "port"].includes(s.tier), sister: false, merge });
+    F.g = buildRunway(F.isL, { ground: (x, z) => groundHeight(S.toUnit(x, z)), owner: F.owner, models: T.buildings, lights: ["town", "hub", "port"].includes(s.tier), sister: false, merge, groundColour: groundColour(F, S) });
     // the airfield's buildings, edge-light and PAPI housings merged as the houses are (the windsock stays a prop: its
     // sock swings), once they are near enough to be drawn (merging is tens of milliseconds on a phone, and a
     // settlement passed high above never needs it)
@@ -299,7 +313,7 @@ function warmFrame(cam) {
         root.scale.setScalar(1e-4); root.updateMatrix();
         for (const surf of ["paved", "grass", "gravel", "dirt"]) {
             const isL = { n: -1, gen: true, name: "warm", rw: { id: "warm", x: 0, z: 0, dx: 0, dz: 1, len: 400, hw: 9, elev: 0, slope: 0, surf } };
-            root.add(buildRunway(isL, { ground: () => 0, owner: { x: 0, z: 0, R: 1, place: root.matrix }, lights: true, sister: false, merge }));
+            root.add(buildRunway(isL, { ground: () => 0, owner: { x: 0, z: 0, R: 1, place: root.matrix }, lights: true, sister: false, merge, groundColour: [120, 128, 80] }));
             WARM.isLs.push(isL);
         }
         for (const L of [0, 1]) for (const m of mergedProps(merge, L)) root.add(m);

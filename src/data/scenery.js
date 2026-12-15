@@ -56,7 +56,19 @@ export const GROUND = {
 // beach and the wet sand end; and from what height the hills are wooded whatever the moisture
 export const GROUND_RULES = { rockFrom: 36, rockFull: 50, rockHigh: [110, 190], coneHigh: [18, 45], beachTop: 2.4, wetTop: 0.5, woodedFrom: [18, 70] };
 // the strips' own surfaces when the sets are in: the set, and how many metres one repeat covers
-export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "gravel", dirt: "packed_dirt" };
+export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "gravel", dirt: "packed_dirt", grass: "meadow_grass" };
+// How the unpaved strips look (world/airfield.js): the surface's picture (STRIP_SETS) is scaled to average out to
+// white and coloured per vertex. tone (sRGB): the surface's own colour; on the generated land the colour of the ground
+// round the strip is mixed in (ground: 0 none, 1 all), made lighter (light) and greener (green: mown grass reads
+// brighter and fresher than the field round it); blue scales the blue alone (a strip, lit as a plain surface, reads a
+// little bluer than the terrain's shading of the same colour). stripes: the mowing stripes' contrast (±, blended
+// across each stripe) and width (m). The home islands' grass strips use tone alone; their gravel and dirt are left as
+// they were.
+export const STRIP_LOOK = {
+    grass: { tone: "#3a4a1f", ground: 1, light: 1.1, green: 1.04, blue: 0.7, stripes: 0.08, stripeW: 6 },
+    gravel: { tone: "#8f897e", ground: 0.5, light: 1.0, green: 1, blue: 0.9, stripes: 0, stripeW: 6 },
+    dirt: { tone: "#8c6e52", ground: 0.7, light: 1.0, green: 1, blue: 0.9, stripes: 0, stripeW: 6 },
+};
 
 // ---------- plants ----------
 // Each plant: its kind and its height (m, at scale 1: what an approach must clear). The models are

@@ -285,6 +285,9 @@ const SCENES = [
     { name: "80-biome-transition", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("edge"); await SH.away(b.km, b.deg, 3500, b.deg, 95); await SH.plants(); SH.quiet(); } },
     { name: "81-biome-alpine", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const W = s.world, b = W.findBiome("snow"), g = k => Math.max(0, W.streamedAt(W.along(k, b.deg)));
         let top = 0; for (let k = b.km - 12; k <= b.km + 6; k += 0.5) top = Math.max(top, g(k)); await SH.away(b.km - 12, b.deg, Math.min(top + 350, 2950) - g(b.km - 12), b.deg, 90); await SH.plants(); SH.quiet(); } },
+    // a home island's grass strip, for comparing with the generated ones (the same mown look, its tone from data;
+    // shot before them, while the game is in the home frame)
+    { name: "90-home-grass-strip", run: async () => { const s = __sky; let k = 1; while (k < 60 && !(s.island(k).rw && s.island(k).rw.surf === "grass")) k++; s.clock = 10; Object.assign(s.save, { at: s.island(k).rw.id, dest: null, job: null }); s.refreshLand(); s.respawn(); await s.sceneryReady(60000); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.16, dist: 45 }); SH.frames(60); SH.quiet(); } },
     // the generated world's settlements and airfields (step 5a-5): a village beside its grass strip; a town's paved
     // strip with its buildings; a remote strip in the tropics and a dirt one in arid land; a boreal settlement's
     // log cabins; a final approach to a generated strip; the map and the Fly to list there, with places in every state

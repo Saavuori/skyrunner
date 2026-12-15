@@ -13,7 +13,7 @@ import { dressProc, dressed } from "../plane/upgrades.js";
 import { parkedCopy, whenModel } from "../plane/aircraft.js";
 import { AC } from "../progress.js";
 import { bake, cloneBaked } from "../render/batch.js";
-import { AIRFIELD } from "../data/scenery.js";
+import { AIRFIELD, STRIP_LOOK } from "../data/scenery.js";
 import { kit } from "./envkit.js";
 import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
@@ -40,12 +40,13 @@ function asphaltTexture() {
     for (let k = 0; k < 6; k++) { g.beginPath(); let x = r() * S, y = r() * S; g.moveTo(x, y); for (let j = 0; j < 8; j++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
     return canvasTex(c);
 }
-// mown grass: light and dark mowing stripes along the strip, with wheel-worn tracks down the middle
+// mown grass, until the Blender set is in: mottled green (its colour comes from the strip's own, STRIP_LOOK; the
+// mowing stripes are the vertices')
 function grassStripTexture() {
-    const S = 256, n = tileNoise(S, [[16, 0.4], [64, 0.35], [128, 0.25]], 41), [c, g] = canvas(S, S), img = g.createImageData(S, S);
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const i = y * S + x, stripe = Math.floor(x / 32) % 2 ? 1.08 : 0.94, v = (0.8 + n[i] * 0.4) * stripe;
-        img.data[i * 4] = 92 * v; img.data[i * 4 + 1] = 138 * v; img.data[i * 4 + 2] = 58 * v; img.data[i * 4 + 3] = 255;
+    const S = 256, n = tileNoise(S, [[8, 0.3], [32, 0.35], [128, 0.35]], 41), [c, g] = canvas(S, S), img = g.createImageData(S, S), r = rng(43);
+    for (let i = 0; i < S * S; i++) {
+        const v = 0.82 + n[i] * 0.3 + (r() - 0.5) * 0.14;
+        img.data[i * 4] = 100 * v; img.data[i * 4 + 1] = 128 * v; img.data[i * 4 + 2] = 70 * v; img.data[i * 4 + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     return canvasTex(c);
@@ -97,6 +98,39 @@ const AF = {
     bulb: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), papi: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
 };
 AF.apron.map = AF.asphalt.map;
+// The unpaved strips coloured per vertex (STRIP_LOOK): one material a surface for every such strip, its picture scaled
+// by the inverse of its own average so that the vertices' colour is the colour seen
+const meanOf = t => {
+    if (!t || !t.image) return null;
+    if (t.userData.mean) return t.userData.mean;
+    // (averaged in linear light, from 64 × 64 samples: a sRGB average of a mottled picture is too dark)
+    const N = 64, [, g] = canvas(N, N);
+    try { g.drawImage(t.image, 0, 0, N, N); } catch { return null; }
+    const d = g.getImageData(0, 0, N, N).data, m = [0, 0, 0], c = new THREE.Color();
+    for (let i = 0; i < N * N; i++) { c.setRGB(d[i * 4] / 255, d[i * 4 + 1] / 255, d[i * 4 + 2] / 255, THREE.SRGBColorSpace); m[0] += c.r / (N * N); m[1] += c.g / (N * N); m[2] += c.b / (N * N); }
+    return (t.userData.mean = m.map(v => Math.max(0.02, v)));
+};
+const LOOKM = {};
+for (const [k, tex] of [["grass", grassStripTexture], ["gravel", gravelTexture], ["dirt", dirtTexture]]) LOOKM[k] = std("#ffffff", Object.assign({ map: tex(), roughness: 0.97, vertexColors: true }, decal(2)));
+function evenOut(m) { const a = meanOf(m.map); if (a) m.color.setRGB(1 / a[0], 1 / a[1], 1 / a[2]); }
+for (const m of Object.values(LOOKM)) evenOut(m);
+// a strip's colour, linear: its tone, with the ground's round it (sRGB 0 to 255) mixed in where given
+function lookColour(surf, ground) {
+    const L = STRIP_LOOK[surf], t = new THREE.Color(L.tone), out = [t.r, t.g, t.b];
+    if (!ground) return out;
+    const g = new THREE.Color().setRGB(Math.min(1, ground[0] / 255 * L.light), Math.min(1, ground[1] / 255 * L.light * L.green), Math.min(1, ground[2] / 255 * L.light * L.blue), THREE.SRGBColorSpace);
+    return [out[0] + (g.r - out[0]) * L.ground, out[1] + (g.g - out[1]) * L.ground, out[2] + (g.b - out[2]) * L.ground];
+}
+// the colour on each vertex of a flat piece w wide, segs across: the mowing stripes along it, a triangle wave (each
+// stripe fades into the next)
+function lookColours(geo, col, surf) {
+    const L = STRIP_LOOK[surf], P = geo.attributes.position, a = new Float32Array(P.count * 3), w = geo.userData.w, segs = geo.userData.segs;
+    for (let i = 0; i < P.count; i++) {
+        const k = Math.round((P.getX(i) + w / 2) / (w / segs)), f = 1 + (k % 2 ? -L.stripes : L.stripes);
+        a[i * 3] = col[0] * f; a[i * 3 + 1] = col[1] * f; a[i * 3 + 2] = col[2] * f;
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(a, 3));
+}
 // the Blender sets (assets/env/textures) on the strips once they are in: asphalt, the concrete apron, gravel
 // (world/ground.js stripMaps); the grass strips keep their mown stripes
 function useStripTextures() {
@@ -104,6 +138,11 @@ function useStripTextures() {
         const t = stripMaps(k);
         if (!t) continue;
         Object.assign(m, t); m.color.setRGB(1, 1, 1); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+    }
+    for (const [k, m] of Object.entries(LOOKM)) {
+        const t = stripMaps(k);
+        if (!t) continue;
+        Object.assign(m, t); evenOut(m); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
     }
 }
 onStripTextures(useStripTextures);
@@ -134,6 +173,7 @@ function quads(list, y) {
 //   ground(x, z): the ground's height at (x, z) of that group (else the island's landH); owner: the props' owner
 //   (world/props.js, its copies placed with it); models: which of the airfield's buildings stand there (else all);
 //   lights: edge lights and PAPI (else all strips have them); sister: a parked sister ship on High (else yes);
+//   groundColour: the ground's colour round the strip (sRGB, 0 to 255), which its unpaved surface takes on (STRIP_LOOK);
 //   merge: an array the buildings' copies that never move go into ({ model, m, skip }, m in the group's parent's frame),
 //   for the caller to merge (world/props.js mergedProps), instead of props of their own
 export function buildRunway(is, opts = {}) {
@@ -158,8 +198,16 @@ export function buildRunway(is, opts = {}) {
         return addProp(is.afOwner, model, m, "prop", parts, skip);
     };
     // local frame: +Z runs along the runway, +X across towards the hangar
-    const flat = (w, l, m, x, z) => { const geo = scaleUV(new THREE.PlaneGeometry(w, l), w / 12, l / 12); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me; };
-    const SM = paved ? AF.asphalt : AF[rw.surf];
+    // an unpaved strip coloured per vertex (STRIP_LOOK): every generated one (opts.ground: the ground's colour round
+    // it), and the home islands' grass ones
+    const look = !paved && STRIP_LOOK[rw.surf] && (opts.groundColour || rw.surf === "grass") ? rw.surf : null, lookCol = look && lookColour(look, opts.groundColour);
+    const flat = (w, l, m, x, z) => {
+        const segs = m.vertexColors ? Math.max(1, Math.round(w / STRIP_LOOK[look].stripeW)) : 1;
+        const geo = scaleUV(new THREE.PlaneGeometry(w, l, segs, 1), w / 12, l / 12); geo.rotateX(-Math.PI / 2);
+        if (m.vertexColors) { geo.userData.w = w; geo.userData.segs = segs; lookColours(geo, lookCol, look); }
+        const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me;
+    };
+    const SM = paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
     flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
     const AM = paved ? AF.apron : SM;
     flat(16, 14, AM, rw.hw + 7, 0);

@@ -334,6 +334,14 @@ export function validateContent(C = CONTENT) {
     num("scenery.GROUND_RULES.rockFrom", GR.rockFrom, 0, 89); num("scenery.GROUND_RULES.rockFull", GR.rockFull, GR.rockFrom, 90);
     range("scenery.GROUND_RULES.rockHigh", GR.rockHigh, 0, 2000); range("scenery.GROUND_RULES.coneHigh", GR.coneHigh, 0, 2000); range("scenery.GROUND_RULES.woodedFrom", GR.woodedFrom, 0, 2000);
     for (const [k, v] of Object.entries(SC.STRIP_SETS)) if (!SC.GROUND_SETS[v]) bad(`scenery.STRIP_SETS.${k}`, `${v} is not a ground set`);
+    for (const k of ["grass", "gravel", "dirt"]) {
+        const L = SC.STRIP_LOOK[k], w = `scenery.STRIP_LOOK.${k}`;
+        if (!L) { bad(w, "missing"); continue; }
+        if (!/^#[0-9a-f]{6}$/i.test(L.tone)) bad(`${w}.tone`, "must be a colour like #6f8846");
+        num(`${w}.ground`, L.ground, 0, 1); num(`${w}.light`, L.light, 0.7, 1.5); num(`${w}.green`, L.green, 0.8, 1.3); num(`${w}.blue`, L.blue, 0.6, 1.3);
+        num(`${w}.stripes`, L.stripes, 0, 0.2); num(`${w}.stripeW`, L.stripeW, 2, 20);
+        if (!SC.STRIP_SETS[k]) bad(`scenery.STRIP_SETS.${k}`, "missing");
+    }
     for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); if (P.impFlat !== undefined) { if (!Array.isArray(P.impFlat) || P.impFlat.length !== 3) bad(`scenery.PLANTS.${p}.impFlat`, "must be three gains (R, G, B)"); else P.impFlat.forEach((g, i) => num(`scenery.PLANTS.${p}.impFlat[${i}]`, g, 0.1, 5)); } }
     const rules = (name, list, types, group) => {
         unique(`scenery.${name}`, list.map(r => r.id));
