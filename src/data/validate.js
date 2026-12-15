@@ -316,7 +316,7 @@ export function validateContent(C = CONTENT) {
         const T = SC.TIERS[t], w = `scenery.TIERS.${t}`;
         if (!T) { bad(w, "missing"); continue; }
         num(`${w}.lod0`, T.lod0, 1); num(`${w}.mesh`, T.mesh, T.lod0); num(`${w}.whole`, T.whole, T.lod0, T.mesh); num(`${w}.far`, T.far, T.mesh); num(`${w}.density`, T.density, 0.05, 1);
-        for (const k of ["rocks", "props"]) { num(`${w}.${k}.lod0`, T[k].lod0, 1); num(`${w}.${k}.far`, T[k].far, T[k].lod0); }
+        for (const k of ["rocks", "props", "houses"]) { num(`${w}.${k}.lod0`, T[k].lod0, 1); num(`${w}.${k}.far`, T[k].far, T[k].lod0); }
         if (typeof T.shadows !== "boolean") bad(`${w}.shadows`, "must be true or false");
         if (typeof T.impostorNormals !== "boolean") bad(`${w}.impostorNormals`, "must be true or false");
         if (![256, 512, 1024, 2048].includes(T.ground.size)) bad(`${w}.ground.size`, "must be 256, 512, 1024 or 2048");

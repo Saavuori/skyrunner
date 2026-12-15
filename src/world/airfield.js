@@ -19,6 +19,20 @@ import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
 
+// the runway numbers' material, one for each pair of numbers, kept: a new material is a new shader to prepare (tens of
+// milliseconds on a phone), and the generated world builds strips as the aircraft flies
+const NUMS = new Map();
+function numMatFor(nums) {
+    const key = nums.join("/");
+    let m = NUMS.get(key);
+    if (!m) {
+        m = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
+        m.map = designatorTex(nums); m.needsUpdate = true;
+        NUMS.set(key, m);
+    }
+    return m;
+}
+
 // ---------- airfield ----------
 function asphaltTexture() {
     const S = 256, n = tileNoise(S, [[16, 0.4], [64, 0.35], [128, 0.25]], 5), [c, g] = canvas(S, S), img = g.createImageData(S, S), r = rng(9);
@@ -160,8 +174,7 @@ export function buildRunway(is, opts = {}) {
         for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
         for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
     }
-    const nums = [], numMat = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
-    numMat.userData.own = true;
+    const nums = [];
     // with the Blender PAPI (assets/env/airfield/papi.glb) the lights are its lenses, in housings (props) beside them
     const PK = env && kit("papi"), lensGeo = PK && PK.lods[0].get("papi|K_PAPILens");
     const papi = new THREE.InstancedMesh(lensGeo || papiGeo, AF.papi, 8);
@@ -179,13 +192,14 @@ export function buildRunway(is, opts = {}) {
         nums.push(num);
         const dgeo = new THREE.PlaneGeometry(6.5, 10); dgeo.rotateX(-Math.PI / 2);
         const uv = dgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + nums.length - 1) / 2);
-        const d = new THREE.Mesh(dgeo, numMat); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
+        const d = new THREE.Mesh(dgeo, AF.paint); d.userData.num = true; d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
         // the PAPI's four lights: instances of one box, coloured and placed each frame (main.js)
         const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
         if (lights) papis.push({ inst: papi, base: papis.filter(p => p.inst === papi).length * 4, z: e * (rw.len / 2 - 90), at, atL: at.clone(), is, hw: rw.hw, y: lensGeo ? groundAt(-(rw.hw + 8), e * (rw.len / 2 - 90)) : 0.7, q: lensGeo ? new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), e < 0 ? Math.PI : 0) : undefined });
         if (lights && lensGeo) for (let k = 0; k < 4; k++) envProp("papi", -(rw.hw + 8 + k * 6), e * (rw.len / 2 - 90), e < 0 ? 180 : 0, null, ["K_PAPILens"]);
     }
-    numMat.map = designatorTex(nums); numMat.needsUpdate = true;
+    const numMat = numMatFor(nums);
+    for (const o of near.children) if (o.userData.num) o.material = numMat;
     if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; near.add(pm); }
     near.add(new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn));
     if (boards.length) {

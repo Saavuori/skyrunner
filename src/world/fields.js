@@ -235,7 +235,7 @@ function makeStrip(F) {
     if (F.g) { F.root.remove(F.g); unStrip(F); }
     F.g = buildRunway(F.isL, { ground: (x, z) => groundHeight(S.toUnit(x, z)), owner: F.owner, models: T.buildings, lights: ["town", "hub", "port"].includes(s.tier), sister: false });
     F.root.add(F.g);
-    for (const h of F.houses) addProp(F.owner, h.model, new THREE.Matrix4().compose(new THREE.Vector3(h.x, h.y - 0.05, h.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.yaw), new THREE.Vector3(1, 1, 1)));
+    for (const h of F.houses) addProp(F.owner, h.model, new THREE.Matrix4().compose(new THREE.Vector3(h.x, h.y - 0.05, h.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.yaw), new THREE.Vector3(1, 1, 1)), "house");
     relocate(F);
 }
 function unStrip(F) {

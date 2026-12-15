@@ -46,11 +46,18 @@ export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p ===
 // (at a generated settlement with nothing picked: the nearest other one known, else the strip itself)
 export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islandOf(save.dest) : nextStop();
 // (at a generated settlement: the nearest place to explore, else the nearest charted strip, else the nearest known)
+// (worked out again only when what is known changes, and at most twice a second: the HUD asks every frame)
+const NS = { at: null, key: "", t: -1e9, is: null };
 function nextStop() {
     const at = islandOf(save.at);
     if (!at.gen) return island(reach() + 1);
+    let sum = 0;
+    for (const k in save.places) sum += save.places[k];
+    const now = performance.now(), key = `${Object.keys(save.places).length}.${sum}.${save.leads.length}.${save.visited.length}`;
+    if (NS.at === at && NS.key === key && now - NS.t < 500) return NS.is;
     const d = destinations(save, at), e = d.explore[0] || d.paid[0];
-    return e ? e.is : nearPlaces().find(p => p !== at) || at;
+    Object.assign(NS, { at, key, t: now, is: e ? e.is : nearPlaces().find(p => p !== at) || at });
+    return NS.is;
 }
 // the next leg in words, from (x, z), saying only what is known of the place (src/discovery.js aim()): a charted strip
 // by name, distance and runway; an uncharted or rumoured one by its rough distance and direction, and what to do

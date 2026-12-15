@@ -28,10 +28,11 @@ export const MODELS = {
 //   by one normal leaning up: Balanced doesn't fetch them);
 //   rocks and props: full model within lod0, the decimated one to far, nothing beyond; props.atlas: the size of the
 //   texture-array atlas the props' baked maps share (world/props.js), or none: a batch per model with its own maps;
+//   houses: the same for the generated settlements' houses (world/fields.js), many to a place, so nearer;
 //   ground: texture size in the splat arrays, normal maps, the second (7.3× larger) scale that breaks up the repeat
 export const TIERS = {
-    high: { lod0: 95, mesh: 330, whole: 200, far: 8000, density: 1, shadows: true, impostorNormals: true, rocks: { lod0: 150, far: 2200 }, props: { lod0: 230, far: 6500 }, ground: { size: 1024, normals: true, twoScale: true } },
-    balanced: { lod0: 40, mesh: 150, whole: 110, far: 5000, density: 0.55, shadows: false, impostorNormals: false, rocks: { lod0: 90, far: 1300 }, props: { lod0: 160, far: 4500, atlas: 512 }, ground: { size: 512, normals: false, twoScale: false } },
+    high: { lod0: 95, mesh: 330, whole: 200, far: 8000, density: 1, shadows: true, impostorNormals: true, rocks: { lod0: 150, far: 2200 }, props: { lod0: 230, far: 6500 }, houses: { lod0: 200, far: 4000 }, ground: { size: 1024, normals: true, twoScale: true } },
+    balanced: { lod0: 40, mesh: 150, whole: 110, far: 5000, density: 0.55, shadows: false, impostorNormals: false, rocks: { lod0: 90, far: 1300 }, props: { lod0: 160, far: 4500, atlas: 512 }, houses: { lod0: 120, far: 1600 }, ground: { size: 512, normals: false, twoScale: false } },
 };
 
 // ---------- ground ----------

@@ -252,7 +252,7 @@ export function propsFrame(cam) {
         if (dO > far && !O.live) continue;
         let live = 0;
         for (const it of O.items) {
-            const D = it.cat === "rock" ? T.rocks : T.props, d = it.p.distanceTo(cam);
+            const D = it.cat === "rock" ? T.rocks : it.cat === "house" ? T.houses : T.props, d = it.p.distanceTo(cam);
             show(it, d > D.far ? -1 : d < D.lod0 ? 0 : 1);
             if (it.lod >= 0) live++;
         }
