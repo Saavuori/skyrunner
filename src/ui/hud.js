@@ -9,7 +9,8 @@ import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
 import { CHARTED, aim } from "../discovery.js";
-import { toHome } from "../world/origin.js";
+import { fromHome } from "../world/origin.js";
+import { live } from "../world/fields.js";
 
 // ---------- HUD ----------
 // A few numbers over the view (speed, height, where to and how far, the fuel as a line under them); the rest only when
@@ -78,16 +79,17 @@ export function hud(dt) {
         H.sinkbar.style.cssText = `--g:${1.6 / scale * 100}%;--y:${lim / scale * 100}%;--o:${1.4 * lim / scale * 100}%`;
     }
     // the target as far as it is known (src/discovery.js): a rumoured island is an area, not a runway
-    const t = target(), a = aim(save, t);
+    const t = target(), a = aim(save, t), lt = live(t);
     drawMap(t, appr.s, a);
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
-    { const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944), w = wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm";
-      H.amaplab.textContent = a.lv < CHARTED ? `${a.lead ? "rumoured" : "not charted"} · ${w}` : `RWY ${rwyNum(t, appr.s)} · ${w}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
+    { const xw = windOn(lt.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944), w = wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm";
+      H.amaplab.textContent = a.lv < CHARTED ? `${a.lead ? "rumoured" : "not charted"} · ${w}` : `RWY ${rwyNum(lt, appr.s)} · ${w}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
     H.ias.textContent = Math.round(st.ias * 1.944);
     if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
     const vsr = Math.round(st.vel.y * 196.85 / 50) * 50; H.vs.textContent = vsr ? (vsr > 0 ? "+" : "−") + Math.abs(vsr) : "0";
-    const hp = toHome(st.pos.x, st.pos.z) || st.pos, dx = a.x - hp.x, dz = a.z - hp.z, nm = a.known ? t.name : a.name;
+    // where the place is, in the frame the aircraft is in (the place is known in the home frame)
+    const ap = fromHome(a.x, a.z), dx = ap.x - st.pos.x, dz = ap.z - st.pos.z, nm = a.known ? t.name : a.name;
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
     H.tdist.textContent = a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";

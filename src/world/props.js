@@ -4,6 +4,7 @@ import { SUN, scene } from "../render/graphics.js";
 import { attribute, float, int, normalMap, texture, uv, vec3, vec4 } from "three/tsl";
 import { MODELS, TIERS } from "../data/scenery.js";
 import { conform, kit } from "./envkit.js";
+import { atHome } from "./origin.js";
 
 // ---------- props: the Blender buildings, rocks, boats and landmarks, batched ----------
 // Everything else the islands are dressed with (world/scenery.js places it) is a prop: one copy of a model (a kit,
@@ -12,6 +13,9 @@ import { conform, kit } from "./envkit.js";
 // within lod0 it shows its full model, beyond it the decimated one (LOD1). Which is worked out again whenever the
 // camera has moved 8 m, island by island (an island whose nearest edge is far beyond is skipped). A copy that moves
 // (a boat) or has a part that moves (the windsock's sock) is updated every frame while it is drawn.
+// The islands' copies are in the home frame: away from it (world/origin.js) they are not drawn. The generated world's
+// settlements (world/fields.js) own copies placed with them: owner.place is the matrix that puts the owner's own
+// frame in the current one, and placeOwner() moves them all when it changes. The batches are drawn in every frame.
 export const PR = { batches: new Map(), owners: new Map(), at: new THREE.Vector3(1e9, 0, 0), tier: "", dirty: true, moving: new Set(), lamps: new Set(), stats: { live: 0, items: 0 } };
 // a batch per kit material, made when the kit is first drawn, holding every level's and every part's geometry; on
 // tiers with an atlas (Balanced), the models' baked materials share a few batches instead (below)
@@ -45,6 +49,7 @@ function batchesFor(K) {
         const geo = {};
         for (const [tag, g] of list) geo[tag] = bm.addGeometry(g);
         if (mat.userData.lamp) PR.lamps.add(mat);
+        bm.userData.stream = true;
         scene.add(bm);
         K.batches.push({ bm, geo, mk });
         PR.batches.set(`${K.name}|${mk}`, bm);
@@ -131,7 +136,7 @@ function sharedBatch(side, cast) {
     bm.userData.maxV = 65536; bm.userData.maxI = 196608;
     cullable(bm, []);
     bm.userData.cast = cast; bm.castShadow = cast; bm.receiveShadow = true;
-    bm.name = `props atlas ${key}`; bm.userData.live = 0; bm.userData.v = 0; bm.userData.i = 0;
+    bm.name = `props atlas ${key}`; bm.userData.live = 0; bm.userData.v = 0; bm.userData.i = 0; bm.userData.stream = true;
     scene.add(bm);
     AT.shared.set(key, bm);
     PR.batches.set(`atlas|${key}`, bm);
@@ -155,10 +160,13 @@ export const propsAtlas = () => ({ size: AT.size, layers: AT.layers.size, batche
 // add a copy of model at matrix m (world) for owner (an island); cat: "rock" or "prop" (which tier distances);
 // parts: { name: Matrix4 } for the parts that move (world matrices, kept up to date by whoever moves them)
 // skip: names of materials not to draw (those something else draws: the PAPI's and the edge lights' lenses)
+// An owner with a place (a generated settlement): m is in the owner's own frame, and placed with it
 export function addProp(owner, model, m, cat = "prop", parts = null, skip = null) {
+    const lm = owner.place ? m.clone() : null;
+    if (lm) m = new THREE.Matrix4().multiplyMatrices(owner.place, lm);
     const p = new THREE.Vector3().setFromMatrixPosition(m);
-    const item = { model, m: m.clone(), p, cat, lod: -1, ids: null, parts, owner, skip };
-    if (!PR.owners.has(owner)) PR.owners.set(owner, { items: [], x: owner.x, z: owner.z, R: (owner.R || 500) * 1.5, live: 0 });
+    const item = { model, m: m.clone(), lm, p, cat, lod: -1, ids: null, parts, owner, skip };
+    if (!PR.owners.has(owner)) PR.owners.set(owner, { items: [], x: owner.x, z: owner.z, R: (owner.R || 500) * 1.5, live: 0, gen: !!owner.place });
     PR.owners.get(owner).items.push(item);
     PR.stats.items++;
     PR.dirty = true;
@@ -169,6 +177,14 @@ export function addProp(owner, model, m, cat = "prop", parts = null, skip = null
 export function moveProp(item, m) {
     item.m.copy(m); item.p.setFromMatrixPosition(m);
     if (item.ids) for (const [bm, id] of item.ids) bm.setMatrixAt(id, item.m);
+}
+// an owner with a place has moved (a new frame): its copies go with it
+export function placeOwner(owner) {
+    const O = PR.owners.get(owner);
+    if (!O) return;
+    O.x = owner.x; O.z = owner.z;
+    for (const it of O.items) if (it.lm) moveProp(it, _m.multiplyMatrices(owner.place, it.lm));
+    PR.dirty = true;
 }
 export function dropProps(owner) {
     const O = PR.owners.get(owner);
@@ -226,9 +242,12 @@ export function propsFrame(cam) {
     // lamps glow at night and dimly by day
     const k = SUN.y > 0.1 ? 0.15 : SUN.y > -0.05 ? 0.15 + (0.1 - SUN.y) / 0.15 * 0.85 : 1;
     for (const m of PR.lamps) m.emissiveIntensity = m.userData.lamp * k;
-    if (!PR.dirty && PR.tier === tierKey && PR.at.distanceToSquared(cam) < 64) return;
-    PR.dirty = false; PR.at.copy(cam); PR.tier = tierKey;
+    const home = atHome();
+    if (!PR.dirty && PR.tier === tierKey && PR.home === home && PR.at.distanceToSquared(cam) < 64) return;
+    PR.dirty = false; PR.at.copy(cam); PR.tier = tierKey; PR.home = home;
     for (const O of PR.owners.values()) {
+        // the islands' copies, away from the home frame: none
+        if (!home && !O.gen) { if (O.live) { for (const it of O.items) show(it, -1); O.live = 0; } continue; }
         const far = Math.max(T.props.far, T.rocks.far), dO = Math.hypot(O.x - cam.x, O.z - cam.z) - O.R;
         if (dO > far && !O.live) continue;
         let live = 0;

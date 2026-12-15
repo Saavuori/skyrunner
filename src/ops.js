@@ -12,7 +12,8 @@ import { SUGGEST } from "./data/pay.js";
 // own conditions again, so a stale button can't buy twice or load more than the plane lifts.
 
 // the facilities of a strip, from its kind (src/data/services.js)
-export const facilitiesAt = is => STRIPS[is.easy ? "easy" : "main"] || [];
+// (a generated settlement's: its tier's, src/data/settlements.js)
+export const facilitiesAt = is => is.gen ? is.facilities || [] : STRIPS[is.easy ? "easy" : "main"] || [];
 // whether a service is offered here, and if not, why: { ok, why }
 export function service(is, id) {
     const S = SERVICES[id], need = S && S.needs;

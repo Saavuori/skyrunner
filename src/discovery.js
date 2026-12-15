@@ -11,7 +11,7 @@
 // Only piloted flight calls survey() (tick.js, in the fixed physics steps): fast travel will reveal nothing.
 // Geometry uses the deterministic maths (world/dmath.js), so a lead's area is the same in every browser.
 import { CHART, LEADS, SIGHT, STATES } from "./data/discovery.js";
-import { LEGACY_EASY, islandId, parseHome, reachOf, stripId } from "./world/ids.js";
+import { LEGACY_EASY, genPlaceId, genStripId, islandId, parseGen, parseHome, reachOf, stripId } from "./world/ids.js";
 import { byId, island } from "./world/islands.js";
 import { TAU, clamp, datan2, dcos, dsin, hashStr, hypot, rng } from "./world/dmath.js";
 
@@ -21,11 +21,15 @@ export { STATES };
 // the place an ID names, as the place's own ID: a strip's ID gives its island's; null for an ID that is no place
 export function placeId(id) {
     const p = parseHome(id);
-    if (!p) return null;
+    if (!p) { const g = parseGen(id); return g ? genPlaceId(g.face, g.x, g.y) : null; }
     return p.kind === "islet" ? id : islandId(p.n);
 }
 // the strip of a place (null for an islet)
-export function stripOf(id) { const p = parseHome(id); return !p ? null : p.kind === "islet" ? null : stripId(p.n); }
+export function stripOf(id) {
+    const p = parseHome(id);
+    if (!p) { const g = parseGen(id); return g ? genStripId(g.face, g.x, g.y) : null; }
+    return p.kind === "islet" ? null : stripId(p.n);
+}
 // the island or islet itself (null if this world has no such place)
 export const placeOf = id => { const p = placeId(id); return p ? byId(p) : null; };
 
@@ -63,6 +67,7 @@ export function addLead(s, id, from) {
 // the places a strip's locals talk about, most likely first: the next island along the chain, the island beside a
 // practice strip, the practice islands beside this island and the next
 export function rumours(strip) {
+    if (parseGen(strip)) return GEN.rumours ? GEN.rumours(strip) : [];
     const p = parseHome(strip);
     if (!p || p.kind !== "strip") return [];
     const m = p.n >= LEGACY_EASY ? p.n - LEGACY_EASY : p.n;
@@ -114,6 +119,11 @@ export function settle(s) {
     return s;
 }
 
+// The generated world's places (world/fields.js) join in through hooks, so this module stays pure: rumours(strip),
+// the settlements a generated strip's locals talk about; near(), the generated places worth checking in flight now
+export const GEN = { rumours: null, near: null };
+export function setGenDiscovery(rumoursFn, nearFn) { GEN.rumours = rumoursFn; GEN.near = nearFn; }
+
 // ---------- in flight ----------
 // the places worth checking: the main islands up to SIGHT.ahead beyond the farthest reached, the practice island
 // beside each and the islets between them (built once per reach)
@@ -143,8 +153,8 @@ export const newSurvey = () => ({});
 // (tick.js calls it every CADENCE s of flight, in the physics steps). Raises what it finds and returns the changes,
 // [{ id, lv }], for the HUD to announce.
 export function survey(s, live, p, cond = {}, dt = 0) {
-    const out = [];
-    for (const pl of candidates(s)) {
+    const out = [], gen = GEN.near ? GEN.near() : [];
+    for (const pl of gen.length ? candidates(s).concat(gen) : candidates(s)) {
         const d = coastDist(pl, p.x, p.z), lv = level(s, pl.id);
         if (lv >= CHARTED) { delete live[pl.id]; continue; }
         if (lv < SIGHTED && d <= sightRange(pl.R, p.y, cond) && raise(s, pl.id, SIGHTED)) out.push({ id: pl.id, lv: SIGHTED });
@@ -172,11 +182,11 @@ export const compass = deg => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.
 //   sighted: "Uncharted island", the island's middle (you can see it, not its runway's details)
 //   unknown: "Rumoured island", the middle of its lead's area, r m either way
 export function aim(s, is) {
-    const lv = level(s, is.id), easy = !!is.easy;
+    const lv = level(s, is.id), easy = !!is.easy, gen = !!is.gen;
     if (lv >= CHARTED) return { lv, known: true, name: is.name, x: is.rw.x, z: is.rw.z, r: 0 };
-    if (lv === SIGHTED) return { lv, known: false, name: easy ? "Uncharted islet" : "Uncharted island", x: is.x, z: is.z, r: is.R };
+    if (lv === SIGHTED) return { lv, known: false, name: gen ? "Uncharted settlement" : easy ? "Uncharted islet" : "Uncharted island", x: is.x, z: is.z, r: is.R };
     const L = leadArea(is.id);
-    return { lv, known: false, lead: true, name: easy ? "Rumoured islet" : "Rumoured island", x: L.x, z: L.z, r: L.r };
+    return { lv, known: false, lead: true, name: gen ? "Rumoured settlement" : easy ? "Rumoured islet" : "Rumoured island", x: L.x, z: L.z, r: L.r };
 }
 // how many places are in each state, and the leads
 export function tally(s) {

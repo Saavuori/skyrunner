@@ -1,5 +1,6 @@
 import { clamp, dcos, dsin, hypot } from "./dmath.js";
 import { byId } from "./islands.js";
+import { RADIUS, homeFrame } from "./planet.js";
 import { CHARTED, SIGHTED, UNKNOWN, aim, isLead, level, placeId } from "../discovery.js";
 import { DIFFICULTY, LEVELS, PAY } from "../data/pay.js";
 import { CRATE } from "../data/missions.js";
@@ -27,7 +28,7 @@ export function difficulty(is) {
     add(Math.max(0, (D.long - rw.len) / 100) * D.perShort, `short runway, ${Math.round(rw.len)} m`);
     add(D.surface[rw.surf] || 0, `${rw.surf} surface`);
     add(Math.abs(rw.slope || 0) * 100 * D.slope, `${Math.abs((rw.slope || 0) * 100).toFixed(1)}% slope`);
-    add(rw.elev >= D.highFrom ? rw.elev / 100 * D.high : 0, `${Math.round(rw.elev)} m up`);
+    add(rw.elev >= D.highFrom ? Math.min(D.highMax, rw.elev / 100 * D.high) : 0, `${Math.round(rw.elev)} m up`);
     const xk = crossKt(is);
     add(Math.max(0, (xk - D.cross.from) / D.cross.per), `crosswinds, often ${Math.round(xk)} kt`);
     add(is.plateau ? D.plateau : 0, "on a cliff top");
@@ -35,8 +36,14 @@ export function difficulty(is) {
     const level = clamp(1 + Math.round(pts), 1, 5);
     return { level, name: LEVELS[level].name, mult: LEVELS[level].mult, points: pts, why };
 }
-// the distance between two strips, in km
-export const kmBetween = (a, b) => hypot(b.rw.x - a.rw.x, b.rw.z - a.rw.z) / 1000;
+// the distance between two strips, in km: across the home frame between the islands (as it always was), along the
+// ground (the chord, near enough) when either is a generated settlement's (is.u: its strip's unit vector)
+const unitOf = is => is.u || homeFrame.toUnit(is.rw.x, is.rw.z);
+export function kmBetween(a, b) {
+    if (!a.gen && !b.gen) return hypot(b.rw.x - a.rw.x, b.rw.z - a.rw.z) / 1000;
+    const p = unitOf(a), q = unitOf(b);
+    return RADIUS * hypot(hypot(p[0] - q[0], p[1] - q[1]), p[2] - q[2]) / 1000;
+}
 // What `crates` flown from strip `from` to strip `to` (islands) pay: { total, base, dist, load, km, kg, level, mult }
 // (base, dist and load are the formula's parts before the difficulty; total is all of it, rounded). Nothing without
 // a load.
@@ -58,6 +65,8 @@ export function destinations(s, here) {
         seen.add(p);
         const is = byId(p);
         if (!is || !is.rw) continue;
+        // the archipelago and the mainland's settlements are an ocean apart: the ferry links them, not a delivery
+        if (!!is.gen !== !!here.gen) continue;
         const lv = level(s, p);
         if (lv >= CHARTED) paid.push({ id: is.rw.id, is, km: kmBetween(here, is), diff: difficulty(is) });
         else if (lv === SIGHTED || (lv === UNKNOWN && isLead(s, p))) { const a = aim(s, is); explore.push({ id: is.rw.id, is, km: hypot(a.x - here.rw.x, a.z - here.rw.z) / 1000, lv, lead: lv === UNKNOWN, name: a.name }); }

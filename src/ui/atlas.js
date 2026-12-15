@@ -13,7 +13,7 @@ import { isNight } from "../world/daytime.js";
 import { st } from "../flight/physics.js";
 import { facilitiesAt, suggestLoad } from "../ops.js";
 import { difficulty, payFor } from "../world/delivery.js";
-import { toHome } from "../world/origin.js";
+import { atHome, toHome } from "../world/origin.js";
 
 // ---------- the map: the player's atlas ----------
 // The full-screen exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22): the home archipelago as far as the
@@ -50,17 +50,22 @@ const KMIN = 0.0015, KMAX = 0.25;   // px a metre: the whole region to 4 m a pix
 const LAND = {
     tropical: ["#5d9455", "#4a7d45", "#3b6638"], volcanic: ["#6b625c", "#544b46", "#3e3632"], rocky: ["#b0a68f", "#968c76", "#7b725f"],
     atoll: ["#e8dcb5", "#d9cc9f", "#cbbd8e"], easy: ["#8db86c", "#77a35b", "#628c4b"], islet: ["#6e9160", "#5b7d50", "#4a6a42"],
+    // the generated world's settlements, by their biome family
+    temperate: ["#7fa465", "#6a8f55", "#587a47"], boreal: ["#5f7d5a", "#4e6a4b", "#3f573d"], arid: ["#c8ad7c", "#b39669", "#9c8158"],
 };
 const GOLD = "#ffc935", CYAN = "#7fe0ff", HERE = "#4dff70", WHITE = "#f4f1e8", CORAL = "#ff8a6a";
 const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "islet"] || LAND.tropical;
 
 // ---------- what there is to draw ----------
-// the places the player knows of (sighted or better, or with a lead), with their state
+// the places the player knows of (sighted or better, or with a lead), with their state. The archipelago and the
+// mainland's settlements (world/fields.js) are an ocean apart: the map shows the one it is seen from.
+const genSide = () => (A.opts || {}).mode === "flight" ? !atHome() : !!islandOf(save.at).gen;
 function buildModel() {
-    const s = save, seen = new Set(), places = [];
-    const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id)].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
-    for (const pl of [...candidates(s), ...extra]) {
-        if (seen.has(pl.id)) continue;
+    const s = save, seen = new Set(), places = [], gen = genSide();
+    const known = Object.keys(s.places || {}).filter(id => id.startsWith("gen."));
+    const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id), ...known].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
+    for (const pl of [...(gen ? [] : candidates(s)), ...extra]) {
+        if (seen.has(pl.id) || !!pl.gen !== gen || !Number.isFinite(pl.x)) continue;
         seen.add(pl.id);
         const lv = level(s, pl.id), lead = isLead(s, pl.id);
         if (lv === UNKNOWN && !lead) continue;
@@ -160,10 +165,11 @@ function makeHatch() {
     return c;
 }
 function buildFog() {
-    const pts = [], add = (x, z, r) => pts.push([x, z, r]);
+    // (only what is near enough to be on this side of the ocean)
+    const o = origin(), pts = [], add = (x, z, r) => { if (Math.hypot(x - o.x, z - o.z) < 120000) pts.push([x, z, r]); };
     for (const t of save.tracks) for (const p of points(t)) add(p.x, p.z, FOG.reveal);
     if (liveTrack) for (const p of points(liveTrack)) add(p.x, p.z, FOG.reveal);
-    const o = origin(); add(o.x, o.z, FOG.reveal);
+    add(o.x, o.z, FOG.reveal);
     for (const p of A.model.places) if (p.lv >= CHARTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.place); else if (p.lv === SIGHTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.sighted);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z, r] of pts) { x0 = Math.min(x0, x - r); z0 = Math.min(z0, z - r); x1 = Math.max(x1, x + r); z1 = Math.max(z1, z + r); }
@@ -331,7 +337,7 @@ function draw() {
         const pl = p.pl, y = p.area ? sy(p.area.z) - Math.max(16, p.area.r * A.view.k) - 2 : sy(pl.z) - Math.max(10, pl.R * A.view.k) - 4, x = p.area ? sx(p.area.x) : sx(pl.x);
         if (p.lv >= CHARTED && layer("strips")) label(pl.name, x, y, { force: p.id === A.sel, col: p.lv === VISITED ? "#fff" : "#e8f2ff" });
         else if (p.lv === SIGHTED) label(pl.rw ? "Uncharted" : "Islet", x, y, { size: 12, col: "rgba(255,255,255,0.75)" });
-        else if (p.lead) label("Rumoured island", x, y, { size: 12, col: GOLD, force: p.id === A.sel });
+        else if (p.lead) label(pl.gen ? "Rumoured settlement" : "Rumoured island", x, y, { size: 12, col: GOLD, force: p.id === A.sel });
     }
     // where the map is seen from: the aircraft, or the strip the hub is on
     if (o.plane) { const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); plane(sx(o.x), sy(o.z), Math.atan2(f.x, -f.z), "#fff"); }
@@ -367,17 +373,17 @@ export function sheetHtml(id) {
     const where = here ? "" : fact("Distance", p.lead ? `about ${Math.max(1, Math.round(d / 1000))} km ${compass(brg)}` : p.lv === SIGHTED ? `${km(d)} km ${compass(brg)}` : `${km(d)} km on ${head(brg)}`);
     if (p.lead) {
         const L = leadOf(save, pl.id);
-        title = pl.rw ? (pl.easy ? "Rumoured islet" : "Rumoured island") : "Rumoured islet";
-        notes.push(`Pilots at ${L && L.from ? placeName(L.from) : "the strips"} talk of ${pl.easy ? "a small island with a strip" : "an island with an airstrip"} somewhere in the circle on the map.`);
+        title = pl.gen ? "Rumoured settlement" : pl.rw ? (pl.easy ? "Rumoured islet" : "Rumoured island") : "Rumoured islet";
+        notes.push(`Pilots at ${L && L.from ? placeName(L.from) : "the strips"} talk of ${pl.gen ? "a settlement with an airstrip" : pl.easy ? "a small island with a strip" : "an island with an airstrip"} somewhere in the circle on the map.`);
         facts = [where, fact("Where", `within about ${km(p.area.r)} km of the circle's middle`), fact("Name, runway, services", unknown)];
         notes.push("Fly into the circle to sight it, then low over it to chart its strip.");
     } else if (p.lv === SIGHTED) {
-        title = pl.rw ? (pl.easy ? "Uncharted islet" : "Uncharted island") : "Islet";
+        title = pl.gen ? "Uncharted settlement" : pl.rw ? (pl.easy ? "Uncharted islet" : "Uncharted island") : "Islet";
         facts = [where, fact("Size", `about ${km(pl.R * 2)} km across`), fact("Runway", pl.rw ? "not charted" : "none seen"), fact("Name, services", unknown)];
         notes.push(`Seen from afar. Fly within ${km(CHART.near)} km of its coast, below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft, for ${CHART.hold} s to chart it.`);
     } else {
         title = pl.name || "Islet";
-        sub = pl.rw ? (pl.easy ? "practice strip" : TYPE_NAMES[pl.type] ? `${TYPE_NAMES[pl.type]} island` : "island") : "islet";
+        sub = pl.gen ? `${pl.tierName.toLowerCase()}, ${pl.family} land` : pl.rw ? (pl.easy ? "practice strip" : TYPE_NAMES[pl.type] ? `${TYPE_NAMES[pl.type]} island` : "island") : "islet";
         // a few rows: how far (and how long), the runway in one line, the wind, the approach, the services
         if (!here && pl.rw) facts.push(fact("Distance", `${km(d)} km on ${head(brg)} · about ${Math.max(1, Math.round(d / 46 / 60))} min`));
         else if (!here) facts.push(where);

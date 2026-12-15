@@ -10,8 +10,8 @@ export const FACILITIES = {
     workshop: { name: "Workshop", lack: "this airstrip needs a workshop" },
     cargo: { name: "Cargo shed", lack: "this airstrip has no cargo handling" },
 };
-// Which facilities each kind of strip has. Every strip in the home archipelago has all of them for now; the world's
-// settlements and airfields (docs/MASTER_PLAN_WORLD.md, step 5a-5) will bring strips with fewer.
+// Which facilities each kind of strip has. Every strip in the home archipelago has all of them; the generated world's
+// settlements have what their tier gives them (src/data/settlements.js TIERS: a homestead only fuel, a hub all).
 //   main: an island's own strip; easy: the practice strip on its small companion island
 export const STRIPS = {
     main: ["fuel", "hangar", "workshop", "cargo"],

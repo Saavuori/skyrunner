@@ -130,4 +130,4 @@ export function weatherFrame(dt, tt) {
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters
-export function setClock(v) { clock = v; }
+export function setClock(v) { clock = v; return v; }

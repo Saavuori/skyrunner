@@ -3,7 +3,8 @@ import { land } from "../world/jobs.js";
 import { _f, st, wind } from "../flight/physics.js";
 import { save } from "../progress.js";
 import { SIGHTED, level } from "../discovery.js";
-import { toHome } from "../world/origin.js";
+import { fromHome } from "../world/origin.js";
+import { live, nearPlaces } from "../world/fields.js";
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
 // It shows what the pilot has seen (src/discovery.js): runways of places sighted or better, and for a target known only
@@ -11,9 +12,10 @@ import { toHome } from "../world/origin.js";
 const amap = $("amap"), mx = amap.getContext("2d");
 let mapR = 3000;
 export function drawMap(t, s, a) {
-    // the aircraft where the places are: in the home frame (world/origin.js)
-    const sp = toHome(st.pos.x, st.pos.z) || st.pos;
-    const S = amap.width, c = S / 2, R = c - 5, rw = t.rw, seen = !a || a.lv >= SIGHTED, d = seen ? Math.hypot(rw.x - sp.x, rw.z - sp.z) : Math.max(0, Math.hypot(a.x - sp.x, a.z - sp.z) - a.r * 0.5);
+    // in the frame the aircraft is in: the strip's live copy, and the place as known carried over from the home frame
+    const sp = st.pos, ac = a && fromHome(a.x, a.z);
+    if (a) a = Object.assign({}, a, ac);
+    const S = amap.width, c = S / 2, R = c - 5, rw = live(t).rw, seen = !a || a.lv >= SIGHTED, d = seen ? Math.hypot(rw.x - sp.x, rw.z - sp.z) : Math.max(0, Math.hypot(a.x - sp.x, a.z - sp.z) - a.r * 0.5);
     mapR += (([1500, 3000, 6000, 12000, 24000].find(r => r >= d * 1.3) || 24000) - mapR) * 0.1;
     const k = R / mapR, fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     const P = (x, z) => { const dx = x - sp.x, dz = z - sp.z; return [c + (dz * fx - dx * fz) * k, c - (dx * fx + dz * fz) * k]; };
@@ -23,7 +25,8 @@ export function drawMap(t, s, a) {
     mx.lineCap = "round";
     // runways shorter than a few pixels are drawn at a readable length, so their direction still shows
     const strip = (r, col, w, minPx) => { const h = Math.max(r.len * k, minPx) / 2 / k, [ax, ay] = P(r.x - r.dx * h, r.z - r.dz * h), [bx, by] = P(r.x + r.dx * h, r.z + r.dz * h); mx.strokeStyle = col; mx.lineWidth = w; mx.beginPath(); mx.moveTo(ax, ay); mx.lineTo(bx, by); mx.stroke(); return h; };
-    for (const is of land) if (is.rw && is !== t && level(save, is.id) >= SIGHTED) strip(is.rw, "rgba(255,255,255,0.35)", 4, 10);
+    for (const is of land) if (is.rw && is !== t && level(save, is.id) >= SIGHTED) strip(live(is).rw, "rgba(255,255,255,0.35)", 4, 10);
+    for (const is of nearPlaces()) if (is !== t && level(save, is.id) >= SIGHTED) strip(live(is).rw, "rgba(255,255,255,0.35)", 4, 10);
     if (!seen) {
         // the rumoured area: a dashed gold ring with a question mark
         const [ax, ay] = P(a.x, a.z), ar = Math.max(10, a.r * k);

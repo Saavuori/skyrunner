@@ -15,7 +15,9 @@ import { refreshLand } from "../world/airfield.js";
 import { FACILITIES, SERVICES } from "../data/services.js";
 import { aircraftNumbers, buyUpgrade, chooseAircraft, clearDest, facilitiesAt, maxLoad, readiness, runCheck, service, setDest, setLoad, suggestLoad, upgradeCost } from "../ops.js";
 import { destinations, difficulty, payFor, pays } from "../world/delivery.js";
-import { arrival, departHub, parkFromHub, restUntilMorning, show, target } from "../game.js";
+import { arrival, departHub, ferry, parkFromHub, restUntilMorning, show, target } from "../game.js";
+import { FD, onGateway, wantGateway } from "../world/fields.js";
+import { HOME_STRIP } from "../world/ids.js";
 import { CHARTED, SIGHTED, VISITED, aim, bearing, compass, leadArea, level, tally } from "../discovery.js";
 import { CHART } from "../data/discovery.js";
 import { drawPreview, openAtlas } from "./atlas.js";
@@ -114,10 +116,23 @@ function flyArea(is) {
     const list = rows.map(({ d, pay, far }) => row(d.id, d.is.name, `${d.km.toFixed(1)} km`, dots(d.diff), n ? `${pay}` : "—", save.dest === d.id, far)).join("");
     const exp = explore.map(d => row(d.id, d.name, d.lead ? `~${Math.max(1, Math.round(d.km))} km` : `${d.km.toFixed(1)} km`, `<span class="dots unk" role="img" aria-label="Landing unknown">?</span>`, "no pay", save.dest === d.id)).join("");
     const head = `<div class="flyhead"><span>${!service(is, "loading").ok ? "No cargo loads here" : `Pay for ${n * CRATE} kg${job ? " aboard" : ""}`}</span><button class="alt small" data-sort="1" aria-label="Sort: ${pick.sort === "pay" ? "best pay first" : "nearest first"}">${pick.sort === "pay" ? "Best pay first" : "Nearest first"}</button></div>`;
-    return `${rows.length ? head + `<div class="dlist">${list}</div>` : `<p class="note">No charted airstrips yet. Fly to the next island and land: every strip you chart or visit becomes a destination.</p>`}
-        ${exp ? `<h4>To explore</h4><div class="dlist">${exp}</div>` : ""}
+    return `${rows.length ? head + `<div class="dlist">${list}</div>` : `<p class="note">No charted airstrips yet. Fly to the next ${is.gen ? "settlement" : "island"} and land: every strip you chart or visit becomes a destination.</p>`}
+        ${exp ? `<h4>To explore</h4><div class="dlist">${exp}</div>` : ""}${ferryRow(is)}
         <p class="note">Further, harder to land on and more cargo: more pay.${rows.some(r => r.far) ? ` Dimmed: beyond your range of about ${range.toFixed(0)} km.` : ""}</p>`;
 }
+// The ferry: from Home Key to the mainland's gateway (world/fields.js), and back. A passage on the mail plane, not a
+// flight: the aircraft rides along, nothing is sighted or charted on the way, and it pays nothing.
+function ferryRow(is) {
+    const gw = FD.gateway;
+    if (is.rw.id === HOME_STRIP) {
+        if (!gw) { wantGateway(); return ""; }
+        return `<h4>The mainland</h4><div class="dlist"><button class="drow" data-ferry="${gw.rw.id}"><b>Ferry to ${gw.name}</b><span class="km">${Math.round(FD.gatewayKm)} km</span><i class="np">free</i></button></div>
+            <p class="note">The mail plane carries you and your aircraft to ${gw.name}, ${gw.tierName.toLowerCase()} on the mainland's coast. Its settlements' strips are short hops apart: chart them and fly cargo between them.</p>`;
+    }
+    if (is.gen) return `<h4>Home</h4><div class="dlist"><button class="drow" data-ferry="${HOME_STRIP}"><b>Ferry to Home Key</b><span class="km">${gw && gw.id === is.id ? `${Math.round(FD.gatewayKm)} km` : "via the gateway"}</span><i class="np">free</i></button></div>`;
+    return "";
+}
+onGateway(() => { if (here && htab === "missions" && $("pHangar").classList.contains("on")) hub(here); });
 // ---------- Cargo: the load for the destination ----------
 // One control, the load in crates of 50 kg, and what it does: the pay, the weight, the take-off run against this
 // runway and the range against the distance. It warns; only the departure checks (the footer) stop a take-off.
@@ -173,7 +188,7 @@ function mapArea(is) {
     for (const [id, lv] of Object.entries(save.places)) {
         const pl = byId(id);
         if (!pl || pl.id === is.id) continue;
-        if (lv === SIGHTED) { if (pl.rw) places.push({ id, d: dist(pl.x, pl.z), html: `<b>Uncharted ${pl.easy ? "islet" : "island"}</b><span>${lab(pl.x, pl.z)}</span><i>sighted: chart it</i>` }); }
+        if (lv === SIGHTED) { if (pl.rw) places.push({ id, d: dist(pl.x, pl.z), html: `<b>Uncharted ${pl.gen ? "settlement" : pl.easy ? "islet" : "island"}</b><span>${lab(pl.x, pl.z)}</span><i>sighted: chart it</i>` }); }
         else if (pl.rw) places.push({ id, d: dist(pl.rw.x, pl.rw.z) - (lv === VISITED ? 0 : 1e6), html: `<b>${pl.name}</b><span>${lab(pl.rw.x, pl.rw.z)}</span><i>${lv === VISITED ? "visited" : "charted"}</i>` });
     }
     places.sort((a, b) => a.d - b.d);
@@ -235,7 +250,7 @@ export function hub(is) {
     $("hName").textContent = is.name;
     $("hCoins").textContent = `${save.coins} coins`;
     const has = facilitiesAt(is).map(f => FACILITIES[f].name);
-    $("hSub").textContent = `${Math.round(is.rw.len)} m ${(SURF[is.rw.surf] || SURF.paved).name}${is.easy ? " · practice strip" : ""} · ${has.length ? has.join(", ") : "no facilities"}`;
+    $("hSub").textContent = `${is.gen ? is.tierName + " · " : ""}${Math.round(is.rw.len)} m ${(SURF[is.rw.surf] || SURF.paved).name}${is.easy ? " · practice strip" : ""} · ${has.length ? has.join(", ") : "no facilities"}`;
     setCrates(crates);
     lookChip();
     show("pHangar");
@@ -278,6 +293,7 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.atlasSel) return openHubMap(is, { sel: ds.atlasSel });
     if (ds.track) return openHubMap(is, { track: +ds.track });
     if (ds.sort) { pick.sort = pick.sort === "pay" ? "near" : "pay"; return hub(is); }
+    if (ds.ferry) return ferry(ds.ferry);
     if (ds.go) { if (save.dest === ds.go) clearDest(); else if (setDest(is, ds.go)) chime([523, 784]); arm = null; return hub(is); }
     if (ds.load !== undefined) { setLoad(is, +ds.load); arm = null; return hub(is); }
     if (ds.ac) {

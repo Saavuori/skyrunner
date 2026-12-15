@@ -10,6 +10,7 @@ import { airAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
 import { CHARTED, SIGHTED, bearing, compass, level, newSurvey, survey } from "./discovery.js";
 import { trackFound, trackPoint } from "./tracks.js";
 import { atHome, toHome } from "./world/origin.js";
+import { live } from "./world/fields.js";
 import { CADENCE, CHART } from "./data/discovery.js";
 import { emit } from "./render/effects.js";
 import { noiseBurst } from "./audio.js";
@@ -30,6 +31,7 @@ function crossText(t) {
 // the approach, as a line of short cues on the HUD (ui/hud.js): the runway, the wind, the strip, a shower near it, the
 // flaps and speed. Through the first flights a message adds how to fly it.
 function approachCue(t) {
+    t = live(t);
     const W = windOn(t.rw, appr.s), xk = Math.round(Math.abs(W.cross) * 1.944), kt = Math.round(wind.spd * 1.944), shower = wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500);
     const from = String(Math.round(((wind.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0");
     const cues = [`<b>RWY ${rwyNum(t, appr.s)}</b>`,
@@ -73,11 +75,11 @@ function explore() {
     persist();
     found.forEach(f => trackFound(f.id));
     // say the most telling find: a place charted, else one sighted
-    const f = found.find(e => e.lv === CHARTED) || found[0], pl = byId(f.id), kind = pl.rw ? (pl.easy ? "small island" : "island") : "islet";
+    const f = found.find(e => e.lv === CHARTED) || found[0], pl = byId(f.id), kind = pl.gen ? (pl.tierName || "settlement").toLowerCase() : pl.rw ? (pl.easy ? "small island" : "island") : "islet";
     const dir = compass(bearing(hp.x, hp.z, pl.x, pl.z)), km = (Math.hypot(pl.x - hp.x, pl.z - hp.z) / 1000).toFixed(1);
     // a sighting waits its turn: not over another message, nor on the ground before the take-off
     if (f.lv === SIGHTED) { if (st.airT > 2 && msgT < 1) flash(`${kind[0].toUpperCase() + kind.slice(1)} sighted`, `${km} km ${dir}.${pl.rw ? ` Fly within ${(CHART.near / 1000).toFixed(1)} km of its coast below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft to chart it.` : ""} It is on your map now.`, 4); }
-    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, hp.x, hp.z); flash(`Charted: ${pl.name}`, `${TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
+    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, hp.x, hp.z); flash(`Charted: ${pl.name}`, `${pl.gen ? pl.tierName : TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
     else flash("Islet charted", "No airstrip on it. On your map now.", 3);
 }
 // where to draw the plane this frame: between the last two steps in flight (and frozen there while paused),
@@ -170,7 +172,7 @@ export function gameTick(dt) {
     // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
         st.parked = true;
-        const on = atHome() && land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; });
+        const on = runwayUnder();
         if (meas.kind === "landing") {
             if (on) return arrive(on);
             flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
