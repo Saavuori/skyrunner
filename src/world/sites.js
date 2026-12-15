@@ -126,7 +126,7 @@ function makeSite(face, x, y) {
     else if (best.score >= TIERS.town.minScore && top(1)) tier = "town";
     else if (best.coast) tier = "fishing";
     else if (best.h > HARD.high || best.w[2] >= HARD.family || best.w[3] >= HARD.family || best.tundra > 0.5) tier = "outpost";
-    else if (best.river || best.lake) tier = "village";
+    else if (best.river || best.lake || best.score >= TIERS.village.minScore) tier = "village";
     else tier = "homestead";
     // the strip: at the best spot that has room for one
     const T = TIERS[tier], hs = hashOf(face, x, y, 99);

@@ -33,11 +33,13 @@ export const SUIT = {
 // The tiers, from the smallest. A settlement is the best spot of its tile when no neighbour within spacing (km) scores
 // higher; the busiest of them are towns (the best within one tile round), and the busiest towns hubs (the best within
 // two tiles round; a port when it is on the coast). The rest are what their place makes them: fishing communities on the
-// coast, outposts in the hard country (high, cold or dry), villages by fresh water, homesteads elsewhere.
+// coast, outposts in the hard country (high, cold or dry), villages by fresh water or on the best ground (minScore),
+// homesteads elsewhere.
 //   name: what the game calls the tier; houses: how many houses (a range); strip: its runway (len a range in m, hw half
 //   its width in m); surfaces: the strip's surface by biome family; facilities: what the strip offers on the ground
 //   (src/data/services.js FACILITIES); buildings: the airfield's models (src/data/scenery.js AIRFIELD's models), extras:
 //   what else stands in the settlement (src/data/scenery.js village models); minScore: the score a town or hub needs
+//   (a village: the score that makes one without fresh water)
 export const SPACING = 4.5;
 export const TIERS = {
     homestead: { name: "Homestead", houses: [1, 3], strip: { len: [420, 520], hw: 9 }, surfaces: { tropical: "grass", temperate: "grass", boreal: "dirt", arid: "dirt" },
@@ -45,7 +47,7 @@ export const TIERS = {
     outpost: { name: "Outpost", houses: [2, 4], strip: { len: [450, 560], hw: 10 }, surfaces: { tropical: "dirt", temperate: "gravel", boreal: "gravel", arid: "dirt" },
         facilities: ["fuel", "cargo"], buildings: ["fuel_tank", "windsock", "hangar"], extras: ["drums_cluster"] },
     village: { name: "Village", houses: [5, 9], strip: { len: [480, 600], hw: 10 }, surfaces: { tropical: "grass", temperate: "grass", boreal: "gravel", arid: "dirt" },
-        facilities: ["fuel", "cargo"], buildings: ["fuel_tank", "windsock"], extras: ["shop", "chapel"] },
+        facilities: ["fuel", "cargo"], buildings: ["fuel_tank", "windsock"], extras: ["shop", "chapel"], minScore: 0.66 },
     fishing: { name: "Fishing community", houses: [4, 8], strip: { len: [460, 580], hw: 10 }, surfaces: { tropical: "grass", temperate: "gravel", boreal: "gravel", arid: "dirt" },
         facilities: ["fuel", "cargo"], buildings: ["fuel_tank", "windsock"], extras: ["net_rack", "drums_cluster"] },
     town: { name: "Town", houses: [10, 16], strip: { len: [650, 780], hw: 12 }, surfaces: { tropical: "paved", temperate: "paved", boreal: "gravel", arid: "gravel" },
