@@ -99,3 +99,5 @@ export const NAMES = {
 // The gateway: the generated strip the hub offers a ferry flight to from Home Key, and back. Searched outwards from
 // Home Key along bearings every `step` degrees, from km0 to km1 km, a tile wide: the nearest port, hub or town found.
 export const GATEWAY = { step: 15, km0: 150, km1: 1400, every: 6 };
+// The region a generated place's map, place list and "Fly to" list cover: the places within km of it
+export const REGION = { km: 120 };

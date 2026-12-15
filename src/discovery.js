@@ -171,8 +171,13 @@ export function survey(s, live, p, cond = {}, dt = 0) {
 export function leadArea(id) {
     const p = placeId(id), pl = p && byId(p);
     if (!pl) return null;
-    const r = rng(hashStr(p, 0x1ead)), a = r() * TAU, d = r() * LEADS.offset * LEADS.r;
-    return { x: pl.x + dsin(a) * d, z: pl.z + dcos(a) * d, r: LEADS.r };
+    const o = leadOffset(p);
+    return { x: pl.x + o.dx, z: pl.z + o.dz, r: LEADS.r };
+}
+// where a lead's area is from its place (metres, any flat frame): what a place far from home is placed by
+export function leadOffset(id) {
+    const r = rng(hashStr(placeId(id), 0x1ead)), a = r() * TAU, d = r() * LEADS.offset * LEADS.r;
+    return { dx: dsin(a) * d, dz: dcos(a) * d, r: LEADS.r };
 }
 // the compass bearing (degrees, 0 north, clockwise) from one point to another; north is -z
 export const bearing = (x0, z0, x1, z1) => ((datan2(x1 - x0, -(z1 - z0)) * 180 / Math.PI) % 360 + 360) % 360;

@@ -4,6 +4,7 @@ import { RADIUS, homeFrame } from "./planet.js";
 import { CHARTED, SIGHTED, UNKNOWN, aim, isLead, level, placeId } from "../discovery.js";
 import { DIFFICULTY, LEVELS, PAY } from "../data/pay.js";
 import { CRATE } from "../data/missions.js";
+import { REGION } from "../data/settlements.js";
 
 // ---------- deliveries: where to fly, and what it pays ----------
 // The rules behind the hub's "Fly to" list and its cargo control (src/ui/hub.js): every strip the player has charted
@@ -67,13 +68,18 @@ export function destinations(s, here) {
         if (!is || !is.rw) continue;
         // the archipelago and the mainland's settlements are an ocean apart: the ferry links them, not a delivery
         if (!!is.gen !== !!here.gen) continue;
+        // and of the mainland's, those in the region round here (the map's)
+        if (is.gen && kmBetween(here, is) > REGION.km) continue;
         const lv = level(s, p);
         if (lv >= CHARTED) paid.push({ id: is.rw.id, is, km: kmBetween(here, is), diff: difficulty(is) });
-        else if (lv === SIGHTED || (lv === UNKNOWN && isLead(s, p))) { const a = aim(s, is); explore.push({ id: is.rw.id, is, km: hypot(a.x - here.rw.x, a.z - here.rw.z) / 1000, lv, lead: lv === UNKNOWN, name: a.name }); }
+        else if (lv === SIGHTED || (lv === UNKNOWN && isLead(s, p))) { const a = aim(s, is), km = is.gen && setGenAim.f ? setGenAim.f(here, is, a) : hypot(a.x - here.rw.x, a.z - here.rw.z) / 1000; explore.push({ id: is.rw.id, is, km, lv, lead: lv === UNKNOWN, name: a.name }); }
     }
     paid.sort((a, b) => a.km - b.km || (a.id < b.id ? -1 : 1));
     explore.sort((a, b) => a.km - b.km || (a.id < b.id ? -1 : 1));
     return { paid, explore };
 }
+// how far (km) from generated place here the place is believed to be (a: discovery.js aim()), worked out in the
+// frame the game is in by world/fields.js, which sets it: the home frame can't hold places far from home
+export function setGenAim(f) { setGenAim.f = f; }
 // whether strip `id` is a destination that pays: charted or visited (not the strip `here`)
 export const pays = (s, id, here) => { const is = byId(id); return !!is && !!is.rw && is.rw.id !== (here && here.rw.id) && level(s, id) >= CHARTED; };

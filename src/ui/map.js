@@ -3,8 +3,7 @@ import { land } from "../world/jobs.js";
 import { _f, st, wind } from "../flight/physics.js";
 import { save } from "../progress.js";
 import { SIGHTED, level } from "../discovery.js";
-import { fromHome } from "../world/origin.js";
-import { live, nearPlaces } from "../world/fields.js";
+import { aimHere, live, nearPlaces } from "../world/fields.js";
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
 // It shows what the pilot has seen (src/discovery.js): runways of places sighted or better, and for a target known only
@@ -13,7 +12,7 @@ const amap = $("amap"), mx = amap.getContext("2d");
 let mapR = 3000;
 export function drawMap(t, s, a) {
     // in the frame the aircraft is in: the strip's live copy, and the place as known carried over from the home frame
-    const sp = st.pos, ac = a && fromHome(a.x, a.z);
+    const sp = st.pos, ac = a && aimHere(t, a);
     if (a) a = Object.assign({}, a, ac);
     const S = amap.width, c = S / 2, R = c - 5, rw = live(t).rw, seen = !a || a.lv >= SIGHTED, d = seen ? Math.hypot(rw.x - sp.x, rw.z - sp.z) : Math.max(0, Math.hypot(a.x - sp.x, a.z - sp.z) - a.r * 0.5);
     mapR += (([1500, 3000, 6000, 12000, 24000].find(r => r >= d * 1.3) || 24000) - mapR) * 0.1;

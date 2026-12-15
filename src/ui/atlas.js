@@ -3,6 +3,7 @@ import { AC, save } from "../progress.js";
 import { TYPE_NAMES, byId, islandOf, landH } from "../world/islands.js";
 import { HOME_STRIP } from "../world/ids.js";
 import { CHARTED, SIGHTED, UNKNOWN, VISITED, STATES, aim, bearing, candidates, compass, isLead, leadArea, leadOf, level, placeId, tally } from "../discovery.js";
+import { REGION } from "../data/settlements.js";
 import { live as liveTrack, points } from "../tracks.js";
 import { CHART, FOG, OUTCOMES } from "../data/discovery.js";
 import { FACILITIES } from "../data/services.js";
@@ -61,11 +62,12 @@ const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "
 // mainland's settlements (world/fields.js) are an ocean apart: the map shows the one it is seen from.
 const genSide = () => (A.opts || {}).mode === "flight" ? !atHome() : !!islandOf(save.at).gen;
 function buildModel() {
-    const s = save, seen = new Set(), places = [], gen = genSide();
+    const s = save, seen = new Set(), places = [], gen = genSide(), o = origin();
     const known = Object.keys(s.places || {}).filter(id => id.startsWith("gen."));
     const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id), ...known].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
     for (const pl of [...(gen ? [] : candidates(s)), ...extra]) {
-        if (seen.has(pl.id) || !!pl.gen !== gen || !Number.isFinite(pl.x)) continue;
+        // (of the mainland's places, those this side of it: the map is a region's, as the fog is)
+        if (seen.has(pl.id) || !!pl.gen !== gen || !Number.isFinite(pl.x) || (gen && Math.hypot(pl.x - o.x, pl.z - o.z) > REGION.km * 1000)) continue;
         seen.add(pl.id);
         const lv = level(s, pl.id), lead = isLead(s, pl.id);
         if (lv === UNKNOWN && !lead) continue;
@@ -166,7 +168,7 @@ function makeHatch() {
 }
 function buildFog() {
     // (only what is near enough to be on this side of the ocean)
-    const o = origin(), pts = [], add = (x, z, r) => { if (Math.hypot(x - o.x, z - o.z) < 120000) pts.push([x, z, r]); };
+    const o = origin(), pts = [], add = (x, z, r) => { if (Math.hypot(x - o.x, z - o.z) < REGION.km * 1000) pts.push([x, z, r]); };
     for (const t of save.tracks) for (const p of points(t)) add(p.x, p.z, FOG.reveal);
     if (liveTrack) for (const p of points(liveTrack)) add(p.x, p.z, FOG.reveal);
     add(o.x, o.z, FOG.reveal);
@@ -484,6 +486,7 @@ export function openAtlas(opts = {}) {
     pMap.classList.add("on"); pMap.setAttribute("aria-hidden", "false");
     $("mapLayers").hidden = true; $("mapLayers").innerHTML = layersHtml();
     size();
+    $("mapTitle").firstElementChild.textContent = genSide() ? "Chart · the mainland" : "Chart · home archipelago";
     buildModel(); buildFog();
     counts(); sheet();
     fitAll();

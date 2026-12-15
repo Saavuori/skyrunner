@@ -4,7 +4,7 @@ import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
 import { atHome, setFrame, toHome } from "./world/origin.js";
 import { homeFrame, localFrame } from "./world/planet.js";
-import { fieldsAt, live, nearPlaces } from "./world/fields.js";
+import { aimHere, fieldsAt, live, nearPlaces } from "./world/fields.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, land, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
@@ -56,8 +56,11 @@ function nextStop() {
 // by name, distance and runway; an uncharted or rumoured one by its rough distance and direction, and what to do
 export function legText(t, x, z, s = appr.s) {
     // (x, z) of the frame now; the places are in the home frame
-    const h = toHome(x, z) || { x, z }; x = h.x; z = h.z;
-    const a = aim(save, t), d = Math.hypot(a.x - x, a.z - z) / 1000, dir = compass(bearing(x, z, a.x, a.z)), what = t.gen ? "settlement" : "island";
+    // (a generated place is worked out in the frame now: the home frame can't hold places far from home)
+    let a = aim(save, t);
+    if (t.gen) a = Object.assign({}, a, aimHere(t, a));
+    else { const h = toHome(x, z) || { x, z }; x = h.x; z = h.z; }
+    const d = Math.hypot(a.x - x, a.z - z) / 1000, dir = compass(bearing(x, z, a.x, a.z)), what = t.gen ? "settlement" : "island";
     if (a.known) return { known: true, name: t.name, text: `${t.name}, ${d.toFixed(1)} km away, runway ${rwyNum(live(t), s)}` };
     if (a.lv === SIGHTED) return { known: false, name: a.name, text: `an uncharted ${what} ${d.toFixed(1)} km ${dir}. Fly low over it to chart its strip, then land` };
     return { known: false, name: a.name, text: `a rumoured ${what} about ${Math.max(1, Math.round(d))} km ${dir}. Fly into the area on the map to sight it` };

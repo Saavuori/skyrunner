@@ -431,6 +431,7 @@ export function validateContent(C = CONTENT) {
         const reach = Math.max(...Object.values(ST.TIERS).map(T => T.strip.len[1] / 2)) + SP.pad.ends + SP.blend, cell = 4096000 / 512;
         if (reach > ST.CELLS.margin * cell * 1.4) bad("settlements.CELLS.margin", `a strip's levelled ground reaches ${Math.round(reach)} m from its middle: keep the spots further from the cell's edge`);
         num("settlements.WIND.min", ST.WIND.min, 0, 10); num("settlements.WIND.max", ST.WIND.max, ST.WIND.min, 15);
+        num("settlements.REGION.km", ST.REGION.km, 20, 400);
     }
 
     // discovery: the four states in order (saves store their numbers), ranges that make sense together, and a lead's

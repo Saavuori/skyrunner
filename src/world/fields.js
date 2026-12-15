@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { scene } from "../render/graphics.js";
 import { save } from "../progress.js";
-import { atHome, frame, frameNo, mapPoint, mapTurn } from "./origin.js";
+import { atHome, frame, frameNo, fromHome, mapPoint, mapTurn } from "./origin.js";
 import { RADIUS, homeFrame } from "./planet.js";
 import { cellKey, cellsNear, frameOf, gateway as findGateway, houseModels, knownKey, put, site, sitesNear, village } from "./sites.js";
 import { groundHeight } from "./height.js";
 import { setGenHooks } from "./islands.js";
-import { setGenDiscovery } from "../discovery.js";
+import { leadOffset, setGenDiscovery } from "../discovery.js";
+import { setGenAim } from "./delivery.js";
 import { LAYOUT, STRIP, TIERS } from "../data/settlements.js";
 import { buildRunway, dropRunway, setGenRebuild } from "./airfield.js";
 import { addProp, dropProps, placeOwner, propsKitArrived } from "./props.js";
@@ -62,6 +63,17 @@ export function placeFor(s) {
     };
     FD.places.set(s.key, pl);
     return pl;
+}
+// where discovery's aim at place t (discovery.js aim(): in the home frame) is in the frame the game is in. A generated
+// place is worked out from the place itself, which the home frame can't hold far from home: its strip once charted,
+// its middle once sighted, its lead's area (the same offset from the place) while rumoured
+export function aimHere(t, a) {
+    if (!t || !t.gen) return fromHome(a.x, a.z);
+    const L = live(t);
+    if (a.known) return { x: L.rw.x, z: L.rw.z };
+    if (!a.lead) return { x: L.x, z: L.z };
+    const o = leadOffset(t.id);
+    return { x: L.x + o.dx, z: L.z + o.dz };
 }
 // the place in cell (face, x, y), or null: worked out now if it isn't known (a save's places, an ID from the map)
 export function placeOf(face, x, y) { const s = site(face, x, y); return s ? placeFor(s) : null; }
@@ -122,10 +134,11 @@ function askNear(u) {
 }
 // the gateway: the strip a ferry from Home Key flies to (world/sites.js gateway), once found
 export function wantGateway() {
-    if (FD.gateway || FD.gwAsked) return Promise.resolve(FD.gateway);
-    FD.gwAsked = true;
+    // (one question: a second caller waits for the same answer)
+    if (FD.gateway) return Promise.resolve(FD.gateway);
+    if (FD.gwAsked) return FD.gwAsked;
     const A = homeFrame;
-    return ask({ gateway: [A.anchor, A.north, A.east] }).then(m => {
+    return FD.gwAsked = ask({ gateway: [A.anchor, A.north, A.east] }).then(m => {
         let g = null;
         if (m && m.gateway) { put(m.sites); const s = knownKey(m.gateway.key); if (s) g = { site: s, km: m.gateway.km }; }
         if (!g && !m) g = findGateway(A.anchor, A.north, A.east);
@@ -290,3 +303,4 @@ function byStrip(id) { const p = id.split("."); return p.length >= 4 ? placeOf(+
 // (landH's x, z are the home frame's, where the places are: the map traces their outlines there)
 setGenHooks(placeOf, (x, z) => groundHeight(homeFrame.toUnit(x, z)));
 setGenDiscovery(rumours, nearPlaces);
+setGenAim((here, is, a) => { const p = aimHere(is, a), o = live(here).rw; return hypot(p.x - o.x, p.z - o.z) / 1000; });

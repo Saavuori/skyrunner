@@ -9,8 +9,7 @@ import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
 import { drawMap } from "./map.js";
 import { CHARTED, aim } from "../discovery.js";
-import { fromHome } from "../world/origin.js";
-import { live } from "../world/fields.js";
+import { aimHere, live } from "../world/fields.js";
 
 // ---------- HUD ----------
 // A few numbers over the view (speed, height, where to and how far, the fuel as a line under them); the rest only when
@@ -89,7 +88,7 @@ export function hud(dt) {
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
     const vsr = Math.round(st.vel.y * 196.85 / 50) * 50; H.vs.textContent = vsr ? (vsr > 0 ? "+" : "−") + Math.abs(vsr) : "0";
     // where the place is, in the frame the aircraft is in (the place is known in the home frame)
-    const ap = fromHome(a.x, a.z), dx = ap.x - st.pos.x, dz = ap.z - st.pos.z, nm = a.known ? t.name : a.name;
+    const ap = aimHere(t, a), dx = ap.x - st.pos.x, dz = ap.z - st.pos.z, nm = a.known ? t.name : a.name;
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`;
     H.tdist.textContent = a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
