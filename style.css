@@ -482,3 +482,6 @@ body.learn #btns{row-gap:20px}
 .fix em{flex:none;font:600 13px Barlow,sans-serif;font-style:normal;color:#9ff0b2}
 .drow.mrow{grid-template-columns:minmax(0,1fr) auto 3.6em}
 .base.move .note .off{color:#ffb4a8;font-weight:700}
+.base .row .main{background:var(--gold);color:var(--navy);font-size:17px;padding:8px 22px;min-height:48px;box-shadow:none}
+.base .row .main:disabled{background:rgba(255,255,255,.12);color:var(--dim)}
+.base .row button.confirm{background:var(--red);color:#fff}

@@ -256,7 +256,7 @@ function baseCard(is) {
     if (!a.owned && !a.sale) return `<div class="base"><div class="bhead"><b>Not for sale</b></div><p class="note">${a.why}</p></div>`;
     if (!a.owned) return `<div class="base"><div class="bhead"><b>For sale</b><span>${a.price} coins</span></div>
         <p class="est">Brings about <b>${sgn(y.net)}</b> a delivery · <b>+${Math.round(BONUS.share * 100)}%</b> on its deliveries · free repairs</p>
-        <div class="row">${confirmBtn("base:buy", `data-base="buy"`, a.ok ? `Buy · ${a.price} coins` : a.why, a.price, !a.ok)}</div></div>`;
+        <div class="row">${confirmBtn("base:buy", `data-base="buy"`, a.ok ? `Buy · ${a.price} coins` : a.why, a.price, !a.ok, "main")}</div></div>`;
     const L = ledger(save), offer = fixOffer(save, is), built = offer.filter(f => f.has).length;
     const others = Object.keys(save.bases).filter(id => id !== is.rw.id).map(id => ({ id, c: canMove(save, is, id, state === "hangar") })).filter(o => o.c.q);
     others.sort((p, q) => p.c.q.km - q.c.q.km);

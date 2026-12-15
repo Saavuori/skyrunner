@@ -52,7 +52,7 @@ import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
-import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, wantGateway } from "./world/fields.js";
+import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
 import { ST as STREAM, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
 import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
@@ -302,7 +302,7 @@ window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, star
 window.__sky.world = {
     get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,
     // the generated world's settlements (step 5a-5): world/sites.js's records, world/fields.js's places and what is built
-    sites, fields: { info: fieldsInfo, placeOf, placeFor, live, FD, gateway: wantGateway, ferry, find: findPlace },
+    sites, fields: { info: fieldsInfo, placeOf, placeFor, live, FD, gateway: wantGateway, ferry, find: findPlace, rebuild: rebuildField },
     follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {
