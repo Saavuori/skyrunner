@@ -1,5 +1,5 @@
 // The world's deterministic maths at known inputs: maths functions, hashes, noise, random streams, tile IDs, the
-// home archipelago's islands, strips and heights, and the planet's geography, climate and drainage. tests/flight.test.js runs probe() in Node and in the browser and
+// home archipelago's islands, strips and heights, the planet's geography, climate and drainage, and its biomes. tests/flight.test.js runs probe() in Node and in the browser and
 // compares both, number for number, with the stored values in tests/fixtures/determinism.json; any difference
 // means the world would not be the same everywhere (or that a change moved it: then regenerate the file with
 // tests/fixtures/make-determinism.mjs, and say so in the ROADMAP). An ES module with relative imports, so the same
@@ -13,6 +13,7 @@ import * as C from "../src/world/climate.js";
 import * as W from "../src/world/drainage.js";
 import * as H from "../src/world/height.js";
 import * as T from "../src/world/tilegen.js";
+import * as B5 from "../src/world/biome.js";
 
 // a digest of a typed array: every value's bits folded through the hash, so one changed bit anywhere changes it
 function digest(a) {
@@ -101,7 +102,11 @@ export function probe() {
     out.stream = { heights: dirs.concat(far, near).map(H.heightAt), surface: near.concat(far).map(p => H.surfaceAt(p)),
         tiles: [[{ face: 0, level: 10, x: 435, y: 536 }, 32], [{ face: 0, level: 13, x: 6980, y: 8634 }, 16], [{ face: 4, level: 7, x: 40, y: 99 }, 32]].map(([t, N]) => {
             const r = T.buildTile(t, N, { props: 1 });
-            return { key: P.tileKey(t), minH: r.minH, maxH: r.maxH, size: r.size, empty: r.empty, h: r.h ? digest(r.h) : null, grad: r.grad ? digest(r.grad) : null, col: r.col ? digest(r.col) : null, props: r.props ? [r.props.n, digest(r.props.y), digest(r.props.at)] : null };
+            return { key: P.tileKey(t), minH: r.minH, maxH: r.maxH, size: r.size, empty: r.empty, h: r.h ? digest(r.h) : null, grad: r.grad ? digest(r.grad) : null, col: r.col ? digest(r.col) : null,
+                lay: r.lay0 ? [digest(r.lay0), digest(r.lay1)] : null, props: r.props ? [r.props.n, digest(r.props.y), digest(r.props.at), digest(r.props.kind), digest(r.props.s)] : null };
         }) };
+    // the biomes (step 5a-4) at the same points, at their own height and on a slope: the families' weights, the
+    // climate they come from, the cover, the colour and the detail layers
+    out.biome = dirs.concat(far, near).flatMap(p => { const h = H.heightAt(p); return [0, 0.6].map(s => { const b = B5.biomeAt(p[0], p[1], p[2], h, s); return [Array.from(b.w), b.T, b.A, b.forest, b.tundra, b.rock, b.snow, b.beach, b.sea || 0, Array.from(b.colour), Array.from(b.layers), B5.familyAt(b)]; }); });
     return out;
 }

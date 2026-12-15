@@ -128,6 +128,18 @@ function helpers() {
             this.quiet();
             return this.stream();
         },
+        // the streamed ground's plant models and detail textures (step 5a-4): until they have loaded (or failed), the
+        // aircraft held where it is, then the tiles streamed again
+        async plants(max = 60000) {
+            const s = window.__sky, W = s.world, st = s.st, P = st.pos.clone(), V = st.vel.clone(), Q = st.q.clone(), t0 = Date.now();
+            while (Date.now() - t0 < max) {
+                this.frames(1); st.pos.copy(P); st.vel.copy(V); st.q.copy(Q);
+                const i = W.info();
+                if (["ready", "failed"].includes(i.flora.state) && ["ready", "failed"].includes(i.detail)) break;
+                await new Promise(r => setTimeout(r, 50));
+            }
+            await this.stream();
+        },
         // no message over the view (the approach briefing a respawn shows)
         quiet() { const m = document.getElementById("msg"); if (m) m.style.opacity = 0; },
         // the heading from (x, z) towards (tx, tz)
@@ -226,6 +238,15 @@ const SCENES = [
         // just short of the frame's edge: a second of flying moves the frame to the aircraft
         const st = s.st, f = W.frameNo, hd = 300 * Math.PI / 180; st.pos.x += Math.sin(hd) * 3990; st.pos.z -= Math.cos(hd) * 3990; st.pos.y = Math.max(0, s.groundAt(st.pos.x, st.pos.z)) + 260;
         SH.fly(1.5); window.__shifted = W.frameNo - f; await SH.stream(); SH.fly(0.5); SH.quiet(); } },
+    // the generated world's biomes (step 5a-4): low over each family, a transition seen from high up, and snow on the
+    // mountains; each spot found by the biome model itself (__sky.world.findBiome), so they follow the climate
+    { name: "76-biome-tropical", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("tropical"); await SH.away(b.km, b.deg, 70, b.deg + 40, 80); await SH.plants(); SH.quiet(); } },
+    { name: "77-biome-temperate", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("temperate"); await SH.away(b.km, b.deg, 70, b.deg + 40, 80); await SH.plants(); SH.quiet(); } },
+    { name: "78-biome-boreal", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("boreal"); await SH.away(b.km, b.deg, 70, b.deg + 40, 80); await SH.plants(); SH.quiet(); } },
+    { name: "79-biome-arid", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("arid"); await SH.away(b.km, b.deg, 70, b.deg + 40, 80); await SH.plants(); SH.quiet(); } },
+    { name: "80-biome-transition", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("edge"); await SH.away(b.km, b.deg, 3500, b.deg, 95); await SH.plants(); SH.quiet(); } },
+    { name: "81-biome-alpine", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const W = s.world, b = W.findBiome("snow"), g = k => Math.max(0, W.streamedAt(W.along(k, b.deg)));
+        let top = 0; for (let k = b.km - 12; k <= b.km + 6; k += 0.5) top = Math.max(top, g(k)); await SH.away(b.km - 12, b.deg, Math.min(top + 350, 2950) - g(b.km - 12), b.deg, 90); await SH.plants(); SH.quiet(); } },
     // the phone UI: a phone on its side in flight with a load aboard, the approach cue on final, the same flight held
     // upright; the hub held upright (Fly to, the departure line collapsed and opened, the cargo stepper, the arrival
     // after a first landing, the receipt of a delivery); the map's panel upright; the pause menu,

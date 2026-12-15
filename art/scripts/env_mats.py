@@ -484,7 +484,7 @@ def rockmat(name, kind='granite', moss=0.0):
     out = B.N('ShaderNodeOutputMaterial'); bs = B.N('ShaderNodeBsdfPrincipled'); B.L(bs.outputs[0], out.inputs['Surface'])
     geo = B.N('ShaderNodeNewGeometry'); P = geo.outputs['Position']; Nw = geo.outputs['Normal']
     pal = {'granite': ('#57554f', '#7b7871', '#99958d'), 'basalt': ('#1e1c1b', '#2f2c2a', '#45403c'),
-           'limestone': ('#7a7466', '#9a927f', '#b3aa95')}[kind]
+           'limestone': ('#7a7466', '#9a927f', '#b3aa95'), 'sandstone': ('#7c4a30', '#a86e48', '#c9976a')}[kind]
     n1 = B.noise(P, 0.6, 8, 0.65, 0.2)
     n2 = B.noise(P, 6.0, 6, 0.6)
     cr = B.N('ShaderNodeValToRGB')
@@ -493,10 +493,10 @@ def rockmat(name, kind='granite', moss=0.0):
     B.L(B.math('MULTIPLY_ADD', n1, 0.7, B.math('MULTIPLY', n2, 0.3)), cr.inputs[0])
     c = cr.outputs['Color']
     # speckle (granite crystals) / vesicles (basalt)
-    vo = B.N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 140 if kind == 'granite' else 40
+    vo = B.N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 140 if kind in ('granite', 'sandstone') else 40
     B.L(P, vo.inputs['Vector'])
     sp = B.ramp(_out(vo, 'Distance'), 0.25, 0.05)
-    c = B.mix(B.math('MULTIPLY', sp, 0.35 if kind == 'granite' else 0.6), c, B.rgb(lin('#1a1918')))
+    c = B.mix(B.math('MULTIPLY', sp, {'granite': 0.35, 'sandstone': 0.12}.get(kind, 0.6)), c, B.rgb(lin('#1a1918')))
     # cracks
     vc = B.N('ShaderNodeTexVoronoi'); vc.feature = 'DISTANCE_TO_EDGE'; vc.inputs['Scale'].default_value = 0.9
     vc.inputs['Randomness'].default_value = 1.0

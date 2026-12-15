@@ -1,21 +1,26 @@
 // ---------- one streamed terrain tile ----------
 // docs/ARCHITECTURE.md ("Streamed terrain"). Makes the arrays of one cube-sphere tile's mesh: N × N cells on the
-// height lattice (world/height.js), with a skirt hanging from its edges, the slope at each vertex, a colour from the
-// height, slope and latitude, and the props standing on it. Pure and deterministic (dmath only, no three.js, no DOM):
+// height lattice (world/height.js), with a skirt hanging from its edges, the slope at each vertex, its biome (world/
+// biome.js: the colour seen from the air and the weights of the near ground's detail textures), and the plants and
+// rocks standing on it. Pure and deterministic (dmath only, no three.js, no DOM):
 // world/tileworker.js runs it in Web Workers and world/stream.js runs it itself when there are none. Each vertex is
 // kept as its direction from the tile's centre (p − c, on the unit sphere) and its height, so a tile does not depend
 // on the flat frame it is drawn in: world/stream.js projects it into the current frame on the GPU.
-//   buildTile(tile, N, { props }) → { c, tx, ty, size, minH, maxH, empty, ms, pos, h, grad, col, props }
+//   buildTile(tile, N, { props }) → { c, tx, ty, size, minH, maxH, empty, ms, org, pos, h, grad, col, lay0, lay1, props }
+//     org    the tile's first lattice point (X, Y) modulo 256, for the detail textures' coordinates
 //     pos    Float32Array (V × 3): p − c of each vertex; h: Float32Array (V): height (m)
 //     grad   Float32Array (V × 2): the slope (dh/dm) along tx and ty, the tile's directions of growing x and y
-//     col    Uint8Array (V × 4): sRGB colour
-//     props  { n, at: Float32Array (n × 3, p − c), y: Float32Array (heights), s: scales, yaw, kind: Uint8Array }
+//     col    Uint8Array (V × 4): sRGB colour; lay0, lay1: Uint8Array (V × 4 each): the detail layers' weights (src/data/
+//            biomes.js LAYERS, the first four and the last four), summing to 255
+//     props  { n, at: Float32Array (n × 3, p − c), y: Float32Array (heights), s: scales, yaw, kind: Uint8Array (index
+//            into src/data/biomes.js KINDS), tint: Uint8Array }
 //   V = (N + 1)² grid vertices, then 4 × (N + 1) skirt vertices (edges y = 0, x = N, y = N, x = 0)
-import { COLOURS, PROPS, TILES } from "../data/terrain.js";
+import { TILES } from "../data/terrain.js";
+import { FAMILIES, KINDS, PLANTS } from "../data/biomes.js";
 import { RADIUS, tileToUnit } from "./planet.js";
 import { LATTICE, heightXYZ } from "./height.js";
-import { clamp, hash3, smooth } from "./dmath.js";
-import { evaporation, latOf, zonalRain, zonalTemperature } from "./climate.js";
+import { clamp, hash3, mix32 } from "./dmath.js";
+import { biomeAt, slowClimate } from "./biome.js";
 
 // the triangles of an N-cell tile, the same for every tile of that size (two to a cell, split from (0, 0) to (1, 1),
 // as world/height.js's surfaceAt splits them), and its skirt
@@ -31,29 +36,33 @@ export function tileIndex(N) {
 }
 export const tileVertices = N => (N + 1) * (N + 1) + 4 * (N + 1);
 
-// sRGB 0..255 of a #rrggbb
-const rgb = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
-const C = Object.fromEntries(Object.entries(COLOURS).filter(([, v]) => typeof v === "string").map(([k, v]) => [k, rgb(v)]));
-const mixc = (o, a, b, t) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
-const T1 = [0, 0, 0], T2 = [0, 0, 0];
-// the ground's colour at height h, slope s (dh/dm), temperature T (°C) and dryness `wet` (rain over evaporation)
-export function groundColour(h, s, T, wet, out) {
-    const K = COLOURS;
-    if (h < 0) return mixc(out, C.shallows, C.seabed, smooth(0, 18, -h));
-    // open ground: dry to green to forest with the rain and warmth; cold to tundra to snow
-    mixc(T1, C.dry, C.grass, smooth(K.arid * 0.6, K.arid * 1.4, wet));
-    mixc(T1, T1, C.forest, smooth(1.1, 2.2, wet) * smooth(4, 16, T) * 0.8);
-    mixc(T1, T1, C.tundra, smooth(K.tundraBelow + 4, K.tundraBelow, T));
-    mixc(T1, T1, C.rock, smooth(K.rocky, K.steep, s));
-    mixc(T1, T1, C.snow, smooth(K.snowBelow + 3, K.snowBelow - 2, T) * (1 - smooth(K.steep, K.steep * 1.6, s) * 0.6));
-    return mixc(out, C.sand, T1, smooth(K.beach * 0.5, K.beach * 1.5, h));
+const u01 = h => (h >>> 0) / 4294967296, sq = v => v * v;
+// the plants' tables by kind index: for each family (and the tundra) the kinds and their weights under the forest, in
+// the open and by the coast, and the rocks
+const KI = Object.fromEntries(KINDS.map((k, i) => [k.model, i]));
+const table = o => { if (!o) return null; const e = Object.entries(o), t = e.reduce((s, [, v]) => s + v, 0); let c = 0; return e.map(([m, v]) => [KI[m], (c += v) / t]); };
+const pick = (T, r) => { for (const [k, b] of T) if (r < b) return k; return T[T.length - 1][0]; };
+const RULES = [...FAMILIES, "tundra"].map(f => { const r = PLANTS[f]; return { forest: r.forest || 0, open: r.open || 0, rocks: r.rocks || 0, steep: r.steep || 0, plants: table(r.plants), openPlants: table(r.openPlants), coastPlants: table(r.coastPlants), rockKinds: table(r.rockKinds) }; });
+// the most any spot can keep (before the tier's density and the level's share): the cut that skips most spots at once
+const MAXP = Math.max(...RULES.map(r => Math.max(r.forest, r.open) + r.rocks * (1 + r.steep * PLANTS.slope)));
+const SEEDP = 0x5a4b10e5, SLOWN = 8;
+// the slow climate on a (SLOWN + 1)² grid over the tile, read between its points: it changes over tens of km
+function slowGrid(t) {
+    const n = SLOWN + 1, F = new Float64Array(n * n * 3), S = {};
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const p = tileToUnit(t, i / SLOWN, j / SLOWN), o = (j * n + i) * 3;
+        slowClimate(p[0], p[1], p[2], S);
+        F[o] = S.tSea; F[o + 1] = S.rain; F[o + 2] = S.coastKm;
+    }
+    return F;
 }
-// a prop's chance at a spot: trees where it is warm and wet enough, rocks on steeper or colder ground
-function propChance(kind, h, s, T, wet) {
-    if (kind === 0) return smooth(PROPS.kinds.tree.warm, PROPS.kinds.tree.warm + 10, T) * smooth(PROPS.kinds.tree.wet, PROPS.kinds.tree.wet + 1, wet) * (1 - smooth(0.25, 0.5, s)) * smooth(PROPS.above, PROPS.above + 6, h);
-    return 0.08 + 0.5 * smooth(0.2, 0.5, s) + 0.3 * smooth(4, -4, T);
+const SL = {};
+function slowAt(F, u, v) {
+    const n = SLOWN + 1, x = clamp(u, 0, 1) * SLOWN, y = clamp(v, 0, 1) * SLOWN, i = Math.min(SLOWN - 1, Math.floor(x)), j = Math.min(SLOWN - 1, Math.floor(y)), a = x - i, b = y - j;
+    const o = (j * n + i) * 3, r = n * 3, f = k => (F[o + k] * (1 - a) + F[o + 3 + k] * a) * (1 - b) + (F[o + r + k] * (1 - a) + F[o + r + 3 + k] * a) * b;
+    SL.tSea = f(0); SL.rain = f(1); SL.coastKm = f(2);
+    return SL;
 }
-const u01 = (a, b, c, d) => hash3(a, b, c, d) / 4294967296, sq = v => v * v;
 
 export function buildTile(t, N, { props = 0 } = {}) {
     const t0 = performance.now(), R = RADIUS;
@@ -78,8 +87,9 @@ export function buildTile(t, N, { props = 0 } = {}) {
     const out = { c, tx, ty, size, minH, maxH, empty: maxH < TILES.sea, ms: 0 };
     if (out.empty) { out.ms = performance.now() - t0; return out; }
 
-    const pos = new Float32Array(V * 3), h = new Float32Array(V), grad = new Float32Array(V * 2), col = new Uint8Array(V * 4), rgbT = [0, 0, 0];
-    const lat0 = latOf(c[0], c[1], c[2]), cell = size / N;
+    const pos = new Float32Array(V * 3), h = new Float32Array(V), grad = new Float32Array(V * 2), col = new Uint8Array(V * 4), lay0 = new Uint8Array(V * 4), lay1 = new Uint8Array(V * 4);
+    const cell = size / N, slow = slowGrid(t), bo = {};
+    out.org = [X0 % 256, Y0 % 256];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
         const o = (j + 1) * B + i + 1, v = j * W + i;
         for (let a = 0; a < 3; a++) pos[v * 3 + a] = P[o * 3 + a] - c[a];
@@ -88,10 +98,12 @@ export function buildTile(t, N, { props = 0 } = {}) {
         const dl = (o1, o2) => R * Math.sqrt(sq(P[o1 * 3] - P[o2 * 3]) + sq(P[o1 * 3 + 1] - P[o2 * 3 + 1]) + sq(P[o1 * 3 + 2] - P[o2 * 3 + 2]));
         const gx = (H[o + 1] - H[o - 1]) / dl(o + 1, o - 1), gy = (H[o + B] - H[o - B]) / dl(o + B, o - B);
         grad[v * 2] = gx; grad[v * 2 + 1] = gy;
-        const lat = i === 0 && j === 0 ? lat0 : latOf(P[o * 3], P[o * 3 + 1], P[o * 3 + 2]);
-        const T = zonalTemperature(lat) - COLOURS.lapse * (H[o] > 0 ? H[o] : 0) / 1000, wet = zonalRain(lat) / evaporation(T);
-        groundColour(H[o], Math.sqrt(gx * gx + gy * gy), T, wet, rgbT);
-        col[v * 4] = rgbT[0]; col[v * 4 + 1] = rgbT[1]; col[v * 4 + 2] = rgbT[2]; col[v * 4 + 3] = 255;
+        const b = biomeAt(P[o * 3], P[o * 3 + 1], P[o * 3 + 2], H[o], Math.sqrt(gx * gx + gy * gy), bo, slowAt(slow, i / N, j / N)), C = b.colour, Lw = b.layers;
+        col[v * 4] = C[0] + 0.5; col[v * 4 + 1] = C[1] + 0.5; col[v * 4 + 2] = C[2] + 0.5; col[v * 4 + 3] = 255;
+        // the layers' weights in whole 255ths that add up to 255 exactly (the largest takes what rounding left over)
+        let sum = 0, big = 0;
+        for (let k = 0; k < 8; k++) { const q = Math.round(Lw[k] * 255); (k < 4 ? lay0 : lay1)[v * 4 + (k & 3)] = q; sum += q; if (Lw[k] > Lw[big]) big = k; }
+        (big < 4 ? lay0 : lay1)[v * 4 + (big & 3)] += 255 - sum;
     }
     // the skirt: each edge vertex again, hanging down
     const drop = TILES.skirt.base + TILES.skirt.perCell * cell;
@@ -101,32 +113,59 @@ export function buildTile(t, N, { props = 0 } = {}) {
         pos[s * 3] = pos[g * 3]; pos[s * 3 + 1] = pos[g * 3 + 1]; pos[s * 3 + 2] = pos[g * 3 + 2];
         h[s] = h[g] - drop; grad[s * 2] = grad[g * 2]; grad[s * 2 + 1] = grad[g * 2 + 1];
         for (let a = 0; a < 4; a++) col[s * 4 + a] = col[g * 4 + a];
+        for (let a = 0; a < 4; a++) { lay0[s * 4 + a] = lay0[g * 4 + a]; lay1[s * 4 + a] = lay1[g * 4 + a]; }
     }
-    Object.assign(out, { pos, h, grad, col, props: null });
+    Object.assign(out, { pos, h, grad, col, lay0, lay1, props: null });
 
-    // props, on the finer tiles: spots from the tile's own hash, standing on the drawn surface
-    if (props > 0 && t.level >= PROPS.level) {
-        const n = Math.round(PROPS.tries * props * size * size / 1e6), A = [], Y = [], Sc = [], Yaw = [], Kd = [], seed = (t.face * 64 + t.level) >>> 0;
-        for (let m = 0; m < n; m++) {
-            const fx = u01(t.x, t.y, m * 4, seed), fy = u01(t.x, t.y, m * 4 + 1, seed), r = u01(t.x, t.y, m * 4 + 2, seed), r2 = u01(t.x, t.y, m * 4 + 3, seed);
-            const gi = clamp(Math.floor(fx * N), 0, N - 1), gj = clamp(Math.floor(fy * N), 0, N - 1), ax = fx * N - gi, ay = fy * N - gj;
+    // plants and rocks, on the finer tiles: one spot in each cell of the height lattice, its place and draws from the
+    // cell's hash, kept by the biome there (src/data/biomes.js PLANTS); a coarser tile keeps a share of the spots, the
+    // same ones its children keep (the keep draw is below a smaller bound)
+    const share = PLANTS.share[LATTICE - k - t.level];
+    if (props > 0 && t.level >= PLANTS.level && share > 0) {
+        const span = N * step, dens = props * share, cut = MAXP * dens, A = [], Y = [], Sc = [], Yaw = [], Kd = [], Tn = [], seed = (SEEDP ^ Math.imul(t.face + 1, 0x27d4eb2d)) >>> 0;
+        for (let Yl = 0; Yl < span; Yl++) for (let Xl = 0; Xl < span; Xl++) {
+            const hs = hash3(X0 + Xl, Y0 + Yl, t.face, seed), u = u01(hs);
+            if (u >= cut) continue;
+            const h2 = mix32((hs ^ 0x68e31da4) >>> 0), h3 = mix32((h2 + 0x1b56c4e9) >>> 0), h4 = mix32((h3 ^ 0x3c6ef372) >>> 0), h5 = mix32((h4 + 0x7f4a7c15) >>> 0);
+            const fx = u01(h2), fy = u01(h3);
+            // where in the tile's cells: the cell, and where across it
+            const cx = (Xl + fx) / step, cy = (Yl + fy) / step, gi = Math.min(N - 1, Math.floor(cx)), gj = Math.min(N - 1, Math.floor(cy)), ax = cx - gi, ay = cy - gj;
             const v00 = gj * W + gi, h00 = h[v00], h10 = h[v00 + 1], h11 = h[v00 + W + 1], h01 = h[v00 + W];
             const y = ax >= ay ? h00 + (h10 - h00) * ax + (h11 - h10) * ay : h00 + (h11 - h01) * ax + (h01 - h00) * ay;
-            if (y < PROPS.above) continue;
-            const gx = grad[v00 * 2], gy = grad[v00 * 2 + 1], s = Math.sqrt(gx * gx + gy * gy);
-            if (s > PROPS.slope) continue;
-            // the spot's direction: between the cell's corners, as the surface is drawn
-            const o = (gj + 1) * B + gi + 1, p = [0, 1, 2].map(a => P[o * 3 + a] + (P[(o + 1) * 3 + a] - P[o * 3 + a]) * ax + (P[(o + B) * 3 + a] - P[o * 3 + a]) * ay);
-            const lat = latOf(p[0], p[1], p[2]), T = zonalTemperature(lat) - COLOURS.lapse * y / 1000, wet = zonalRain(lat) / evaporation(T);
-            const kind = r < 0.85 ? 0 : 1, K = kind ? PROPS.kinds.rock : PROPS.kinds.tree;
-            if (r2 > propChance(kind, y, s, T, wet)) continue;
-            const sc = K.size[0] + (K.size[1] - K.size[0]) * u01(t.x, t.y, m * 4 + 3, seed ^ 0x51);
-            A.push(p[0] - c[0], p[1] - c[1], p[2] - c[2]); Y.push(y); Sc.push(sc); Yaw.push(r2 * 6.2831853); Kd.push(kind);
+            if (y < PLANTS.above) continue;
+            const gx = grad[v00 * 2], gy = grad[v00 * 2 + 1], sl = Math.sqrt(gx * gx + gy * gy);
+            if (sl > PLANTS.slope) continue;
+            // the spot's direction: on the lattice cell, as the surface is drawn
+            const p = tileToUnit({ face: t.face, level: LATTICE, x: X0 + Xl, y: Y0 + Yl }, fx, fy);
+            const b = biomeAt(p[0], p[1], p[2], y, sl, bo, slowAt(slow, cx / N, cy / N));
+            if (b.snow > 0.5 || b.beach > 0.4) continue;
+            // the chance of a plant and of a rock here, from every family by its weight (and the tundra over them)
+            let pl = 0, rk = 0;
+            const tu = b.tundra, w = b.w, fo = b.forest;
+            for (let f = 0; f < 4; f++) if (w[f] > 0) { const R = RULES[f]; pl += w[f] * (fo * R.forest + (1 - fo) * R.open); rk += w[f] * R.rocks * (1 + R.steep * sl); }
+            const RT = RULES[4];
+            pl = pl * (1 - tu) + tu * RT.open; rk = rk * (1 - tu) + tu * RT.rocks * (1 + 3 * sl);
+            if (u >= (pl + rk) * dens) continue;
+            // which family, then which kind
+            const r1 = u01(h4), r2 = u01(h5);
+            let kind;
+            if (u >= pl * dens) {
+                let f = 4;
+                if (r1 >= tu) { let acc = 0, x = (r1 - tu) / (1 - tu || 1); f = 3; for (let q = 0; q < 4; q++) { acc += w[q]; if (x < acc) { f = q; break; } } }
+                kind = pick(RULES[f].rockKinds || RULES[4].rockKinds, r2);
+            } else {
+                let f = 4;
+                if (r1 >= tu) { let acc = 0, x = (r1 - tu) / (1 - tu || 1); f = 3; for (let q = 0; q < 4; q++) { acc += w[q]; if (x < acc) { f = q; break; } } }
+                const R = RULES[f], under = u01(mix32(h5 ^ 0x2545f491)) < fo;
+                kind = pick(f === 0 && y < 12 && R.coastPlants ? R.coastPlants : under && R.plants ? R.plants : R.openPlants || R.plants, r2);
+            }
+            const K = KINDS[kind], h6 = mix32((h5 ^ 0x51ed270b) >>> 0);
+            A.push(p[0] - c[0], p[1] - c[1], p[2] - c[2]); Y.push(y); Sc.push(K.scale[0] + (K.scale[1] - K.scale[0]) * u01(h6)); Yaw.push(u01(mix32(h6 + 0x6a09e667)) * 6.2831853); Kd.push(kind); Tn.push(h6 >>> 24);
         }
-        out.props = { n: Y.length, at: Float32Array.from(A), y: Float32Array.from(Y), s: Float32Array.from(Sc), yaw: Float32Array.from(Yaw), kind: Uint8Array.from(Kd) };
+        out.props = { n: Y.length, at: Float32Array.from(A), y: Float32Array.from(Y), s: Float32Array.from(Sc), yaw: Float32Array.from(Yaw), kind: Uint8Array.from(Kd), tint: Uint8Array.from(Tn) };
     }
     out.ms = performance.now() - t0;
     return out;
 }
 // the arrays a tile's result hands over (to transfer from a worker without copying)
-export const tileBuffers = r => r.empty ? [] : [r.pos.buffer, r.h.buffer, r.grad.buffer, r.col.buffer, ...(r.props ? [r.props.at.buffer, r.props.y.buffer, r.props.s.buffer, r.props.yaw.buffer, r.props.kind.buffer] : [])];
+export const tileBuffers = r => r.empty ? [] : [r.pos.buffer, r.h.buffer, r.grad.buffer, r.col.buffer, r.lay0.buffer, r.lay1.buffer, ...(r.props ? [r.props.at.buffer, r.props.y.buffer, r.props.s.buffer, r.props.yaw.buffer, r.props.kind.buffer, r.props.tint.buffer] : [])];

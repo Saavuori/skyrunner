@@ -56,6 +56,8 @@ import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
 import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
 import { homeFrame, localFrame, RADIUS } from "./world/planet.js";
 import { heightAt, surfaceAt as streamedAt } from "./world/height.js";
+import { biomeAt, familyAt } from "./world/biome.js";
+import { FAMILIES } from "./data/biomes.js";
 import "./audio.js";
 import "./ui/map.js";
 
@@ -297,6 +299,33 @@ window.__sky.world = {
     along(km, deg) {
         const F = homeFrame, t = km * 1000 / RADIUS, b = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
         return [0, 1, 2].map(i => F.anchor[i] * c + (Math.sin(b) * F.east[i] + Math.cos(b) * F.north[i]) * s);
+    },
+    // the biome at unit vector p (world/biome.js), on the generated ground there
+    biome(p, slope = 0) { const o = biomeAt(p[0], p[1], p[2], heightAt(p), slope, {}); return { ...o, family: FAMILIES[familyAt(o)], w: [...o.w], h: heightAt(p) }; },
+    // a spot for the tests and shots (step 5a-4), searched outwards from Home Key on bearings 15° apart: a family's
+    // heartland ("tropical", "temperate", "boreal", "arid": one family almost alone, low ground, part forest),
+    // "edge" (two families 50 km apart on one bearing: the point between them) or "snow" (snow on high ground the
+    // aircraft can fly over: 1.8 to 2.7 km up).
+    // { km, deg, family, h } or null
+    findBiome(what) {
+        const o = {}, at = (km, deg) => { const p = this.along(km, deg), h = heightAt(p); biomeAt(p[0], p[1], p[2], h, 0.05, o); return { h, f: familyAt(o), w: o.w[familyAt(o)], o }; };
+        let best = null;
+        for (let km = 300; km < 5000; km += 25) for (let deg = 0; deg < 360; deg += 15) {
+            const a = at(km, deg);
+            if (a.h < 20) continue;
+            if (what === "snow") { if (a.o.snow > 0.4 && a.h > 1800 && a.h < 2700) return { km, deg, family: "snow", h: a.h }; continue; }
+            if (what === "edge") {
+                if (a.w < 0.8 || a.h > 1500) continue;
+                const b = at(km + 50, deg);
+                if (b.h > 20 && b.h < 1500 && b.w > 0.8 && b.f !== a.f) return { km: km + 25, deg, family: `${FAMILIES[a.f]}/${FAMILIES[b.f]}`, h: a.h };
+                continue;
+            }
+            if (FAMILIES[a.f] !== what || a.w < 0.92 || a.o.tundra > 0.1 || a.h > 900) continue;
+            const score = 1 - Math.abs(a.o.forest - 0.55);
+            if (!best || score > best.score) best = { km, deg, family: what, h: a.h, score };
+            if (score > 0.9) return best;
+        }
+        return best;
     },
     // the first coast (sea to land) on that great circle between km0 and km1, in km
     coast(km0, km1, deg) { let prev = null; for (let k = km0; k <= km1; k += 0.25) { const h = heightAt(this.along(k, deg)); if (prev !== null && prev < 0 && h >= 0) return k; prev = h; } return null; },

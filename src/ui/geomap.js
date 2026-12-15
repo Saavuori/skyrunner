@@ -1,15 +1,16 @@
 // ---------- the developer's world map: ?geo ----------
 // A developer tool, not player UI: opened with ?geo in the URL (?geo=region, ?geo=rivers) or window.__sky.geoMap().
 // Draws the generated planet (world/geo.js, world/climate.js, world/drainage.js) on a 2D canvas over the game: shaded
-// relief in natural colours, coastlines, rivers and lakes; temperature, rain and the indicative biome families as
+// relief in natural colours, coastlines, rivers and lakes; temperature, rain and the biomes (world/biome.js) as
 // layers; three views: the whole planet (equirectangular, the coarse rivers), the region round the home archipelago
 // (azimuthal equidistant, thousands of km, the fine rivers), and a river system close up. The work runs in a pool of
 // module workers (world/geoworker.js); this module only draws.
 import { RADIUS, homeFrame, tileToUnit, unitToTile, decodeTile } from "../world/planet.js";
 import { grid } from "../world/grid.js";
 import { project } from "../world/geoworker.js";
-import { BIOMES, CLIMATE, DRAINAGE } from "../data/geo.js";
-import { biomeOf, evaporation, latOf, windAt } from "../world/climate.js";
+import { CLIMATE, DRAINAGE } from "../data/geo.js";
+import { FAMILIES } from "../data/biomes.js";
+import { evaporation, latOf, windAt } from "../world/climate.js";
 import { island } from "../world/islands.js";
 
 const RKM = RADIUS / 1000, FL = DRAINAGE.fine, CL = DRAINAGE.coarse;
@@ -108,8 +109,15 @@ function landColour(h, T, AI) {
 const TEMP = [[-30, [70, 30, 110]], [-15, [60, 70, 170]], [-3, [80, 150, 210]], [5, [110, 195, 170]], [12, [150, 205, 100]], [19, [230, 215, 80]], [25, [240, 150, 50]], [31, [205, 60, 40]], [40, [130, 20, 30]]];
 const RAIN = [[60, [140, 80, 40]], [150, [200, 150, 80]], [300, [228, 205, 120]], [600, [170, 200, 100]], [1000, [80, 170, 100]], [1600, [40, 150, 150]], [2500, [40, 100, 190]], [4000, [40, 50, 150]]];
 function ramp(R, v) { if (v <= R[0][0]) return R[0][1]; for (let k = 1; k < R.length; k++) if (v <= R[k][0]) return mixc(R[k - 1][1], R[k][1], (v - R[k - 1][0]) / (R[k][0] - R[k - 1][0])); return R[R.length - 1][1]; }
-const BIOME_C = { ocean: [36, 66, 112], ice: [240, 244, 248], cold: [118, 140, 124], arid: [222, 194, 124], tropical: [36, 122, 62], temperate: [128, 172, 88] };
-const BIOME_NAMES = { ice: "ice cap", cold: "boreal / tundra", arid: "desert / steppe", tropical: "tropical", temperate: "temperate", ocean: "ocean" };
+// the biome layer: the four families' colours blended by their weights (world/biome.js), with tundra and snow over them
+const BIOME_C = { ocean: [36, 66, 112], tropical: [36, 122, 62], temperate: [128, 172, 88], boreal: [58, 98, 92], arid: [222, 194, 124], tundra: [150, 140, 112], snow: [240, 244, 248] };
+const BIOME_NAMES = { tropical: "tropical", temperate: "temperate", boreal: "boreal", arid: "arid", tundra: "tundra / alpine", snow: "snow and ice", ocean: "ocean" };
+const BIOME_KEYS = [...FAMILIES, "tundra", "snow"];
+function biomeColour(b, k) {
+    const c = [0, 0, 0];
+    for (let f = 0; f < 4; f++) { const w = b[k * 6 + f] / 255, F = BIOME_C[FAMILIES[f]]; c[0] += F[0] * w; c[1] += F[1] * w; c[2] += F[2] * w; }
+    return mixc(mixc(c, BIOME_C.tundra, b[k * 6 + 4] / 255 * 0.9), BIOME_C.snow, b[k * 6 + 5] / 255);
+}
 
 // ---------- the overlay ----------
 let el = null, canvas = null, ctx = null, bar = null, status = null, state = { view: "planet", layer: "relief", rivers: true }, busy = null;
@@ -187,10 +195,10 @@ async function render(opts = {}) {
     // heights, in bands of rows across the workers
     if (!V.h) {
         say("heights…");
-        const pl = workers(), rows = Math.max(4, Math.ceil(IH / (pl.n * 6))), jobs = [], h = new Float32Array(IW * IH);
-        for (let y = 0; y < IH; y += rows) jobs.push(pl.run({ job: "heights", proj: P, W: IW, H: IH, y0: y, y1: Math.min(IH, y + rows) }).then(r => h.set(r.h, r.y0 * IW)));
+        const pl = workers(), rows = Math.max(4, Math.ceil(IH / (pl.n * 6))), jobs = [], h = new Float32Array(IW * IH), b = new Uint8Array(IW * IH * 6);
+        for (let y = 0; y < IH; y += rows) jobs.push(pl.run({ job: "heights", proj: P, W: IW, H: IH, y0: y, y1: Math.min(IH, y + rows), biomes: true }).then(r => { h.set(r.h, r.y0 * IW); b.set(r.b, r.y0 * IW * 6); }));
         await Promise.all(jobs);
-        V.h = h;
+        V.h = h; V.b = b;
     }
     // the climate at every pixel, from the climate grid
     say("climate…");
@@ -252,7 +260,8 @@ async function render(opts = {}) {
             else if (state.layer === "relief") c = h < 0 ? seaColour(h) : landColour(h, T, AI);
             else if (state.layer === "temperature") c = wet ? mixc(ramp(TEMP, T), [24, 38, 64], 0.55) : ramp(TEMP, T);
             else if (state.layer === "rain") c = wet ? mixc(ramp(RAIN, rain), [24, 38, 64], 0.6) : ramp(RAIN, rain);
-            else c = BIOME_C[biomeOf(h, T, AI)];
+            else if (wet) c = BIOME_C.ocean;
+            else c = biomeColour(V.b, k);
             const m = state.layer === "relief" || h >= 0 ? 0.42 + 0.62 * shade : 0.75 + 0.3 * shade;
             // the coast, a fine dark line on the climate layers
             const coast = state.layer !== "relief" && i > 0 && j > 0 && ((hs[k - 1] < 0) !== (h < 0) || (hs[k - IW] < 0) !== (h < 0));
@@ -385,9 +394,9 @@ function legend(W, H, P, IW) {
     if (state.layer === "temperature") bar(TEMP, -30, 40, v => v, "Mean temperature", ["−30 °C", "40 °C"]);
     else if (state.layer === "rain") bar(RAIN, Math.log(60), Math.log(4000), v => Math.exp(v), "Rain a year", ["60 mm", "4,000 mm"]);
     else if (state.layer === "biomes") {
-        ctx.fillText("Biome families (indicative)", x, y - 6);
+        ctx.fillText("Biomes", x, y - 6);
         // two columns of three, each wide enough for its longest name
-        BIOMES.families.forEach((f, i) => { const c = BIOME_C[f], cx = x + (i % 2) * 118, cy = y - 2 + (i / 2 | 0) * 17; ctx.fillStyle = `rgb(${c})`; ctx.fillRect(cx, cy, 10, 10); ctx.fillStyle = "#dfe8f2"; ctx.fillText(BIOME_NAMES[f], cx + 15, cy + 9); });
+        BIOME_KEYS.forEach((f, i) => { const c = BIOME_C[f], cx = x + (i % 2) * 118, cy = y - 2 + (i / 2 | 0) * 17; ctx.fillStyle = `rgb(${c})`; ctx.fillRect(cx, cy, 10, 10); ctx.fillStyle = "#dfe8f2"; ctx.fillText(BIOME_NAMES[f], cx + 15, cy + 9); });
     } else {
         ctx.fillText("Height", x, y - 6);
         for (let i = 0; i < w; i++) { const hgt = -7000 + 12000 * i / (w - 1), c = hgt < 0 ? seaColour(hgt) : landColour(hgt, 18 - hgt / 160, 0.9); ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; ctx.fillRect(x + i, y, 1, 12); }

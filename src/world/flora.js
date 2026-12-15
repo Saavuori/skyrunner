@@ -73,19 +73,21 @@ function makePools() {
 // impostors are lit by their normal pictures, impFlat where they aren't) in linear light, once here rather than per
 // pixel drawn; the normal pictures (env.imp.<plant>.normal: the crown's normals in each
 // view's own frame) are copied as they are
-function impostorArray(suffix = "", gain = "imp") {
+// (names: the plants, in layer order; gainOf(p, gain): a plant's gain, or null for none; world/biomeflora.js makes
+// its own for the streamed ground's plants)
+export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = (p, k) => PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp)) {
     const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * PLANT_NAMES.length);
+    const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
-    PLANT_NAMES.forEach((p, i) => {
-        const t = getAsset("env.imp." + p + suffix), k = (PLANTS[p] && gain && (PLANTS[p][gain] || PLANTS[p].imp)) || [1, 1, 1];
+    names.forEach((p, i) => {
+        const t = getAsset("env.imp." + p + suffix), k = (gain && gainOf(p, gain)) || [1, 1, 1];
         g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
         const px = g.getImageData(0, 0, W, H).data;
         if (gain) for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
         data.set(px, i * W * H * 4);
     });
-    const t = new THREE.DataArrayTexture(data, W, H, PLANT_NAMES.length);
+    const t = new THREE.DataArrayTexture(data, W, H, names.length);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
@@ -99,11 +101,26 @@ function impostorMesh() {
     const arr = impostorArray("", lit ? "imp" : "impFlat"), nArr = lit ? impostorArray(".normal", false) : null;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
+    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
+    scene.add(mesh);
+    return { mesh, geo: g, size };
+}
+// one quad, instanced: every impostor is one instance of it
+export function impostorGeometry() {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     g.setIndex([0, 1, 2, 0, 2, 3]);
     g.instanceCount = 0;
+    return g;
+}
+// the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
+// density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
+// aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`)
+export function impostorMaterial(arr, nArr, U) {
+    const { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain } = U;
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     // aP: x, y, z, quad size; aQ: picture (plant), yaw, tint, keep
     const C = aP.xyz, toCam = cameraPosition.sub(C), d = length(toCam), v = normalize(vec2(toCam.x, toCam.z));
@@ -145,10 +162,7 @@ function impostorMesh() {
         const nW = normalize(vec3(v.x.mul(0.35), 1, v.y.mul(0.35)));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     }
-    const mesh = new THREE.Mesh(g, m);
-    mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
-    scene.add(mesh);
-    return { mesh, geo: g, size };
+    return m;
 }
 // every island's plants into the one impostor list
 function rebuildImpostors() {

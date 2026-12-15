@@ -100,12 +100,52 @@
       "size": 716648
     },
     {
+      "id": "env.tree_birch",
+      "path": "env/biome/tree_birch.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1379020
+    },
+    {
       "id": "env.tree_flowering",
       "path": "env/vegetation/tree_flowering.glb",
       "kind": "gltf",
       "lazy": true,
       "version": 2,
       "size": 715228
+    },
+    {
+      "id": "env.tree_oak",
+      "path": "env/biome/tree_oak.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 789764
+    },
+    {
+      "id": "env.tree_pine",
+      "path": "env/biome/tree_pine.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1477244
+    },
+    {
+      "id": "env.tree_spruce",
+      "path": "env/biome/tree_spruce.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1467008
+    },
+    {
+      "id": "env.tree_acacia",
+      "path": "env/biome/tree_acacia.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1361712
     },
     {
       "id": "env.shrub_round",
@@ -122,6 +162,22 @@
       "lazy": true,
       "version": 2,
       "size": 602836
+    },
+    {
+      "id": "env.shrub_hedge",
+      "path": "env/biome/shrub_hedge.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 635240
+    },
+    {
+      "id": "env.shrub_dry",
+      "path": "env/biome/shrub_dry.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1246404
     },
     {
       "id": "env.mangrove",
@@ -252,6 +308,14 @@
       "size": 18776
     },
     {
+      "id": "env.rock_sandstone",
+      "path": "env/biome/rock_sandstone.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 172920
+    },
+    {
       "id": "env.house_stilt",
       "path": "env/village/house_stilt.glb",
       "kind": "gltf",
@@ -380,6 +444,14 @@
       "size": 241796
     },
     {
+      "id": "env.cactus_saguaro",
+      "path": "env/biome/cactus_saguaro.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1100896
+    },
+    {
       "id": "env.shipwreck",
       "path": "env/landmarks/shipwreck.glb",
       "kind": "gltf",
@@ -470,6 +542,42 @@
       "color": false,
       "version": 1,
       "size": 15076
+    },
+    {
+      "id": "env.tex.biome_detail_a",
+      "path": "env/textures/biome_detail_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 815546
+    },
+    {
+      "id": "env.tex.biome_detail_a_512",
+      "path": "env/textures/biome_detail_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 195486
+    },
+    {
+      "id": "env.tex.biome_detail_b",
+      "path": "env/textures/biome_detail_b.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 672358
+    },
+    {
+      "id": "env.tex.biome_detail_b_512",
+      "path": "env/textures/biome_detail_b_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 171280
     },
     {
       "id": "env.tex.wet_sand_color",
@@ -678,6 +786,58 @@
       "color": false,
       "version": 1,
       "size": 70458
+    },
+    {
+      "id": "env.tex.meadow_grass_color",
+      "path": "env/textures/meadow_grass_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 352346
+    },
+    {
+      "id": "env.tex.meadow_grass_color_512",
+      "path": "env/textures/meadow_grass_color_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 91700
+    },
+    {
+      "id": "env.tex.meadow_grass_normal",
+      "path": "env/textures/meadow_grass_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 870114
+    },
+    {
+      "id": "env.tex.meadow_grass_normal_512",
+      "path": "env/textures/meadow_grass_normal_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 206656
+    },
+    {
+      "id": "env.tex.meadow_grass_orm",
+      "path": "env/textures/meadow_grass_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 363446
+    },
+    {
+      "id": "env.tex.meadow_grass_orm_512",
+      "path": "env/textures/meadow_grass_orm_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 106286
     },
     {
       "id": "env.tex.granite_rock_color",
@@ -1053,12 +1213,220 @@
       "size": 76962
     },
     {
+      "id": "env.tex.needle_moss_color",
+      "path": "env/textures/needle_moss_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 224078
+    },
+    {
+      "id": "env.tex.needle_moss_color_512",
+      "path": "env/textures/needle_moss_color_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 66068
+    },
+    {
+      "id": "env.tex.needle_moss_normal",
+      "path": "env/textures/needle_moss_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 514088
+    },
+    {
+      "id": "env.tex.needle_moss_normal_512",
+      "path": "env/textures/needle_moss_normal_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 125092
+    },
+    {
+      "id": "env.tex.needle_moss_orm",
+      "path": "env/textures/needle_moss_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 160380
+    },
+    {
+      "id": "env.tex.needle_moss_orm_512",
+      "path": "env/textures/needle_moss_orm_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 28000
+    },
+    {
+      "id": "env.tex.dry_earth_color",
+      "path": "env/textures/dry_earth_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 195832
+    },
+    {
+      "id": "env.tex.dry_earth_color_512",
+      "path": "env/textures/dry_earth_color_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 70440
+    },
+    {
+      "id": "env.tex.dry_earth_normal",
+      "path": "env/textures/dry_earth_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 510836
+    },
+    {
+      "id": "env.tex.dry_earth_normal_512",
+      "path": "env/textures/dry_earth_normal_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 137186
+    },
+    {
+      "id": "env.tex.dry_earth_orm",
+      "path": "env/textures/dry_earth_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 103346
+    },
+    {
+      "id": "env.tex.dry_earth_orm_512",
+      "path": "env/textures/dry_earth_orm_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 41848
+    },
+    {
+      "id": "env.tex.desert_sand_color",
+      "path": "env/textures/desert_sand_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 280336
+    },
+    {
+      "id": "env.tex.desert_sand_color_512",
+      "path": "env/textures/desert_sand_color_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 57408
+    },
+    {
+      "id": "env.tex.desert_sand_normal",
+      "path": "env/textures/desert_sand_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 105614
+    },
+    {
+      "id": "env.tex.desert_sand_normal_512",
+      "path": "env/textures/desert_sand_normal_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 18606
+    },
+    {
+      "id": "env.tex.desert_sand_orm",
+      "path": "env/textures/desert_sand_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 53638
+    },
+    {
+      "id": "env.tex.desert_sand_orm_512",
+      "path": "env/textures/desert_sand_orm_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 14572
+    },
+    {
+      "id": "env.tex.snow_color",
+      "path": "env/textures/snow_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 22174
+    },
+    {
+      "id": "env.tex.snow_color_512",
+      "path": "env/textures/snow_color_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 8674
+    },
+    {
+      "id": "env.tex.snow_normal",
+      "path": "env/textures/snow_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 242606
+    },
+    {
+      "id": "env.tex.snow_normal_512",
+      "path": "env/textures/snow_normal_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 44116
+    },
+    {
+      "id": "env.tex.snow_orm",
+      "path": "env/textures/snow_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 56516
+    },
+    {
+      "id": "env.tex.snow_orm_512",
+      "path": "env/textures/snow_orm_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 18854
+    },
+    {
       "id": "env.impostors",
       "path": "env/impostors/impostors.json",
       "kind": "json",
       "lazy": true,
-      "version": 2,
-      "size": 8761
+      "version": 3,
+      "size": 15772
     },
     {
       "id": "env.imp.palm_a",
@@ -1163,6 +1531,23 @@
       "size": 57582
     },
     {
+      "id": "env.imp.tree_birch",
+      "path": "env/impostors/tree_birch_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 91270
+    },
+    {
+      "id": "env.imp.tree_birch.normal",
+      "path": "env/impostors/tree_birch_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 72168
+    },
+    {
       "id": "env.imp.tree_flowering",
       "path": "env/impostors/tree_flowering_impostor.webp",
       "kind": "texture",
@@ -1178,6 +1563,74 @@
       "color": false,
       "version": 1,
       "size": 55260
+    },
+    {
+      "id": "env.imp.tree_oak",
+      "path": "env/impostors/tree_oak_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 62934
+    },
+    {
+      "id": "env.imp.tree_oak.normal",
+      "path": "env/impostors/tree_oak_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 49214
+    },
+    {
+      "id": "env.imp.tree_pine",
+      "path": "env/impostors/tree_pine_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 41350
+    },
+    {
+      "id": "env.imp.tree_pine.normal",
+      "path": "env/impostors/tree_pine_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 43832
+    },
+    {
+      "id": "env.imp.tree_spruce",
+      "path": "env/impostors/tree_spruce_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 57636
+    },
+    {
+      "id": "env.imp.tree_spruce.normal",
+      "path": "env/impostors/tree_spruce_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 71256
+    },
+    {
+      "id": "env.imp.tree_acacia",
+      "path": "env/impostors/tree_acacia_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 41154
+    },
+    {
+      "id": "env.imp.tree_acacia.normal",
+      "path": "env/impostors/tree_acacia_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 38586
     },
     {
       "id": "env.imp.shrub_round",
@@ -1214,6 +1667,40 @@
       "size": 53328
     },
     {
+      "id": "env.imp.shrub_hedge",
+      "path": "env/impostors/shrub_hedge_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 74046
+    },
+    {
+      "id": "env.imp.shrub_hedge.normal",
+      "path": "env/impostors/shrub_hedge_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 75006
+    },
+    {
+      "id": "env.imp.shrub_dry",
+      "path": "env/impostors/shrub_dry_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 75796
+    },
+    {
+      "id": "env.imp.shrub_dry.normal",
+      "path": "env/impostors/shrub_dry_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 75516
+    },
+    {
       "id": "env.imp.mangrove",
       "path": "env/impostors/mangrove_impostor.webp",
       "kind": "texture",
@@ -1229,6 +1716,23 @@
       "color": false,
       "version": 1,
       "size": 102552
+    },
+    {
+      "id": "env.imp.cactus_saguaro",
+      "path": "env/impostors/cactus_saguaro_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 18562
+    },
+    {
+      "id": "env.imp.cactus_saguaro.normal",
+      "path": "env/impostors/cactus_saguaro_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 11818
     }
   ]
 }

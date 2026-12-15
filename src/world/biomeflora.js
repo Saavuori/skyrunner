@@ -1,0 +1,205 @@
+import * as THREE from "three";
+import { uniform } from "three/tsl";
+import { save } from "../progress.js";
+import { scene } from "../render/graphics.js";
+import { KINDS, TIERS } from "../data/biomes.js";
+import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery.js";
+import { conform, kit, wantKit } from "./envkit.js";
+import { impostorArray, impostorGeometry, impostorMaterial, uGain } from "./flora.js";
+import { getAsset, wantAsset } from "../assets.js";
+
+// ---------- the streamed ground's plants and rocks, drawn as the Blender models (world step 5a-4) ----------
+// docs/ARCHITECTURE.md ("Biomes"). world/tilegen.js scatters them by biome; world/stream.js hands over the tiles near
+// enough, their props already placed in the frame. Drawn as the islands' plants are (world/flora.js): the full model
+// (LOD0) within the tier's lod0, casting shadows on High, the decimated one (LOD1) to its mesh distance, then
+// impostors (a picture of the plant on a camera-facing quad) to the terrain tier's propsFar; rocks are models to
+// their own distance and nothing beyond. Each material is one BatchedMesh for every model near and one for every
+// model in the middle distance, whatever the kinds, and the impostors are one instanced mesh: a handful of draws
+// for every plant in view. Until every model and picture has loaded (or if one fails) world/stream.js draws its
+// procedural shapes instead.
+// every streamed plant's mesh sits in one group, so the scene holds one object for them all
+const GROUP = new THREE.Group();
+GROUP.name = "streamed plants"; GROUP.userData.stream = true;
+export const BF = { state: "idle", pools: null, imp: null, tiles: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
+const PLANT_KINDS = KINDS.map((k, i) => k.kind === "rock" ? -1 : i).filter(i => i >= 0);
+const IMP_NAMES = PLANT_KINDS.map(i => KINDS[i].model);
+const LAYER = KINDS.map((k, i) => PLANT_KINDS.indexOf(i));
+const ROCK = KINDS.map(k => k.kind === "rock");
+// kinds whose decimated model isn't drawn (the palms: world/flora.js) are their full model in the middle band too
+const NO_LOD1 = KINDS.map(k => !!(ISLAND_PLANTS[k.model] && ISLAND_PLANTS[k.model].lod1 === false));
+const uMesh = uniform(260), uWhole = uniform(260), uFar = uniform(5000), uDensity = uniform(1);
+const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
+const normalsWanted = () => !!(SCENERY_TIERS[tierOf()] || SCENERY_TIERS.balanced).impostorNormals;
+
+// the impostors' colour gains: the islands' own for the plants they share, the biome data's for the rest
+const gainOf = (p, k) => { const I = ISLAND_PLANTS[p], K = KINDS.find(q => q.model === p); return (I && (I[k] || I.imp)) || (K && (K[k] || K.imp)) || null; };
+
+// ---------- loading ----------
+// every model, the impostors' sizes and pictures (and their normal pictures where the tier draws them)
+export function wantBiomeFlora() {
+    if (BF.state !== "idle") return BF.loading;
+    BF.state = "loading";
+    const ids = ["env.impostors", ...IMP_NAMES.map(p => "env.imp." + p), ...(normalsWanted() ? IMP_NAMES.map(p => "env.imp." + p + ".normal") : [])];
+    BF.loading = Promise.all([...KINDS.map(k => wantKit(k.model)), ...ids.map(wantAsset)]).then(got => {
+        if (got.some(g => !g) || KINDS.some(k => !kit(k.model))) { BF.state = "failed"; console.warn("streamed plants: a model or picture is missing; the procedural shapes stay"); return false; }
+        try { start(); } catch (e) { BF.state = "failed"; console.warn("streamed plants couldn't start:", e); return false; }
+        warmStart(); return true;
+    }, e => { BF.state = "failed"; console.warn("streamed plants:", e); return false; });
+    return BF.loading;
+}
+export const biomeFloraReady = () => BF.state === "ready";
+
+// Before any plant is drawn, every pool is drawn for a few frames with one instance of each of its models, shrunk to
+// nothing (an empty batch is skipped), so their shaders are built for every pass the frame has: otherwise the first
+// forest met stalls a frame (100 ms or more on a phone) while they build
+const WARM_FRAMES = 3;
+function warmStart() {
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    BF.warm = { left: WARM_FRAMES, h: [] };
+    for (const b of ["near", "mid"]) for (const kind of KINDS.keys()) BF.warm.h.push([b, BF.pools[b].add(kind, zero, _c.setRGB(1, 1, 1))]);
+    rebuildImpostors([]); BF.imp.geo.instanceCount = 1;
+    BF.state = "warming";
+}
+function warmFrame() {
+    for (const o of GROUP.children) o.visible = true;
+    if (--BF.warm.left > 0) return;
+    for (const [b, h] of BF.warm.h) BF.pools[b].drop(h);
+    BF.imp.geo.instanceCount = 0; BF.warm = null; BF.state = "ready";
+    for (const o of GROUP.children) o.visible = false;
+}
+
+// ---------- pools: one BatchedMesh per material for the near models (LOD0) and one for the middle ones (LOD1) ----------
+// The most of each band at once (the tiers' lod0 and mesh distances hold a few hundred at most in a forest): each
+// instance's matrix is a texel row of a texture sent whole when one changes, so they are kept small
+const CAP = { near: 600, mid: 2500 };
+function pool(band, L) {
+    const meshes = new Map(), geo = new Map(), per = new Map();
+    KINDS.forEach((k, i) => { const K = kit(k.model); const lod = (!NO_LOD1[i] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([i, g.clone()]); } });
+    for (const [mk, list] of per) {
+        conform(list.map(([, g]) => g));
+        const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
+        const bm = new THREE.BatchedMesh(CAP[band], v, ix, kit(KINDS[list[0][0]].model).mats.get(mk));
+        bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
+        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; bm.visible = false;
+        const ids = new Map();
+        for (const [i, g] of list) ids.set(i, bm.addGeometry(g));
+        meshes.set(mk, bm); geo.set(mk, ids);
+        if (!GROUP.parent) scene.add(GROUP);
+        GROUP.add(bm);
+    }
+    return {
+        meshes: [...meshes.values()],
+        add(kind, m, c) {
+            const h = [];
+            for (const [mk, bm] of meshes) {
+                const gid = geo.get(mk).get(kind);
+                if (gid === undefined) continue;
+                if (bm.userData.live >= bm.maxInstanceCount) { BF.full = true; continue; }
+                const id = bm.addInstance(gid);
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, c);
+                h.push([bm, id]);
+            }
+            return h;
+        },
+        drop(h) { for (const [bm, id] of h) { bm.deleteInstance(id); bm.userData.live--; } },
+        frame(shadows, on) { for (const bm of meshes.values()) { bm.visible = on && bm.userData.live > 0; bm.castShadow = shadows; } },
+    };
+}
+function start() {
+    BF.pools = { near: pool("near", 0), mid: pool("mid", 1) };
+    const info = getAsset("env.impostors"), lit = normalsWanted() && IMP_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
+    const arr = impostorArray("", lit ? "imp" : "impFlat", IMP_NAMES, gainOf), nArr = lit ? impostorArray(".normal", false, IMP_NAMES) : null;
+    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = false; mesh.visible = false;
+    if (!GROUP.parent) scene.add(GROUP);
+    GROUP.add(mesh);
+    BF.imp = { mesh, geo: g, size: IMP_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10) };
+}
+
+// ---------- each plant's band: 0 near (LOD0), 1 middle (LOD1), 2 not a model ----------
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+function setBand(r, i, b) {
+    const P = r.data.props, old = r.band[i];
+    if (old === b) return;
+    if (old < 2) { BF.pools[old ? "mid" : "near"].drop(r.ids[i]); r.ids[i] = null; BF.stats[old ? "mid" : "near"]--; }
+    r.band[i] = b;
+    if (b === 2) { r.active.delete(i); return; }
+    const k = P.kind[i], s = P.s[i], sink = ROCK[k] ? (KINDS[k].sink || 0) * s : 0;
+    _q.setFromAxisAngle(Y, P.yaw[i]);
+    _m.compose(_p.set(r.pp[i * 3], r.pp[i * 3 + 1] - sink, r.pp[i * 3 + 2]), _q, _s.setScalar(s));
+    const t = P.tint[i] / 255; _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
+    r.ids[i] = BF.pools[b ? "mid" : "near"].add(k, _m, _c);
+    r.active.add(i); BF.stats[b ? "mid" : "near"]++;
+}
+function dropTile(r) { if (r.active) for (const i of [...r.active]) setBand(r, i, 2); }
+
+// the impostors of every plant on these tiles
+function rebuildImpostors(list) {
+    const I = BF.imp;
+    let n = 0;
+    for (const r of list) { const P = r.data.props; for (let i = 0; i < P.n; i++) if (!ROCK[P.kind[i]]) n++; }
+    const AP = new Float32Array(Math.max(1, n) * 4), AQ = new Float32Array(Math.max(1, n) * 4), AN = new Float32Array(Math.max(1, n));
+    let j = 0;
+    for (const r of list) {
+        const P = r.data.props;
+        for (let i = 0; i < P.n; i++) {
+            const k = P.kind[i];
+            if (ROCK[k]) continue;
+            AP[j * 4] = r.pp[i * 3]; AP[j * 4 + 1] = r.pp[i * 3 + 1]; AP[j * 4 + 2] = r.pp[i * 3 + 2]; AP[j * 4 + 3] = I.size[LAYER[k]] * P.s[i];
+            AQ[j * 4] = LAYER[k]; AQ[j * 4 + 1] = P.yaw[i]; AQ[j * 4 + 2] = P.tint[i] / 255; AQ[j * 4 + 3] = ((P.tint[i] * 37) & 255) / 255;
+            AN[j] = NO_LOD1[k] ? 1 : 0;
+            j++;
+        }
+    }
+    I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(AP, 4));
+    I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(AQ, 4));
+    I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(AN, 1));
+    I.geo.instanceCount = n;
+    BF.stats.imp = n;
+}
+
+// world/stream.js, once a frame while ready: list, the tiles near enough (each with r.pp, its props' places in the
+// frame); changed: that set or the frame changed since the last call (every model and impostor is placed again);
+// far: the terrain tier's propsFar; on: whether the streamed world is drawn at all
+export function biomeFloraFrame(list, cam, changed, far, on = true) {
+    if (BF.state === "warming") { warmFrame(); return; }
+    if (BF.state !== "ready") return;
+    const T = TIERS[tierOf()], tier = tierOf();
+    uMesh.value = T.mesh; uWhole.value = T.mesh; uFar.value = far; uDensity.value = 1;
+    if (changed || tier !== BF.tier) {
+        const now = new Set(list);
+        for (const r of BF.tiles) if (!now.has(r) || changed === "moved") dropTile(r);
+        for (const r of list) if (!r.band || changed === "moved") { r.band = new Int8Array(r.data.props.n).fill(2); r.ids = new Array(r.data.props.n); r.active = new Set(); }
+        BF.tiles = now;
+        rebuildImpostors(list);
+        BF.at.set(1e9, 0, 0);
+    }
+    BF.imp.mesh.visible = on;
+    if (BF.tier === tier && BF.at.distanceToSquared(cam) < 64) { BF.pools.near.frame(!!T.shadows, on); BF.pools.mid.frame(false, on); return; }
+    BF.at.copy(cam); BF.tier = tier;
+    const R = Math.max(T.mesh, T.rocks) + 10;
+    for (const r of list) {
+        const P = r.data.props, near = Math.hypot(r.o[0] - cam.x, r.o[1] - cam.z) < R + r.size;
+        if (!near && !r.active.size) continue;
+        for (let i = 0; i < P.n; i++) {
+            if (!near && r.band[i] === 2) continue;
+            const d = Math.hypot(r.pp[i * 3] - cam.x, r.pp[i * 3 + 1] - cam.y, r.pp[i * 3 + 2] - cam.z), rock = ROCK[P.kind[i]];
+            setBand(r, i, d < T.lod0 ? 0 : d < (rock ? T.rocks : T.mesh) ? 1 : 2);
+        }
+    }
+    BF.pools.near.frame(!!T.shadows, on); BF.pools.mid.frame(false, on);
+}
+// a tile let go by the stream: its models go now (its impostors with the next change of the near set)
+export function biomeFloraDrop(r) { if (BF.tiles.has(r)) { dropTile(r); BF.tiles.delete(r); } }
+// nothing drawn (the streamed world is off: at home)
+export function biomeFloraHide() { if (BF.state !== "ready") return; BF.imp.mesh.visible = false; BF.pools.near.frame(false, false); BF.pools.mid.frame(false, false); }
+// let every tile go (a new tier, the stream reset)
+export function biomeFloraClear() {
+    for (const r of BF.tiles) dropTile(r);
+    BF.tiles = new Set();
+    if (BF.imp) { BF.imp.geo.instanceCount = 0; BF.stats.imp = 0; }
+    BF.at.set(1e9, 0, 0);
+}
+// how many draws the streamed plants cost in the main view (for the stats and tests)
+export function biomeFloraDraws() { if (BF.state !== "ready") return 0; let n = BF.imp.mesh.visible && BF.imp.geo.instanceCount ? 1 : 0; for (const b of ["near", "mid"]) for (const m of BF.pools[b].meshes) if (m.visible) n++; return n; }

@@ -1,4 +1,4 @@
-// ---------- climate: temperature, wind, rain, aridity, and indicative biome families ----------
+// ---------- climate: temperature, wind, rain, aridity, and the biome families ----------
 // docs/ARCHITECTURE.md ("Geography, climate and drainage"). Annual means, no seasons yet:
 //   - temperature: a zonal mean by latitude at sea level, colder in high-latitude continental interiors, and
 //     6.5 °C colder per km of height (the lapse rate)
@@ -12,9 +12,10 @@
 //     evaporation (a Budyko curve), for the rivers (world/drainage.js)
 // Worked out once on the coarse grid (world/grid.js) and read anywhere between cell centres; temperature then takes
 // the local height. Pure and deterministic (dmath only).
-import { BIOMES, CLIMATE } from "../data/geo.js";
+import { CLIMATE } from "../data/geo.js";
+import { CLIMATE as BC, FAMILIES, GROUND } from "../data/biomes.js";
 import { RADIUS } from "./planet.js";
-import { PI, clamp, datan2, dexp, dpow, hypot } from "./dmath.js";
+import { PI, clamp, datan2, dexp, dpow, hypot, smooth } from "./dmath.js";
 import { geoGrid } from "./geo.js";
 
 const RKM = RADIUS / 1000, DEG = 180 / PI;
@@ -112,7 +113,7 @@ export function climateGrid() {
 
 // The climate at a unit vector, h its height there (m: elevationAt(p), the costly part, so the caller passes it):
 // { temperature °C, rain mm a year, moist 0..1, evaporation mm a year, aridity (rain / evaporation), wind [east,
-// north] m/s, lat, coastKm, biome (an indicative family, below) }
+// north] m/s, lat, coastKm, biome (its name: biomeOf, below) }
 export function climateAt(x, y, z, h, out = {}) {
     const g = geoGrid(), c = climateGrid(), G = g.grid;
     G.weights(x, y, z, I4, W4);
@@ -125,14 +126,27 @@ export function climateAt(x, y, z, h, out = {}) {
 }
 const I4 = new Int32Array(4), W4 = new Float64Array(4);
 
-// ---------- indicative biome families (for the developer map; 5a-4 builds the real biomes) ----------
-// "ocean", "ice", "cold" (boreal and tundra), "arid" (desert and steppe), "tropical", "temperate"
+// ---------- the biome families (src/data/biomes.js; world/biome.js builds the ground on them) ----------
+// The families' weights at temperature T (°C) and aridity A (rain over evaporation): tropical where it is warm, boreal
+// where it is cold (cold dry ground too: the tundra steppe), arid where it is dry, temperate between; blended across
+// each threshold, summing to 1 (FAMILIES order)
+export function familyWeights(T, A, w = new Float64Array(4)) {
+    const B = BC;
+    const tr = smooth(B.tropical.above - B.tropical.span, B.tropical.above + B.tropical.span, T);
+    const cold = smooth(B.boreal.below + B.boreal.span, B.boreal.below - B.boreal.span, T);
+    const dry = smooth(B.arid.below + B.arid.span, B.arid.below - B.arid.span, A);
+    w[0] = tr * (1 - dry) * (1 - cold); w[1] = (1 - tr) * (1 - dry) * (1 - cold); w[2] = cold; w[3] = dry * (1 - cold);
+    return w;
+}
+// what a point is, by name: "ocean" under the sea, "snow" and "tundra" where it is too cold for more, else the family
+// with the most weight
+const FW = new Float64Array(4);
 export function biomeOf(h, T, aridity) {
-    const B = BIOMES;
+    const G = GROUND;
     if (h < 0) return "ocean";
-    if (T < B.ice) return "ice";
-    if (T < B.cold) return "cold";
-    if (aridity < B.arid) return "arid";
-    if (T >= B.tropical) return "tropical";
-    return "temperate";
+    if (T < G.snow.below) return "snow";
+    if (T < G.treeline.below) return "tundra";
+    familyWeights(T, aridity, FW);
+    let k = 0; for (let f = 1; f < 4; f++) if (FW[f] > FW[k]) k = f;
+    return FAMILIES[k];
 }

@@ -17,7 +17,7 @@ ROOT = r"C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac"
 SRC = os.path.join(ROOT, 'art', 'textures', 'env')
 OUT = os.path.join(ROOT, 'assets', 'env', 'textures')
 SETS = ['beach_sand', 'wet_sand', 'tropical_grass', 'forest_floor', 'mossy_rock', 'granite_rock', 'volcanic_rock', 'gravel',
-        'packed_dirt', 'coral_rubble', 'asphalt', 'concrete_apron']
+        'packed_dirt', 'coral_rubble', 'asphalt', 'concrete_apron', 'meadow_grass', 'needle_moss', 'dry_earth', 'desert_sand', 'snow']
 N = 512
 
 
@@ -45,9 +45,9 @@ def box(a, n):
     return a.reshape(n, f, n, f, a.shape[2]).mean((1, 3))
 
 
-def main():
+def main(sets=SETS):
     out = {}
-    for s in SETS:
+    for s in sets:
         r = {}
         # colour
         c = load(s, 'color')
@@ -85,5 +85,5 @@ def main():
 
 
 if __name__ == '__main__':
-    o = main()
+    o = main(sys.argv[1:] or SETS)
     print('total KB', round(sum(sum(v.values()) for v in o.values()) / 1024, 1))

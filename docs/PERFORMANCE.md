@@ -423,6 +423,49 @@ Balanced and 30 MB on High, of which the index, the same pattern in every slot, 
 17 MB before, plus a pool. A shared index with per-slot base vertices would need multi-draw with base vertex, which
 neither backend offers here.
 
+## Step 5a-4: biomes (15 December 2026)
+
+Same machine and harness, all three set-ups on both backends, one run each; "before" is main at the end of 5a-3
+(846f645), "after" this step, measured the same afternoon. Frame time (game time), and the worst frame in the 5 s
+window, over the streamed terrain:
+
+| Backend | Set-up | coast-low | land-high | hills-low |
+| --- | --- | --- | --- | --- |
+| WebGPU | Phone, CPU ÷4 | 6.94 (5.33) → 7.35 (5.58), worst 12 → 28 | 7.22 (5.55) → 7.81 (5.95), worst 12 → 15 | 7.93 (6.16) → 9.19 (7.16), worst 15 → 149 |
+| WebGL2 | Phone, CPU ÷4 | 6.75 (5.35) → 7.02 (5.55), worst 12 → 31 | 6.82 (5.41) → 7.43 (5.92), worst 14 → 15 | 7.51 (5.95) → 9.47 (7.72), worst 22 → 150 |
+| WebGPU | Balanced | 1.17 (0.85) → 1.08 (0.77) | 1.17 (0.88) → 1.22 (0.87) | 1.24 (0.92) → 1.26 (0.94) |
+| WebGPU | High | 2.95 (2.44) → 2.67 (1.92) | 3.00 (2.50) → 3.04 (2.21) | 3.18 (2.57) → 3.27 (2.51) |
+| WebGL2 | Balanced | 1.08 (0.82) → 1.08 (0.81) | 1.06 (0.80) → 1.18 (0.89) | 1.11 (0.84) → 1.31 (1.02) |
+| WebGL2 | High | 2.04 (1.66) → 2.29 (1.92) | 2.17 (1.79) → 2.39 (1.98) | 2.17 (1.80) → 2.77 (2.30) |
+
+The home scenes are unchanged (within the runs' noise: phone 6.2–9.2 ms of game time before and after). Draw calls over
+the land are the same give or take a few (the plants are a few batches and one impostor draw).
+
+**Against the budget:** game time over the streamed terrain on the phone set-up is 5.6–7.7 ms on both backends, under
+8 ms; hills-low, the densest (forest on every lattice cell near the aircraft), costs 1–1.8 ms more than before: the
+stream's own time a frame is 0.9–1.2 ms (was 0.6–0.8: the plants' places worked out for each tile near enough), and
+the rest is the plants' upkeep and the extra vertex data. Each tile takes about 19% longer to make in the workers
+(the biome at every vertex; 8.8 ms against 7.4 ms in Node). The worst frame of hills-low (about 150 ms) is the one
+after the harness's jump from the previous scene, when the renderer makes a new pass for the view and builds every
+visible material for it, the aircraft's included; the plants' materials add about 130 ms to that one frame. Flown over
+the same hills for 12 s, throttled, without a jump, no frame went over 40 ms; after a jump there from high over a
+continent, the longest frames were 56–67 ms in the first second (as the first models came in) and none over 46 ms
+after it.
+
+**What it took** (measured with a CPU profile and by counting what goes to the GPU each frame):
+
+- **Empty instanced meshes hidden.** The procedural stand-ins (four instanced meshes) stay in the scene once the
+  models are in, with no instances; drawn, three.js sent their whole instance buffers to the GPU every frame (4 × 76 KB
+  a frame). Hidden when empty, the stream's uploads are back to the tiles' own. This was most of the first cut's cost
+  (phone hills-low 8.3–9.7 ms of game time before the fix).
+- **The plants' shaders built ahead:** for three frames after the models load, every pool is drawn with one instance
+  of each model shrunk to nothing, so its shaders exist for every pass before the first forest is met (that frame was
+  100 ms and more on the phone set-up).
+- **Small pools:** the near and middle bands hold at most 600 and 2,500 instances; each instance's matrix is a row of a
+  texture sent whole when one changes, so a big pool cost a big upload for every plant that changed band.
+- Not needed: the detail textures (four more samples a fragment) and the two layer weights a vertex measured no
+  difference on either backend.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

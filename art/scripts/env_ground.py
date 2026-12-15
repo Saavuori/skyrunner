@@ -13,6 +13,9 @@ SPEC = {
     'forest_floor': (4.0, 1024, 2), 'mossy_rock': (4.0, 1024, 1), 'granite_rock': (6.0, 1024, 1),
     'volcanic_rock': (4.0, 1024, 1), 'gravel': (2.0, 1024, 1), 'packed_dirt': (4.0, 1024, 1),
     'coral_rubble': (3.0, 1024, 1), 'asphalt': (4.0, 1024, 1), 'concrete_apron': (5.0, 1024, 1),
+    # the generated world's biomes (step 5a-4): temperate meadow, boreal needles and moss, arid earth and sand, snow
+    'meadow_grass': (3.0, 1024, 1), 'needle_moss': (4.0, 1024, 1), 'dry_earth': (4.0, 1024, 1),
+    'desert_sand': (4.0, 1024, 1), 'snow': (4.0, 1024, 1),
 }
 
 
@@ -438,9 +441,183 @@ def macro(n=1024, period_m=256.0):
     return dict(name='ground_macro', bytes=os.path.getsize(p), period_m=period_m)
 
 
+def _blades(Z, n, ppm, r, layers, green_stops, straw_stops, patch, patch2, tuss, wfac=0.003):
+    """grass blades (as tropical_grass): segments of dense points, z-buffered, layered dry thatch below, live above"""
+    for count, Lm, hgt, dry in layers:
+        k = int(count * (n / 1024) ** 2)
+        x0 = r.random(k) * n; y0 = r.random(k) * n
+        ang = r.random(k) * 2 * np.pi
+        L = Lm * ppm * (0.5 + r.random(k))
+        t = np.linspace(0, 1, 14)
+        bend = (r.random(k) - 0.5) * 0.8
+        X = x0[:, None] + np.cos(ang[:, None] + bend[:, None] * t) * L[:, None] * t
+        Y = y0[:, None] + np.sin(ang[:, None] + bend[:, None] * t) * L[:, None] * t
+        wpx = max(1.0, wfac * ppm)
+        nx = -np.sin(ang)[:, None]; ny = np.cos(ang)[:, None]
+        Hs = hgt + 0.03 * (1 - t)[None, :] * (1 - dry) * 0.5 + r.random(k)[:, None] * 0.01 + t[None, :] * 0.002
+        xi = np.floor(x0).astype(int) % n; yi = np.floor(y0).astype(int) % n
+        p = patch[yi, xi]; p2 = patch2[yi, xi]; tu = tuss[yi, xi]
+        Hs = Hs * (0.6 + 0.8 * tu)[:, None]
+        d = np.clip(dry + (1 - dry) * (sstep(0.5, 0.9, p) * 0.3 + 0.3 * r.random(k) ** 3), 0, 1)
+        green = palette(np.clip(r.random(k) * 0.7 + p2 * 0.3, 0, 1)[:, None], green_stops)[:, 0]
+        straw = palette(r.random(k)[:, None], straw_stops)[:, 0]
+        cb = (green * (1 - d[:, None]) + straw * d[:, None]) * (0.75 + 0.4 * tu)[:, None]
+        xs = []; ys = []; hs = []
+        for o in (-0.5, 0.5):
+            xs.append(X + nx * o * wpx); ys.append(Y + ny * o * wpx); hs.append(Hs)
+        xs = np.concatenate(xs, 1).ravel(); ys = np.concatenate(ys, 1).ravel(); hs = np.concatenate(hs, 1).ravel()
+        tt = np.concatenate([t, t])[None, :]
+        shade = (0.7 + 0.45 * tt) * np.ones((k, 1))
+        cs = (cb[:, None, :] * shade[..., None]).reshape(-1, 3)
+        Z.splat_chunks(xs, ys, hs, cs, np.full(len(xs), 0.85))
+
+
+def meadow_grass(n, T):
+    """temperate meadow: a dense, cooler green sward than the tropical grass, clover in patches, a few flowers"""
+    ppm = n / T
+    r = rng(201)
+    soil_c = palette(spectral(n, 202, 2, 1, 50), [(0, '#2e2818'), (1, '#4a3f2a')])
+    Z = ZCanvas(n, spectral(n, 203, 2, 1, 60) * 0.004, soil_c)
+    patch = spectral(n, 204, 2.2, 1, 8); patch2 = spectral(n, 205, 2.0, 2, 20); tuss = spectral(n, 206, 1.5, 12, 60)
+    _blades(Z, n, ppm, r, [(30000, 0.06, 0.01, 0.8), (70000, 0.08, 0.03, 0.15), (70000, 0.09, 0.05, 0.0)],
+            [(0, '#2f4a18'), (0.5, '#4f7128'), (1, '#77913c')], [(0, '#6b6440'), (0.5, '#8a8256'), (1, '#a39c70')],
+            patch, patch2, tuss)
+    # clover: small round trefoils in patches
+    clov = sstep(0.6, 0.75, spectral(n, 207, 2.2, 2, 16))
+    k = int(9000 * (n / 1024) ** 2)
+    x0 = r.random(k) * n; y0 = r.random(k) * n
+    keep = clov[np.floor(y0).astype(int) % n, np.floor(x0).astype(int) % n] > 0.5
+    x0 = x0[keep]; y0 = y0[keep]; k = len(x0)
+    M = 40
+    for lobe in range(3):
+        a = lobe * 2.094 + r.random(k)[:, None] * 0.3
+        rr = np.sqrt(r.random((k, M))) * 0.012 * ppm; th = r.random((k, M)) * 2 * np.pi
+        X = x0[:, None] + np.cos(a) * 0.012 * ppm + np.cos(th) * rr; Y = y0[:, None] + np.sin(a) * 0.012 * ppm + np.sin(th) * rr
+        cc = palette(r.random(k)[:, None], [(0, '#3d6423'), (1, '#5a8233')])[:, 0]
+        Z.splat_chunks(X.ravel(), Y.ravel(), np.full(X.size, 0.055), np.repeat(cc, M, 0), np.full(X.size, 0.75))
+    # flowers: white, yellow and a few purple specks above the sward
+    k = int(2500 * (n / 1024) ** 2)
+    x0 = r.random(k) * n; y0 = r.random(k) * n
+    fc = palette(r.random(k)[:, None], [(0, '#f2f0e6'), (0.55, '#f0ecd8'), (0.6, '#e8c53a'), (0.9, '#d9b02a'), (0.92, '#8c6aa8'), (1, '#7a5a96')])[:, 0]
+    th = r.random((k, 16)) * 2 * np.pi; rr = np.sqrt(r.random((k, 16))) * 0.006 * ppm
+    Z.splat_chunks((x0[:, None] + np.cos(th) * rr).ravel(), (y0[:, None] + np.sin(th) * rr).ravel(), np.full(k * 16, 0.07),
+                   np.repeat(fc, 16, 0), np.full(k * 16, 0.7))
+    h, c, ex, hit = Z.maps()
+    return dict(color=blur(c, 0.35), height=blur(h, 0.4), rough=np.where(hit, 0.8, 0.95), ppm=ppm, aok=8)
+
+
+def needle_moss(n, T):
+    """boreal forest floor: deep moss cushions, a litter of brown needles and a few cones, pale lichen in patches"""
+    ppm = n / T
+    r = rng(211)
+    cush = spectral(n, 212, 2.0, 3, 40)
+    fine = spectral(n, 213, 1.2, 40, None)
+    h = cush * 0.03 + fine * 0.004
+    moss = palette(cush * 0.6 + fine * 0.4, [(0, '#2a3a18'), (0.4, '#3f5422'), (0.75, '#56702c'), (1, '#6f843a')])
+    Z = ZCanvas(n, h, moss)
+    # needle litter: thin short straight lines, rust to grey-brown, denser where the moss is low
+    k = int(70000 * (n / 1024) ** 2)
+    x0 = r.random(k) * n; y0 = r.random(k) * n
+    low = 1 - cush[np.floor(y0).astype(int) % n, np.floor(x0).astype(int) % n]
+    keep = r.random(k) < 0.25 + 0.75 * sstep(0.3, 0.7, low)
+    x0 = x0[keep]; y0 = y0[keep]; k = len(x0)
+    ang = r.random(k) * 2 * np.pi; L = (0.02 + 0.02 * r.random(k)) * ppm
+    t = np.linspace(0, 1, 10)
+    X = x0[:, None] + np.cos(ang)[:, None] * L[:, None] * t; Y = y0[:, None] + np.sin(ang)[:, None] * L[:, None] * t
+    hb = cush[np.floor(y0).astype(int) % n, np.floor(x0).astype(int) % n] * 0.03 + 0.003 + r.random(k) * 0.003
+    nc = palette(r.random(k)[:, None], [(0, '#5a3b22'), (0.4, '#7a5030'), (0.8, '#94683e'), (1, '#6e6250')])[:, 0]
+    Z.splat_chunks(X.ravel(), Y.ravel(), np.repeat(hb, len(t)), np.repeat(nc, len(t), 0), np.full(X.size, 0.75))
+    # a few cones: small dark ovals
+    k = int(120 * (n / 1024) ** 2)
+    x0 = r.random(k) * n; y0 = r.random(k) * n; ang = r.random(k) * np.pi
+    M = 300; s = r.random((k, M)) * 2 - 1; q = r.random((k, M)) * 2 - 1
+    w = np.sqrt(np.clip(1 - s * s, 0, 1)) * q
+    Lc = 0.05 * ppm; Wc = 0.022 * ppm
+    X = x0[:, None] + np.cos(ang)[:, None] * s * Lc / 2 - np.sin(ang)[:, None] * w * Wc / 2
+    Y = y0[:, None] + np.sin(ang)[:, None] * s * Lc / 2 + np.cos(ang)[:, None] * w * Wc / 2
+    scale = (np.sin(s * 22) * 0.5 + 0.5)
+    cc = np.array([0.33, 0.22, 0.13])[None, None, :] * (0.7 + 0.5 * scale[..., None])
+    Z.splat_chunks(X.ravel(), Y.ravel(), (0.04 + 0.01 * np.sqrt(np.clip(1 - q * q, 0, 1))).ravel(), cc.reshape(-1, 3), np.full(X.size, 0.7))
+    h, c, ex, hit = Z.maps()
+    # reindeer lichen: pale grey-green patches on the high cushions
+    lich = sstep(0.62, 0.78, spectral(n, 214, 2.2, 2, 24)) * sstep(0.45, 0.7, cush)
+    c = lerp(c, palette(spectral(n, 215, 1.2, 30, None), [(0, '#9ea58a'), (1, '#c9cdb4')]), lich * 0.85)
+    h = h + lich * fine * 0.004
+    rough = 0.92 - 0.1 * hit
+    return dict(color=blur(c, 0.35), height=blur(h, 0.4), rough=rough, ppm=ppm, aok=10)
+
+
+def dry_earth(n, T):
+    """arid hardpan: pale ochre clay in curled polygons, fine cracks, scattered grit and a little dry grass"""
+    ppm = n / T
+    r = rng(221)
+    big = spectral(n, 222, 2.3, 1, 60)
+    c = palette(big * 0.6 + spectral(n, 223, 1.6, 8, 300) * 0.4, [(0, '#8f6a45'), (0.4, '#a98259'), (0.75, '#bd976b'), (1, '#cdab80')])
+    # the polygons: Voronoi plates, curling up at their edges, with dark cracks between
+    F1, F2, ID, _, _ = voronoi(n, 14, 224, 0.95)
+    wx = (spectral(n, 225, 2.0, 2, 14) - 0.5) * n / 14 * 0.25; wy = (spectral(n, 226, 2.0, 2, 14) - 0.5) * n / 14 * 0.25
+    E = warp(F2 - F1, wx, wy)
+    crack = 1 - sstep(0.0, 0.025, E)
+    curl = sstep(0.02, 0.12, E) * (1 - sstep(0.12, 0.35, E))
+    F1b, F2b, IDb, _, _ = voronoi(n, 48, 227, 0.9)
+    crack2 = (1 - sstep(0.0, 0.02, warp(F2b - F1b, wx * 0.4, wy * 0.4))) * sstep(0.4, 0.6, spectral(n, 228, 2, 1, 8))
+    h = big * 0.012 + curl * 0.004 + warp(ID, wx, wy) * 0.003 - crack * 0.012 - crack2 * 0.004
+    plate = palette(warp(ID, wx, wy), [(0, '#ad8860'), (0.5, '#b88f66'), (1, '#c49e74')])
+    c = lerp(c, plate, 0.35)
+    c = c * (1 - 0.55 * crack - 0.3 * crack2)[..., None] * (1 + 0.06 * curl)[..., None]
+    # grit and small stones
+    dome, PID, inside, _ = stones(n, 160, 229, 0.9, 0.25)
+    peb = inside * (PID > 0.86)
+    h = np.maximum(h, peb * (0.003 + dome * 0.005) + h * (1 - peb))
+    c = lerp(c, palette(PID, [(0, '#7c6a58'), (0.9, '#9c8c78'), (1, '#5e4e40')]), peb * 0.9)
+    Z = ZCanvas(n, h, c)
+    _blades(Z, n, ppm, r, [(5000, 0.08, 0.012, 0.9)], [(0, '#6a6a38'), (1, '#86804a')],
+            [(0, '#8e8358'), (0.5, '#a89a6c'), (1, '#c2b486')], spectral(n, 230, 2, 1, 8), spectral(n, 231, 2, 2, 20), spectral(n, 232, 1.5, 12, 60))
+    h, c, ex, hit = Z.maps()
+    rough = 0.9 + 0.05 * spectral(n, 233, 2, 1, 100) - 0.05 * hit
+    return dict(color=blur(c, 0.3), height=h, rough=rough, ppm=ppm, aok=18)
+
+
+def desert_sand(n, T):
+    """dune sand: warm orange-buff, wind ripples bent across the tile, coarse dark grains in the troughs"""
+    ppm = n / T
+    r = rng(241)
+    y, x = np.mgrid[0:n, 0:n] / n
+    w1 = spectral(n, 242, 3.0, 1, 6) - 0.5; w2 = spectral(n, 243, 3.0, 1, 6) - 0.5
+    ph = 2 * np.pi * (14 * x + 4 * y) + w1 * 10 + w2 * 6
+    rip = np.sin(ph + 0.75 * np.sin(ph))
+    amp = 0.008 * (0.5 + 0.5 * sstep(0.2, 0.7, spectral(n, 244, 2.5, 1, 4)))
+    grains = r.random((n, n))
+    h = rip * amp + (spectral(n, 245, 2.2, 1, 20) - 0.5) * 0.02 + (blur(grains, 0.6) - 0.5) * 0.0012
+    base = palette(spectral(n, 246, 2.0, 1, 30) * 0.5 + grains * 0.5, [(0, '#b07a4a'), (0.45, '#c89462'), (0.75, '#d6a674'), (1, '#e2b888')])
+    trough = sstep(0.2, 0.9, -rip) * (amp / 0.008)
+    c = base * (1 - 0.14 * trough)[..., None]
+    dark = (blur(r.random((n, n)), 0.7) > 0.64).astype(float) * 0.3
+    c = c * (1 - dark[..., None] * np.array([0.4, 0.5, 0.6]))
+    rough = 0.92 + 0.06 * grains
+    return dict(color=c, height=h, rough=rough, ppm=ppm, aok=40)
+
+
+def snow(n, T):
+    """wind-packed snow: soft drifts and sastrugi, faintly blue in the hollows, a crust that glints"""
+    ppm = n / T
+    r = rng(251)
+    drift = spectral(n, 252, 2.6, 1, 12)
+    sast = spectral(n, 253, 1.8, 3, 60, aniso=(0.35, 2.8))
+    h = drift * 0.05 + sast * 0.012 + (spectral(n, 254, 1.2, 60, None) - 0.5) * 0.0015
+    hollow = 1 - sstep(0.3, 0.7, drift)
+    c = palette(spectral(n, 255, 1.8, 2, 80), [(0, '#e4e8ee'), (0.5, '#eef1f5'), (1, '#f7f8fa')])
+    c = c * (1 - 0.06 * hollow[..., None] * np.array([1.0, 0.7, 0.2]))
+    c = c * (1 - 0.04 * sstep(0.55, 0.8, sast))[..., None]
+    glint = (r.random((n, n)) > 0.9985).astype(float)
+    rough = 0.6 + 0.2 * hollow - 0.35 * glint
+    return dict(color=c, height=h, rough=np.clip(rough, 0.1, 1), ppm=ppm, aok=60, eq=0.3)
+
+
 FN = dict(beach_sand=beach_sand, wet_sand=wet_sand, tropical_grass=tropical_grass, forest_floor=forest_floor,
           mossy_rock=mossy_rock, granite_rock=granite_rock, volcanic_rock=volcanic_rock, gravel=gravel,
-          packed_dirt=packed_dirt, coral_rubble=coral_rubble, asphalt=asphalt, concrete_apron=concrete_apron)
+          packed_dirt=packed_dirt, coral_rubble=coral_rubble, asphalt=asphalt, concrete_apron=concrete_apron,
+          meadow_grass=meadow_grass, needle_moss=needle_moss, dry_earth=dry_earth, desert_sand=desert_sand, snow=snow)
 
 
 def make(name):
