@@ -1477,6 +1477,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     {
         const EXEMPT = {
             "airfield.js": "builds the strips' meshes, markings and parked aircraft",
+            "biomeflora.js": "draws the streamed plants and rocks (tilegen.js, which is checked, places them)",
             "beacons.js": "the approach lights and runway numbers",
             "daytime.js": "the sun, sky and lights through the day",
             "envkit.js": "loads and fits the scenery models",
@@ -1650,6 +1651,68 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         for (let k = 0; k < HEIGHT.home.islands; k++) { const is = I.island(k); for (const isl of [is, ...is.islets]) for (let i = 0; i < 16; i++) { const a = i * 2.4, d = isl.R * (i / 16) * 1.4; top = Math.max(top, H.surfaceIn(F, isl.x + Math.cos(a) * d, isl.z + Math.sin(a) * d)); pts++; } }
         for (let m = 0; m < 12; m++) { const is = I.island(I.EASY + m); for (let i = 0; i < 8; i++) { const a = i * 2.4, d = is.R * (i / 8) * 1.4; top = Math.max(top, H.surfaceIn(F, is.x + Math.cos(a) * d, is.z + Math.sin(a) * d)); pts++; } }
         check("the generated ground stays under the archipelago's sea", top < TILES.sea, `${pts} points over the islands and islets: the highest ${top.toFixed(1)} m (the sea floor is drawn at ${TILES.sea} m)`);
+    }
+
+    // ---------- step 5a-4: the biomes (world/biome.js, data/biomes.js) ----------
+    {
+        const imp = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
+        const [Bm, H, P, Cl, T, { FAMILIES, KINDS, LAYERS, TIERS: BT }] = await Promise.all(["src/world/biome.js", "src/world/height.js", "src/world/planet.js", "src/world/climate.js", "src/world/tilegen.js", "src/data/biomes.js"].map(imp));
+        const F = P.homeFrame, along = (km, deg) => { const t = km * 1000 / P.RADIUS, b = deg * Math.PI / 180; return [0, 1, 2].map(i => F.anchor[i] * Math.cos(t) + (Math.sin(b) * F.east[i] + Math.cos(b) * F.north[i]) * Math.sin(t)); };
+        const at = (p, s = 0) => Bm.biomeAt(p[0], p[1], p[2], H.heightAt(p), s);
+        // the same point gives the same biome every time, and the weights and layers are proper blends
+        let q = 4242; const rnd = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648;
+        const pts = []; while (pts.length < 3000) { const y = rnd() * 2 - 1, r = Math.sqrt(1 - y * y), a = rnd() * 2 * Math.PI, p = [Math.cos(a) * r, y, Math.sin(a) * r]; if (H.heightAt(p) > 2) pts.push(p); }
+        let same = 0, sums = 0, range = 0; const count = [0, 0, 0, 0], pure = [0, 0, 0, 0];
+        for (const p of pts) {
+            const a = at(p, 0.1), b = at(p, 0.1);
+            if (JSON.stringify([Array.from(a.w), Array.from(a.layers), Array.from(a.colour), a.forest]) === JSON.stringify([Array.from(b.w), Array.from(b.layers), Array.from(b.colour), b.forest])) same++;
+            const sw = a.w.reduce((x, y) => x + y, 0), sl = a.layers.reduce((x, y) => x + y, 0);
+            if (Math.abs(sw - 1) < 1e-9 && Math.abs(sl - 1) < 1e-9) sums++;
+            if (a.w.every(v => v >= 0 && v <= 1) && a.layers.every(v => v >= 0 && v <= 1) && a.colour.every(c => c >= 0 && c <= 255) && [a.forest, a.tundra, a.rock, a.snow, a.beach].every(v => v >= 0 && v <= 1)) range++;
+            const k = Bm.familyAt(a); count[k]++; if (a.w[k] > 0.9) pure[k]++;
+        }
+        check("the biomes are the same every time, and proper blends", same === pts.length && sums === pts.length && range === pts.length && count.every(n => n > 60) && pure.every(n => n > 20),
+            `${pts.length} points on land: ${same} the same twice, ${sums} with weights and layers summing to 1, ${range} in range; most like ${FAMILIES.map((f, i) => `${f} ${count[i]} (${pure[i]} over 90%)`).join(", ")}`);
+        // blended, not cut: along 40 lines of 200 km over land, points 100 m apart never jump in weight, nor in colour
+        // but at the forest's edges and the beaches (which are meant to be crisp); the open ground's patches of drier
+        // grass change within a few hundred metres
+        let dw = 0, dc = 0, steps = 0, mixed = 0;
+        for (let l = 0; l < 40; l++) {
+            const km0 = 300 + l * 160, deg = (l * 47) % 360;
+            let prev = null;
+            for (let k = 0; k <= 2000; k++) {
+                const p = along(km0 + k * 0.1, deg), h = H.heightAt(p);
+                if (h < 2) { prev = null; continue; }
+                const b = Bm.biomeAt(p[0], p[1], p[2], h, 0.05), w = Array.from(b.w), c = Array.from(b.colour);
+                if (Math.max(...w) < 0.8) mixed++;
+                if (prev) { steps++; dw = Math.max(dw, ...w.map((v, i) => Math.abs(v - prev.w[i]))); if (Math.abs(b.forest - prev.f) < 0.02 && Math.abs(b.beach - prev.b) < 0.02) dc = Math.max(dc, ...c.map((v, i) => Math.abs(v - prev.c[i]))); }
+                prev = { w, c, f: b.forest, b: b.beach };
+            }
+        }
+        check("the biomes blend from one to the next", steps > 5000 && dw < 0.05 && dc < 30 && mixed > 100,
+            `${steps} steps of 100 m over land: the families' weights change by at most ${dw.toFixed(3)}, the colour (away from the forest's edges and the beaches) by ${dc.toFixed(1)} of 255 a step; ${mixed} points in a blend of families`);
+        // families where they belong: hot and wet is tropical, warm and dry arid, cold boreal, and where it is too cold
+        // for trees (on the mountains or near the poles) the ground is tundra, rock and snow
+        const C = {}, where = { tropical: 0, arid: 0, boreal: 0, n: [0, 0, 0] };
+        for (const p of pts) {
+            const h = H.heightAt(p), c = Cl.climateAt(p[0], p[1], p[2], h), b = Bm.biomeAt(p[0], p[1], p[2], h, 0.05), f = FAMILIES[Bm.familyAt(b)];
+            if (c.temperature > 22 && c.aridity > 0.8) { where.n[0]++; if (f === "tropical") where.tropical++; }
+            if (c.temperature > 16 && c.aridity < 0.25) { where.n[1]++; if (f === "arid") where.arid++; }
+            if (c.temperature < 2 && c.aridity > 0.6 && h < 800) { where.n[2]++; if (f === "boreal") where.boreal++; }
+        }
+        let high = 0, bare = 0;
+        for (const p of pts) { const b = at(p, 0.1); if (b.T > -4) continue; high++; if (b.forest < 0.05 && (b.tundra > 0.5 || b.rock > 0.5 || b.snow > 0.5)) bare++; }
+        const share = (a, n) => n ? a / n : 1;
+        check("each family grows where its climate is", share(where.tropical, where.n[0]) > 0.8 && share(where.arid, where.n[1]) > 0.8 && share(where.boreal, where.n[2]) > 0.7 && where.n.every(n => n > 10) && high > 20 && share(bare, high) > 0.9,
+            `hot and wet: ${where.tropical} of ${where.n[0]} tropical; warm and dry: ${where.arid} of ${where.n[1]} arid; cold and wet low ground: ${where.boreal} of ${where.n[2]} boreal; colder than −4 °C: ${bare} of ${high} bare (tundra, rock or snow)`);
+        // a streamed tile's plants and layers come from the biome: every kind a known one, the layer weights summing to
+        // 255 at every vertex, and the plants a tile has are the same kinds the biome names there
+        const t = P.unitToTile(along(2900, 105), 13).tile, r = T.buildTile(t, 16, { props: 1 });
+        let lay = 0; const G2 = 17 * 17;
+        for (let v = 0; v < G2; v++) { let sum = 0; for (let j = 0; j < 4; j++) sum += r.lay0[v * 4 + j] + r.lay1[v * 4 + j]; if (sum === 255) lay++; }
+        const kinds = new Set(Array.from(r.props.kind, k => KINDS[k] && KINDS[k].model));
+        check("a streamed tile's plants and ground come from its biome", lay === G2 && r.props.n > 20 && [...kinds].every(Boolean) && LAYERS.length === 8 && BT.high.lod0 > BT.balanced.lod0,
+            `tropical tile ${P.tileKey(t)}: ${lay} of ${G2} vertices with layers summing to 255; ${r.props.n} plants of ${[...kinds].join(", ")}`);
     }
 
     // the streamed terrain in the game: the floating origin, tiles made in workers or without them, the ground the
@@ -2023,8 +2086,15 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const named = Object.values(MODELS).flat(), missing = named.filter(n => !listed.has(n)), extra = [...listed].filter(n => !named.includes(n));
         const files = man.assets.filter(a => a.id.startsWith("env.")).filter(a => !fs.existsSync(path.join(ROOT, "assets", a.path)));
         const lazy = man.assets.filter(a => a.id.startsWith("env.")).every(a => a.lazy && !a.required);
+        // the biomes' plants and rocks: each model's impostor pictures and the detail textures are listed too
+        const { KINDS: BK } = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "biomes.js")).href);
+        const ids = new Set(man.assets.map(a => a.id)), imps = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "env", "impostors", "impostors.json"), "utf8"));
+        const plants = [...new Set(BK.filter(k => k.kind !== "rock").map(k => k.model))];
+        const need = [...new Set(BK.map(k => `env.${k.model}`))].concat(plants.flatMap(m => [`env.imp.${m}`, `env.imp.${m}.normal`]), ["env.tex.biome_detail_a", "env.tex.biome_detail_b", "env.tex.biome_detail_a_512", "env.tex.biome_detail_b_512"]);
+        const lost = need.filter(id => !ids.has(id)).concat(plants.filter(m => !imps[m]).map(m => `impostors.json ${m}`));
+        missing.push(...lost);
         check("the scenery models and the manifest agree", !missing.length && !extra.length && !files.length && lazy,
-            `${named.length} models named in src/data/scenery.js, all listed, all lazy${missing.length ? "; not listed: " + missing.join(", ") : ""}${extra.length ? "; listed but unnamed: " + extra.join(", ") : ""}${files.length ? "; files missing: " + files.map(a => a.path).join(", ") : ""}`);
+            `${named.length} models named in src/data/scenery.js, all listed, all lazy; the biomes' ${need.length} models, impostors and detail textures listed${missing.length ? "; not listed: " + missing.join(", ") : ""}${extra.length ? "; listed but unnamed: " + extra.join(", ") : ""}${files.length ? "; files missing: " + files.map(a => a.path).join(", ") : ""}`);
     }
     // the plants' heights in the data (the approaches keep clear of them) are those assets/env/README.md gives, and
     // never under the models' own tops (impostors.json measures them)
