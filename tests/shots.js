@@ -89,7 +89,7 @@ function helpers() {
         },
         // on final for the destination strip: dist metres before its threshold, alt metres up
         final(dist = 1500, alt = 80, kt = 65) {
-            const s = window.__sky, st = s.st, tg = s.target(), rw = tg.rw, sg = s.appr.s, Lx = rw.dx * sg, Lz = rw.dz * sg, a = -rw.len / 2 - dist;
+            const s = window.__sky, st = s.st, tg = s.target(), rw = s.world.fields.live(tg).rw, sg = s.appr.s, Lx = rw.dx * sg, Lz = rw.dz * sg, a = -rw.len / 2 - dist;
             st.pos.set(rw.x + Lx * a, Math.max(0, s.groundAt(rw.x, rw.z)) + alt, rw.z + Lz * a);
             const h = Math.atan2(-Lx, -Lz);
             st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2));
@@ -139,6 +139,44 @@ function helpers() {
                 await new Promise(r => setTimeout(r, 50));
             }
             await this.stream();
+        },
+        // the generated world's settlements (step 5a-5): the place nearest the gateway (or a biome family's heartland)
+        // that pick accepts, landed at (visited, its leads heard), the plane on its strip, the place built and its
+        // models loaded
+        async genPlace(pick, family = null) {
+            const s = window.__sky, W = s.world, gw = await W.fields.gateway();
+            let at = gw.u;
+            if (family) { const b = W.findBiome(family); at = W.along(b.km, b.deg); }
+            return W.fields.find(at, 60, pick) || gw;
+        },
+        async genAt(pl, { clock = 10.5 } = {}) {
+            const s = window.__sky, W = s.world, sv = s.save;
+            W.debug(false); s.clock = clock; s.map.close();
+            Object.assign(sv, { at: pl.rw.id, dest: null, job: null });
+            s.discovery.visit(sv, pl.rw.id);
+            s.respawn(); s.setWeather("fair"); s.setWind(2, 0.5);
+            await s.sceneryReady(60000);
+            const t0 = Date.now();
+            while (Date.now() - t0 < 40000) {
+                this.frames(1);
+                const n = W.fields.info().near.find(e => e.id === pl.id);
+                if (n && !n.fallback) break;
+                await new Promise(r => setTimeout(r, 50));
+            }
+            await this.plants();
+            return pl;
+        },
+        // the orbit camera behind the parked plane, looking past it at the place's houses (turned off that line by
+        // skew radians so the strip shows too)
+        townCam(pl, { dist = 60, pitch = 0.3, skew = 0.45 } = {}) {
+            const s = window.__sky, P = s.st.pos, q = s.st.q, L = s.world.fields.live(pl);
+            // the plane's forward (0, 0, -1) turned by q, level
+            const fx = -2 * (q.x * q.z + q.w * q.y), fz = -(1 - 2 * (q.x * q.x + q.y * q.y)), fl = Math.hypot(fx, fz) || 1;
+            const f = [fx / fl, fz / fl], r = [-f[1], f[0]];
+            let vx = L.x - P.x, vz = L.z - P.z; const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl;
+            s.setCam("orbit", true);
+            Object.assign(s.cam.orbit, { yaw: Math.atan2(-(vx * r[0] + vz * r[1]), vx * f[0] + vz * f[1]) + skew, pitch, dist });
+            this.frames(40);
         },
         // no message over the view (the approach briefing a respawn shows)
         quiet() { const m = document.getElementById("msg"); if (m) m.style.opacity = 0; },
@@ -247,6 +285,23 @@ const SCENES = [
     { name: "80-biome-transition", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("edge"); await SH.away(b.km, b.deg, 3500, b.deg, 95); await SH.plants(); SH.quiet(); } },
     { name: "81-biome-alpine", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const W = s.world, b = W.findBiome("snow"), g = k => Math.max(0, W.streamedAt(W.along(k, b.deg)));
         let top = 0; for (let k = b.km - 12; k <= b.km + 6; k += 0.5) top = Math.max(top, g(k)); await SH.away(b.km - 12, b.deg, Math.min(top + 350, 2950) - g(b.km - 12), b.deg, 90); await SH.plants(); SH.quiet(); } },
+    // the generated world's settlements and airfields (step 5a-5): a village beside its grass strip; a town's paved
+    // strip with its buildings; a remote strip in the tropics and a dirt one in arid land; a boreal settlement's
+    // log cabins; a final approach to a generated strip; the map and the Fly to list there, with places in every state
+    { name: "82-gen-village", run: async () => { const pl = await SH.genAt(await SH.genPlace(p => p.tier === "village")); SH.townCam(pl); SH.quiet(); } },
+    { name: "83-gen-town-paved", run: async () => { const s = __sky; await SH.genAt(await SH.genPlace(p => ["town", "port", "hub"].includes(p.tier) && p.rw.surf === "paved")); SH.air({ ahead: -700, alt: 110, kt: 80, yaw: 0.25 }); SH.fly(1); await SH.stream(); SH.quiet(); } },
+    { name: "84-gen-grass-tropical", run: async () => { const pl = await SH.genAt(await SH.genPlace(p => p.rw.surf === "grass" && p.family === "tropical" && p.tier !== "homestead")); SH.townCam(pl, { dist: 45, pitch: 0.22, skew: -0.5 }); SH.quiet(); } },
+    { name: "85-gen-dirt-arid", run: async () => { const pl = await SH.genAt(await SH.genPlace(p => p.family === "arid" && p.rw.surf === "dirt", "arid"), { clock: 15 }); SH.townCam(pl, { dist: 50, pitch: 0.25 }); SH.quiet(); } },
+    { name: "86-gen-boreal", run: async () => { const s = __sky; await SH.genAt(await SH.genPlace(p => p.family === "boreal" && p.tier !== "homestead", "boreal")); SH.air({ ahead: -450, alt: 70, kt: 75, yaw: 0.35 }); SH.fly(1); await SH.stream(); SH.quiet(); } },
+    { name: "87-gen-final", run: async () => { const s = __sky, gw = await SH.genPlace(p => p.tier !== "homestead"), to = await SH.genPlace(p => p !== gw && p.tier !== "homestead" && p.rw.len >= 500);
+        await SH.genAt(gw, { clock: 16 }); s.discovery.raise(s.save, to.id, s.discovery.CHARTED); s.delivery.go(to.rw.id); s.delivery.load(2); s.respawn(); s.setWeather("fair"); s.setWind(3, 0.8);
+        SH.final(1300, 75, 66); SH.fly(4); await SH.stream(); SH.fly(0.5); SH.quiet(); } },
+    { name: "88-gen-map", run: async () => { const s = __sky, D = s.discovery, gw = await s.world.fields.gateway(), list = s.world.sites.sitesNear(gw.u, 30).map(r => s.world.fields.placeFor(r)).filter(p => p !== gw);
+        await SH.genAt(gw, { clock: 12 }); list.slice(0, 3).forEach(p => D.raise(s.save, p.id, D.CHARTED)); list.slice(3, 5).forEach(p => D.raise(s.save, p.id, D.SIGHTED)); if (list[0]) D.visit(s.save, list[0].rw.id); s.save.at = gw.rw.id;
+        s.arrive(gw.rw.id); s.map.hub({}); SH.frames(2); } },
+    { name: "89-gen-flyto", run: async () => { const s = __sky, D = s.discovery, gw = await s.world.fields.gateway(), list = s.world.sites.sitesNear(gw.u, 30).map(r => s.world.fields.placeFor(r)).filter(p => p !== gw);
+        await SH.genAt(gw, { clock: 12 }); list.slice(0, 4).forEach(p => D.raise(s.save, p.id, D.CHARTED)); list.slice(4, 6).forEach(p => D.raise(s.save, p.id, D.SIGHTED)); s.save.at = gw.rw.id;
+        s.arrive(gw.rw.id); document.querySelector('#hangarCard [data-tab="missions"]').click(); SH.frames(60); } },
     // the phone UI: a phone on its side in flight with a load aboard, the approach cue on final, the same flight held
     // upright; the hub held upright (Fly to, the departure line collapsed and opened, the cargo stepper, the arrival
     // after a first landing, the receipt of a delivery); the map's panel upright; the pause menu,
