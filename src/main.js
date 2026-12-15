@@ -4,6 +4,7 @@ import { AC, SP, reach, save, saves, spec } from "./progress.js";
 import { EASY, island, islandOf, landH, rwElevAt } from "./world/islands.js";
 import { SURF, approachKt, groundAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
 import * as delivery from "./world/delivery.js";
+import * as bases from "./bases.js";
 import { clearDest, maxLoad, setDest, setLoad, suggestLoad } from "./ops.js";
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
 import { cloudShU, fogDensity, sky, sun } from "./render/sky.js";
@@ -37,7 +38,7 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrival, arrive, ferry, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrival, arrive, ferry, reposition, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { drawnPose, gameTick, remapPose, snapPose } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -282,6 +283,9 @@ window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, star
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),
+    // airstrip ownership and repositioning (src/bases.js): the rules as they are, on any save; move(to): the hub's
+    // Reposition from the strip the plane is on (the game's own: refused unless the hub is open there)
+    bases: Object.assign({}, bases, { move: to => reposition(islandOf(save.at), to) }),
     hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, get arrival() { return arrival; }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b)
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,

@@ -1,5 +1,5 @@
 import { $ } from "../util.js";
-import { AC, MASS, SP, UPS, devMode, price, reach, save } from "../progress.js";
+import { AC, MASS, SP, UPS, devMode, persist, price, reach, save } from "../progress.js";
 import { TYPE_NAMES, islandOf } from "../world/islands.js";
 import { CRATE, SURF, approachKt, rangeEst, rotateKt } from "../world/jobs.js";
 import { landingSense, rwyNum, stripText, takeoffSense } from "../world/beacons.js";
@@ -15,7 +15,9 @@ import { refreshLand } from "../world/airfield.js";
 import { FACILITIES, SERVICES } from "../data/services.js";
 import { aircraftNumbers, buyUpgrade, chooseAircraft, clearDest, facilitiesAt, maxLoad, readiness, runCheck, service, setDest, setLoad, suggestLoad, upgradeCost } from "../ops.js";
 import { destinations, difficulty, kmBetween, payFor, pays } from "../world/delivery.js";
-import { arrival, departHub, ferry, parkFromHub, restUntilMorning, show, target } from "../game.js";
+import { arrival, departHub, ferry, parkFromHub, rebuildBase, reposition, restUntilMorning, show, state, target } from "../game.js";
+import { assess, buy as buyBase, buyFix, canMove, fixOffer, ledger, owns, sell as sellBase, setHome } from "../bases.js";
+import { BONUS, MAX_FIXES } from "../data/bases.js";
 import { FD, aimHere, live, onGateway, wantGateway } from "../world/fields.js";
 import { fromHome } from "../world/origin.js";
 import { HOME_STRIP } from "../world/ids.js";
@@ -60,9 +62,14 @@ const pct = (a, b) => Math.round(a / b * 100) + "%";
 // its confirming tap, the phone's More menu
 export let htab = "log", pick = { sort: "near" };
 let arm = null, more = false, here = null, footOpen = false;
+// the airstrip card's own: its breakdown open or not, the strip a reposition is being looked at for, and a moment
+// after a purchase, a sale or a move when taps are ignored (a double tap must not buy twice or hit what came next)
+let ledgerOpen = false, movePick = null, calmUntil = 0;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 export function setHtab(v) { htab = v; arm = null; more = false; }
-export function resetPick() { arm = null; footOpen = false; }
+export function resetPick() { arm = null; footOpen = false; movePick = null; }
+// the reposition preview to `id`, in the Services area (the map's place card opens it)
+export function pickMove(id) { movePick = id; arm = null; htab = "services"; more = false; }
 
 // the strip the plane is on, the load aboard, and where the leg goes
 function leg(is) {
@@ -70,9 +77,10 @@ function leg(is) {
     return { job, crates, t: target() };
 }
 // a button that spends coins: the first tap arms it, the second buys (free things need one tap)
-const confirmBtn = (key, attr, label, cost, disabled) => arm === key && cost > 0
-    ? `<button class="confirm" ${attr}>Confirm · ${cost} coins</button>`
-    : `<button ${attr} ${disabled ? "disabled" : ""}>${label}</button>`;
+// (cls: the button's own classes; sure: what the armed button says, "Confirm · 120 coins" by default)
+const confirmBtn = (key, attr, label, cost, disabled, cls = "", sure = `Confirm · ${cost} coins`) => arm === key && cost > 0
+    ? `<button class="confirm ${cls}" ${attr}>${sure}</button>`
+    : `<button ${cls ? `class="${cls}" ` : ""}${attr} ${disabled ? "disabled" : ""}>${label}</button>`;
 const offNote = (is, id) => { const s = service(is, id); return s.ok ? "" : `<p class="note off">${s.why}</p>`; };
 
 // ---------- the areas ----------
@@ -113,6 +121,14 @@ function foundBlock() {
 }
 // the route atlas: the last flights, newest first; each opens on the map
 function flightList() {
+    return pilotedList() + moveList();
+}
+// the repositions, apart from the flights: moves on paper
+function moveList() {
+    const M = (save.moves || []).slice(-4).reverse(), nm = id => (byId(id) || {}).name || "?";
+    return M.length ? `<h4>Repositions</h4><div class="facts moves">${M.map(m => `<div><span>${nm(m.from)} → ${nm(m.to)}</span><b>${m.km} km · ${m.cost} coins</b></div>`).join("")}</div>` : "";
+}
+function pilotedList() {
     const T = save.tracks.slice(-8).reverse();
     if (!T.length) return `<h4>Recent flights</h4><p class="note">Your flights are drawn on the map once you have flown one.</p>`;
     const nm = id => { if (!id) return "nowhere"; const pl = byId(id); return !pl ? "?" : level(save, id) >= CHARTED ? pl.name : "an uncharted strip"; };
@@ -220,12 +236,49 @@ function servicesArea(is) {
     const has = facilitiesAt(is), repaired = arrival.at === is.rw.id && arrival.lines.find(l => /Gear repairs/.test(l[0]));
     const row = (id, status, extra = "") => { const s = service(is, id); return `<div class="svc${s.ok ? "" : " off"}"><b>${SERVICES[id].name}</b><span>${s.ok ? status : s.why}</span>${s.ok ? extra : ""}</div>`; };
     const night = isNight() || isNight(clock + 1.2);
-    return `<div class="chips">${Object.entries(FACILITIES).map(([k, f]) => `<span class="${has.includes(k) ? "" : "no"}">${f.name}</span>`).join("")}</div>
+    return `${baseCard(is)}<div class="chips">${Object.entries(FACILITIES).map(([k, f]) => `<span class="${has.includes(k) ? "" : "no"}">${f.name}</span>`).join("")}</div>
         ${row("refuel", `Tank full: ${Math.round(SP.cap)} L, free at every stop.`)}
-        ${row("repair", repaired ? `The gear was repaired after the heavy landing: ${-repaired[1]} coins.` : "The aircraft needs no repairs.")}
+        ${row("repair", repaired ? `The gear was repaired after the heavy landing: ${-repaired[1]} coins.` : owns(save, is.rw.id) ? "The aircraft needs no repairs. Free at your own strip." : "The aircraft needs no repairs.")}
         ${row("rest", night ? `It is ${clockText(clock)}${isNight() ? ", night" : ": the light is going"}.` : `It is ${clockText(clock)}, daylight.`, night ? `<button class="alt" data-wait="1">Wait for morning</button>` : "")}
         ${row("loading", "Crates for the strip you fly to: see Cargo.")}
         ${row("upgrades", "Engine, propeller, tank, wing and more: see Upgrades.")}${row("aircraft", "Aircraft for sale: see Fleet.")}`;
+}
+
+// ---------- the airstrip: buy it, or run it (src/bases.js) ----------
+// One card at the top of Services. A strip you don't own: its price and one line of what it would bring, and Buy (tap
+// again to confirm), or why it can't be bought. One you own: what all your strips bring a delivery (a line that opens
+// to the breakdown), its upgrades, the reposition to your other strips, home base and Sell. A reposition opens a
+// preview here first (distance, cost, game time, the conditions on arrival) with Reposition to confirm.
+const sgn = v => `${v < 0 ? "−" : "+"}${Math.abs(v)}`;
+function baseCard(is) {
+    const a = assess(save, is), y = a.yield;
+    if (movePick) return moveCard(is);
+    if (!a.owned && !a.sale) return `<div class="base"><div class="bhead"><b>Not for sale</b></div><p class="note">${a.why}</p></div>`;
+    if (!a.owned) return `<div class="base"><div class="bhead"><b>For sale</b><span>${a.price} coins</span></div>
+        <p class="est">Brings about <b>${sgn(y.net)}</b> a delivery · <b>+${Math.round(BONUS.share * 100)}%</b> on its deliveries · free repairs</p>
+        <div class="row">${confirmBtn("base:buy", `data-base="buy"`, a.ok ? `Buy · ${a.price} coins` : a.why, a.price, !a.ok)}</div></div>`;
+    const L = ledger(save), offer = fixOffer(save, is), built = offer.filter(f => f.has).length;
+    const others = Object.keys(save.bases).filter(id => id !== is.rw.id).map(id => ({ id, c: canMove(save, is, id, state === "hangar") })).filter(o => o.c.q);
+    others.sort((p, q) => p.c.q.km - q.c.q.km);
+    const fixes = offer.map(f => `<div class="fix"><span><b>${f.name}</b><i>${f.desc}</i></span>${f.has ? `<em>built</em>` : confirmBtn("fix:" + f.id, `data-fix="${f.id}"`, f.ok ? `Build · ${f.cost}` : f.why, f.cost, !f.ok, "small", `Confirm · ${f.cost}`)}</div>`).join("");
+    const moves = others.map(o => `<button class="drow mrow" data-move="${o.id}"><b>${byId(o.id).name}</b><span class="km">${o.c.q.km < 10 ? o.c.q.km.toFixed(1) : Math.round(o.c.q.km)} km</span><i>${o.c.q.cost}</i></button>`).join("");
+    return `<div class="base own"><div class="bhead"><b>Your airstrip</b><span>${a.home ? "home base" : `${sgn(y.net)} a delivery`}</span></div>
+        <button class="dline" data-ledger="1" aria-expanded="${ledgerOpen}"><span>Your strips: <b>${sgn(L.net)}</b> a delivery</span>${CHEV}</button>
+        ${ledgerOpen ? `<div class="facts ledger">${L.rows.map(r => `<div><span>${r.name}</span><b>${sgn(r.income)} ${sgn(-r.upkeep)} = ${sgn(r.net)}</b></div>`).join("")}<div><span>Bonus</span><b>+${Math.round(BONUS.share * 100)}% on deliveries to or from them</b></div></div>` : ""}
+        ${offer.length ? `<h4>Upgrades <small>${built} of ${MAX_FIXES}</small></h4><div class="fixes">${fixes}</div>` : ""}
+        ${moves ? `<h4>Reposition</h4><div class="dlist">${moves}</div>` : `<p class="note">Buy another strip to reposition between them.</p>`}
+        <div class="row">${a.home ? "" : `<button class="alt small" data-base="home">Make home base</button>`}${a.ok ? confirmBtn("base:sell", `data-base="sell"`, `Sell · ${a.sell} coins`, a.sell, false, "alt small", `Sell for ${a.sell} coins?`) : ""}</div></div>`;
+}
+// the preview of a reposition from `is` to the strip picked: what it costs and what it brings, then Reposition
+function moveCard(is) {
+    const t = byId(movePick), c = canMove(save, is, movePick, state === "hangar"), q = c.q;
+    if (!t || !q) { movePick = null; return baseCard(is); }
+    const arrive = (clock + q.h) % 24, mins = Math.round(q.h * 60), w = t.wind0 || t.wind;
+    const rows = [["From", is.name], ["Distance", `${q.km < 10 ? q.km.toFixed(1) : Math.round(q.km)} km`], ["Cost", `${q.cost} coins · ${AC[save.plane].name}`], ["Takes", `${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`} · arrive ${clockText(arrive)}`], ["On arrival", `${isNight(arrive) ? "night: lit strips only" : "daylight"} · wind ${w ? windText(w) : "calm"}`]];
+    return `<div class="base move"><div class="bhead"><b>Reposition to ${t.name}</b></div>
+        <div class="facts">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+        <p class="note">${c.ok ? "A ferry pilot flies it there: no pay, no landing and no discoveries, and nothing aboard." : `<span class="off">${c.why}</span>`}</p>
+        <div class="row"><button class="main" data-moveok="${movePick}" ${c.ok ? "" : "disabled"}>Reposition · ${q.cost} coins</button><button class="alt" data-movex="1">Cancel</button></div></div>`;
 }
 
 // ---------- the departure summary ----------
@@ -270,7 +323,7 @@ export function hub(is) {
     $("hName").textContent = is.name;
     $("hCoins").textContent = `${save.coins} coins`;
     const has = facilitiesAt(is).map(f => FACILITIES[f].name);
-    $("hSub").textContent = `${is.gen ? is.tierName + " · " : ""}${Math.round(is.rw.len)} m ${(SURF[is.rw.surf] || SURF.paved).name}${is.easy ? " · practice strip" : ""} · ${has.length ? has.join(", ") : "no facilities"}`;
+    $("hSub").textContent = `${owns(save, is.rw.id) ? (save.home === is.rw.id ? "Your home base · " : "Your strip · ") : ""}${is.gen ? is.tierName + " · " : ""}${Math.round(is.rw.len)} m ${(SURF[is.rw.surf] || SURF.paved).name}${is.easy ? " · practice strip" : ""} · ${has.length ? has.join(", ") : "no facilities"}`;
     setCrates(crates);
     lookChip();
     show("pHangar");
@@ -280,6 +333,8 @@ export function hub(is) {
 function mapOpts(is) {
     return { mode: "hub", here: is, target,
         onDest: id => setDest(is, id), onClearDest: () => clearDest(),
+        // a strip you own: reposition there (the preview opens in the hub once the map closes)
+        onMove: id => { pickMove(id); },
         onClose: () => { if (here === is) hub(is); } };
 }
 export function openHubMap(is, extra = {}) { openAtlas(Object.assign(mapOpts(is), extra)); }
@@ -302,6 +357,8 @@ $("hangarCard").addEventListener("click", e => {
     if (!is) return;
     if (e.target.id === "hmapc") return openHubMap(is);
     const b = e.target.closest("button"), ds = b ? b.dataset : {};
+    // (just after a purchase, a sale or a move, a second tap of a double tap is ignored)
+    if (b && performance.now() < calmUntil) return;
     if (b && b.id === "bTakeoff") return departHub(is);
     if (b && b.id === "bPark") return parkFromHub(is);
     if (ds.wait) return restUntilMorning(is);
@@ -314,6 +371,27 @@ $("hangarCard").addEventListener("click", e => {
     if (ds.track) return openHubMap(is, { track: +ds.track });
     if (ds.sort) { pick.sort = pick.sort === "pay" ? "near" : "pay"; return hub(is); }
     if (ds.ferry) return ferry(ds.ferry);
+    // the airstrip card
+    if (ds.ledger) { ledgerOpen = !ledgerOpen; return hub(is); }
+    if (ds.move) { movePick = ds.move; arm = null; return hub(is); }
+    if (ds.movex) { movePick = null; return hub(is); }
+    if (ds.moveok) { const to = ds.moveok; movePick = null; calmUntil = performance.now() + 400; if (reposition(is, to)) chime([523, 659, 784]); else hub(is); return; }
+    if (ds.base === "home") { if (setHome(save, is.rw.id)) persist(); return hub(is); }
+    if (ds.base === "buy" || ds.base === "sell") {
+        const a = assess(save, is), cost = ds.base === "buy" ? a.price : a.sell, key = "base:" + ds.base;
+        if (arm !== key) { if (a.ok) arm = key; return hub(is); }
+        arm = null; calmUntil = performance.now() + 400;
+        if (ds.base === "buy" ? buyBase(save, is) : sellBase(save, is)) { persist(); rebuildBase(is.rw.id); refreshLand(); chime(ds.base === "buy" ? [523, 659, 784, 1047] : [784, 523]); }
+        return hub(is);
+    }
+    if (ds.fix) {
+        const f = fixOffer(save, is).find(x => x.id === ds.fix);
+        if (!f || !f.ok) return hub(is);
+        if (arm !== "fix:" + f.id) { arm = "fix:" + f.id; return hub(is); }
+        arm = null; calmUntil = performance.now() + 400;
+        if (buyFix(save, is, f.id)) { persist(); rebuildBase(is.rw.id); chime([659, 880, 1175]); }
+        return hub(is);
+    }
     if (ds.go) { if (save.dest === ds.go) clearDest(); else if (setDest(is, ds.go)) chime([523, 784]); arm = null; return hub(is); }
     if (ds.load !== undefined) { setLoad(is, +ds.load); arm = null; return hub(is); }
     if (ds.ac) {

@@ -1,6 +1,7 @@
 import { AC, MASS, SP, UPS, persist, price, save, spec } from "./progress.js";
 import { CRATE, SURF, liftCrates, rangeEst, runEstimate } from "./world/jobs.js";
-import { FACILITIES, SERVICES, STRIPS } from "./data/services.js";
+import { FACILITIES, SERVICES } from "./data/services.js";
+import { facilities } from "./bases.js";
 import { UNKNOWN, isLead, level } from "./discovery.js";
 import { byId } from "./world/islands.js";
 import { payFor, pays } from "./world/delivery.js";
@@ -11,9 +12,9 @@ import { SUGGEST } from "./data/pay.js";
 // functions to change the save; it never edits coins, upgrades, aircraft or the job itself. Each action checks its
 // own conditions again, so a stale button can't buy twice or load more than the plane lifts.
 
-// the facilities of a strip, from its kind (src/data/services.js)
+// the facilities of a strip, from its kind (src/data/services.js), with any its owner has added (src/bases.js)
 // (a generated settlement's: its tier's, src/data/settlements.js)
-export const facilitiesAt = is => is.gen ? is.facilities || [] : STRIPS[is.easy ? "easy" : "main"] || [];
+export const facilitiesAt = is => facilities(save, is);
 // whether a service is offered here, and if not, why: { ok, why }
 export function service(is, id) {
     const S = SERVICES[id], need = S && S.needs;
