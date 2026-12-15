@@ -286,6 +286,7 @@ export function validateContent(C = CONTENT) {
         num(`${w}.grey`, W.grey, 0, 1); num(`${w}.sun`, W.sun, 0.05, 1); num(`${w}.gust`, W.gust, 0, 3); int(`${w}.nCells`, W.nCells, 0, MAX_CELLS); num(`${w}.therm`, W.therm, 0, 3);
     }
     int("weather.FORECAST.gentleBelow", FORECAST.gentleBelow, 0);
+    int("weather.FORECAST.calmBelow", FORECAST.calmBelow, 0);
     for (const k of ["gentle", "open"]) {
         const t = FORECAST[k];
         if (!Array.isArray(t) || !t.length) { bad(`weather.FORECAST.${k}`, "needs at least one entry"); continue; }

@@ -377,6 +377,17 @@ The island screen's handful of random cargo jobs became a board of contracts wit
   leg; expiry and waiting; the hub's board, filters, sorting, locked cards, accepting and giving up; the v6
   migration; the content checks catch broken templates. Shots 52 to 57.
 
+## Still air on the first flights
+
+Players found the first flight hard: the wind on the runway pushed the plane about and could tip it over before it
+flew. A flight's wind came from its destination, so the first hop from Home Key could take off in 13 kt, much of it
+across the runway.
+
+- Flights from Home Key, and to or from an easy island, now fly in still air (`FORECAST.calmBelow` in
+  `src/data/weather.js`, VERSION 2; `calmLeg` in `src/world/weather.js`). The weather picked for them is unchanged.
+- Further out the wind is as before. Generated places are never calm by this rule.
+- Test: "still air from Home Key and to or from the easy islands".
+
 ## Sky Runner 2.0, step 5a-5: settlements and airfields
 
 The generated land is lived in: settlements placed where people would settle, each with a strip the starting aircraft

@@ -133,11 +133,15 @@ export const rain = (() => {
 
 // the forecast for a flight from here to t: weather, wind, and a seed for where the showers are
 export function forecast(t) {
-    const r = rng(Math.imul(t.n * 131 + islandOf(save.at).n * 31 + save.trips * 7 + 1, 0x85ebca6b) ^ 0xc2b2ae35); r();
+    const from = islandOf(save.at), r = rng(Math.imul(t.n * 131 + from.n * 31 + save.trips * 7 + 1, 0x85ebca6b) ^ 0xc2b2ae35); r();
     const p = r(), table = t.easy || t.n < FORECAST.gentleBelow ? FORECAST.gentle : FORECAST.open, kind = (table.find(([, upTo]) => p < upTo) || table[table.length - 1])[0];
     const w0 = t.wind0, veer = (r() - 0.5) * 1.2, k = 0.6 + r() * 0.8;
+    // still air from Home Key and to or from the easy islands (the draws above still made, so the weather is unchanged)
+    if (calmLeg(from, t)) return { kind, wind: { from: w0.from, spd: 0 }, seed: r() * 1e9 | 0 };
     return { kind, wind: t.easy ? { from: w0.from + veer * 0.25, spd: w0.spd * Math.min(k, 1) } : { from: w0.from + veer, spd: w0.spd * k * (kind === "showers" ? 1.2 : 1) }, seed: r() * 1e9 | 0 };
 }
+// whether the flight from strip a to t flies in still air (data/weather.js FORECAST.calmBelow)
+export const calmLeg = (a, t) => !!(a && (a.easy || (!a.gen && a.n < FORECAST.calmBelow))) || !!(t && t.easy);
 // fix the wind for the flight to t, so the hangar, the runway choice and the flight all agree
 export function planFlight(t) { const fc = forecast(t); t.wind = fc.wind; return fc; }
 // how far you can see, in km: where the haze hides 95%
