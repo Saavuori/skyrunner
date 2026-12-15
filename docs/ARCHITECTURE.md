@@ -18,7 +18,7 @@ Progress lives in `localStorage`, in three versioned save slots.
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 86 modules, about 12,500 lines.
+Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,500 lines.
 
 | Area | Module | What it does |
 | --- | --- | --- |
@@ -35,20 +35,22 @@ Sizes are lines, to show where the weight is. `src/` has 86 modules, about 12,50
 | | `flight/systems.js` (46) | The fuel feed (`FEED`: a float carburettor that starves under negative g, `st.feed`) and extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run in every fixed physics step by `tick.js` for the systems the profile lists. |
 | Save | `save.js` (295) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it; island numbers became stable IDs in version 5; discovery in 6; contracts and the pilot record in 7, gone again in 8, where a contract became a plain delivery), backup and recovery, export and import. Pure: no DOM, no three.js. |
 | | `progress.js` (50) | The live save (`save`, `persist`), `reach()` (the farthest main island reached, from `save.visited`), `profile()` (the control profile in use), `devMode()` and `price()` (developer mode, from the setting or `?dev`: every upgrade and aircraft costs nothing), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
-| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `pay.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), the crate and the landing rewards (`missions.js`), what a delivery pays and how hard each strip is to land on (`pay.js`), island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
+| Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `pay.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js`, `biomes.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), the crate and the landing rewards (`missions.js`), what a delivery pays and how hard each strip is to land on (`pay.js`), island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (425) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
 | World | `world/dmath.js` (258) | The deterministic maths (pure): `dsin`, `dcos`, `dtan`, `datan`, `datan2`, `dexp`, `dlog`, `dpow`, `hypot`; integer hashes (`mix32`, `hash2`, `hash3`, `hashStr`, `hashNum`); the generators (`rng`, the game's mulberry32, and `sfc32`) and the named streams (`stream`); value and gradient noise, `fbm`, domain `warp`; 3D gradient noise on the sphere (`gnoise3`, `fbm3`, `ridged3`); the home archipelago's noise (`legacyNoise`, `legacyFbm`). |
 | | `world/planet.js` (134) | World identity (`WORLD_ID`, `worldStream`), cube-sphere tile IDs (`encodeTile`, `decodeTile`, `tileKey`, `neighbours`, `parentTile`, `childTiles`), tiles to the sphere and back, flat local frames (`localFrame`, `homeFrame`). Pure. |
 | | `world/geo.js` (412) | The planet's macro-geography (step 5a-2): plates, continents, mountain ranges, island arcs, trenches, ridges, rifts, old sutures, hotspot chains, the home archipelago's bank. `elevationAt(p)`, `sample(x, y, z)` (height, crust, plate, boundary), `zoneOf(h)`, `geoGrid()` (the coarse grid's heights, sea, outlets, distance to the coast). Pure. |
 | | `world/grid.js` (89) | A whole level of cube-sphere tiles as one grid: 8 neighbours per cell across the cube's edges, cell centres, `sample`/`weights` (bilinear, continuous over the edges); `queue`, a binary heap with insertion-order ties. Pure. |
-| | `world/climate.js` (137) | Annual climate on the coarse grid: zonal temperature, wind and rain, moisture carried on the wind with rain shadows, aridity, runoff (`climateGrid`, `climateAt`), and the indicative biome families for the map (`biomeOf`). Pure. |
+| | `world/climate.js` (152) | Annual climate on the coarse grid: zonal temperature, wind and rain, moisture carried on the wind with rain shadows, aridity, runoff (`climateGrid`, `climateAt`), and the map's biome class (`biomeOf`, from `world/biome.js`'s families). Pure. |
 | | `world/drainage.js` (267) | Basins, rivers and lakes: the whole planet on the coarse grid (`basins`), then a macro-region at a time on the fine grid (`macroDrainage`, cached by tile and generator version), agreeing across region borders. Pure, typed arrays, Worker-ready. |
 | | `world/geoworker.js` (58) | Runs geo, climate and drainage jobs in a module Web Worker (map heights, basins, climate, a macro-region), answering with transferred typed arrays; `project` (the map's projections). |
 | | `world/height.js` (93) | The streamed terrain's height (step 5a-3; "Streamed terrain" below): `heightAt(p)` (the planet's geography from `geo.js` with a few octaves of detail, held under the sea's floor round the home archipelago), the height lattice (`latticeHeight`, cached) and `surfaceAt(p)`, the surface the tiles draw, as two triangles a lattice cell: what `groundAt` gives the wheels away from the islands. Deterministic maths only. |
-| | `world/tilegen.js` (132) | Makes one terrain tile (`buildTile(tile, cells)`): its vertices as directions from its centre and heights on the lattice, slopes, colours from height, slope, temperature and rain, the skirt round its edges, and its props (trees and rocks) on the finer tiles. Pure: runs in a worker or on the main thread, the same to the bit. |
+| | `world/tilegen.js` (171) | Makes one terrain tile (`buildTile(tile, cells)`): its vertices as directions from its centre and heights on the lattice, slopes, the ground's colour and its eight detail layers' weights from the biome (`world/biome.js`), the skirt round its edges, and its plants and rocks on the finer tiles, by the biome's weights (one spot per lattice cell, kept or not by a hash, so a coarser tile's set is a subset of its children's). Pure: runs in a worker or on the main thread, the same to the bit. |
+| | `world/biome.js` (116) | The biomes (below, "Biomes"): `biomeAt` gives a point's four families' weights, temperature and aridity, forest cover, tundra, rock, snow and beach, the colour seen from the air and the detail layers; `slowClimate` the part that changes over tens of km, which a tile samples on a 9 × 9 grid. Pure, dmath only. |
 | | `world/tileworker.js` (15) | The module worker that runs `buildTile` for `stream.js` (its arrays transferred, not copied). |
-| | `world/stream.js` (496) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the props (one instanced draw per kind for all the near tiles), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
+| | `world/stream.js` (564) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the ground's detail textures (eight tileable sets packed in two textures, weighted per vertex by the biome), the plants and rocks (`world/biomeflora.js` once their models are in, simple coloured shapes until then), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
+| | `world/biomeflora.js` (177) | The streamed tiles' plants and rocks from `assets/env/` (step 5a-4): the biome kinds' models in `BatchedMesh` pools per material, full model near and decimated further (the tier's `lod0` and `mesh` distances in `data/biomes.js`), and impostors beyond, sharing `world/flora.js`'s impostor material and gains. Refilled when the set of tiles within reach changes. |
 | | `world/origin.js` (56) | The floating origin: the flat frame the game runs in (`frame`, `setFrame`, `atHome`), `frameFor` (when to move it), mapping points and turns between frames, `toHome`/`fromHome` (for the map, tracks and discoveries, which stay in the home frame) and `globalOf` (a place as tile, offset, latitude and longitude). |
 | | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
@@ -58,7 +60,7 @@ Sizes are lines, to show where the weight is. `src/` has 86 modules, about 12,50
 | | `world/scenery.js` (221) | The island scenery's conductor: when an island's terrain is built (`sceneryAdd`, from `vegetation.js`) it waits until the camera comes within the tier's plant distance of its shore (looked at every 200 m moved), then queues the island and places its scenery between frames, asks for the models it needs (lazy manifest entries), swaps the ground material when the textures are in, starts the plants when every plant model and impostor is in, rebuilds the airfields when their models are in (`onAirfieldModels`), bobs the boats, and drops it all with the island. `sceneryReady(ms, all)` (all: place every island now), `sceneryState()` and `plantMatch()` (each plant as model and impostor side by side, mean colour and cover) for the tests. |
 | | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
 | | `world/envkit.js` (140) | Takes a Blender model apart once into a kit: geometry per level of detail and material (merged, plain floats, RGBA colours), moving parts (the windsock's sock) in their own frame, named anchors; the plants share their materials across files. Foliage cut-outs get `keepCover`: an opacity node that scales the alpha up by a quarter per mip level down, so leaves and fronds do not erode to nothing far away (the renderer copies node properties from plain materials onto the node materials it makes). |
-| | `world/flora.js` (284) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds break up into bare trunks), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's plain albedo scaled by its gain in `data/scenery.js` so it matches the lit model; on High lit by the impostors' own normal pictures, so a far crown is rounded and sunlit on one side, on Balanced by one normal leaning up, with its own gains), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
+| | `world/flora.js` (298) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds break up into bare trunks), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's plain albedo scaled by its gain in `data/scenery.js` so it matches the lit model; on High lit by the impostors' own normal pictures, so a far crown is rounded and sunlit on one side, on Balanced by one normal leaning up, with its own gains), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`). Its impostor texture array, quad and material are shared with `world/biomeflora.js` (`impostorArray`, `impostorGeometry`, `impostorMaterial`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
 | | `world/props.js` (271) | Everything else from `assets/env/` (airfield buildings, PAPI housings, edge-light fittings, houses, boats, rocks, landmarks): one `BatchedMesh` per material of each model for all its copies, full model near, decimated further, nothing beyond the tier's far distance; each batch culled by a sphere round its live copies, and casting shadows only with a copy within 220 m. On Balanced (`props.atlas`) the baked maps of every opaque prop material go into one texture-array atlas (colour and metalness, normal, roughness and occlusion), so all those props share a few batches (one per side and shadow setting) instead of one per material; moving copies (boats, the sock) updated each frame; lamp materials brighten at dusk. |
 | | `world/vegetation.js` (152) | Builds an island's mesh (with its splat weights) and the procedural palms, bushes and forests (instanced; hidden once the Blender plants are in), then hands the island to `world/scenery.js`; each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
 | | `world/airfield.js` (291) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced. `refreshLand` builds the islands near you and drops the rest. |
@@ -390,8 +392,8 @@ the air: the wet tropics) and fast where the ground rises under the wind. So win
 range is dry (rain shadows); the subtropical interiors are deserts, the equatorial ones rain forest. Where the trade
 winds meet (the ITCZ) the air rises and rains whatever came on the wind. Aridity is rain over potential evaporation
 (which rises with temperature); runoff is what is left after evaporation (Fu's form of the Budyko curve). `biomeOf`
-sorts a point into indicative families (ocean, ice, boreal/tundra, desert/steppe, tropical, temperate) for the map
-only; 5a-4 builds the real biomes.
+sorts a point into the map's classes (ocean, ice, tundra and alpine, and the four families of `world/biome.js`,
+below).
 
 **Drainage** (`world/drainage.js`), in two passes:
 
@@ -462,8 +464,8 @@ lattice. A tier with 16 cells would go a level finer on the same lattice.
 Vertices are kept as directions from the tile's centre (small numbers, fine in float32) with their heights, slopes and
 colours; a skirt hangs from the edges (4 m plus a third of a cell) to hide the steps where a tile meets a coarser one
 (at most a quarter of the skirt in the tests, over mountains). Neighbours of one level share their edge vertices
-exactly. Tiles above level 12 carry props: trees where it is warm and wet enough, rocks on steep and cold ground, by a
-hash of the tile, shown within 5 km (High) or 2 km (Balanced, at half the density). A tile
+exactly. Tiles of level 11 and finer carry plants and rocks by the biome (below), shown within 5 km (High) or 2 km
+(Balanced, at half the density). A tile
 takes about 10 ms to make (Chrome, development desktop; `?stats` shows it per level).
 
 **Choosing** (`world/stream.js`, each frame). The level-6 tiles (about 64 km) within the view's reach, from under the
@@ -493,8 +495,7 @@ buffers, and what the projection needs per tile (its centre against the frame's 
 is row s of a 3-texel-wide float texture, which the shader reads by `vertexIndex / V`. A new tile sends only its own
 slot to the GPU (its index was written when the slot was first made); a tile is shown or hidden by the batch's own
 per-instance visibility after a frustum test on the CPU, and the batch draws the visible slots as one draw (WebGL2's
-multi-draw, or merged ranges on WebGPU). The props of every tile within reach are refilled into one instanced mesh per
-kind when that set of tiles changes. The tiles to draw are chosen every other frame (at once after a jump or a move of
+multi-draw, or merged ranges on WebGPU). The plants and rocks of every tile within reach are refilled when that set of tiles changes (below, "Biomes"). The tiles to draw are chosen every other frame (at once after a jump or a move of
 the frame), and culled every frame. The renderer runs in high precision (`renderer.highPrecision`: the model-view matrix in doubles on the CPU),
 so nothing jitters even 500 km from the frame's centre. `?tiles` (or `__sky.world.debug(true)`) colours each level.
 
@@ -522,9 +523,55 @@ its number) and the time per tile by level. `window.__sky.world` has the same (`
 `teleport` for tests. `tests/perf.js` flies fast low along a coast, high over a continent and low over its hills
 (docs/PERFORMANCE.md, step 5a-3).
 
-**Left for 5a-4 and 5a-5.** Airfields and settlements on the generated land, roads and rivers drawn, biome-specific
-props from `data/scenery.js`'s kits, and the far terrain's shadows; the aircraft only flies over the generated world
+**Left for 5a-5.** Airfields and settlements on the generated land, roads and rivers drawn, and the far terrain's
+shadows; the aircraft only flies over the generated world
 (no strips there yet, so a landing far from home is a landing in a field).
+
+## Biomes
+
+Step 5a-4 (docs/MASTER_PLAN_WORLD.md, phase 4): the generated land is four families of country, blended into each
+other, with mountains, coasts and the forest's mosaic on top. The numbers are in `src/data/biomes.js` (version 1),
+checked by `validate.js`; the code is `world/biome.js` (what a point is like), `world/tilegen.js` (a tile's colours,
+layers and plants), `world/stream.js` (drawing the ground) and `world/biomeflora.js` (drawing the plants).
+
+**Families.** Tropical (hot and wet: rain forest and savanna), temperate (broadleaf woods and meadows), boreal (spruce,
+pine and birch over mossy ground) and arid (sand and dry earth with acacias, saguaros and dry scrub). Each point has a
+weight for each, summing to 1, from smooth steps of the temperature at sea level and the aridity (rain over potential
+evaporation; `CLIMATE` in the data), with the air moister near the coast: so a family fades into the next over tens
+to hundreds of km, never at a line. The climate is the coarse grid's (`world/climate.js`), looked up through a domain
+warp (70 km over 520 km) and nudged by slow noise, so the borders wander instead of following the grid's cells. A tile
+reads this slow part on a 9 × 9 grid and interpolates it, so a tile costs no more than it did.
+
+**On the ground.** Then the point's own height and slope: the temperature falls 6.5 °C a km, so where it is colder
+than about −2 °C the trees give way to tundra and alpine meadow, and below about −6 °C to snow; steep ground is rock
+(red sandstone in the arid family); the first metres above the sea, where flat, are beach (shingle in the boreal
+family). The forest's cover is the family's share of forest at that aridity times a mosaic of noise patches about
+1.8 km across with crisp edges, and the open ground has its own patches of drier grass. All with `dmath`: the same in
+every browser and in the workers, so the map, the tiles and the tests agree.
+
+**Drawn.** The colour seen from the air (`PALETTE`, matched to the mean of the ground textures as the islands draw them)
+goes into each vertex. Near the ground eight tileable detail textures (`LAYERS`: tropical grass, meadow, forest floor,
+needle moss, dry earth, desert sand, rock and snow, made by `art/scripts/env_ground*.py`) are packed as luminance into
+two RGBA textures (`biome_detail_a/b`, 512 px; 256 px on Balanced) and weighted per vertex (two `vec4`s of bytes);
+the shader multiplies the vertex colour by the weighted detail, whose mean is 1, so near and far agree. The detail's
+UV comes from the tile's lattice origin (in the per-tile texture) and the vertex's index, so it is continuous across
+tiles of one level; on High a second, coarser sample hides the repeat further out.
+
+**Plants and rocks** (`KINDS`, `PLANTS`). Each lattice cell of a tile of level 11 and finer is a spot; a hash keeps it
+with a chance from the cover (forest or open) and the tier's density, then picks the family by the weights and the
+kind by that family's table (forest, open, coast, rocks on steep ground). The kinds are the islands' models and nine
+made for 5a-4 (oak, pine, spruce, birch, hedge, acacia, saguaro, dry shrub, sandstone rock: `assets/env/biome/`, from
+`art/scripts/env_biome.py`). `world/biomeflora.js` draws them as `world/flora.js` draws the islands' plants: full
+models within `lod0` (70 m High, 30 m Balanced), decimated models within `mesh` (260 m, 130 m), impostors beyond to
+the tier's prop distance; rocks as models within `rocks`. The pools hold at most 600 near and 2,500 middle instances;
+once loaded, each pool is drawn for three frames with one instance of each model shrunk to nothing, so its shaders are
+built before the first forest is met. Until the models and pictures are in (or if they fail), simple coloured shapes
+stand in (cones, rounds, columns, rocks): the procedural fallback, hidden when empty (an empty instanced mesh drawn
+would send its whole buffers to the GPU every frame).
+
+**The map** (`?geo`): the biome layer shows each point's dominant family (or tundra, snow and ice), from the same
+`biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
+lands) for the weather to read later; nothing reads it yet.
 
 ## World generation and seeding
 

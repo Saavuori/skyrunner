@@ -377,6 +377,48 @@ The island screen's handful of random cargo jobs became a board of contracts wit
   leg; expiry and waiting; the hub's board, filters, sorting, locked cards, accepting and giving up; the v6
   migration; the content checks catch broken templates. Shots 52 to 57.
 
+## Sky Runner 2.0, step 5a-4: biomes
+
+The generated land now has climates you can see: four families of country that blend into each other over long
+flights, each distinct from the air and up close, with mountains rising through them to tundra, rock and snow. The
+archipelago, its strips, the physics and saves are unchanged.
+
+- **The biome model** (`src/world/biome.js`, numbers in the new `src/data/biomes.js`): tropical, temperate, boreal and
+  arid weights at every point from the climate of step 5a-2 (temperature at sea level and aridity, moister near the
+  coast), read through a domain warp and slow noise so the borders wander, then the point's height and slope: tundra
+  above the treeline, snow higher still, rock on steep ground (sandstone in the arid lands), beaches and shingle at the
+  shore, and the forest as a mosaic of patches with open ground between. Deterministic maths only. The developer map
+  (`?geo`) shows the same biomes in place of 5a-2's indicative families.
+- **The ground:** each family's colours seen from the air, matched to the islands' ground textures, and eight
+  tileable detail sets up close (tropical grass, meadow, forest floor, needle moss, dry earth, desert sand, rock,
+  snow; five of them new, made by `art/scripts/env_ground.py`), packed as two textures and blended per vertex by the
+  biome in the streamed tiles' shader (TSL, both backends); on High a second, coarser sample hides the repeat.
+- **Plants and rocks:** nine new models made in Blender (oak, pine, spruce, birch, hedge, acacia, saguaro, dry shrub,
+  sandstone rock; `assets/env/biome/`, the `biome` collection of `art/blender/environment.blend`), with LOD1s and
+  impostors, alongside the islands' own plants; scattered by the biome's weights, one spot per lattice cell so a
+  finer tile keeps a coarser one's plants (`PLANTS`), and drawn like the islands' plants
+  (`src/world/biomeflora.js`): full models near, decimated further, impostors beyond, per tier (`TIERS` in
+  `src/data/biomes.js`). Simple coloured shapes stand in until the models load, or if they fail.
+- **A weather hook:** `WEATHER` in `src/data/biomes.js` gives each family's tendency (showers, haze, gusts) for a later
+  round to read.
+- **Content:** `src/data/biomes.js` (version 1) is new and checked by `src/data/validate.js`; `geo.js` goes to version
+  2 (its indicative biome table moved there), `terrain.js` to 2 (its ground colours and props moved there),
+  `scenery.js` to 3 (the new ground sets and models). New modules in the service worker's offline list (cache
+  `skyrunner-v19`); the new files in `assets/manifest.json`. No change to saves, nor to the world's geography or IDs
+  (the generator version stays 1); the streamed tiles' colours and plants change, so `tests/fixtures/determinism.json`
+  was regenerated, with the biomes at fixed points added to it.
+- **Tests:** the biomes are the same every time and proper blends; they blend from one family to the next with no
+  jump in 100 m; each family grows where its climate is (hot and wet tropical, warm and dry arid, cold and wet
+  boreal, too cold for trees bare); a streamed tile's layers and plants come from its biome; the biomes' models,
+  impostors and detail textures are all in the manifest. Screenshots 76–81 (each family low over its heartland, a
+  transition from 3000 m, the snow line), and 45 (the map's biome layer).
+- **Measured** (docs/PERFORMANCE.md, step 5a-4): on the phone set-up (CPU ÷4) the streamed land costs 5.6–7.7 ms of
+  game time on both backends, within the 8 ms budget (it was 5.3–6.2 ms; the densest forest costs the most); desktop
+  frames over the land are 0.8–1.0 ms (Balanced) and 1.9–2.5 ms (High). Empty instanced meshes are now hidden (three.js
+  re-sent their buffers every frame), and the plants' shaders are built before the first forest is met.
+- **Left for 5a-5:** airfields and settlements on the generated land, roads and rivers drawn, and the far terrain's
+  shadows; the weather doesn't read the biomes' tendencies yet.
+
 ## Sky Runner 2.0, step 5a-3: streamed terrain
 
 The planet's own ground, generated round the archipelago and streamed in as the aircraft flies, so a flight can go on

@@ -105,7 +105,7 @@ On a phone the panel slides up from the bottom when held upright and sits at the
 
 ## Beyond the archipelago
 
-The archipelago sits in a whole planet. Fly far enough from the chain (a few hundred kilometres) and the sea gives way to generated land: coasts with beaches, green lowlands with trees, dry plains, hills and mountains, cold uplands and snow towards the poles, all made as you fly towards them and the same for every player. Climb and you see further: the haze thins with height, and from a few thousand metres the land falls away over the planet's curve to the horizon. There are no strips out there yet, so a flight beyond the chain is a sightseeing flight: bring fuel for the way back (*Settings, Graphics* on *High* draws the land further out and in more detail than *Balanced*).
+The archipelago sits in a whole planet. Fly far enough from the chain (a few hundred kilometres) and the sea gives way to generated land, all made as you fly towards it and the same for every player. It has climates you can see change under you over a long flight: hot, wet tropics of rain forest and savanna with acacias and palms on the coasts; temperate country of oak woods, pines and hedged meadows; boreal forest of dark spruce, pine and pale birch over mossy ground; and arid land of sand and cracked earth with scattered acacias, saguaro cacti, dry scrub and red sandstone. Each fades into the next over many kilometres, the forest lies in patches with open ground between, and the mountains rise through it to tundra, bare rock and snow. Climb and you see further: the haze thins with height, and from a few thousand metres the land falls away over the planet's curve to the horizon. There are no strips out there yet, so a flight beyond the chain is a sightseeing flight: bring fuel for the way back (*Settings, Graphics* on *High* draws the land further out and in more detail than *Balanced*).
 
 ## Distances
 
@@ -143,7 +143,7 @@ Deliver by landing and stopping on the destination's runway. The hold starts wit
 - **Hangar:** an arched hangar with a polished floor, work lamps, tools and a pallet for your cargo.
 - **Cockpit view:** you sit in the pilot's (left) seat of the cabin, with a working instrument panel (airspeed, attitude, altimeter, vertical speed, rpm and fuel) and the wings and the propeller through the glass.
 - **Sound:** an engine that rises with rpm and airspeed, wind noise that grows with speed, rain, and the stall horn.
-- **The wider world:** beyond the islands, generated land to the horizon, finer near you and coarser far off, with trees and rocks on it near the aircraft, and the planet's curve from high up.
+- **The wider world:** beyond the islands, generated land to the horizon, finer near you and coarser far off, and the planet's curve from high up. Four kinds of country (tropical, temperate, boreal, arid) blend into each other, each with its own ground, colours, trees, shrubs and rocks; up close the ground shows its grass, moss, sand or snow, and the plants are full 3D models near the aircraft and flat pictures further off (on *Balanced* they come in nearer and the far ground is simpler).
 - **Frame rate:** when frames slow below about 40 a second the game renders fewer pixels, and more again when they recover, up to what the graphics setting allows.
 - **Clouds and effects:** soft cumulus clouds whose shadows drift over the islands, the sea and the plane, tyre smoke on touchdown, and fire and smoke in a crash.
 
