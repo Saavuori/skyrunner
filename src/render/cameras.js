@@ -7,6 +7,7 @@ import { appr } from "../world/beacons.js";
 import { UP, camera, renderer } from "./graphics.js";
 import { st } from "../flight/physics.js";
 import { jolt, state, target } from "../game.js";
+import { live as liveOf } from "../world/fields.js";
 import { AIR } from "../plane/aircraft.js";
 import { EYE } from "../plane/rig.js";
 
@@ -204,7 +205,7 @@ export function flightCamera(dt, now, pos, q) {
     let mode = state === "crashed" && cam.mode !== "orbit" && cam.mode !== "landing" ? "chase" : cam.mode;
     cam.landing = false;
     if (mode === "landing") {
-        const tg = target(), rw = tg.rw;
+        const tg = liveOf(target()), rw = tg.rw;
         besideStrip(rw, appr.s, _v);
         if (Math.hypot(_v.x - pos.x, _v.z - pos.z) < 4000) { cam.landing = true; longLens(_v, pos, 16); applyShake(0, t, false); return; }
         mode = "chase";

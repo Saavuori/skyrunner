@@ -377,6 +377,62 @@ The island screen's handful of random cargo jobs became a board of contracts wit
   leg; expiry and waiting; the hub's board, filters, sorting, locked cards, accepting and giving up; the v6
   migration; the content checks catch broken templates. Shots 52 to 57.
 
+## Sky Runner 2.0, step 5a-5: settlements and airfields
+
+The generated land is lived in: settlements placed where people would settle, each with a strip the starting aircraft
+can use, real places to land, refuel, chart and deliver to. The archipelago and its strips are unchanged; Home Key's
+Fly to list now offers a ferry to the mainland.
+
+- **Where and what** (`src/world/sites.js`, numbers in the new `src/data/settlements.js`): at most one settlement in
+  each level-9 cell (about 8 km), its best spot by flatness, height, fresh water (the drainage's rivers and lakes), the
+  coast, the biome family and a regional density, kept only where no neighbour within 4.5 km is better. Tiers:
+  homestead, outpost (high or harsh country), village (fresh water or the best ground), fishing community (coast),
+  town (the best round about) and regional hub or port (the best of a wider round). Stable IDs from the cell
+  (`gen.F.X.Y`, `gen.F.X.Y.strip`). Deterministic maths only; the same in Node, the browser and the workers.
+- **The strips:** heading, length and width by tier, surface by tier and biome (grass, dirt, gravel, paved), fitted to
+  the ground by least squares over twelve headings, kept off the sea, with clear approaches and the least crosswind
+  from the local prevailing wind; at most 2% slope. Levelled into the height function before the tiles are made, so
+  the wheels, the drawn ground and the strip agree to a fraction of a millimetre (in the workers and on the main
+  thread). Every strip is long enough for the starting aircraft, light, with a 1.5× margin (checked by the tests).
+- **Drawn:** the islands' runway builder with markings by surface (a new packed-dirt texture), a windsock, edge lights
+  and PAPI at towns and bigger, the airfield's Blender models by tier (fuel tank, hangar, terminal, tower), and the
+  houses by biome, merged per settlement (one or two draws), plain boxes until the models load. The unpaved strips
+  take the colour of the ground round them (`STRIP_LOOK` in `src/data/scenery.js`): grass a little lighter and greener
+  than the field, with soft mowing stripes on the Blender meadow-grass set; gravel and dirt mixed towards the ground.
+  The home islands' grass strips use the same mown look, so they no longer stand out lime green. Two new houses made in
+  Blender with LOD1s: a boreal log cabin and an arid adobe house (`art/scripts/env_village_b.py`, saved in
+  `art/blender/environment.blend`, `assets/env/village/`). Built within 10 km of the aircraft, dropped beyond 13 km;
+  the settlements round it come from a worker of their own.
+- **Gameplay** (`src/world/fields.js`): a generated strip is a place like an island: landing and its grading, the
+  arrival (a new airstrip's bonus), refuel and services by tier (every strip has fuel; a homestead nothing else, a hub
+  everything), the approach beams, cue and map, the landing camera and replays, in whatever flat frame the aircraft
+  is in. Discovery's four states as on the islands (the locals tell of settlements within 20 km; sighted, charted by
+  a low pass, visited by landing), the map showing the side of the ocean you are on, and every charted settlement a
+  cargo destination with distance (the great circle), difficulty and pay. The mainland is about 600 km from Home
+  Key, beyond any aircraft's range: a free ferry carries the aircraft and its load to the gateway port and back. No
+  contract boards, tiers or qualifications: pick a destination, set the cargo.
+- **Saves:** version 9 records the settlements' version (`settlements: 1`); a version-8 save loads with everything
+  kept (`tests/fixtures/save-v8.json`). Generated places are saved by their compact IDs like the islands'.
+- **Content:** `src/data/settlements.js` (version 1) checked by `validate.js`; `islands.js` 2 and `pay.js` 2 (a dirt
+  surface; a cap on the difficulty points for a strip's height), `scenery.js` 4 (the new houses, the dirt texture). New
+  modules in the service worker (cache `skyrunner-v20`). The determinism fixture is unchanged.
+- **Tests:** placement and IDs the same in Node, the browser and a worker; the strips flat under the wheels and in the
+  tiles from both; every strip suits the starting aircraft light; surfaces and sizes by tier; the ferry there and
+  back; standing on and landing on a generated strip; discovery's four states there; a delivery's pay to a generated
+  airfield; the version-8 save. Screenshots 82–89.
+- **Measured** (docs/PERFORMANCE.md): on the phone set-up the home scenes unchanged or a little faster; high over
+  the generated land 6.4 ms of game time on WebGPU (6.2 on main) and 7.1 on WebGL2 (6.3); the new gen-field scene,
+  low over the gateway port, 6.9 ms on WebGPU and 9.0 on WebGL2, over the 8 ms line there: the settlement costs about
+  1.2 ms of it, the streamed plants about 2 (with a 150 ms frame of theirs that predates this step), the terrain and
+  coast the rest. To get there: one runway-number material for all strips, the houses and airfield buildings merged
+  per settlement (a draw or two a village on any backend), the first settlement's shaders built ahead, detail by
+  distance through the air, the discovery state's ID parsing kept, far windsocks not moved. The props atlas no
+  longer closes pictures the streamed plants still draw (the WebGPU "CopyExternalImageToTexture" warning).
+- **Left:** coarse tiles (level 8 and up, seen from far) don't show the levelling; the settlements are judged per cell
+  on its own face (a cell on a cube face's edge sees fewer neighbours); the first settlement worked out on the main
+  thread costs the coarse grids (a second or more on a phone; the workers usually have it first); places more than
+  about 78° round the planet from Home Key aren't on the map; roads and rivers are still not drawn.
+
 ## Sky Runner 2.0, step 5a-4: biomes
 
 The generated land now has climates you can see: four families of country that blend into each other over long

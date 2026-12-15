@@ -37,7 +37,7 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrival, arrive, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrival, arrive, ferry, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { drawnPose, gameTick, remapPose, snapPose } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -51,6 +51,8 @@ import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
+import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, wantGateway } from "./world/fields.js";
+import * as sites from "./world/sites.js";
 import { ST as STREAM, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
 import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
 import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
@@ -190,7 +192,7 @@ function frame0(now) {
         const k = (c.position.y + 70 - Math.max(0, camera.position.y - 200)) / SUN.y, sx = c.position.x - SUN.x * k, sz = c.position.z - SUN.z * k;
         cloudShU.value[i].set(c.position.x, c.position.y + 70, c.position.z, c.visible && SUN.y > 0.08 && Math.hypot(sx - camera.position.x, sz - camera.position.z) < 4000 ? c.geometry.userData.W : 0);
     });
-    const t = target();
+    const t = live(target());
     if (appr.n !== t.n) setAppr({ n: t.n, s: landingSense(t, st.pos.x, st.pos.z) });
     {
         const rw = t.rw, Lx = rw.dx * appr.s, Lz = rw.dz * appr.s, h = rw.len / 2, fade = 0.3 + 0.7 * smooth(600, 3000, Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z));
@@ -218,6 +220,7 @@ function frame0(now) {
     }
     tickFx(dt);
     vegFrame(land, camera.position.x, camera.position.z);
+    if (state !== "hangar") fieldsFrame(st.pos, camera.position);
     sceneryFrame(camera.position, tt);
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
@@ -294,6 +297,8 @@ window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, star
 // the streamed terrain and the floating origin (step 5a-3)
 window.__sky.world = {
     get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,
+    // the generated world's settlements (step 5a-5): world/sites.js's records, world/fields.js's places and what is built
+    sites, fields: { info: fieldsInfo, placeOf, placeFor, live, FD, gateway: wantGateway, ferry, find: findPlace },
     follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {

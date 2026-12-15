@@ -236,6 +236,8 @@ and checks as the islands' plants.
 | house_tin_cottage_b.glb | Yellow cottage, the same build with a rusting galvanised roof and green shutters. | 3384 / 482 |
 | house_concrete_a.glb | Turquoise block house: jalousie windows with grilles, plinth band, blue corrugated roof, porch on columns, rain tank, downpipes, AC unit. | 3480 / 585 |
 | house_concrete_b.glb | Pink two-storey block house: floor band, balcony with a railing, the same details. | 4726 / 636 |
+| house_log_cabin.glb | Log cabin for the generated world's boreal settlements: round logs crossing at notched corners on a stone footing, steep green steel roof with deep eaves, stone chimney, porch on posts with a bench, woodpile. Made by `art/scripts/env_village_b.py`. | 5316 / 499 |
+| house_adobe.glb | Adobe house for the arid settlements: earth walls with rounded corners, flat roof behind a parapet on vigas whose ends show, deep small windows, blue door, rain spouts, ladder to the roof, bread oven and a low yard wall. `env_village_b.py`. | 1666 / 483 |
 | chapel.glb | Whitewashed chapel, 13 m nave with buttresses and tall windows, corrugated roof with downpipes, a bell tower with louvred belfry and pyramid roof, double doors, steps and a cross. | 5134 / 598 |
 | shop.glb | Yellow general store with a false front and sign board, shop windows and roller shutters, an awning on posts, a cooler, crates, a bench, gas bottles and a rain tank. | 3945 / 534 |
 | jetty.glb | 32 m timber jetty with a 7 × 5 m T-head, bollards, a ladder and a life ring. Deck 1.4 m above the waterline. | 1404 / 349 |
@@ -385,6 +387,7 @@ The sources are in `art/scripts/`:
 | `env_rocks.py` | rocks |
 | `env_airfield.py`, `env_airfield_b.py` | airfield set |
 | `env_village.py` | settlements |
+| `env_village_b.py` | the generated world's houses: boreal log cabin, arid adobe |
 | `env_boats.py` | boats |
 | `env_landmarks.py` | landmarks |
 | `env_fauna.py` | animals |

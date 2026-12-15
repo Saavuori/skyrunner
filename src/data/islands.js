@@ -2,7 +2,7 @@
 // Plain data, no logic: world/islands.js builds the chain from it, terrain.js and vegetation.js dress each type.
 // The chain itself (where each island lies, its size and strip) comes from seeded random numbers, so a change here
 // moves no island; changing a type's chance or numbers changes those islands' shape, though, so bump VERSION.
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const NAMES = ["Home Key", "Gull Rock", "Palmera", "Coral Cay", "Windward", "Saltmarsh", "Pelican Isle", "Driftwood", "Lantern Key", "Tern Island", "Cobalt Cay", "Far Reach", "Whale Back", "Sunset Atoll", "Last Light"];
 export const EASY_NAMES = ["Turtle Key", "Sandpiper", "Mango Cay", "Heron Isle", "Lagoon Key", "Starfish Cay", "Palm Spit", "Pebble Key", "Kite Island", "Shell Key", "Breeze Cay", "Dolphin Key", "Oyster Cay", "Driftnet Key", "Little Light"];
@@ -30,6 +30,8 @@ export const SURFACES = {
     paved: { name: "paved runway", roll: 0.02, brake: 1, bump: 0 },
     grass: { name: "grass strip", roll: 0.065, brake: 0.55, bump: 0.035 },
     gravel: { name: "gravel strip", roll: 0.045, brake: 0.7, bump: 0.025 },
+    // the generated world's bush strips (src/data/settlements.js)
+    dirt: { name: "dirt strip", roll: 0.055, brake: 0.62, bump: 0.03 },
     rough: { name: "rough ground", roll: 0.1, brake: 0.45, bump: 0.06 },
 };
 // Which strips are unpaved and sloped: the first pavedUntil islands are paved; after that a strip is unpaved with a

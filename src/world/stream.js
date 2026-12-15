@@ -34,6 +34,8 @@ import { RADIUS, childTiles, neighbours, tileKey, tileToUnit, unitToTile } from 
 import { homeDistance } from "./geo.js";
 import { buildTile, tileIndex, tileVertices } from "./tilegen.js";
 import { frame, frameNo } from "./origin.js";
+import { knownKey, put as putSites } from "./sites.js";
+import { forgetHeights } from "./height.js";
 
 const Q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const R = RADIUS;
@@ -292,10 +294,19 @@ function workerFailed(w, why) {
     console.warn("streamed terrain: workers failed, making tiles on the main thread:", why);
     stopWorkers(); ST.failed = true;
 }
+// a settlement record from a tile: kept, unless the main thread has it already (a new one means the heights the
+// physics kept round it may have been read before it was known: forgotten, to be read again)
+function gotSite([key, s]) {
+    if (knownKey(key) !== undefined) return;
+    putSites([[key, s]]);
+    if (s) forgetHeights();
+}
 function onMade(w, m) {
     const j = ST.jobs.get(m.id);
     ST.jobs.delete(m.id);
     if (ST.workers.includes(w)) ST.idle.push(w);
+    // the settlement of the tile's terrain tile (world/sites.js), for the physics and world/fields.js
+    if (m.site) gotSite(m.site);
     if (!j) return;
     if (m.error) { console.warn("streamed terrain: a tile failed", j.key, m.error); ST.cache.delete(j.key); return; }
     accept(j.key, m, j.gen);
@@ -316,7 +327,9 @@ function mainThreadWork(budgetMs) {
         const r = nextJob();
         if (!r) break;
         r.state = "active";
-        accept(r.key, buildTile(r.t, ST.N, { props: ST.T.props }), ST.gen);
+        const d = buildTile(r.t, ST.N, { props: ST.T.props });
+        if (d.site) gotSite(d.site);
+        accept(r.key, d, ST.gen);
     }
 }
 function nextJob() {

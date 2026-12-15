@@ -1,6 +1,6 @@
 import { TAU, datan2, dcos, dpow, dsin, hypot, legacyFbm as fbm, legacyNoise as noise, rng, smooth } from "./dmath.js";
 import { EASY_NAMES, NAMES, STRIPS, TYPES, TYPES_FROM } from "../data/islands.js";
-import { LEGACY_EASY, islandId, isletId, parseHome, stripId } from "./ids.js";
+import { LEGACY_EASY, islandId, isletId, parseGen, parseHome, stripId } from "./ids.js";
 import { LEVELS, homeFrame, tileKey } from "./planet.js";
 
 // ---------- islands: the home archipelago ----------
@@ -133,6 +133,8 @@ function approachCut(rw, x, z, h) {
     return h > cap ? h - k * (h - cap) : h;
 }
 export function landH(is, x, z) {
+    // a generated settlement (world/fields.js): the streamed ground at (x, z) of the frame the game is in
+    if (is.gen) return GEN.ground ? GEN.ground(x, z) : -25;
     const dx = x - is.x, dz = z - is.z, lim = is.R * 1.4;
     if (dx > lim || dx < -lim || dz > lim || dz < -lim) return -25;
     const r = hypot(dx, dz) / is.R + (noise(x / 150 + is.seed, z / 150 - is.seed) - 0.5) * 0.45;
@@ -154,9 +156,14 @@ export function landH(is, x, z) {
 // the island an ID names: an island's or its strip's (world/ids.js); null for one this world doesn't have
 export function byId(id) {
     const p = parseHome(id);
-    if (!p) return null;
+    if (!p) { const g = GEN.place && parseGen(id); return g ? GEN.place(g.face, g.x, g.y) : null; }
     const is = island(p.n);
     return p.kind === "islet" ? is.islets.find(t => t.id === id) || null : is;
 }
 // the island of a strip ID from a save or a job, Home Key for one this world doesn't know
 export const islandOf = id => { const is = byId(id); return is && is.rw ? is : island(0); };
+
+// The generated world's settlements (world/fields.js) answer for their IDs here, and give their ground: hooks, so this
+// module stays free of the generator (world/height.js reads the islands)
+export const GEN = { place: null, ground: null };
+export function setGenHooks(place, ground) { GEN.place = place; GEN.ground = ground; }

@@ -2,8 +2,9 @@ import { $ } from "./util.js";
 import { DEF, MASS, SP, devMode, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
-import { atHome, setFrame } from "./world/origin.js";
-import { homeFrame } from "./world/planet.js";
+import { atHome, setFrame, toHome } from "./world/origin.js";
+import { homeFrame, localFrame } from "./world/planet.js";
+import { aimHere, fieldsAt, live, nearPlaces } from "./world/fields.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, land, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
@@ -31,7 +32,7 @@ import { openSettings } from "./ui/settings.js";
 import { applyLayout } from "./ui/layout.js";
 import { REWARDS } from "./data/missions.js";
 import { LANDING } from "./data/pay.js";
-import { difficulty, payFor } from "./world/delivery.js";
+import { destinations, difficulty, payFor } from "./world/delivery.js";
 import { quote } from "./ops.js";
 import { SIGHTED, aim, bearing, compass, visit } from "./discovery.js";
 import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "./tracks.js";
@@ -42,21 +43,43 @@ export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettin
 // (in flight, body.learn labels the touch controls until the second island is reached)
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) { restRing(); document.body.classList.toggle("learn", reach() === 0); } }
 // where the next leg goes: the job aboard, else the strip picked on the map, else the next island along the chain
-export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islandOf(save.dest) : island(reach() + 1);
+// (at a generated settlement with nothing picked: the nearest other one known, else the strip itself)
+export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islandOf(save.dest) : nextStop();
+// (at a generated settlement: the nearest place to explore, else the nearest charted strip, else the nearest known)
+// (worked out again only when what is known changes, and at most twice a second: the HUD asks every frame)
+const NS = { at: null, key: "", t: -1e9, is: null };
+function nextStop() {
+    const at = islandOf(save.at);
+    if (!at.gen) return island(reach() + 1);
+    let sum = 0;
+    for (const k in save.places) sum += save.places[k];
+    const now = performance.now(), key = `${Object.keys(save.places).length}.${sum}.${save.leads.length}.${save.visited.length}`;
+    if (NS.at === at && NS.key === key && now - NS.t < 500) return NS.is;
+    const d = destinations(save, at), e = d.explore[0] || d.paid[0];
+    Object.assign(NS, { at, key, t: now, is: e ? e.is : nearPlaces().find(p => p !== at) || at });
+    return NS.is;
+}
 // the next leg in words, from (x, z), saying only what is known of the place (src/discovery.js aim()): a charted strip
 // by name, distance and runway; an uncharted or rumoured one by its rough distance and direction, and what to do
 export function legText(t, x, z, s = appr.s) {
-    const a = aim(save, t), d = Math.hypot(a.x - x, a.z - z) / 1000, dir = compass(bearing(x, z, a.x, a.z));
-    if (a.known) return { known: true, name: t.name, text: `${t.name}, ${d.toFixed(1)} km away, runway ${rwyNum(t, s)}` };
-    if (a.lv === SIGHTED) return { known: false, name: a.name, text: `an uncharted island ${d.toFixed(1)} km ${dir}. Fly low over it to chart its strip, then land` };
-    return { known: false, name: a.name, text: `a rumoured island about ${Math.max(1, Math.round(d))} km ${dir}. Fly into the area on the map to sight it` };
+    // (x, z) of the frame now; the places are in the home frame
+    // (a generated place is worked out in the frame now: the home frame can't hold places far from home)
+    let a = aim(save, t);
+    if (t.gen) a = Object.assign({}, a, aimHere(t, a));
+    else { const h = toHome(x, z) || { x, z }; x = h.x; z = h.z; }
+    const d = Math.hypot(a.x - x, a.z - z) / 1000, dir = compass(bearing(x, z, a.x, a.z)), what = t.gen ? "settlement" : "island";
+    if (a.known) return { known: true, name: t.name, text: `${t.name}, ${d.toFixed(1)} km away, runway ${rwyNum(live(t), s)}` };
+    if (a.lv === SIGHTED) return { known: false, name: a.name, text: `an uncharted ${what} ${d.toFixed(1)} km ${dir}. Fly low over it to chart its strip, then land` };
+    return { known: false, name: a.name, text: `a rumoured ${what} about ${Math.max(1, Math.round(d))} km ${dir}. Fly into the area on the map to sight it` };
 }
 // take-off and landing distances: where the wheels start rolling, leave the ground, touch down and stop
 export const meas = { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null };
 export const flight = { to: 0, toLen: 0 };
-// (the strips are in the home frame: far from home, in another frame, there are none under the aircraft)
-export function runwayUnder() { return atHome() && land.find(is => { if (!is.rw) return false; const [a, c] = rwLocal(is.rw, st.pos.x, st.pos.z); return Math.abs(a) < is.rw.len / 2 + 6 && Math.abs(c) < is.rw.hw + 5; }); }
-export function pastThreshold(is) { const rw = is.rw, [a] = rwLocal(rw, st.pos.x, st.pos.z), dir = st.vel.x * rw.dx + st.vel.z * rw.dz >= 0 ? 1 : -1; return dir * a + rw.len / 2; }
+// (the islands' strips are in the home frame: far from home, in another frame, there are none under the aircraft; the
+// generated world's near ones (world/fields.js) are in every frame). The place itself, not its live copy.
+const under = is => { if (!is.rw) return false; const rw = live(is).rw, [a, c] = rwLocal(rw, st.pos.x, st.pos.z); return Math.abs(a) < rw.len / 2 + 6 && Math.abs(c) < rw.hw + 5; };
+export function runwayUnder() { return (atHome() && land.find(under)) || nearPlaces().find(under) || null; }
+export function pastThreshold(is) { const rw = live(is).rw, [a] = rwLocal(rw, st.pos.x, st.pos.z), dir = st.vel.x * rw.dx + st.vel.z * rw.dz >= 0 ? 1 : -1; return dir * a + rw.len / 2; }
 const pct = (a, b) => Math.round(a / b * 100) + "%";
 // a touchdown is as good as the worse of its sink rate and its sideways drift
 export const DRIFT_OK = 1;
@@ -73,9 +96,11 @@ export function tookOff() {
         `${d} m run${len ? `, ${pct(d, len)} of the ${len} m runway` : ""}${st.cargo ? ` with ${st.cargo} kg of cargo` : ""}. ${isBest ? "New best!" : `Best: ${best} m.`}`, 4);
 }
 export function spawnOn(is) {
-    // the strips are in the home frame: back into it from wherever the aircraft was (world/origin.js)
-    if (!atHome()) setFrame(homeFrame);
-    const rw = is.rw, t = target();
+    // the islands' strips are in the home frame: back into it from wherever the aircraft was (world/origin.js); a
+    // generated settlement's strip in a frame of its own
+    if (is.gen) setFrame(localFrame(is.u));
+    else if (!atHome()) setFrame(homeFrame);
+    const rw = live(is).rw, t = live(target());
     // take off downhill on a sloped strip in light wind, otherwise into the wind when there is any,
     // otherwise towards the next island
     const s = takeoffSense(rw, t, t.wind);
@@ -85,12 +110,14 @@ export function spawnOn(is) {
     // sit level on the slope
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0);
+    // the generated places round it known and built now, before the first frame: the wheels stand on its strip
+    if (is.gen) fieldsAt(st.pos);
     prepareLeg(is);
 }
 // everything but the plane's place for a leg from strip `is`: the wind and weather on the way to the target, a full
 // tank, the load aboard, the controls, mission and measurement state, and the approach beacons
 export function prepareLeg(is) {
-    const rw = is.rw, t = target(), fc = planFlight(t);
+    const rw = live(is).rw, t = live(target()), fc = planFlight(t);
     setWind(t.wind);
     setWeather(fc.kind, fc.seed, rw, t.rw);
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
@@ -124,7 +151,7 @@ export function play() {
     else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
     else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
 }
-export const dist2 = is => Math.hypot(is.rw.x - st.pos.x, is.rw.z - st.pos.z);
+export const dist2 = is => { const rw = live(is).rw; return Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z); };
 export function crash(why, txt) {
     if (state !== "fly") return;
     state = "crashed";
@@ -141,7 +168,7 @@ export function crash(why, txt) {
 export let arrival = { lines: [], notes: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
 export function arrive(is) {
     // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
-    const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && is.n > reach(), lines = [];
+    const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && !is.gen && is.n > reach(), lines = [];
     const R = REWARDS;
     // discovery (src/discovery.js): the strip is visited, and its locals give leads to unknown places nearby; the
     // flight goes into the log with what it found
@@ -149,7 +176,7 @@ export function arrive(is) {
     trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, false, true);
     endTrack(save, "landed", id);
     if (save.dest === id) save.dest = null;
-    if (is.easy && !known) lines.push(["New airstrip", R.newStrip]);
+    if ((is.easy || is.gen) && !known) lines.push(["New airstrip", R.newStrip]);
     const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
     if (ld) ld.used = ld.past + ld.roll;
     if (first) {
@@ -171,7 +198,7 @@ export function arrive(is) {
         if (st.lastHeavy) lines.push(["Heavy landing: half the crates broke", -Math.round(pay * P.heavy)]);
         else if (firmTouch(st.lastSink, st.lastDrift)) lines.push([st.lastDrift >= DRIFT_OK && st.lastSink < 1.6 ? "Sideways touchdown: some crates broke" : "Firm touchdown: some crates broke", -Math.round(pay * P.firm)]);
         else if (gentleTouch(st.lastSink, st.lastDrift)) lines.push(["Gentle touchdown", Math.round(pay * P.gentle)]);
-        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(is.rw, landingSense(is, st.pos.x, st.pos.z)).cross) > P.crosswindFrom) lines.push(["Clean crosswind landing", Math.round(pay * P.crosswind)]);
+        if (ld && st.lastDrift < 0.5 && Math.abs(windOn(live(is).rw, landingSense(live(is), st.pos.x, st.pos.z)).cross) > P.crosswindFrom) lines.push(["Clean crosswind landing", Math.round(pay * P.crosswind)]);
         if (ld && ld.used <= ld.len * 0.5) lines.push(["Short-field landing", Math.round(pay * P.shortField)]);
         save.job = null; save.trips++;
     }
@@ -198,6 +225,21 @@ export function openHub(is, tab) {
     resetPick(); setHtab(tab);
     enterHangar();
     hub(is);
+}
+// The ferry (ui/hub.js): from Home Key to the mainland's gateway strip and back, with the aircraft. Fast travel: it
+// sights and charts nothing on the way, and the load aboard stays aboard; the strip it lands on counts as visited.
+export function ferry(to) {
+    const is = islandOf(to);
+    if (!is || is.rw.id !== to) return;
+    endTrack(save, "abandoned");
+    visit(save, to);
+    if (save.dest === to) save.dest = null;
+    save.at = to;
+    save.clock = setClock((clock + 3) % 24);
+    persist();
+    refreshLand();
+    flash(`Ferried to ${is.name}`, is.gen ? `The mail plane set you down at ${is.name}. Pick a destination nearby: the settlements' strips are short hops apart.` : "Back home in the archipelago.", 5);
+    openHub(is, "missions");
 }
 // whether the plane is parked on a strip, so the hub may open: on its wheels, stopped, engine near idle (the wheels
 // settle on and off their springs at rest, so one off the ground for a step still counts)

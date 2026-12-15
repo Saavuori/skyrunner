@@ -6,14 +6,14 @@
 // has (or if it fails) the procedural scenery stays.
 // Placement is seeded per island from its own hashed seeds, so nothing here moves an island, a strip or a wind;
 // changing a number here changes where the scenery stands, so bump VERSION.
-export const VERSION = 3;
+export const VERSION = 4;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
     vegetation: ["palm_a", "palm_b", "palm_c", "palm_d", "tree_rainforest", "tree_broadleaf", "tree_flowering", "shrub_round", "shrub_flowering", "mangrove"],
     rocks: ["boulder_granite_a", "boulder_granite_b", "boulder_basalt", "outcrop_basalt", "outcrop_granite", "cliff_chunk_a", "cliff_chunk_b", "cliff_chunk_c"],
     airfield: ["hangar", "terminal", "control_tower", "fuel_tank", "windsock", "papi", "runway_edge_light"],
-    village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster"],
+    village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster", "house_log_cabin", "house_adobe"],
     boats: ["fishing_boat", "sailing_yacht", "ferry", "cargo_coaster"],
     landmarks: ["shipwreck", "aircraft_wreck", "bunker", "waterfall", "stone_ruin"],
     // the generated world's plants and rocks by biome (src/data/biomes.js KINDS; drawn by world/biomeflora.js)
@@ -28,10 +28,12 @@ export const MODELS = {
 //   by one normal leaning up: Balanced doesn't fetch them);
 //   rocks and props: full model within lod0, the decimated one to far, nothing beyond; props.atlas: the size of the
 //   texture-array atlas the props' baked maps share (world/props.js), or none: a batch per model with its own maps;
+//   props.animate: how near a prop's moving part (a windsock's sock) is moved each frame;
+//   houses: the same for the generated settlements' houses (world/fields.js), many to a place, so nearer;
 //   ground: texture size in the splat arrays, normal maps, the second (7.3× larger) scale that breaks up the repeat
 export const TIERS = {
-    high: { lod0: 95, mesh: 330, whole: 200, far: 8000, density: 1, shadows: true, impostorNormals: true, rocks: { lod0: 150, far: 2200 }, props: { lod0: 230, far: 6500 }, ground: { size: 1024, normals: true, twoScale: true } },
-    balanced: { lod0: 40, mesh: 150, whole: 110, far: 5000, density: 0.55, shadows: false, impostorNormals: false, rocks: { lod0: 90, far: 1300 }, props: { lod0: 160, far: 4500, atlas: 512 }, ground: { size: 512, normals: false, twoScale: false } },
+    high: { lod0: 95, mesh: 330, whole: 200, far: 8000, density: 1, shadows: true, impostorNormals: true, rocks: { lod0: 150, far: 2200 }, props: { lod0: 230, far: 6500, animate: 1500 }, houses: { lod0: 200, far: 4000 }, ground: { size: 1024, normals: true, twoScale: true } },
+    balanced: { lod0: 40, mesh: 150, whole: 110, far: 5000, density: 0.55, shadows: false, impostorNormals: false, rocks: { lod0: 90, far: 1300 }, props: { lod0: 160, far: 4500, atlas: 512, animate: 700 }, houses: { lod0: 120, far: 1600 }, ground: { size: 512, normals: false, twoScale: false } },
 };
 
 // ---------- ground ----------
@@ -54,7 +56,19 @@ export const GROUND = {
 // beach and the wet sand end; and from what height the hills are wooded whatever the moisture
 export const GROUND_RULES = { rockFrom: 36, rockFull: 50, rockHigh: [110, 190], coneHigh: [18, 45], beachTop: 2.4, wetTop: 0.5, woodedFrom: [18, 70] };
 // the strips' own surfaces when the sets are in: the set, and how many metres one repeat covers
-export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "gravel" };
+export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "gravel", dirt: "packed_dirt", grass: "meadow_grass" };
+// How the unpaved strips look (world/airfield.js): the surface's picture (STRIP_SETS) is scaled to average out to
+// white and coloured per vertex. tone (sRGB): the surface's own colour; on the generated land the colour of the ground
+// round the strip is mixed in (ground: 0 none, 1 all), made lighter (light) and greener (green: mown grass reads
+// brighter and fresher than the field round it); blue scales the blue alone (a strip, lit as a plain surface, reads a
+// little bluer than the terrain's shading of the same colour). stripes: the mowing stripes' contrast (±, blended
+// across each stripe) and width (m). The home islands' grass strips use tone alone; their gravel and dirt are left as
+// they were.
+export const STRIP_LOOK = {
+    grass: { tone: "#3a4a1f", ground: 1, light: 1.1, green: 1.04, blue: 0.7, stripes: 0.08, stripeW: 6 },
+    gravel: { tone: "#8f897e", ground: 0.5, light: 1.0, green: 1, blue: 0.9, stripes: 0, stripeW: 6 },
+    dirt: { tone: "#8c6e52", ground: 0.7, light: 1.0, green: 1, blue: 0.9, stripes: 0, stripeW: 6 },
+};
 
 // ---------- plants ----------
 // Each plant: its kind and its height (m, at scale 1: what an approach must clear). The models are
@@ -135,7 +149,7 @@ export const AIRFIELD_LIGHTS = { papi: "papi", edge: "runway_edge_light" };
 // Villages: count villages per island (a range), each of houses houses (a range) within 150 m of the shore, spacing
 // metres apart, facing the sea, around a chapel and a shop, with a jetty, canoes, a net rack and drums.
 // minFromStrip: metres from the strip itself (its paved rectangle); the approaches are kept clear as well.
-export const HOUSES = { house_stilt: "stilt", house_tin_cottage: "cottage", house_tin_cottage_b: "cottage", house_concrete_a: "block", house_concrete_b: "block" };
+export const HOUSES = { house_stilt: "stilt", house_tin_cottage: "cottage", house_tin_cottage_b: "cottage", house_concrete_a: "block", house_concrete_b: "block", house_log_cabin: "cabin", house_adobe: "adobe" };
 export const VILLAGES = {
     tropical: { count: [1, 2], houses: [6, 12], mix: { house_tin_cottage: 2, house_tin_cottage_b: 2, house_concrete_a: 1, house_concrete_b: 0.6, house_stilt: 1 } },
     volcanic: { count: [0, 1], houses: [5, 9], mix: { house_tin_cottage: 1, house_tin_cottage_b: 1, house_concrete_a: 1, house_stilt: 0.5 } },

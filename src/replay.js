@@ -2,6 +2,8 @@ import { $, Q, V3, clamp } from "./util.js";
 import { save } from "./progress.js";
 import { islandOf, rwElevAt } from "./world/islands.js";
 import { groundAt, land } from "./world/jobs.js";
+import { atHome } from "./world/origin.js";
+import { live, nearPlaces } from "./world/fields.js";
 import { camera, scene } from "./render/graphics.js";
 import { plane } from "./plane/model.js";
 import { setProjKey } from "./ui/hangar.js";
@@ -45,10 +47,10 @@ export function startReplay(back) {
     // the camera stands beside the strip nearest the end of the recording, or beside the plane's last position
     const o = recAt(REC.len - 1), end = new V3(REC.buf[o], REC.buf[o + 1], REC.buf[o + 2]);
     let best = null, bd = 1e9;
-    for (const is of land) if (is.rw) { const d = Math.hypot(is.rw.x - end.x, is.rw.z - end.z); if (d < bd) { bd = d; best = is; } }
+    for (const is of [...(atHome() ? land : []), ...nearPlaces()]) if (is.rw) { const d = Math.hypot(live(is).rw.x - end.x, live(is).rw.z - end.z); if (d < bd) { bd = d; best = is; } }
     if (best && bd < 1500) {
         // the side away from the hangar and terminal, high enough to see over the grass and bushes
-        const rw = best.rw, x = rw.x - rw.dz * (rw.hw + 60), z = rw.z + rw.dx * (rw.hw + 60);
+        const rw = live(best).rw, x = rw.x - rw.dz * (rw.hw + 60), z = rw.z + rw.dx * (rw.hw + 60);
         rp.cam.set(x, Math.max(groundAt(x, z), rwElevAt(rw, rw.x, rw.z)) + 10, z);
     }
     else rp.cam.set(end.x + 60, end.y + 12, end.z + 60);

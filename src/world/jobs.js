@@ -38,6 +38,10 @@ export const liftCrates = () => Math.max(0, Math.min(SP.crates, Math.floor((SP.t
 export const SURF = SURFACES;
 // what is under a wheel: the strip, its taxiway and apron, or rough ground
 export function surfaceAt(x, z) {
+    for (const rw of genRw) {
+        const [a, c] = rwLocal(rw, x, z);
+        if ((Math.abs(a) <= rw.len / 2 + 6 && Math.abs(c) <= rw.hw + 2) || (Math.abs(a) <= 8 && c > 0 && c <= rw.hw + 16) || (Math.abs(a) <= 38 && c >= rw.hw + 9 && c <= rw.hw + 51)) return SURF[rw.surf] || SURF.paved;
+    }
     for (const is of land) {
         const rw = is.rw;
         if (!rw) continue;
@@ -49,6 +53,8 @@ export function surfaceAt(x, z) {
 // small bumps in an unpaved surface: a few centimetres, a metre or two apart
 export const bumpAt = (S, x, z) => S.bump ? S.bump * ((noise(x * 0.55, z * 0.55) - 0.5) * 1.4 + (noise(x * 1.9 + 7, z * 1.9) - 0.5) * 0.6) : 0;
 export let land = [];
+// the generated world's strips near the aircraft, in the frame now (world/fields.js)
+export let genRw = [];
 // The ground's height at (x, z) of the frame the game is in: the authored islands (in the home frame) and the
 // streamed terrain beyond them (world/height.js: the surface its tiles draw), never below the sea's floor at −25 m.
 // Within the home sea the streamed ground stays below that floor (HEIGHT.home), so there it is not even looked at.
@@ -69,3 +75,4 @@ export function groundAt(x, z) {
 
 // other modules can read these, but only this one can assign them: they go through these setters
 export function setLand(v) { land = v; }
+export function setGenRunways(v) { genRw = v; }

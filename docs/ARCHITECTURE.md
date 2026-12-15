@@ -27,7 +27,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | Game flow | `game.js` (319) | The state machine (below), spawning on a strip (`spawnOn`, and `prepareLeg` for everything but the plane's place), arrival and pay, opening and leaving the ground operations hub (`openHub`, `departHub`, `parkFromHub`, `parkedOn`), crashes, the menu (settings, save slots, export and import), the service-worker registration. |
 | Ground operations | `ops.js` (129), `ui/hub.js` (313), `data/services.js` | The hub after a landing (docs/MASTER_PLAN_ADDENDUM.md, section 21). `ops.js` holds the rules: which services a strip offers (its kind's facilities in `data/services.js`), buying upgrades and aircraft, the destination and the load (`setDest`, `clearDest`, `setLoad`, `suggestLoad`, `quote`, `maxLoad`; below), and the departure check (blocks with what to do, warnings). `ui/hub.js` renders the areas (Fly to: the destinations with distance, difficulty dots and pay, nearest or best pay first, then the places to explore; Cargo: the crate stepper with the pay, weight, take-off run and range; Fleet, Upgrades, Map, Services, Flight log), the navigation (a rail, a bottom bar with More on a phone held upright), the departure summary (one line, a tap for the details; what blocks the take-off always shown) and the confirming taps, and passes taps to `ops.js` and `game.js`; it changes no coins, upgrades or loads itself. |
 | Deliveries | `world/delivery.js` (70), `data/pay.js` (38) | Destination and cargo (below). `world/delivery.js` is pure, no DOM: a strip's landing `difficulty` (level 1–5 from its runway, surface, slope, height, crosswind and type), `payFor(from, to, crates)` with its parts, `destinations(save, here)` (the paying ones and the ones to explore, nearest first) and `pays`. The numbers are in `data/pay.js`. |
-| Exploration | `discovery.js` (187), `tracks.js` (75), `ui/atlas.js` (589), `data/discovery.js` | The exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22; below). `discovery.js` holds the rules, pure: the four states per place and the leads, raising a state (never lowering), what a landing gives (`visit`), migrating an old save (`fromVisited`), one look round from the aircraft (`survey`) and what the player may be shown of a place (`aim`, `leadArea`). `tracks.js` records the flight being flown and ends it into the save's log. `ui/atlas.js` is the full-screen map: drawing, panning and pinching, the layers, the destination panel, and a small copy for the hub. |
+| Exploration | `discovery.js` (205), `tracks.js` (75), `ui/atlas.js` (589), `data/discovery.js` | The exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22; below). `discovery.js` holds the rules, pure: the four states per place and the leads, raising a state (never lowering), what a landing gives (`visit`), migrating an old save (`fromVisited`), one look round from the aircraft (`survey`) and what the player may be shown of a place (`aim`, `leadArea`). `tracks.js` records the flight being flown and ends it into the save's log. `ui/atlas.js` is the full-screen map: drawing, panning and pinching, the layers, the destination panel, and a small copy for the hub. |
 | | `tick.js` (165) | The game logic in flight: the fixed step (`flightStep`: control lag, the engine model and systems the control profile asks for, flaps and spoilers, gusts and thermals, fuel, the flight clock, physics) and the drawn pose between steps; per frame, the time of day, missions, take-off and landing measurement, touchdowns, hints. |
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
 | Flight | `flight/physics.js` (213) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile; lift from the air across the wing only, falling with cos² of the sideslip; a cambered wing that lifts less upside down; the rudder (the aircraft's `rudder`) against the fin's pull into the airflow, both in the propeller's slipstream, which fades with the thrust; the load on the cabin floor `st.gz`), mission effects in flight (passenger comfort, the examiner's engine cut). |
@@ -51,6 +51,8 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/tileworker.js` (15) | The module worker that runs `buildTile` for `stream.js` (its arrays transferred, not copied). |
 | | `world/stream.js` (564) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the ground's detail textures (eight tileable sets packed in two textures, weighted per vertex by the biome), the plants and rocks (`world/biomeflora.js` once their models are in, simple coloured shapes until then), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
 | | `world/biomeflora.js` (177) | The streamed tiles' plants and rocks from `assets/env/` (step 5a-4): the biome kinds' models in `BatchedMesh` pools per material, full model near and decimated further (the tier's `lod0` and `mesh` distances in `data/biomes.js`), and impostors beyond, sharing `world/flora.js`'s impostor material and gains. Refilled when the set of tiles within reach changes. |
+| | `world/sites.js` (290), `data/settlements.js` (107) | The generated world's settlements (step 5a-5; below): one at most per level-9 cell (about 8 km), placed by suitability, ranked into tiers, its strip fitted to the ground, its houses picked; plain records, worked out the same in the workers and on the main thread, and the levelled ground under each strip (`padAt`) that `world/height.js` builds into the heights. |
+| | `world/fields.js` (382) | The settlements as places the game knows: like islands to the hub, map, deliveries and discovery (`placeFor`, in the home frame), and in the frame the game is in now (`live`) for the flight; the strips, airfield buildings and houses near the aircraft built and dropped (`fieldsFrame`), the settlements round it asked of a worker, the gateway the ferry flies to; their houses and airfield buildings merged, their shaders built ahead (`warmFrame`). |
 | | `world/origin.js` (56) | The floating origin: the flat frame the game runs in (`frame`, `setFrame`, `atHome`), `frameFor` (when to move it), mapping points and turns between frames, `toHome`/`fromHome` (for the map, tracks and discoveries, which stay in the home frame) and `globalOf` (a place as tile, offset, latitude and longitude). |
 | | `world/ids.js` (42) | Stable place IDs: `islandId`, `stripId`, `isletId`, `parseHome`, `reachOf`, and the old island numbers (`legacyStrip`) for the save migration. Pure, no imports. |
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
@@ -61,9 +63,9 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
 | | `world/envkit.js` (140) | Takes a Blender model apart once into a kit: geometry per level of detail and material (merged, plain floats, RGBA colours), moving parts (the windsock's sock) in their own frame, named anchors; the plants share their materials across files. Foliage cut-outs get `keepCover`: an opacity node that scales the alpha up by a quarter per mip level down, so leaves and fronds do not erode to nothing far away (the renderer copies node properties from plain materials onto the node materials it makes). |
 | | `world/flora.js` (298) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds break up into bare trunks), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's plain albedo scaled by its gain in `data/scenery.js` so it matches the lit model; on High lit by the impostors' own normal pictures, so a far crown is rounded and sunlit on one side, on Balanced by one normal leaning up, with its own gains), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`). Its impostor texture array, quad and material are shared with `world/biomeflora.js` (`impostorArray`, `impostorGeometry`, `impostorMaterial`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
-| | `world/props.js` (271) | Everything else from `assets/env/` (airfield buildings, PAPI housings, edge-light fittings, houses, boats, rocks, landmarks): one `BatchedMesh` per material of each model for all its copies, full model near, decimated further, nothing beyond the tier's far distance; each batch culled by a sphere round its live copies, and casting shadows only with a copy within 220 m. On Balanced (`props.atlas`) the baked maps of every opaque prop material go into one texture-array atlas (colour and metalness, normal, roughness and occlusion), so all those props share a few batches (one per side and shadow setting) instead of one per material; moving copies (boats, the sock) updated each frame; lamp materials brighten at dusk. |
+| | `world/props.js` (337) | Everything else from `assets/env/` (airfield buildings, PAPI housings, edge-light fittings, houses, boats, rocks, landmarks): one `BatchedMesh` per material of each model for all its copies, full model near, decimated further, nothing beyond the tier's far distance; each batch culled by a sphere round its live copies, and casting shadows only with a copy within 220 m. On Balanced (`props.atlas`) the baked maps of every opaque prop material go into one texture-array atlas (colour and metalness, normal, roughness and occlusion), so all those props share a few batches (one per side and shadow setting) instead of one per material; moving copies (boats, the sock) updated each frame within `props.animate`; lamp materials brighten at dusk. `mergedProps` merges copies that never move into one mesh per material (the settlements' houses and airfield buildings). |
 | | `world/vegetation.js` (152) | Builds an island's mesh (with its splat weights) and the procedural palms, bushes and forests (instanced; hidden once the Blender plants are in), then hands the island to `world/scenery.js`; each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
-| | `world/airfield.js` (291) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced. `refreshLand` builds the islands near you and drops the rest. |
+| | `world/airfield.js` (334) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced; one runway-number material for every strip. The unpaved strips (every generated one, and the home islands' grass) share a material a surface whose picture is evened out to white, coloured per vertex from `STRIP_LOOK` (`data/scenery.js`) and, on generated land, the ground's colour round the strip (`fields.js` `groundColour`, from the biome); the grass's mowing stripes are the vertices' colours, blended across each stripe. `refreshLand` builds the islands near you and drops the rest. |
 | | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
 | | `world/weather.js` (160) | Cumulus clouds (frustum-culled, with bounds padded by the largest puff), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` (131) | The clock, sun and moon, sky colours, night lighting, rain and air movement at a point (`airAt`). |
@@ -169,7 +171,7 @@ whenever a panel is up.
 | Key | Holds |
 | --- | --- |
 | `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats, dev }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
-| `skyrunner-v2-slot0` … `slot2` | `{ version: 8, savedAt, coins, up, at, visited, places, leads, tracks, dest, worldId, generatorVersion, job, trips, best, clock, plane, owned }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made |
+| `skyrunner-v2-slot0` … `slot2` | `{ version: 9, savedAt, coins, up, at, visited, places, leads, tracks, dest, worldId, generatorVersion, settlements, job, trips, best, clock, plane, owned }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |
@@ -207,6 +209,12 @@ crates, from the strip the plane stands on, with the pay worked out again by `da
 contract in hand's next leg decides: a load waiting elsewhere sends the plane there, a load waiting here is loaded,
 anything else becomes the destination. `contracts` and `pilot` are dropped; `trips` stays. `normalize` makes the
 load's destination the destination.
+
+Version 9 (step 5a-5): the generated world's settlements. Their places and strips have IDs a save holds like the
+islands' (`gen.F.X.Y`, `gen.F.X.Y.strip`: the level-9 cell, `world/ids.js`), in `at`, `visited`, `places`, `leads`,
+`dest` and `job`; `settlements` records the version of `data/settlements.js` that placed them, so a later change to
+the placement can carry a save's places over. A version-8 save holds none, and gains `settlements: 1`. An ID whose
+cell has no settlement (after such a change) reads as Home Key, as any unknown ID does.
 
 Nothing about the world is saved: islands come from seeds. A save is a few kilobytes: the tracks are most of it (at
 most 24 flights of 160 points, each point four small integers).
@@ -523,9 +531,7 @@ its number) and the time per tile by level. `window.__sky.world` has the same (`
 `teleport` for tests. `tests/perf.js` flies fast low along a coast, high over a continent and low over its hills
 (docs/PERFORMANCE.md, step 5a-3).
 
-**Left for 5a-5.** Airfields and settlements on the generated land, roads and rivers drawn, and the far terrain's
-shadows; the aircraft only flies over the generated world
-(no strips there yet, so a landing far from home is a landing in a field).
+**Left after 5a-5.** Roads and rivers drawn, and the far terrain's shadows. Settlements and their strips are in (below).
 
 ## Biomes
 
@@ -572,6 +578,89 @@ would send its whole buffers to the GPU every frame).
 **The map** (`?geo`): the biome layer shows each point's dominant family (or tundra, snow and ice), from the same
 `biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
 lands) for the weather to read later; nothing reads it yet.
+
+## Settlements and airfields
+
+Step 5a-5 (docs/MASTER_PLAN_WORLD.md, phase 5): the generated land has settlements, each with a strip the starting
+aircraft can use, places the game knows like the islands. Numbers in `src/data/settlements.js` (version 1), checked by
+`validate.js`; the code is `world/sites.js` (where and what, pure), `world/height.js` and `world/tilegen.js` (the
+levelled ground), `world/fields.js` (places, building them, the ferry) and `world/airfield.js` (the strip drawn).
+
+**Where** (`world/sites.js`, `CELLS`, `SUIT`). Each level-9 cell (512 × 512 a cube face, about 8 km) is tried at nine
+jittered spots kept 20% inside its edges. A spot's score multiplies flatness (the slope over 60 m), height (best low,
+none above 2.2 km), water (a river by its flow, a lake, the coast: from `world/drainage.js`'s basins and the raw
+height round it), the biome family (`world/biome.js`: tropical and temperate best, arid least), a slow noise for
+regional density, and less for snow and tundra. The best spot is a settlement if it beats `SUIT.min` and every
+neighbouring cell's best within `SPACING` km; so settlements are about one cell apart, denser where the land is
+kind. All with `dmath`, the same everywhere.
+
+**What** (`TIERS`). The best spot in a 5 × 5 cells is a hub (a port if on the coast) if its score is high enough, the
+best in 3 × 3 a town; then by its setting a fishing community (coast), an outpost (high, or arid and boreal land), a
+village (by a river or lake, or on the best ground), else a homestead. The tier gives the strip's length range and width, its surface by
+family (grass, gravel, dirt or paved: towns and hubs paved, boreal outposts gravel, arid ones dirt), the facilities
+(every strip has fuel; a homestead nothing else, a hub all), the airfield buildings (hangar, terminal, tower, fuel
+tank by tier) and the houses (a count range; the family's mix in `HOUSES`, with the boreal log cabin and the arid
+adobe house made for this step). A name from the family's syllables (`NAMES`). A record: `{ key, face, x, y, id,
+strip, name, tier, family, score, coast, river, lake, u (the strip's middle), rw: { len, hw, surf, elev, slope, dx,
+dz, cut, wind }, houses, seed }`.
+
+**The strip** (`STRIP`). Twelve headings through the spot are tried; for each, the ground along four lines of the
+strip is sampled (9 points each) and fitted with a plane by least squares. A heading is out if it crosses the sea, the
+levelling would cut or fill more than `maxCut` m, or the approach (600 m out from each end, 6% up from the threshold
+plus 8 m) hits the ground; of the rest the one needing the least earthwork, then the least crosswind from the local
+prevailing wind (`world/climate.js` `windAt`, its strength in `WIND`), wins. The slope is the fitted plane's along the
+strip, at most 2% (`maxSlope`), and none below 0.4%. The strip and its pad (60 m past each end, 30 m on the far side,
+110 m on the apron side) are kept within the cell.
+
+**Levelled before the tiles are made.** `padAt` (in `world/sites.js`) is the strip's plane over its pad, blended into
+the raw ground over 140 m with a smooth step. `world/height.js` applies it at every lattice point (`latticeHeight`
+takes its cell's settlement; a pad never leaves its cell), so the tiles, the wheels (`surfaceAt`: the same triangles)
+and the drawn strip agree to float precision; tiles coarser than level 9 aren't levelled (too coarse to show it). A tile
+worker works out its cell's settlement as it makes the tile and returns the record with it, so the main thread learns
+the settlements it flies over without working them out itself (`world/stream.js` `gotSite`); the first `site()` call
+on the main thread for a cell it hasn't been told of works it out there (the coarse grids the first time: about 1 s
+on a desktop, more on a phone; the tests and shots do, the game rarely). Plants keep off the pad, the approaches and
+the village (`clearAt`).
+
+**Places** (`world/fields.js`). `placeFor(record)` is the place the hub, map, deliveries and discovery use, like an
+island: `{ id, gen: true, n: 1e6 + key, name, tier, tierName, family, facilities, u, R, x, z, rw, wind0 }`, with `x`,
+`z` and `rw` in the home frame (beyond about 78° from Home Key, NaN: not on the map). `world/islands.js` `byId`
+resolves `gen.` IDs through a hook (so a save's places come back), and `landH` reads the generated ground there. For
+the flight, `live(place)` is the same place in the frame the game is in (`world/origin.js`), kept per frame number:
+the beams, approach cue, approach map, landing camera, replay, `runwayUnder` and arrival use it (and a home island
+seen from another frame gets one too). Pay over a generated leg uses the great circle (`world/delivery.js`);
+`destinations` keeps the archipelago and the mainland apart (an ocean between them).
+
+**Built near the aircraft** (`fieldsFrame`, each frame; rescanned every 400 m or on a new frame). The settlements
+within 16 km come from what is known (`sites.js` `knownKey`), and a worker of their own (a tile worker) is asked for
+those within 22 km every 5 km flown; within 10 km a settlement is built (dropped beyond 13 km): a group placed and
+turned to the strip in the frame, holding `world/airfield.js` `buildRunway` (markings by surface, the dirt strip's
+texture new, a windsock, edge lights and PAPI for towns and bigger; the airfield's Blender models by the tier), and its
+houses: plain boxes in one mesh until every house model has loaded, then the models merged (`world/props.js`
+`mergedProps`: one mesh per material, a single atlas material on Balanced) at both levels of detail, the full ones
+within the tier's `houses.lod0`, the decimated ones to `houses.far` (`data/scenery.js`). The airfield's buildings,
+PAPI housings and edge-light fittings are merged the same way (`buildRunway`'s `merge`), only the windsock stays a
+prop (its sock swings). The strip's detail (paint, numbers, lights) is drawn within `DETAIL` (`data/settlements.js`:
+2.5 km on Balanced, distances through the air), and by day the edge-light bulbs, their glow and the worn patches
+only within `DETAIL.smallByDay` (800 m). The merging waits until the settlement is near enough to draw them. All strips share one runway-number material (every
+number in one texture). Before the first settlement is drawn, a strip of each surface with its lights, merged
+buildings and a stand-in house is drawn shrunk to nothing for three frames, so their shaders are built early
+(`warmFrame`) rather than in a 250 ms frame when the first settlement comes into reach. `world/jobs.js`
+`surfaceAt` reads the near strips (`setGenRunways`), so wheels roll on their surface.
+
+**The ferry.** The mainland's nearest land is some 600 km from Home Key, beyond any aircraft's range, so Home Key's
+Fly to list offers a ferry (free, the aircraft and the load aboard carried) to the gateway: the nearest town, hub or
+port found along bearings from home (`GATEWAY`), asked of the worker when the hub opens. Every generated strip offers
+the ferry back. The ferry's strip counts as visited, so its locals' leads to the settlements round it are heard.
+
+**Discovery** works as on the islands (four states, `discovery.js`): the places near the aircraft are checked with
+the islands (`GEN.near`), a landing gives leads to the nearest settlements within 20 km, and the map (`ui/atlas.js`)
+shows the side of the ocean it is seen from: settlements in their family's colours, sighted ones as rough shapes,
+leads as dashed circles. A first landing at a generated strip pays as a new airstrip. The map, the hub's place list
+and the Fly to list at a generated strip cover the places within `REGION.km` (120 km) of it. Distances and
+directions there (the HUD's target arrow and distance, the approach map, the leg in words, the hub's departure line
+and place list, the explore rows of Fly to) are worked out in the frame the game is in (`fields.js` `aimHere`, a lead's
+area by `discovery.js` `leadOffset` from the live place), not the home frame, which stretches places far from home.
 
 ## World generation and seeding
 

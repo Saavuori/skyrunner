@@ -49,6 +49,9 @@ const SCENES = {
     "coast-low": () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(s.world.coast(500, 900, 165) - 1.5, 165, 150, 175, 150); },
     "land-high": () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(2100, 120, 2500, 100, 250); },
     "hills-low": () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(4100, 300, 250, 300, 150); },
+    // a generated settlement (step 5a-5): the mainland's gateway port, its strip, buildings and houses, flown over low
+    // from 1.2 km out along its runway
+    "gen-field": async () => { const s = __sky, gw = await s.world.fields.gateway(); s.clock = 10.5; Object.assign(s.save, { at: gw.rw.id, dest: null, job: null }); s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(-1200, 90, 75, 0, 0.55); },
 };
 // in the page: level flight `ahead` metres down the strip, `alt` up, at `kt`, turned `yaw`, engine at `thr`
 function placeFn() {
@@ -107,7 +110,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
             // let it settle (shaders compile, the scenery and shadows build; longer the first time), with the resolution
             // held where it is
             await page.evaluate(async () => { (await import("/src/render/quality.js")).applyGfx(); window.__sky.AQ.t = -1e9; });
-            await page.waitForTimeout(scene === "strip" || scene === "coast-low" ? 4000 : 1500);
+            await page.waitForTimeout(scene === "strip" || scene === "coast-low" || scene === "gen-field" ? 4000 : 1500);
             await page.evaluate(() => { window.__sky.PERF.log = []; });
             await page.waitForTimeout(SECS * 1000);
             const r = await page.evaluate(() => { const l = window.__sky.PERF.log, I = window.__sky.world.info(); window.__sky.PERF.log = null; return { l, state: window.__sky.state, tiles: I.drawn, mb: I.mb, queued: I.queued + I.active, made: I.made, sms: I.ms }; });
