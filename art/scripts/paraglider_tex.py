@@ -257,10 +257,31 @@ def material(name, imgs, alpha=False, double=False, normal_strength=1.0):
     return m
 
 
+def lines_alpha_tex(w=64, h=80):
+    """the LinesAlpha strips' texture: one row per line colour (W.LA_BANDS), across U a soft core in a clear strip"""
+    yy, xx = np.mgrid[0:h, 0:w]
+    u = (xx + 0.5) / w
+    base = np.zeros((h, w, 4), np.float32)
+    nb = len(W.LA_BANDS)
+    for i, name in enumerate(W.LA_BANDS):
+        rows = (yy * nb // h) == i
+        base[rows, :3] = srgb(WING_COLS[name])
+    # a 2 mm line in an 8 mm strip: the core opaque, a soft edge so the mips fade it rather than break it up
+    core = np.exp(-((u - 0.5) / 0.16) ** 4)
+    base[..., 3] = np.clip(core * 1.0, 0, 1)
+    base[:, 0, 3] = 0; base[:, -1, 3] = 0
+    orm = np.zeros((8, 8, 3), np.float32); orm[...] = (1, 0.6, 0)
+    nrm = np.zeros((8, 8, 3), np.float32); nrm[...] = (0.5, 0.5, 1)
+    return (_img('PG_LinesAlpha_base', base, os.path.join(C.TEX, 'linesalpha_base.png')),
+            _img('PG_LinesAlpha_orm', orm, os.path.join(C.TEX, 'linesalpha_orm.png'), 'Non-Color'),
+            _img('PG_LinesAlpha_nrm', nrm, os.path.join(C.TEX, 'linesalpha_nrm.png'), 'Non-Color'))
+
+
 def all_materials():
     return {
         'chassis': material('PG_ChassisLow', palette()),
         'wing': material('PG_Wing', wing_atlas(), double=True),
         'glass': material('PG_Glass', glass_tex(), alpha=True, double=True),
         'disc': material('PG_PropDisc', prop_disc_tex(), alpha=True, double=True),
+        'lines_alpha': material('PG_LinesAlpha', lines_alpha_tex(), alpha=True, double=True),
     }

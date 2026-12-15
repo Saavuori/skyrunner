@@ -12,7 +12,7 @@ GRIME = {'powder': 0.55, 'alu': 0.35, 'alu_dark': 0.25, 'steel': 0.3, 'weld': 0.
          'webbing': 0.2, 'tank': 0.5, 'red': 0.2, 'yellow': 0.3, 'screen': 0.0, 'net': 0.1, 'foam': 0.2, 'glass': 0.0}
 DUSTY = {'powder', 'rim', 'alu_dark', 'disc', 'steel', 'tank', 'alu'}
 BUMP = {  # (kind, scale, strength)
-    'powder': ('noise', 260, 0.06), 'alu': ('noise', 400, 0.04), 'alu_dark': ('noise', 300, 0.04), 'steel': ('noise', 300, 0.05),
+    'powder': ('noise', 260, 0.06), 'alu': ('brush', 900, 0.05), 'alu_dark': ('noise', 300, 0.04), 'steel': ('noise', 300, 0.05),
     'weld': ('ripple', 900, 0.5), 'engine': ('noise', 140, 0.22), 'fins': ('noise', 160, 0.18), 'stainless': ('noise', 200, 0.05),
     'carbon': ('weave', 160, 0.12), 'rubber': ('noise', 500, 0.12), 'rim': ('noise', 260, 0.05), 'disc': ('ring', 300, 0.1),
     'seat': ('weave', 250, 0.2), 'seat_trim': ('weave', 250, 0.2), 'webbing': ('ribbed', 400, 0.25), 'tank': ('noise', 60, 0.03),
@@ -95,7 +95,13 @@ def src_material(name):
     # surface detail as a bump: orange peel, cast metal, fabric weave, carbon twill, weld ripples
     kind, scale, strength = BUMP[name]
     if strength > 0:
-        if kind in ('noise',):
+        if kind == 'brush':
+            # brushed: fine streaks along the tube (mostly vertical on the uprights)
+            mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 1.0, 0.012)
+            L.new(tc.outputs['Object'], mp.inputs['Vector'])
+            h = N.new('ShaderNodeTexNoise'); h.inputs['Scale'].default_value = scale; h.inputs['Detail'].default_value = 2
+            L.new(mp.outputs['Vector'], h.inputs['Vector']); hout = h.outputs['Fac']
+        elif kind in ('noise',):
             h = N.new('ShaderNodeTexNoise'); h.inputs['Scale'].default_value = scale; h.inputs['Detail'].default_value = 4
             L.new(tc.outputs['Object'], h.inputs['Vector']); hout = h.outputs['Fac']
         elif kind in ('weave', 'ribbed'):

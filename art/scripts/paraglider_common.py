@@ -34,7 +34,7 @@ def unity(p):
 # the bake colour it from that. name: (sRGB base, roughness, metallic)
 SRC = {
     'powder':     ('#e6e3d8', 0.42, 0.0),   # the frame's satin warm-white powder coat
-    'alu':        ('#c4c8cc', 0.30, 1.0),   # brushed aluminium: the cage, the hang arms
+    'alu':        ('#c4c8cc', 0.40, 1.0),   # brushed aluminium: the cage, the hang arms
     'alu_dark':   ('#2a2c30', 0.38, 1.0),   # black anodised aluminium: clamps, hubs, brackets
     'steel':      ('#a9adb3', 0.30, 1.0),   # zinc-plated bolts, nuts, axles
     'weld':       ('#8f877c', 0.55, 0.6),   # weld beads, heat tinted

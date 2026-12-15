@@ -5,7 +5,7 @@ import math
 from mathutils import Vector, Matrix
 import paraglider_common as C
 from paraglider_common import V, MB, tube, revolve, rbox, strip, prism, frame_from
-from paraglider_chassis import HANG, HANG_R
+from paraglider_chassis import HANG, HANG_R, EYE
 
 FLAT_SPAN = 12.0      # m, laid flat
 FLAT_AREA = 34.0      # m^2, laid flat
@@ -206,9 +206,31 @@ def pulley(sgn):
     return base + d * 0.34 - fw * 0.03 + out * 0.015
 
 
-def lines(q):
-    """the cascades: gallery lines to the canopy, middle lines, main lines to the maillons; and the brake cascade"""
+LA_BANDS = ['line_A', 'line_B', 'line_C', 'line_brake', 'line_main']   # the rows of the LinesAlpha texture, bottom up
+LA_HALF = 0.004     # half the width of a LinesAlpha strip (m); the line itself is the soft core of the texture
+
+
+def lines(q, alpha=False):
+    """the cascades: gallery lines to the canopy, middle lines, main lines to the maillons; and the brake cascade.
+    alpha=False: thin prisms (the Lines object). alpha=True: the same lines as flat strips turned towards the eye point,
+    for an alpha texture whose soft core filters smoothly at a distance (the LinesAlpha object)"""
     mb = MB()
+    eye = V(*EYE)
+    uv2name = {sw(n): n for n in LA_BANDS}
+
+    def E(a, b, rad, uv, sides):
+        if not alpha:
+            prism(mb, a, b, rad, uv, sides)
+            return
+        a = Vector(a); b = Vector(b); t = (b - a).normalized()
+        side = t.cross(eye - (a + b) / 2)
+        if side.length < 1e-6:
+            side = t.orthogonal()
+        side = side.normalized() * max(LA_HALF, rad * 4)
+        v = (LA_BANDS.index(uv2name[uv]) + 0.5) / len(LA_BANDS)
+        mb.add([a - side, a + side, b + side, b - side], [[0, 1, 2, 3]], 'none',
+               uvs=[[(0.0, v), (1.0, v), (1.0, v), (0.0, v)]], smooth=False)
+
     sides = (3, 3, 3)[q]
     rg, rm, rM = 0.0007, 0.0009, 0.0012
     if q == 2:
@@ -228,8 +250,8 @@ def lines(q):
                 for g in range(0, 12, 4):
                     c3 = sum(P[g:g + 4], Vector()) / 4
                     j2 = m + (c3 - m) * 0.5
-                    prism(mb, m, j2, rM, sw('line_main'), sides)
-                    prism(mb, j2, c3, rm, sw(col), sides)
+                    E(m, j2, rM, sw('line_main'), sides)
+                    E(j2, c3, rm, sw(col), sides)
                 continue
             J1 = []
             for g in range(0, 12, 2):
@@ -237,20 +259,20 @@ def lines(q):
                 j1 = m + (cen - m) * 0.80
                 J1.append(j1)
                 for k in (g, g + 1):
-                    prism(mb, j1, P[k], rg, sw(col), sides)
+                    E(j1, P[k], rg, sw(col), sides)
             J2 = []
             for g in range(0, 6, 3):
                 cen = sum(J1[g:g + 3], Vector()) / 3
                 j2 = m + (cen - m) * 0.45
                 J2.append(j2)
                 for k in range(g, g + 3):
-                    prism(mb, j2, J1[k], rm, sw(col), sides)
+                    E(j2, J1[k], rm, sw(col), sides)
             for j2 in J2:
-                prism(mb, m, j2, rM, sw('line_main'), sides)
+                E(m, j2, rM, sw('line_main'), sides)
         # the stabilo line to the B maillon
         st = stab_tip(sgn)
-        prism(mb, M['B'], M['B'] + (st - M['B']) * 0.6, rm, sw('line_main'), sides)
-        prism(mb, M['B'] + (st - M['B']) * 0.6, st, rg, sw('line_B'), sides)
+        E(M['B'], M['B'] + (st - M['B']) * 0.6, rm, sw('line_main'), sides)
+        E(M['B'] + (st - M['B']) * 0.6, st, rg, sw('line_B'), sides)
         # brakes: 8 trailing-edge points -> 4 -> 2 -> 1 -> the pulley
         pl = pulley(sgn)
         bj = [NCELL // 2 + o * sgn for o in (2, 5, 8, 11, 14, 17, 20, 23)]
@@ -258,25 +280,25 @@ def lines(q):
         top = pl + (sum(P, Vector()) / len(P) - pl) * 0.30
         junctions[sgn] = top
         if q == 2:
-            prism(mb, pl, top, rM, sw('line_brake'), sides)
+            E(pl, top, rM, sw('line_brake'), sides)
             for g in (0, 4):
                 c4 = sum(P[g:g + 4], Vector()) / 4
-                prism(mb, top, c4, rm, sw('line_brake'), sides)
+                E(top, c4, rm, sw('line_brake'), sides)
             continue
-        prism(mb, pl, top, rM, sw('line_brake'), sides)
+        E(pl, top, rM, sw('line_brake'), sides)
         B1 = []
         for g in range(0, 8, 2):
             cen = (P[g] + P[g + 1]) / 2
             j1 = top + (cen - top) * 0.80
             B1.append(j1)
             for k in (g, g + 1):
-                prism(mb, j1, P[k], rg, sw('line_brake'), sides)
+                E(j1, P[k], rg, sw('line_brake'), sides)
         for g in (0, 2):
             cen = (B1[g] + B1[g + 1]) / 2
             j2 = top + (cen - top) * 0.5
-            prism(mb, top, j2, rm, sw('line_brake'), sides)
+            E(top, j2, rm, sw('line_brake'), sides)
             for k in (g, g + 1):
-                prism(mb, j2, B1[k], rm, sw('line_brake'), sides)
+                E(j2, B1[k], rm, sw('line_brake'), sides)
     return mb
 
 
@@ -334,23 +356,31 @@ def toggle(q, sgn):
     mb = MB()
     pl = pulley(sgn)
     top = pl - Vector((0, 0, TOGGLE_REST))
-    sm = (12, 8, 5)[q]
-    # a swivel, then a rigid handle the hand closes around
-    revolve(mb, [(0.0, 0.0), (0.006, 0.0), (0.006, 0.02), (0.0, 0.02)], top - Vector((0, 0, 0.02)), Vector((0, 0, 1)), seg=6, src='none', smooth=False)
+    fw = V(1, 0, 0) - V(0, 0, 0)
+    up = Vector((0, 0, 1))
+    # the snap swivel: a small ring on the line, a barrel, and the eye the handle's loop is sewn through
+    n_ring = (10, 8, 6)[q]
+    ring = [top - up * 0.008 + fw * 0.006 * math.cos(2 * math.pi * k / n_ring) + up * 0.008 * math.sin(2 * math.pi * k / n_ring) for k in range(n_ring)]
+    tube(mb, ring, 0.0013, 4, src='none', closed=True)
+    revolve(mb, [(0.0, 0.0), (0.0045, 0.0), (0.0055, 0.006), (0.0055, 0.018), (0.0045, 0.024), (0.0, 0.024)],
+            top - up * 0.042, up, seg=(10, 8, 6)[q], src='none', smooth=True)
     _uv(mb, sw('maillon'))
-    tube(mb, [top - Vector((0, 0, 0.02)), top - Vector((0, 0, 0.05))], 0.003, 4, src='none')
-    _uv(mb, sw('line_brake'))
-    hc = top - Vector((0, 0, 0.12))
-    revolve(mb, [(0.0, -0.065), (0.012, -0.065), (0.017, -0.05), (0.018, 0.0), (0.017, 0.05), (0.012, 0.065), (0.0, 0.065)],
-            hc, Vector((0, 0, 1)), seg=sm, src='none')
+    # the handle: a soft webbing loop, padded at the bottom where the hand closes, hanging in the riser's plane
+    hc = top - up * 0.115
+    n = (22, 16, 10)[q]
+    pts, rads = [], []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        # a teardrop: narrow at the top where it is sewn, wide and round at the grip
+        x = 0.045 * math.cos(a) * (0.25 + 0.75 * (1 - math.sin(a)) / 2)
+        z = 0.068 * math.sin(a)
+        pts.append(hc + fw * x + up * z)
+        g = max(0.0, -math.sin(a))          # 1 at the bottom
+        rads.append(0.0045 + 0.0065 * g ** 1.5)
+    tube(mb, pts, rads, (8, 6, 4)[q], src='none', closed=True)
     _uv(mb, sw('toggle'))
-    for zz in (-0.045, 0.045):
-        revolve(mb, [(0.0185, zz - 0.008), (0.0185, zz + 0.008)], hc, Vector((0, 0, 1)), seg=sm, src='none')
-        _uv(mb, sw('toggle_trim'))
-    # the webbing loop from the swivel to the handle
-    for s2 in (-1, 1):
-        a = top - Vector((0, 0, 0.05)); b = hc + Vector((0, 0, 0.06)) + (V(1, 0, 0) - V(0, 0, 0)) * 0.012 * s2
-        strip(mb, a, b, 0.012, 0.002, up=V(1, 0, 0) - V(0, 0, 0), uv=sw('toggle'))
+    # the sewn tab joining the loop to the swivel's eye
+    strip(mb, top - up * 0.040, top - up * 0.056, 0.014, 0.004, up=fw, uv=sw('toggle_trim'))
     return mb
 
 
@@ -363,7 +393,7 @@ def brake_line(sgn):
 
 
 def build(q=0):
-    return {'Canopy': canopy(q), 'Lines': lines(q), 'Risers': risers(q),
+    return {'Canopy': canopy(q), 'Lines': lines(q), 'LinesAlpha': lines(q, alpha=True), 'Risers': risers(q),
             'ToggleL': toggle(q, -1), 'ToggleR': toggle(q, 1), 'BrakeLineL': brake_line(-1), 'BrakeLineR': brake_line(1)}
 
 

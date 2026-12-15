@@ -15,7 +15,7 @@ from mathutils import Vector, Matrix, Euler
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SAMPLES = int(argv[argv.index('--samples') + 1]) if '--samples' in argv else 384
 RESP = int(argv[argv.index('--res') + 1]) if '--res' in argv else 100
-SHOTS = [a for a in argv if not a.startswith('--') and not a.isdigit()] or ['strip', 'rear', 'coast', 'eye', 'top']
+SHOTS = [a for a in argv if not a.startswith('--') and not a.isdigit()] or ['strip', 'rear', 'coast', 'eye', 'eyeup', 'top']
 RDIR = os.path.join(C.OUT, 'renders')
 ENV = os.path.join(C.ROOT, 'art', 'blender', 'environment.blend')
 sc = bpy.context.scene
@@ -486,7 +486,7 @@ def coast_scene(sun_elev=34, sun_rot=150):
     evg.add(np.nonzero(fsel)[0].tolist(), 1.0, 'REPLACE')
     eo.modifiers.new('trees', 'PARTICLE_SYSTEM')
     ps = eo.particle_systems[0]; st = ps.settings
-    st.type = 'HAIR'; st.count = 700000; st.hair_length = 1.0
+    st.type = 'HAIR'; st.count = 1100000; st.hair_length = 1.0
     st.render_type = 'COLLECTION'; st.instance_collection = tc; st.use_collection_pick_random = True
     st.particle_size = 0.6; st.size_random = 0.45
     st.use_rotations = True; st.rotation_mode = 'GLOB_Z'; st.phase_factor_random = 2.0
@@ -531,22 +531,30 @@ def terrain_material():
         r.inputs['To Min'].default_value = lo; r.inputs['To Max'].default_value = hi
         L.new(src, r.inputs['Value']); return r.outputs[0]
     # meadow and scrub, with patches; forest from the attribute; sand by the sea; rock on the steep; the sea floor
-    mead = mix(col('#4d5a26'), col('#7a7440'), nz.outputs['Fac'])
-    mead = mix(mead, col('#36451c'), mrange(fine.outputs['Fac'], 0.45, 0.7))
+    mead = mix(col('#33451a'), col('#556028'), nz.outputs['Fac'])
+    mead = mix(mead, col('#243312'), mrange(fine.outputs['Fac'], 0.45, 0.7))
     fa = N.new('ShaderNodeAttribute'); fa.attribute_name = 'forest'
     fmix = mrange(fa.outputs['Fac'], 0.3, 0.9)
-    land = mix(mead, col('#1f2b12'), fmix)
+    # the forest floor under the trees: dark, in large varied masses (conifer-dark, broadleaf-olive)
+    fz = N.new('ShaderNodeTexNoise'); fz.inputs['Scale'].default_value = 0.0015; fz.inputs['Detail'].default_value = 6
+    L.new(tc.outputs['Object'], fz.inputs['Vector'])
+    fcol = mix(col('#131c0b'), col('#26331a'), mrange(fz.outputs['Fac'], 0.35, 0.65))
+    fcol = mix(fcol, col('#0d140a'), mrange(fine.outputs['Fac'], 0.55, 0.75))
+    land = mix(mead, fcol, fmix)
     land = mix(land, col('#7d776a'), mrange(nsep.outputs['Z'], 0.82, 0.7))
     sand = mix(col('#d6c49a'), col('#c2ad80'), fine.outputs['Fac'])
-    land = mix(land, sand, mrange(sep.outputs['Z'], 9.0, 3.5))
-    wet = mix(sand, col('#8a7a5a'), mrange(sep.outputs['Z'], 1.0, -0.5))
+    # dry sand only on the beach itself; the dark wet band at the waterline
+    land = mix(land, sand, mrange(sep.outputs['Z'], 2.25, 1.7))
+    wet = mix(sand, col('#6a5c44'), mrange(sep.outputs['Z'], 1.15, 0.45))
     under = mix(wet, col('#3d6f6a'), mrange(sep.outputs['Z'], -1.0, -8.0))
     under = mix(under, col('#16343e'), mrange(sep.outputs['Z'], -8.0, -25.0))
-    final = mix(land, under, mrange(sep.outputs['Z'], 1.0, 0.5))
+    final = mix(land, wet, mrange(sep.outputs['Z'], 1.15, 0.45))
+    final = mix(final, under, mrange(sep.outputs['Z'], 0.3, -0.2))
     # aerial perspective: towards the sky's blue with distance
     cd = N.new('ShaderNodeCameraData')
-    haze = mrange(cd.outputs['View Distance'], 800, 16000, 0, 0.65)
-    final = mix(final, col('#9fb3c9'), haze)
+    # strong aerial perspective with distance, none in the foreground
+    haze = mrange(cd.outputs['View Distance'], 400, 9000, 0, 0.78)
+    final = mix(final, col('#a7b9cc'), haze)
     L.new(final, b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.92
     bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6; bp.inputs['Distance'].default_value = 2.0
@@ -623,8 +631,10 @@ def clear_scene():
 
 def main():
     setup_render()
+    if 'LinesAlpha' in bpy.data.objects:
+        bpy.data.objects['LinesAlpha'].hide_render = True     # the headset alternative to Lines: one of the two
     ground = [s for s in SHOTS if s in ('strip', 'rear')]
-    air = [s for s in SHOTS if s in ('coast', 'eye', 'top')]
+    air = [s for s in SHOTS if s in ('coast', 'eye', 'eyeup', 'top')]
     if ground:
         pilot()
         strip_scene()
@@ -647,12 +657,21 @@ def main():
         if 'coast' in air:
             pilot()
             pose(H, heading=math.radians(12), bank=math.radians(8), pitch=math.radians(1), spin=True)
-            shoot('paraglider_coast_flight', camera('cam_coast', wpt((-16.0, -8.0, 3.0)), wpt((4.0, 3.0, 4.0)), 22))
-        if 'eye' in air:
-            pilot(hide_head=True)
+            shoot('paraglider_coast_flight', camera('cam_coast', wpt((-19.0, -9.0, 11.0)), wpt((1.0, 0.5, 4.2)), 22))
+        if 'eye' in air or 'eyeup' in air:
+            # as in the headset: the pilot's body is not drawn (the player sees their own hands)
+            c_ = bpy.data.collections.get('_pilot')
+            if c_:
+                for o in list(c_.objects):
+                    bpy.data.objects.remove(o, do_unlink=True)
+            bpy.data.objects['Paraglider'].matrix_world = Matrix.Identity(4)
             pose(H, heading=math.radians(12), bank=math.radians(4), pitch=math.radians(1), spin=True)
             e = wpt(CH.EYE)
-            shoot('paraglider_pilot_view', camera('cam_eye', e, wpt((CH.EYE[0] + 2.0, 0.0, CH.EYE[2])), fisheye=True))
+            if 'eye' in air:
+                shoot('paraglider_pilot_view', camera('cam_eye', e, wpt((CH.EYE[0] + 2.0, 0.0, CH.EYE[2])), fisheye=True))
+            if 'eyeup' in air:
+                # the signature view: straight up the lines into the canopy
+                shoot('paraglider_pilot_view_up', camera('cam_eyeup', e, wpt((CH.EYE[0] + 1.2, 0.0, CH.EYE[2] + 7.5)), 10))
         if 'top' in air:
             pilot()
             pose(H, heading=math.radians(0), bank=0, spin=True)

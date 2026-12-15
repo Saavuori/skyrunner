@@ -81,6 +81,7 @@
       "children": [
         "Canopy",
         "Lines",
+        "LinesAlpha",
         "Risers",
         "ToggleL",
         "ToggleR",
@@ -417,6 +418,19 @@
       "scale_axis": "Y",
       "scale": "set local scale Y to 0.06 + the toggle's travel (m): the mesh is 1 m of line hanging down from the pulley"
     },
+    "Lines": {
+      "note": "The suspension lines as thin 3-sided prisms (PG_Wing, opaque). Sharp up close; on a headset they can alias (shimmer) at a distance."
+    },
+    "LinesAlpha": {
+      "pivot_gltf": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "pivot_in": "Wing node (same origin as Lines)",
+      "lod": "LOD0 and paraglider_wing.glb only",
+      "note": "The same lines as flat strips 8 mm wide, each turned to face the eye point, with PG_LinesAlpha: a soft opaque core in a clear strip, so the texture's mips fade distant lines instead of breaking them up. Show either Lines or LinesAlpha, not both. Best with alpha-to-coverage (MSAA) or alpha blending, mipmaps and anisotropic filtering on."
+    },
     "BrakeLineR": {
       "pivot_gltf": [
         -0.5929,
@@ -463,32 +477,34 @@
   },
   "triangles": {
     "LOD0": {
-      "Chassis": 23128,
+      "Chassis": 24256,
       "Prop": 1996,
       "PropDisc": 192,
       "Throttle": 268,
       "FootBar": 1276,
       "NoseWheel": 764,
-      "WheelL": 3524,
-      "WheelR": 3524,
-      "NoseWheelRoll": 3356,
+      "WheelL": 2916,
+      "WheelR": 2916,
+      "NoseWheelRoll": 2748,
       "Canopy": 28858,
       "Lines": 1164,
       "Risers": 1328,
-      "ToggleL": 264,
+      "LinesAlpha": 388,
+      "ToggleL": 544,
       "BrakeLineL": 8,
-      "ToggleR": 264,
+      "ToggleR": 544,
       "BrakeLineR": 8,
-      "total": 69922
+      "total": 70174
     },
-    "first_person_rig": 39900,
+    "first_person_rig": 39764,
     "wing": {
       "Canopy": 28858,
       "Lines": 1164,
       "Risers": 1328,
-      "ToggleL": 264,
+      "LinesAlpha": 388,
+      "ToggleL": 544,
       "BrakeLineL": 8,
-      "ToggleR": 264,
+      "ToggleR": 544,
       "BrakeLineR": 8
     },
     "LOD1": {
@@ -504,11 +520,11 @@
       "Canopy_LOD1": 8962,
       "Lines_LOD1": 1164,
       "Risers_LOD1": 1008,
-      "ToggleL_LOD1": 200,
+      "ToggleL_LOD1": 348,
       "BrakeLineL_LOD1": 8,
-      "ToggleR_LOD1": 200,
+      "ToggleR_LOD1": 348,
       "BrakeLineR_LOD1": 8,
-      "total": 27982
+      "total": 28278
     },
     "LOD2": {
       "Chassis_LOD2": 4664,
@@ -523,26 +539,27 @@
       "Canopy_LOD2": 1562,
       "Lines_LOD2": 348,
       "Risers_LOD2": 624,
-      "ToggleL_LOD2": 152,
+      "ToggleL_LOD2": 200,
       "BrakeLineL_LOD2": 8,
-      "ToggleR_LOD2": 152,
+      "ToggleR_LOD2": 200,
       "BrakeLineR_LOD2": 8,
-      "total": 10222
+      "total": 10318
     }
   },
   "files": {
-    "paraglider_lod0.glb": 20111796,
-    "paraglider_fp.glb": 19375748,
-    "paraglider_wing.glb": 5778640,
-    "paraglider_lod1.glb": 5897076,
-    "paraglider_lod2.glb": 5364564,
-    "paraglider.fbx": 15234172
+    "paraglider_lod0.glb": 20306612,
+    "paraglider_fp.glb": 19540512,
+    "paraglider_wing.glb": 5813948,
+    "paraglider_lod1.glb": 5897972,
+    "paraglider_lod2.glb": 5362096,
+    "paraglider.fbx": 15388124
   },
   "materials": {
     "PG_Chassis": "the trike on LOD0 and the first-person rig: a 2048 baked atlas (base colour, ORM, normal)",
     "PG_ChassisLow": "the trike on LOD1 and LOD2: a 256 px palette (base colour, ORM, flat normal), no per-part detail",
     "PG_Glass": "the wind deflector and the instrument glass: alpha blended, base colour alpha 0.22",
     "PG_Wing": "canopy (top 0..0.46 V, underside 0.5..0.96 V), ribs, lines, risers, toggles, maillons; 2048 atlas; double sided",
-    "PG_PropDisc": "the spinning-propeller disc: alpha blended, double sided"
+    "PG_PropDisc": "the spinning-propeller disc: alpha blended, double sided",
+    "PG_LinesAlpha": "the LinesAlpha strips: 64x80 RGBA, one row per line colour, alpha soft core; double sided, alpha blended (or alpha-to-coverage)"
   }
 }

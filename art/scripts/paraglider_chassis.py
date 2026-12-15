@@ -62,10 +62,10 @@ def wheel(q, center, dia, width, side=1, brake=True):
     mb = MB()
     c = V(*center); ax = V(0, side, 0) - V(0, 0, 0)
     R = dia / 2; w = width / 2; rim = R * 0.52
-    sg = seg(q, 40, 24, 14)
+    sg = seg(q, 32, 24, 14)
     # the tyre's section: a fat balloon around the rim
     prof = []
-    nsec = seg(q, 14, 9, 6)
+    nsec = seg(q, 12, 9, 6)
     for k in range(nsec + 1):
         a = -math.pi / 2 + math.pi * k / nsec          # -90 (inner bead) .. +90 (outer bead), via the tread
         rr = rim + (R - rim) * (0.5 + 0.5 * math.cos(a)) * 1.0
@@ -76,7 +76,7 @@ def wheel(q, center, dia, width, side=1, brake=True):
     revolve(mb, prof, c, ax, seg=sg, src='rubber')
     # tread: two staggered rows of knobs
     if q < 2:
-        nk = seg(q, 26, 18, 0)
+        nk = seg(q, 22, 18, 0)
         for row, off in ((-1, 0.0), (1, 0.5)):
             for k in range(nk):
                 a = 2 * math.pi * (k + off) / nk
@@ -125,8 +125,9 @@ def frame(q, mb):
     # the uprights and the hang arms
     for s in (-1, 1):
         up = fillet([V(-0.46, 0.30 * s, 0.31), V(-0.48, 0.33 * s, 1.20), V(-0.40, 0.36 * s, 1.64),
-                     V(-0.10, 0.44 * s, 1.63), V(0.03, HANG_R * s, 1.57)], 0.12, seg(q, 8, 4, 2))
-        tube(mb, up, 0.02, mid, src='alu' if False else 'powder')
+                     V(-0.10, 0.44 * s, 1.63), V(0.03, HANG_R * s, 1.57)], 0.12, seg(q, 10, 4, 2))
+        # 38 mm brushed aluminium, smooth where it passes close to the pilot's eyes
+        tube(mb, up, 0.019, seg(q, 18, 8, 6), src='alu')
         # the hang bracket: a plate under the arm's end, with three trim holes (the middle one used)
         pl = V(0.0, HANG_R * s, 1.535)
         rbox(mb, pl, (0.012, 0.09, 0.08), rr=0.004, n=1, src='alu_dark', rot=None, smooth=False)

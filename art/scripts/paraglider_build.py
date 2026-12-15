@@ -43,6 +43,9 @@ def assemble(q, mats):
     wp = W.build(q)
     for key in ('Canopy', 'Lines', 'Risers'):
         objs[key] = wp[key].build(nm(key, q), c, [mats['wing']], C.V(*CH.HANG), wing)
+    if q == 0:
+        # the alternative to Lines for headsets: flat strips with an alpha texture (show one of the two)
+        objs['LinesAlpha'] = wp['LinesAlpha'].build('LinesAlpha', c, [mats['lines_alpha']], C.V(*CH.HANG), wing)
     for sgn, side in ((-1, 'L'), (1, 'R')):
         pl = W.pulley(sgn)
         objs['Toggle' + side] = wp['Toggle' + side].build(nm('Toggle' + side, q), c, [mats['wing']], pl, wing)
@@ -116,7 +119,7 @@ def sidecar(counts, files):
                        'left_gltf': v((0, -CH.HANG_R, hang[2])), 'right_gltf': v((0, CH.HANG_R, hang[2])),
                        'left_unity': u((0, -CH.HANG_R, hang[2])), 'right_unity': u((0, CH.HANG_R, hang[2]))},
         'moving_parts': {
-            'Wing': {'pivot_gltf': v(hang), 'pivot_unity': u(hang), 'children': ['Canopy', 'Lines', 'Risers', 'ToggleL', 'ToggleR', 'BrakeLineL', 'BrakeLineR'],
+            'Wing': {'pivot_gltf': v(hang), 'pivot_unity': u(hang), 'children': ['Canopy', 'Lines', 'LinesAlpha', 'Risers', 'ToggleL', 'ToggleR', 'BrakeLineL', 'BrakeLineR'],
                      'bank_axis_gltf': [0, 0, 1], 'bank_axis_unity': [0, 0, 1], 'pitch_axis_gltf': [1, 0, 0], 'pitch_axis_unity': [1, 0, 0],
                      'limits_deg': {'bank': [-35, 35], 'pitch': [-25, 25]},
                      'sign': {'gltf': 'right-handed: +angle about +Z (forward) = right wing down; +angle about +X (left) = leading edge down',
@@ -148,6 +151,9 @@ def sidecar(counts, files):
                         'travel_axis_gltf': [0, -1, 0], 'travel_axis_unity': [0, -1, 0], 'travel_m': [0.0, W.TOGGLE_TRAVEL], 'slack_m': 0.08},
             'BrakeLineL': {'pivot_gltf': rel(pulleys['L']), 'pivot_in': 'Wing node', 'scale_axis': 'Y',
                            'scale': 'set local scale Y to %.2f + the toggle\'s travel (m): the mesh is 1 m of line hanging down from the pulley' % W.TOGGLE_REST},
+            'Lines': {'note': 'The suspension lines as thin 3-sided prisms (PG_Wing, opaque). Sharp up close; on a headset they can alias (shimmer) at a distance.'},
+            'LinesAlpha': {'pivot_gltf': v(hang), 'pivot_in': 'Wing node (same origin as Lines)', 'lod': 'LOD0 and paraglider_wing.glb only',
+                           'note': 'The same lines as flat strips 8 mm wide, each turned to face the eye point, with PG_LinesAlpha: a soft opaque core in a clear strip, so the texture\'s mips fade distant lines instead of breaking them up. Show either Lines or LinesAlpha, not both. Best with alpha-to-coverage (MSAA) or alpha blending, mipmaps and anisotropic filtering on.'},
             'BrakeLineR': {'pivot_gltf': rel(pulleys['R']), 'pivot_in': 'Wing node', 'scale_axis': 'Y',
                            'scale': 'set local scale Y to %.2f + the toggle\'s travel (m)' % W.TOGGLE_REST},
         },
@@ -164,6 +170,7 @@ def sidecar(counts, files):
             'PG_Glass': 'the wind deflector and the instrument glass: alpha blended, base colour alpha 0.22',
             'PG_Wing': 'canopy (top 0..0.46 V, underside 0.5..0.96 V), ribs, lines, risers, toggles, maillons; 2048 atlas; double sided',
             'PG_PropDisc': 'the spinning-propeller disc: alpha blended, double sided',
+            'PG_LinesAlpha': 'the LinesAlpha strips: 64x80 RGBA, one row per line colour, alpha soft core; double sided, alpha blended (or alpha-to-coverage)',
         },
     }
     return data
@@ -240,7 +247,7 @@ def main():
                 counts['first_person_rig'] = sum(tris(o) for o in fp)
                 p = os.path.join(C.OUT, 'paraglider_fp.glb')
                 files[os.path.basename(p)] = export_glb(p, fp)
-                wing = [o for o in objs if o.name in ('Paraglider', 'Wing', 'Canopy', 'Lines', 'Risers', 'ToggleL', 'ToggleR', 'BrakeLineL', 'BrakeLineR')]
+                wing = [o for o in objs if o.name in ('Paraglider', 'Wing', 'Canopy', 'Lines', 'LinesAlpha', 'Risers', 'ToggleL', 'ToggleR', 'BrakeLineL', 'BrakeLineR')]
                 counts['wing'] = {o.name: tris(o) for o in wing if o.type == 'MESH'}
                 p = os.path.join(C.OUT, 'paraglider_wing.glb')
                 files[os.path.basename(p)] = export_glb(p, wing)
