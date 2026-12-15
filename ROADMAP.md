@@ -44,6 +44,31 @@ Much of the "next level" list is already in the game:
 - **Measuring and tuning:** three.js is minified (3.9 MB down to 1.2 MB); a Frame stats readout (menu, or `?stats`) shows frame rate, frame times, draw calls and triangles on any device; far forests are thinned, down to 40% of their trees from 4 km, which cuts a fifth of the triangles at the home strip and more between islands.
 - **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches, each aircraft, the missions, replays, adaptive resolution and both renderer backends.
 
+## Quest 3, phase 0 (the half that needs no editor): the shared core in C#
+
+The first step of `docs/QUEST3_PLAN.md`: the world and the flight model in C#, held to the web build's numbers, before
+any Unity scene. Nothing changes in the web game.
+
+- **`quest/`:** the Unity 6 project (6000.7.0f1): `Packages/manifest.json` (Burst, Mathematics, OpenXR, XR Hands, Meta
+  XR Core SDK, versions checked against their registries), the editor version, and `quest/CLAUDE.md` with its own
+  rules: the determinism contract, the plan's budgets, writing the core for Burst, the project settings to make.
+- **The shared core** (`quest/Packages/com.skyrunner.core`, a Unity package in plain C# that also builds with the .NET
+  SDK alone): `dmath`, `planet`, `ids`, `grid`, `islands`, `geo`, `climate`, `drainage`, `biome`, `sites` (the
+  settlements, their strips and levelled ground; not yet the houses' layout), `height` and `tilegen` ported with
+  JavaScript's number semantics; `physics.js`, `aero.js`, the simple engine and `spec()`. Its numbers are `src/data/`
+  exported to JSON by `quest/tools/export-data.mjs`, each file with its module's `VERSION` and a digest.
+- **The contract, tested with `dotnet test`:** every value of `tests/fixtures/determinism.json` (33 sections, 4,593
+  values) is reproduced exactly; a generated cross-check (`quest/tools/make-probes.mjs`: 360 points,
+  288 cells with 213 settlements including a town and a hub, 12 tiles with their plants) matches in all of its 39,066
+  values; four golden flights recorded from the web build (`quest/tools/record-flights.js`, Playwright: a take-off and
+  climb, a level turn, a glide to a landing and stop, a crosswind take-off; `tests/fixtures/golden-flights.json`)
+  replay within 2e-10 m and 2e-11 m/s over 40–80 s, held to 1e-6 (the flight model uses `Math.sin`, `atan2` and
+  `asin`, which differ between V8 and the C runtime by an ulp now and then).
+- **CI:** the repository's first workflow, `.github/workflows/quest-core.yml`, checks the exported data and the
+  cross-check fixture and runs the C# tests on every change to `quest/`, the world, the flight model or the data.
+- **Left for the editor:** the Unity scene, the core in Burst jobs, streaming one region, a grey cockpit, the Android
+  build and the measurements on a Quest 3.
+
 ## Sky Runner 2.0, step 1a: foundation
 
 The first step of `docs/MASTER_PLAN.md`: no new gameplay, but the ground the next steps build on.

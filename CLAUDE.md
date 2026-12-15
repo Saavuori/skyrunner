@@ -42,3 +42,5 @@ The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose head
 - `src/flight/physics.js` the flight model (fixed 240 Hz steps, run from `src/tick.js`)
 - `src/ui/` hangar, cockpit panel, input, approach map, HUD, frame stats; `geomap.js` is the developer's world map (`?geo`)
 - `src/game.js` menus, take-off, arrival, crashes; `src/tick.js` per-frame logic; `src/main.js` the render loop
+- `quest/` the native Quest 3 build (Unity 6) and the shared C# core, with its own rules in `quest/CLAUDE.md`; a change to
+  the world, the flight model or `src/data/` must keep `dotnet test quest/Tests/Core.Tests` passing
