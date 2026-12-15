@@ -466,6 +466,43 @@ after it.
 - Not needed: the detail textures (four more samples a fragment) and the two layer weights a vertex measured no
   difference on either backend.
 
+## Step 5a-5: settlements and airfields (15 December 2026)
+
+Same machine and harness, all three set-ups on both backends, one run each; "before" is main at the start of the step
+(a6a2e75), "after" this step, measured the same day. A new scene, `gen-field`, flies low (90 m) towards the mainland's
+gateway port from 1.2 km out along its runway: its strip, airfield buildings and houses, and the settlements round it.
+Game time on the phone set-up (Balanced, phone screen, CPU ÷4), the worst frame in brackets where it moved:
+
+| Backend | strip | climbout | low-sea | coast-low | land-high | hills-low | gen-field |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WebGPU | 7.45 → 7.43 | 6.71 → 6.41 | 8.37 → 8.19 | 5.92 → 5.66 | 6.18 → 7.17 (33 → 119 ms) | 8.03 → 7.75 | 8.44 |
+| WebGL2 | 9.58 → 9.65 | 7.40 → 7.68 | 11.67 → 10.71 | 5.81 → 6.02 | 6.32 → 8.33 (34 → 136 ms) | 8.14 → 8.33 | 9.88 |
+
+Balanced and High at 1280×720 stay where they were (Balanced 0.8–1.4 ms of game time, High 1.9–3.4 on both;
+gen-field 1.24 and 1.36 on Balanced, 2.49 and 2.86 on High). Draw calls at gen-field: 131 on WebGPU's phone set-up
+(the strip scene at home: 217), 48 on WebGL2 (the batched props are one multi-draw there).
+
+**Against the budget:** the home scenes are unchanged within the runs' noise. Over the generated land, `land-high`
+(2.5 km up, carried along at 250 m/s) now passes settlements: about 7 more draws (the strips and their far detail),
+and, the first time a settlement is built in a session, a frame of 120–136 ms in the measured window (the airfield's
+and houses' shaders, and the houses' maps copied into the props atlas), which alone adds about 0.2 ms to the average.
+`gen-field` is over the 8 ms line: 8.4 ms on WebGPU, 9.9 on WebGL2. Most of that is the scene's terrain, coast and
+plants rather than the settlement: run once with the settlements' upkeep switched off (those already built kept),
+it measured 9.2 ms on WebGPU against 8.6–8.7 with it, within the runs' noise; on WebGPU the settlement's houses cost
+about one draw a copy near (a `BatchedMesh` is a draw per copy without multi-draw).
+
+**What it took:**
+
+- **One material for each pair of runway numbers**, kept (`world/airfield.js` `numMatFor`): each strip built made a
+  new material, and so a new shader to prepare (tens of milliseconds on the phone set-up) every time a settlement
+  came within reach.
+- **Houses drawn nearer than other props** (`TIERS.*.houses` in `src/data/scenery.js`: 1.6 km on Balanced, 4 km on
+  High): a village is a dozen copies, which on WebGPU are a dozen draws.
+- **The next stop worked out only when something changes** (`game.js` `nextStop`): the HUD asks for the target every
+  frame, and at a generated strip with nothing picked that went through the whole Fly to list.
+- Built within 10 km only, dropped beyond 13 km; plain boxes in one mesh stand in for the houses until their models
+  have loaded.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.
