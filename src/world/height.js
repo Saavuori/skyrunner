@@ -10,6 +10,7 @@ import { RADIUS, homeFrame, tileToUnit, unitToTile } from "./planet.js";
 import { sample } from "./geo.js";
 import { fbm3 } from "./dmath.js";
 import { EASY, island } from "./islands.js";
+import { padAt, site } from "./sites.js";
 
 const D = HEIGHT.detail, HM = HEIGHT.home, KD = RADIUS / D.wavelength, DOPT = { octaves: D.octaves, seed: 0x5a3 };
 // within about 1,600 km of Home Key (the cosine of that angle, near enough): where the authored islands can be
@@ -42,8 +43,9 @@ function footprintGap(x, z) {
 }
 
 const S = {};
-// the height (m, negative under the sea) at the unit vector (x, y, z)
-export function heightXYZ(x, y, z) {
+// the generated ground's own height (m, negative under the sea) at the unit vector (x, y, z), before any strip is
+// levelled on it (world/sites.js judges its spots and fits its strips on this)
+export function rawHeightXYZ(x, y, z) {
     const g = sample(x, y, z, S);
     let h = g.h;
     const a = h < 0 ? -h : h, amp = Math.min(D.max, D.base + D.perMetre * a);
@@ -60,22 +62,39 @@ export function heightXYZ(x, y, z) {
     }
     return h;
 }
-export const heightAt = p => heightXYZ(p[0], p[1], p[2]);
+// The ground's height at (x, y, z) with the strip of settlement site s (world/sites.js: the site of the terrain tile
+// holding the point; null for none) levelled into it. The tiles of level 9 and finer and the physics read this; the
+// coarser tiles, seen from far off, draw the raw ground.
+export function heightXYZ(x, y, z, s = null) {
+    const h = rawHeightXYZ(x, y, z);
+    return s ? padAt(s, [x, y, z], h) : h;
+}
+// the raw height at a unit vector (the developer's tools and the tests' searches: no settlement is worked out)
+export const heightAt = p => rawHeightXYZ(p[0], p[1], p[2]);
+// the height the ground is drawn and flown at: with its settlement's strip levelled
+export function groundHeight(p) {
+    const t = unitToTile(p, CELL).tile, s = site(t.face, t.x, t.y);
+    return heightXYZ(p[0], p[1], p[2], s);
+}
 
 // ---------- the lattice ----------
 export const LATTICE = TILES.lattice;
-const LN = 1 << LATTICE;
+const LN = 1 << LATTICE, CELL = 9, CSHIFT = LATTICE - CELL, CMAX = (1 << CELL) - 1;
 // the unit vector of lattice point (X, Y) on a face (X, Y in 0 .. 2^LATTICE, the far edge included)
 export const latticeUnit = (face, X, Y) => tileToUnit({ face, level: LATTICE, x: X, y: Y }, 0, 0);
-// heights at lattice points, kept for the physics (a few points round the wheels, again and again)
+// heights at lattice points, kept for the physics (a few points round the wheels, again and again); forget() empties
+// it (a settlement's record arrived from a worker after the ground round it was read without it)
 const HC = new Map();
+export const forgetHeights = () => HC.clear();
 export function latticeHeight(face, X, Y) {
     const k = (face * LN + Y) * (LN + 1) + X;
     let h = HC.get(k);
     if (h === undefined) {
         if (HC.size > 16384) HC.clear();
-        const p = latticeUnit(face, X, Y);
-        h = heightXYZ(p[0], p[1], p[2]);
+        // the point's terrain tile (level 9) and its settlement, if any: a point on the tile's far edge is on the next
+        // tile's edge too, and no strip's levelled ground reaches a tile's edge, so either says the same
+        const p = latticeUnit(face, X, Y), s = site(face, Math.min(X >> CSHIFT, CMAX), Math.min(Y >> CSHIFT, CMAX));
+        h = heightXYZ(p[0], p[1], p[2], s);
         HC.set(k, h);
     }
     return h;

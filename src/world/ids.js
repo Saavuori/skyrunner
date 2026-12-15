@@ -40,3 +40,20 @@ export function reachOf(visited) {
     if (Array.isArray(visited)) for (const id of visited) { const p = parseHome(id); if (p && p.kind === "strip" && p.n < LEGACY_EASY && p.n > k) k = p.n; }
     return k;
 }
+
+// The generated world's settlements (world/sites.js, step 5a-5): one at most in a terrain tile (level 9), named by
+// that tile, so the ID never moves while the world's generator version stays the same:
+//   gen.3.211.340          the settlement in tile (face 3, x 211, y 340)
+//   gen.3.211.340.strip    its airstrip
+export const GEN_LEVEL = 9;
+export const genPlaceId = (face, x, y) => `gen.${face}.${x}.${y}`;
+export const genStripId = (face, x, y) => `gen.${face}.${x}.${y}.strip`;
+// what a generated ID names: { kind: "place" | "strip", face, x, y }; null for anything else
+export function parseGen(id) {
+    if (typeof id !== "string") return null;
+    const p = id.split(".");
+    if (p[0] !== "gen" || (p.length !== 4 && !(p.length === 5 && p[4] === "strip"))) return null;
+    const n = 1 << GEN_LEVEL, v = p.slice(1, 4).map(s => /^(0|[1-9]\d*)$/.test(s) ? +s : -1);
+    if (v[0] < 0 || v[0] > 5 || v[1] < 0 || v[1] >= n || v[2] < 0 || v[2] >= n) return null;
+    return { kind: p.length === 5 ? "strip" : "place", face: v[0], x: v[1], y: v[2] };
+}

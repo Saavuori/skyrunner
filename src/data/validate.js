@@ -17,8 +17,9 @@ import * as discovery from "./discovery.js";
 import * as pay from "./pay.js";
 import * as terrain from "./terrain.js";
 import * as biomes from "./biomes.js";
+import * as settlements from "./settlements.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -88,7 +89,7 @@ export function validateContent(C = CONTENT) {
     const DF = PY.DIFFICULTY;
     num("pay.DIFFICULTY.long", DF.long, 100, 3000); num("pay.DIFFICULTY.perShort", DF.perShort, 0, 5);
     for (const k of ["slope", "high", "plateau", "cone"]) num(`pay.DIFFICULTY.${k}`, DF[k], 0, 5);
-    num("pay.DIFFICULTY.highFrom", DF.highFrom, 0, 2000);
+    num("pay.DIFFICULTY.highFrom", DF.highFrom, 0, 2000); num("pay.DIFFICULTY.highMax", DF.highMax, 0, 5);
     num("pay.DIFFICULTY.cross.from", DF.cross && DF.cross.from, 0, 40); num("pay.DIFFICULTY.cross.per", DF.cross && DF.cross.per, 0.5, 40);
     for (const k of Object.keys(C.islands.SURFACES)) if (k !== "rough") num(`pay.DIFFICULTY.surface.${k}`, (DF.surface || {})[k], 0, 5);
     const pl = Object.keys(PY.LEVELS).map(Number);
@@ -400,6 +401,36 @@ export function validateContent(C = CONTENT) {
     for (const [k, v] of Object.entries(SV.SERVICES)) {
         str(`services.SERVICES.${k}.name`, v.name);
         if (v.needs !== null && !fac.includes(v.needs)) bad(`services.SERVICES.${k}.needs`, `${v.needs} is not a facility`);
+    }
+
+    // settlements (data/settlements.js): every tier with houses, a strip the starting aircraft can use, surfaces the
+    // game knows for every family, facilities the hub knows and models that exist; the house mixes name models
+    if (C.settlements) {
+        const ST = C.settlements, fams = C.biomes.FAMILIES, surf = Object.keys(C.islands.SURFACES).filter(k => k !== "rough");
+        const vill = C.scenery.MODELS.village, air = C.scenery.MODELS.airfield;
+        int("settlements.CELLS.level", ST.CELLS.level, 9, 9); int("settlements.CELLS.spots", ST.CELLS.spots, 1, 6); num("settlements.CELLS.margin", ST.CELLS.margin, 0.1, 0.4);
+        num("settlements.SUIT.min", ST.SUIT.min, 0, 2); num("settlements.SPACING", ST.SPACING, 1, 8);
+        for (const f of fams) { num(`settlements.SUIT.family.${f}`, ST.SUIT.family[f], 0, 2); if (!ST.HOUSES[f]) bad(`settlements.HOUSES.${f}`, "missing"); if (!ST.NAMES[f] || !ST.NAMES[f].a.length || !ST.NAMES[f].b.length) bad(`settlements.NAMES.${f}`, "needs first parts and endings"); }
+        if (JSON.stringify([...ST.ORDER].sort()) !== JSON.stringify(Object.keys(ST.TIERS).sort())) bad("settlements.ORDER", "must list every tier once");
+        for (const [k, T] of Object.entries(ST.TIERS)) {
+            const w = `settlements.TIERS.${k}`;
+            str(`${w}.name`, T.name); int(`${w}.houses[0]`, T.houses[0], 0, 40); int(`${w}.houses[1]`, T.houses[1], T.houses[0], 40);
+            // the shortest strip of a tier is still long enough for the starting aircraft, light, on its worst surface
+            num(`${w}.strip.len[0]`, T.strip.len[0], 380, 1500); num(`${w}.strip.len[1]`, T.strip.len[1], T.strip.len[0], 1500); num(`${w}.strip.hw`, T.strip.hw, 6, 25);
+            for (const f of fams) if (!surf.includes(T.surfaces[f])) bad(`${w}.surfaces.${f}`, `${T.surfaces[f]} is not a strip surface`);
+            T.facilities.forEach(f => { if (!fac.includes(f)) bad(`${w}.facilities`, `${f} is not a facility`); });
+            if (!T.facilities.includes("fuel")) bad(`${w}.facilities`, "every strip has fuel: a hop out must be a hop back");
+            T.buildings.forEach(m => { if (!air.includes(m)) bad(`${w}.buildings`, `${m} is not an airfield model`); });
+            (T.extras || []).forEach(m => { if (!vill.includes(m)) bad(`${w}.extras`, `${m} is not a village model`); });
+            if (T.minScore !== undefined) num(`${w}.minScore`, T.minScore, ST.SUIT.min, 3);
+        }
+        for (const [f, mix] of Object.entries(ST.HOUSES)) for (const [m, v] of Object.entries(mix)) { if (!vill.includes(m)) bad(`settlements.HOUSES.${f}.${m}`, "is not a village model"); num(`settlements.HOUSES.${f}.${m}`, v, 0, 10); }
+        const SP = ST.STRIP;
+        num("settlements.STRIP.maxCut", SP.maxCut, 1, 60); num("settlements.STRIP.maxSlope", SP.maxSlope, 0, 0.03); num("settlements.STRIP.blend", SP.blend, 20, 400);
+        // the levelled ground and its blend stay inside the cell's margin, so no strip reaches a neighbouring cell
+        const reach = Math.max(...Object.values(ST.TIERS).map(T => T.strip.len[1] / 2)) + SP.pad.ends + SP.blend, cell = 4096000 / 512;
+        if (reach > ST.CELLS.margin * cell * 1.4) bad("settlements.CELLS.margin", `a strip's levelled ground reaches ${Math.round(reach)} m from its middle: keep the spots further from the cell's edge`);
+        num("settlements.WIND.min", ST.WIND.min, 0, 10); num("settlements.WIND.max", ST.WIND.max, ST.WIND.min, 15);
     }
 
     // discovery: the four states in order (saves store their numbers), ranges that make sense together, and a lead's

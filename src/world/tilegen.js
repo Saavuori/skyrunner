@@ -6,7 +6,8 @@
 // world/tileworker.js runs it in Web Workers and world/stream.js runs it itself when there are none. Each vertex is
 // kept as its direction from the tile's centre (p − c, on the unit sphere) and its height, so a tile does not depend
 // on the flat frame it is drawn in: world/stream.js projects it into the current frame on the GPU.
-//   buildTile(tile, N, { props }) → { c, tx, ty, size, minH, maxH, empty, ms, org, pos, h, grad, col, lay0, lay1, props }
+//   buildTile(tile, N, { props }) → { c, tx, ty, size, minH, maxH, empty, ms, site, org, pos, h, grad, col, lay0, lay1, props }
+//     site   [key, record or null]: the settlement of the terrain tile it is in (world/sites.js), level 9 and finer
 //     org    the tile's first lattice point (X, Y) modulo 256, for the detail textures' coordinates
 //     pos    Float32Array (V × 3): p − c of each vertex; h: Float32Array (V): height (m)
 //     grad   Float32Array (V × 2): the slope (dh/dm) along tx and ty, the tile's directions of growing x and y
@@ -21,6 +22,7 @@ import { RADIUS, tileToUnit } from "./planet.js";
 import { LATTICE, heightXYZ } from "./height.js";
 import { clamp, hash3, mix32 } from "./dmath.js";
 import { biomeAt, slowClimate } from "./biome.js";
+import { cellKey, clearAt, site as siteOf } from "./sites.js";
 
 // the triangles of an N-cell tile, the same for every tile of that size (two to a cell, split from (0, 0) to (1, 1),
 // as world/height.js's surfaceAt splits them), and its skirt
@@ -68,12 +70,15 @@ export function buildTile(t, N, { props = 0 } = {}) {
     const t0 = performance.now(), R = RADIUS;
     const k = 31 - Math.clz32(N), step = 1 << (LATTICE - t.level - k), X0 = t.x * N * step, Y0 = t.y * N * step;
     const c = tileToUnit(t), W = N + 1, B = N + 3, G = W * W, V = G + 4 * W;
+    // the settlement of the terrain tile (level 9) this one is in: its strip's ground is levelled on the tiles of that
+    // level and finer (world/sites.js), as the physics reads it (world/height.js latticeHeight)
+    const sh = t.level - 9, site = sh >= 0 ? siteOf(t.face, t.x >> sh, t.y >> sh) : null;
     // heights and directions on the grid with a border of one cell (for the slopes at the edges)
     const P = new Float64Array(B * B * 3), H = new Float64Array(B * B);
     for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) {
         const p = tileToUnit({ face: t.face, level: LATTICE, x: X0 + i * step, y: Y0 + j * step }, 0, 0), o = (j + 1) * B + i + 1;
         P[o * 3] = p[0]; P[o * 3 + 1] = p[1]; P[o * 3 + 2] = p[2];
-        H[o] = heightXYZ(p[0], p[1], p[2]);
+        H[o] = heightXYZ(p[0], p[1], p[2], site);
     }
     // the tile's directions of growing x and y at its centre, square to each other and to c
     const at = (i, j, a) => P[((j + 1) * B + i + 1) * 3 + a];
@@ -84,7 +89,7 @@ export function buildTile(t, N, { props = 0 } = {}) {
     let minH = Infinity, maxH = -Infinity;
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const v = H[(j + 1) * B + i + 1]; if (v < minH) minH = v; if (v > maxH) maxH = v; }
     const size = R * Math.sqrt(sq(at(N, 0, 0) - at(0, N, 0)) + sq(at(N, 0, 1) - at(0, N, 1)) + sq(at(N, 0, 2) - at(0, N, 2))) / Math.SQRT2;
-    const out = { c, tx, ty, size, minH, maxH, empty: maxH < TILES.sea, ms: 0 };
+    const out = { c, tx, ty, size, minH, maxH, empty: maxH < TILES.sea, ms: 0, site: sh >= 0 ? [cellKey(t.face, t.x >> sh, t.y >> sh), site] : null };
     if (out.empty) { out.ms = performance.now() - t0; return out; }
 
     const pos = new Float32Array(V * 3), h = new Float32Array(V), grad = new Float32Array(V * 2), col = new Uint8Array(V * 4), lay0 = new Uint8Array(V * 4), lay1 = new Uint8Array(V * 4);
@@ -139,6 +144,8 @@ export function buildTile(t, N, { props = 0 } = {}) {
             const p = tileToUnit({ face: t.face, level: LATTICE, x: X0 + Xl, y: Y0 + Yl }, fx, fy);
             const b = biomeAt(p[0], p[1], p[2], y, sl, bo, slowAt(slow, cx / N, cy / N));
             if (b.snow > 0.5 || b.beach > 0.4) continue;
+            // nothing on a strip's levelled ground, in its approaches or among its houses
+            if (site && !clearAt(site, p)) continue;
             // the chance of a plant and of a rock here, from every family by its weight (and the tundra over them)
             let pl = 0, rk = 0;
             const tu = b.tundra, w = b.w, fo = b.forest;
