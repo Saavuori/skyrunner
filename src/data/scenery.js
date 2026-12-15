@@ -6,14 +6,14 @@
 // has (or if it fails) the procedural scenery stays.
 // Placement is seeded per island from its own hashed seeds, so nothing here moves an island, a strip or a wind;
 // changing a number here changes where the scenery stands, so bump VERSION.
-export const VERSION = 3;
+export const VERSION = 4;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
     vegetation: ["palm_a", "palm_b", "palm_c", "palm_d", "tree_rainforest", "tree_broadleaf", "tree_flowering", "shrub_round", "shrub_flowering", "mangrove"],
     rocks: ["boulder_granite_a", "boulder_granite_b", "boulder_basalt", "outcrop_basalt", "outcrop_granite", "cliff_chunk_a", "cliff_chunk_b", "cliff_chunk_c"],
     airfield: ["hangar", "terminal", "control_tower", "fuel_tank", "windsock", "papi", "runway_edge_light"],
-    village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster"],
+    village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster", "house_log_cabin", "house_adobe"],
     boats: ["fishing_boat", "sailing_yacht", "ferry", "cargo_coaster"],
     landmarks: ["shipwreck", "aircraft_wreck", "bunker", "waterfall", "stone_ruin"],
     // the generated world's plants and rocks by biome (src/data/biomes.js KINDS; drawn by world/biomeflora.js)
@@ -54,7 +54,7 @@ export const GROUND = {
 // beach and the wet sand end; and from what height the hills are wooded whatever the moisture
 export const GROUND_RULES = { rockFrom: 36, rockFull: 50, rockHigh: [110, 190], coneHigh: [18, 45], beachTop: 2.4, wetTop: 0.5, woodedFrom: [18, 70] };
 // the strips' own surfaces when the sets are in: the set, and how many metres one repeat covers
-export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "gravel" };
+export const STRIP_SETS = { paved: "asphalt", apron: "concrete_apron", gravel: "gravel", dirt: "packed_dirt" };
 
 // ---------- plants ----------
 // Each plant: its kind and its height (m, at scale 1: what an approach must clear). The models are
@@ -135,7 +135,7 @@ export const AIRFIELD_LIGHTS = { papi: "papi", edge: "runway_edge_light" };
 // Villages: count villages per island (a range), each of houses houses (a range) within 150 m of the shore, spacing
 // metres apart, facing the sea, around a chapel and a shop, with a jetty, canoes, a net rack and drums.
 // minFromStrip: metres from the strip itself (its paved rectangle); the approaches are kept clear as well.
-export const HOUSES = { house_stilt: "stilt", house_tin_cottage: "cottage", house_tin_cottage_b: "cottage", house_concrete_a: "block", house_concrete_b: "block" };
+export const HOUSES = { house_stilt: "stilt", house_tin_cottage: "cottage", house_tin_cottage_b: "cottage", house_concrete_a: "block", house_concrete_b: "block", house_log_cabin: "cabin", house_adobe: "adobe" };
 export const VILLAGES = {
     tropical: { count: [1, 2], houses: [6, 12], mix: { house_tin_cottage: 2, house_tin_cottage_b: 2, house_concrete_a: 1, house_concrete_b: 0.6, house_stilt: 1 } },
     volcanic: { count: [0, 1], houses: [5, 9], mix: { house_tin_cottage: 1, house_tin_cottage_b: 1, house_concrete_a: 1, house_stilt: 0.5 } },
