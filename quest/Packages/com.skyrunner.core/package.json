@@ -1,9 +1,0 @@
-{
-  "name": "com.skyrunner.core",
-  "version": "0.1.0",
-  "displayName": "Sky Runner shared core",
-  "description": "The web build's deterministic world generation (dmath, planet, ids, grid, islands, geo, climate, drainage, biome, sites, height, tilegen) and flight model (physics, aero, the simple engine, spec) in plain C#, held to tests/fixtures/determinism.json and tests/fixtures/golden-flights.json. Its numbers are src/data exported to Runtime/Data by quest/tools/export-data.mjs.",
-  "unity": "6000.0",
-  "author": { "name": "Sky Runner" },
-  "dependencies": {}
-}

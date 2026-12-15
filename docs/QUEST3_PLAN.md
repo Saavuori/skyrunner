@@ -13,8 +13,10 @@ in `CLAUDE.md` still holds for it.
 
 ## Progress
 
-- **Phase 0, the half that needs no editor (December 2026):** `quest/` holds the Unity 6 project's manifest, editor
-  version and rules (`quest/CLAUDE.md`). The shared core is in C# (`quest/Packages/com.skyrunner.core`): the world
+- **The Quest build moved to its own repository (15 December 2026):** github.com/Saavuori/skyrunnerVR, with this
+  repository as a submodule at `web/`. Its README says how to run the demo on a Quest 3.
+- **Phase 0, the half that needs no editor (December 2026):** the VR repository holds the Unity 6 project's manifest,
+  editor version and rules (its `CLAUDE.md`). The shared core is in C# (`Packages/com.skyrunner.core` there): the world
   generation from `dmath` to `tilegen` and `sites`' settlements, and the flight model with `spec()`, reading
   `src/data/` exported to JSON. `dotnet test` reproduces every value of `tests/fixtures/determinism.json` exactly and
   a generated cross-check of 39,066 values (points, 213 settlements, tiles with plants); four golden flights recorded
@@ -92,9 +94,10 @@ The web and Quest builds must produce the same world, the same flight and compat
 
 ### 1.4 Where it lives
 
-A `quest/` folder in this repository holds the Unity project. The web game's rules (no build step, vendored three.js,
-TSL) don't apply inside `quest/`; its own rules are in a `quest/CLAUDE.md`. Shared art comes from `art/blender/`,
-exported for each target.
+The Unity project has its own repository, github.com/Saavuori/skyrunnerVR, with this one as a git submodule (`web/`,
+pinned to a commit), so the VR build always names the exact web game it matches. The web game's rules (no build
+step, vendored three.js, TSL) don't apply there; its own rules are in its `CLAUDE.md`. Shared art is made in this
+repository's `art/blender/` and exported for each target.
 
 ## 2. Performance budgets (Quest tier)
 
@@ -206,7 +209,7 @@ at 120 Hz.
 
 | Phase | Content | Exit criteria |
 |---|---|---|
-| 0. Spike | Unity project in `quest/`, the C# deterministic maths and terrain tile generator in Burst, one streamed region, a grey cockpit, controller flying of a ported flight model | Matches `determinism.json`; streamed flight at 90 Hz on a Quest 3 with the measured budgets recorded |
+| 0. Spike | Unity project (Saavuori/skyrunnerVR), the C# deterministic maths and terrain tile generator in Burst, one streamed region, a grey cockpit, controller flying of a ported flight model | Matches `determinism.json`; streamed flight at 90 Hz on a Quest 3 with the measured budgets recorded |
 | 1. Shared core | The whole world generation and flight model in C#; content exported from `src/data/` to JSON; golden flights replayed; CI checks both builds | Every determinism value and golden flight matches |
 | 2. Hero cockpit | The Blender cockpit, hands, and the aircraft's exterior up close; baked lighting; ASTC | Cockpit shots that stand up next to top Quest titles, within budget |
 | 3. Game loop | The kneeboard hub, deliveries, map and discovery, airstrips and repositioning; save import and export with the web | A full career session in VR |
@@ -242,7 +245,7 @@ web build (glTF, KTX2) and the Quest build (FBX or glTF, ASTC) from the same sou
 
 ## 10. First steps if this plan is adopted
 
-1. Phase 0 spike: create `quest/` with Unity 6 (URP, Vulkan, Meta XR SDK). Port `dmath.js` and the tile generator to
+1. Phase 0 spike: create the Unity 6 project (now Saavuori/skyrunnerVR) (URP, Vulkan, Meta XR SDK). Port `dmath.js` and the tile generator to
    Burst, check them against `determinism.json`, stream one region, and fly it with a grey cockpit on a Quest 3.
 2. Record the frame times and the budgets in `docs/PERFORMANCE.md`.
 3. Start the Blender cockpit for the Runner. It takes longest and doesn't depend on the spike.

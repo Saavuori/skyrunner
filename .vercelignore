@@ -1,4 +1,4 @@
-# Not served: Blender sources and renders, docs, tests and their fixtures, tooling, logs, the Quest build (quest/) and CI.
+# Not served: Blender sources and renders, docs, tests and their fixtures, tooling, logs and CI.
 art
 docs
 tests
@@ -6,5 +6,4 @@ vendor/make-addons.mjs
 *.log
 CLAUDE.md
 ROADMAP.md
-quest
 .github
