@@ -746,6 +746,22 @@ Implement the systems as playable increments. Each release must work with existi
 - Loading previews its effect on aircraft performance and balance.
 - Local supply and demand create understandable opportunities without an unlimited arbitrage exploit.
 
+> **Built in simplified form (Releases 5 and 6, December 2026).** One card at the top of the hub's Services area: a
+> visited strip's price and one line of what it brings, Buy (tap again to confirm), or why it isn't for sale (the
+> practice strips, regional hubs and ports). Owned: income and upkeep counted per completed delivery (never real
+> time), a 10% bonus on deliveries to or from it, free gear repairs, up to two upgrades from four (hangar, cargo shed,
+> runway lights, fuel depot; one price and one effect each, the hangar and lights shown on generated strips), one
+> "Your strips" receipt line that opens to a per-strip breakdown in the hub, selling at a disclosed 60%. Repositioning
+> from an owned strip, parked and empty, to another owned strip: a preview (distance, coins by distance and the
+> aircraft's burn, game time, arrival hour, light and wind), then confirm; the clock advances; no landing, discovery,
+> survey, flight-log flight, delivery or income; logged apart as a reposition and drawn dashed on the map. Home base:
+> any owned strip, chosen without moving anything. Numbers in `src/data/bases.js`, rules in `src/bases.js`, save
+> version 10.
+> **Left out on purpose:** leases and lease terms, operating modes, specialisations, staff, condition and maintenance
+> decay, multi-page financial reports and a ledger, traffic simulated over game time, warnings before negative
+> consequences (none can happen: coins never go below zero), aircraft condition in repositioning, a time-skip
+> simulation beyond the clock and weather, and a spawn-selection screen.
+
 ### Release 5 — Airstrip Ownership and Economy
 
 **Scope**

@@ -377,6 +377,42 @@ The island screen's handful of random cargo jobs became a board of contracts wit
   leg; expiry and waiting; the hub's board, filters, sorting, locked cards, accepting and giving up; the v6
   migration; the content checks catch broken templates. Shots 52 to 57.
 
+## Owning airstrips and repositioning (addendum Releases 5 and 6, simplified)
+
+Owning airstrips, kept to one card in the hub, a tap or two each.
+
+- **Buying:** at a strip you have landed at, Services opens with its price and one line of what it would bring a
+  delivery; *Buy* (tap again to confirm). Home Key is yours from the start. Prices come from the runway's length, its
+  facilities and its kind (`src/data/bases.js`, VERSION 1): an island's strip about 1,900–2,100 coins, a homestead's
+  about 470, a village's about 1,000, a town's about 2,300. The practice strips, regional hubs and ports aren't for
+  sale, each with a one-line reason.
+- **What a strip brings:** counted per delivery you complete anywhere, never in real time. Each strip brings 18 coins
+  × its demand (islands 1.4, less further along the chain; homestead 0.3, outpost 0.5, fishing 0.8, village 1, town 2)
+  less its upkeep (6 + 2 a facility + its upgrades'). Remote strips cost more than they bring: Home Key +11, a village
+  +8, a town +24, a homestead −3, the last islands −6. A delivery to or from a strip you own pays 10% more. The receipt
+  has one line for each ("Your strip at Palmera: +10%", "Your strips (2)"); coins never go below zero. Gear repairs
+  are free at your own strip.
+- **Upgrades:** up to two a strip from four, one price and one effect each: a hangar (600) or cargo shed (300) where
+  there isn't one, runway lights (400) on an unlit strip, a fuel depot (500, +12 a delivery). A generated strip shows
+  its hangar and lights.
+- **Selling** gives back 60% of the price and the upgrades' cost, shown on the button. Home Key can't be sold.
+- **Repositioning:** from a strip you own, parked with nothing aboard, to another you own: a preview with the
+  distance, the cost ((40 + 1.5 coins a km) × the aircraft's burn, rounded to 5: 45 to the next island, about 950 to
+  a settlement 600 km off), the game time (30 min + 1 h each 160 km) and the arrival hour, light and wind; then
+  *Reposition*. No landing, discovery, flight, delivery or income comes of it; it is logged under *Repositions*, apart
+  from the flights, and drawn dashed on the map. From the map's card of a strip you own too. Works across the floating
+  origin to generated airfields.
+- **Home base:** any strip you own; *Continue* still starts where the plane is.
+- **Map:** your strips flagged in gold, the home base as a house (the *Your strips* layer, on by default).
+- **Fixed:** *Back to the aircraft* after a ferry left the plane at the strip it came from.
+- **Saves:** version 10 (`bases`, `home`, `moves`); older saves own Home Key. Fixture `tests/fixtures/save-v9.json`.
+- **Left out** (by choice): leases, operating modes, specialisations, staff, condition and maintenance, financial
+  reports, traffic simulated over time, a spawn-selection screen.
+- Tests: buying once and only when visited and affordable; not for sale; selling; upgrades; the trade-off and bonus;
+  the receipt; free repairs and no negative coins; the hub's card under fast taps; the reposition's rules, preview,
+  awards, log, map and save; across the frames to a generated airfield; the version-9 migration; the content checks.
+  Shots 91–96.
+
 ## Still air on the first flights
 
 Players found the first flight hard: the wind on the runway pushed the plane about and could tip it over before it
