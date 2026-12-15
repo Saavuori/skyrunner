@@ -588,13 +588,11 @@ def camera(name, loc, tgt, lens=35, ortho=None, fisheye=None, up=Vector((0, 0, 1
     if ortho:
         cd.type = 'ORTHO'; cd.ortho_scale = ortho
     if fisheye:
+        # a bounded equirectangular view: 210 degrees across, from 50 below to 68 above the horizon
         cd.type = 'PANO'
-        for tgt in (cd, getattr(cd, 'cycles', None)):
-            try:
-                tgt.panorama_type = 'FISHEYE_EQUISOLID'; tgt.fisheye_lens = fisheye; tgt.fisheye_fov = math.pi * 2
-                break
-            except Exception:
-                pass
+        cd.panorama_type = 'EQUIRECTANGULAR'
+        cd.longitude_min = math.radians(-105); cd.longitude_max = math.radians(105)
+        cd.latitude_min = math.radians(-50); cd.latitude_max = math.radians(68)
     if dof:
         cd.dof.use_dof = True; cd.dof.focus_distance = dof[0]; cd.dof.aperture_fstop = dof[1]
     o = bpy.data.objects.new(name, cd); rcoll('_scene').objects.link(o)
@@ -649,12 +647,12 @@ def main():
         if 'coast' in air:
             pilot()
             pose(H, heading=math.radians(12), bank=math.radians(8), pitch=math.radians(1), spin=True)
-            shoot('paraglider_coast_flight', camera('cam_coast', wpt((-7.0, -17.0, 7.5)), wpt((1.0, 2.0, 3.0)), 26))
+            shoot('paraglider_coast_flight', camera('cam_coast', wpt((-16.0, -8.0, 3.0)), wpt((4.0, 3.0, 4.0)), 22))
         if 'eye' in air:
             pilot(hide_head=True)
             pose(H, heading=math.radians(12), bank=math.radians(4), pitch=math.radians(1), spin=True)
             e = wpt(CH.EYE)
-            shoot('paraglider_pilot_view', camera('cam_eye', e, wpt((CH.EYE[0] + 2.0, 0.0, CH.EYE[2] + 0.30)), fisheye=13.5))
+            shoot('paraglider_pilot_view', camera('cam_eye', e, wpt((CH.EYE[0] + 2.0, 0.0, CH.EYE[2])), fisheye=True))
         if 'top' in air:
             pilot()
             pose(H, heading=math.radians(0), bank=0, spin=True)

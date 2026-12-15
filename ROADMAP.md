@@ -670,6 +670,25 @@ number of crates.
   table. Shots 52–57 and 76 (Fly to on a new game and some way in, sorted by pay, the cargo stepper, the receipt,
   the map's Fly here, the HUD), 64 and 69 on a phone (the receipt, the cargo stepper).
 
+## A paraglider trike for the Quest build (art only)
+
+A powered paraglider trike for the VR demo: an open frame with the pilot seated in front, legs forward, a pusher
+engine in a round cage behind the seat, a 48-cell elliptical ram-air wing on lines and risers, and tricycle gear
+with the nose wheel steered by a foot bar. All of it is built by Blender scripts (`art/scripts/paraglider_*.py`,
+headless) into `art/blender/paraglider.blend`; nothing is downloaded. The game code is not changed.
+
+- **Exports** (`art/export/quest/aircraft/paraglider/`, glTF Y-up, metres, forward +Z): LOD0 69,922 triangles,
+  LOD1 27,982, LOD2 10,222, a first-person rig of 39,900, the wing alone, and an FBX with all three LODs. The
+  moving parts are named and pivoted: `Prop`, `PropDisc`, `ToggleL`/`ToggleR` with their brake lines, `Throttle`,
+  `FootBar`, `NoseWheel`, the wheels, and `Wing` at the hang point. The chassis's base, ORM and normal maps are
+  baked at 2048 from procedural materials; 5 materials in all.
+- **`paraglider.json`:** dimensions, the eye point, the pivots with their axes and signs in glTF and Unity,
+  the toggle travel, the hang point, the wing's span, area and lines, masses and triangles.
+- **`flight-data-proposal.md`:** the numbers for a two-body pendulum model (the polar, the brakes, trim and
+  speeds, the thrust curve) and a proposed `para` entry for `src/data/aircraft.js`. Only a proposal.
+- **Renders** (`renders/`, Cycles, 1920×1080): on a grass strip at golden hour, along a coast, the pilot's view,
+  the motor and cage close up, and from above.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
