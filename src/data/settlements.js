@@ -57,6 +57,9 @@ export const TIERS = {
     port: { name: "Port", houses: [14, 22], strip: { len: [800, 900], hw: 14 }, surfaces: { tropical: "paved", temperate: "paved", boreal: "paved", arid: "paved" },
         facilities: ["fuel", "cargo", "workshop", "hangar"], buildings: ["fuel_tank", "windsock", "hangar", "terminal", "control_tower"], extras: ["shop", "chapel", "lighthouse"], minScore: 0.68 },
 };
+// the tiers whose strips have edge lights and a PAPI (the rest are bush strips, unlit unless their owner adds lights:
+// src/data/bases.js FIXES)
+export const LIT = ["town", "hub", "port"];
 // the tier names in order, smallest first (the map draws bigger dots for later ones)
 export const ORDER = ["homestead", "outpost", "fishing", "village", "town", "hub", "port"];
 // what makes the hard country: a spot higher than this (m), or a family weight of boreal or arid at least this

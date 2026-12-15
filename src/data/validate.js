@@ -18,8 +18,9 @@ import * as pay from "./pay.js";
 import * as terrain from "./terrain.js";
 import * as biomes from "./biomes.js";
 import * as settlements from "./settlements.js";
+import * as bases from "./bases.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -443,6 +444,43 @@ export function validateContent(C = CONTENT) {
         num("settlements.WIND.min", ST.WIND.min, 0, 10); num("settlements.WIND.max", ST.WIND.max, ST.WIND.min, 15);
         num("settlements.REGION.km", ST.REGION.km, 20, 400);
         for (const t of ["high", "balanced"]) { num(`settlements.DETAIL.${t}`, ST.DETAIL[t], 500, 10000); num(`settlements.DETAIL.smallByDay.${t}`, ST.DETAIL.smallByDay[t], 100, ST.DETAIL[t]); }
+    }
+
+    // bases: a business kind for every settlement tier, an island's strip and a practice strip, each either for sale
+    // (a price and a demand) or not (with why); prices and incomes in range; upgrades with ids, one price and one
+    // effect each (a facility that exists, a building the airfield has, lights, or income); repositioning's rates
+    const BS = C.bases;
+    if (BS) {
+        const kinds = [...Object.keys(C.settlements.TIERS), "island", "practice"];
+        for (const k of kinds) if (!BS.KINDS[k]) bad(`bases.KINDS.${k}`, "missing: every kind of strip needs one");
+        for (const [k, K] of Object.entries(BS.KINDS)) {
+            const w = `bases.KINDS.${k}`;
+            if (!kinds.includes(k)) bad(w, "is not a settlement tier, island or practice");
+            if (K.sale === false) str(`${w}.why`, K.why);
+            else { num(`${w}.price`, K.price, 0.1, 10); num(`${w}.demand`, K.demand, 0, 10); if (K.far !== undefined) { num(`${w}.far`, K.far, 0, 0.5); num(`${w}.floor`, K.floor, 0, 1); } }
+        }
+        if (BS.KINDS.island && BS.KINDS.island.sale === false) bad("bases.KINDS.island", "Home Key is an island's strip: owned from the start, so islands must be ownable");
+        num("bases.PRICE.base", BS.PRICE.base, 0, 100000); num("bases.PRICE.perM", BS.PRICE.perM, 0, 100); int("bases.PRICE.round", BS.PRICE.round, 1, 1000); num("bases.PRICE.sell", BS.PRICE.sell, 0, 1);
+        for (const f of fac) num(`bases.PRICE.facility.${f}`, (BS.PRICE.facility || {})[f], 0, 100000);
+        num("bases.INCOME.base", BS.INCOME.base, 0, 1000); num("bases.UPKEEP.base", BS.UPKEEP.base, 0, 1000); num("bases.UPKEEP.perFacility", BS.UPKEEP.perFacility, 0, 1000);
+        num("bases.BONUS.share", BS.BONUS.share, 0, 1); int("bases.MAX_FIXES", BS.MAX_FIXES, 1, BS.FIXES.length);
+        // ownership is a trade-off: the quietest kind for sale costs more than it earns, the busiest earns more
+        const nets = Object.values(BS.KINDS).filter(K => K.sale !== false).map(K => Math.round(BS.INCOME.base * K.demand) - BS.UPKEEP.base - BS.UPKEEP.perFacility);
+        if (!(Math.min(...nets) < 0 && Math.max(...nets) > 0)) bad("bases.KINDS", "some strips for sale must lose money a delivery (with one facility) and some make it: ownership is a trade-off");
+        unique("bases.FIXES ids", BS.FIXES.map(f => f.id));
+        const models = C.scenery.AIRFIELD.map(A => A.model);
+        for (const F of BS.FIXES) {
+            const w = `bases.FIXES.${F.id}`;
+            if (!/^[a-z][a-z0-9]*$/.test(F.id)) bad(w, "ids are lower-case letters and digits (saves store them)");
+            str(`${w}.name`, F.name); str(`${w}.desc`, F.desc); int(`${w}.cost`, F.cost, 1, 100000); int(`${w}.upkeep`, F.upkeep, 0, 1000);
+            if (F.adds !== undefined && !fac.includes(F.adds)) bad(`${w}.adds`, `${F.adds} is not a facility`);
+            if (F.model !== undefined && !models.includes(F.model)) bad(`${w}.model`, `${F.model} is not one of the airfield's buildings`);
+            if (F.income !== undefined) int(`${w}.income`, F.income, 1, 1000);
+            if ([F.adds, F.lights, F.income].filter(v => v !== undefined && v !== false).length !== 1) bad(w, "an upgrade has one effect: adds a facility, lights, or income");
+        }
+        const R = BS.REPOSITION;
+        num("bases.REPOSITION.base", R.base, 0, 10000); num("bases.REPOSITION.perKm", R.perKm, 0, 100); int("bases.REPOSITION.round", R.round, 1, 100);
+        num("bases.REPOSITION.hours", R.hours, 0, 12); num("bases.REPOSITION.kmh", R.kmh, 50, 1000); int("bases.REPOSITION.log", R.log, 1, 200);
     }
 
     // discovery: the four states in order (saves store their numbers), ranges that make sense together, and a lead's

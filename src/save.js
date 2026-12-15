@@ -21,8 +21,9 @@ import { fromVisited, newDiscovery, settle } from "./discovery.js";
 import { cleanTracks } from "./tracks.js";
 import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
+import { cleanBases, newBases } from "./bases.js";
 
-export const VERSION = 9, SLOTS = 3;
+export const VERSION = 10, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -41,7 +42,9 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null };
 // (src/tracks.js); dest, the strip picked to fly to next (null: the next island along the chain).
 // Deliveries (src/world/delivery.js, version 8): job, the load aboard, { to: its destination (always dest too), from:
 // the strip its pay was quoted from, crates, pay }; trips, the deliveries made.
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
+// Airstrips (src/bases.js, version 10): bases, the strips owned by their strip IDs, each with its upgrades' IDs (Home
+// Key from the start); home, the home base's strip ID; moves, the repositions made (fast travel between owned strips).
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, ...newBases(), best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -158,6 +161,9 @@ export const MIGRATE = {
     // the save says which version of their placement (src/data/settlements.js) made them, so a later change to it can
     // carry them over. A version-8 save holds none yet.
     8: s => Object.assign(s, { settlements: SETTLEMENTS, version: 9 }),
+    // 9 → 10: airstrip ownership and repositioning (src/bases.js). Home Key comes owned and is the home base; no other
+    // strip is owned yet, and no reposition has been made. Nothing else changes.
+    9: s => Object.assign(s, newBases(), { version: 10 }),
 };
 // (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
 const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
@@ -189,6 +195,8 @@ export function normalize(s) {
     if (!s.newer && s.job && typeof s.job === "object" && typeof s.job.to === "string") s.dest = s.job.to;
     // discovery kept consistent with the strips landed on (a newer game's save is only read: its places stay as they are)
     if (!s.newer && s.visited.every(v => typeof v === "string") && validPlaces(s)) settle(s);
+    // the strips owned, their upgrades, the home base and the repositions, as this version keeps them
+    if (!s.newer) cleanBases(s);
     return fillSettings(s);
 }
 // the discovery fields are well formed: each place's state a whole number from 1 to 3 under an ID, each lead an ID
@@ -214,6 +222,7 @@ export function problems(s) {
     if (!fin(s.best.to) || !fin(s.best.ld)) out.push("best");
     if (s.job !== null && (typeof s.job !== "object" || !(s.newer || id(s.job.to)) || !whole(s.job.crates) || ("pay" in s.job && !fin(s.job.pay)))) out.push("job");
     if (!s.owned.every(p => typeof p === "string")) out.push("owned");
+    if (!s.newer && (!s.bases || typeof s.bases !== "object" || !Object.keys(s.bases).every(id) || !id(s.home) || !s.bases[s.home] || !Array.isArray(s.moves))) out.push("bases");
     return out;
 }
 // read a record's text: the save, or null when there is none or it can't be used
