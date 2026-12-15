@@ -1,6 +1,6 @@
 # Sky Runner on Meta Quest 3: a plan for AAA-quality, maximum-performance VR
 
-**Status:** proposed (15 December 2026). Nothing here is built yet.  
+**Status:** adopted (15 December 2026); phase 0 under way (see Progress below).  
 **Goal:** Sky Runner in VR on a standalone Meta Quest 3 that looks and feels like a top-tier Quest title, at the highest
 frame rate the headset can hold. You sit in a cockpit you could reach out and touch, over the same world as on the
 desktop and phone, with nothing that makes you sick.  
@@ -10,6 +10,17 @@ desktop and phone, with nothing that makes you sick.
 in `CLAUDE.md` still holds for it.
 
 ---
+
+## Progress
+
+- **Phase 0, the half that needs no editor (December 2026):** `quest/` holds the Unity 6 project's manifest, editor
+  version and rules (`quest/CLAUDE.md`). The shared core is in C# (`quest/Packages/com.skyrunner.core`): the world
+  generation from `dmath` to `tilegen` and `sites`' settlements, and the flight model with `spec()`, reading
+  `src/data/` exported to JSON. `dotnet test` reproduces every value of `tests/fixtures/determinism.json` exactly and
+  a generated cross-check of 39,066 values (points, 213 settlements, tiles with plants); four golden flights recorded
+  from the web build replay within 2e-10 m. CI runs it on every change. Still to do in phase 0, with the editor: the
+  scene, the core in Burst jobs (checked against the managed digests), streaming one region, a grey cockpit, the
+  Android build, and the frame times on a Quest 3 in `docs/PERFORMANCE.md`.
 
 ## 0. What "AAA on Quest 3" means, honestly
 
