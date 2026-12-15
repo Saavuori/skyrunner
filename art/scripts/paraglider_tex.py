@@ -259,7 +259,7 @@ def material(name, imgs, alpha=False, double=False, normal_strength=1.0):
 
 def all_materials():
     return {
-        'chassis': material('PG_Chassis', palette()),
+        'chassis': material('PG_ChassisLow', palette()),
         'wing': material('PG_Wing', wing_atlas(), double=True),
         'glass': material('PG_Glass', glass_tex(), alpha=True, double=True),
         'disc': material('PG_PropDisc', prop_disc_tex(), alpha=True, double=True),

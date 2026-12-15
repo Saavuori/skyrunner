@@ -121,7 +121,7 @@
         "gltf": "right-handed: +angle about +Z (forward) = right wing down; +angle about +X (left) = leading edge down",
         "unity": "left-handed: +angle about +Z = left wing down (use -bank for right); +angle about +X = leading edge down"
       },
-      "note": "The pendulum: rotate the Wing node about the hang point. At rest the chord is pitched 3 deg leading edge up over the hanging trike."
+      "note": "The pendulum: rotate the Wing node about the hang point. The rest pose is the trim pose: the hang line vertical, the chord at the rigging angle, 2 deg leading edge down."
     },
     "Prop": {
       "pivot_gltf": [
@@ -332,25 +332,25 @@
     },
     "ToggleL": {
       "pivot_gltf": [
-        0.5937,
-        0.3184,
-        -0.042
+        0.5929,
+        0.3179,
+        -0.055
       ],
       "pivot_unity": [
-        -0.5937,
-        0.3184,
-        -0.042
+        -0.5929,
+        0.3179,
+        -0.055
       ],
       "pivot_in": "Wing node",
       "pivot_aircraft_gltf": [
-        0.5937,
-        1.8184,
-        -0.042
+        0.5929,
+        1.8179,
+        -0.055
       ],
       "pivot_aircraft_unity": [
-        -0.5937,
-        1.8184,
-        -0.042
+        -0.5929,
+        1.8179,
+        -0.055
       ],
       "travel_axis_gltf": [
         0,
@@ -371,25 +371,25 @@
     },
     "ToggleR": {
       "pivot_gltf": [
-        -0.5937,
-        0.3184,
-        -0.042
+        -0.5929,
+        0.3179,
+        -0.055
       ],
       "pivot_unity": [
-        0.5937,
-        0.3184,
-        -0.042
+        0.5929,
+        0.3179,
+        -0.055
       ],
       "pivot_in": "Wing node",
       "pivot_aircraft_gltf": [
-        -0.5937,
-        1.8184,
-        -0.042
+        -0.5929,
+        1.8179,
+        -0.055
       ],
       "pivot_aircraft_unity": [
-        0.5937,
-        1.8184,
-        -0.042
+        0.5929,
+        1.8179,
+        -0.055
       ],
       "travel_axis_gltf": [
         0,
@@ -409,9 +409,9 @@
     },
     "BrakeLineL": {
       "pivot_gltf": [
-        0.5937,
-        0.3184,
-        -0.042
+        0.5929,
+        0.3179,
+        -0.055
       ],
       "pivot_in": "Wing node",
       "scale_axis": "Y",
@@ -419,9 +419,9 @@
     },
     "BrakeLineR": {
       "pivot_gltf": [
-        -0.5937,
-        0.3184,
-        -0.042
+        -0.5929,
+        0.3179,
+        -0.055
       ],
       "pivot_in": "Wing node",
       "scale_axis": "Y",
@@ -433,16 +433,16 @@
     "flat_area": 34.0,
     "flat_aspect": 4.235294117647059,
     "projected_span": 10.367,
-    "projected_area": 30.29,
+    "projected_area": 30.32,
     "projected_aspect": 3.55,
     "root_chord": 3.507,
     "tip_chord": 0.928,
     "cells": 48,
-    "line_length_centre_B": 6.987,
+    "line_length_centre_B": 6.991,
     "riser_length": 0.5,
     "hang_to_canopy": 7.5,
-    "tip_drop": 2.62,
-    "trim_chord_pitch_deg": 3.0,
+    "tip_drop": 2.523,
+    "trim_chord_pitch_deg": -2.0,
     "model": "ram-air, 48 cells, reflex-leaning profile, closed tip cells and stabilos",
     "lines": "A, B, C, D rows on 12 loaded ribs a side, 3 levels of cascade; brakes 8 points a side"
   },
@@ -490,15 +490,57 @@
       "BrakeLineL": 8,
       "ToggleR": 264,
       "BrakeLineR": 8
+    },
+    "LOD1": {
+      "Chassis_LOD1": 10088,
+      "Prop_LOD1": 624,
+      "PropDisc_LOD1": 128,
+      "Throttle_LOD1": 132,
+      "FootBar_LOD1": 632,
+      "NoseWheel_LOD1": 460,
+      "WheelL_LOD1": 1488,
+      "WheelR_LOD1": 1488,
+      "NoseWheelRoll_LOD1": 1392,
+      "Canopy_LOD1": 8962,
+      "Lines_LOD1": 1164,
+      "Risers_LOD1": 1008,
+      "ToggleL_LOD1": 200,
+      "BrakeLineL_LOD1": 8,
+      "ToggleR_LOD1": 200,
+      "BrakeLineR_LOD1": 8,
+      "total": 27982
+    },
+    "LOD2": {
+      "Chassis_LOD2": 4664,
+      "Prop_LOD2": 280,
+      "PropDisc_LOD2": 64,
+      "Throttle_LOD2": 96,
+      "FootBar_LOD2": 308,
+      "NoseWheel_LOD2": 384,
+      "WheelL_LOD2": 544,
+      "WheelR_LOD2": 544,
+      "NoseWheelRoll_LOD2": 484,
+      "Canopy_LOD2": 1562,
+      "Lines_LOD2": 348,
+      "Risers_LOD2": 624,
+      "ToggleL_LOD2": 152,
+      "BrakeLineL_LOD2": 8,
+      "ToggleR_LOD2": 152,
+      "BrakeLineR_LOD2": 8,
+      "total": 10222
     }
   },
   "files": {
-    "paraglider_lod0.glb": 7128136,
-    "paraglider_fp.glb": 6392096,
-    "paraglider_wing.glb": 5778640
+    "paraglider_lod0.glb": 20111796,
+    "paraglider_fp.glb": 19375748,
+    "paraglider_wing.glb": 5778640,
+    "paraglider_lod1.glb": 5897076,
+    "paraglider_lod2.glb": 5364564,
+    "paraglider.fbx": 15234172
   },
   "materials": {
-    "PG_Chassis": "the trike: base colour, ORM, normal (2048 baked atlas on LOD0 and the rig; a 256 px palette on LOD1/LOD2 and in the first drop)",
+    "PG_Chassis": "the trike on LOD0 and the first-person rig: a 2048 baked atlas (base colour, ORM, normal)",
+    "PG_ChassisLow": "the trike on LOD1 and LOD2: a 256 px palette (base colour, ORM, flat normal), no per-part detail",
     "PG_Glass": "the wind deflector and the instrument glass: alpha blended, base colour alpha 0.22",
     "PG_Wing": "canopy (top 0..0.46 V, underside 0.5..0.96 V), ribs, lines, risers, toggles, maillons; 2048 atlas; double sided",
     "PG_PropDisc": "the spinning-propeller disc: alpha blended, double sided"

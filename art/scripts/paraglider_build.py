@@ -11,7 +11,7 @@ for m in (C, CH, W, T):
     importlib.reload(m)
 from mathutils import Vector
 
-ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['build', 'export']
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['build', 'bake', 'export', 'fbx']
 LOD_SUFFIX = {0: '', 1: '_LOD1', 2: '_LOD2'}
 MOVING = ['Prop', 'PropDisc', 'Throttle', 'FootBar', 'NoseWheel', 'NoseWheelRoll', 'WheelL', 'WheelR']
 
@@ -121,7 +121,7 @@ def sidecar(counts, files):
                      'limits_deg': {'bank': [-35, 35], 'pitch': [-25, 25]},
                      'sign': {'gltf': 'right-handed: +angle about +Z (forward) = right wing down; +angle about +X (left) = leading edge down',
                               'unity': 'left-handed: +angle about +Z = left wing down (use -bank for right); +angle about +X = leading edge down'},
-                     'note': 'The pendulum: rotate the Wing node about the hang point. At rest the chord is pitched 3 deg leading edge up over the hanging trike.'},
+                     'note': 'The pendulum: rotate the Wing node about the hang point. The rest pose is the trim pose: the hang line vertical, the chord at the rigging angle, 2 deg leading edge down.'},
             'Prop': {'pivot_gltf': v(CH.PROP_HUB), 'pivot_unity': u(CH.PROP_HUB), 'axis_gltf': [0, 0, 1], 'axis_unity': [0, 0, 1],
                      'turns': 'clockwise seen from the seat looking forward: glTF +angle about +Z; Unity -angle about +Z. 2400 rpm at full power after the 2.6:1 belt reduction, 900 at idle',
                      'blades': 3, 'diameter': round(2 * CH.PROP_R, 2)},
@@ -159,7 +159,8 @@ def sidecar(counts, files):
         'triangles': counts,
         'files': files,
         'materials': {
-            'PG_Chassis': 'the trike: base colour, ORM, normal (2048 baked atlas on LOD0 and the rig; a 256 px palette on LOD1/LOD2 and in the first drop)',
+            'PG_Chassis': 'the trike on LOD0 and the first-person rig: a 2048 baked atlas (base colour, ORM, normal)',
+            'PG_ChassisLow': 'the trike on LOD1 and LOD2: a 256 px palette (base colour, ORM, flat normal), no per-part detail',
             'PG_Glass': 'the wind deflector and the instrument glass: alpha blended, base colour alpha 0.22',
             'PG_Wing': 'canopy (top 0..0.46 V, underside 0.5..0.96 V), ribs, lines, risers, toggles, maillons; 2048 atlas; double sided',
             'PG_PropDisc': 'the spinning-propeller disc: alpha blended, double sided',
@@ -168,30 +169,72 @@ def sidecar(counts, files):
     return data
 
 
+def strip_lod_names(path):
+    """LOD1/LOD2 files: the same node names as LOD0 (Chassis_LOD1 -> Chassis), so the game can swap them freely"""
+    import struct, re
+    with open(path, 'rb') as f:
+        data = f.read()
+    jl = struct.unpack_from('<I', data, 12)[0]
+    js = json.loads(data[20:20 + jl])
+    for k in ('nodes', 'meshes'):
+        for n in js.get(k, []):
+            if 'name' in n:
+                n['name'] = re.sub(r'_LOD[12]$', '', n['name'])
+    rest = data[20 + jl:]
+    j = json.dumps(js, separators=(',', ':')).encode('utf-8')
+    j += b' ' * ((4 - len(j) % 4) % 4)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + len(rest)))
+        f.write(struct.pack('<II', len(j), 0x4E4F534A)); f.write(j); f.write(rest)
+
+
+def export_fbx(path, objs):
+    select_only(objs)
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'EMPTY', 'MESH'}, apply_unit_scale=True,
+                             apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', bake_space_transform=True,
+                             use_mesh_modifiers=True, mesh_smooth_type='FACE', use_tspace=True, add_leaf_bones=False,
+                             bake_anim=False, path_mode='COPY', embed_textures=True)
+    return os.path.getsize(path)
+
+
 def main():
     if 'build' in ARGS:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.unit_settings.system = 'METRIC'
         mats = T.all_materials()
         C.save()
-        lods = [int(a[3:]) for a in ARGS if a.startswith('lod')] or [0]
+        lods = [int(a[3:]) for a in ARGS if a.startswith('lod')] or [0, 1, 2]
         for q in lods:
             assemble(q, mats)
             C.save()
+    if 'bake' in ARGS:
+        if not bpy.data.collections.get('Paraglider_LOD0'):
+            bpy.ops.wm.open_mainfile(filepath=C.BLEND)
+        import paraglider_bake as BK
+        importlib.reload(BK)
+        objs = [o for o in bpy.data.collections['Paraglider_LOD0'].all_objects
+                if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'PG_ChassisLow']
+        BK.bake(objs, 'PG_Chassis', bpy.data.materials['PG_Glass'])
+        C.save()
     if 'export' in ARGS:
         if not bpy.data.collections.get('Paraglider_LOD0'):
             bpy.ops.wm.open_mainfile(filepath=C.BLEND)
         os.makedirs(C.OUT, exist_ok=True)
         files = {}; counts = {}
+        allobjs = []
         for q in (0, 1, 2):
             c = bpy.data.collections.get(f'Paraglider_LOD{q}')
             if not c:
                 continue
             objs = list(c.all_objects)
+            allobjs += objs
             counts[f'LOD{q}'] = {o.name: tris(o) for o in objs if o.type == 'MESH'}
             counts[f'LOD{q}']['total'] = sum(tris(o) for o in objs)
             p = os.path.join(C.OUT, f'paraglider_lod{q}.glb')
             files[os.path.basename(p)] = export_glb(p, objs)
+            if q:
+                strip_lod_names(p)
+                files[os.path.basename(p)] = os.path.getsize(p)
             if q == 0:
                 fp = [o for o in objs if o.name in FP_KEEP]
                 counts['first_person_rig'] = sum(tris(o) for o in fp)
@@ -201,6 +244,14 @@ def main():
                 counts['wing'] = {o.name: tris(o) for o in wing if o.type == 'MESH'}
                 p = os.path.join(C.OUT, 'paraglider_wing.glb')
                 files[os.path.basename(p)] = export_glb(p, wing)
+        if 'fbx' in ARGS and allobjs:
+            root0 = bpy.data.objects['Paraglider']
+            root0.name = 'Paraglider_LOD0'
+            try:
+                p = os.path.join(C.OUT, 'paraglider.fbx')
+                files[os.path.basename(p)] = export_fbx(p, allobjs)
+            finally:
+                root0.name = 'Paraglider'
         data = sidecar(counts, files)
         with open(os.path.join(C.OUT, 'paraglider.json'), 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2)

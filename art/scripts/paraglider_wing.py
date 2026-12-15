@@ -12,7 +12,7 @@ FLAT_AREA = 34.0      # m^2, laid flat
 NCELL = 48
 ARC_R = 6.5           # the spanwise arc's radius
 CANOPY_U = HANG[2] + 7.50   # the root rib's lower surface (at the 30% chord point) above the ground
-TRIM_PITCH = 3.0      # deg, the chord's angle, leading edge up, at trim with the trike hanging level
+TRIM_PITCH = -2.0     # deg, the chord's angle (leading edge up +) with the hang line vertical: the rigging angle at trim
 RISER_LEN = 0.50
 OPEN_X = 0.055        # the cell openings: the lower surface starts this far back from the nose
 CLOSED_TIP_CELLS = 3  # closed cells at each tip
@@ -38,10 +38,10 @@ def chord(s):
 
 
 def le_f(s):
-    """the leading edge's forward position relative to the root's 30 % chord point: the half-chord line is straight,
-    then the whole planform sweeps back a little towards the tips"""
+    """the leading edge's forward position relative to the root's 30 % chord point: the 80 % chord line is nearly
+    straight, so the trailing edge stays almost straight while the leading edge sweeps back to the tips (a crescent)"""
     x = s / (FLAT_SPAN / 2)
-    return 0.5 * chord(s) - 0.2 * C0 - 0.35 * x * x
+    return 0.8 * chord(s) - 0.5 * C0 - 0.25 * x * x
 
 
 def airfoil(x, s):
