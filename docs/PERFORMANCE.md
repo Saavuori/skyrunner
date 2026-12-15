@@ -468,40 +468,67 @@ after it.
 
 ## Step 5a-5: settlements and airfields (15 December 2026)
 
-Same machine and harness, all three set-ups on both backends, one run each; "before" is main at the start of the step
-(a6a2e75), "after" this step, measured the same day. A new scene, `gen-field`, flies low (90 m) towards the mainland's
-gateway port from 1.2 km out along its runway: its strip, airfield buildings and houses, and the settlements round it.
-Game time on the phone set-up (Balanced, phone screen, CPU ÷4), the worst frame in brackets where it moved:
+Same machine and harness, all three set-ups on both backends. "Before" is main at the start of the step (a6a2e75, one
+run); "first cut" the step as first finished (one run); "after" the step as merged, two runs each (both shown). A new
+scene, `gen-field`, flies low (90 m) towards the mainland's gateway port from 1.2 km out along its runway: its strip,
+airfield buildings and houses, and the settlements round it. Game time (ms) on the phone set-up (Balanced, phone
+screen, CPU ÷4):
 
-| Backend | strip | climbout | low-sea | coast-low | land-high | hills-low | gen-field |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| WebGPU | 7.45 → 7.43 | 6.71 → 6.41 | 8.37 → 8.19 | 5.92 → 5.66 | 6.18 → 7.17 (33 → 119 ms) | 8.03 → 7.75 | 8.44 |
-| WebGL2 | 9.58 → 9.65 | 7.40 → 7.68 | 11.67 → 10.71 | 5.81 → 6.02 | 6.32 → 8.33 (34 → 136 ms) | 8.14 → 8.33 | 9.88 |
+| Scene | WebGPU before | first cut | after | WebGL2 before | first cut | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| strip | 7.45 | 7.43 | 7.06, 7.32 | 9.58 | 9.65 | 9.33, 9.16 |
+| climbout | 6.71 | 6.41 | 6.29, 6.29 | 7.40 | 7.68 | 7.76, 7.54 |
+| low-sea | 8.37 | 8.19 | 7.96, 7.92 | 11.67 | 10.71 | 10.11, 10.41 |
+| coast-low | 5.92 | 5.66 | 5.55, 5.44 | 5.81 | 6.02 | 5.68, 5.68 |
+| land-high | 6.18 | 7.17 | 6.44, 6.45 | 6.32 | 8.33 | 7.06, 7.15 |
+| hills-low | 8.03 | 7.75 | 7.39, 7.05 | 8.14 | 8.33 | 7.70, 7.83 |
+| gen-field | | 8.44 | 6.97, 6.87 | | 9.88 | 9.07, 9.00 |
 
-Balanced and High at 1280×720 stay where they were (Balanced 0.8–1.4 ms of game time, High 1.9–3.4 on both;
-gen-field 1.24 and 1.36 on Balanced, 2.49 and 2.86 on High). Draw calls at gen-field: 131 on WebGPU's phone set-up
-(the strip scene at home: 217), 48 on WebGL2 (the batched props are one multi-draw there).
+Worst frames: land-high's first cut had a 119–136 ms frame (the first settlement's shaders); after, 30 ms on both.
+Draw calls at gen-field on the phone set-up: WebGPU 131 → 97, WebGL2 48 → 47. Balanced and High at 1280×720 stay
+where they were (gen-field: Balanced 1.12 and 1.21 ms, High 2.39 and 2.31, WebGPU and WebGL2).
 
-**Against the budget:** the home scenes are unchanged within the runs' noise. Over the generated land, `land-high`
-(2.5 km up, carried along at 250 m/s) now passes settlements: about 7 more draws (the strips and their far detail),
-and, the first time a settlement is built in a session, a frame of 120–136 ms in the measured window (the airfield's
-and houses' shaders, and the houses' maps copied into the props atlas), which alone adds about 0.2 ms to the average.
-`gen-field` is over the 8 ms line: 8.4 ms on WebGPU, 9.9 on WebGL2. Most of that is the scene's terrain, coast and
-plants rather than the settlement: run once with the settlements' upkeep switched off (those already built kept),
-it measured 9.2 ms on WebGPU against 8.6–8.7 with it, within the runs' noise; on WebGPU the settlement's houses cost
-about one draw a copy near (a `BatchedMesh` is a draw per copy without multi-draw).
+**Against the budget:** everything on WebGPU is under 8 ms again, gen-field included. On WebGL2 land-high is back
+under the line (7.1, 0.8 above main: the settlements' strips seen from 2.5 km up, and the HUD and map's per-frame work
+for generated places), but gen-field is not: 9.0 ms. At that spot, run with parts of the scene hidden (two runs each,
+the same scene order as the harness): hiding the settlements (still built) gives 7.7–7.9, hiding the streamed plants
+7.0–7.1. So the settlement costs about 1.2 ms on WebGL2 there (13 draws at ~0.1 ms each on the throttled CPU: four
+strips, the gateway's paint, numbers, apron and PAPI, its merged buildings and houses, the windsock, and a few in
+the shadow pass), and the plants about 2 ms, 0.3 of it a single 150 ms frame that comes from the plants (hidden, it
+goes) and was already there before this step (hills-low: 148 ms on main). The rest of the scene (terrain at four
+levels and the coast) is about 7 ms by itself. Getting under 8 there on WebGL2 needs the plants' frame fixed and
+cheaper plants on Balanced, or fewer strips drawn, which is a choice about how far settlements are seen.
 
-**What it took:**
+**What it took** (first cut, then after):
 
-- **One material for each pair of runway numbers**, kept (`world/airfield.js` `numMatFor`): each strip built made a
-  new material, and so a new shader to prepare (tens of milliseconds on the phone set-up) every time a settlement
-  came within reach.
-- **Houses drawn nearer than other props** (`TIERS.*.houses` in `src/data/scenery.js`: 1.6 km on Balanced, 4 km on
-  High): a village is a dozen copies, which on WebGPU are a dozen draws.
-- **The next stop worked out only when something changes** (`game.js` `nextStop`): the HUD asks for the target every
-  frame, and at a generated strip with nothing picked that went through the whole Fly to list.
-- Built within 10 km only, dropped beyond 13 km; plain boxes in one mesh stand in for the houses until their models
-  have loaded.
+- **One runway-number material for every strip** (`world/airfield.js`: all 36 numbers in one texture, each plate's
+  corners picked from it): a material per strip was a new shader to prepare, tens of milliseconds on the phone
+  set-up, whenever a settlement came within reach.
+- **The next stop worked out only when something changes** (`game.js` `nextStop`): the HUD asks for it every frame.
+- **The settlement's houses and airfield buildings merged** (`world/props.js` `mergedProps`, used by
+  `world/fields.js`): one mesh per material at each level of detail, a single atlas material on Balanced, so a
+  village is a draw or two (as a `BatchedMesh` it was a draw per house on WebGPU, which can't multi-draw). Merged
+  only once near enough to be drawn; the decimated level casts no shadow. The windsock stays a prop.
+- **The first settlement's shaders built ahead** (`fields.js` `warmFrame`): once the airfield models are in, a strip
+  of each surface with lights, merged buildings and a stand-in house is drawn shrunk to nothing for three frames.
+  That removed land-high's 120–136 ms frame.
+- **Distances through the air, and small details only near by day** (`DETAIL` in `src/data/settlements.js`): a
+  settlement's strip detail within 2.5 km on Balanced, the edge-light bulbs, their glow and the worn patches within
+  800 m by day; seen from 2.5 km up nothing but the strip is drawn.
+- **The discovery state's ID parsing kept** (`discovery.js` `placeId`, `stripOf`): the HUD, the map and the sighting
+  checks asked for it many times a frame, a string split each time (0.5 ms of land-high's game time on WebGL2).
+- **Moving props moved only near** (`props.animate` in `data/scenery.js`): a far windsock no longer re-sends its
+  batch's matrices every frame.
+- Houses drawn to 1.6 km on Balanced, 4 km on High (`TIERS.*.houses`); settlements built within 10 km, dropped beyond
+  13 km.
+
+**The two console warnings.** "CopyExternalImageToTexture … fails extracting valid resource" on WebGPU (on WebGL2:
+"texSubImage2D: The source data has been detached") came from the props atlas closing a model's own pictures once
+copied into the atlas, while the streamed plants (step 5a-4's boreal and tundra boulders) draw the same models with
+those pictures: the atlas now leaves the plants' models' pictures alone. TSL's "Vertex attribute "normal" not found"
+comes from the streamed terrain's material (`world/stream.js`, step 5a-3): its tiles carry no normals (the shader
+works them out from the height gradient), but the shadow's normal bias asks for the geometry's normal and falls back
+to straight up, which is near enough for ground. It is harmless and was not changed here.
 
 ## Download sizes (step 1a)
 

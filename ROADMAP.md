@@ -396,7 +396,7 @@ Fly to list now offers a ferry to the mainland.
   thread). Every strip is long enough for the starting aircraft, light, with a 1.5× margin (checked by the tests).
 - **Drawn:** the islands' runway builder with markings by surface (a new packed-dirt texture), a windsock, edge lights
   and PAPI at towns and bigger, the airfield's Blender models by tier (fuel tank, hangar, terminal, tower), and the
-  houses by biome as batched props (one draw per model), plain boxes until the models load. Two new houses made in
+  houses by biome, merged per settlement (one or two draws), plain boxes until the models load. Two new houses made in
   Blender with LOD1s: a boreal log cabin and an arid adobe house (`art/scripts/env_village_b.py`, saved in
   `art/blender/environment.blend`, `assets/env/village/`). Built within 10 km of the aircraft, dropped beyond 13 km;
   the settlements round it come from a worker of their own.
@@ -417,10 +417,14 @@ Fly to list now offers a ferry to the mainland.
   tiles from both; every strip suits the starting aircraft light; surfaces and sizes by tier; the ferry there and
   back; standing on and landing on a generated strip; discovery's four states there; a delivery's pay to a generated
   airfield; the version-8 save. Screenshots 82–89.
-- **Measured** (docs/PERFORMANCE.md): the home scenes unchanged; on the phone set-up, high over the generated land
-  6.2 → 7.2 ms of game time on WebGPU and 6.3 → 8.3 on WebGL2 (a few more draws, and the first build's shaders); the
-  new gen-field scene, low over the gateway port, 8.4 ms on WebGPU and 9.9 on WebGL2, over the 8 ms line, mostly the
-  scene's terrain and coast. Runway-number materials shared, houses drawn to 1.6 km on Balanced.
+- **Measured** (docs/PERFORMANCE.md): on the phone set-up the home scenes unchanged or a little faster; high over
+  the generated land 6.4 ms of game time on WebGPU (6.2 on main) and 7.1 on WebGL2 (6.3); the new gen-field scene,
+  low over the gateway port, 6.9 ms on WebGPU and 9.0 on WebGL2, over the 8 ms line there: the settlement costs about
+  1.2 ms of it, the streamed plants about 2 (with a 150 ms frame of theirs that predates this step), the terrain and
+  coast the rest. To get there: one runway-number material for all strips, the houses and airfield buildings merged
+  per settlement (a draw or two a village on any backend), the first settlement's shaders built ahead, detail by
+  distance through the air, the discovery state's ID parsing kept, far windsocks not moved. The props atlas no
+  longer closes pictures the streamed plants still draw (the WebGPU "CopyExternalImageToTexture" warning).
 - **Left:** coarse tiles (level 8 and up, seen from far) don't show the levelling; the settlements are judged per cell
   on its own face (a cell on a cube face's edge sees fewer neighbours); the first settlement worked out on the main
   thread costs the coarse grids (a second or more on a phone; the workers usually have it first); places more than
