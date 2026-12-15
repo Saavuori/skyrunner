@@ -689,28 +689,22 @@ Everything is seeded; nothing is stored.
 - Content (`src/data/`) holds the tables these draws index into: the chance of each island type, the forecast
   tables, the goods. Changing a chance changes which islands get which type; the chain's geography does not move.
 
-## The Quest build and the shared core (`quest/`)
+## The Quest build and the shared core (github.com/Saavuori/skyrunnerVR)
 
-`quest/` is the native Meta Quest 3 build (`docs/QUEST3_PLAN.md`), a Unity 6 project with its own rules in
-`quest/CLAUDE.md`. It shares no code with the web game at run time; it shares the world, the flight model and the
-content through a contract the tests hold:
+The native Meta Quest 3 build (`docs/QUEST3_PLAN.md`) is a Unity 6 project in its own repository,
+**Saavuori/skyrunnerVR**, which has this repository as a git submodule (`web/`, pinned to a commit). It shares no code
+with the web game at run time; it shares the world, the flight model and the content through a contract:
 
-- `quest/Packages/com.skyrunner.core` is the web build's world generation and flight model in plain C# (a Unity
-  package with no engine references; `quest/dotnet/` builds the same sources for .NET): `World/` ports `dmath`,
-  `planet`, `ids`, `grid`, `islands`, `geo`, `climate`, `drainage`, `biome`, the deterministic part of `sites`,
-  `height` and `tilegen`; `Flight/` ports `physics.js`, `aero.js`, the simple engine and `spec()`, with the ground
-  behind an interface (`HomeGround`: jobs.js's `groundAt` over the loaded islands).
-- **Content:** `quest/tools/export-data.mjs` writes `src/data/` to `Runtime/Data/*.json` (each with its `VERSION` and a
-  digest of its numbers, which the loader checks); `--check` fails when they differ.
-- **World: bit-exact.** `quest/Tests/Core.Tests` (xUnit, `dotnet test`) rebuilds `tests/determinism-probe.js` in C#
-  and compares it with `tests/fixtures/determinism.json` value for value, and compares a generated cross-check
-  (`quest/tools/make-probes.mjs` → `quest/Tests/Fixtures/cross-probes.json`: points, settlements, tiles). A change
-  that moves the world regenerates both in the same change.
-- **Flight: within tolerance.** `quest/tools/record-flights.js` (Playwright) flies the web build's model under a
-  scripted pilot into `tests/fixtures/golden-flights.json`; the C# model replays the inputs and stays within 1e-6 m and
-  m/s (the transcendental functions are the platform's on both sides, so not bit-exact); `spec()` matches exactly.
-- CI: `.github/workflows/quest-core.yml` runs the checks and the tests on changes to `quest/`, the world, the flight
-  model, the data or the fixtures. Vercel serves neither `quest/` nor `.github/`.
+- Its shared core is this repository's world generation (`dmath` to `tilegen` and the deterministic part of `sites`)
+  and flight model (`physics.js`, `aero.js`, the simple engine, `spec()`) ported to plain C#.
+- **Content:** its `tools/export-data.mjs` writes this repository's `src/data/` to JSON; a check fails when they differ.
+- **World: bit-exact.** Its tests rebuild `tests/determinism-probe.js` in C# and compare it with
+  `tests/fixtures/determinism.json` (here) value for value, plus a generated cross-check of its own.
+- **Flight: within tolerance.** `tests/fixtures/golden-flights.json` (here) holds four flights of the web build's model
+  under a scripted pilot (recorded by the VR repository's `tools/record-flights.js`); the C# model replays them
+  within 1e-6 m and m/s; `spec()` matches exactly.
+- So: a change here that moves the world or the flight model regenerates these fixtures in the same change, and is
+  then ported in the VR repository, whose CI checks this repository's latest main once a day.
 
 ## Assets
 

@@ -5,25 +5,3 @@ debug.log
 # Python bytecode from the Blender scripts
 __pycache__/
 
-# quest/: the native Quest 3 build (Unity 6). Unity's and .NET's generated files stay out.
-quest/[Ll]ibrary/
-quest/[Tt]emp/
-quest/[Oo]bj/
-quest/[Bb]uild/
-quest/[Bb]uilds/
-quest/[Ll]ogs/
-quest/[Uu]ser[Ss]ettings/
-quest/MemoryCaptures/
-quest/*.csproj
-quest/*.sln
-quest/*.slnx
-quest/*.unityproj
-quest/*.pidb
-quest/*.booproj
-quest/*.apk
-quest/*.aab
-quest/.vs/
-quest/.idea/
-quest/**/bin/
-quest/**/obj/
-quest/**/TestResults/

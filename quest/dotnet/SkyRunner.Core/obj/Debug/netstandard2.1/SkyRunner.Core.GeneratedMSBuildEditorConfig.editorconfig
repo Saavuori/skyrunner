@@ -1,0 +1,8 @@
+is_global = true
+build_property.RootNamespace = SkyRunner.Core
+build_property.ProjectDir = C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.CsWinRTUseWindowsUIXamlProjections = false
+build_property.EffectiveAnalysisLevelStyle = 
+build_property.EnableCodeStyleSeverity = 

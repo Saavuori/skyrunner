@@ -44,6 +44,15 @@ Much of the "next level" list is already in the game:
 - **Measuring and tuning:** three.js is minified (3.9 MB down to 1.2 MB); a Frame stats readout (menu, or `?stats`) shows frame rate, frame times, draw calls and triangles on any device; far forests are thinned, down to 40% of their trees from 4 km, which cuts a fifth of the triangles at the home strip and more between islands.
 - **Flight tests:** `tests/flight.test.js` runs the real game headless and checks the take-off run, frame-rate independence, stall speeds, wing drop, stall recovery, crosswind touchdowns, runs and stops on each surface, slopes, the cargo's pitch effect, trim, engine heat, weather, time of day, the easy islands, island approaches, each aircraft, the missions, replays, adaptive resolution and both renderer backends.
 
+## The Quest build moves to its own repository
+
+- The Unity project and the shared C# core moved from `quest/` to **github.com/Saavuori/skyrunnerVR**, with their
+  history. That repository has this one as a git submodule (`web/`, pinned), runs the determinism and golden-flight
+  checks in its own CI (also against this repository's latest main every day), and its README says how to run the
+  demo on a Quest 3.
+- Removed here: `quest/` and `.github/workflows/quest-core.yml`. Kept here: `tests/fixtures/determinism.json`,
+  `tests/fixtures/golden-flights.json` and `tests/determinism-probe.js`, which the VR build is held to.
+
 ## Quest 3, phase 0 (the half that needs no editor): the shared core in C#
 
 The first step of `docs/QUEST3_PLAN.md`: the world and the flight model in C#, held to the web build's numbers, before

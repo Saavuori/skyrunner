@@ -1,0 +1,10 @@
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\bin\Debug\netstandard2.1\SkyRunner.Core.deps.json
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\bin\Debug\netstandard2.1\SkyRunner.Core.dll
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\bin\Debug\netstandard2.1\SkyRunner.Core.pdb
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.AssemblyInfoInputs.cache
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.AssemblyInfo.cs
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.csproj.CoreCompileInputs.cache
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.sourcelink.json
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.dll
+C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac\quest\dotnet\SkyRunner.Core\obj\Debug\netstandard2.1\SkyRunner.Core.pdb

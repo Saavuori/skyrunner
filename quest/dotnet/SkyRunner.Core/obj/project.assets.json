@@ -1,0 +1,82 @@
+{
+  "version": 4,
+  "targets": {
+    "netstandard2.1": {}
+  },
+  "libraries": {},
+  "projectFileDependencyGroups": {
+    "netstandard2.1": []
+  },
+  "packageFolders": {
+    "C:\\Users\\samps\\.nuget\\packages\\": {}
+  },
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectUniqueName": "C:\\projects\\skyrunner\\.claude\\worktrees\\sky-runner-master-plan-72a9ac\\quest\\dotnet\\SkyRunner.Core\\SkyRunner.Core.csproj",
+      "projectName": "SkyRunner.Core",
+      "projectPath": "C:\\projects\\skyrunner\\.claude\\worktrees\\sky-runner-master-plan-72a9ac\\quest\\dotnet\\SkyRunner.Core\\SkyRunner.Core.csproj",
+      "packagesPath": "C:\\Users\\samps\\.nuget\\packages\\",
+      "outputPath": "C:\\projects\\skyrunner\\.claude\\worktrees\\sky-runner-master-plan-72a9ac\\quest\\dotnet\\SkyRunner.Core\\obj\\",
+      "projectStyle": "PackageReference",
+      "configFilePaths": [
+        "C:\\projects\\skyrunner\\.claude\\worktrees\\sky-runner-master-plan-72a9ac\\quest\\NuGet.Config",
+        "C:\\Users\\samps\\AppData\\Roaming\\NuGet\\NuGet.Config"
+      ],
+      "originalTargetFrameworks": [
+        "netstandard2.1"
+      ],
+      "sources": {
+        "https://api.nuget.org/v3/index.json": {}
+      },
+      "frameworks": {
+        "netstandard2.1": {
+          "framework": "netstandard2.1",
+          "targetAlias": "netstandard2.1",
+          "projectReferences": {}
+        }
+      },
+      "warningProperties": {
+        "allWarningsAsErrors": true,
+        "warnAsError": [
+          "NU1605"
+        ]
+      },
+      "restoreAuditProperties": {
+        "enableAudit": "true",
+        "auditLevel": "low",
+        "auditMode": "direct"
+      },
+      "SdkAnalysisLevel": "10.0.400"
+    },
+    "frameworks": {
+      "netstandard2.1": {
+        "framework": "netstandard2.1",
+        "targetAlias": "netstandard2.1",
+        "imports": [
+          "net461",
+          "net462",
+          "net47",
+          "net471",
+          "net472",
+          "net48",
+          "net481"
+        ],
+        "assetTargetFallback": true,
+        "warn": true,
+        "downloadDependencies": [
+          {
+            "name": "NETStandard.Library.Ref",
+            "version": "[2.1.0, 2.1.0]"
+          }
+        ],
+        "frameworkReferences": {
+          "NETStandard.Library": {
+            "privateAssets": "all"
+          }
+        },
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.405\\RuntimeIdentifierGraph.json"
+      }
+    }
+  }
+}
