@@ -19,19 +19,17 @@ import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
 
-// the runway numbers' material, one for each pair of numbers, kept: a new material is a new shader to prepare (tens of
-// milliseconds on a phone), and the generated world builds strips as the aircraft flies
-const NUMS = new Map();
-function numMatFor(nums) {
-    const key = nums.join("/");
-    let m = NUMS.get(key);
-    if (!m) {
-        m = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
-        m.map = designatorTex(nums); m.needsUpdate = true;
-        NUMS.set(key, m);
-    }
-    return m;
+// the runway numbers: one material for every strip, its texture all 36 numbers in a 6 × 6 grid (a new material is a new
+// shader to prepare, tens of milliseconds on a phone, and the generated world builds strips as the aircraft flies)
+let NUM_MAT = null;
+function numMat() {
+    if (NUM_MAT) return NUM_MAT;
+    NUM_MAT = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
+    NUM_MAT.map = designator(); NUM_MAT.needsUpdate = true;
+    return NUM_MAT;
 }
+// where number n's (1 to 36) plate is in that texture: (u, v) of the plate's corners scaled into its cell
+const numUV = (n, u, v) => { const k = n - 1, c = k % 6, r = Math.floor(k / 6); return [(c + u) / 6, (5 - r + v) / 6]; };
 
 // ---------- airfield ----------
 function asphaltTexture() {
@@ -114,15 +112,14 @@ const bulbGeo = new THREE.SphereGeometry(0.22, 8, 6); bulbGeo.userData.shared = 
 const papiGeo = new THREE.BoxGeometry(2.4, 1.0, 1.2); papiGeo.userData.shared = true;
 export const PAPI_W = new THREE.Color("#ffffff"), PAPI_R = lin("#ff2a1a");
 function scaleUV(geo, su, sv) { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * su, u.getY(i) * sv); return geo; }
-// both ends' runway numbers in one texture, side by side, so the two share a material and a draw call
-function designator(nums) {
-    const [c, g] = canvas(512, 384);
+// every runway number, 01 to 36, in one texture (a cell of 160 × 240 each), so all strips share a material
+function designator() {
+    const W = 160, H = 240, [c, g] = canvas(W * 6, H * 6);
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = "bold 300px Arial, Helvetica, sans-serif";
-    nums.forEach((num, i) => { g.save(); g.translate(128 + 256 * i, 200); g.scale(0.62, 1.15); g.fillText(num, 0, 0); g.restore(); });
+    g.font = `bold ${Math.round(H * 0.78)}px Arial, Helvetica, sans-serif`;
+    for (let n = 1; n <= 36; n++) { const k = n - 1; g.save(); g.translate(W * (k % 6 + 0.5), H * (Math.floor(k / 6) + 0.52)); g.scale(0.62, 1.15); g.fillText(String(n).padStart(2, "0"), 0, 0); g.restore(); }
     return canvasTex(c, true, false);
 }
-const designatorTex = designator;
 function quads(list, y) {
     const P = [];
     for (const [cx, cz, w, l] of list) { const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - l / 2, z1 = cz + l / 2; P.push(x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z0, x0, y, z1, x1, y, z1); }
@@ -136,7 +133,9 @@ function quads(list, y) {
 // opts, for the generated world's strips (world/fields.js), built in a group of their own placed in the frame:
 //   ground(x, z): the ground's height at (x, z) of that group (else the island's landH); owner: the props' owner
 //   (world/props.js, its copies placed with it); models: which of the airfield's buildings stand there (else all);
-//   lights: edge lights and PAPI (else all strips have them); sister: a parked sister ship on High (else yes)
+//   lights: edge lights and PAPI (else all strips have them); sister: a parked sister ship on High (else yes);
+//   merge: an array the buildings' copies that never move go into ({ model, m, skip }, m in the group's parent's frame),
+//   for the caller to merge (world/props.js mergedProps), instead of props of their own
 export function buildRunway(is, opts = {}) {
     const rw = is.rw, g = new THREE.Group(), r = rng(is.n * 31 + 5), paved = rw.surf === "paved" || !rw.surf;
     const near = new THREE.Group(); near.userData.bakeRoot = true; g.add(near);
@@ -154,6 +153,8 @@ export function buildRunway(is, opts = {}) {
     const groundAt = (x, z) => { const [wx, wz] = wxz(g, x, z); return ground(wx, wz) - 0.05 - rwElevAt0(rw, g, x, z); };
     const envProp = (model, x, z, yaw, parts, skip) => {
         const w = new V3(x, 0, z).applyMatrix4(g.matrix), m = new THREE.Matrix4().compose(new V3(w.x, ground(w.x, w.z) - 0.05, w.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), heading + yaw * Math.PI / 180), new V3(1, 1, 1));
+        // (the copies that never move, handed back to be merged when asked: opts.merge)
+        if (opts.merge && !parts) { opts.merge.push({ model, m, skip }); return null; }
         return addProp(is.afOwner, model, m, "prop", parts, skip);
     };
     // local frame: +Z runs along the runway, +X across towards the hangar
@@ -174,7 +175,6 @@ export function buildRunway(is, opts = {}) {
         for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
         for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
     }
-    const nums = [];
     // with the Blender PAPI (assets/env/airfield/papi.glb) the lights are its lenses, in housings (props) beside them
     const PK = env && kit("papi"), lensGeo = PK && PK.lods[0].get("papi|K_PAPILens");
     const papi = new THREE.InstancedMesh(lensGeo || papiGeo, AF.papi, 8);
@@ -189,19 +189,16 @@ export function buildRunway(is, opts = {}) {
         } else for (let k = 0; k < 6; k++) boards.push([(k - 2.5) * (rw.hw * 2 - 3) / 5, e * (rw.len / 2 - 2), 2.2, 0.5]);
         // runway number: the heading of an aircraft landing over this end, readable on the approach
         const hdg = (Math.atan2(-e * rw.dx, e * rw.dz) * 180 / Math.PI + 360) % 360, num = String(Math.round(hdg / 10) || 36).padStart(2, "0");
-        nums.push(num);
         const dgeo = new THREE.PlaneGeometry(6.5, 10); dgeo.rotateX(-Math.PI / 2);
-        const uv = dgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + nums.length - 1) / 2);
-        const d = new THREE.Mesh(dgeo, AF.paint); d.userData.num = true; d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
+        const uv = dgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ...numUV(+num, uv.getX(i), uv.getY(i)));
+        const d = new THREE.Mesh(dgeo, numMat()); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
         // the PAPI's four lights: instances of one box, coloured and placed each frame (main.js)
         const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
         if (lights) papis.push({ inst: papi, base: papis.filter(p => p.inst === papi).length * 4, z: e * (rw.len / 2 - 90), at, atL: at.clone(), is, hw: rw.hw, y: lensGeo ? groundAt(-(rw.hw + 8), e * (rw.len / 2 - 90)) : 0.7, q: lensGeo ? new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), e < 0 ? Math.PI : 0) : undefined });
         if (lights && lensGeo) for (let k = 0; k < 4; k++) envProp("papi", -(rw.hw + 8 + k * 6), e * (rw.len / 2 - 90), e < 0 ? 180 : 0, null, ["K_PAPILens"]);
     }
-    const numMat = numMatFor(nums);
-    for (const o of near.children) if (o.userData.num) o.material = numMat;
     if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; near.add(pm); }
-    near.add(new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn));
+    const worn = new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn); worn.userData.small = true; near.add(worn);
     if (boards.length) {
         const bg = new THREE.BoxGeometry(1, 0.35, 1), bm = new THREE.InstancedMesh(bg, AF.marker, boards.length), o = new THREE.Object3D();
         boards.forEach(([x, z, w, l], i) => { o.position.set(x, 0.17, z); o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });
@@ -216,13 +213,13 @@ export function buildRunway(is, opts = {}) {
     if (env) { dm.scale.setScalar(0.4); for (const [x, z] of spots) envProp("runway_edge_light", x, z, 0, null, ["K_EdgeLens"]); }
     spots.forEach(([x, z], i) => { dm.position.set(x, env ? 0.43 : 0.35, z); dm.updateMatrix(); bl.setMatrixAt(i, dm.matrix); bl.setColorAt(i, BULB); });
     for (let i = 0; i < 16; i++) { dm.position.set(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.3, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); dm.updateMatrix(); bl.setMatrixAt(spots.length + i, dm.matrix); bl.setColorAt(spots.length + i, GREEN); }
-    bl.frustumCulled = false;
+    bl.frustumCulled = false; bl.userData.small = true;
     near.add(bl);
     {
         const P = [], C = [];
         for (const [x, z] of spots) { P.push(x, 0.5, z); C.push(1, 0.9, 0.7); }
         for (let i = 0; i < 16; i++) { P.push(-rw.hw + 1 + (i % 8) * (rw.hw * 2 - 2) / 7, 0.45, (i < 8 ? -1 : 1) * (rw.len / 2 + 3)); C.push(0.3, 1, 0.45); }
-        const pts = lightSprites(rwGlowMat, { aPos: [P, 3], aCol: [C, 3] }); pts.renderOrder = 2; g.add(pts);
+        const pts = lightSprites(rwGlowMat, { aPos: [P, 3], aCol: [C, 3] }); pts.renderOrder = 2; g.add(pts); is.glow = pts;
     }
     }
     // the Blender hangar, terminal, fuel tank, tower and windsock (data/scenery.js AIRFIELD)

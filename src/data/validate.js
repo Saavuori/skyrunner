@@ -320,6 +320,7 @@ export function validateContent(C = CONTENT) {
         if (typeof T.shadows !== "boolean") bad(`${w}.shadows`, "must be true or false");
         if (typeof T.impostorNormals !== "boolean") bad(`${w}.impostorNormals`, "must be true or false");
         if (![256, 512, 1024, 2048].includes(T.ground.size)) bad(`${w}.ground.size`, "must be 256, 512, 1024 or 2048");
+        num(`${w}.props.animate`, T.props.animate, 50, T.props.far);
         if (T.props.atlas !== undefined && ![256, 512, 1024].includes(T.props.atlas)) bad(`${w}.props.atlas`, "must be 256, 512 or 1024 (or left out)");
     }
     for (const [k, v] of Object.entries(SC.GROUND_SETS)) num(`scenery.GROUND_SETS.${k}`, v, 0.5, 50);
@@ -432,6 +433,7 @@ export function validateContent(C = CONTENT) {
         if (reach > ST.CELLS.margin * cell * 1.4) bad("settlements.CELLS.margin", `a strip's levelled ground reaches ${Math.round(reach)} m from its middle: keep the spots further from the cell's edge`);
         num("settlements.WIND.min", ST.WIND.min, 0, 10); num("settlements.WIND.max", ST.WIND.max, ST.WIND.min, 15);
         num("settlements.REGION.km", ST.REGION.km, 20, 400);
+        for (const t of ["high", "balanced"]) { num(`settlements.DETAIL.${t}`, ST.DETAIL[t], 500, 10000); num(`settlements.DETAIL.smallByDay.${t}`, ST.DETAIL.smallByDay[t], 100, ST.DETAIL[t]); }
     }
 
     // discovery: the four states in order (saves store their numbers), ranges that make sense together, and a lead's

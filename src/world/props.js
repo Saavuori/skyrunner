@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { KINDS as FLORA_KINDS } from "../data/biomes.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { save } from "../progress.js";
 import { SUN, scene } from "../render/graphics.js";
 import { attribute, float, int, normalMap, texture, uv, vec3, vec4 } from "three/tsl";
@@ -74,6 +76,7 @@ function cullable(bm, geos) {
 // and rock in sight instead of one per model (about thirty), and a fraction of the texture memory. The models' own
 // textures are never sent to the GPU. High keeps a batch per model with its full-size maps.
 const PROP_MODELS = Object.entries(MODELS).filter(([k]) => k !== "vegetation" && k !== "biome").flatMap(([, v]) => v);
+const FLORA_MODELS = new Set(FLORA_KINDS.map(k => k.model));
 const AT = { size: 0, cap: 0, layers: new Map(), a: null, b: null, ctx: null, mats: new Map(), shared: new Map() };
 function atlasLayer(K, mat) {
     const T = TIERS[save.gfx] || TIERS.balanced, S = T.props.atlas || 0;
@@ -102,9 +105,10 @@ function atlasLayer(K, mat) {
         B[o + p] = nrm[p]; B[o + p + 1] = nrm[p + 1]; B[o + p + 2] = orm[p + 1]; B[o + p + 3] = orm[p];
     }
     for (const t of [AT.a, AT.b]) { t.addLayerUpdate(L); t.needsUpdate = true; }
-    // the model's own maps are not needed any more (they were never drawn)
+    // the model's own maps are not needed any more (they were never drawn), unless the streamed plants draw the model
+    // with them too (their boulders: world/biomeflora.js), which would then upload a closed picture
     const others = [...K.mats.values()].filter(m => m !== mat);
-    for (const t of new Set([mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap])) {
+    if (!FLORA_MODELS.has(key.split("|")[0])) for (const t of new Set([mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap])) {
         if (!t || others.some(m => [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.aoMap].includes(t))) continue;
         t.dispose(); if (t.image && t.image.close) t.image.close();
     }
@@ -155,6 +159,48 @@ function sharedAdd(bm, src, layer) {
     U.v = v; U.i = i;
     cullable(bm, [src]);
     return bm.addGeometry(g);
+}
+// Copies that never move against their parent, merged: one mesh per material for every copy given (copies: [{ model,
+// m: its matrix in the parent's frame, skip: as addProp's }]), from level L of each model (its LOD1 if L is 1 and it
+// has one). On tiers with an atlas every baked material is the atlas's, so a whole village is one or two draws on any
+// backend (a BatchedMesh is a draw per copy where the browser can't multi-draw, as WebGPU can't). Lamps keep their own
+// material, and only at level 0; only level 0 casts shadows (the batched props cast them only near, too). The meshes'
+// geometry is their own: dispose it with them.
+export function mergedProps(copies, L) {
+    const by = new Map();
+    for (const c of copies) {
+        const K = kit(c.model);
+        if (!K) continue;
+        const lod = (L && K.lods[L]) || K.lods[0];
+        for (const [mk, src] of lod) {
+            if (c.skip && c.skip.some(n => mk.endsWith("|" + n))) continue;
+            // (lamps only with the full models: each is a draw of its own)
+            if (L && K.mats.get(mk).userData.lamp) continue;
+            const mat = K.mats.get(mk), layer = atlasLayer(K, mat), use = layer >= 0 ? atlasMaterial(mat.side) : mat;
+            const n = src.attributes.position.count, g = new THREE.BufferGeometry();
+            g.setAttribute("position", src.attributes.position.clone());
+            g.setAttribute("normal", src.attributes.normal ? src.attributes.normal.clone() : new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            g.setAttribute("uv", src.attributes.uv ? src.attributes.uv.clone() : new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+            if (layer >= 0) g.setAttribute("layer", new THREE.BufferAttribute(new Float32Array(n).fill(layer), 1));
+            g.setIndex(src.index ? src.index.clone() : [...Array(n).keys()]);
+            if (!src.attributes.normal) g.computeVertexNormals();
+            g.applyMatrix4(c.m);
+            if (!by.has(use)) by.set(use, { geos: [], lamp: !!mat.userData.lamp, cast: !L && !mat.userData.lamp });
+            by.get(use).geos.push(g);
+            if (mat.userData.lamp) PR.lamps.add(mat);
+        }
+    }
+    const out = [];
+    for (const [mat, e] of by) {
+        const geo = mergeGeometries(e.geos);
+        e.geos.forEach(g => g.dispose());
+        if (!geo) continue;
+        geo.computeBoundingSphere();
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = e.cast; m.receiveShadow = !e.lamp; m.name = `merged props ${mat.name || ""}`;
+        out.push(m);
+    }
+    return out;
 }
 export const propsAtlas = () => ({ size: AT.size, layers: AT.layers.size, batches: AT.shared.size });
 // add a copy of model at matrix m (world) for owner (an island); cat: "rock" or "prop" (which tier distances);
@@ -237,8 +283,9 @@ function show(it, L) {
 // once a frame
 export function propsFrame(cam) {
     const tierKey = save.gfx, T = TIERS[tierKey] || TIERS.balanced;
-    // the moving ones every frame
-    for (const it of PR.moving) if (it.ids && it.parts) for (const [bm, id, t] of it.ids) if (t[0] === "P") bm.setMatrixAt(id, it.parts[t.slice(1)] || it.m);
+    // the moving ones every frame, those near enough to see it (a batch's matrices are sent whole when one changes)
+    const near2 = T.props.animate * T.props.animate;
+    for (const it of PR.moving) if (it.ids && it.parts && it.p.distanceToSquared(cam) < near2) for (const [bm, id, t] of it.ids) if (t[0] === "P") bm.setMatrixAt(id, it.parts[t.slice(1)] || it.m);
     // lamps glow at night and dimly by day
     const k = SUN.y > 0.1 ? 0.15 : SUN.y > -0.05 ? 0.15 + (0.1 - SUN.y) / 0.15 * 0.85 : 1;
     for (const m of PR.lamps) m.emissiveIntensity = m.userData.lamp * k;
@@ -252,7 +299,7 @@ export function propsFrame(cam) {
         if (dO > far && !O.live) continue;
         let live = 0;
         for (const it of O.items) {
-            const D = it.cat === "rock" ? T.rocks : it.cat === "house" ? T.houses : T.props, d = it.p.distanceTo(cam);
+            const D = it.cat === "rock" ? T.rocks : T.props, d = it.p.distanceTo(cam);
             show(it, d > D.far ? -1 : d < D.lod0 ? 0 : 1);
             if (it.lod >= 0) live++;
         }

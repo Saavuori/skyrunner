@@ -101,3 +101,7 @@ export const NAMES = {
 export const GATEWAY = { step: 15, km0: 150, km1: 1400, every: 6 };
 // The region a generated place's map, place list and "Fly to" list cover: the places within km of it
 export const REGION = { km: 120 };
+// How far (m) a settlement's strip detail (paint, numbers, markers, edge lights, PAPI) is drawn, by graphics tier: on a
+// phone's screen it is lost well before the islands' 5 km, and the settlements are many. smallByDay: by day, how near
+// the details too small to see further are drawn (the edge-light bulbs and their glow, the worn patches): a draw each
+export const DETAIL = { high: 7000, balanced: 2500, smallByDay: { high: 2500, balanced: 800 } };

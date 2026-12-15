@@ -19,17 +19,20 @@ export const UNKNOWN = 0, SIGHTED = 1, CHARTED = 2, VISITED = 3;
 export { STATES };
 
 // the place an ID names, as the place's own ID: a strip's ID gives its island's; null for an ID that is no place
-export function placeId(id) {
+// (both asked many times a frame, by the HUD, the map and the sighting checks: the answers are kept, the IDs being few)
+const PLACE_OF = new Map(), STRIP_OF = new Map();
+const kept = (M, id, f) => { let v = M.get(id); if (v === undefined) { if (M.size > 4096) M.clear(); v = f(id); M.set(id, v); } return v; };
+export const placeId = id => kept(PLACE_OF, id, id => {
     const p = parseHome(id);
     if (!p) { const g = parseGen(id); return g ? genPlaceId(g.face, g.x, g.y) : null; }
     return p.kind === "islet" ? id : islandId(p.n);
-}
+});
 // the strip of a place (null for an islet)
-export function stripOf(id) {
+export const stripOf = id => kept(STRIP_OF, id, id => {
     const p = parseHome(id);
     if (!p) { const g = parseGen(id); return g ? genStripId(g.face, g.x, g.y) : null; }
     return p.kind === "islet" ? null : stripId(p.n);
-}
+});
 // the island or islet itself (null if this world has no such place)
 export const placeOf = id => { const p = placeId(id); return p ? byId(p) : null; };
 
