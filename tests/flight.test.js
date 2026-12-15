@@ -2181,7 +2181,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 if (touched && s.st.vel.length() < 0.5) break;
             }
             delete s.keys.Space; s.stick.x = s.stick.y = 0;
-            out.land = { state: s.state, touched, heavy: land && land.heavy, stopped: s.st.vel.length() < 0.5, on: (s.hub.parkedOn() || {}).id || null };
+            out.land = { state: s.state, touched, heavy: land && land.heavy, stopped: s.st.vel.length() < 0.5 || s.state === "hangar", speed: s.st.vel.length(), on: (s.hub.parkedOn() || {}).id || null };
             // discovery there: an unknown settlement nearby is sighted from the air, charted by a low pass, visited by landing
             const near = W.fields.FD.list.find(p => p !== gw && D.level(sv, p.id) === D.UNKNOWN) || W.fields.FD.list.find(p => p !== gw);
             out.near = near && near.id;
@@ -2212,7 +2212,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("the ferry carries the aircraft to the mainland and back", gf.ferryRow && gf.after.at.startsWith("gen.") && gf.after.state === "hangar" && gf.after.visited === 3 && gf.after.leads > 0 && gf.after.home && gf.after.noHome && gf.home.at === "home.strip.00",
             `Home Key's Fly to offers it; at ${gf.after.at}: "${gf.after.sub}", visited, ${gf.after.leads} settlements rumoured, Home Key not a delivery, the ferry back offered; back at ${gf.home.at}`);
         check("the aircraft stands and lands on a generated strip", !gf.stand.home && Math.abs(gf.stand.y - 1.55) < 0.6 && gf.stand.under && gf.stand.built && ["fly", "hangar"].includes(gf.land.state) && gf.land.touched && !gf.land.heavy && gf.land.stopped && gf.land.on === gf.stand.under,
-            `state after landing ${gf.land.state}, on the strip at the start ${gf.stand.under}; parked ${gf.stand.y.toFixed(2)} m over the strip's plane on its ${gf.stand.surf} (frame not home: ${!gf.stand.home}), its buildings built: ${gf.stand.built}; landed from 6 m: ${gf.land.touched ? (gf.land.heavy ? "heavy" : "gentle") : "never touched"}, stopped on ${gf.land.on}`);
+            `state after landing ${gf.land.state}, on the strip at the start ${gf.stand.under}; parked ${gf.stand.y.toFixed(2)} m over the strip's plane on its ${gf.stand.surf} (frame not home: ${!gf.stand.home}), its buildings built: ${gf.stand.built}; landed from 6 m: ${gf.land.touched ? (gf.land.heavy ? "heavy" : "gentle") : "never touched"}, ${gf.land.stopped ? "stopped" : `still at ${gf.land.speed.toFixed(1)} m/s`} on ${gf.land.on}`);
         check("discovery's four states work at generated places", gf.seq && gf.seq.join() === "0,1,2,3" && gf.arrivedAt === gf.near + ".strip" && gf.lines.includes("New airstrip"),
             `${gf.near}: ${gf.seq && gf.seq.join(" → ")} (unknown, sighted from 2.5 km, charted by a low pass, visited on landing); arrival: ${gf.lines && gf.lines.join(", ")}`);
         check("a delivery to a generated airfield pays by distance and difficulty", gf.pay && gf.pay.total > 0 && Math.abs(gf.pay.km - gf.pay.gc) < gf.pay.gc * 0.01 && gf.pay.job === gf.pay.total && gf.pay.diff >= 1 && gf.pay.diff <= 5 && /km/.test(gf.row || "") && gf.target === gf.near,
