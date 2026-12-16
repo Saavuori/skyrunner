@@ -1,0 +1,120 @@
+{
+ "name": "bush_berry",
+ "version": 1,
+ "kind": "shrub",
+ "what": "berry bush with red berries, 1.6 m",
+ "biomes": [
+  "temperate",
+  "boreal"
+ ],
+ "habitat": "forest edges, clearings",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 2.342,
+ "bounding_radius_m": 1.965,
+ "bounding_centre_gltf": [
+  -0.089,
+  0.894,
+  0.0
+ ],
+ "footprint_radius_m": 2.037,
+ "bounds_gltf": {
+  "min": [
+   -1.991,
+   -0.555,
+   -1.513
+  ],
+  "max": [
+   1.813,
+   2.342,
+   1.513
+  ]
+ },
+ "lods": [
+  {
+   "file": "bush_berry_lod0.glb",
+   "node": "bush_berry_LOD0",
+   "triangles": 1258,
+   "vertices": 1746,
+   "materials": [
+    "flora.Wood",
+    "flora.Shrub"
+   ]
+  },
+  {
+   "file": "bush_berry_lod1.glb",
+   "node": "bush_berry_LOD1",
+   "triangles": 448,
+   "vertices": 700,
+   "materials": [
+    "flora.Wood",
+    "flora.Shrub"
+   ],
+   "share_of_lod0": 0.36
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 22,
+  "lod1_to_m": 60,
+  "impostor_to_m": 300
+ },
+ "materials": {
+  "flora.Wood": {
+   "color": "../textures/flora_wood_color.png",
+   "normal": "../textures/flora_wood_normal.png",
+   "orm": "../textures/flora_wood_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "flora.Shrub": {
+   "color": "../textures/flora_shrub_color.png",
+   "normal": "../textures/flora_shrub_normal.png",
+   "orm": "../textures/flora_shrub_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "bush_berry_impostor.png",
+  "normal": "bush_berry_impostor_normal.png",
+  "top": "bush_berry_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 4.102,
+  "quad_height_m": 4.102,
+  "plant_top_m": 2.34,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 4.102,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   74.1,
+   83.1,
+   34.1
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

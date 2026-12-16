@@ -1,0 +1,959 @@
+{
+ "version": 1,
+ "about": "Sky Runner plants for the Quest 3 build: made by art/scripts/env_flora*.py and env_veg/env_biome.py; see README.md here. Not used by the web game.",
+ "textures": [
+  "palm_bark_color.png",
+  "palm_bark_normal.png",
+  "palm_bark_orm.png",
+  "palm_frond_color.png",
+  "palm_frond_normal.png",
+  "palm_frond_orm.png"
+ ],
+ "kinds": {
+  "tree_rainforest": {
+   "quest": "tree_rainforest",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "tree_broadleaf": {
+   "quest": "tree_broadleaf",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "palm_c": {
+   "quest": "palm_c",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "shrub_round": {
+   "quest": "shrub_round",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "tree_oak": {
+   "quest": "tree_oak",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "tree_pine": {
+   "quest": "tree_pine",
+   "note": "src/data/biomes.js KINDS model (rebuilt in this set)"
+  },
+  "shrub_hedge": {
+   "quest": "shrub_hedge",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "tree_spruce": {
+   "quest": "tree_spruce",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "tree_birch": {
+   "quest": "tree_birch",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "tree_acacia": {
+   "quest": "tree_acacia",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "cactus_saguaro": {
+   "quest": "cactus_saguaro",
+   "note": "src/data/biomes.js KINDS model"
+  },
+  "shrub_dry": {
+   "quest": "shrub_dry",
+   "note": "src/data/biomes.js KINDS model"
+  }
+ },
+ "by_biome": {
+  "tropical": {
+   "models": [
+    "mangrove",
+    "palm_a",
+    "palm_b",
+    "palm_c",
+    "palm_d",
+    "shrub_flowering",
+    "shrub_round",
+    "tree_acacia",
+    "tree_broadleaf",
+    "tree_flowering",
+    "tree_rainforest"
+   ],
+   "groundcover": [
+    "fern_moss",
+    "grass_dry"
+   ],
+   "shore": [
+    "reeds_cattail"
+   ],
+   "small": [
+    "log_fallen",
+    "stones_scatter"
+   ]
+  },
+  "temperate": {
+   "models": [
+    "shrub_hedge",
+    "tree_oak",
+    "tree_pine"
+   ],
+   "groundcover": [
+    "grass_meadow",
+    "grass_tall",
+    "clover_patch",
+    "flower_daisy",
+    "flower_poppy",
+    "flower_buttercup",
+    "flower_lupin"
+   ],
+   "forest_floor": [
+    "fern_moss"
+   ],
+   "shore": [
+    "reeds_cattail"
+   ],
+   "small": [
+    "bush_berry",
+    "bush_rose",
+    "bush_juniper",
+    "sapling_birch",
+    "log_fallen",
+    "stump",
+    "stones_scatter"
+   ]
+  },
+  "boreal": {
+   "models": [
+    "shrub_hedge",
+    "tree_birch",
+    "tree_pine",
+    "tree_spruce"
+   ],
+   "groundcover": [
+    "grass_meadow",
+    "flower_fireweed",
+    "flower_lupin",
+    "flower_heather",
+    "flower_buttercup"
+   ],
+   "forest_floor": [
+    "fern_moss"
+   ],
+   "shore": [
+    "reeds_cattail"
+   ],
+   "small": [
+    "bush_juniper",
+    "bush_berry",
+    "sapling_spruce",
+    "sapling_birch",
+    "log_fallen",
+    "stump",
+    "stones_scatter"
+   ]
+  },
+  "arid": {
+   "models": [
+    "cactus_saguaro",
+    "shrub_dry",
+    "tree_acacia"
+   ],
+   "groundcover": [
+    "grass_dry"
+   ],
+   "small": [
+    "stones_scatter"
+   ]
+  },
+  "tundra": {
+   "models": [
+    "shrub_hedge"
+   ],
+   "groundcover": [
+    "grass_meadow",
+    "flower_heather",
+    "flower_fireweed"
+   ],
+   "small": [
+    "bush_juniper",
+    "stones_scatter"
+   ]
+  }
+ },
+ "plants": {
+  "bush_berry": {
+   "folder": "bush_berry/",
+   "kind": "shrub",
+   "what": "berry bush with red berries, 1.6 m",
+   "biomes": [
+    "temperate",
+    "boreal"
+   ],
+   "habitat": "forest edges, clearings",
+   "height_m": 2.342,
+   "triangles": [
+    1258,
+    448
+   ],
+   "materials": [
+    "flora.Shrub",
+    "flora.Wood"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "bush_juniper": {
+   "folder": "bush_juniper/",
+   "kind": "shrub",
+   "what": "common juniper column, 2.3 m",
+   "biomes": [
+    "boreal",
+    "tundra",
+    "temperate"
+   ],
+   "habitat": "pine heath, rocky pasture",
+   "height_m": 2.49,
+   "triangles": [
+    1234,
+    440
+   ],
+   "materials": [
+    "flora.Shrub",
+    "flora.Wood"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "bush_rose": {
+   "folder": "bush_rose/",
+   "kind": "shrub",
+   "what": "wild rose in flower, 1.7 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "hedgerows, field edges",
+   "height_m": 2.272,
+   "triangles": [
+    1352,
+    472
+   ],
+   "materials": [
+    "flora.Shrub",
+    "flora.Wood"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "cactus_saguaro": {
+   "folder": "cactus_saguaro/",
+   "kind": "cactus",
+   "what": "saguaro, 8.7 m",
+   "biomes": [
+    "arid"
+   ],
+   "habitat": "desert",
+   "height_m": 8.706,
+   "triangles": [
+    3799,
+    1519
+   ],
+   "materials": [
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "clover_patch": {
+   "folder": "clover_patch/",
+   "kind": "groundcover",
+   "what": "white and red clover patch, 0.2 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "lawns, pasture, verges, airstrip edges",
+   "height_m": 0.256,
+   "triangles": [
+    16,
+    6
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "fern_moss": {
+   "folder": "fern_moss/",
+   "kind": "groundcover",
+   "what": "lady ferns over a moss carpet, 0.7 m",
+   "biomes": [
+    "boreal",
+    "temperate",
+    "tropical"
+   ],
+   "habitat": "forest floor, shade, damp hollows",
+   "height_m": 0.329,
+   "triangles": [
+    94,
+    32
+   ],
+   "materials": [
+    "flora.Grass"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "flower_buttercup": {
+   "folder": "flower_buttercup/",
+   "kind": "groundcover",
+   "what": "yellow meadow buttercups, 0.5 m",
+   "biomes": [
+    "temperate",
+    "boreal"
+   ],
+   "habitat": "damp meadows",
+   "height_m": 0.622,
+   "triangles": [
+    42,
+    12
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "flower_daisy": {
+   "folder": "flower_daisy/",
+   "kind": "groundcover",
+   "what": "ox-eye daisies, 0.6 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "meadows",
+   "height_m": 0.592,
+   "triangles": [
+    38,
+    14
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "flower_fireweed": {
+   "folder": "flower_fireweed/",
+   "kind": "groundcover",
+   "what": "pink fireweed, 1.05 m",
+   "biomes": [
+    "boreal",
+    "tundra",
+    "temperate"
+   ],
+   "habitat": "clearings, burnt ground, forest edges",
+   "height_m": 1.01,
+   "triangles": [
+    40,
+    16
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "flower_heather": {
+   "folder": "flower_heather/",
+   "kind": "groundcover",
+   "what": "flowering heather mound, 0.35 m",
+   "biomes": [
+    "boreal",
+    "tundra",
+    "temperate"
+   ],
+   "habitat": "moors, pine heath, rocky ground",
+   "height_m": 0.327,
+   "triangles": [
+    24,
+    12
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "flower_lupin": {
+   "folder": "flower_lupin/",
+   "kind": "groundcover",
+   "what": "lupins: blue, violet and pink spikes, 1 m",
+   "biomes": [
+    "boreal",
+    "temperate"
+   ],
+   "habitat": "roadsides, meadows, gravel",
+   "height_m": 1.292,
+   "triangles": [
+    40,
+    16
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "flower_poppy": {
+   "folder": "flower_poppy/",
+   "kind": "groundcover",
+   "what": "red field poppies, 0.55 m",
+   "biomes": [
+    "temperate",
+    "arid"
+   ],
+   "habitat": "field margins, disturbed ground",
+   "height_m": 0.612,
+   "triangles": [
+    42,
+    12
+   ],
+   "materials": [
+    "flora.Flowers"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "grass_dry": {
+   "folder": "grass_dry/",
+   "kind": "groundcover",
+   "what": "dry golden grass with oat-like heads, 0.75 m",
+   "biomes": [
+    "arid",
+    "temperate",
+    "tropical"
+   ],
+   "habitat": "dry slopes, savanna, late summer fields",
+   "height_m": 0.764,
+   "triangles": [
+    48,
+    18
+   ],
+   "materials": [
+    "flora.Grass"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "grass_meadow": {
+   "folder": "grass_meadow/",
+   "kind": "groundcover",
+   "what": "lush meadow grass tuft, 0.6 m",
+   "biomes": [
+    "temperate",
+    "boreal",
+    "tundra"
+   ],
+   "habitat": "open meadow, clearings, verges",
+   "height_m": 0.618,
+   "triangles": [
+    52,
+    20
+   ],
+   "materials": [
+    "flora.Grass"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "grass_tall": {
+   "folder": "grass_tall/",
+   "kind": "groundcover",
+   "what": "tall seeding grass with nodding panicles and timothy spikes, 1 m",
+   "biomes": [
+    "temperate",
+    "boreal"
+   ],
+   "habitat": "field edges, unmown meadow",
+   "height_m": 1.006,
+   "triangles": [
+    56,
+    24
+   ],
+   "materials": [
+    "flora.Grass"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "log_fallen": {
+   "folder": "log_fallen/",
+   "kind": "deadwood",
+   "what": "fallen mossy log, 4.2 m",
+   "biomes": [
+    "boreal",
+    "temperate",
+    "tropical"
+   ],
+   "habitat": "forest floor",
+   "height_m": 0.566,
+   "triangles": [
+    291,
+    80
+   ],
+   "materials": [
+    "flora.Wood"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "mangrove": {
+   "folder": "mangrove/",
+   "kind": "tree",
+   "what": "mangrove on prop roots, 7 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "tidal shores",
+   "height_m": 6.911,
+   "triangles": [
+    1474,
+    590
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "palm_a": {
+   "folder": "palm_a/",
+   "kind": "palm",
+   "what": "coconut palm, 13 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "beaches, coast",
+   "height_m": 12.716,
+   "triangles": [
+    1572,
+    196
+   ],
+   "materials": [
+    "veg.Coconut",
+    "veg.Frond",
+    "veg.PalmBark"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "palm_b": {
+   "folder": "palm_b/",
+   "kind": "palm",
+   "what": "coconut palm, leaning, 16 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "beaches, coast",
+   "height_m": 15.828,
+   "triangles": [
+    1888,
+    224
+   ],
+   "materials": [
+    "veg.Coconut",
+    "veg.Frond",
+    "veg.PalmBark"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "palm_c": {
+   "folder": "palm_c/",
+   "kind": "palm",
+   "what": "coconut palm, 18 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "beaches, coast",
+   "height_m": 18.31,
+   "triangles": [
+    1732,
+    216
+   ],
+   "materials": [
+    "veg.Coconut",
+    "veg.Frond",
+    "veg.PalmBark"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "palm_d": {
+   "folder": "palm_d/",
+   "kind": "palm",
+   "what": "coconut palm, strong lean, 21 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "beaches, coast",
+   "height_m": 20.08,
+   "triangles": [
+    1340,
+    184
+   ],
+   "materials": [
+    "veg.Coconut",
+    "veg.Frond",
+    "veg.PalmBark"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "reeds_cattail": {
+   "folder": "reeds_cattail/",
+   "kind": "groundcover",
+   "what": "reeds and cattails, 1.8 m",
+   "biomes": [
+    "temperate",
+    "boreal",
+    "tropical"
+   ],
+   "habitat": "wet shores, lake and river margins",
+   "height_m": 1.716,
+   "triangles": [
+    48,
+    18
+   ],
+   "materials": [
+    "flora.Grass"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "sapling_birch": {
+   "folder": "sapling_birch/",
+   "kind": "tree",
+   "what": "young silver birch, 3.4 m",
+   "biomes": [
+    "boreal",
+    "temperate"
+   ],
+   "habitat": "forest edges, clearings, regrowth",
+   "height_m": 4.43,
+   "triangles": [
+    1144,
+    436
+   ],
+   "materials": [
+    "flora.Shrub",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "sapling_spruce": {
+   "folder": "sapling_spruce/",
+   "kind": "tree",
+   "what": "young Norway spruce, 2.6 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest edges, understorey",
+   "height_m": 2.72,
+   "triangles": [
+    876,
+    410
+   ],
+   "materials": [
+    "flora.Shrub",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "shrub_dry": {
+   "folder": "shrub_dry/",
+   "kind": "shrub",
+   "what": "dry grey-green scrub, 2.6 m",
+   "biomes": [
+    "arid"
+   ],
+   "habitat": "open dry ground",
+   "height_m": 2.548,
+   "triangles": [
+    1434,
+    570
+   ],
+   "materials": [
+    "veg.BarkB",
+    "veg.LeafB"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "shrub_flowering": {
+   "folder": "shrub_flowering/",
+   "kind": "shrub",
+   "what": "flowering tropical shrub, 2.7 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "open ground",
+   "height_m": 2.628,
+   "triangles": [
+    1100,
+    440
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "shrub_hedge": {
+   "folder": "shrub_hedge/",
+   "kind": "shrub",
+   "what": "hedgerow shrub, 3.4 m",
+   "biomes": [
+    "temperate",
+    "tundra",
+    "boreal"
+   ],
+   "habitat": "open ground, field edges",
+   "height_m": 3.4,
+   "triangles": [
+    1442,
+    569
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "shrub_round": {
+   "folder": "shrub_round/",
+   "kind": "shrub",
+   "what": "round tropical shrub, 2.9 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "open ground",
+   "height_m": 2.872,
+   "triangles": [
+    1300,
+    519
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "stones_scatter": {
+   "folder": "stones_scatter/",
+   "kind": "rock",
+   "what": "nine lichen-spotted stones over 1.6 m",
+   "biomes": [
+    "temperate",
+    "boreal",
+    "tundra",
+    "arid",
+    "tropical"
+   ],
+   "habitat": "anywhere: meadows, shores, strip edges",
+   "height_m": 0.284,
+   "triangles": [
+    480,
+    140
+   ],
+   "materials": [
+    "flora.Wood"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "stump": {
+   "folder": "stump/",
+   "kind": "deadwood",
+   "what": "weathered stump with roots, 0.55 m",
+   "biomes": [
+    "boreal",
+    "temperate"
+   ],
+   "habitat": "forest floor, clearings",
+   "height_m": 0.586,
+   "triangles": [
+    218,
+    104
+   ],
+   "materials": [
+    "flora.Wood"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "tree_acacia": {
+   "folder": "tree_acacia/",
+   "kind": "tree",
+   "what": "umbrella thorn acacia, 9.3 m",
+   "biomes": [
+    "arid",
+    "tropical"
+   ],
+   "habitat": "savanna",
+   "height_m": 9.27,
+   "triangles": [
+    2856,
+    1141
+   ],
+   "materials": [
+    "veg.BarkB",
+    "veg.LeafB"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "tree_birch": {
+   "folder": "tree_birch/",
+   "kind": "tree",
+   "what": "silver birch, 17 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest, open ground",
+   "height_m": 17.074,
+   "triangles": [
+    3152,
+    1261
+   ],
+   "materials": [
+    "veg.BarkB",
+    "veg.LeafB"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "tree_broadleaf": {
+   "folder": "tree_broadleaf/",
+   "kind": "tree",
+   "what": "tropical broadleaf, 14 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 13.786,
+   "triangles": [
+    2480,
+    1010
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "tree_flowering": {
+   "folder": "tree_flowering/",
+   "kind": "tree",
+   "what": "flame tree in flower, 13 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "villages, forest edges",
+   "height_m": 13.184,
+   "triangles": [
+    2500,
+    1040
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "tree_oak": {
+   "folder": "tree_oak/",
+   "kind": "tree",
+   "what": "oak, 19 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "forest, open parkland",
+   "height_m": 18.823,
+   "triangles": [
+    3440,
+    1414
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "tree_pine": {
+   "folder": "tree_pine/",
+   "kind": "tree",
+   "what": "Scots pine (rebuilt), 22 m",
+   "biomes": [
+    "temperate",
+    "boreal"
+   ],
+   "habitat": "dry sandy and rocky ground, heath",
+   "height_m": 23.615,
+   "triangles": [
+    3042,
+    980
+   ],
+   "materials": [
+    "flora.Shrub",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (flora set)"
+  },
+  "tree_rainforest": {
+   "folder": "tree_rainforest/",
+   "kind": "tree",
+   "what": "rainforest emergent, 24 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "rainforest",
+   "height_m": 24.003,
+   "triangles": [
+    2880,
+    1166
+   ],
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  },
+  "tree_spruce": {
+   "folder": "tree_spruce/",
+   "kind": "tree",
+   "what": "Norway spruce, 21.5 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest",
+   "height_m": 21.0,
+   "triangles": [
+    3799,
+    1520
+   ],
+   "materials": [
+    "veg.BarkB",
+    "veg.LeafB"
+   ],
+   "impostor": true,
+   "source": "the web game's model, Quest LODs"
+  }
+ }
+}

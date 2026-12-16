@@ -1,0 +1,121 @@
+{
+ "name": "bush_juniper",
+ "version": 1,
+ "kind": "shrub",
+ "what": "common juniper column, 2.3 m",
+ "biomes": [
+  "boreal",
+  "tundra",
+  "temperate"
+ ],
+ "habitat": "pine heath, rocky pasture",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 2.49,
+ "bounding_radius_m": 1.406,
+ "bounding_centre_gltf": [
+  0.106,
+  1.163,
+  0.039
+ ],
+ "footprint_radius_m": 0.874,
+ "bounds_gltf": {
+  "min": [
+   -0.579,
+   -0.165,
+   -0.796
+  ],
+  "max": [
+   0.791,
+   2.49,
+   0.874
+  ]
+ },
+ "lods": [
+  {
+   "file": "bush_juniper_lod0.glb",
+   "node": "bush_juniper_LOD0",
+   "triangles": 1234,
+   "vertices": 1958,
+   "materials": [
+    "flora.Wood",
+    "flora.Shrub"
+   ]
+  },
+  {
+   "file": "bush_juniper_lod1.glb",
+   "node": "bush_juniper_LOD1",
+   "triangles": 440,
+   "vertices": 740,
+   "materials": [
+    "flora.Wood",
+    "flora.Shrub"
+   ],
+   "share_of_lod0": 0.36
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 22,
+  "lod1_to_m": 60,
+  "impostor_to_m": 300
+ },
+ "materials": {
+  "flora.Wood": {
+   "color": "../textures/flora_wood_color.png",
+   "normal": "../textures/flora_wood_normal.png",
+   "orm": "../textures/flora_wood_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "flora.Shrub": {
+   "color": "../textures/flora_shrub_color.png",
+   "normal": "../textures/flora_shrub_normal.png",
+   "orm": "../textures/flora_shrub_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "bush_juniper_impostor.png",
+  "normal": "bush_juniper_impostor_normal.png",
+  "top": "bush_juniper_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 2.565,
+  "quad_height_m": 2.565,
+  "plant_top_m": 2.49,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 2.565,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   68.8,
+   90.8,
+   78.7
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

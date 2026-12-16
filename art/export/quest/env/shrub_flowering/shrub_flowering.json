@@ -1,0 +1,119 @@
+{
+ "name": "shrub_flowering",
+ "version": 1,
+ "kind": "shrub",
+ "what": "flowering tropical shrub, 2.7 m",
+ "biomes": [
+  "tropical"
+ ],
+ "habitat": "open ground",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 2.628,
+ "bounding_radius_m": 2.737,
+ "bounding_centre_gltf": [
+  0.048,
+  1.29,
+  -0.238
+ ],
+ "footprint_radius_m": 2.623,
+ "bounds_gltf": {
+  "min": [
+   -2.418,
+   -0.048,
+   -2.039
+  ],
+  "max": [
+   2.514,
+   2.628,
+   1.564
+  ]
+ },
+ "lods": [
+  {
+   "file": "shrub_flowering_lod0.glb",
+   "node": "shrub_flowering_LOD0",
+   "triangles": 1100,
+   "vertices": 1399,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ]
+  },
+  {
+   "file": "shrub_flowering_lod1.glb",
+   "node": "shrub_flowering_LOD1",
+   "triangles": 440,
+   "vertices": 422,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "share_of_lod0": 0.4
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 22,
+  "lod1_to_m": 60,
+  "impostor_to_m": 300
+ },
+ "materials": {
+  "veg.Bark": {
+   "color": "../textures/tree_bark_color.png",
+   "normal": "../textures/tree_bark_normal.png",
+   "orm": "../textures/tree_bark_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "veg.Leaf": {
+   "color": "../textures/leaf_clusters_color.png",
+   "normal": "../textures/leaf_clusters_normal.png",
+   "orm": "../textures/leaf_clusters_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "shrub_flowering_impostor.png",
+  "normal": "shrub_flowering_impostor_normal.png",
+  "top": "shrub_flowering_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 5.179,
+  "quad_height_m": 5.179,
+  "plant_top_m": 2.63,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 5.179,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   115.8,
+   81.6,
+   30.9
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

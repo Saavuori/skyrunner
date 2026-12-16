@@ -81,6 +81,53 @@ Total: about 60 MB, of which:
 | grass_clump.glb | 1.0 m | 10 | 4 |
 | fern_clump.glb | 1.2 m | 12 | 4 |
 
+### The flora set (in `vegetation/`, catalogued, not yet placed)
+
+Ground cover, bushes, saplings, deadwood and stones for meadows, forest edges, shores and dry country, made by
+`art/scripts/env_flora*.py` (collection `vegetation` of `art/blender/environment.blend`). They are listed in the
+manifest and in `MODELS.vegetation` of `src/data/scenery.js`, but nothing in the game places them yet.
+
+| file | height, what | LOD0 tris | LOD1 tris | KB |
+|---|---|---:|---:|---:|
+| grass_meadow.glb | 0.7 m, lush meadow tuft, two top-view cards over the base | 52 | 20 | 636 |
+| grass_tall.glb | 1.1 m, tall seeding grass: nodding panicles, timothy spikes | 56 | 24 | 636 |
+| grass_dry.glb | 0.9 m, dry golden grass with oat-like heads | 48 | 18 | 636 |
+| reeds_cattail.glb | 1.9 m, reeds and cattails for wet shores | 48 | 18 | 635 |
+| flower_lupin.glb | 1.5 m, lupins: blue, violet and pink spikes over palmate leaves | 40 | 16 | 473 |
+| flower_daisy.glb | 0.7 m, ox-eye daisies | 38 | 14 | 474 |
+| flower_poppy.glb | 0.7 m, red field poppies | 42 | 12 | 474 |
+| flower_buttercup.glb | 0.7 m, yellow meadow buttercups | 42 | 12 | 474 |
+| flower_fireweed.glb | 1.1 m, pink fireweed | 40 | 16 | 473 |
+| flower_heather.glb | 0.3 m, a mound of flowering heather | 24 | 12 | 473 |
+| clover_patch.glb | 0.3 m, white and red clover, flat over the ground | 16 | 6 | 472 |
+| fern_moss.glb | 0.6 m, lady ferns arching out of a moss carpet | 94 | 32 | 639 |
+| bush_berry.glb | 2.5 m, berry bush: glossy oval leaves, red berries | 1258 | 448 | 1698 |
+| bush_rose.glb | 2.4 m, wild rose in flower on arching canes | 1352 | 472 | 1703 |
+| bush_juniper.glb | 2.7 m, common juniper, a narrow blue-green column | 1234 | 440 | 1709 |
+| sapling_birch.glb | 4.8 m, young silver birch | 1144 | 436 | 1431 |
+| sapling_spruce.glb | 2.7 m, young Norway spruce | 876 | 410 | 1418 |
+| log_fallen.glb | 0.6 m, fallen mossy log, 4.2 m long, a sawn end and a broken one | 291 | 80 | 1172 |
+| stump.glb | 0.6 m, weathered stump: rings, checks, flared roots | 218 | 104 | 1172 |
+| stones_scatter.glb | 0.3 m, nine lichen-spotted stones over 1.6 m | 480 | 140 | 1204 |
+
+- **Cards from full 3D plants.** Each card picture is a render of a real 3D plant (`env_flora_src.py`: stems, leaves,
+  petals and seed heads as geometry, colour from vertex colours and leaf-vein noise), from the side or from above, with
+  an ambient-occlusion pass and a view-space normal pass. `env_flora_pack.py` packs them into three 1024² atlases:
+  `flora_flowers` (lupin, fireweed, daisy, poppy, buttercup, heather, clover; clover and meadow from above),
+  `flora_grass` (meadow, tall and dry grass, reeds, a fern frond; moss and grass from above), `flora_shrub` (berry
+  bush, wild rose, juniper, spruce, birch and pine sprays). Colour has the occlusion in it; the normal map is eased
+  toward the card's own normal; ORM is 512².
+- **Materials:** `flora.Flowers`, `flora.Grass`, `flora.Shrub` (`MASK` at 0.5, double-sided), `flora.Wood` (bark,
+  end grain and lichen stone in one 1024² set, `env_flora_tex.py`), and the saplings' bark is `veg.BarkB`. A clump
+  is one material; a bush is two.
+- **Ground cover** is bent cards (two to four rows, curving out from the clump) crossed round the centre, plus near-flat
+  cards of the top-view pictures; normals lean up so a clump shades as one tuft. LOD1 keeps about 40 % of the cards,
+  grown a little.
+- **Wind:** a second UV set (`TEXCOORD_1`): x is the sway weight, 0 at the root to 1 at the tips (ground cover:
+  (height / plant height)^1.5; bushes and saplings: 0.35 (height / H)² + 0.65 (distance from the axis / crown
+  radius)^1.5; deadwood and stones 0); y is a phase, one random value per card or branch. Nothing reads it yet.
+- Each has impostors in `impostors/` like the trees'.
+
 **LOD1.** Each LOD1 keeps the LOD0's outline and 85–110 % of its cover seen from the side, from 30° and 60° up and
 from above (measured with `art/scripts/env_cover.py`; `docs/art/env/vegetation_lod1_palms.png` and
 `vegetation_lod1_trees.png` show each LOD0 beside its LOD1):
@@ -152,7 +199,7 @@ and checks as the islands' plants.
 | file | family | height | LOD0 tris | LOD1 tris |
 |---|---|---|---:|---:|
 | tree_oak.glb | temperate | 19 m, broad round crown | 3440 | 476 |
-| tree_pine.glb | temperate, boreal | 22 m, bare trunk, flat-topped crown of needle tufts | 4312 | 608 |
+| tree_pine.glb | temperate, boreal | 23.6 m, Scots pine (rebuilt by `env_flora.py`): bare trunk, grey below and orange above, dead stubs, an open crown of needle pads on near-level limbs | 3042 | 980 |
 | shrub_hedge.glb | temperate, tundra | 3.4 m | 1580 | 378 |
 | tree_spruce.glb | boreal | 21.5 m, narrow cone of drooping whorls | 6446 | 410 |
 | tree_birch.glb | boreal | 17 m, white bark, light open crown | 3152 | 524 |
@@ -161,7 +208,7 @@ and checks as the islands' plants.
 | shrub_dry.glb | arid | 2.6 m, grey-green scrub | 1548 | 420 |
 | rock_sandstone.glb | arid | 3 m, red sandstone (sculpted and baked as the granite boulders) | 1638 | 200 |
 
-- Foliage is `veg.LeafB`, a 2 × 2 atlas of spruce sprays, pine tufts, birch leaves and dry leaflets
+- The Scots pine's needles are `flora.Shrub`'s pine sprays (see the flora set above); the rest's foliage is `veg.LeafB`, a 2 × 2 atlas of spruce sprays, pine tufts, birch leaves and dry leaflets
   (`art/textures/env/leaf_biome_*`), alpha-cutout cards as the islands' plants; bark is `veg.BarkB`, four columns
   (birch, pine, acacia, the cactus's 16 ribs; `bark_biome_*`), made by `env_foliage.py` (`biomeleaves`, `biomebark`).
 - LOD1s are cards per branch end (one spray per whorl for the spruce), keeping the LOD0's outline.
@@ -395,6 +442,9 @@ The sources are in `art/scripts/`:
 | `env_ground_half.py` | the 512 px ground sets (plain Python; `python env_ground_half.py <set> ...` for some) |
 | `env_ground_detail.py` | the biomes' packed detail textures (plain Python) |
 | `env_biome.py` | the biomes' plants and sandstone rock (`build_all`, `ship_all`, by name) |
+| `env_flora_src.py`, `env_flora_pack.py`, `env_flora_tex.py` | the flora set's atlases: card pictures rendered from 3D plants, packed (plain Python); the wood set |
+| `env_flora.py` | the flora set and the Scots pine (`build_all`, `ship_all`) |
+| `env_flora_quest.py`, `env_flora_render.py`, `env_flora_sheet.py` | the Quest 3 plant set (`art/export/quest/env/`), the review renders (`docs/art/flora/`) |
 | `manifest_add.py` | adds or refreshes entries of `assets/manifest.json` (id, path, kind; bumps the version of a changed file) |
 | `env_wreck.py` | the shipwreck |
 | `env_cover.py` | measures a plant's LOD1 against its LOD0 (cover and size from six views) |

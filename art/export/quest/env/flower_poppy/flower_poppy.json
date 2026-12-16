@@ -1,0 +1,110 @@
+{
+ "name": "flower_poppy",
+ "version": 1,
+ "kind": "groundcover",
+ "what": "red field poppies, 0.55 m",
+ "biomes": [
+  "temperate",
+  "arid"
+ ],
+ "habitat": "field margins, disturbed ground",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 0.612,
+ "bounding_radius_m": 0.387,
+ "bounding_centre_gltf": [
+  0.036,
+  0.296,
+  -0.027
+ ],
+ "footprint_radius_m": 0.286,
+ "bounds_gltf": {
+  "min": [
+   -0.188,
+   -0.02,
+   -0.202
+  ],
+  "max": [
+   0.26,
+   0.612,
+   0.148
+  ]
+ },
+ "lods": [
+  {
+   "file": "flower_poppy_lod0.glb",
+   "node": "flower_poppy_LOD0",
+   "triangles": 42,
+   "vertices": 56,
+   "materials": [
+    "flora.Flowers"
+   ]
+  },
+  {
+   "file": "flower_poppy_lod1.glb",
+   "node": "flower_poppy_LOD1",
+   "triangles": 12,
+   "vertices": 18,
+   "materials": [
+    "flora.Flowers"
+   ],
+   "share_of_lod0": 0.29
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "lod1_to_m": 25,
+  "impostor_to_m": 50,
+  "note": "ground cover: cull beyond the impostor distance; fade by density, not by alpha"
+ },
+ "materials": {
+  "flora.Flowers": {
+   "color": "../textures/flora_flowers_color.png",
+   "normal": "../textures/flora_flowers_normal.png",
+   "orm": "../textures/flora_flowers_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "ground"
+ },
+ "impostor": {
+  "albedo": "flower_poppy_impostor.png",
+  "normal": "flower_poppy_impostor_normal.png",
+  "top": "flower_poppy_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 0.631,
+  "quad_height_m": 0.631,
+  "plant_top_m": 0.61,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 0.631,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   125.4,
+   84.8,
+   44.4
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}
