@@ -50,7 +50,9 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/tilegen.js` (171) | Makes one terrain tile (`buildTile(tile, cells)`): its vertices as directions from its centre and heights on the lattice, slopes, the ground's colour and its eight detail layers' weights from the biome (`world/biome.js`), the skirt round its edges, and its plants and rocks on the finer tiles, by the biome's weights (one spot per lattice cell, kept or not by a hash, so a coarser tile's set is a subset of its children's). Pure: runs in a worker or on the main thread, the same to the bit. |
 | | `world/biome.js` (116) | The biomes (below, "Biomes"): `biomeAt` gives a point's four families' weights, temperature and aridity, forest cover, tundra, rock, snow and beach, the colour seen from the air and the detail layers; `slowClimate` the part that changes over tens of km, which a tile samples on a 9 × 9 grid. Pure, dmath only. |
 | | `world/tileworker.js` (15) | The module worker that runs `buildTile` for `stream.js` (its arrays transferred, not copied). |
-| | `world/stream.js` (564) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the ground's detail textures (eight tileable sets packed in two textures, weighted per vertex by the biome), the plants and rocks (`world/biomeflora.js` once their models are in, simple coloured shapes until then), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
+| | `world/stream.js` (631) | The streamed terrain itself: which tiles (a quadtree of cube-sphere tiles round the camera and ahead of the aircraft, culled by the horizon and the view), made where (workers, nearest and most needed first; unwanted work dropped) and kept how long (a cache by tier, least recently drawn first out); drawn how (every tile in one `BatchedMesh`, a slot each, its per-tile numbers in a small float texture; the material projects into the frame and turns the slopes, in TSL), the ground's detail textures (eight tileable sets packed in two textures, weighted per vertex by the biome), the plants and rocks (`world/biomeflora.js` once their models are in, simple coloured shapes until then), the debug overlay (`?tiles`), and the numbers for `?stats`. `?nostream` turns it off, `?noworkers` makes tiles on the main thread. |
+| | `world/cover.js` (174) | The ground cover's placement, pure (dmath, no three.js): which clumps of grass, wildflowers and ferns stand in a lattice cell (`cellCover`), by the ground's rules (below, "Ground cover"). |
+| | `world/groundcover.js` (248) | The ground cover drawn: the lattice cells round the camera (a few made a frame, nearest first), every clump of blades in one instanced draw (a shared clump of ten tapered blades, three with flower or seed heads), the kinds that name a Blender model in a draw each; wind sway and the fade with distance in the vertex shader. `__sky.world.cover`. |
 | | `world/biomeflora.js` (177) | The streamed tiles' plants and rocks from `assets/env/` (step 5a-4): the biome kinds' models in `BatchedMesh` pools per material, full model near and decimated further (the tier's `lod0` and `mesh` distances in `data/biomes.js`), and impostors beyond, sharing `world/flora.js`'s impostor material and gains. Refilled when the set of tiles within reach changes. |
 | | `world/sites.js` (290), `data/settlements.js` (107) | The generated world's settlements (step 5a-5; below): one at most per level-9 cell (about 8 km), placed by suitability, ranked into tiers, its strip fitted to the ground, its houses picked; plain records, worked out the same in the workers and on the main thread, and the levelled ground under each strip (`padAt`) that `world/height.js` builds into the heights. |
 | | `world/fields.js` (382) | The settlements as places the game knows: like islands to the hub, map, deliveries and discovery (`placeFor`, in the home frame), and in the frame the game is in now (`live`) for the flight; the strips, airfield buildings and houses near the aircraft built and dropped (`fieldsFrame`), the settlements round it asked of a worker, the gateway the ferry flies to; their houses and airfield buildings merged, their shaders built ahead (`warmFrame`). |
@@ -74,7 +76,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
-| | `render/sea.js` (117) | The sea shader (ripples, glint, turquoise shallows by depth, the waterline's foam line, surf), the shore map (an orthographic height render around the camera), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
+| | `render/sea.js` (132) | The sea shader (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
 | | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
@@ -584,6 +586,37 @@ would send its whole buffers to the GPU every frame).
 **The map** (`?geo`): the biome layer shows each point's dominant family (or tundra, snow and ice), from the same
 `biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
 lands) for the weather to read later; nothing reads it yet.
+
+## Ground cover
+
+Grass, wildflowers and ferns round the camera, on the home islands and the generated land alike (numbers in
+`src/data/groundcover.js`, version 1, checked by `validate.js`; placement `world/cover.js`, drawing
+`world/groundcover.js`). Nothing reads it but the drawing: it never changes heights, IDs or physics.
+
+**Where.** The ground is cut into the height lattice's cells (`world/height.js`, about 15.6 m), the same cells in every
+frame of the floating origin. A cell holds a grid of spots, `15.6 / spacing` along each edge; each spot is jittered,
+kept and dressed by hashes of its place on the lattice (`dmath.hash3`), so the same clump stands in the same spot every
+visit and in every browser. What it carries comes from the ground: on a home island the splat slot under it
+(`world/ground.js splatWeights`: grass → `ISLAND_SETS[type].grass`, forest floor, dirt; nothing where sand, wet sand
+and rock pass `RULES.bare`), elsewhere the biome at the cell's middle (`world/biome.js`: each family's open or forest
+set by the forest's cover, the tundra's set by its weight; nothing on rock, snow or beaches). Nothing grows on or
+within `RULES.strip` m of a strip, past its ends, on its apron and buildings (on the hangar's side), below
+`RULES.above` m over the sea or on slopes over `RULES.slope`. A set's flowers come in drifts (value noise on the
+lattice, `patch` m across), and a slower noise makes stretches drier and yellower. The home islands' strips count only
+in the home frame (`land` keeps their home-frame numbers far from home).
+
+**Drawn.** Each clump is 20 floats (`cover.js STRIDE`: place and turn, height, width, lean, head size, foot, tip and
+head colours, a rank and a phase) in one interleaved instanced buffer, refilled when the cells change or the camera
+moves 6 m. The blades are one draw for every kind without a model; a kind that names a model (`fern_clump`,
+`grass_clump` today; the wildflowers to come plug in the same way) is a draw of that model's LOD0 once it has loaded,
+the blades until then (and on Balanced, which draws no models). The vertex shader bends the blades out along their
+lean, sways them with the wind (`physics.js windV`; a slow sway, a flutter and gusts rolling across the field, `SWAY`)
+and shrinks each clump away by its rank as the camera leaves it (all of them within `(1 − fade) × radius`, none at the
+radius), so there is no edge. Lit with the normal straight up, as the ground is, dark at the foot and lighter at the tip.
+Above `ceiling` m over the ground nothing is drawn or made. `?noenv` and `?nocover` leave it out. The streamed ground
+under it also gained variety (`world/stream.js`): drier and lusher stretches and a mottle a hundred metres across on
+open ground, a little less saturated, crowns and gaps a few metres across in the forest's canopy (so a forest reads as
+trees from the air where the plants are no longer drawn), and wet sand with the swash running up its beaches.
 
 ## Settlements and airfields
 

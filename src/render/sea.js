@@ -31,7 +31,7 @@ export const noiseTex = (() => {
 export const texOrigin = new THREE.Vector2();
 // shore map: the islands' heights seen from above, over a square around the camera, so the sea knows
 // how shallow it is and can draw surf rolling in over the shallows (redrawn when the camera moves on)
-export const SHORE = { size: 6000, rt: new THREE.RenderTarget(1024, 1024, { depthBuffer: true }), cam: new THREE.OrthographicCamera(-3000, 3000, 3000, -3000, 1, 1000), at: new THREE.Vector2(1e9, 1e9), dirty: true };
+export const SHORE = { size: 6000, rt: new THREE.RenderTarget(1024, 1024, { depthBuffer: true }), cam: new THREE.OrthographicCamera(-3000, 3000, 3000, -3000, 1, 1000), at: new THREE.Vector2(1e9, 1e9), dirty: true, extra: [] };
 SHORE.rt.texture.generateMipmaps = false;
 SHORE.cam.rotation.x = -Math.PI / 2;
 SHORE.cam.layers.set(1);
@@ -42,7 +42,13 @@ export function drawShore(x, z) {
     const bg = scene.background, fog = scene.fogNode, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
     scene.background = null; scene.fogNode = null; scene.overrideMaterial = SHORE.mat;
     renderer.setClearColor(0x000000, 1);
-    renderer.setRenderTarget(SHORE.rt); renderer.clear(); renderer.render(scene, SHORE.cam); renderer.setRenderTarget(null);
+    renderer.setRenderTarget(SHORE.rt); renderer.clear(); renderer.render(scene, SHORE.cam);
+    scene.overrideMaterial = null;
+    // and whatever draws its own heights (the streamed tiles: world/stream.js drawStreamShore), over the same picture
+    const ac = renderer.autoClear; renderer.autoClear = false;
+    for (const f of SHORE.extra) f(renderer, SHORE.cam);
+    renderer.autoClear = ac;
+    renderer.setRenderTarget(null);
     scene.background = bg; scene.fogNode = fog; scene.overrideMaterial = null;
     renderer.setClearColor(cc, ca);
     SHORE.dirty = false;
@@ -60,10 +66,16 @@ const seaMaterial = () => {
     // fine ripples fade out with distance before they can shimmer
     const ripple = (uv, biased) => (biased ? texture(normals, uv).bias(bias) : texture(normals, uv)).xy.mul(2).sub(1);
     const t = S.uTime;
-    const g = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(2000, 8000, dist).mul(0.6).oneMinus())
-        .add(ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()))
-        .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()))
+    // each layer's strength wanders with its own slow noise (at scales that share no period with the layer), so no
+    // repeat of the ripple map lines up into a grid when the sea is seen from high up
+    const wander = (a, b, c, d, ch, lo = 0.25) => mix(float(lo), float(1.35), smoothstep(0.2, 0.8, texture(noiseTex, m2(a, b, c, d, q).add(0.31))[ch]));
+    // the swell: a long, slow layer kilometres across, the same ripple map turned and stretched
+    const swell = ripple(m2(3, 1, -1, 3, q).add(vec2(0.0011, 0.0007).mul(t)), true).mul(0.22).mul(smoothstep(4000, 16000, dist).oneMinus());
+    const g = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(1500, 7000, dist).mul(0.75).oneMinus()).mul(wander(5, -3, 3, 5, "g"))
+        .add(ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()).mul(wander(7, 4, -4, 7, "r", 0.4)))
+        .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()).mul(wander(13, -9, 9, 13, "g", 0.5)))
         .add(ripple(m2(368, -144, 144, 368, q).add(vec2(0.03, 0.02).mul(t)), false).mul(0.1).mul(smoothstep(100, 450, dist).oneMinus()))
+        .add(swell)
         .mul(rough);
     const N = normalize(vec3(g.x, 1, g.y)), V = normalize(cameraPosition.sub(W));
     const fres = pow(max(dot(N, V), 0).oneMinus(), 5).mul(0.98).add(0.02);
@@ -73,27 +85,30 @@ const seaMaterial = () => {
     const shade = cloudShade(W).oneMinus();
     const spec = pow(nh, 900).mul(6).add(pow(nh, 120).mul(0.25)).mul(shade).mul(S.uSunI);
     const col = mix(S.uDeep.mul(shade.mul(0.3).add(0.7)), skyColor(R), fres).add(S.uSunC.mul(spec));
-    const a = clamp(mix(0.5, 1, fres).add(spec), 0, 1);
+    const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: how deep the water is here, from the shore map; foam lines roll in towards the beach
     // over the last few metres of depth, broken up along their length, and wash up on the sand.
     // (Worked out everywhere and masked, since a texture can't be sampled inside a branch in WebGPU.)
     const su = p.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5);
-    const onMap = step(0.002, su.x).mul(step(su.x, 0.998)).mul(step(0.002, su.y)).mul(step(su.y, 0.998)), inside = onMap.mul(step(dist, 2500));
+    const onMap = step(0.002, su.x).mul(step(su.x, 0.998)).mul(step(0.002, su.y)).mul(step(su.y, 0.998)), inside = onMap.mul(step(dist, 3200));
     const depth = float(8).sub(texture(SHORE.rt.texture, vec2(su.x, su.y.oneMinus())).r.mul(12));
     const brk = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
     const zone = smoothstep(4.5, 1.5, depth).mul(smoothstep(-0.2, 0.15, depth));
     const ph = fract(depth.mul(0.45).add(t.mul(0.13)).add(brk.mul(0.8)));
     const crest = smoothstep(0.7, 0.88, ph).mul(smoothstep(0.88, 0.99, ph).oneMinus()).mul(smoothstep(0.35, 0.65, brk2.add(brk.mul(0.4))));
     const wash = smoothstep(0.9, 0.2, depth).mul(smoothstep(0.5, 0.95, ph).mul(0.6).add(0.4));
-    const foam = clamp(zone.mul(crest.add(wash.mul(0.6))), 0, 0.9).mul(smoothstep(1200, 2500, dist).oneMinus()).mul(inside);
+    const foam = clamp(zone.mul(crest.add(wash.mul(0.6))), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = smoothstep(7, 0.6, depth).mul(onMap).mul(smoothstep(3000, 2400, dist));
     const turq = vec3(0.16, 0.56, 0.58).mul(shade.mul(0.35).add(0.65));
     const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
-    const aS = a.mul(mix(1, 0.62, shallow.mul(smoothstep(4, 0.8, depth))));
+    // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
+    // all but opaque in deep water, where only the dark floor would show
+    const aS = a.mul(mix(float(1), mix(float(0.62), float(0.35), smoothstep(2.5, 0.3, depth)), shallow.mul(smoothstep(5, 0.8, depth))));
     // the waterline: a thin unbroken line of white water where the sea meets the beach, seen from far off
-    const line = smoothstep(0.5, 0.12, depth).mul(smoothstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk.add(brk2.mul(0.5)))).mul(onMap).mul(smoothstep(3000, 2200, dist)).mul(0.75);
+    // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
+    const line = smoothstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(smoothstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk.add(brk2.mul(0.5)))).mul(onMap).mul(smoothstep(3200, 2400, dist)).mul(0.8);
     const foamAll = max(foam, line);
     const col2 = mix(colS, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();

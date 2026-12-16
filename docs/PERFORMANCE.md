@@ -530,6 +530,36 @@ comes from the streamed terrain's material (`world/stream.js`, step 5a-3): its t
 works them out from the height gradient), but the shadow's normal bias asks for the geometry's normal and falls back
 to straight up, which is near enough for ground. It is harmless and was not changed here.
 
+## Ground cover and water (16 December 2026)
+
+Same harness. "Before" is main (8956776), "after" this change, run back to back on both backends; then the change
+alone with the cover on and off (`node tests/perf.js --nocover`, new), twice each, interleaved. **The machine was
+heavily loaded by other work during these runs** (CPU near 100%), so frame times swung two to four times between runs
+of the same build (main's own High strip: 8.4 ms on WebGPU, 30 ms on WebGL2; the cover-off build's High strip 40.9
+then 11.2 ms) and say nothing either way here. The counts are steady:
+
+| Scene and set-up | draws before | after | triangles before | after |
+| --- | --- | --- | --- | --- |
+| strip, High (WebGPU) | 494 | 497 | 560k | 1002k |
+| strip, High (WebGL2) | 123 | 128 | 560k | 1002k |
+| strip, Balanced (WebGPU) | 242 | 236 | 364k | 437k |
+| strip, Balanced (WebGL2) | 77 | 76 | 364k | 437k |
+| strip, phone set-up (WebGPU) | 248 | 243 | 395k | 468k |
+| gen-field, High (WebGPU) | 110 | 132 | 214k | 1059k |
+| climbout, High (WebGPU) | 390 | 420 | 456k | 517k |
+
+Cover on against off, same build: High adds about 440k triangles at the strip and 600–800k on the generated meadows
+(up to 26,000 clumps of ten tapered blades), Balanced about 73k (up to 7,000 clumps, no models, no shadows); one to
+three draws (the blades, and the fern and grass-clump models on High). Nothing is drawn above 140 m (High) or 70 m
+(Balanced) over the ground, so the climbout, sea and altitude scenes are unchanged within noise. Placing the clumps
+costs about 0.7 ms per 31 m cell on a desktop CPU, made nearest first within 1.5 ms a frame in flight (3 ms on the
+ground), and only when the camera has moved 2 m. The sea's extra noise lookups and the streamed ground's new colour
+terms are a few texture reads a pixel; the shore map is redrawn when coastal streamed tiles arrive inside it, at most
+twice a second.
+
+**Still to measure on a quiet machine:** frame and game times before and after, the phone set-up above all, where the
+cover is on Balanced at 42 m.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.
