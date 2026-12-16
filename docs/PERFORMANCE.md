@@ -602,7 +602,7 @@ were as noisy and are not recorded here. These should be measured again on a qui
 The ground cover drawn as the Blender clumps (denser near the camera: High 0.55 m spacing, all to 24 m, thinning to
 90 m; Balanced 1 m to 42 m with three models), the undergrowth on the generated land (models only, to 230 m High,
 90 m Balanced), and the sun through the leaves (a few instructions a fragment in the foliage materials). `node
-tests/perf.js`, WebGPU, RTX 4070 Ti, 1280×720, before (main at a322759, the sky round) and after (this branch), three
+tests/perf.js`, WebGPU, RTX 5060 Ti, 1280×720, before (main at a322759, the sky round) and after (this branch), three
 runs each alternating. **The machine was busy with other work throughout** (another agent's test suite, CPU load
 about 70%): the "before" runs alone ranged from 5.4 to 13.7 ms at the strip on High, so the times below are medians
 of noisy runs and only the draw calls and triangles (from the last pair) are firm.
