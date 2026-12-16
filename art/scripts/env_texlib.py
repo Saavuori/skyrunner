@@ -4,7 +4,7 @@
 import os
 import numpy as np
 
-ROOT = r"C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TEX_SRC = os.path.join(ROOT, 'art', 'textures', 'env')
 TEX_OUT = os.path.join(ROOT, 'assets', 'env', 'textures')
 

@@ -7,7 +7,7 @@ import bpy, bmesh, math, os, json, struct, importlib, sys
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 
-ROOT = r"C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BLEND = os.path.join(ROOT, 'art', 'blender', 'environment.blend')
 TEX = os.path.join(ROOT, 'art', 'textures', 'env')
 BAKED = os.path.join(TEX, 'baked')

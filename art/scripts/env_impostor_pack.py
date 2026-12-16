@@ -16,7 +16,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from env_foliage import bleed  # noqa
 
-ROOT = r"C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, 'assets', 'env', 'impostors')
 SRC = os.path.join(ROOT, 'art', 'textures', 'env', 'impostors')
 

@@ -13,7 +13,7 @@ import os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-ROOT = r"C:\projects\skyrunner\.claude\worktrees\sky-runner-master-plan-72a9ac"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, 'art', 'textures', 'env')
 OUT = os.path.join(ROOT, 'assets', 'env', 'textures')
 SETS = ['beach_sand', 'wet_sand', 'tropical_grass', 'forest_floor', 'mossy_rock', 'granite_rock', 'volcanic_rock', 'gravel',
