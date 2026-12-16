@@ -630,6 +630,47 @@ its draws and triangles about where they were. The extra milliseconds (roughly 1
 within the noise of these runs; they should be measured again on a quiet machine, with `--nocover` for the cover's
 own share.
 
+## The sky, second round: volumetric clouds and cascaded shadows (16 December 2026)
+
+What it adds. On High: four shadow cascades of 2048² (the scene's shadow casters drawn four times instead of once; the
+streamed ground now casts too, which is most of the extra draws over land: coast-low 142 → 406), the volumetric
+clouds (WebGPU only: a half-resolution march of up to 110 steps with six light samples each, a coarse march for the
+clouds' distance, the temporal pass and the upsampling: four full-screen passes, three at half resolution; tier: the
+`clouds` effect, on by itself on High with WebGPU, off on Balanced and WebGL, *3D clouds* in Settings), and the 64³
+cloud noise made while the game loads (about 0.25 s on this desktop, only when the effect will run). On every
+setting: the cover map (redrawn on the CPU every 20 frames, a 256² texture upload), the clouds' shadows as one texture
+read in place of a 30-cloud loop, the baked puff atlas (made once, 256², a few ms), and the leaves' glow reading the
+sun's shadow (one more shadow lookup per foliage pixel).
+
+`node tests/perf.js --setups=High,Balanced`, two runs each of `main` (9391418) and this branch taken in turn (frame
+time, the two runs' lower and higher; the game's own time per frame, the lower; draw calls). Other agents' tests were
+running on this machine part of the time, so the higher numbers swing; compare the lower ones.
+
+| Set-up | Scene | Frame, main | Frame, this | Game, main | Game, this | Draws, main | Draws, this |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| High | strip | 7.24 / 12.23 | 9.37 / 13.76 | 6.46 | 8.51 | 512 | 589 |
+| High | climbout | 4.02 / 7.38 | 9.09 / 9.60 | 3.31 | 8.08 | 343 | 392 |
+| High | low-sea | 3.64 / 5.71 | 6.51 / 8.53 | 2.81 | 5.44 | 121 | 136 |
+| High | coast-low | 2.76 / 4.29 | 5.03 / 8.52 | 2.51 | 3.87 | 142 | 406 |
+| High | land-high | 3.18 / 4.80 | 5.87 / 7.59 | 2.37 | 4.72 | 124 | 381 |
+| High | hills-low | 3.25 / 5.71 | 5.23 / 8.04 | 2.51 | 4.04 | 153 | 508 |
+| High | gen-field | 7.46 / 12.59 | 13.48 / 13.60 | 6.56 | 12.10 | 182 | 438 |
+| Balanced | strip | 1.86 / 3.13 | 3.41 / 3.80 | 1.55 | 2.88 | 257 | 245 |
+| Balanced | climbout | 1.41 / 2.00 | 2.15 / 2.34 | 1.08 | 1.67 | 184 | 170 |
+| Balanced | low-sea | 1.55 / 2.39 | 2.53 / 2.58 | 1.19 | 2.01 | 162 | 158 |
+| Balanced | coast-low | 1.13 / 1.84 | 2.03 / 2.20 | 0.81 | 1.53 | 73 | 72 |
+| Balanced | land-high | 1.26 / 2.47 | 2.73 / 2.73 | 0.94 | 2.07 | 80 | 74 |
+| Balanced | hills-low | 1.32 / 2.33 | 2.46 / 2.54 | 0.97 | 1.89 | 89 | 77 |
+| Balanced | gen-field | 1.42 / 2.73 | 2.89 / 2.94 | 1.10 | 2.30 | 93 | 93 |
+
+So on this desktop High costs about 2 to 6 ms more a frame (still 75 to 200 fps uncapped) and Balanced about 1 ms
+more (still well over 300 fps). The volumetric clouds' own share could not be told apart from the noise: High with
+`--fx={"clouds":false}` and with them, taken in turn twice while the machine was busy, came out 8.9–33 ms and
+9.1–18.6 ms, each faster than the other in some scenes. The cascades and the ground's casting are the larger part
+(the draws). To measure again on a quiet machine, and on the throttled phone set-up (unchanged in what it draws:
+Balanced has neither the cascades nor the volumetric clouds); if the cascades prove too dear on weaker desktops,
+three cascades or the ground not casting (`src/data/terrain.js` `shadows`) are the first things to try.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

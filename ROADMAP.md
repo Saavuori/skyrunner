@@ -42,6 +42,10 @@ Much of the "next level" list is already in the game:
 - **The shallows.** The shore map was read flipped in z, so each island's shallows showed mirrored across the map as
   a ghost shelf with a hard curved edge in open water (shot 113); read the right way round, and faded out at the
   map's edge, so no line crosses the water.
+- **No straight line through the sea (shot 104).** The sea is opaque where deeper than about 5 m (the floor's colour
+  mixed in as before), so the edge of the streamed ground under the water no longer shows through.
+- **A meadow's shadows (shot 109).** The light through blades and leaves now follows the sun's shadow: the aircraft's
+  long shadow on a backlit meadow is a shadow, not a blue-green patch with bright grass standing in it.
 - New shots: 119 (towering cumulus from 3,000 ft), 120 (into a cloud), 121 (cumulus close, level with their bases),
   122 (an island at a low sun from 1,000 ft).
 

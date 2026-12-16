@@ -806,7 +806,14 @@ beyond a hundred metres are still to come (`world/flora.js`, `world/biomeflora.j
 **The shallows.** The sea's shallow colour, foam and wave damping come from the shore map (`SHORE`, a 1024² top-down
 depth of the ground over 6 km round the camera, redrawn after 1 km), read unflipped: its rows run with z on both
 backends (it was read flipped, which mirrored each island's shallows across the map's middle into a ghost shelf with
-a hard edge in open water), and faded out over its last 400 m so its square edge never shows.
+a hard edge in open water), and faded out over its last 400 m so its square edge never shows. Its depth is the mean of four
+reads 1.5 texels apart. The sea is see-through only over the shallows (less than about 5 m); deeper it is opaque,
+with the dark floor's colour mixed in as it showed through before, so the edge of the streamed ground under the sea
+never shows as a line.
+
+**Light through leaves.** `translucency` (`render/sky.js`, for the plants' and the ground cover's materials) is
+multiplied by the sun's shadow as the light uses it (`SunShadowNode`: the cascades on High, the box on Balanced, which
+`setCascades` makes the sun's explicit shadow node), so a blade in a shadow doesn't glow.
 
 ## World generation and seeding
 
