@@ -368,31 +368,31 @@
    1024,
    512
   ],
-  "kb": 40.4,
+  "kb": 52.9,
   "views": [
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 22.641,
-  "quad_height_m": 22.641,
+  "quad_width_m": 24.324,
+  "quad_height_m": 24.324,
   "origin": "bottom centre of each half",
-  "plant_top_m": 21.98,
+  "plant_top_m": 23.62,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
-   73.9,
-   85.7,
-   43.3
+   82.9,
+   84.5,
+   52.2
   ],
   "normal_file": "impostors/tree_pine_impostor_normal.webp",
-  "normal_kb": 42.8,
+  "normal_kb": 68.3,
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_file": "impostors/tree_pine_impostor_top.webp",
-  "top_kb": 28.7,
+  "top_kb": 41.5,
   "top_views": [
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 22.641,
+  "top_quad_m": 24.324,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "shrub_hedge": {
@@ -591,6 +591,666 @@
    "normal (right half)"
   ],
   "top_quad_m": 4.333,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "grass_meadow": {
+  "file": "impostors/grass_meadow_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 59.8,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.002,
+  "quad_height_m": 1.002,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.62,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   88.9,
+   119.5,
+   44.8
+  ],
+  "normal_file": "impostors/grass_meadow_impostor_normal.webp",
+  "normal_kb": 84.2,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/grass_meadow_impostor_top.webp",
+  "top_kb": 65.1,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.002,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "grass_tall": {
+  "file": "impostors/grass_tall_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 86.5,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.036,
+  "quad_height_m": 1.036,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 1.01,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   114.5,
+   126.0,
+   65.9
+  ],
+  "normal_file": "impostors/grass_tall_impostor_normal.webp",
+  "normal_kb": 95.8,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/grass_tall_impostor_top.webp",
+  "top_kb": 36.6,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.036,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "grass_dry": {
+  "file": "impostors/grass_dry_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 95.5,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.093,
+  "quad_height_m": 1.093,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.76,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   182.9,
+   158.6,
+   101.5
+  ],
+  "normal_file": "impostors/grass_dry_impostor_normal.webp",
+  "normal_kb": 96.8,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/grass_dry_impostor_top.webp",
+  "top_kb": 58.4,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.093,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "reeds_cattail": {
+  "file": "impostors/reeds_cattail_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 48.2,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.768,
+  "quad_height_m": 1.768,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 1.72,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   105.8,
+   112.6,
+   67.9
+  ],
+  "normal_file": "impostors/reeds_cattail_impostor_normal.webp",
+  "normal_kb": 58.5,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/reeds_cattail_impostor_top.webp",
+  "top_kb": 18.0,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.768,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "flower_lupin": {
+  "file": "impostors/flower_lupin_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 57.0,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.33,
+  "quad_height_m": 1.33,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 1.29,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   85.2,
+   98.2,
+   80.7
+  ],
+  "normal_file": "impostors/flower_lupin_impostor_normal.webp",
+  "normal_kb": 66.0,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/flower_lupin_impostor_top.webp",
+  "top_kb": 17.1,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.33,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "flower_daisy": {
+  "file": "impostors/flower_daisy_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 73.0,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 0.693,
+  "quad_height_m": 0.693,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.59,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   126.2,
+   143.9,
+   96.6
+  ],
+  "normal_file": "impostors/flower_daisy_impostor_normal.webp",
+  "normal_kb": 73.2,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/flower_daisy_impostor_top.webp",
+  "top_kb": 44.5,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 0.693,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "flower_poppy": {
+  "file": "impostors/flower_poppy_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 59.3,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 0.631,
+  "quad_height_m": 0.631,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.61,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   125.4,
+   84.8,
+   44.4
+  ],
+  "normal_file": "impostors/flower_poppy_impostor_normal.webp",
+  "normal_kb": 75.8,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/flower_poppy_impostor_top.webp",
+  "top_kb": 32.4,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 0.631,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "flower_buttercup": {
+  "file": "impostors/flower_buttercup_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 76.3,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 0.641,
+  "quad_height_m": 0.641,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.62,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   94.2,
+   117.7,
+   40.4
+  ],
+  "normal_file": "impostors/flower_buttercup_impostor_normal.webp",
+  "normal_kb": 84.5,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/flower_buttercup_impostor_top.webp",
+  "top_kb": 37.8,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 0.641,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "flower_fireweed": {
+  "file": "impostors/flower_fireweed_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 67.7,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.04,
+  "quad_height_m": 1.04,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 1.01,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   122.3,
+   87.0,
+   77.0
+  ],
+  "normal_file": "impostors/flower_fireweed_impostor_normal.webp",
+  "normal_kb": 69.4,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/flower_fireweed_impostor_top.webp",
+  "top_kb": 22.5,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.04,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "flower_heather": {
+  "file": "impostors/flower_heather_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 54.7,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 0.949,
+  "quad_height_m": 0.949,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.33,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   118.7,
+   82.1,
+   99.9
+  ],
+  "normal_file": "impostors/flower_heather_impostor_normal.webp",
+  "normal_kb": 55.6,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/flower_heather_impostor_top.webp",
+  "top_kb": 62.5,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 0.949,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "clover_patch": {
+  "file": "impostors/clover_patch_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 29.1,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 0.811,
+  "quad_height_m": 0.811,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.26,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   116.6,
+   130.6,
+   88.4
+  ],
+  "normal_file": "impostors/clover_patch_impostor_normal.webp",
+  "normal_kb": 38.9,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/clover_patch_impostor_top.webp",
+  "top_kb": 39.2,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 0.811,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "fern_moss": {
+  "file": "impostors/fern_moss_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 24.3,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.325,
+  "quad_height_m": 1.325,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.33,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   72.5,
+   113.9,
+   37.4
+  ],
+  "normal_file": "impostors/fern_moss_impostor_normal.webp",
+  "normal_kb": 28.7,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/fern_moss_impostor_top.webp",
+  "top_kb": 67.3,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.325,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "bush_berry": {
+  "file": "impostors/bush_berry_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 67.6,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 4.102,
+  "quad_height_m": 4.102,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 2.34,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   74.1,
+   83.1,
+   34.1
+  ],
+  "normal_file": "impostors/bush_berry_impostor_normal.webp",
+  "normal_kb": 60.5,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/bush_berry_impostor_top.webp",
+  "top_kb": 60.8,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 4.102,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "bush_rose": {
+  "file": "impostors/bush_rose_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 81.4,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 5.07,
+  "quad_height_m": 5.07,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 2.27,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   101.7,
+   103.2,
+   76.9
+  ],
+  "normal_file": "impostors/bush_rose_impostor_normal.webp",
+  "normal_kb": 56.7,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/bush_rose_impostor_top.webp",
+  "top_kb": 99.8,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 5.07,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "bush_juniper": {
+  "file": "impostors/bush_juniper_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 70.0,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 2.565,
+  "quad_height_m": 2.565,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 2.49,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   68.8,
+   90.8,
+   78.7
+  ],
+  "normal_file": "impostors/bush_juniper_impostor_normal.webp",
+  "normal_kb": 70.2,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/bush_juniper_impostor_top.webp",
+  "top_kb": 32.7,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 2.565,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "sapling_birch": {
+  "file": "impostors/sapling_birch_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 90.4,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 4.563,
+  "quad_height_m": 4.563,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 4.43,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   97.1,
+   134.6,
+   52.6
+  ],
+  "normal_file": "impostors/sapling_birch_impostor_normal.webp",
+  "normal_kb": 83.9,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/sapling_birch_impostor_top.webp",
+  "top_kb": 57.4,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 4.563,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "sapling_spruce": {
+  "file": "impostors/sapling_spruce_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 151.6,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 2.802,
+  "quad_height_m": 2.802,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 2.72,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   45.0,
+   62.7,
+   39.0
+  ],
+  "normal_file": "impostors/sapling_spruce_impostor_normal.webp",
+  "normal_kb": 166.0,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/sapling_spruce_impostor_top.webp",
+  "top_kb": 108.3,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 2.802,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "log_fallen": {
+  "file": "impostors/log_fallen_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 11.1,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 4.377,
+  "quad_height_m": 4.377,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.57,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   79.1,
+   73.1,
+   55.5
+  ],
+  "normal_file": "impostors/log_fallen_impostor_normal.webp",
+  "normal_kb": 11.9,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/log_fallen_impostor_top.webp",
+  "top_kb": 20.8,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 4.377,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "stump": {
+  "file": "impostors/stump_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 27.3,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.502,
+  "quad_height_m": 1.502,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.59,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   69.1,
+   64.0,
+   48.2
+  ],
+  "normal_file": "impostors/stump_impostor_normal.webp",
+  "normal_kb": 37.7,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/stump_impostor_top.webp",
+  "top_kb": 56.4,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.502,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
+ },
+ "stones_scatter": {
+  "file": "impostors/stones_scatter_impostor.webp",
+  "size_px": [
+   1024,
+   512
+  ],
+  "kb": 16.1,
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.7,
+  "quad_height_m": 1.7,
+  "origin": "bottom centre of each half",
+  "plant_top_m": 0.28,
+  "colour": "albedo: base colour only, no lighting or occlusion",
+  "mean_srgb": [
+   113.4,
+   111.7,
+   90.3
+  ],
+  "normal_file": "impostors/stones_scatter_impostor_normal.webp",
+  "normal_kb": 16.3,
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_file": "impostors/stones_scatter_impostor_top.webp",
+  "top_kb": 61.2,
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.7,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  }
 }

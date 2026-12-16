@@ -10,7 +10,12 @@ export const VERSION = 4;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
-    vegetation: ["palm_a", "palm_b", "palm_c", "palm_d", "tree_rainforest", "tree_broadleaf", "tree_flowering", "shrub_round", "shrub_flowering", "mangrove"],
+    // the islands' plants, then the flora set (ground cover, bushes, saplings, deadwood, stones: art/scripts/env_flora.py),
+    // catalogued for the scatter to come: nothing places those yet
+    vegetation: ["palm_a", "palm_b", "palm_c", "palm_d", "tree_rainforest", "tree_broadleaf", "tree_flowering", "shrub_round", "shrub_flowering", "mangrove",
+        "grass_meadow", "grass_tall", "grass_dry", "reeds_cattail", "flower_lupin", "flower_daisy", "flower_poppy", "flower_buttercup", "flower_fireweed",
+        "flower_heather", "clover_patch", "fern_moss", "bush_berry", "bush_rose", "bush_juniper", "sapling_birch", "sapling_spruce", "log_fallen", "stump",
+        "stones_scatter"],
     rocks: ["boulder_granite_a", "boulder_granite_b", "boulder_basalt", "outcrop_basalt", "outcrop_granite", "cliff_chunk_a", "cliff_chunk_b", "cliff_chunk_c"],
     airfield: ["hangar", "terminal", "control_tower", "fuel_tank", "windsock", "papi", "runway_edge_light"],
     village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster", "house_log_cabin", "house_adobe"],

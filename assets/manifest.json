@@ -128,8 +128,8 @@
       "path": "env/biome/tree_pine.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 1477244
+      "version": 2,
+      "size": 1679364
     },
     {
       "id": "env.tree_spruce",
@@ -252,6 +252,14 @@
       "size": 554496
     },
     {
+      "id": "env.clover_patch",
+      "path": "env/vegetation/clover_patch.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 483268
+    },
+    {
       "id": "env.hangar",
       "path": "env/airfield/hangar.glb",
       "kind": "gltf",
@@ -314,6 +322,14 @@
       "lazy": true,
       "version": 1,
       "size": 172920
+    },
+    {
+      "id": "env.reeds_cattail",
+      "path": "env/vegetation/reeds_cattail.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 650660
     },
     {
       "id": "env.house_stilt",
@@ -404,6 +420,14 @@
       "size": 221216
     },
     {
+      "id": "env.log_fallen",
+      "path": "env/vegetation/log_fallen.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1200312
+    },
+    {
       "id": "env.canoe_outrigger",
       "path": "env/village/canoe_outrigger.glb",
       "kind": "gltf",
@@ -444,12 +468,84 @@
       "size": 231744
     },
     {
+      "id": "env.sapling_birch",
+      "path": "env/vegetation/sapling_birch.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1465608
+    },
+    {
+      "id": "env.sapling_spruce",
+      "path": "env/vegetation/sapling_spruce.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1452140
+    },
+    {
       "id": "env.ferry",
       "path": "env/boats/ferry.glb",
       "kind": "gltf",
       "lazy": true,
       "version": 1,
       "size": 273808
+    },
+    {
+      "id": "env.fern_moss",
+      "path": "env/vegetation/fern_moss.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 654648
+    },
+    {
+      "id": "env.flower_lupin",
+      "path": "env/vegetation/flower_lupin.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 484724
+    },
+    {
+      "id": "env.flower_daisy",
+      "path": "env/vegetation/flower_daisy.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 484892
+    },
+    {
+      "id": "env.flower_poppy",
+      "path": "env/vegetation/flower_poppy.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 484908
+    },
+    {
+      "id": "env.flower_buttercup",
+      "path": "env/vegetation/flower_buttercup.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 484940
+    },
+    {
+      "id": "env.flower_fireweed",
+      "path": "env/vegetation/flower_fireweed.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 484748
+    },
+    {
+      "id": "env.flower_heather",
+      "path": "env/vegetation/flower_heather.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 483856
     },
     {
       "id": "env.cargo_coaster",
@@ -492,6 +588,30 @@
       "size": 282648
     },
     {
+      "id": "env.bush_berry",
+      "path": "env/vegetation/bush_berry.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1738472
+    },
+    {
+      "id": "env.bush_rose",
+      "path": "env/vegetation/bush_rose.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1743868
+    },
+    {
+      "id": "env.bush_juniper",
+      "path": "env/vegetation/bush_juniper.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1750396
+    },
+    {
       "id": "env.waterfall",
       "path": "env/landmarks/waterfall.glb",
       "kind": "gltf",
@@ -506,6 +626,22 @@
       "lazy": true,
       "version": 1,
       "size": 363540
+    },
+    {
+      "id": "env.stones_scatter",
+      "path": "env/vegetation/stones_scatter.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1233136
+    },
+    {
+      "id": "env.stump",
+      "path": "env/vegetation/stump.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 1199884
     },
     {
       "id": "env.tex.beach_sand_color",
@@ -1441,8 +1577,8 @@
       "path": "env/impostors/impostors.json",
       "kind": "json",
       "lazy": true,
-      "version": 3,
-      "size": 15772
+      "version": 4,
+      "size": 33354
     },
     {
       "id": "env.imp.palm_a",
@@ -1602,8 +1738,8 @@
       "path": "env/impostors/tree_pine_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 41350
+      "version": 2,
+      "size": 54218
     },
     {
       "id": "env.imp.tree_pine.normal",
@@ -1611,8 +1747,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 43832
+      "version": 2,
+      "size": 69908
     },
     {
       "id": "env.imp.tree_spruce",
@@ -1717,6 +1853,74 @@
       "size": 75516
     },
     {
+      "id": "env.imp.sapling_birch",
+      "path": "env/impostors/sapling_birch_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 92536
+    },
+    {
+      "id": "env.imp.sapling_birch.normal",
+      "path": "env/impostors/sapling_birch_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 85942
+    },
+    {
+      "id": "env.imp.sapling_spruce",
+      "path": "env/impostors/sapling_spruce_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 155274
+    },
+    {
+      "id": "env.imp.sapling_spruce.normal",
+      "path": "env/impostors/sapling_spruce_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 170008
+    },
+    {
+      "id": "env.imp.stump",
+      "path": "env/impostors/stump_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 27978
+    },
+    {
+      "id": "env.imp.stump.normal",
+      "path": "env/impostors/stump_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 38570
+    },
+    {
+      "id": "env.imp.stones_scatter",
+      "path": "env/impostors/stones_scatter_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 16536
+    },
+    {
+      "id": "env.imp.stones_scatter.normal",
+      "path": "env/impostors/stones_scatter_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 16652
+    },
+    {
       "id": "env.imp.mangrove",
       "path": "env/impostors/mangrove_impostor.webp",
       "kind": "texture",
@@ -1749,6 +1953,302 @@
       "color": false,
       "version": 1,
       "size": 11818
+    },
+    {
+      "id": "env.imp.clover_patch",
+      "path": "env/impostors/clover_patch_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 29836
+    },
+    {
+      "id": "env.imp.clover_patch.normal",
+      "path": "env/impostors/clover_patch_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 39792
+    },
+    {
+      "id": "env.imp.grass_meadow",
+      "path": "env/impostors/grass_meadow_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 61230
+    },
+    {
+      "id": "env.imp.grass_meadow.normal",
+      "path": "env/impostors/grass_meadow_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 86202
+    },
+    {
+      "id": "env.imp.grass_tall",
+      "path": "env/impostors/grass_tall_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 88562
+    },
+    {
+      "id": "env.imp.grass_tall.normal",
+      "path": "env/impostors/grass_tall_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 98086
+    },
+    {
+      "id": "env.imp.grass_dry",
+      "path": "env/impostors/grass_dry_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 97784
+    },
+    {
+      "id": "env.imp.grass_dry.normal",
+      "path": "env/impostors/grass_dry_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 99076
+    },
+    {
+      "id": "env.imp.reeds_cattail",
+      "path": "env/impostors/reeds_cattail_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 49370
+    },
+    {
+      "id": "env.imp.reeds_cattail.normal",
+      "path": "env/impostors/reeds_cattail_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 59948
+    },
+    {
+      "id": "env.imp.flower_lupin",
+      "path": "env/impostors/flower_lupin_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 58342
+    },
+    {
+      "id": "env.imp.flower_lupin.normal",
+      "path": "env/impostors/flower_lupin_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 67602
+    },
+    {
+      "id": "env.imp.flower_daisy",
+      "path": "env/impostors/flower_daisy_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 74754
+    },
+    {
+      "id": "env.imp.flower_daisy.normal",
+      "path": "env/impostors/flower_daisy_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 74964
+    },
+    {
+      "id": "env.imp.flower_poppy",
+      "path": "env/impostors/flower_poppy_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 60756
+    },
+    {
+      "id": "env.imp.flower_poppy.normal",
+      "path": "env/impostors/flower_poppy_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 77568
+    },
+    {
+      "id": "env.imp.flower_buttercup",
+      "path": "env/impostors/flower_buttercup_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 78134
+    },
+    {
+      "id": "env.imp.flower_buttercup.normal",
+      "path": "env/impostors/flower_buttercup_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 86550
+    },
+    {
+      "id": "env.imp.flower_fireweed",
+      "path": "env/impostors/flower_fireweed_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 69374
+    },
+    {
+      "id": "env.imp.flower_fireweed.normal",
+      "path": "env/impostors/flower_fireweed_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 71100
+    },
+    {
+      "id": "env.imp.flower_heather",
+      "path": "env/impostors/flower_heather_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 55980
+    },
+    {
+      "id": "env.imp.flower_heather.normal",
+      "path": "env/impostors/flower_heather_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 56976
+    },
+    {
+      "id": "env.imp.fern_moss",
+      "path": "env/impostors/fern_moss_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 24870
+    },
+    {
+      "id": "env.imp.fern_moss.normal",
+      "path": "env/impostors/fern_moss_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 29396
+    },
+    {
+      "id": "env.imp.bush_berry",
+      "path": "env/impostors/bush_berry_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 69198
+    },
+    {
+      "id": "env.imp.bush_berry.normal",
+      "path": "env/impostors/bush_berry_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 61960
+    },
+    {
+      "id": "env.imp.bush_rose",
+      "path": "env/impostors/bush_rose_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 83390
+    },
+    {
+      "id": "env.imp.bush_rose.normal",
+      "path": "env/impostors/bush_rose_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 58062
+    },
+    {
+      "id": "env.imp.bush_juniper",
+      "path": "env/impostors/bush_juniper_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 71700
+    },
+    {
+      "id": "env.imp.bush_juniper.normal",
+      "path": "env/impostors/bush_juniper_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 71838
+    },
+    {
+      "id": "env.imp.log_fallen",
+      "path": "env/impostors/log_fallen_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 11358
+    },
+    {
+      "id": "env.imp.log_fallen.normal",
+      "path": "env/impostors/log_fallen_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 12168
+    },
+    {
+      "id": "env.grass_meadow",
+      "path": "env/vegetation/grass_meadow.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 651460
+    },
+    {
+      "id": "env.grass_tall",
+      "path": "env/vegetation/grass_tall.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 651492
+    },
+    {
+      "id": "env.grass_dry",
+      "path": "env/vegetation/grass_dry.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 650828
     }
   ]
 }
