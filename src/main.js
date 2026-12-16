@@ -54,7 +54,8 @@ import "./world/terrain.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
-import { ST as STREAM, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
+import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCover } from "./world/groundcover.js";
+import { ST as STREAM, drawStreamShore, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
 import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
 import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
 import { homeFrame, localFrame, RADIUS } from "./world/planet.js";
@@ -105,9 +106,12 @@ function hideAuthored() {
     if (atHome()) return null;
     if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
     const hid = [];
-    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && o !== rp.ghost) { o.visible = false; hid.push(o); }
+    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
     return hid;
 }
+let shoreT = -1;
+// the streamed tiles draw their heights into the shore map too, so the generated coasts get their shallows and surf
+SHORE.extra.push(drawStreamShore);
 const showAuthored = hid => { if (hid) for (const o of hid) o.visible = true; };
 // how far the view reaches: to where the haze hides all, at least 30 km, at most the tier's streamed view; the haze
 // is never so thin that the end of that view shows (1 − e^−(2.15)² ≈ 99% haze there)
@@ -176,7 +180,10 @@ function frame0(now) {
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
     texOrigin.set(Math.round(camera.position.x / 4096) * 4096, Math.round(camera.position.z / 4096) * 4096);
     seaU.uTime.value = tt;
-    if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) { const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z); showAuthored(hid); }
+    // (and, at most twice a second, when streamed tiles at the coast have come in: STREAM.shoreDirty)
+    if (STREAM.shoreDirty && Math.abs(tt - shoreT) > 0.5) { SHORE.dirty = true; STREAM.shoreDirty = false; }
+    if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) {
+        shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
     sun.target.position.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14);
     sun.position.copy(sun.target.position).addScaledVector(LIGHT, 400);
@@ -228,6 +235,8 @@ function frame0(now) {
     // the streamed terrain for this view, then the view, bent by the planet's curve
     camera.updateMatrixWorld();
     streamFrame(camera.position, st.vel);
+    // the grass and flowers round the camera (world/groundcover.js)
+    groundCoverFrame(camera.position, windV, state === "fly" ? 1.5 : 3);
     const hid = hideAuthored();
     curveOn(camera.position);
     const r0 = performance.now();
@@ -303,6 +312,7 @@ window.__sky.world = {
     get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,
     // the generated world's settlements (step 5a-5): world/sites.js's records, world/fields.js's places and what is built
     sites, fields: { info: fieldsInfo, placeOf, placeFor, live, FD, gateway: wantGateway, ferry, find: findPlace, rebuild: rebuildField },
+    cover: { info: groundCoverInfo, clumps: groundCoverClumps, on: setGroundCover, GC },
     follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {

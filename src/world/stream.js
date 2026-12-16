@@ -20,7 +20,8 @@
 // Its budgets per graphics tier are TIERS in src/data/terrain.js; its numbers show in the ?stats overlay and in
 // window.__sky.world. Drawing code, so it may use Math freely; what decides the ground is in height.js / tilegen.js.
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, dot, exp2, float, fract, int, ivec2, max, mix, normalize, pow, select as pick, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { attribute, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, max, mix, normalize, pow, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { noiseTex, seaU, SHORE } from "../render/sea.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { camera, scene } from "../render/graphics.js";
 import { dropAt } from "../render/curve.js";
@@ -64,7 +65,7 @@ export const uDebug = uniform(ST.debug ? 1 : 0);
 // art/scripts/env_ground_detail.py): mid-grey (no change) until they have loaded; uTwo blends in a second, larger scale
 // (High), uDetail turns them off
 const flatTex = (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })();
-const uFinest = uniform(13), uTwo = uniform(0), uDetail = uniform(DETAIL.strength);
+const uFinest = uniform(13), uTwo = uniform(0), uDetail = uniform(DETAIL.strength), uVariety = uniform(1);
 const DT = { nodes: { a: [], b: [] }, state: "idle", tier: "" };
 function tileMaterial(tex, V, N) {
     const d = attribute("position", "vec3"), h = attribute("aH", "float"), g = attribute("aG", "vec2"), col = attribute("aC", "vec4");
@@ -96,7 +97,38 @@ function tileMaterial(tex, V, N) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
     m.positionNode = vec3(uO.x.add(x), h, uO.y.add(z));
     m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
-    m.colorNode = mix(pow(col.rgb, vec3(2.2)).mul(detail), dbg, uDebug.mul(0.65));
+    // Variety the vertex colours are too coarse to carry, in the lattice's own coordinates (so it never slides): the
+    // land's brightness and greenness wander over a few hundred metres to a few km (drier, yellower stretches of open
+    // ground, darker lusher ones), and a forest's canopy is broken into crowns and gaps a few metres across, lit and
+    // shaded, which from the air reads as trees where the plants are no longer drawn. The forest is the forest floor's
+    // detail weight, and in the boreal family (whose open ground and forest share the needle moss) its darker colour.
+    const base = pow(col.rgb, vec3(2.2)), lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
+    const canopy = clamp(w0.z.add(w0.w.mul(smoothstep(0.05, 0.025, lum))), 0, 1).mul(uVariety);
+    const nM = texture(noiseTex, vUV.div(2048).add(vec2(0.37, 0.11))), nC = texture(noiseTex, vUV.div(240));
+    const open = canopy.oneMinus().mul(w1.z.add(w1.w).oneMinus()).mul(uVariety);
+    const dryK = smoothstep(0.5, 0.8, nM.r).mul(0.5).mul(open), lushK = smoothstep(0.45, 0.18, nM.r).mul(0.45).mul(open);
+    let tint = mix(base, base.mul(vec3(1.18, 1.0, 0.78)), dryK);
+    tint = mix(tint, tint.mul(vec3(0.7, 0.86, 0.72)), lushK).mul(mix(float(1), mix(float(0.8), float(1.16), nM.g), uVariety));
+    // the beach at the water's edge: sand darker and wetter in the last half metre above the sea, and the swash's
+    // foam running up it and draining back (as the islands' ground does, world/ground.js)
+    const brk = texture(noiseTex, vUV.div(10.5)).r, brk2 = texture(noiseTex, vUV.div(3.3)).g;
+    const ph = fract(h.mul(-0.45).add(seaU.uTime.mul(0.13)).add(brk.mul(0.8)));
+    const wash = smoothstep(-0.3, 0, h).mul(smoothstep(0.05, 0.35, h).oneMinus()).mul(smoothstep(0.5, 0.95, ph).mul(0.7).add(0.3)).mul(smoothstep(0.25, 0.55, brk2.add(brk.mul(0.3))));
+    const damp = smoothstep(0.7, -0.1, h).mul(smoothstep(-1.5, -0.2, h)).mul(0.38);
+    tint = mix(tint.mul(float(1).sub(damp)), vec3(0.78, 0.82, 0.82), clamp(wash.mul(0.6), 0, 0.75));
+    // open ground mottled at a hundred metres or so (lusher hollows, drier rises), and a little less saturated than the
+    // palette (grass seen from the air is greyed by its seed heads, the soil and the shade between its blades)
+    const mot = smoothstep(0.25, 0.75, nC.g);
+    tint = mix(tint, tint.mul(mix(vec3(0.78, 0.86, 0.76), vec3(1.14, 1.06, 0.92), mot)), open);
+    tint = mix(tint, vec3(dot(tint, vec3(0.2126, 0.7152, 0.0722))), open.mul(0.22));
+    // the crowns: bright tops and dark gaps, and a slower patchiness of younger and older stands
+    const crown = mix(float(0.5), float(1.42), smoothstep(0.32, 0.72, nC.r)).mul(mix(float(0.85), float(1.12), nC.g));
+    tint = tint.mul(mix(float(1), crown, canopy.mul(0.9)));
+    m.colorNode = mix(tint.mul(detail), dbg, uDebug.mul(0.65));
+    // the sea's shore map (render/sea.js) sees the tiles' heights through this one: same projection, height as red
+    const sm = new THREE.MeshBasicNodeMaterial({ fog: false, toneMapped: false, side: THREE.DoubleSide });
+    sm.positionNode = m.positionNode; sm.colorNode = vec3(clamp(h.add(8).div(12), 0, 1), 0, 0);
+    m.userData.shore = sm;
     return m;
 }
 // the detail pictures for this tier (the 512² ones where the scenery's ground is 512² or less: Balanced)
@@ -206,6 +238,10 @@ const tileBytes = N => tileVertices(N) * (12 + 4 + 8 + 4 + 8) + tileIndex(N).len
 function place(r) {
     const F = frame, c = r.c, o = F.fromUnit(c), D = B.data, i = r.slot * SLOT;
     r.o = [o.x, o.z];
+    // a tile that reaches down to the shallows, inside the sea's shore map (render/sea.js), changes that map: main.js
+    // redraws it soon
+    const reach = SHORE.size / 2 + r.size;
+    if (r.minH < 6 && r.maxH > -12 && Math.abs(o.x - SHORE.at.x) < reach && Math.abs(o.z - SHORE.at.y) < reach) ST.shoreDirty = true;
     const A = F.anchor, E = F.east, Nn = F.north, d = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
     D[i] = d(c, A); D[i + 1] = d(c, E); D[i + 2] = d(c, Nn); D[i + 3] = r.level + ((r.t.x + r.t.y) & 1) * 0.5;
     // the slopes, along the tile's own directions, into the frame's x and z: J⁻ᵀ, with J the frame's metres per metre
@@ -562,6 +598,17 @@ function evict(n) {
     const to = Math.floor(T.cache * 0.94);
     const old = [...ST.cache.values()].filter(r => (r.state === "made" || r.state === "upload") && r.used !== ST.frame && r.seen !== ST.frame).sort((a, b) => Math.max(a.used, a.seen) - Math.max(b.used, b.seen));
     for (let i = 0; i < old.length && n > to; i++, n--) { dropMesh(old[i]); ST.cache.delete(old[i].key); ST.stats.evicted++; }
+}
+// the tiles into the sea's shore map (render/sea.js drawShore): their heights, through the shore material, from cam
+const SHORE_SCENE = new THREE.Scene();
+export function drawStreamShore(renderer, cam) {
+    // only tiles placed in the frame the game is in now, and only while the stream draws them (at home it doesn't)
+    if (!B || !ST.on || !B.mesh.parent || !B.mesh.visible || ST.frameNo !== frameNo || !ST.drawn.size) return;
+    const me = B.mesh, parent = me.parent, mat = me.material;
+    me.material = mat.userData.shore; me.layers.enable(1);
+    SHORE_SCENE.add(me);
+    renderer.render(SHORE_SCENE, cam);
+    parent.add(me); me.layers.disable(1); me.material = mat;
 }
 export function setStreamDebug(on) { ST.debug = !!on; uDebug.value = on ? 1 : 0; }
 export function setStreamOn(on) { ST.on = !!on; }

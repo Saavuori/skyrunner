@@ -178,6 +178,13 @@ function helpers() {
             Object.assign(s.cam.orbit, { yaw: Math.atan2(-(vx * r[0] + vz * r[1]), vx * f[0] + vz * f[1]) + skew, pitch, dist });
             this.frames(40);
         },
+        // the ground cover round the camera (world/groundcover.js): frames until every cell in reach is made, the
+        // aircraft held where it is
+        cover(max = 400) {
+            const s = window.__sky, st = s.st, P = st.pos.clone(), V = st.vel.clone(), Q = st.q.clone();
+            let last = -1, calm = 0;
+            for (let i = 0; i < max && calm < 4; i++) { this.frames(1); st.pos.copy(P); st.vel.copy(V); st.q.copy(Q); const c = s.world.cover.info().cells; calm = c === last ? calm + 1 : 0; last = c; }
+        },
         // no message over the view (the approach briefing a respawn shows)
         quiet() { const m = document.getElementById("msg"); if (m) m.style.opacity = 0; },
         // the heading from (x, z) towards (tx, tz)
@@ -333,6 +340,16 @@ const SCENES = [
     { name: "73-phone-menu", vp: { width: 844, height: 390 }, run: () => { const s = __sky; s.clock = 11; s.respawn(); document.getElementById("bMenu").click(); SH.frames(30); } },
     { name: "75-phone-hub-landscape", vp: { width: 844, height: 390 }, run: () => { SH.career("mid"); SH.missions(); SH.frames(60); } },
     { name: "74-phone-layout", vp: { width: 844, height: 390 }, run: () => { const s = __sky; s.clock = 11; s.respawn(); s.startEdit(null); SH.frames(4); } },
+    // the ground cover and the land's look (grass, wildflowers, ferns; the streamed ground's variety and canopy), from
+    // the cockpit on the strip to 1,500 ft, and the water: beaches, surf and the coast from the air
+    { name: "97-cover-cockpit-strip", run: () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair"); s.setWind(4, 0.8); s.setCam("cockpit", true); SH.cover(); SH.frames(2); SH.quiet(); } },
+    { name: "98-cover-meadow-low", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const b = s.world.findBiome("temperate"); await SH.away(b.km, b.deg, 6, b.deg + 40, 60); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.05, dist: 12 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    { name: "99-cover-boreal-low", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("boreal"); await SH.away(b.km, b.deg, 7, b.deg + 40, 60); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.4, pitch: 0.06, dist: 12 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    { name: "100-temperate-1500ft", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10.5; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("temperate"); await SH.away(b.km, b.deg, 460, b.deg + 40, 90); await SH.plants(); SH.quiet(); } },
+    { name: "101-boreal-1500ft", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("boreal"); await SH.away(b.km, b.deg, 460, b.deg + 40, 90); await SH.plants(); SH.quiet(); } },
+    { name: "102-beach-low", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); s.setWind(5, 1.0); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 90 - dz / l * 160, z = v.z + dz / l * 90 + dx / l * 160; SH.over(x, z, 9, SH.toward(x, z, is.x, is.z) + 0.9, 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.7, pitch: 0.12, dist: 14 }); SH.fly(0.2); SH.cover(); } },
+    { name: "103-coast-1500ft", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); const is = s.island(1), x = is.x + is.R * 1.8, z = is.z + is.R * 0.6; SH.over(x, z, 460, SH.toward(x, z, is.x, is.z), 85); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.1, pitch: 0.35, dist: 24 }); SH.fly(0.3); } },
+    { name: "104-streamed-beach-low", run: async () => { const s = __sky; s.world.debug(false); s.clock = 14.5; s.respawn(); s.setWeather("fair"); s.setWind(5, 1); const km = s.world.coast(500, 900, 165); await SH.away(km - 0.25, 165, 12, 255, 60); await SH.plants(); SH.cover(); SH.quiet(); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
     { name: "40-geo-planet", run: () => __sky.geoMap({ view: "planet", layer: "relief", rivers: true }) },

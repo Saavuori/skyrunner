@@ -19,8 +19,9 @@ import * as terrain from "./terrain.js";
 import * as biomes from "./biomes.js";
 import * as settlements from "./settlements.js";
 import * as bases from "./bases.js";
+import * as groundcover from "./groundcover.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -509,6 +510,41 @@ export function validateContent(C = CONTENT) {
     if (!DC.TRACK_KINDS.includes("piloted")) bad("discovery.TRACK_KINDS", "needs piloted");
     for (const k of ["landed", "crashed", "abandoned"]) str(`discovery.OUTCOMES.${k}`, DC.OUTCOMES[k]);
     for (const k of ["reveal", "place", "sighted"]) num(`discovery.FOG.${k}`, DC.FOG[k], 100, 20000);
+
+    // the ground cover (data/groundcover.js): kinds with sane sizes and colours, sets that name real kinds, the
+    // islands' and biomes' sets real sets, the tiers' radius, spacing and caps within what a phone can draw
+    if (C.groundcover) {
+        const { KINDS: GK, SETS: GS, ISLAND_SETS: GI, BIOME_SETS: GB, RULES: GR, TIERS: GT, SWAY: GW } = C.groundcover;
+        const range = (w, r, lo, hi) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [lo, hi]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], r[0], hi); };
+        for (const [k, K] of Object.entries(GK)) {
+            const w = `groundcover.KINDS.${k}`;
+            range(`${w}.height`, K.height, 0.05, 3); range(`${w}.width`, K.width, 0.05, 3); num(`${w}.lean`, K.lean, 0, 1);
+            for (const c of ["foot", "tip"]) { if (!Array.isArray(K[c]) || K[c].length !== 2) bad(`${w}.${c}`, "must be two colours"); else K[c].forEach((v, i) => hex(`${w}.${c}[${i}]`, v)); }
+            if (K.head) { if (!K.head.colours || !K.head.colours.length) bad(`${w}.head.colours`, "needs a colour"); else K.head.colours.forEach((v, i) => hex(`${w}.head.colours[${i}]`, v)); range(`${w}.head.size`, K.head.size, 0.01, 0.4); }
+            if (K.model !== undefined) { str(`${w}.model`, K.model); if (K.tint !== undefined) hex(`${w}.tint`, K.tint); }
+        }
+        const kindsOf = (w, t) => { for (const [k, v] of Object.entries(t || {})) { if (!GK[k]) bad(`${w}.${k}`, "is not a kind"); num(`${w}.${k}`, v, 0, 100); } };
+        for (const [s, S] of Object.entries(GS)) {
+            const w = `groundcover.SETS.${s}`;
+            num(`${w}.density`, S.density, 0, 1); kindsOf(`${w}.kinds`, S.kinds); kindsOf(`${w}.bloom`, S.bloom);
+            if (!Object.keys(S.kinds || {}).length) bad(`${w}.kinds`, "needs a kind");
+            num(`${w}.flowers`, S.flowers || 0, 0, 5); num(`${w}.patch`, S.patch, 1, 200);
+            for (const k of Object.keys(S.bloom || {})) if (GK[k] && !GK[k].head) bad(`${w}.bloom.${k}`, "a flower kind needs heads");
+        }
+        for (const [t, m] of Object.entries(GI)) for (const slot of ["grass", "forest", "dirt"]) if (!GS[m[slot]]) bad(`groundcover.ISLAND_SETS.${t}.${slot}`, `${m[slot]} is not a set`);
+        for (const f of C.biomes.FAMILIES) for (const k of ["open", "forest"]) if (!GB[f] || !GS[GB[f][k]]) bad(`groundcover.BIOME_SETS.${f}.${k}`, "is not a set");
+        if (!GS[GB.tundra]) bad("groundcover.BIOME_SETS.tundra", "is not a set");
+        num("groundcover.RULES.strip", GR.strip, 0, 50); num("groundcover.RULES.stripEnd", GR.stripEnd, 0, 200); num("groundcover.RULES.above", GR.above, 0, 10);
+        num("groundcover.RULES.slope", GR.slope, 0.05, 3); num("groundcover.RULES.bare", GR.bare, 0, 1);
+        range("groundcover.RULES.apron.across", GR.apron.across, -50, 300); range("groundcover.RULES.apron.along", GR.apron.along, -300, 300);
+        for (const t of ["high", "balanced"]) {
+            const T = GT[t], w = `groundcover.TIERS.${t}`;
+            if (!T) { bad(w, "missing"); continue; }
+            num(`${w}.radius`, T.radius, 10, 250); num(`${w}.fade`, T.fade, 0.05, 1); num(`${w}.spacing`, T.spacing, 0.5, 8); num(`${w}.ceiling`, T.ceiling, 10, 500); int(`${w}.max`, T.max, 100, 60000);
+        }
+        if (GT.balanced && GT.high && (GT.balanced.max > GT.high.max || GT.balanced.radius > GT.high.radius)) bad("groundcover.TIERS.balanced", "must draw no more than High");
+        for (const k of ["amount", "strength", "calm", "gust"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);
+    }
 
     return errs;
 }
