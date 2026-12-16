@@ -286,6 +286,20 @@ export function validateContent(C = CONTENT) {
         const w = `weather.WEATHER.${k}`;
         str(`${w}.name`, W.name); num(`${w}.vis`, W.vis, 1e-6, 0.002); num(`${w}.base`, W.base, 150, 2000); num(`${w}.spread`, W.spread, 0, 1000);
         num(`${w}.grey`, W.grey, 0, 1); num(`${w}.sun`, W.sun, 0.05, 1); num(`${w}.gust`, W.gust, 0, 3); int(`${w}.nCells`, W.nCells, 0, MAX_CELLS); num(`${w}.therm`, W.therm, 0, 3);
+        num(`${w}.turb`, W.turb, 0.2, 8); num(`${w}.cirrus`, W.cirrus, 0, 1); num(`${w}.deck`, W.deck, 0, 1); num(`${w}.deckH`, W.deckH, W.base + 100, 6000);
+    }
+    // the atmosphere (render/atmosphere.js)
+    const AT = C.weather.ATMOSPHERE;
+    if (!AT) bad("weather.ATMOSPHERE", "the sky needs it");
+    else {
+        num("weather.ATMOSPHERE.Rg", AT.Rg, 1e5, 1e8); num("weather.ATMOSPHERE.Rt", AT.Rt, AT.Rg + 20000, AT.Rg + 400000);
+        for (const k of ["rayleigh", "ozone"]) { if (!Array.isArray(AT[k]) || AT[k].length !== 3) bad(`weather.ATMOSPHERE.${k}`, "three numbers, red, green, blue"); else AT[k].forEach((v, i) => num(`weather.ATMOSPHERE.${k}[${i}]`, v, 0, 100)); }
+        if (Array.isArray(AT.rayleigh) && !(AT.rayleigh[0] < AT.rayleigh[1] && AT.rayleigh[1] < AT.rayleigh[2])) bad("weather.ATMOSPHERE.rayleigh", "the air scatters blue most, then green, then red");
+        num("weather.ATMOSPHERE.rayleighH", AT.rayleighH, 1000, 20000); num("weather.ATMOSPHERE.mie", AT.mie, 0, 100); num("weather.ATMOSPHERE.mieAbs", AT.mieAbs, 0, 100);
+        num("weather.ATMOSPHERE.mieH", AT.mieH, 100, 10000); num("weather.ATMOSPHERE.mieG", AT.mieG, 0, 0.99); num("weather.ATMOSPHERE.ozoneC", AT.ozoneC, 0, 60000); num("weather.ATMOSPHERE.ozoneW", AT.ozoneW, 1000, 60000);
+        num("weather.ATMOSPHERE.ms", AT.ms, 0, 4); num("weather.ATMOSPHERE.ground", AT.ground, 0, 1); num("weather.ATMOSPHERE.key", AT.key, 0.05, 0.9); num("weather.ATMOSPHERE.maxExposure", AT.maxExposure, 1, 1000);
+        num("weather.ATMOSPHERE.twilight", AT.twilight, 0, 10); num("weather.ATMOSPHERE.saturation", AT.saturation, 0.5, 2);
+        for (const k of ["zenith", "horizon"]) if (!/^#[0-9a-f]{6}$/i.test(AT.night && AT.night[k] || "")) bad(`weather.ATMOSPHERE.night.${k}`, "a colour, #rrggbb");
     }
     int("weather.FORECAST.gentleBelow", FORECAST.gentleBelow, 0);
     int("weather.FORECAST.calmBelow", FORECAST.calmBelow, 0);

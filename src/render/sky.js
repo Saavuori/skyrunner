@@ -1,27 +1,141 @@
 import * as THREE from "three";
-import { Fn, If, Loop, abs, clamp, cos, dot, exp, float, floor, fract, length, max, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sin, smoothstep, step, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { Fn, If, Loop, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
-import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene } from "./graphics.js";
+import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
+import { SV, rowElev, skyRadiance, setTurbidity, transmittance } from "./atmosphere.js";
+import { ATMOSPHERE as ATM } from "../data/weather.js";
 import { fromDisplay, toDisplay } from "./tone.js";
 
-// ---------- sky: one gradient + sun function shared by the sky dome, the sea's reflections and the lighting ----------
+// ---------- sky: the atmosphere's colours, shared by the sky dome, the sea's reflections, the haze and the lighting ----------
 // The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU and GLSL for WebGL.
 // Uniforms hold the very objects the game changes (SUN, SKY's colours, MOON), so changing those reaches every shader.
+// The sky's colour comes from a table worked out on the CPU from a physically based atmosphere (render/atmosphere.js):
+// one texture read per pixel. bakeSky() fills it for the sun's height, the camera's height and the weather (in steps
+// over a few frames as the clock runs, at once when forced); it also sets SKY's colours (the zenith, the horizon and
+// the ground beyond it, as the rest of the game has always read them) and SKYLIGHT (the sunlight through the air
+// and the sky's own light, for the lights and the clouds), so everything lit agrees with the sky.
 export const MOON = new V3(0, 1, 0);
-export const skyUniforms = { uMoon: uniform(MOON), uNight: uniform(0), uSun: uniform(SUN), uZenith: uniform(SKY.zenith), uHorizon: uniform(SKY.horizon), uGround: uniform(SKY.ground) };
+export const skyUniforms = { uMoon: uniform(MOON), uNight: uniform(0), uSun: uniform(SUN), uZenith: uniform(SKY.zenith), uHorizon: uniform(SKY.horizon), uGround: uniform(SKY.ground),
+    uSunDisc: uniform(new THREE.Color(1, 0.95, 0.85)), uAureole: uniform(new THREE.Color(0, 0, 0)), uCirrus: uniform(0), uCirrusOff: uniform(new THREE.Vector2()),
+    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)) };
 const U = skyUniforms;
-// the sky's colour in direction d (unit vector), in sRGB
+// the sky view table (render/atmosphere.js SV): half floats, so the gradients don't band; filtered, clamped
+const LUT = { data: new Uint16Array(SV.W * SV.H * 4), back: new Float32Array(SV.W * SV.H * 3), row: SV.H, want: null, have: null };
+export const skyLUT = new THREE.DataTexture(LUT.data, SV.W, SV.H, THREE.RGBAFormat, THREE.HalfFloatType);
+skyLUT.magFilter = skyLUT.minFilter = THREE.LinearFilter; skyLUT.wrapS = skyLUT.wrapT = THREE.ClampToEdgeWrapping; skyLUT.generateMipmaps = false;
+// what the lights read: the sun's colour (linear, brightest channel 1) and strength (1 at noon) through the air from
+// the camera's height, the sky's average colour above (linear, its mean 1) and how bright the sky is, and the display
+// colours the clouds are lit with (in sRGB, like the clouds' shaders)
+export const SKYLIGHT = { sun: new THREE.Color(1, 1, 1), sunK: 1, sky: new THREE.Color(1, 1, 1), skyK: 1, sunDisp: new THREE.Color(1, 1, 1), skyDisp: new THREE.Color(0.7, 0.8, 0.95), E: 1 };
+const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+// radiance → the colour shown (sRGB, 0 to 1): a little more colour (photographs and eyes see more than the physics
+// gives), a soft roll-off on the luminance that keeps the hue, and only the brightest (round the sun) desaturated to white
+function show(c, E, out) {
+    const l0 = lum(c), sat = ATM.saturation;
+    for (let i = 0; i < 3; i++) out[i] = Math.max(0, l0 + (c[i] - l0) * sat) * E;
+    const L = lum(out) || 1e-9, Ld = 1 - Math.exp(-L);
+    let mx = 0;
+    for (let i = 0; i < 3; i++) { out[i] *= Ld / L; mx = Math.max(mx, out[i]); }
+    // (kept below 0.93 in display-linear terms: the output stage turns shown colours near white back into light many
+    // times brighter, render/tone.js, so a channel reaching 1 would bloom as a bright ring across the sky)
+    const top = 0.93;
+    if (mx > top) { const k = Math.min(1, (mx - top) / mx); for (let i = 0; i < 3; i++) out[i] = Math.min(top, out[i] / mx * top * (1 - k) + Math.min(Ld, top) * k); }
+    for (let i = 0; i < 3; i++) out[i] = out[i] <= 0.0031308 ? out[i] * 12.92 : 1.055 * Math.pow(out[i], 1 / 2.4) - 0.055;
+    return out;
+}
+const s2l = x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+const smoothJS = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const NIGHT = { z: new THREE.Color(ATM.night.zenith), h: new THREE.Color(ATM.night.horizon) };
+// the sky for p = { sunEl (radians), camH (m), turb, grey (0 to 1), greyCols: { zenith, horizon, ground }, night (0 to 1) }:
+// rows j0 to j1 of the table
+const _r = [0, 0, 0], _o = [0, 0, 0];
+function bakeRows(p, j0, j1) {
+    const G = p.greyCols, gz = G.zenith.toArray(), gh = G.horizon.toArray(), nz = NIGHT.z.toArray(), nh = NIGHT.h.toArray(), gk = p.greyK;
+    for (let j = j0; j < j1; j++) {
+        const el = Math.max(rowElev(j / (SV.H - 1)), 0.002), up = Math.sqrt(el / (Math.PI / 2));
+        for (let i = 0; i < SV.W; i++) {
+            skyRadiance(p.camH, el, i / (SV.W - 1) * Math.PI, p.sunEl, _r, 16);
+            show(_r, p.E, _o);
+            const k = (j * SV.W + i) * 3;
+            for (let c = 0; c < 3; c++) {
+                // the weather greys it (overcast is brightest at the horizon), and the night has its own faint blue
+                const g = gh[c] + (gz[c] - gh[c]) * up, n = nh[c] + (nz[c] - nh[c]) * up;
+                LUT.back[k + c] = _o[c] + (g * gk - _o[c]) * p.grey + n * p.night;
+            }
+        }
+    }
+}
+// how bright to show the sky for the sun at sunEl: its mean shows at ATM.key, up to a cap (higher in twilight, as
+// eyes adapt), so the sky darkens through dusk into night
+function exposureFor(p) {
+    let m = 0, n = 0;
+    for (let i = 0; i < 8; i++) for (let j = 1; j < 6; j++) { m += lum(skyRadiance(p.camH, j / 6 * Math.PI / 2, i / 7 * Math.PI, p.sunEl, _r, 12)); n++; }
+    const e = p.sunEl * 180 / Math.PI;
+    return Math.min(ATM.maxExposure * (1 + ATM.twilight * smoothJS(0, -6, e)), -Math.log(1 - ATM.key) / Math.max(m / n, 1e-9));
+}
+const at = (i, j, out) => { const k = (j * SV.W + i) * 3; out[0] = LUT.back[k]; out[1] = LUT.back[k + 1]; out[2] = LUT.back[k + 2]; return out; };
+const rowOf = el => Math.round(Math.sqrt(Math.max(0, el) / (Math.PI / 2)) * (SV.H - 1));
+// the table is done: upload it, and work out what the rest of the game reads from it
+function finish(p) {
+    for (let k = 0, q = 0; k < LUT.back.length; k += 3, q += 4) {
+        LUT.data[q] = THREE.DataUtils.toHalfFloat(LUT.back[k]); LUT.data[q + 1] = THREE.DataUtils.toHalfFloat(LUT.back[k + 1]); LUT.data[q + 2] = THREE.DataUtils.toHalfFloat(LUT.back[k + 2]); LUT.data[q + 3] = 15360;
+    }
+    skyLUT.needsUpdate = true;
+    const hz = [0, 0, 0], avg = [0, 0, 0], jh = rowOf(0.02), jt = SV.H - 1;
+    for (let i = 0; i < SV.W; i++) { at(i, jh, _o); for (let c = 0; c < 3; c++) hz[c] += _o[c] / SV.W; }
+    SKY.horizon.setRGB(hz[0], hz[1], hz[2]);
+    at(0, jt, _o); SKY.zenith.setRGB(_o[0], _o[1], _o[2]);
+    // the ground below the horizon (the sky dome's lower half, which the image-based light sees as the ground): the
+    // horizon's colour darkened towards a sea's blue-grey, so it greys and darkens with the sky
+    SKY.ground.setRGB(hz[0] * 0.72, hz[1] * 0.75, hz[2] * 0.72);
+    // the sky's light: the average of the upper half (in light, not display values), its colour and its strength
+    let n = 0;
+    for (let j = rowOf(0.05); j < SV.H; j += 2) for (let i = 0; i < SV.W; i += 4) { at(i, j, _o); for (let c = 0; c < 3; c++) avg[c] += s2l(_o[c]); n++; }
+    const al = lum(avg) / n || 1e-6;
+    SKYLIGHT.sky.setRGB(avg[0] / n / al, avg[1] / n / al, avg[2] / n / al); SKYLIGHT.skyK = al;
+    SKYLIGHT.skyDisp.setRGB(...avg.map(v => Math.pow(v / n, 1 / 2.2)));
+    // the sun through the air from here, against the noon sun's
+    const T = transmittance(p.camH, Math.sin(Math.max(p.sunEl, -0.2))), T0 = transmittance(p.camH, 0.87, [0, 0, 0]);
+    const t = T.map((v, i) => v / T0[i]), mx = Math.max(...t, 1e-6);
+    SKYLIGHT.sun.setRGB(t[0] / mx, t[1] / mx, t[2] / mx); SKYLIGHT.sunK = lum(t);
+    SKYLIGHT.sunDisp.setRGB(...SKYLIGHT.sun.toArray().map(v => Math.pow(v, 1 / 2.2)));
+    SKYLIGHT.E = p.E;
+    U.uSunDisc.value.copy(SKYLIGHT.sunDisp);
+    LUT.have = p;
+}
+// asks for the sky for p: at once (force: the weather or the clock jumped), or spread over the next frames (skyFrame)
+export function bakeSky(p, force) {
+    p.E = exposureFor(p);
+    setTurbidity(p.turb);
+    if (force) { bakeRows(p, 0, SV.H); finish(p); LUT.want = null; LUT.row = SV.H; return; }
+    LUT.want = p; LUT.row = 0;
+}
+// each frame: three more rows of a table being worked out (about 0.4 ms here, 1.5 ms on a phone's CPU; a table every
+// 16 frames); true when one has just been finished
+export function skyFrame() {
+    const p = LUT.want;
+    if (!p) return false;
+    const j1 = Math.min(SV.H, LUT.row + 3);
+    bakeRows(p, LUT.row, j1); LUT.row = j1;
+    if (j1 < SV.H) return false;
+    finish(p); LUT.want = null;
+    return true;
+}
+export const skyBaked = () => LUT.have;
+// the sky's colour in direction d (unit vector), in sRGB: the table, by the angle from the sun's azimuth and the
+// height above the horizon, plus the sun's aureole (too sharp for the table)
 export const skyColor = Fn(([d]) => {
-    const h = d.y;
-    const c = mix(U.uHorizon, U.uZenith, pow(clamp(h, 0, 1), 0.5)).toVar();
+    const sl = max(length(U.uSun.xz), 1e-4), dl = max(length(d.xz), 1e-4);
+    const u = acos(clamp(dot(d.xz.div(dl), U.uSun.xz.div(sl)), -1, 1)).div(Math.PI);
+    const v = sqrt(asin(clamp(d.y, 0, 1)).div(Math.PI / 2));
+    const c = texture(skyLUT, vec2(u.mul((SV.W - 1) / SV.W).add(0.5 / SV.W), v.mul((SV.H - 1) / SV.H).add(0.5 / SV.H))).rgb;
     const s = max(dot(d, U.uSun), 0);
-    c.addAssign(vec3(1, 0.85, 0.6).mul(pow(s, 6).mul(0.14).add(pow(s, 60).mul(0.3))));
-    c.assign(mix(c, U.uHorizon, exp(max(h, 0).mul(-14)).mul(0.55)));
-    return mix(c, U.uGround, smoothstep(-0.25, 0, h).oneMinus());
+    return mix(min(c.add(U.uAureole.mul(pow(s, 600).mul(0.6).add(pow(s, 60).mul(0.12)))), 0.975), U.uGround, smoothstep(-0.25, 0, d.y).oneMinus());
 });
 // aerial perspective: far things fade into the sky just above the horizon in their own direction,
 // so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
-export const hazeColor = Fn(([d]) => skyColor(normalize(vec3(d.x, max(d.y, 0), d.z))));
+// Inside a cloud the haze turns the cloud's own grey-white: uFogTint (rgb, and how much) is set by world/weather.js.
+export const hazeColor = Fn(([d]) => mix(skyColor(normalize(vec3(d.x, max(d.y, 0), d.z))), U.uFogTint.xyz, U.uFogTint.w));
 // the haze's density: set by the weather and the rain
 export const fogDensity = uniform(0.0001);
 // The clouds' shadows: one list of (x, y, z, width) shared by every shader, updated once a frame.
@@ -89,16 +203,42 @@ THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
 // The custom shaders below work out colours in sRGB, as WebGL's did; this hands one to the output stage, which
 // expects linear light and turns it back into the same sRGB colour.
 export const srgbOut = c => sRGBTransferEOTF(max(c, 0));
+// high cirrus: fibrous streaks on a layer 8 km up, drawn in the sky dome only (a tileable noise, stretched along the wind)
+export const cloudNoiseTex = (() => {
+    const N = 128, v = tileNoise(N, [[4, 1], [8, 0.6], [16, 0.35], [32, 0.2]], 4242), d = new Uint8Array(N * N * 4);
+    for (let i = 0; i < N * N; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = Math.round(v[i] * 255); d[i * 4 + 3] = 255; }
+    const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+})();
+const hash3 = p => fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
 function skyMaterial(env) {
     const colorNode = Fn(() => {
     const d = normalize(positionLocal), c = pow(skyColor(d), vec3(2.2)).toVar();
-    const s = max(dot(d, U.uSun), 0);
-    c.addAssign(vec3(1, 0.95, 0.85).mul(smoothstep(0.99955, 0.99975, s)).mul(env ? 40 : 3).mul(smoothstep(-0.03, 0.02, U.uSun.y)));
-    // night: the moon and a scatter of stars, fading out towards the haze on the horizon
-    const sd = d.mul(260), id = floor(sd);
-    const h = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))).mul(43758.5453)), tw = fract(h.mul(91.7));
-    const star = step(0.9972, h).mul(smoothstep(0.5, 0.1, length(fract(sd).sub(0.5)))).mul(tw.mul(0.6).add(0.4));
-    c.addAssign(vec3(0.8, 0.85, 1).mul(star).mul(0.5).mul(smoothstep(0.02, 0.25, d.y)).add(vec3(0.9, 0.92, 1).mul(smoothstep(0.99935, 0.9996, dot(d, U.uMoon))).mul(0.9)).mul(U.uNight));
+    const s = dot(d, U.uSun);
+    // cirrus, lit by the sun (brighter looking towards it) and the sky's own light from below
+    If(U.uCirrus.greaterThan(0.001).and(d.y.greaterThan(0.005)), () => {
+        const p = d.xz.div(d.y.add(0.04)).mul(0.22).add(U.uCirrusOff);
+        const n1 = texture(cloudNoiseTex, p.mul(vec2(0.18, 0.9))).r, n2 = texture(cloudNoiseTex, p.mul(vec2(0.7, 2.6)).add(0.37)).r;
+        const n = n1.mul(0.75).add(n2.mul(0.25));
+        const k = smoothstep(float(0.98).sub(U.uCirrus.mul(0.38)), 1.05, n).mul(smoothstep(0.005, 0.12, d.y)).mul(0.85);
+        const lit = mix(U.uCirrusShade, U.uCirrusLit, smoothstep(0.35, 0.85, n2)).add(U.uCirrusLit.mul(pow(max(s, 0), 12).mul(0.8)));
+        c.assign(mix(c, pow(lit, vec3(2.2)), k));
+    });
+    // the sun's disc (0.9° across, larger than the real one so it reads on a phone), darker at its limb, coloured by
+    // the air it shines through; bright enough to bloom
+    const r = acos(clamp(s, -1, 1)).div(0.0079), disc = smoothstep(1, 0.92, r), limb = sqrt(max(float(1).sub(r.mul(r)), 0)).mul(0.6).add(0.4);
+    c.addAssign(pow(U.uSunDisc, vec3(2.2)).mul(disc).mul(limb).mul(env ? 40 : 6).mul(smoothstep(-0.03, 0.01, U.uSun.y)));
+    // night: the moon with its glow, the Milky Way and stars of a few sizes and colours, fading towards the horizon's haze
+    const m = dot(d, U.uMoon), moon = smoothstep(0.99993, 0.99996, m);
+    const mp = cross(d, U.uMoon), mare = texture(cloudNoiseTex, mp.xy.mul(18).add(0.2)).r;
+    const moonC = vec3(0.95, 0.96, 1).mul(moon).mul(mare.mul(0.5).add(0.65)).mul(1.6).add(vec3(0.35, 0.42, 0.6).mul(pow(max(m, 0), 900).mul(0.12)));
+    const sd = d.mul(300), id = floor(sd), h = hash3(id), tw = fract(h.mul(91.7)), tint = fract(h.mul(17.3));
+    const star = step(0.9965, h).mul(smoothstep(0.45, 0.05, length(fract(sd).sub(0.5)))).mul(tw.mul(tw).mul(0.9).add(0.15));
+    const starC = mix(vec3(1, 0.82, 0.65), vec3(0.75, 0.85, 1), tint).mul(star);
+    // the Milky Way: a band round the sky, tilted, mottled by the same noise
+    const gal = dot(d, normalize(vec3(0.35, 0.55, 0.76))), band = exp(gal.mul(gal).mul(-28)).mul(texture(cloudNoiseTex, d.xz.mul(1.7).add(d.y)).r.mul(1.3).sub(0.3).max(0));
+    const night = starC.mul(0.55).add(vec3(0.55, 0.6, 0.8).mul(band).mul(0.07)).mul(smoothstep(0.02, 0.3, d.y)).add(moonC);
+    c.addAssign(night.mul(U.uNight));
     return c;
     })();
     return new THREE.MeshBasicNodeMaterial({ colorNode, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
@@ -114,6 +254,8 @@ export function bakeEnv() {
     scene.environment = pmrem.fromScene(envScene, 0.02).texture;
     pmrem.dispose(); if (old) old.dispose();
 }
+// a first sky (fair, the start's sun) so the dome and the baked light have one before world/daytime.js sets the clock's
+bakeSky({ sunEl: Math.asin(SUN.y), camH: 300, turb: 1, grey: 0, greyCols: { zenith: SKY.zenith.clone(), horizon: SKY.horizon.clone(), ground: SKY.ground.clone() }, greyK: 1, night: 0 }, true);
 bakeEnv();
 export const sun = new THREE.DirectionalLight(lin("#fff1dc"), 2.4 * LIGHT_UNIT);
 sun.castShadow = true;
@@ -124,3 +266,22 @@ sun.shadow.radius = 2.5;
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 900 });
 export const hemi = new THREE.HemisphereLight(lin("#cfe2f4"), lin("#4d5d3a"), 0.15 * LIGHT_UNIT);
 scene.add(sun, sun.target, hemi);
+
+// The sun's shadow box follows the aircraft. Its centre is snapped to whole shadow-map texels in the light's own frame,
+// so as the plane flies the texels stay put on the ground instead of crawling, and shadow edges don't shimmer.
+const _lx = new V3(), _ly = new V3(), _lc = new V3();
+export function placeSunShadow(at, dir) {
+    const cam = sun.shadow.camera, texel = (cam.right - cam.left) / sun.shadow.mapSize.x;
+    _lx.set(0, 1, 0).cross(dir); if (_lx.lengthSq() < 1e-6) _lx.set(1, 0, 0); _lx.normalize(); _ly.copy(dir).cross(_lx).normalize();
+    const x = Math.round(at.dot(_lx) / texel) * texel, y = Math.round(at.dot(_ly) / texel) * texel, z = at.dot(dir);
+    _lc.copy(_lx).multiplyScalar(x).addScaledVector(_ly, y).addScaledVector(dir, z);
+    sun.target.position.copy(_lc); sun.position.copy(_lc).addScaledVector(dir, 400);
+}
+// For the plants' materials (world/flora.js and friends, on another branch): the light that comes through a leaf from
+// the sun behind it, in linear light, to add to a foliage material's emissive or colour. viewDir: from the camera to
+// the point (world, unit); thin: how much light the leaf lets through (0 to 1). Follows the sun's colour and strength.
+export const lightU = { uSunCol: uniform(new THREE.Color(1, 1, 1)), uSunDir: uniform(SUN) };
+export const translucency = Fn(([viewDir, thin]) => {
+    const b = max(dot(viewDir, lightU.uSunDir), 0);
+    return lightU.uSunCol.mul(pow(b, 4).mul(0.6).add(pow(b, 24).mul(0.8))).mul(thin).mul(smoothstep(-0.02, 0.08, lightU.uSunDir.y));
+});

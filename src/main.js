@@ -7,7 +7,8 @@ import * as delivery from "./world/delivery.js";
 import * as bases from "./bases.js";
 import { clearDest, maxLoad, setDest, setLoad, suggestLoad } from "./ops.js";
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
-import { cloudShU, fogDensity, sky, sun } from "./render/sky.js";
+import { SKYLIGHT, cloudShU, fogDensity, placeSunShadow, sky, skyLUT, sun } from "./render/sky.js";
+const _sv = new THREE.Vector3();
 import { SHORE, drawShore, floor, sea, seaReach, seaU, texOrigin } from "./render/sea.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
@@ -15,7 +16,7 @@ import { groundFiles } from "./world/ground.js";
 import { propsAtlas } from "./world/props.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
-import { WEATHER, clouds, forecast, placeCloud, rain, setWeather, shafts, visKm, wx } from "./world/weather.js";
+import { WEATHER, clouds, deck, forecast, placeCloud, rain, setWeather, shafts, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { cockpit, discMat, landLight, plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
@@ -104,7 +105,7 @@ function followOrigin() { const F = frameFor(st.pos.x, st.pos.z, nearAuthored); 
 const KEEP = new Set();
 function hideAuthored() {
     if (atHome()) return null;
-    if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
+    if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, deck, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
     const hid = [];
     for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
     return hid;
@@ -185,11 +186,10 @@ function frame0(now) {
     if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) {
         shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
-    sun.target.position.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14);
-    sun.position.copy(sun.target.position).addScaledVector(LIGHT, 400);
+    placeSunShadow(_sv.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14), LIGHT);
     for (const c of clouds) {
         if (c.userData.cell) continue;
-        c.position.x += dt * 3;
+        c.position.x += dt * wx.drift.x; c.position.z += dt * wx.drift.z;
         if (Math.hypot(c.position.x - st.pos.x, c.position.z - st.pos.z) > 7200) placeCloud(c, st.pos.x, st.pos.z, true);
     }
     weatherFrame(state === "fly" || state === "menu" ? dt : 0, tt);
@@ -288,7 +288,7 @@ function objectsIn(fn) {
     try { fn(); } finally { renderer._renderObjectDirect = f; }
     return { n, by };
 }
-window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),
