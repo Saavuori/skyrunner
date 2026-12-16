@@ -6,6 +6,7 @@ import { SKY, SUN, camera, canvas, canvasTex, scene } from "../render/graphics.j
 import { cloudNoiseTex, fogDensity, hazeColor, skyUniforms, srgbOut } from "../render/sky.js";
 import { abs, attribute, cameraPosition, float, max, min, sqrt, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { noiseTex } from "../render/sea.js";
+import { CF, CL, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
 import { FORECAST, WEATHER } from "../data/weather.js";
@@ -33,29 +34,83 @@ function puffTexture() {
 }
 export const puffTex = puffTexture();
 // the light on the clouds (display colours, as the shaders mix them): the sun's, the sky's, and the light from the
-// direction it comes from (the sun by day, the moon by night: world/daytime.js LIGHT)
-const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new THREE.Color(1, 1, 1)), uAmbC: uniform(new THREE.Color(0.62, 0.7, 0.82)), uL: uniform(SUN), uDark: uniform(1), uWarm: uniform(0) };
+// direction it comes from (the sun by day, the moon by night: world/daytime.js LIGHT): CL, in render/cloudfield.js
+// The puffs' own volume, baked (where the volumetric clouds of render/vclouds.js don't run: Balanced, and WebGL): an
+// atlas of four puffs, each a heap of overlapping balls whose edges a noise breaks into cauliflower, stored as how
+// thick the puff is through each texel (R), the normal of its front face (G, B: x and y) and how opaque it is (A).
+// The shader lights each puff by that normal, lets the sun through where it is thin (the silver lining looking
+// towards the sun) and darkens it where it is thick and low.
+function puffAtlas() {
+    const T = 128, N = T * 2, data = new Uint8Array(N * N * 4), th = new Float32Array(T * T), r = rng(78);
+    // a smooth value noise for the edges
+    const G = 16, grid = Float32Array.from({ length: (G + 1) * (G + 1) }, () => r());
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) if (i === G || j === G) grid[j * (G + 1) + i] = grid[(j % G) * (G + 1) + i % G];
+    const vn = (x, y) => { x = (x - Math.floor(x)) * G; y = (y - Math.floor(y)) * G; const i = Math.min(G - 1, Math.floor(x)), j = Math.min(G - 1, Math.floor(y)), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = grid[j * (G + 1) + i], b = grid[j * (G + 1) + i + 1], c = grid[(j + 1) * (G + 1) + i], d = grid[(j + 1) * (G + 1) + i + 1]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+    for (let k = 0; k < 4; k++) {
+        const balls = [];
+        // big lobes, then smaller ones round them, higher in the middle: a heap, flatter underneath
+        for (const [n, r0, r1, spread] of [[5, 0.17, 0.24, 0.16], [14, 0.08, 0.14, 0.3], [30, 0.04, 0.075, 0.38]]) for (let i = 0; i < n; i++) {
+            const a = r() * 6.283, d = Math.sqrt(r()) * spread;
+            balls.push([0.5 + Math.cos(a) * d, 0.5 + Math.sin(a) * d * 0.8 - 0.04, r0 + r() * (r1 - r0)]);
+        }
+        let mx = 0;
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+            const u = (x + 0.5) / T, v = (y + 0.5) / T, w = 0.75 + 0.5 * (vn(u + k * 0.37, v) * 0.65 + vn(u * 2 + 0.5, v * 2 + k * 0.21) * 0.35);
+            let t = 0;
+            for (const [bx, by, br] of balls) { const R = br * w, d2 = (u - bx) ** 2 + (v - by) ** 2; if (d2 < R * R) t = Math.max(t, Math.sqrt(R * R - d2)); }
+            // (fading to nothing at the tile's rim)
+            t *= Math.min(1, Math.max(0, (0.5 - Math.hypot(u - 0.5, v - 0.5)) * 8));
+            th[y * T + x] = t; mx = Math.max(mx, t);
+        }
+        const ox = (k & 1) * T, oy = (k >> 1) * T;
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+            const t = th[y * T + x] / mx, at = (i, j) => th[Math.min(T - 1, Math.max(0, j)) * T + Math.min(T - 1, Math.max(0, i))] / mx;
+            // the front face's slope: thickness changes across the texel (the face is half the thickness up)
+            let nx = -(at(x + 1, y) - at(x - 1, y)) * T * 0.09, ny = -(at(x, y + 1) - at(x, y - 1)) * T * 0.09; const l = Math.hypot(nx, ny, 1);
+            nx /= l; ny /= l;
+            const q = ((oy + y) * N + ox + x) * 4;
+            // (the canvas's rows run down, the texture's v up: y flipped so the puffs stand the right way up)
+            data[q] = Math.round(t * 255); data[q + 1] = Math.round((nx * 0.5 + 0.5) * 255); data[q + 2] = Math.round((ny * 0.5 + 0.5) * 255);
+            data[q + 3] = Math.round((1 - Math.exp(-t * 5)) / (1 - Math.exp(-5)) * 255);
+        }
+    }
+    const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+    return tex;
+}
+const puffAtlasTex = puffAtlas();
 // Each puff is a quad (four vertices at its centre, pushed out to its corners in view space), so it always faces you.
 function cloudMaterial(dark) {
     const aCorner = attribute("aCorner", "vec2"), aSize = attribute("aSize", "float"), aRot = attribute("aRot", "float");
     const mv0 = modelViewMatrix.mul(vec4(positionGeometry, 1)), d = mv0.z.negate();
     const mv = vec4(mv0.xy.add(aCorner.mul(aSize)), mv0.z, mv0.w);
     const cr = cos(aRot), sr = sin(aRot);
-    const vUv = varying(vec2(cr.mul(aCorner.x).sub(sr.mul(aCorner.y)), sr.mul(aCorner.x).add(cr.mul(aCorner.y))).add(0.5));
+    // (which of the atlas's four puffs: from the puff's turn)
+    const tile = floor(aRot.mul(0.6366)).mod(4), tileO = vec2(tile.mod(2), floor(tile.mul(0.5))).mul(0.5);
+    const vUv = varying(vec2(cr.mul(aCorner.x).sub(sr.mul(aCorner.y)), sr.mul(aCorner.x).add(cr.mul(aCorner.y))).add(0.5)), vTile = varying(tileO);
+    const vCS = varying(vec2(cr, sr));
     const vQ = varying(aCorner.mul(2)), vShade = varying(attribute("aShade", "float")), vY = varying(positionGeometry.y.add(aCorner.y.mul(aSize)));
     const vFog = varying(exp(fogDensity.mul(fogDensity).mul(d).mul(d).negate()).oneMinus());
     const vDir = varying(cameraWorldMatrix.mul(vec4(mv.xyz, 0)).xyz), vFade = varying(smoothstep(aSize.mul(0.3), aSize.mul(1.3), d));
-    const t = texture(puffTex, vUv), base = smoothstep(-10, 30, vY);
-    // the puff as a ball: its normal from where on the quad this is, turned from view into world space
-    const q = vQ, r2 = dot(q, q), N = normalize(cameraWorldMatrix.mul(vec4(q.x, q.y, sqrt(max(float(1).sub(r2), 0)).add(0.15), 0)).xyz);
+    // (the turned quad's corners reach past the puff's own tile: held to its edge, which is empty)
+    const t = texture(puffAtlasTex, vUv.clamp(0.01, 0.99).mul(0.5).add(vTile));
+    // a flat base: the cloud's underside cut level (the puffs' lowest is at the cloud's own height)
+    const base = smoothstep(-6, 14, vY);
+    // the normal: the baked face's, turned back from the atlas into the quad, then from view into world space;
+    // blended with the puff's ball so the whole puff still rounds off
+    const nb = t.gb.mul(2).sub(1), c = vCS.x, s2 = vCS.y, nq = vec2(c.mul(nb.x).add(s2.mul(nb.y)), s2.mul(nb.x).negate().add(c.mul(nb.y)));
+    const q = vQ, r2 = dot(q, q), ball = vec3(q.x, q.y, sqrt(max(float(1).sub(r2), 0)).add(0.15));
+    const nv = normalize(mix(ball, vec3(nq, sqrt(max(float(1).sub(dot(nq, nq)), 0.05))), 0.45));
+    const N = normalize(cameraWorldMatrix.mul(vec4(nv, 0)).xyz);
     const V = normalize(vDir), L = CL.uL;
-    const wrap = dot(N, L).mul(0.5).add(0.5), deep = mix(0.35, 1, vShade), low = smoothstep(-5, 120, vY);
-    // direct light, with some always getting through (light scatters many times inside a cloud)
-    const sunT = pow(wrap, 2).mul(0.9).add(0.1).mul(deep).mul(mix(0.5, 1, low)).mul(t.r.mul(0.35).add(0.75));
-    const ambT = N.y.mul(0.2).add(0.8).mul(mix(0.75, 1, low)).mul(mix(0.85, 1, vShade));
-    // forward scattering: looking towards the sun the whole cloud brightens a little, and its thin rims glow
-    const vl = max(dot(V, L), 0), fwd = pow(vl, 8), rim = smoothstep(0.4, 0.95, sqrt(r2)).mul(t.a.oneMinus().mul(0.6).add(0.4));
-    const col = CL.uAmbC.mul(ambT).add(CL.uSunC.mul(sunT).mul(0.75)).add(CL.uSunC.mul(fwd.mul(rim).mul(1.1).add(pow(vl, 3).mul(0.12)))).mul(dark ? CL.uDark.mul(0.55) : 1);
+    const thick = t.r, wrap = dot(N, L).mul(0.5).add(0.5), deep = mix(0.3, 1, vShade), low = smoothstep(-5, 140, vY);
+    // direct light, with some always getting through (light scatters many times inside a cloud); the thick middles
+    // of low puffs darker
+    const sunT = pow(wrap, 1.6).mul(0.95).add(0.08).mul(deep).mul(mix(0.45, 1, low)).mul(mix(1.05, 0.8, thick.mul(low.oneMinus())));
+    const ambT = N.y.mul(0.25).add(0.75).mul(mix(0.62, 1, low)).mul(mix(0.8, 1, vShade));
+    // forward scattering: looking towards the sun the thin parts glow (the silver lining), the thick ones less
+    const vl = max(dot(V, L), 0), fwd = pow(vl, 8), rim = pow(thick.oneMinus(), 2).mul(smoothstep(0.02, 0.2, t.a));
+    const col = CL.uAmbC.mul(ambT).add(CL.uSunC.mul(sunT).mul(0.78)).add(CL.uSunC.mul(fwd.mul(rim).mul(1.4).add(pow(vl, 3).mul(0.1)))).mul(dark ? CL.uDark.mul(0.55) : 1);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
     m.vertexNode = cameraProjectionMatrix.mul(mv);
     m.colorNode = srgbOut(mix(min(col, 1), hazeColor(V), vFog));
@@ -89,6 +144,8 @@ function cloudGeometry(r) {
     g.setAttribute("aRot", new THREE.Float32BufferAttribute(rot, 1));
     g.setIndex(idx);
     g.userData.W = W; g.userData.H = H + 80;
+    // the puffs (x, y, z, size), for the cover map the volumetric clouds and the clouds' shadows read (render/cloudfield.js)
+    g.userData.puffs = puffs;
     // each puff is pushed out to its corners in the vertex shader, so the bounds grow by the largest puff's half
     // diagonal: then three.js can skip the clouds out of view (most of them) instead of drawing all thirty
     g.computeBoundingSphere();
@@ -101,7 +158,9 @@ export const clouds = [];
 let placeR = rng(17);
 export function placeCloud(c, px, pz, far) {
     const r = placeR, a = r() * Math.PI * 2, d = far ? 5500 + r() * 1500 : 400 + r() * 6600;
-    c.position.set(px + Math.cos(a) * d, wx.base + r() * wx.spread, pz + Math.sin(a) * d);
+    // (the bases nearly level, at the condensation level: a fifth of the weather's spread)
+    c.position.set(px + Math.cos(a) * d, wx.base + r() * wx.spread * 0.2, pz + Math.sin(a) * d);
+    CF.dirty = true;
 }
 // the stratus layer: one sheet at the weather's deck height following the camera, its cover a noise thresholded by
 // the weather's `deck`; grey and lumpy seen from below, sunlit from above, faded into the haze at the edges
@@ -124,33 +183,44 @@ export const deck = (() => {
     scene.add(me);
     return me;
 })();
-// how far inside a cloud a point is: 0 outside, 1 well within (the puffs' ellipsoid, or the stratus where it is dense)
+// how far inside a cloud a point is: 0 outside, 1 well within (the cover map's cloud, or the stratus where it is dense)
+const _fa = { cov: 0, top: 0, base: 0 };
 export function inCloud(p) {
     let k = 0;
-    for (const c of clouds) {
-        if (!c.visible) continue;
-        const g = c.geometry.userData, sy = c.scale.y;
-        const ex = (p.x - c.position.x) / (g.W * 0.42), ez = (p.z - c.position.z) / (g.W * 0.2), ey = (p.y - c.position.y - g.H * sy * 0.45) / (g.H * sy * 0.5);
-        const e = ex * ex + ey * ey + ez * ez;
-        if (e < 1) k = Math.max(k, Math.min(1, (1 - e) * 2.5));
+    const f = fieldAt(p.x, p.z, _fa);
+    if (f.cov > 0.05 && f.top > 10) {
+        // within the cloud's column, between its flat base and its domed top (lower towards the cloud's edge)
+        const top = f.base + f.top * Math.min(1, f.cov * 1.2), e = Math.min(p.y - f.base, top - p.y);
+        if (e > 0) k = Math.min(1, Math.min(1, (f.cov - 0.05) * 2.2) * Math.min(1, e / 40));
     }
     if (deck.visible && wx.deck > 0) k = Math.max(k, Math.min(1, wx.deck * 1.3) * clamp(1 - Math.abs(p.y - wx.deckH) / 70, 0, 1));
     return k;
 }
 // each frame: the clouds drift with the wind aloft, the stratus follows the camera, and inside a cloud the haze
 // takes the cloud's colour; returns how far inside one the camera is (the haze thickens with it)
-const CF = { k: 0 }, _tint = new THREE.Color();
+const CK = { k: 0 }, _tint = new THREE.Color(), FL = { pool: [], list: [], length: 0 };
 export function cloudFrame(dt, tt, wvx, wvz) {
     // the wind aloft: the wind here, stronger, plus a light westerly so the sky moves even on a still day
     wx.drift.x = wvx * 1.6 + 3; wx.drift.z = wvz * 1.6;
     DK.uOff.value.x -= wx.drift.x * dt / 9000; DK.uOff.value.y -= wx.drift.z * dt / 9000;
     skyUniforms.uCirrusOff.value.x -= wx.drift.x * dt * 2 / 60000; skyUniforms.uCirrusOff.value.y -= wx.drift.z * dt * 2 / 60000;
     deck.position.set(camera.position.x, wx.deckH, camera.position.z);
+    // the cover map follows the clouds (render/cloudfield.js), and the puffs are drawn only where the volumetric
+    // clouds aren't (render/post.js sets CF.vol)
+    FL.length = 0;
+    for (const c of clouds) if (c.visible) {
+        const g = c.geometry.userData, o = FL.pool[FL.length] ||= { puffs: null };
+        Object.assign(o, { x: c.position.x, y: c.position.y, z: c.position.z, sy: c.userData.cell ? c.scale.y * 0.75 : c.scale.y, k: c.userData.cell ? c.scale.x * 1.8 : c.scale.x, top: g.H, dark: c.userData.cell ? 1 : 0, puffs: g.puffs });
+        FL.length++;
+    }
+    FL.list.length = 0; for (let i = 0; i < FL.length; i++) FL.list.push(FL.pool[i]);
+    cloudFieldFrame(FL.list, camera.position.x, camera.position.z, wx.drift.x * dt, wx.drift.z * dt, dt);
+    cloudMat.visible = cloudMatDark.visible = !CF.vol;
     const k = inCloud(camera.position);
-    CF.k += (k - CF.k) * Math.min(1, dt * 4 || 1);
+    CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
     _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);
-    skyUniforms.uFogTint.value.set(_tint.r, _tint.g, _tint.b, CF.k * 0.92);
-    return CF.k;
+    skyUniforms.uFogTint.value.set(_tint.r, _tint.g, _tint.b, CK.k * 0.92);
+    return CK.k;
 }
 // ---------- weather: a forecast for each flight ----------
 // Fair, hazy, scattered showers or showers, picked for each flight from where you are, where you are going and how
@@ -231,7 +301,8 @@ export function setWeather(kind, seed = 1, a = st.pos, b = a) {
     }
     clouds.forEach((c, i) => {
         const ci = CELL_CLOUDS.indexOf(i), cell = ci >= 0 ? wx.cells[ci >> 1] : null;
-        c.userData.cell = cell || null; c.material = cell ? cloudMatDark : cloudMat; c.scale.y = cell ? 2.6 : 1;
+        c.userData.cell = cell || null; c.material = cell ? cloudMatDark : cloudMat; c.scale.y = (cell ? 2.6 : 1) * W.tops; c.scale.x = c.scale.z = W.cover;
+        CF.dirty = true;
         if (cell) c.userData.off = [(ci & 1 ? 1 : -1) * cell.R * 0.25 + (r() - 0.5) * 100, (r() - 0.5) * cell.R * 0.3, W.base - 20 + r() * 60];
         else placeCloud(c, st.pos.x, st.pos.z, false);
     });

@@ -1,0 +1,243 @@
+import * as THREE from "three";
+import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { save } from "../progress.js";
+import { usingWebGPU } from "./graphics.js";
+import { fogDensity, hazeColor } from "./sky.js";
+import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
+
+// ---------- volumetric clouds: the cumulus raymarched through their cover map and a 3D noise ----------
+// On High with WebGPU the cumulus are not puff sprites but a volume, raymarched at half the screen's resolution each
+// frame (in the manner of Schneider's Horizon Zero Dawn clouds and Hillaire's Frostbite ones): the cover map
+// (render/cloudfield.js) says how much cloud stands over a place and how high its top is; between the flat base (all
+// the clouds share a condensation level) and the domed top, a Perlin-Worley noise gives the heaps their shape and
+// three finer Worley noises erode the edges: billowing cauliflower tops, wispier bases. Each sample is lit by a short
+// march towards the sun (Beer's law, the "powder" darkening of the sunlit side's crevices, and three octaves of
+// multiple scattering, which let light deep into the cloud), a two-lobe phase function (the silver lining looking
+// towards the sun, a softer glow away from it), and the sky's light from above, dimmer towards the base. The colours
+// are the atmosphere's (world/daytime.js setCloudLight), and every sample is hazed by the air in front of it as the
+// rest of the world is (hazeColor, fogDensity). The march starts at a different jitter every frame and a temporal pass
+// blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
+// (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
+// them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
+export const VC = { steps: 110, light: 6, sigma: 0.06, scale: 950, detail: 190, blend: 0.85, maxDist: 9000 };
+const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
+let _state;
+// (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
+if (usingWebGPU && save.gfx === "high") cloudNoise();
+
+class CloudsNode extends THREE.Node {
+    static get type() { return "CloudsNode"; }
+    constructor(depthNode, camera) {
+        super("vec4");
+        this.depthNode = depthNode; this.camera = camera;
+        this.updateBeforeType = THREE.NodeUpdateType.FRAME;
+        const rt = () => { const r = new THREE.RenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType }); r.texture.minFilter = r.texture.magFilter = THREE.LinearFilter; return r; };
+        this._march = rt(); this._resolve = rt(); this._history = rt(); this._depth = rt(); this._front = rt();
+        this._depth.texture.minFilter = this._depth.texture.magFilter = this._front.texture.minFilter = this._front.texture.magFilter = THREE.NearestFilter;
+        this._march.texture.name = "clouds.march"; this._resolve.texture.name = "clouds.resolve"; this._history.texture.name = "clouds.history";
+        this.U = { invProj: uniform(new THREE.Matrix4()), camWorld: uniform(new THREE.Matrix4()), camPos: uniform(new THREE.Vector3()), prevView: uniform(new THREE.Matrix4()), prevProj: uniform(new THREE.Matrix4()),
+            frame: uniform(0), res: uniform(new THREE.Vector2(1, 1)), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
+        this._depthMat = new THREE.NodeMaterial(); this._depthMat.name = "clouds.depth";
+        // how far the scene is (m) at a full-resolution position (the sky is far), and the half-resolution depth
+        const U = this.U;
+        this._sceneAt = p => { const z = depthNode.sample(p).r; return z.greaterThanEqual(0.99999).select(float(6e4), length3(getViewPosition(p, z, U.invProj))); };
+        this._halfDepth = texture(this._depth.texture);
+        this._marchMat = new THREE.NodeMaterial(); this._marchMat.name = "clouds.march";
+        this._frontMat = new THREE.NodeMaterial(); this._frontMat.name = "clouds.front";
+        this._resolveMat = new THREE.NodeMaterial(); this._resolveMat.name = "clouds.resolve";
+        this._textureNode = passTexture(this, this._resolve.texture);
+        this._frame = 0;
+    }
+    getTextureNode() { return this._textureNode; }
+    setSize(w, h) {
+        w = Math.max(1, Math.round(w / 2)); h = Math.max(1, Math.round(h / 2));
+        if (this._march.width === w && this._march.height === h) return false;
+        this._march.setSize(w, h); this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h); this._front.setSize(w, h);
+        this.U.res.value.set(w, h);
+        return true;
+    }
+    updateBefore({ renderer }) {
+        const U = this.U, cam = this.camera;
+        // the camera without the anti-aliasing's jitter (TRAA moves the projection a fraction of a pixel each frame)
+        _cam.copy(cam); _cam.clearViewOffset(); _cam.updateMatrixWorld();
+        // last frame's view, for the temporal pass
+        if (!this._lastView) { this._lastView = _cam.matrixWorldInverse.clone(); this._lastProj = _cam.projectionMatrix.clone(); }
+        U.prevView.value.copy(this._lastView); U.prevProj.value.copy(this._lastProj);
+        U.invProj.value.copy(_cam.projectionMatrixInverse); U.camWorld.value.copy(_cam.matrixWorld); U.camPos.value.setFromMatrixPosition(_cam.matrixWorld);
+        this._lastView.copy(_cam.matrixWorldInverse); this._lastProj.copy(_cam.projectionMatrix);
+        U.frame.value = this._frame++ % 64;
+        _state = THREE.RendererUtils.resetRendererState(renderer, _state);
+        const size = renderer.getDrawingBufferSize(_size);
+        if (this.setSize(size.width, size.height)) U.fresh.value = 1;
+        U.full.value.set(size.width, size.height);
+        renderer.setClearColor(0x000000, 1);
+        _quad.material = this._depthMat; renderer.setRenderTarget(this._depth); _quad.render(renderer);
+        _quad.material = this._marchMat; renderer.setRenderTarget(this._march); _quad.render(renderer);
+        _quad.material = this._frontMat; renderer.setRenderTarget(this._front); _quad.render(renderer);
+        _quad.material = this._resolveMat; renderer.setRenderTarget(this._resolve); _quad.render(renderer);
+        renderer.setRenderTarget(null);
+        renderer.copyTextureToTexture(this._resolve.texture, this._history.texture);
+        U.fresh.value = 0;
+        THREE.RendererUtils.restoreRendererState(renderer, _state);
+    }
+    setup(builder) {
+        const U = this.U, noise = cloudNoise(), depthNode = this.depthNode;
+        // the ray through a screen position: from the camera, in world space; and how far the scene is along it
+        const rayDir = Fn(([p]) => normalize(U.camWorld.mul(vec4(getViewPosition(p, float(0.5), U.invProj), 0)).xyz));
+        const sceneAt = this._sceneAt;
+        // the half-resolution depth: the nearest of the four pixels each texel covers (so the clouds stop at the aircraft
+        // and the hills rather than run over their edges), which the march and the upsampling both use
+        const depthDown = Fn(() => {
+            const p = uv(), e = vec2(0.5).div(U.full);
+            const a = min(sceneAt(p.add(e.mul(vec2(-1, -1)))), sceneAt(p.add(e.mul(vec2(1, -1))))), b = min(sceneAt(p.add(e.mul(vec2(-1, 1)))), sceneAt(p.add(e)));
+            return vec4(min(a, b), 0, 0, 1);
+        });
+        const halfDepth = this._halfDepth;
+        // the cloud's density at P (per metre); cheap: without the fine erosion (the light march's far samples)
+        const density = (P, cheap) => {
+            const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5)), q = P.sub(cfU.uWind);
+            // the cloud's top here: the cover map's dome, raised into towers and lowered between them by a slow noise
+            // (so the tops are heaped, never a plateau)
+            const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
+            const top = m.g.mul(TOPS).mul(tw.mul(1.4).add(0.35)), base = cfU.uBase.add(m.b.mul(LIFT)), h = P.y.sub(base).div(max(top, 1));
+            // flat underneath (a sharp base at the condensation level), rounding off towards the top
+            // (and narrower as it rises: a heap, not a column)
+            const shape = m.r.mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(h, 0, 1), 1.5)), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
+            const n = texture3D(noise, q.div(VC.scale)).r;
+            // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
+            let d = smoothstep(shape.oneMinus(), shape.oneMinus().add(0.22), n).mul(smoothstep(0, 0.15, shape));
+            if (!cheap) {
+                const e = texture3D(noise, q.mul(vec3(1, 1.4, 1)).div(VC.detail)), fbm = e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
+                // the edges eaten away: wisps low in the cloud, billows (the cauliflower) higher up
+                const er = mix(fbm.oneMinus(), fbm, clamp(h.mul(3), 0, 1)).mul(0.6);
+                d = smoothstep(er, er.add(0.3), d);
+            }
+            // the shower clouds are denser
+            return d.mul(VC.sigma).mul(m.a.mul(0.8).add(1));
+        };
+        // Henyey-Greenstein
+        const hg = (c, g) => float(1 - g * g).div(pow(float(1 + g * g).sub(c.mul(2 * g)), 1.5)).mul(1 / (4 * Math.PI));
+        const lin = c => pow(c, vec3(2.2));
+        // where the ray is between the clouds' lowest base and highest top (and short of the scene)
+        const span = (p, rd, ro) => {
+            const far = halfDepth.sample(p).r;
+            const lo = cfU.uBase.sub(5), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
+            const ta = lo.sub(ro.y).div(ry), tb = hi.sub(ro.y).div(ry);
+            const inside = ro.y.greaterThan(lo).and(ro.y.lessThan(hi));
+            return [inside.select(float(0), max(min(ta, tb), 0)), min(min(max(ta, tb), VC.maxDist), far)];
+        };
+        // how far the clouds seen through a pixel are (the distance where the march first meets cloud of any
+        // thickness; the slab's middle where there is none), for the temporal pass to find them in the last frame: a
+        // coarse march of the cheap density, unjittered
+        const front = Fn(() => {
+            const p = uv(), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
+            const mid = cfU.uBase.add(cfU.uTop).mul(0.5), tm = mid.sub(ro.y).div(rd.y.abs().lessThan(0.02).select(float(0.02), rd.y));
+            const d = tm.lessThan(0).select(float(4000), clamp(tm, 200, VC.maxDist)).toVar(), t = t0.toVar();
+            If(t1.greaterThan(t0), () => {
+                Loop(48, () => {
+                    If(t.greaterThanEqual(t1), () => { Break(); });
+                    const P = ro.add(rd.mul(t));
+                    If(density(P, true).greaterThan(VC.sigma * 0.15), () => { d.assign(t); Break(); });
+                    t.addAssign(max(t.mul(0.02), 30));
+                });
+            });
+            return vec4(d, 0, 0, 1);
+        });
+        const march = Fn(() => {
+            const p = uv(), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
+            const T = float(1).toVar(), S = vec3(0).toVar();
+            If(t1.greaterThan(t0), () => {
+                const L = normalize(CL.uL), cosT = dot(rd, L);
+                const sunC = lin(CL.uSunC), ambC = lin(CL.uAmbC), topC = lin(CL.uTop);
+                // the phase: forward (the silver lining) and a little back-scatter
+                const ph1 = mix(hg(cosT, 0.8), hg(cosT, -0.2), 0.35), ph2 = mix(hg(cosT, 0.4), hg(cosT, -0.1), 0.35), ph3 = mix(hg(cosT, 0.2), hg(cosT, -0.05), 0.35);
+                const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.mul(vec2(5.588, 7.931))));
+                const t = t0.toVar();
+                const haze = hazeColor(rd);
+                Loop(VC.steps, () => {
+                    If(t.greaterThanEqual(t1).or(T.lessThan(0.01)), () => { Break(); });
+                    const dt = max(t.mul(0.011), 22).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
+                    If(m.r.lessThan(0.004), () => { dt.mulAssign(3); });
+                    If(m.r.greaterThanEqual(0.004), () => {
+                        const sig = density(P, false);
+                        If(sig.greaterThan(0.0002), () => {
+                            // light towards the sun: six samples, further apart as they go
+                            const od = float(0).toVar(), s0 = float(0).toVar();
+                            for (let k = 0; k < VC.light; k++) {
+                                const s1 = 14 * Math.pow(1.9, k);
+                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), k > 2).mul(s1 - (k ? 14 * Math.pow(1.9, k - 1) : 0)));
+                                s0.assign(s1);
+                            }
+                            const base = cfU.uBase.add(m.b.mul(LIFT)), h = clamp(P.y.sub(base).div(max(m.g.mul(TOPS), 1)), 0, 1);
+                            // three octaves of multiple scattering (each lets light further in, less sharply forwards)
+                            const ms = exp(od.negate()).mul(ph1).add(exp(od.mul(-0.4)).mul(ph2).mul(0.45)).add(exp(od.mul(-0.15)).mul(ph3).mul(0.2));
+                            // the powder: the sunlit side's crevices and thin edges are darker (fewer paths scatter out)
+                            // (seen from the sunny side; looking towards the sun the thin edges are the silver lining instead)
+                            const powder = mix(float(1), float(1).sub(exp(sig.mul(-90).sub(od.mul(1.5)))).mul(0.6).add(0.4), clamp(cosT.oneMinus().mul(0.6), 0, 1));
+                            const sunL = sunC.mul(ms).mul(powder).mul(4 * Math.PI * 0.95);
+                            // the sky's light from above, dimmer towards the base; under a shower cloud darker still
+                            const amb = ambC.mul(mix(0.1, 0.62, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
+                            const Lc = sunL.add(amb);
+                            // the colour shown at this sample: hazed by the air in front of it, as the world is
+                            const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).negate()).oneMinus();
+                            const shown = mix(min(pow(min(Lc, 1.2), vec3(1 / 2.2)), 0.985), haze, f);
+                            const a = exp(sig.mul(dt).negate());
+                            S.addAssign(shown.mul(T).mul(a.oneMinus()));
+                            T.mulAssign(a);
+                            // (inside a cloud the steps stay short)
+                            dt.assign(clamp(t.mul(0.006), 8, 40));
+                        });
+                    });
+                    t.addAssign(dt);
+                });
+            });
+            return vec4(S, T);
+        });
+        // the temporal pass: this frame's march blended into the last frames', found where they were on screen then
+        // (assuming the cloud sits halfway through the layer along the ray), held to this frame's neighbourhood so
+        // nothing smears; a first frame (or a new size) starts afresh
+        const marchTex = texture(this._march.texture), histTex = texture(this._history.texture), frontTex = texture(this._front.texture);
+        const resolve = Fn(() => {
+            const p = uv(), cur = marchTex.sample(p).toVar(), d = vec2(1).div(U.res);
+            const lo = cur.toVar(), hi = cur.toVar();
+            for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
+                const s = marchTex.sample(p.add(d.mul(vec2(x, y))));
+                lo.assign(min(lo, s)); hi.assign(max(hi, s));
+            }
+            const W = U.camPos.add(rayDir(p).mul(frontTex.sample(p).r));
+            const q = getScreenPosition(U.prevView.mul(vec4(W, 1)).xyz, U.prevProj);
+            const ok = q.x.greaterThan(0).and(q.x.lessThan(1)).and(q.y.greaterThan(0)).and(q.y.lessThan(1)).and(U.fresh.lessThan(0.5));
+            const h = clamp(histTex.sample(q), lo, hi);
+            return mix(cur, h, ok.select(float(VC.blend), float(0)));
+        });
+        this._depthMat.fragmentNode = depthDown();
+        this._marchMat.fragmentNode = march();
+        this._frontMat.fragmentNode = front();
+        this._resolveMat.fragmentNode = resolve();
+        this._marchMat.needsUpdate = this._resolveMat.needsUpdate = this._depthMat.needsUpdate = this._frontMat.needsUpdate = true;
+        return this._textureNode;
+    }
+    // the clouds over the scene's colour c (linear light) at full resolution: the four nearest half-resolution texels,
+    // each weighted by how near its depth is to this pixel's (a joint bilateral upsampling: no fringe of cloud round
+    // the aircraft or a hill), then what shows through times the scene plus the clouds' own light (their texture holds
+    // the colour shown times their cover; render/tone.js turns it into light)
+    over(c, fromDisplay) {
+        const U = this.U, tex = this._textureNode, hd = this._halfDepth;
+        return Fn(() => {
+            const p = uv(), D = this._sceneAt(p), f = p.mul(U.res).sub(0.5), i = f.floor(), w = f.fract();
+            const acc = vec4(0).toVar(), sw = float(0).toVar();
+            for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+                const q = i.add(vec2(a + 0.5, b + 0.5)).div(U.res), bw = (a ? w.x : w.x.oneMinus()).mul(b ? w.y : w.y.oneMinus()).add(0.001);
+                const k = bw.div(hd.sample(q).r.sub(D).abs().div(max(D, 1)).add(0.03));
+                acc.addAssign(tex.sample(q).mul(k)); sw.addAssign(k);
+            }
+            const s = acc.div(sw), a = s.a.oneMinus();
+            return vec4(c.rgb.mul(s.a).add(fromDisplay(s.rgb.div(max(a, 0.002))).mul(a)), 1);
+        })();
+    }
+    dispose() { this._march.dispose(); this._resolve.dispose(); this._history.dispose(); this._depth.dispose(); this._front.dispose(); this._frontMat.dispose(); this._marchMat.dispose(); this._resolveMat.dispose(); this._depthMat.dispose(); }
+}
+const length3 = v => sqrt(dot(v, v));
+// the clouds for a post chain: a node whose texture is (the clouds' shown colour × their cover, how much shows through)
+export const vclouds = (depthNode, camera) => new CloudsNode(depthNode, camera);

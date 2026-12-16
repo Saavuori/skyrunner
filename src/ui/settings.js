@@ -64,8 +64,8 @@ function render() {
     } else {
         body = `<div class="row">${btn("sGfx", `Graphics: ${save.gfx === "high" ? "High" : "Balanced"}`)}${btn("sStat", `Frame stats: ${onOff(statsOn())}`)}${btn("sRen", `Renderer: ${usingWebGPU ? "WebGPU" : WANT_WEBGL ? "WebGL" : "WebGL (no WebGPU here)"}`, "alt", !usingWebGPU && !WANT_WEBGL ? "disabled" : "")}</div>
             <p class="note">High draws more trees, sharper shadows and more clouds. Balanced suits phones. Switching the renderer restarts the game.</p>
-            <div class="row">${fxBtn("aa", "Smoothing")}${fxBtn("ao", "Contact shadows")}${fxBtn("bloom", "Glow")}${fxBtn("lens", "Lens")}</div>
-            <p class="note">Each effect follows the Graphics setting until you change it (tap through to "auto" to follow it again). Smoothing: TAA is the sharpest in motion, SMAA and FXAA are cheaper. Contact shadows darken creases and the ground under the plane (slow on the WebGL renderer, so off there unless you switch them on), Glow makes lights and the sun bloom, Lens adds a vignette and the sun's glare.</p>`;
+            <div class="row">${fxBtn("aa", "Smoothing")}${fxBtn("ao", "Contact shadows")}${fxBtn("bloom", "Glow")}${fxBtn("lens", "Lens")}${fxBtn("clouds", "3D clouds")}</div>
+            <p class="note">Each effect follows the Graphics setting until you change it (tap through to "auto" to follow it again). Smoothing: TAA is the sharpest in motion, SMAA and FXAA are cheaper. Contact shadows darken creases and the ground under the plane (slow on the WebGL renderer, so off there unless you switch them on), Glow makes lights and the sun bloom, Lens adds a vignette and the sun's glare. 3D clouds draws the cumulus as volumes, lit through (WebGPU only: on the WebGL renderer the clouds stay as they are on Balanced).</p>`;
     }
     $("setCard").innerHTML = `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button data-stab="${id}" role="tab" class="${tab === id ? "sel" : ""}">${l}</button>`).join("")}</div>
         <div id="sbody">${body}${note ? `<p class="note warn">${note}</p>` : ""}</div>
@@ -117,7 +117,7 @@ $("setCard").addEventListener("click", async e => {
         case "sStat": return set(() => { save.stats = !statsOn(); });
         case "sDev": return set(() => { save.dev = !devMode(); });
         case "sFx_aa": return set(() => { save.fx.aa = cycle(AA_KINDS, save.fx.aa); applyPost(); });
-        case "sFx_ao": case "sFx_bloom": case "sFx_lens": { const k = b.id.slice(4); return set(() => { save.fx[k] = cycle([true, false], save.fx[k]); applyPost(); }); }
+        case "sFx_ao": case "sFx_bloom": case "sFx_lens": case "sFx_clouds": { const k = b.id.slice(4); return set(() => { save.fx[k] = cycle([true, false], save.fx[k]); applyPost(); }); }
         case "sRen": save.renderer = usingWebGPU ? "webgl" : "webgpu"; persist(); return location.replace(location.pathname);
     }
 });

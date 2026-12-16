@@ -1,6 +1,6 @@
 import { save } from "../progress.js";
 import { renderer } from "./graphics.js";
-import { sun } from "./sky.js";
+import { setCascades, sun } from "./sky.js";
 import { clouds } from "../world/weather.js";
 import { setViewW } from "../main.js";
 import { applyPost } from "./post.js";
@@ -14,6 +14,8 @@ export function applyGfx() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1.3));
     const s = hq ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    // the sun's shadow: four cascades out to 2.5 km on High, one box round the aircraft on Balanced (render/sky.js)
+    setCascades(hq);
     clouds.forEach((c, i) => c.visible = hq || i % 3 !== 0);
     // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
     applyPost();

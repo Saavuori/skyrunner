@@ -391,6 +391,17 @@ const SCENES = [
     { name: "115-sky-above-stratus", run: () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("showers", 5); SH.air({ ahead: 900, alt: 1500, kt: 85, yaw: 2.0 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.12, dist: 16 }); SH.fly(1); SH.quiet(); } },
     { name: "116-sky-hazy", run: () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("hazy"); SH.air({ ahead: 900, alt: 250, kt: 80, yaw: 2.6 }); SH.fly(2); SH.quiet(); } },
     { name: "117-light-low-sun-strip", run: () => { const s = __sky; s.clock = 7.2; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.22, dist: 34 }); SH.frames(60); SH.quiet(); } },
+    // the volumetric clouds and the cascaded shadows: towering cumulus over a shower seen from 3,000 ft, flying into a
+    // cumulus, midday cumulus close by from level with their bases, and a forest's long shadows at a low sun from 1,000 ft
+    { name: "119-sky-towering-cumulus-3000ft", run: () => { const s = __sky, st = s.st; s.clock = 15; s.respawn(); s.setWeather("scattered", 4); SH.air({ ahead: 900, alt: 0, kt: 90 }); SH.frames(2);
+        const c = s.wx.cells[0], x = c.x - 4200, z = c.z + 1500; st.pos.set(x, 915, z); const h = SH.toward(x, z, c.x, c.z); st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2)); st.vel.set(-Math.sin(h), 0, -Math.cos(h)).multiplyScalar(46); SH.fly(1.5); SH.quiet(); } },
+    { name: "120-sky-into-cloud", run: () => { const s = __sky, st = s.st; s.clock = 11.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 300, kt: 80 }); SH.frames(2);
+        const c = s.clouds.filter(c => c.visible && !c.userData.cell).sort((a, b) => a.position.distanceTo(st.pos) - b.position.distanceTo(st.pos))[0], g = c.geometry.userData;
+        st.pos.set(c.position.x - g.W * 0.75, c.position.y + g.H * 0.3, c.position.z + 30); st.q.set(0, Math.sin(-Math.PI / 2 / 2), 0, Math.cos(-Math.PI / 2 / 2)); st.vel.set(1, 0, 0).multiplyScalar(42); SH.fly(0.8); SH.quiet(); } },
+    { name: "121-sky-cumulus-close", run: () => { const s = __sky, st = s.st; s.clock = 13.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 300, kt: 80 }); SH.frames(2);
+        const c = s.clouds.filter(c => c.visible && !c.userData.cell).sort((a, b) => a.position.distanceTo(st.pos) - b.position.distanceTo(st.pos))[0], x = c.position.x - 1400, z = c.position.z + 500;
+        st.pos.set(x, c.position.y - 40, z); const h = SH.toward(x, z, c.position.x, c.position.z); st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2)); st.vel.set(-Math.sin(h), 0, -Math.cos(h)).multiplyScalar(42); SH.fly(0.8); SH.quiet(); } },
+    { name: "122-light-forest-low-sun-1000ft", run: () => { const s = __sky; s.clock = 17.5; s.respawn(); s.setWeather("fair"); const is = s.island(1), x = is.x + 600, z = is.z + 650; SH.over(x, z, 305, SH.toward(x, z, is.x, is.z), 80); SH.fly(0.5); SH.quiet(); } },
     { name: "118-light-landing-shadow", run: () => { const s = __sky; s.clock = 12.3; s.respawn(); s.setWeather("fair"); SH.final(-60, 4); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.4, pitch: 0.3, dist: 16 }); SH.fly(0.4); SH.quiet(); } },
     // the meadow at a low morning sun, looking into it: the grass, flowers and leaves lit through (render/sky.js
     // translucency)

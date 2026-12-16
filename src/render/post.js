@@ -3,7 +3,9 @@ import { Fn, clamp, exp, float, length, luminance, max, mix, mrt, output, pass, 
 import { V3 } from "../util.js";
 import { save } from "../progress.js";
 import { SUN, camera, renderer, scene, usingWebGPU } from "./graphics.js";
-import { exposure, neutral } from "./tone.js";
+import { exposure, fromDisplay, neutral } from "./tone.js";
+import { vclouds } from "./vclouds.js";
+import { CF } from "./cloudfield.js";
 import { OUT } from "./sky.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
@@ -23,10 +25,11 @@ import { traa } from "three/addons/tsl/display/TRAANode.js";
 // FXAA. The Graphics settings can switch each one on or off (save.fx: null follows the tier).
 
 // (GTAO is on by itself on High only with WebGPU: on WebGL 2 it cost 30 to 50 ms a frame in tests/perf.js, against
-// 2 to 4 ms for the rest of the chain)
+// 2 to 4 ms for the rest of the chain. The volumetric clouds, render/vclouds.js, likewise: elsewhere the cumulus are
+// the puff clusters of world/weather.js)
 export const FX = {
-    high: { aa: "traa", ao: usingWebGPU, bloom: true, lens: true },
-    balanced: { aa: "fxaa", ao: false, bloom: false, lens: true },
+    high: { aa: "traa", ao: usingWebGPU, bloom: true, lens: true, clouds: usingWebGPU },
+    balanced: { aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false },
 };
 export const AA_KINDS = ["traa", "smaa", "fxaa", "off"];
 // the effects in use: the tier's, with the player's own choices on top
@@ -34,6 +37,7 @@ export function fxNow() {
     const t = FX[save.gfx] || FX.balanced, o = save.fx || {}, f = {};
     for (const k in t) f[k] = o[k] === null || o[k] === undefined ? t[k] : o[k];
     if (!AA_KINDS.includes(f.aa)) f.aa = t.aa;
+    if (!usingWebGPU) f.clouds = false;
     return f;
 }
 // what the grade and the lens do: tuned by looking at tests/shots.js
@@ -53,9 +57,11 @@ const grade = Fn(([c0]) => {
 });
 // the sun's glare: a soft halo round the sun and two faint ghosts on the line through the middle of the frame, as a
 // lens makes them; how bright depends on how much of the sky at the sun is bright (clouds, hills and the plane hide it)
-const glare = (col, sceneTex) => {
+const glare = (col, sceneTex, cloudTex) => {
     const p = uv(), d = p.sub(uSun).mul(vec2(uAspect, 1)), r = length(d);
-    const seen = smoothstep(1.2, 4.5, luminance(sceneTex.sample(clamp(uSun, 0.001, 0.999)).rgb.mul(exposure))).mul(uSunOn);
+    // (a volumetric cloud in front of the sun hides it as the scene does)
+    const thru = cloudTex ? cloudTex.sample(clamp(uSun, 0.001, 0.999)).a : float(1);
+    const seen = smoothstep(1.2, 4.5, luminance(sceneTex.sample(clamp(uSun, 0.001, 0.999)).rgb.mul(exposure))).mul(uSunOn).mul(thru);
     const halo = exp(r.mul(-7)).mul(0.6).add(exp(r.mul(-28)).mul(1.4));
     const mirror = vec2(1, 1).sub(uSun), g1 = length(p.sub(mix(uSun, mirror, 0.7)).mul(vec2(uAspect, 1))), g2 = length(p.sub(mix(uSun, mirror, 1.25)).mul(vec2(uAspect, 1)));
     const ghosts = smoothstep(0.07, 0.04, g1).mul(vec3(0.5, 0.8, 1)).mul(0.08).add(smoothstep(0.13, 0.1, g2).mul(vec3(1, 0.7, 0.4)).mul(0.05));
@@ -79,8 +85,14 @@ function build(scn, f) {
         c = vec4(c.rgb.mul(mix(float(1), a.getTextureNode().r, k)), 1);
     }
     if (f.aa === "traa") { c = traa(c, depth, sp.getTextureNode("velocity"), camera); nodes.push(c); }
+    // the volumetric clouds over the scene (render/vclouds.js)
+    let ct = null;
+    if (f.clouds) {
+        const vc = vclouds(depth, camera); nodes.push(vc); ct = vc.getTextureNode();
+        c = vc.over(c, fromDisplay);
+    }
     let x = c.rgb.mul(exposure);
-    if (f.lens) x = glare(x, color);
+    if (f.lens) x = glare(x, color, ct);
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = grade(neutral(x));
     if (f.lens) d = vignette(d);
@@ -92,7 +104,7 @@ function build(scn, f) {
 }
 // the pipelines, built when first needed and again when the effects change
 export const POST = { on: true, world: null, hangar: null, key: "", failed: "", frames: 0 };
-const fxKey = f => `${f.aa}|${f.ao}|${f.bloom}|${f.lens}`;
+const fxKey = f => `${f.aa}|${f.ao}|${f.bloom}|${f.lens}|${f.clouds}`;
 function drop(P) { if (!P) return; try { P.pp.dispose(); P.nodes.forEach(n => n.dispose && n.dispose()); P.sp.renderTarget.dispose(); } catch (e) { /* already gone */ } }
 // the settings changed: the next frame builds the chains again
 export function applyPost() { drop(POST.world); drop(POST.hangar); POST.world = POST.hangar = null; POST.key = ""; }
@@ -101,10 +113,12 @@ const _v = new V3();
 export function drawFrame(scn, cam = camera) {
     if (!POST.on) { renderer.render(scn, cam); return; }
     const f = fxNow(), key = fxKey(f), hangar = scn !== scene;
+    // the volumetric clouds are drawn in this chain: world/weather.js hides the puff clusters then
+    if (!hangar) CF.vol = !!f.clouds;
     if (key !== POST.key) { applyPost(); POST.key = key; }
     const which = hangar ? "hangar" : "world";
     try {
-        if (!POST[which]) POST[which] = build(scn, hangar && f.aa === "traa" ? Object.assign({}, f, { aa: "smaa" }) : f);
+        if (!POST[which]) POST[which] = build(scn, hangar ? Object.assign({}, f, { aa: f.aa === "traa" ? "smaa" : f.aa, clouds: false }) : f);
         uNear.value = cam.near; uFar.value = cam.far;
         const el = renderer.domElement; uAspect.value = el.width / Math.max(1, el.height);
         // the sun on screen (the hangar has none)
@@ -116,7 +130,7 @@ export function drawFrame(scn, cam = camera) {
     } catch (e) {
         // a chain that can't be built or drawn here: draw straight to the screen from now on, as before post-processing
         console.warn("post-processing failed, drawing without it:", e);
-        POST.failed = String(e && e.message || e); POST.on = false; applyPost();
+        POST.failed = String(e && e.message || e); POST.on = false; applyPost(); CF.vol = false;
         OUT.direct();
         renderer.render(scn, cam);
     }

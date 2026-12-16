@@ -70,10 +70,12 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/vegetation.js` (152) | Builds an island's mesh (with its splat weights) and the procedural palms, bushes and forests (instanced; hidden once the Blender plants are in), then hands the island to `world/scenery.js`; each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
 | | `world/airfield.js` (334) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced; one runway-number material for every strip. The unpaved strips (every generated one, and the home islands' grass) share a material a surface whose picture is evened out to white, coloured per vertex from `STRIP_LOOK` (`data/scenery.js`) and, on generated land, the ground's colour round the strip (`fields.js` `groundColour`, from the biome); the grass's mowing stripes are the vertices' colours, blended across each stripe. `refreshLand` builds the islands near you and drops the rest. |
 | | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
-| | `world/weather.js` | Cumulus clouds (puffs shaded as rounded volumes: sunlit sides, sky-lit shadows, dark bases, silver linings; frustum-culled, with bounds padded by the largest puff), towering cumulus over showers, the stratus sheet (`deck`), where the clouds sit (a seeded stream per weather), their drift with the wind aloft and the white-out inside one (`inCloud`, `cloudFrame`), the per-flight forecast, showers (cells, shafts, rain). |
+| | `world/weather.js` | Cumulus clouds (where they are; drawn as baked puffs where the volumetric clouds don't run: lit by each puff's baked normal, thin edges letting the sun through, flat bases; frustum-culled, with bounds padded by the largest puff), towering cumulus over showers, the stratus sheet (`deck`), where the clouds sit (a seeded stream per weather), their drift with the wind aloft and the white-out inside one (`inCloud`, `cloudFrame`), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` | The clock, sun and moon, the sky asked of `render/sky.js` for the sun's height, the camera's height and the weather, the sunlight's colour and strength through the air (the atmosphere's transmittance), the sky light, the clouds' light, night lighting, rain and air movement at a point (`airAt`). |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
-| | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
+| | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
+| | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
+| | `render/vclouds.js` | The volumetric clouds (High with WebGPU): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
@@ -159,7 +161,7 @@ whenever a panel is up.
    orbit; landing), turned by free-look, moved by g, turbulence and the touchdown jolt. `pollInput` reads the
    gamepad once a frame in every state before this, so Start pauses and resumes anywhere.
 7. Scenery that follows the camera: sky dome, sea, shore map (redrawn after 1 km), the sun's shadow box (14 m ahead
-   of the plane along the view), clouds drifting and wrapping at 7.2 km, the weather, cloud-shadow uniforms, the
+   of the plane along the view), clouds drifting and wrapping at 7.2 km, the weather (and the clouds' cover map), the shadow cascades, the
    beams and lead-in lights, the PAPI, particles, forest thinning, and `sceneryFrame` (`world/scenery.js`): which plants
    are models and which impostors, the props' levels of detail (both only after the camera has moved 8 m), the boats
    bobbing, the windsock's sock.
@@ -752,18 +754,66 @@ follows as before. `lightU` and `translucency(viewDir, thin)` give foliage mater
 `leafGlow(thin)` adds it, in the material's own colour, to the emissive of the plant models' leaf cards (0.55; not
 bark, wood or stones), the impostors' crowns (0.3) and the ground cover's blades and clumps (0.6).
 
-**Clouds.** Cumulus (`world/weather.js`): 30 clouds of camera-facing puffs, each puff shaded in its shader as a ball
-(a normal from where on the quad the pixel is): wrapped sunlight, darker deeper in and lower down (flat grey bases),
-the sky's light from above, forward scattering (looking towards the sun the cloud brightens and its thin rims glow).
-Over showers the clouds are stretched 2.6 times upwards and darker (towering cumulus). The stratus (`deck`) is one
-64 km sheet at the weather's `deckH` following the camera, its cover a two-octave noise thresholded by `deck`, grey
-from below, sunlit from above; cirrus is drawn in the sky dome from the same noise on a plane 8 km up. Everything
-drifts with the wind aloft (`wx.drift`: the wind here × 1.6 plus a light westerly). Inside a cumulus or the stratus
-(`inCloud`) the haze closes in to about 100 m and takes the cloud's colour (`uFogTint`). Cloud shadows on the ground
-are `cloudShade` in the output stage, as before.
+**Clouds.** Where the cumulus are is `world/weather.js`'s, as before: 30 clouds from `rng(901)`, placed per weather
+by a seeded stream (`placeCloud`), their bases within a fifth of the weather's `spread` of its `base` (the
+condensation level, so they line up), each a cluster of puffs whose footprint the weather's `cover` widens and whose
+height `tops` raises (`src/data/weather.js`); over showers the clouds are stretched 2.6 times upwards and darker
+(towering cumulus). Every frame `cloudFrame` hands the visible clouds to `render/cloudfield.js`, which rasterises
+their puffs into the **cover map** (`cloudMap`, 256² texels over 16 km round the camera, redrawn every 20 frames, on
+a change, or when the camera is 2.5 km off its middle, and slid with the wind between): R how much cloud stands over
+a place, G how high its top is above its base, B how far its base is above the layer's, A whether it is a dark shower
+cloud. Three things read it: the clouds' shadows (`cloudShade` in the output stage: the map where the ray to the sun
+meets the clouds' lower part, its edge broken up by a noise), `inCloud` (the map on the CPU, `fieldAt`), and the
+volumetric clouds.
 
-**Shadows.** One sun shadow map in a 110 m box that follows the aircraft, snapped to whole texels in the light's frame
-(`placeSunShadow`) so the edges don't crawl as you fly; 2048² on High, 1024² on Balanced, soft PCF.
+*High, with WebGPU: volumetric clouds* (`render/vclouds.js`, the post chain's `clouds` effect). A raymarch at half
+the screen's resolution, after TRAA: between the layer's lowest base and highest top, up to 110 steps (longer with
+distance, three times longer over clear sky, short inside cloud) through a density made from the cover map (a flat
+base, a top that a slow noise heaps into towers and that narrows as it rises) and a 64³ tileable Perlin-Worley noise
+(`cloudNoise`, made on the CPU while the game loads, about 0.25 s), the edges eroded by three finer Worley octaves:
+wispy low, billowing (cauliflower) high. Each sample is lit by six samples towards the sun (Beer's law), three
+octaves of multiple scattering, a two-lobe phase (the silver lining towards the sun), the powder darkening of the
+sunlit side's crevices and the sky's light from above, dimmer at the base; the colours are the clouds' light from
+`world/daytime.js` (`CL`), and each sample is hazed by the air in front of it as the world is. A cheap second march
+finds how far the clouds are through each pixel, so a temporal pass can find them in the last frame (reprojected,
+held to this frame's neighbourhood, 85 % history) and the march's jitter settles into smooth clouds. The upsampling
+weighs the four half-resolution texels by how close their depth is to the pixel's (no fringe round the aircraft or a
+hill), and the post chain composites it over the scene; a cloud in front of the sun hides its glare. The puff
+clusters are hidden while it runs (`CF.vol`).
+
+*Balanced, and WebGL: baked puffs.* The same clusters of camera-facing puffs, but each puff is one of four baked
+puffs from an atlas (`puffAtlas`: heaps of overlapping balls broken into cauliflower by a noise, stored as thickness,
+the front face's normal and opacity): lit by that normal turned back into the quad (blended with the puff's ball),
+the sun let through where it is thin (the silver lining), the thick middles of low puffs darker, cut flat at the
+cloud's base.
+
+The stratus (`deck`) is one 64 km sheet at the weather's `deckH` following the camera, its cover a two-octave noise
+thresholded by `deck`, grey from below, sunlit from above; cirrus is drawn in the sky dome from the same noise on a
+plane 8 km up. Everything drifts with the wind aloft (`wx.drift`: the wind here × 1.6 plus a light westerly). Inside
+a cumulus or the stratus (`inCloud`) the haze closes in to about 100 m and takes the cloud's colour (`uFogTint`).
+
+**Shadows.** On High, four cascades (three's `CSMShadowNode`, vendored in `vendor/addons/csm/`; `setCascades` in
+`render/sky.js`, switched by `render/quality.js`): 2048² maps over slices of the view ending at 60 m, 250 m, 900 m and
+2.5 km, each box snapped to its texels, its depth range and bias its own (the bias in metres a texel and a half),
+the last faded out at its far end; `cascadeFrame` refits them when the field of view or the window's shape changes.
+The streamed ground casts on High (`src/data/terrain.js` `shadows`: hills' shadows across the valleys at a low sun),
+pushed down where it is under the sea so the shallows over it stay lit. On Balanced, one map in a 110 m box that
+follows the aircraft, snapped to whole texels in the light's frame (`placeSunShadow`), 1024². What casts is as before:
+the aircraft, buildings within 220 m, and plants as models within the tier's `lod0` (`src/data/biomes.js`,
+`src/data/scenery.js`); the plants' decimated middle band and impostors cast none yet, so a forest's long shadows
+beyond a hundred metres are still to come (`world/flora.js`, `world/biomeflora.js`).
+
+**The shallows.** The sea's shallow colour, foam and wave damping come from the shore map (`SHORE`, a 1024² top-down
+depth of the ground over 6 km round the camera, redrawn after 1 km), read unflipped: its rows run with z on both
+backends (it was read flipped, which mirrored each island's shallows across the map's middle into a ghost shelf with
+a hard edge in open water), and faded out over its last 400 m so its square edge never shows. Its depth is the mean of four
+reads 1.5 texels apart. The sea is see-through only over the shallows (less than about 5 m); deeper it is opaque,
+with the dark floor's colour mixed in as it showed through before, so the edge of the streamed ground under the sea
+never shows as a line.
+
+**Light through leaves.** `translucency` (`render/sky.js`, for the plants' and the ground cover's materials) is
+multiplied by the sun's shadow as the light uses it (`SunShadowNode`: the cascades on High, the box on Balanced, which
+`setCascades` makes the sun's explicit shadow node), so a blade in a shadow doesn't glow.
 
 ## World generation and seeding
 

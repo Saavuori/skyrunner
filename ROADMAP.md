@@ -21,6 +21,34 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The sky, second round: volumetric clouds, cascaded shadows, the shallows (16 December 2026)
+
+- **Volumetric clouds (High, WebGPU).** The cumulus are raymarched at half resolution through a 3D Perlin-Worley
+  noise shaped by a cover map drawn from the clouds' (unchanged, seeded) layout: flat bases at the condensation
+  level, heaped cauliflower tops, Beer's law with powder and multiple scattering, a silver lining towards the sun,
+  the atmosphere's light and haze, a temporal pass that finds each cloud in the last frame by its own distance, and a
+  depth-aware upsampling. A new effect (*3D clouds*, Settings, Graphics). Its cost is in `docs/PERFORMANCE.md`.
+- **Baked puffs elsewhere (Balanced, WebGL).** The puff clusters now draw four puffs baked from heaps of balls broken
+  into cauliflower (thickness, normal, opacity), lit by their normals, thin edges glowing towards the sun, cut flat
+  at the base: no more cotton balls.
+- **The cover map** (`render/cloudfield.js`) also gives the clouds' shadows their real shapes (in place of 30
+  ellipses) and tells when the camera is inside a cloud.
+- **Weather data v4**: `cover` (how wide the clouds spread) and `tops` (how tall), and bases within a fifth of the
+  spread of the condensation level.
+- **Cascaded shadows (High).** three's `CSMShadowNode`, vendored: four cascades out to 2.5 km, texel-snapped, faded
+  at the far end, each with its own depth range and bias. The streamed ground casts on High (terrain data v3,
+  `shadows`), pushed down under the sea. Balanced keeps its single map. Still to come: the plants' middle band and
+  impostors cast no shadow (`world/flora.js`, `world/biomeflora.js`), so forests throw long shadows only near.
+- **The shallows.** The shore map was read flipped in z, so each island's shallows showed mirrored across the map as
+  a ghost shelf with a hard curved edge in open water (shot 113); read the right way round, and faded out at the
+  map's edge, so no line crosses the water.
+- **No straight line through the sea (shot 104).** The sea is opaque where deeper than about 5 m (the floor's colour
+  mixed in as before), so the edge of the streamed ground under the water no longer shows through.
+- **A meadow's shadows (shot 109).** The light through blades and leaves now follows the sun's shadow: the aircraft's
+  long shadow on a backlit meadow is a shadow, not a blue-green patch with bright grass standing in it.
+- New shots: 119 (towering cumulus from 3,000 ft), 120 (into a cloud), 121 (cumulus close, level with their bases),
+  122 (an island at a low sun from 1,000 ft).
+
 ## Flora in the game: meadows, drifts of flowers, reeds, undergrowth (16 December 2026)
 
 The Blender plants of the round before, placed. Ground cover version 2 (`src/data/groundcover.js`), biomes version 2
