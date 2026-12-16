@@ -1649,6 +1649,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             "envkit.js": "loads and fits the scenery models",
             "flora.js": "draws the plants and their impostors",
             "ground.js": "the ground's textures and splat weights",
+            "groundcover.js": "draws the grass and flowers round the camera (cover.js, which is checked, places them)",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
@@ -2447,7 +2448,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const man = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "manifest.json"), "utf8"));
         const { MODELS } = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "scenery.js")).href);
         const listed = new Set(man.assets.filter(a => a.kind === "gltf" && a.id.startsWith("env.")).map(a => a.id.slice(4)));
-        const named = Object.values(MODELS).flat(), missing = named.filter(n => !listed.has(n)), extra = [...listed].filter(n => !named.includes(n));
+        // the ground cover's models (src/data/groundcover.js) are named there
+        const { KINDS: GK } = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href);
+        const named = [...Object.values(MODELS).flat(), ...Object.values(GK).filter(k => k.model).map(k => k.model)], missing = named.filter(n => !listed.has(n)), extra = [...listed].filter(n => !named.includes(n));
         const files = man.assets.filter(a => a.id.startsWith("env.")).filter(a => !fs.existsSync(path.join(ROOT, "assets", a.path)));
         const lazy = man.assets.filter(a => a.id.startsWith("env.")).every(a => a.lazy && !a.required);
         // the biomes' plants and rocks: each model's impostor pictures and the detail textures are listed too
@@ -2534,6 +2537,66 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             check("the impostors look like their models", bad.length === 0 && serr.length === 0, bad.length ? bad.join("; ") : `impostor against model: ${say.join("; ")}`);
         }
         await sp.close();
+    }
+    // the ground cover (world/cover.js, world/groundcover.js): grass and flowers round the camera, by the ground's rules
+    // (nothing on or beside a strip, on its apron, in the sea, on sand or rock), the same clumps in the same spots
+    // every time, at home and on the generated land, and within the tier's caps
+    {
+        const gp = await browser.newPage({ viewport: { width: 480, height: 270 } }), gerr = [];
+        gp.on("pageerror", e => gerr.push(e.message));
+        await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html`);
+        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the ground cover grows on the generated land and stays within its caps"];
+        if (why) names.forEach(n => check(n, false, why));
+        else {
+            const gc = await gp.evaluate(async () => {
+                const s = window.__sky; await s.ready;
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                run(2); s.clock = 10; s.respawn(); run(2);
+                const C = await import("/src/world/cover.js"), I = await import("/src/world/islands.js"), G = await import("/src/world/ground.js"), D = await import("/src/data/groundcover.js");
+                const T = D.TIERS[s.save.gfx] || D.TIERS.balanced;
+                for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
+                run(60);
+                const is = s.land.find(q => q.rw && q.rw.id === s.save.at) || s.island(0), rw = is.rw;
+                const out = { home: 0, onStrip: 0, onApron: 0, wet: 0, bare: 0, kinds: {}, same: true, sameAgain: true };
+                const w = new Float64Array(6);
+                for (const c of s.world.cover.clumps()) {
+                    out.home++; out.kinds[c.kind] = (out.kinds[c.kind] || 0) + 1;
+                    const [a, cc] = I.rwLocal(rw, c.x, c.z);
+                    if (Math.abs(a) < rw.len / 2 + 5 && Math.abs(cc) < rw.hw + 1) out.onStrip++;
+                    if (cc - rw.hw > 5 && cc - rw.hw < 50 && Math.abs(a) < 30) out.onApron++;
+                    const h = I.landH(is, c.x, c.z);
+                    if (h < 0.5) out.wet++;
+                    G.splatWeights(is, h, 1, c.x, c.z, w);
+                    const tot = w[0] + w[1] + w[2] + w[3] + w[4] + w[5];
+                    if ((w[0] + w[1] + w[4]) / tot > 0.6) out.bare++;
+                }
+                // a cell made twice comes out the same, to the bit
+                const c0 = C.cellAt(s.st.pos.x + 60, s.st.pos.z + 40), nn = Math.round(15.6 / T.spacing);
+                for (let k = 0; k < 6; k++) { const A = C.cellCover(c0.face, c0.x + k, c0.y - k, nn), B = C.cellCover(c0.face, c0.x + k, c0.y - k, nn); if (A.length !== B.length || A.some((v, i) => v !== B[i] && !(Number.isNaN(v) && Number.isNaN(B[i])))) out.same = false; if (A.some(v => Number.isNaN(v))) out.sameAgain = false; }
+                out.clumps = s.world.cover.info().clumps; out.max = T.max;
+                // far from home: the generated land's meadows (the temperate heartland), low over the ground
+                const W = s.world, b = W.findBiome("temperate"), p = W.along(b.km, b.deg);
+                W.teleport(p, Math.max(0, W.streamedAt(p)) + 5, 0, 30);
+                for (let i = 0; i < 300; i++) { run(1); await new Promise(r => setTimeout(r, 5)); }
+                for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
+                run(30);
+                const away = s.world.cover.clumps(), info = s.world.cover.info();
+                out.away = away.length; out.awayDrawn = info.clumps; out.under = 0;
+                for (const c of away.slice(0, 400)) { const g = W.streamedAt(W.frame ? W.frame.toUnit(c.x, c.z) : null); if (Number.isFinite(g) && (c.y > g + 0.05 || c.y < g - 0.3)) out.under++; }
+                out.awayKinds = [...new Set(away.map(c => c.kind))];
+                // high up, none is drawn
+                W.teleport(p, Math.max(0, W.streamedAt(p)) + 600, 0, 50); run(3);
+                out.hiddenHigh = s.world.cover.info().hidden;
+                return out;
+            });
+            check("the ground cover keeps to its rules", gc.home > 1000 && gc.onStrip === 0 && gc.onApron === 0 && gc.wet === 0 && gc.bare === 0 && gerr.length === 0,
+                `${gc.home} clumps round the strip (${Object.entries(gc.kinds).map(([k, v]) => `${v} ${k}`).join(", ")}): ${gc.onStrip} on the strip, ${gc.onApron} on the apron, ${gc.wet} in the water, ${gc.bare} on sand or rock${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            check("the ground cover is the same every time", gc.same && gc.sameAgain, gc.same ? "six cells made twice: the same clumps to the bit, no NaN in them" : "a cell made twice differed");
+            check("the ground cover grows on the generated land and stays within its caps", gc.away > 500 && gc.under === 0 && gc.awayDrawn <= gc.max && gc.clumps <= gc.max && gc.hiddenHigh,
+                `${gc.away} clumps in the temperate heartland (${gc.awayKinds.join(", ")}), ${gc.under} of the first 400 off the drawn ground; ${gc.clumps} and ${gc.awayDrawn} drawn (at most ${gc.max}); none drawn 600 m up: ${gc.hiddenHigh}`);
+        }
+        await gp.close();
     }
     // Balanced (a phone) at the strip with the scenery in: the frame draws few enough objects (the CPU cost of a frame
     // on a phone is per object drawn), the ground takes the half-size textures, the props share one atlas

@@ -21,6 +21,34 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Ground cover, the land from the air and the water (16 December 2026)
+
+The ground and its plants and the water, made to look much more real from the cockpit low over a strip up to
+1,500 ft (`docs/ARCHITECTURE.md`, "Ground cover").
+
+- **Grass, wildflowers and ferns round the camera** (`src/data/groundcover.js`, `world/cover.js`,
+  `world/groundcover.js`): clumps of tapered blades in one instanced draw, with flower and seed heads, swaying in the
+  wind with gusts rolling across the field, thinning and shrinking away towards the edge so it never shows; ferns and
+  grass clumps from the Blender models (`fern_clump`, `grass_clump`, now in the manifest). Placed on the height
+  lattice by hashes, so the same clump stands in the same spot every visit, by the ground's rules: the islands' splat
+  slots and the generated land's biomes, nothing on or beside strips, aprons, sand, rock, snow or under water. High: out
+  to 95 m, Balanced 42 m with fewer clumps and no models; none above 140 m (70 m) over the ground. Kinds and sets are
+  data, so the wildflowers, grasses and reeds being made in Blender plug in by naming their models.
+- **The generated land seen from the air** (`world/stream.js`): drier and lusher stretches over a few hundred metres
+  to kilometres, a mottle on open ground, a little less saturation, crowns and gaps in the forest canopy, wet sand
+  and the swash on its beaches.
+- **The sea** (`render/sea.js`): a long swell layer, each ripple layer's strength wandering with its own slow noise so
+  the repeat no longer shows as a grid from altitude; deep water all but opaque (the dark floor no longer shows through
+  it, nor the edges of the streamed tiles under the generated coasts); a wider waterline far off; and the streamed
+  tiles drawn into the shore map, so generated coasts get shallows and surf like the islands.
+- Tests: the cover keeps to its rules (none on a strip, its apron, in the water, on sand or rock), is the same every
+  time, grows on the generated land and stays within its caps; new shots 97–104 (the cockpit on the strip, meadows and
+  boreal ground low, the land and the coast from 1,500 ft, beaches low at home and on the generated coast).
+- Cost (`docs/PERFORMANCE.md`): High about +440k triangles at the strip and one to three draws, Balanced +73k;
+  `node tests/perf.js --nocover` measures it. Frame times still to be taken on a quiet machine.
+- Not done: lakes and rivers aren't drawn in the 3D world yet (their heights aren't carved: a change to the world's
+  heights and the Quest port), so there are no lake shores or reeds yet.
+
 ## Quest 3 cockpit art, started early (16 December 2026)
 
 Phase 2 of `docs/QUEST3_PLAN.md` (the hero cockpit) has begun alongside Phase 0. Nothing in the web game changed.
