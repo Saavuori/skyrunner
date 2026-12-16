@@ -113,12 +113,17 @@ const seaMaterial = () => {
     const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
-    const aS = a.mul(mix(float(1), mix(float(0.62), float(0.35), smoothstep(2.5, 0.3, depth)), shallow.mul(smoothstep(5, 0.8, depth))));
+    const clear = shallow.mul(smoothstep(5, 0.8, depth));
+    // (and opaque where it is deeper, the floor's dark colour mixed in as it showed through before: else the ground
+    // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
+    // the floor was a straight line across the sea)
+    const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), smoothstep(2.5, 0.3, depth))), clear);
+    const colD = mix(colS, mix(colS, vec3(0.027, 0.165, 0.251), a.oneMinus()), clear.oneMinus());
     // the waterline: a thin unbroken line of white water where the sea meets the beach, seen from far off
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
     const line = smoothstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(smoothstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk.add(brk2.mul(0.5)))).mul(onMap).mul(smoothstep(3200, 2400, dist)).mul(0.8);
     const foamAll = max(foam, line);
-    const col2 = mix(colS, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
+    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
     return new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
 };

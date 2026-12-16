@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, If, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
 import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
 import { SV, rowElev, skyRadiance, setTurbidity, transmittance } from "./atmosphere.js";
@@ -277,7 +277,7 @@ export function placeSunShadow(at, dir) {
 // cabin), the furthest out to 2.5 km (hills', houses' and trees' long shadows at a low sun), faded out at its far end.
 // Each cascade's box is snapped to its texels (no shimmer as the view moves) and its depth range and bias are its own:
 // the bias in metres grows with the texel. On Balanced the single 110 m box (placeSunShadow) stays.
-export const SHADOWS = { csm: null, far: 2500, cascades: 4, splits: [60, 250, 900], margin: 400, key: "" };
+export const SHADOWS = { csm: null, box: null, far: 2500, cascades: 4, splits: [60, 250, 900], margin: 400, key: "" };
 function makeCSM() {
     const csm = new CSMShadowNode(sun, { cascades: SHADOWS.cascades, maxFar: SHADOWS.far, mode: "custom", lightMargin: SHADOWS.margin,
         customSplitsCallback: (n, near, far, breaks) => { for (const d of SHADOWS.splits) breaks.push(d / far); breaks.push(1); } });
@@ -301,7 +301,9 @@ function tuneCascades(csm) {
 // on (High) or off (Balanced): the materials that receive the sun's shadow are rebuilt for the change
 export function setCascades(on) {
     if (on && !SHADOWS.csm) SHADOWS.csm = makeCSM();
-    const want = on ? SHADOWS.csm : null;
+    // (Balanced: the sun's own shadow node made here, so the leaves' glow can share it, render/sky.js translucency)
+    if (!SHADOWS.box) SHADOWS.box = shadowNode(sun, sun.shadow);
+    const want = on ? SHADOWS.csm : SHADOWS.box;
     if (sun.shadow.shadowNode === want) return;
     sun.shadow.shadowNode = want;
     if (!on && SHADOWS.csm) { SHADOWS.csm.dispose(); SHADOWS.csm = null; }
@@ -314,11 +316,21 @@ export function cascadeFrame(cam) {
     const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}`;
     if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
 }
-// For the plants' materials (world/flora.js and friends, on another branch): the light that comes through a leaf from
-// the sun behind it, in linear light, to add to a foliage material's emissive or colour. viewDir: from the camera to
-// the point (world, unit); thin: how much light the leaf lets through (0 to 1). Follows the sun's colour and strength.
+// For the plants' materials (world/flora.js, world/groundcover.js and friends): the light that comes through a leaf
+// from the sun behind it, in linear light, to add to a foliage material's emissive or colour. viewDir: from the camera
+// to the point (world, unit); thin: how much light the leaf lets through (0 to 1). Follows the sun's colour and
+// strength, and the sun's shadow: a blade in the shadow of the aircraft or a tree doesn't glow (it did, so a backlit
+// meadow showed the shadow on the ground only, as a blue-green patch with bright grass standing in it).
 export const lightU = { uSunCol: uniform(new THREE.Color(1, 1, 1)), uSunDir: uniform(SUN) };
+// the sun's shadow as the light itself uses it (the cascades on High, the one box on Balanced: whichever is the sun's
+// shadow node when the material is built; materials are rebuilt when it changes, setCascades)
+class SunShadowNode extends THREE.Node {
+    static get type() { return "SunShadowNode"; }
+    constructor() { super("float"); }
+    setup() { return sun.shadow.shadowNode && sun.castShadow ? sun.shadow.shadowNode.x : float(1); }
+}
+const sunShadowNode = new SunShadowNode();
 export const translucency = Fn(([viewDir, thin]) => {
     const b = max(dot(viewDir, lightU.uSunDir), 0);
-    return lightU.uSunCol.mul(pow(b, 4).mul(0.6).add(pow(b, 24).mul(0.8))).mul(thin).mul(smoothstep(-0.02, 0.08, lightU.uSunDir.y));
+    return lightU.uSunCol.mul(pow(b, 4).mul(0.6).add(pow(b, 24).mul(0.8))).mul(thin).mul(smoothstep(-0.02, 0.08, lightU.uSunDir.y)).mul(sunShadowNode);
 });
