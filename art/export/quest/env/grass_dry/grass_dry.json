@@ -1,0 +1,111 @@
+{
+ "name": "grass_dry",
+ "version": 1,
+ "kind": "groundcover",
+ "what": "dry golden grass with oat-like heads, 0.75 m",
+ "biomes": [
+  "arid",
+  "temperate",
+  "tropical"
+ ],
+ "habitat": "dry slopes, savanna, late summer fields",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 0.764,
+ "bounding_radius_m": 0.654,
+ "bounding_centre_gltf": [
+  0.043,
+  0.372,
+  -0.023
+ ],
+ "footprint_radius_m": 0.56,
+ "bounds_gltf": {
+  "min": [
+   -0.444,
+   -0.02,
+   -0.522
+  ],
+  "max": [
+   0.531,
+   0.764,
+   0.476
+  ]
+ },
+ "lods": [
+  {
+   "file": "grass_dry_lod0.glb",
+   "node": "grass_dry_LOD0",
+   "triangles": 48,
+   "vertices": 64,
+   "materials": [
+    "flora.Grass"
+   ]
+  },
+  {
+   "file": "grass_dry_lod1.glb",
+   "node": "grass_dry_LOD1",
+   "triangles": 18,
+   "vertices": 24,
+   "materials": [
+    "flora.Grass"
+   ],
+   "share_of_lod0": 0.38
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "lod1_to_m": 25,
+  "impostor_to_m": 50,
+  "note": "ground cover: cull beyond the impostor distance; fade by density, not by alpha"
+ },
+ "materials": {
+  "flora.Grass": {
+   "color": "../textures/flora_grass_color.png",
+   "normal": "../textures/flora_grass_normal.png",
+   "orm": "../textures/flora_grass_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "ground"
+ },
+ "impostor": {
+  "albedo": "grass_dry_impostor.png",
+  "normal": "grass_dry_impostor_normal.png",
+  "top": "grass_dry_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.093,
+  "quad_height_m": 1.093,
+  "plant_top_m": 0.76,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.093,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   182.9,
+   158.6,
+   101.5
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

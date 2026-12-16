@@ -1,0 +1,134 @@
+{
+ "name": "palm_c",
+ "version": 1,
+ "kind": "palm",
+ "what": "coconut palm, 18 m",
+ "biomes": [
+  "tropical"
+ ],
+ "habitat": "beaches, coast",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 18.31,
+ "bounding_radius_m": 9.693,
+ "bounding_centre_gltf": [
+  1.358,
+  9.14,
+  -0.105
+ ],
+ "footprint_radius_m": 6.634,
+ "bounds_gltf": {
+  "min": [
+   -3.652,
+   -0.03,
+   -5.68
+  ],
+  "max": [
+   6.368,
+   18.31,
+   5.469
+  ]
+ },
+ "lods": [
+  {
+   "file": "palm_c_lod0.glb",
+   "node": "palm_c_LOD0",
+   "triangles": 1732,
+   "vertices": 1220,
+   "materials": [
+    "veg.PalmBark",
+    "veg.Frond",
+    "veg.Coconut"
+   ]
+  },
+  {
+   "file": "palm_c_lod1.glb",
+   "node": "palm_c_LOD1",
+   "triangles": 216,
+   "vertices": 261,
+   "materials": [
+    "veg.PalmBark",
+    "veg.Frond",
+    "veg.Coconut"
+   ],
+   "share_of_lod0": 0.12
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 47,
+  "lod1_to_m": 141,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "veg.PalmBark": {
+   "color": "../textures/palm_bark_color.png",
+   "normal": "../textures/palm_bark_normal.png",
+   "orm": "../textures/palm_bark_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "veg.Frond": {
+   "color": "../textures/palm_frond_color.png",
+   "normal": "../textures/palm_frond_normal.png",
+   "orm": "../textures/palm_frond_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "veg.Coconut": {
+   "color": null,
+   "normal": null,
+   "orm": null,
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": [
+    0.16,
+    0.12,
+    0.05
+   ]
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "palm_c_impostor.png",
+  "normal": "palm_c_impostor_normal.png",
+  "top": "palm_c_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 18.86,
+  "quad_height_m": 18.86,
+  "plant_top_m": 18.31,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 18.86,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   90.1,
+   99.6,
+   47.8
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

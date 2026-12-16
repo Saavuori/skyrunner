@@ -156,7 +156,7 @@ def render(path, res=(1600, 900), samples=128, transparent=False, denoise=True):
     except Exception:
         pass
     sc.cycles.max_bounces = 8
-    sc.cycles.transparent_max_bounces = 32
+    sc.cycles.transparent_max_bounces = 96      # dense alpha-cut crowns: fewer turn black
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.render.resolution_percentage = 100
     sc.render.film_transparent = transparent

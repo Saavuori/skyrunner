@@ -1,0 +1,111 @@
+{
+ "name": "reeds_cattail",
+ "version": 1,
+ "kind": "groundcover",
+ "what": "reeds and cattails, 1.8 m",
+ "biomes": [
+  "temperate",
+  "boreal",
+  "tropical"
+ ],
+ "habitat": "wet shores, lake and river margins",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 1.716,
+ "bounding_radius_m": 1.034,
+ "bounding_centre_gltf": [
+  -0.025,
+  0.848,
+  0.102
+ ],
+ "footprint_radius_m": 0.652,
+ "bounds_gltf": {
+  "min": [
+   -0.441,
+   -0.02,
+   -0.429
+  ],
+  "max": [
+   0.39,
+   1.716,
+   0.632
+  ]
+ },
+ "lods": [
+  {
+   "file": "reeds_cattail_lod0.glb",
+   "node": "reeds_cattail_LOD0",
+   "triangles": 48,
+   "vertices": 60,
+   "materials": [
+    "flora.Grass"
+   ]
+  },
+  {
+   "file": "reeds_cattail_lod1.glb",
+   "node": "reeds_cattail_LOD1",
+   "triangles": 18,
+   "vertices": 24,
+   "materials": [
+    "flora.Grass"
+   ],
+   "share_of_lod0": 0.38
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "lod1_to_m": 25,
+  "impostor_to_m": 50,
+  "note": "ground cover: cull beyond the impostor distance; fade by density, not by alpha"
+ },
+ "materials": {
+  "flora.Grass": {
+   "color": "../textures/flora_grass_color.png",
+   "normal": "../textures/flora_grass_normal.png",
+   "orm": "../textures/flora_grass_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "ground"
+ },
+ "impostor": {
+  "albedo": "reeds_cattail_impostor.png",
+  "normal": "reeds_cattail_impostor_normal.png",
+  "top": "reeds_cattail_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.768,
+  "quad_height_m": 1.768,
+  "plant_top_m": 1.72,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.768,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   105.8,
+   112.6,
+   67.9
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

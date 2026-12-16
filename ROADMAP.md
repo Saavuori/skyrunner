@@ -21,6 +21,29 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Flora art: ground cover, bushes, a new Scots pine, Quest plant set (16 December 2026)
+
+Art only: new plant models made in Blender, listed in the manifest but not yet placed by the game (the scatter is a
+later step). The one change you can see in the game is the rebuilt Scots pine in the temperate and boreal forests.
+
+- **Card atlases made from real 3D plants.** Every card picture is a render of a modelled plant (stems, leaves,
+  petals, seed heads), from the side or from above, with ambient occlusion and normals: three 1024² atlases
+  (`flora_flowers`, `flora_grass`, `flora_shrub`) and a wood set (mossy bark, end grain, lichen stone).
+- **Ground cover** (16 to 94 triangles, under the 300 budget): lush meadow grass, tall seeding grass, dry golden grass,
+  reeds and cattails, lupins, ox-eye daisies, red poppies, buttercups, fireweed, heather, a clover patch, and ferns
+  over moss: bent cards crossed round the clump, with top-view cards near the ground.
+- **Bushes and small things** (under 1.5k): a berry bush, a wild rose in flower, a juniper column, young birch and
+  spruce, a fallen mossy log, a stump with roots, a scatter of lichen-spotted stones.
+- **Scots pine rebuilt:** 3042 triangles (was 4312), a tall bare trunk, grey and fissured below, orange above, a few
+  dead stubs, and an open crown of needle pads on near-level limbs; new impostor.
+- **Wind data in every new model:** a second UV set holds a sway weight (0 at the root, 1 at the tips) and a phase per
+  card or branch, ready for a wind shader.
+- **Impostors** for each new plant, like the trees'.
+- **Quest 3 set** in `art/export/quest/env/`: every tree, palm, bush and the whole flora set at the headset's budgets
+  (trees 1.5k to 4k triangles, bushes under 1.5k, ground cover under 300, LOD1 about 40 %), with impostors, a sidecar
+  per plant and `flora.json`, which maps them to the biome models and lists, per biome family, what grows where.
+- Review renders in `docs/art/flora/`: a contact sheet of every plant (LOD0 beside LOD1), a flowering meadow at eye
+  height in morning light, a boreal forest edge, dry grass in warm evening light.
 ## Ground cover, the land from the air and the water (16 December 2026)
 
 The ground and its plants and the water, made to look much more real from the cockpit low over a strip up to
@@ -48,6 +71,7 @@ The ground and its plants and the water, made to look much more real from the co
   `node tests/perf.js --nocover` measures it. Frame times still to be taken on a quiet machine.
 - Not done: lakes and rivers aren't drawn in the 3D world yet (their heights aren't carved: a change to the world's
   heights and the Quest port), so there are no lake shores or reeds yet.
+
 
 ## Quest 3 cockpit art, started early (16 December 2026)
 

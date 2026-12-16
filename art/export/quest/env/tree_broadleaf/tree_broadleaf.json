@@ -1,0 +1,119 @@
+{
+ "name": "tree_broadleaf",
+ "version": 1,
+ "kind": "tree",
+ "what": "tropical broadleaf, 14 m",
+ "biomes": [
+  "tropical"
+ ],
+ "habitat": "forest",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 13.786,
+ "bounding_radius_m": 9.392,
+ "bounding_centre_gltf": [
+  0.593,
+  6.884,
+  0.456
+ ],
+ "footprint_radius_m": 9.465,
+ "bounds_gltf": {
+  "min": [
+   -5.979,
+   -0.017,
+   -6.615
+  ],
+  "max": [
+   7.165,
+   13.786,
+   7.526
+  ]
+ },
+ "lods": [
+  {
+   "file": "tree_broadleaf_lod0.glb",
+   "node": "tree_broadleaf_LOD0",
+   "triangles": 2480,
+   "vertices": 4014,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ]
+  },
+  {
+   "file": "tree_broadleaf_lod1.glb",
+   "node": "tree_broadleaf_LOD1",
+   "triangles": 1010,
+   "vertices": 1074,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "share_of_lod0": 0.41
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 42,
+  "lod1_to_m": 126,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "veg.Bark": {
+   "color": "../textures/tree_bark_color.png",
+   "normal": "../textures/tree_bark_normal.png",
+   "orm": "../textures/tree_bark_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "veg.Leaf": {
+   "color": "../textures/leaf_clusters_color.png",
+   "normal": "../textures/leaf_clusters_normal.png",
+   "orm": "../textures/leaf_clusters_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "tree_broadleaf_impostor.png",
+  "normal": "tree_broadleaf_impostor_normal.png",
+  "top": "tree_broadleaf_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 15.505,
+  "quad_height_m": 15.505,
+  "plant_top_m": 13.79,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 15.505,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   65.0,
+   92.0,
+   32.5
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

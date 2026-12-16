@@ -1,0 +1,110 @@
+{
+ "name": "grass_tall",
+ "version": 1,
+ "kind": "groundcover",
+ "what": "tall seeding grass with nodding panicles and timothy spikes, 1 m",
+ "biomes": [
+  "temperate",
+  "boreal"
+ ],
+ "habitat": "field edges, unmown meadow",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 1.006,
+ "bounding_radius_m": 0.63,
+ "bounding_centre_gltf": [
+  -0.006,
+  0.493,
+  0.016
+ ],
+ "footprint_radius_m": 0.392,
+ "bounds_gltf": {
+  "min": [
+   -0.371,
+   -0.02,
+   -0.323
+  ],
+  "max": [
+   0.36,
+   1.006,
+   0.355
+  ]
+ },
+ "lods": [
+  {
+   "file": "grass_tall_lod0.glb",
+   "node": "grass_tall_LOD0",
+   "triangles": 56,
+   "vertices": 70,
+   "materials": [
+    "flora.Grass"
+   ]
+  },
+  {
+   "file": "grass_tall_lod1.glb",
+   "node": "grass_tall_LOD1",
+   "triangles": 24,
+   "vertices": 30,
+   "materials": [
+    "flora.Grass"
+   ],
+   "share_of_lod0": 0.43
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "lod1_to_m": 25,
+  "impostor_to_m": 50,
+  "note": "ground cover: cull beyond the impostor distance; fade by density, not by alpha"
+ },
+ "materials": {
+  "flora.Grass": {
+   "color": "../textures/flora_grass_color.png",
+   "normal": "../textures/flora_grass_normal.png",
+   "orm": "../textures/flora_grass_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "ground"
+ },
+ "impostor": {
+  "albedo": "grass_tall_impostor.png",
+  "normal": "grass_tall_impostor_normal.png",
+  "top": "grass_tall_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 1.036,
+  "quad_height_m": 1.036,
+  "plant_top_m": 1.01,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 1.036,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   114.5,
+   126.0,
+   65.9
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

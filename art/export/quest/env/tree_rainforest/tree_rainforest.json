@@ -1,0 +1,119 @@
+{
+ "name": "tree_rainforest",
+ "version": 1,
+ "kind": "tree",
+ "what": "rainforest emergent, 24 m",
+ "biomes": [
+  "tropical"
+ ],
+ "habitat": "rainforest",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 24.003,
+ "bounding_radius_m": 16.563,
+ "bounding_centre_gltf": [
+  -0.99,
+  11.949,
+  0.964
+ ],
+ "footprint_radius_m": 14.802,
+ "bounds_gltf": {
+  "min": [
+   -12.926,
+   -0.105,
+   -11.615
+  ],
+  "max": [
+   10.946,
+   24.003,
+   13.543
+  ]
+ },
+ "lods": [
+  {
+   "file": "tree_rainforest_lod0.glb",
+   "node": "tree_rainforest_LOD0",
+   "triangles": 2880,
+   "vertices": 4584,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ]
+  },
+  {
+   "file": "tree_rainforest_lod1.glb",
+   "node": "tree_rainforest_LOD1",
+   "triangles": 1166,
+   "vertices": 1156,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "share_of_lod0": 0.4
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 54,
+  "lod1_to_m": 162,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "veg.Bark": {
+   "color": "../textures/tree_bark_color.png",
+   "normal": "../textures/tree_bark_normal.png",
+   "orm": "../textures/tree_bark_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "veg.Leaf": {
+   "color": "../textures/leaf_clusters_color.png",
+   "normal": "../textures/leaf_clusters_normal.png",
+   "orm": "../textures/leaf_clusters_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "tree_rainforest_impostor.png",
+  "normal": "tree_rainforest_impostor_normal.png",
+  "top": "tree_rainforest_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 27.898,
+  "quad_height_m": 27.898,
+  "plant_top_m": 24.0,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 27.898,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   51.4,
+   77.2,
+   28.7
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

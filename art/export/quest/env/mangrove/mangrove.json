@@ -1,0 +1,119 @@
+{
+ "name": "mangrove",
+ "version": 1,
+ "kind": "tree",
+ "what": "mangrove on prop roots, 7 m",
+ "biomes": [
+  "tropical"
+ ],
+ "habitat": "tidal shores",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 6.911,
+ "bounding_radius_m": 5.744,
+ "bounding_centre_gltf": [
+  -0.206,
+  3.248,
+  -0.009
+ ],
+ "footprint_radius_m": 5.405,
+ "bounds_gltf": {
+  "min": [
+   -4.911,
+   -0.414,
+   -4.372
+  ],
+  "max": [
+   4.499,
+   6.911,
+   4.355
+  ]
+ },
+ "lods": [
+  {
+   "file": "mangrove_lod0.glb",
+   "node": "mangrove_LOD0",
+   "triangles": 1474,
+   "vertices": 2096,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ]
+  },
+  {
+   "file": "mangrove_lod1.glb",
+   "node": "mangrove_LOD1",
+   "triangles": 590,
+   "vertices": 563,
+   "materials": [
+    "veg.Bark",
+    "veg.Leaf"
+   ],
+   "share_of_lod0": 0.4
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 33,
+  "lod1_to_m": 99,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "veg.Bark": {
+   "color": "../textures/tree_bark_color.png",
+   "normal": "../textures/tree_bark_normal.png",
+   "orm": "../textures/tree_bark_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "veg.Leaf": {
+   "color": "../textures/leaf_clusters_color.png",
+   "normal": "../textures/leaf_clusters_normal.png",
+   "orm": "../textures/leaf_clusters_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "mangrove_impostor.png",
+  "normal": "mangrove_impostor_normal.png",
+  "top": "mangrove_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 10.117,
+  "quad_height_m": 10.117,
+  "plant_top_m": 6.91,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 10.117,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   64.6,
+   83.2,
+   36.5
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}
