@@ -560,6 +560,43 @@ twice a second.
 **Still to measure on a quiet machine:** frame and game times before and after, the phone set-up above all, where the
 cover is on Balanced at 42 m.
 
+## The sky, clouds and light (16 December 2026)
+
+What it adds: the sky dome reads a 64×48 sky-view table (one texture read, plus the cirrus layer's noise when there is
+cirrus, and the stars, moon and Milky Way at night), the clouds' shading is a few more instructions each, and a
+stratus deck (one draw) is drawn in scattered weather and showers. The tables are worked out on the CPU
+(`render/atmosphere.js`): at once when the clock or weather jumps (about 10 ms), otherwise three rows a frame (about
+0.4 ms on this desktop, about 1.5 ms on the CPU-throttled phone set-up) while one is being made, which is only after
+the sun has moved 0.35° or the camera 350 m up or down. No new shadow pass or post effect, so no new quality tier:
+Balanced and High draw the same sky.
+
+`node tests/perf.js --setups=High,Balanced`, three runs each of `main` (8956776) and this branch taken in turn, the
+median of each (frame time / the game's own time per frame, ms). Two other agents were running tests on this machine
+at the time, so the numbers swing a lot between runs (the same build gave 6.7 and 19.0 ms on High's climb-out); the
+changes go both ways and are within that noise. The draw calls are the same within the streamed tiles and clouds in
+view at that moment (checked directly: with the same scene and the shadow on or off, both builds draw 493–495 at the
+strip, 43–44 over the coast).
+
+| Set-up | Scene | Frame, main | Frame, this | Game, main | Game, this |
+| --- | --- | --- | --- | --- | --- |
+| High | strip | 20.99 | 21.08 | 17.70 | 17.48 |
+| High | climbout | 19.04 | 8.91 | 15.56 | 7.24 |
+| High | low-sea | 22.11 | 13.69 | 17.23 | 10.40 |
+| High | coast-low | 9.09 | 11.27 | 6.40 | 8.40 |
+| High | land-high | 9.21 | 11.26 | 6.73 | 8.65 |
+| High | hills-low | 10.17 | 10.31 | 6.78 | 7.39 |
+| High | gen-field | 15.76 | 21.95 | 12.33 | 15.64 |
+| Balanced | strip | 7.41 | 4.75 | 5.25 | 3.58 |
+| Balanced | climbout | 5.67 | 6.35 | 3.27 | 4.28 |
+| Balanced | low-sea | 4.65 | 4.93 | 3.47 | 3.50 |
+| Balanced | coast-low | 5.11 | 7.88 | 3.05 | 4.95 |
+| Balanced | land-high | 5.31 | 6.62 | 3.82 | 3.86 |
+| Balanced | hills-low | 4.19 | 7.74 | 2.65 | 4.96 |
+| Balanced | gen-field | 4.99 | 7.87 | 3.50 | 5.58 |
+
+The WebGL2 backend and the throttled phone set-up ran once each on this branch with no page errors; their numbers
+were as noisy and are not recorded here. These should be measured again on a quiet machine.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.
