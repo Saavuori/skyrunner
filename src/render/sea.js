@@ -95,7 +95,11 @@ const seaMaterial = () => {
     const onMap = smoothstep(20, 400, edge), inside = onMap.mul(step(dist, 3200));
     // (read as su is, unflipped: the map's rows run with z on both backends, as checked from straight above. Flipped, as
     // it was, each island's shallows showed mirrored across the map's middle: a ghost shelf in open water)
-    const depth = float(8).sub(texture(SHORE.rt.texture, vec2(su.x, su.y)).r.mul(12));
+    // (four reads 1.5 texels apart, averaged: where the streamed ground's tiles of different detail meet, their heights
+    // differ a little, and one read would show that as a straight seam in the shallows' colour)
+    const so = float(1.5 / 1024), sh = texture(SHORE.rt.texture, su.add(vec2(so, so))).r.add(texture(SHORE.rt.texture, su.add(vec2(so.negate(), so))).r)
+        .add(texture(SHORE.rt.texture, su.add(vec2(so, so.negate()))).r).add(texture(SHORE.rt.texture, su.sub(vec2(so, so))).r).mul(0.25);
+    const depth = float(8).sub(sh.mul(12));
     const brk = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
     const zone = smoothstep(4.5, 1.5, depth).mul(smoothstep(-0.2, 0.15, depth));
     const ph = fract(depth.mul(0.45).add(t.mul(0.13)).add(brk.mul(0.8)));
