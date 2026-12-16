@@ -140,6 +140,20 @@ function helpers() {
             }
             await this.stream();
         },
+        // a spot in a family's heartland for the flora's scenes: searched along the heartland's bearing, every 40 m for
+        // 30 km, for open meadow (`open`: no forest within 120 m ahead and behind) or the forest's edge (`edge`: open
+        // here, the canopy 60–90 m on along the bearing); low, gentle ground. { km, deg } or the heartland itself
+        spot(family, what) {
+            const W = window.__sky.world, b = W.findBiome(family), at = km => W.biome(W.along(km, b.deg), 0.05);
+            const ok = o => o.h > 15 && o.h < 700 && o.tundra < 0.05 && o.rock < 0.1 && o.beach < 0.05 && o.w[["tropical", "temperate", "boreal", "arid"].indexOf(family)] > 0.85;
+            for (let km = b.km - 15; km < b.km + 15; km += 0.04) {
+                const a = at(km);
+                if (!ok(a) || a.forest > 0.03) continue;
+                if (what === "open" && [-0.12, -0.06, 0.06, 0.12].every(d => at(km + d).forest < 0.05 && Math.abs(at(km + d).h - a.h) < 6)) return { km, deg: b.deg };
+                if (what === "edge" && at(km + 0.03).forest < 0.5 && at(km + 0.075).forest > 0.9 && Math.abs(at(km + 0.07).h - a.h) < 8) return { km, deg: b.deg };
+            }
+            return b;
+        },
         // the generated world's settlements (step 5a-5): the place nearest the gateway (or a biome family's heartland)
         // that pick accepts, landed at (visited, its leads heard), the plane on its strip, the place built and its
         // models loaded
@@ -349,6 +363,12 @@ const SCENES = [
     { name: "101-boreal-1500ft", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("boreal"); await SH.away(b.km, b.deg, 460, b.deg + 40, 90); await SH.plants(); SH.quiet(); } },
     { name: "102-beach-low", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); s.setWind(5, 1.0); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), x = v.x + dx / l * 90 - dz / l * 160, z = v.z + dz / l * 90 + dx / l * 160; SH.over(x, z, 9, SH.toward(x, z, is.x, is.z) + 0.9, 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.7, pitch: 0.12, dist: 14 }); SH.fly(0.2); SH.cover(); } },
     { name: "103-coast-1500ft", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); const is = s.island(1), x = is.x + is.R * 1.8, z = is.z + is.R * 0.6; SH.over(x, z, 460, SH.toward(x, z, is.x, is.z), 85); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.1, pitch: 0.35, dist: 24 }); SH.fly(0.3); } },
+    // the flora (assets/env/vegetation/): a temperate meadow at eye height in the morning, the grass and flowers in
+    // drifts round the aircraft parked in it; the edge of a temperate and of a boreal forest with its undergrowth
+    // (bushes, saplings, logs, stumps, stones), from low over the meadow before it
+    { name: "105-meadow-eye", run: async () => { const s = __sky; s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    { name: "106-forest-edge", run: async () => { const s = __sky; s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "edge"); await SH.away(p.km - 0.05, p.deg, 2.5, p.deg, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.4, pitch: 0.07, dist: 15 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    { name: "107-boreal-edge", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); s.setWind(2, 1); const p = SH.spot("boreal", "edge"); await SH.away(p.km - 0.05, p.deg, 2.5, p.deg, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.4, pitch: 0.07, dist: 15 }); SH.frames(30); SH.cover(); SH.quiet(); } },
     { name: "104-streamed-beach-low", run: async () => { const s = __sky; s.world.debug(false); s.clock = 14.5; s.respawn(); s.setWeather("fair"); s.setWind(5, 1); const km = s.world.coast(500, 900, 165); await SH.away(km - 0.25, 165, 12, 255, 60); await SH.plants(); SH.cover(); SH.quiet(); } },
     // the developer's world map (?geo, step 5a-2): the whole planet, the region round home, a river system close up,
     // and the climate layers
@@ -372,6 +392,14 @@ const SCENES = [
     { name: "116-sky-hazy", run: () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("hazy"); SH.air({ ahead: 900, alt: 250, kt: 80, yaw: 2.6 }); SH.fly(2); SH.quiet(); } },
     { name: "117-light-low-sun-strip", run: () => { const s = __sky; s.clock = 7.2; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.22, dist: 34 }); SH.frames(60); SH.quiet(); } },
     { name: "118-light-landing-shadow", run: () => { const s = __sky; s.clock = 12.3; s.respawn(); s.setWeather("fair"); SH.final(-60, 4); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.4, pitch: 0.3, dist: 16 }); SH.fly(0.4); SH.quiet(); } },
+    // the meadow at a low morning sun, looking into it: the grass, flowers and leaves lit through (render/sky.js
+    // translucency)
+    { name: "109-meadow-backlit", run: async () => { const s = __sky; s.world.debug(false); s.clock = 6.7; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "edge"); await SH.away(p.km + 0.04, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true);
+        const f = new s.SUN.constructor(0, 0, -1).applyQuaternion(s.st.q); f.y = 0; f.normalize(); const r = new s.SUN.constructor(-f.z, 0, f.x);
+        Object.assign(s.cam.orbit, { yaw: Math.atan2(-s.SUN.dot(r), s.SUN.dot(f)), pitch: 0.02, dist: 10 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
+    // leaves the game on Balanced
+    { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
 ];
 
 (async () => {

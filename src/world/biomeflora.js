@@ -15,16 +15,18 @@ import { getAsset, wantAsset } from "../assets.js";
 // impostors (a picture of the plant on a camera-facing quad) to the terrain tier's propsFar; rocks are models to
 // their own distance and nothing beyond. Each material is one BatchedMesh for every model near and one for every
 // model in the middle distance, whatever the kinds, and the impostors are one instanced mesh: a handful of draws
-// for every plant in view. Until every model and picture has loaded (or if one fails) world/stream.js draws its
-// procedural shapes instead.
+// for every plant in view. The undergrowth (bushes, saplings, logs, stumps, stones: src/data/biomes.js UNDER) is
+// drawn as the rocks are, models to the tier's `under` distance and nothing beyond. Until every model and picture has
+// loaded (or if one fails) world/stream.js draws its procedural shapes instead.
 // every streamed plant's mesh sits in one group, so the scene holds one object for them all
 const GROUP = new THREE.Group();
 GROUP.name = "streamed plants"; GROUP.userData.stream = true;
 export const BF = { state: "idle", pools: null, imp: null, tiles: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
-const PLANT_KINDS = KINDS.map((k, i) => k.kind === "rock" ? -1 : i).filter(i => i >= 0);
+// the kinds with impostors: not the rocks, not the undergrowth
+const PLANT_KINDS = KINDS.map((k, i) => k.kind === "rock" || k.kind === "under" ? -1 : i).filter(i => i >= 0);
 const IMP_NAMES = PLANT_KINDS.map(i => KINDS[i].model);
 const LAYER = KINDS.map((k, i) => PLANT_KINDS.indexOf(i));
-const ROCK = KINDS.map(k => k.kind === "rock");
+const ROCK = KINDS.map(k => k.kind === "rock" || k.kind === "under"), UNDER_K = KINDS.map(k => k.kind === "under");
 // kinds whose decimated model isn't drawn (the palms: world/flora.js) are their full model in the middle band too
 const NO_LOD1 = KINDS.map(k => !!(ISLAND_PLANTS[k.model] && ISLAND_PLANTS[k.model].lod1 === false));
 const uMesh = uniform(260), uWhole = uniform(260), uFar = uniform(5000), uDensity = uniform(1);
@@ -125,7 +127,7 @@ function setBand(r, i, b) {
     if (old < 2) { BF.pools[old ? "mid" : "near"].drop(r.ids[i]); r.ids[i] = null; BF.stats[old ? "mid" : "near"]--; }
     r.band[i] = b;
     if (b === 2) { r.active.delete(i); return; }
-    const k = P.kind[i], s = P.s[i], sink = ROCK[k] ? (KINDS[k].sink || 0) * s : 0;
+    const k = P.kind[i], s = P.s[i], sink = (KINDS[k].sink || 0) * s;
     _q.setFromAxisAngle(Y, P.yaw[i]);
     _m.compose(_p.set(r.pp[i * 3], r.pp[i * 3 + 1] - sink, r.pp[i * 3 + 2]), _q, _s.setScalar(s));
     const t = P.tint[i] / 255; _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
@@ -178,14 +180,14 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
     BF.imp.mesh.visible = on;
     if (BF.tier === tier && BF.at.distanceToSquared(cam) < 64) { BF.pools.near.frame(!!T.shadows, on); BF.pools.mid.frame(false, on); return; }
     BF.at.copy(cam); BF.tier = tier;
-    const R = Math.max(T.mesh, T.rocks) + 10;
+    const R = Math.max(T.mesh, T.rocks, T.under || 0) + 10;
     for (const r of list) {
         const P = r.data.props, near = Math.hypot(r.o[0] - cam.x, r.o[1] - cam.z) < R + r.size;
         if (!near && !r.active.size) continue;
         for (let i = 0; i < P.n; i++) {
             if (!near && r.band[i] === 2) continue;
-            const d = Math.hypot(r.pp[i * 3] - cam.x, r.pp[i * 3 + 1] - cam.y, r.pp[i * 3 + 2] - cam.z), rock = ROCK[P.kind[i]];
-            setBand(r, i, d < T.lod0 ? 0 : d < (rock ? T.rocks : T.mesh) ? 1 : 2);
+            const d = Math.hypot(r.pp[i * 3] - cam.x, r.pp[i * 3 + 1] - cam.y, r.pp[i * 3 + 2] - cam.z), K = P.kind[i];
+            setBand(r, i, d < T.lod0 ? 0 : d < (UNDER_K[K] ? T.under : ROCK[K] ? T.rocks : T.mesh) ? 1 : 2);
         }
     }
     BF.pools.near.frame(!!T.shadows, on); BF.pools.mid.frame(false, on);

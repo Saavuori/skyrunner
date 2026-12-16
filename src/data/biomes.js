@@ -5,7 +5,7 @@
 // and world/biomeflora.js draw them; the developer map (?geo) shows them. docs/ARCHITECTURE.md ("Biomes") explains
 // the model. Everything here decides how the generated world looks and where its plants stand (never its heights,
 // IDs or physics): a change here changes the stored values in tests/fixtures/determinism.json, so bump VERSION.
-export const VERSION = 1;
+export const VERSION = 2;
 
 // The four families, in the order their weights are kept (world/biome.js), and their names for players and the map
 export const FAMILIES = ["tropical", "temperate", "boreal", "arid"];
@@ -75,7 +75,9 @@ export const DETAIL = { repeat: 4, far: 7, strength: 0.9 };
 // <model>.glb, "env.<model>" in assets/manifest.json), what it is ("tree", "shrub", "cactus", "rock"), its size range
 // (a scale on the model), how much of a rock is buried, and the shape and colour drawn while the models load or if
 // they fail ("cone", "round", "column", "rock"). imp / impFlat (optional): the impostors' colour gains, as in
-// src/data/scenery.js PLANTS (the islands' own plants use theirs).
+// src/data/scenery.js PLANTS (the islands' own plants use theirs). The kinds after the rocks ("under") are the
+// undergrowth (UNDER below): bushes, saplings, fallen logs, stumps and stones, drawn as models near the camera and
+// not at all beyond the tier's `under` distance (no impostors: they are a few pixels there).
 export const KINDS = [
     { model: "tree_rainforest", kind: "tree", scale: [0.7, 1.1], fallback: "round", colour: "#2f4a24" },
     { model: "tree_broadleaf", kind: "tree", scale: [0.8, 1.2], fallback: "round", colour: "#3c5a2a" },
@@ -92,6 +94,15 @@ export const KINDS = [
     { model: "boulder_granite_b", kind: "rock", scale: [0.6, 1.6], sink: 0.2, fallback: "rock", colour: "#8a857c" },
     { model: "rock_sandstone", kind: "rock", scale: [0.6, 1.5], sink: 0.15, fallback: "rock", colour: "#a8744e" },
     { model: "boulder_granite_a", kind: "rock", scale: [0.6, 1.4], sink: 0.2, fallback: "rock", colour: "#7f7a72" },
+    // the undergrowth (assets/env/vegetation/, art/scripts/env_flora.py)
+    { model: "bush_berry", kind: "under", scale: [0.65, 1.1], fallback: "round", colour: "#3f5226" },
+    { model: "bush_rose", kind: "under", scale: [0.6, 1.05], fallback: "round", colour: "#56603a" },
+    { model: "bush_juniper", kind: "under", scale: [0.6, 1.1], fallback: "cone", colour: "#3d5446" },
+    { model: "sapling_birch", kind: "under", scale: [0.55, 1.1], fallback: "round", colour: "#5f7f34" },
+    { model: "sapling_spruce", kind: "under", scale: [0.55, 1.2], fallback: "cone", colour: "#2c3e28" },
+    { model: "log_fallen", kind: "under", scale: [0.8, 1.2], sink: 0.08, fallback: "rock", colour: "#5a4d3a" },
+    { model: "stump", kind: "under", scale: [0.8, 1.3], sink: 0.05, fallback: "rock", colour: "#54493a" },
+    { model: "stones_scatter", kind: "under", scale: [0.8, 1.6], sink: 0.1, fallback: "rock", colour: "#77736a" },
 ];
 
 // Where they stand. The ground is cut into the height lattice's cells (about 15.6 m): each cell has one spot, its
@@ -116,13 +127,32 @@ export const PLANTS = {
     tundra: { open: 0.02, openPlants: { shrub_hedge: 1 }, rocks: 0.015, rockKinds: { boulder_granite_b: 1, boulder_granite_a: 1 } },
 };
 
+// The undergrowth between the trees and along the forests' edges: each lattice cell has `spots` more spots, apart
+// from the plants' (their own hashes, kept by the same share on coarser tiles, the same rules for height, slope,
+// snow, beaches and strips). A spot keeps something with the chance `forest` under the canopy, `open` in the open,
+// and `edge` × 4 f (1 − f) where the forest's share f is between (its edge: the share blends over a hundred metres
+// or so), each × the family's weight and the tier's density, and × a noise `clump` m across (from 0.15 in its gaps
+// to 1.85 in its thickets); the kind from `edgePlants` at the edge, `plants` under the trees, `openPlants` in the
+// open. Visual only: nothing reads them but the drawing.
+export const UNDER = {
+    spots: 2, clump: 45,
+    tropical: { forest: 0.1, edge: 0.25, open: 0.01, plants: { log_fallen: 1, stump: 0.6 }, edgePlants: { bush_berry: 1, stump: 0.4 }, openPlants: { stones_scatter: 1 } },
+    temperate: { forest: 0.2, edge: 0.55, open: 0.01, plants: { bush_berry: 2, sapling_birch: 0.8, log_fallen: 1.6, stump: 1.2, stones_scatter: 0.5, bush_rose: 0.4 },
+        edgePlants: { bush_rose: 2.4, bush_berry: 2, sapling_birch: 1.6, stump: 0.4, log_fallen: 0.4 }, openPlants: { bush_rose: 1, stones_scatter: 1.2 } },
+    boreal: { forest: 0.22, edge: 0.55, open: 0.015, plants: { sapling_spruce: 2, bush_juniper: 1, log_fallen: 2, stump: 1.2, stones_scatter: 1 },
+        edgePlants: { sapling_birch: 2, sapling_spruce: 1.5, bush_juniper: 1.5, stump: 0.4 }, openPlants: { bush_juniper: 1.2, stones_scatter: 1.5, sapling_birch: 0.4 } },
+    arid: { forest: 0.05, edge: 0.1, open: 0.015, plants: { log_fallen: 1 }, edgePlants: { stones_scatter: 1 }, openPlants: { stones_scatter: 2, log_fallen: 0.3 } },
+    tundra: { open: 0.04, openPlants: { stones_scatter: 2, bush_juniper: 1 } },
+};
+
 // What each graphics setting draws of them (metres): the full model (LOD0, shadows on High) within `lod0`, the
-// decimated one (LOD1) to `mesh`, impostors beyond to the terrain tier's propsFar; rocks are models to `rocks`.
+// decimated one (LOD1) to `mesh`, impostors beyond to the terrain tier's propsFar; rocks are models to `rocks`, the
+// undergrowth to `under` (and nothing beyond).
 // shadows: whether the near models cast them. detailFar: whether the ground's detail textures add a second, larger
 // scale.
 export const TIERS = {
-    high: { lod0: 70, mesh: 260, rocks: 700, shadows: true, detailFar: true },
-    balanced: { lod0: 30, mesh: 130, rocks: 350, shadows: false, detailFar: false },
+    high: { lod0: 70, mesh: 260, rocks: 700, under: 230, shadows: true, detailFar: true },
+    balanced: { lod0: 30, mesh: 130, rocks: 350, under: 90, shadows: false, detailFar: false },
 };
 
 // The weather each family leans to (a hook for later rounds, read by nothing heavy yet): how much likelier showers

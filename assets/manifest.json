@@ -156,22 +156,6 @@
       "size": 615156
     },
     {
-      "id": "env.grass_clump",
-      "path": "env/vegetation/grass_clump.glb",
-      "kind": "gltf",
-      "lazy": true,
-      "version": 1,
-      "size": 152560
-    },
-    {
-      "id": "env.fern_clump",
-      "path": "env/vegetation/fern_clump.glb",
-      "kind": "gltf",
-      "lazy": true,
-      "version": 1,
-      "size": 152724
-    },
-    {
       "id": "env.shrub_flowering",
       "path": "env/vegetation/shrub_flowering.glb",
       "kind": "gltf",

@@ -222,7 +222,7 @@ export function validateContent(C = CONTENT) {
     // the biomes (data/biomes.js): four families, thresholds in order, colours, the detail layers and the plants' kinds,
     // every model one of the scenery's, chances in [0, 1], budgets for every graphics tier
     {
-        const { FAMILIES, NAMES, CLIMATE: BC, GROUND: BG, PALETTE, LAYERS, DETAIL, KINDS, PLANTS: BP, TIERS: BT, WEATHER: BW } = C.biomes;
+        const { FAMILIES, NAMES, CLIMATE: BC, GROUND: BG, PALETTE, LAYERS, DETAIL, KINDS, PLANTS: BP, UNDER: BU, TIERS: BT, WEATHER: BW } = C.biomes;
         if (JSON.stringify(FAMILIES) !== JSON.stringify(["tropical", "temperate", "boreal", "arid"])) bad("biomes.FAMILIES", "the four families, in the order world/biome.js keeps their weights");
         for (const f of FAMILIES) { str(`biomes.NAMES.${f}`, NAMES[f]); }
         const pos = (w, v, hi = Infinity) => num(w, v, 0, hi);
@@ -250,7 +250,7 @@ export function validateContent(C = CONTENT) {
         KINDS.forEach((k, i) => {
             const w = `biomes.KINDS[${i}]`;
             if (!models.has(k.model)) bad(`${w}.model`, `${k.model} is not one of the scenery's models (data/scenery.js MODELS)`);
-            if (!["tree", "shrub", "cactus", "rock"].includes(k.kind)) bad(`${w}.kind`, "tree, shrub, cactus or rock");
+            if (!["tree", "shrub", "cactus", "rock", "under"].includes(k.kind)) bad(`${w}.kind`, "tree, shrub, cactus, rock or under");
             if (!["cone", "round", "column", "rock"].includes(k.fallback)) bad(`${w}.fallback`, "cone, round, column or rock");
             if (!/^#[0-9a-f]{6}$/i.test(k.colour || "")) bad(`${w}.colour`, "a #rrggbb colour");
             if (!(Array.isArray(k.scale) && k.scale[0] > 0 && k.scale[1] >= k.scale[0])) bad(`${w}.scale`, "[smallest, largest] above 0");
@@ -267,13 +267,27 @@ export function validateContent(C = CONTENT) {
             const r = BP[f], w = `biomes.PLANTS.${f}`;
             if (!r) { bad(w, "every family (and the tundra) needs its plants"); continue; }
             for (const k of ["forest", "open", "rocks"]) if (r[k] !== undefined) num(`${w}.${k}`, r[k], 0, 1);
-            for (const k of ["plants", "openPlants", "coastPlants", "rockKinds"]) kindsIn(`${w}.${k}`, r[k]);
+            for (const k of ["plants", "openPlants", "coastPlants", "rockKinds"]) { kindsIn(`${w}.${k}`, r[k]); if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind === "under") bad(`${w}.${k}.${m}`, "undergrowth belongs in UNDER"); } }
             for (const k of ["rockKinds"]) if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind !== "rock") bad(`${w}.${k}.${m}`, "is not a rock"); }
+        }
+        // the undergrowth: its spots and clumping, each family's chances, and tables of undergrowth kinds only
+        if (!BU) bad("biomes.UNDER", "missing");
+        else {
+            int("biomes.UNDER.spots", BU.spots, 0, 8); num("biomes.UNDER.clump", BU.clump, 5, 2000);
+            for (const f of [...FAMILIES, "tundra"]) {
+                const r = BU[f], w = `biomes.UNDER.${f}`;
+                if (!r) { bad(w, "every family (and the tundra) needs its undergrowth"); continue; }
+                for (const k of ["forest", "open", "edge"]) if (r[k] !== undefined) num(`${w}.${k}`, r[k], 0, 1);
+                for (const k of ["plants", "edgePlants", "openPlants"]) {
+                    kindsIn(`${w}.${k}`, r[k]);
+                    if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind !== "under") bad(`${w}.${k}.${m}`, "is not undergrowth (kind under)"); }
+                }
+            }
         }
         for (const tier of Object.keys(C.scenery.TIERS)) {
             const t = BT[tier], w = `biomes.TIERS.${tier}`;
             if (!t) { bad(w, "every graphics tier needs its plant distances"); continue; }
-            num(`${w}.lod0`, t.lod0, 0, 1000); num(`${w}.mesh`, t.mesh, t.lod0, 5000); num(`${w}.rocks`, t.rocks, 0, 10000);
+            num(`${w}.lod0`, t.lod0, 0, 1000); num(`${w}.mesh`, t.mesh, t.lod0, 5000); num(`${w}.rocks`, t.rocks, 0, 10000); num(`${w}.under`, t.under, t.lod0, 2000);
             for (const k of ["shadows", "detailFar"]) if (typeof t[k] !== "boolean") bad(`${w}.${k}`, "true or false");
         }
         for (const f of FAMILIES) { const v = BW[f]; if (!v) { bad(`biomes.WEATHER.${f}`, "every family needs its weather leanings"); continue; } for (const k of ["showers", "haze", "gust"]) num(`biomes.WEATHER.${f}.${k}`, v[k], 0, 5); }
@@ -529,32 +543,40 @@ export function validateContent(C = CONTENT) {
     // islands' and biomes' sets real sets, the tiers' radius, spacing and caps within what a phone can draw
     if (C.groundcover) {
         const { KINDS: GK, SETS: GS, ISLAND_SETS: GI, BIOME_SETS: GB, RULES: GR, TIERS: GT, SWAY: GW } = C.groundcover;
+        const models = new Set(C.scenery.MODELS.vegetation);
         const range = (w, r, lo, hi) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [lo, hi]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], r[0], hi); };
         for (const [k, K] of Object.entries(GK)) {
             const w = `groundcover.KINDS.${k}`;
             range(`${w}.height`, K.height, 0.05, 3); range(`${w}.width`, K.width, 0.05, 3); num(`${w}.lean`, K.lean, 0, 1);
             for (const c of ["foot", "tip"]) { if (!Array.isArray(K[c]) || K[c].length !== 2) bad(`${w}.${c}`, "must be two colours"); else K[c].forEach((v, i) => hex(`${w}.${c}[${i}]`, v)); }
             if (K.head) { if (!K.head.colours || !K.head.colours.length) bad(`${w}.head.colours`, "needs a colour"); else K.head.colours.forEach((v, i) => hex(`${w}.head.colours[${i}]`, v)); range(`${w}.head.size`, K.head.size, 0.01, 0.4); }
-            if (K.model !== undefined) { str(`${w}.model`, K.model); if (K.tint !== undefined) hex(`${w}.tint`, K.tint); }
+            if (K.model !== undefined) {
+                if (!models.has(K.model)) bad(`${w}.model`, `${K.model} is not one of the scenery's models (data/scenery.js MODELS)`);
+                if (!Array.isArray(K.tint) || K.tint.length !== 2) bad(`${w}.tint`, "a model needs two tints [a, b]"); else K.tint.forEach((v, i) => hex(`${w}.tint[${i}]`, v));
+                num(`${w}.ground`, K.ground || 0, 0, 1);
+            } else if (K.tint !== undefined || K.ground !== undefined) bad(w, "tint and ground are for models");
         }
         const kindsOf = (w, t) => { for (const [k, v] of Object.entries(t || {})) { if (!GK[k]) bad(`${w}.${k}`, "is not a kind"); num(`${w}.${k}`, v, 0, 100); } };
         for (const [s, S] of Object.entries(GS)) {
             const w = `groundcover.SETS.${s}`;
             num(`${w}.density`, S.density, 0, 1); kindsOf(`${w}.kinds`, S.kinds); kindsOf(`${w}.bloom`, S.bloom);
             if (!Object.keys(S.kinds || {}).length) bad(`${w}.kinds`, "needs a kind");
-            num(`${w}.flowers`, S.flowers || 0, 0, 5); num(`${w}.patch`, S.patch, 1, 200);
+            num(`${w}.flowers`, S.flowers || 0, 0, 5); num(`${w}.patch`, S.patch, 1, 200); num(`${w}.drift`, S.drift || 0, 0, 1); num(`${w}.shore`, S.shore || 0, 0, 1);
             for (const k of Object.keys(S.bloom || {})) if (GK[k] && !GK[k].head) bad(`${w}.bloom.${k}`, "a flower kind needs heads");
         }
         for (const [t, m] of Object.entries(GI)) for (const slot of ["grass", "forest", "dirt"]) if (!GS[m[slot]]) bad(`groundcover.ISLAND_SETS.${t}.${slot}`, `${m[slot]} is not a set`);
         for (const f of C.biomes.FAMILIES) for (const k of ["open", "forest"]) if (!GB[f] || !GS[GB[f][k]]) bad(`groundcover.BIOME_SETS.${f}.${k}`, "is not a set");
         if (!GS[GB.tundra]) bad("groundcover.BIOME_SETS.tundra", "is not a set");
         num("groundcover.RULES.strip", GR.strip, 0, 50); num("groundcover.RULES.stripEnd", GR.stripEnd, 0, 200); num("groundcover.RULES.above", GR.above, 0, 10);
-        num("groundcover.RULES.slope", GR.slope, 0.05, 3); num("groundcover.RULES.bare", GR.bare, 0, 1);
+        num("groundcover.RULES.slope", GR.slope, 0.05, 3); num("groundcover.RULES.bare", GR.bare, 0, 1); range("groundcover.RULES.shore", GR.shore, 0, 30);
+        if (!GK.reeds || !GK.reeds.model) bad("groundcover.KINDS.reeds", "the shore's reeds: a kind with a model");
         range("groundcover.RULES.apron.across", GR.apron.across, -50, 300); range("groundcover.RULES.apron.along", GR.apron.along, -300, 300);
         for (const t of ["high", "balanced"]) {
             const T = GT[t], w = `groundcover.TIERS.${t}`;
             if (!T) { bad(w, "missing"); continue; }
             num(`${w}.radius`, T.radius, 10, 250); num(`${w}.fade`, T.fade, 0.05, 1); num(`${w}.spacing`, T.spacing, 0.5, 8); num(`${w}.ceiling`, T.ceiling, 10, 500); int(`${w}.max`, T.max, 100, 60000);
+            num(`${w}.near`, T.near, 0, T.radius * (1 - T.fade)); num(`${w}.share`, T.share, 0.05, 1); num(`${w}.lod0`, T.lod0, 0, T.radius);
+            if (!(T.models === true || T.models === false || (Array.isArray(T.models) && T.models.every(m => Object.values(GK).some(K => K.model === m))))) bad(`${w}.models`, "true, false or a list of the kinds' models");
         }
         if (GT.balanced && GT.high && (GT.balanced.max > GT.high.max || GT.balanced.radius > GT.high.radius)) bad("groundcover.TIERS.balanced", "must draw no more than High");
         for (const k of ["amount", "strength", "calm", "gust"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);

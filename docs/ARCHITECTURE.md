@@ -545,7 +545,7 @@ its number) and the time per tile by level. `window.__sky.world` has the same (`
 ## Biomes
 
 Step 5a-4 (docs/MASTER_PLAN_WORLD.md, phase 4): the generated land is four families of country, blended into each
-other, with mountains, coasts and the forest's mosaic on top. The numbers are in `src/data/biomes.js` (version 1),
+other, with mountains, coasts and the forest's mosaic on top. The numbers are in `src/data/biomes.js` (version 2),
 checked by `validate.js`; the code is `world/biome.js` (what a point is like), `world/tilegen.js` (a tile's colours,
 layers and plants), `world/stream.js` (drawing the ground) and `world/biomeflora.js` (drawing the plants).
 
@@ -584,40 +584,66 @@ built before the first forest is met. Until the models and pictures are in (or i
 stand in (cones, rounds, columns, rocks): the procedural fallback, hidden when empty (an empty instanced mesh drawn
 would send its whole buffers to the GPU every frame).
 
+**The undergrowth** (`UNDER`): each lattice cell has `spots` more spots, with their own hashes, kept by the same share
+on coarser tiles and the same rules (height, slope, snow, beaches, a settlement's strip, approaches and houses). A spot
+keeps a bush, sapling, fallen log, stump or stones (`assets/env/vegetation/`, the kinds after the rocks, `kind:
+"under"`) with a chance under the canopy, in the open, and most along the forest's edge (where its share f is between:
+× 4 f (1 − f)), × a noise 45 m across so it gathers in thickets; the kind from the family's edge, forest or open table.
+`world/tilegen.js` keeps them apart from the plants (`under`, so the plants' numbers in tests/fixtures/determinism.json
+and the Quest port are unchanged); `world/stream.js` puts them after the plants in the props it hands to
+`world/biomeflora.js`, which draws them as models to the tier's `under` distance (230 m High, 90 m Balanced) and nothing
+beyond: no impostors. The flora set's foliage (`flora.Shrub`, shared with the Scots pine) is lit with its normals
+leaning halfway to the sky, so a bush reads as one mass and its shaded side isn't black.
+
 **The map** (`?geo`): the biome layer shows each point's dominant family (or tundra, snow and ice), from the same
 `biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
 lands) for the weather to read later; nothing reads it yet.
 
 ## Ground cover
 
-Grass, wildflowers and ferns round the camera, on the home islands and the generated land alike (numbers in
-`src/data/groundcover.js`, version 1, checked by `validate.js`; placement `world/cover.js`, drawing
+Grass, wildflowers, ferns and reeds round the camera, on the home islands and the generated land alike (numbers in
+`src/data/groundcover.js`, version 2, checked by `validate.js`; placement `world/cover.js`, drawing
 `world/groundcover.js`). Nothing reads it but the drawing: it never changes heights, IDs or physics.
 
 **Where.** The ground is cut into the height lattice's cells (`world/height.js`, about 15.6 m), the same cells in every
 frame of the floating origin. A cell holds a grid of spots, `15.6 / spacing` along each edge; each spot is jittered,
-kept and dressed by hashes of its place on the lattice (`dmath.hash3`), so the same clump stands in the same spot every
-visit and in every browser. What it carries comes from the ground: on a home island the splat slot under it
+ranked, kept and dressed by hashes of its place on the lattice (`dmath.hash3`), so the same clump stands in the same
+spot every visit and in every browser. What it carries comes from the ground: on a home island the splat slot under it
 (`world/ground.js splatWeights`: grass → `ISLAND_SETS[type].grass`, forest floor, dirt; nothing where sand, wet sand
 and rock pass `RULES.bare`), elsewhere the biome at the cell's middle (`world/biome.js`: each family's open or forest
 set by the forest's cover, the tundra's set by its weight; nothing on rock, snow or beaches). Nothing grows on or
 within `RULES.strip` m of a strip, past its ends, on its apron and buildings (on the hangar's side), below
-`RULES.above` m over the sea or on slopes over `RULES.slope`. A set's flowers come in drifts (value noise on the
-lattice, `patch` m across), and a slower noise makes stretches drier and yellower. The home islands' strips count only
-in the home frame (`land` keeps their home-frame numbers far from home).
+`RULES.above` m over the sea or on slopes over `RULES.slope`. Within `RULES.shore` m of the sea a set's `shore` share
+of the spots are reeds. A set's flowers come in patches (value noise on the lattice, `patch` m across), and every
+kind, grass or flower, in drifts of its own (its weight scaled by its own noise, by `drift`), so lupins stand with
+lupins and the tall grass in swathes; a slower noise makes stretches drier and yellower. The home islands' strips
+count only in the home frame (`land` keeps their home-frame numbers far from home).
 
-**Drawn.** Each clump is 20 floats (`cover.js STRIDE`: place and turn, height, width, lean, head size, foot, tip and
-head colours, a rank and a phase) in one interleaved instanced buffer, refilled when the cells change or the camera
-moves 6 m. The blades are one draw for every kind without a model; a kind that names a model (`fern_clump`,
-`grass_clump` today; the wildflowers to come plug in the same way) is a draw of that model's LOD0 once it has loaded,
-the blades until then (and on Balanced, which draws no models). The vertex shader bends the blades out along their
-lean, sways them with the wind (`physics.js windV`; a slow sway, a flutter and gusts rolling across the field, `SWAY`)
-and shrinks each clump away by its rank as the camera leaves it (all of them within `(1 − fade) × radius`, none at the
-radius), so there is no edge. Lit with the normal straight up, as the ground is, dark at the foot and lighter at the tip.
-Above `ceiling` m over the ground nothing is drawn or made. `?noenv` and `?nocover` leave it out. The streamed ground
-under it also gained variety (`world/stream.js`): drier and lusher stretches and a mottle a hundred metres across on
-open ground, a little less saturated, crowns and gaps a few metres across in the forest's canopy (so a forest reads as
-trees from the air where the plants are no longer drawn), and wet sand with the swash running up its beaches.
+**Drawn.** Each clump is 28 floats (`cover.js STRIDE`: place and turn, height, width, lean, head size, the blades' foot,
+tip and head colours, a rank and a phase, the ground's colour under it and how much the clump takes of it, a tint) in
+one interleaved instanced buffer per mesh, refilled when the cells change or the camera moves 6 m. A kind that names a
+model (`grass_meadow`, `grass_tall`, `grass_dry`, `reeds_cattail`, the flowers, `clover_patch`, `flower_heather`,
+`fern_moss`: assets/env/vegetation/) is drawn as that model once it has loaded, one instanced mesh for its full version
+(LOD0) in the cells within the tier's `lod0` and one for its decimated one beyond; the clumps share each material's
+colour picture (flora.Grass, flora.Flowers), and the files' other pictures are let go. Every other clump (and the
+model kinds until their model is in, if it fails, or where the tier doesn't draw it: Balanced draws three) is one draw
+of a shared clump of ten tapered blades. The vertex shader sways them with the wind (`physics.js windV`; a slow sway, a
+flutter and gusts rolling across the field, `SWAY`): a model by the sway weight and phase of its second UV set, the
+blades stronger at the tip. A model is its pictures and vertex colours × its tint × the ground's colour over the
+model's own mean colour (`impostors.json` `mean_srgb`), by the kind's `ground`: the grass round the camera is on
+average the colour of the ground, so where the cover ends the ground beyond carries on in the same colour.
+
+**Near and far.** Every spot is drawn out to the tier's `near` distance; beyond it fewer (by rank, the flowers first),
+down to `share` of them at (1 − `fade`) of the radius, each left drawn up to 1.4× wider so the ground stays covered,
+and from there they shrink away to none at the radius, so there is no edge. A far cell makes only the spots it will
+draw (those under its share, with a margin) and is made again with more as the camera comes near: the same spots, so
+nothing moves. Lit with the normal straight up, as the ground is. Above `ceiling` m over the ground nothing is drawn or
+made. `?noenv` and `?nocover` leave it out. The streamed ground under it also has variety (`world/stream.js`): drier
+and lusher stretches and a mottle a hundred metres across on open ground, crowns and gaps a few metres across in the
+forest's canopy, and wet sand with the swash running up its beaches.
+
+**The undergrowth** (bushes, saplings, fallen logs, stumps, stones) is the streamed ground's, not the cover's: see
+"Biomes".
 
 ## Settlements and airfields
 
@@ -722,7 +748,9 @@ frame (`skyFrame`, about 0.4 ms) and uploaded when done.
 read them). `SKYLIGHT` holds the sun's colour and strength through the air from the camera's height (also put straight
 into `sun.color`, `sun.intensity` and the sea's glint by `applySky`), and the sky's mean colour above, which tints the
 hemisphere light and the clouds' shadowed sides. The image-based light (`bakeEnv`, a PMREM of the same sky dome)
-follows as before. `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf.
+follows as before. `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf: `world/envkit.js`
+`leafGlow(thin)` adds it, in the material's own colour, to the emissive of the plant models' leaf cards (0.55; not
+bark, wood or stones), the impostors' crowns (0.3) and the ground cover's blades and clumps (0.6).
 
 **Clouds.** Cumulus (`world/weather.js`): 30 clouds of camera-facing puffs, each puff shaded in its shader as a ball
 (a normal from where on the quad the pixel is): wrapped sunlight, darker deeper in and lower down (flat grey bases),

@@ -78,14 +78,14 @@ Total: about 60 MB, of which:
 | shrub_round.glb | 2.9 m (LOD1 3.1 m) | 1300 | 344 |
 | shrub_flowering.glb | 2.7 m | 1100 | 320 |
 | mangrove.glb | 7 m, on prop roots | 1474 | 294 |
-| grass_clump.glb | 1.0 m | 10 | 4 |
-| fern_clump.glb | 1.2 m | 12 | 4 |
 
-### The flora set (in `vegetation/`, catalogued, not yet placed)
+### The flora set (in `vegetation/`)
 
 Ground cover, bushes, saplings, deadwood and stones for meadows, forest edges, shores and dry country, made by
 `art/scripts/env_flora*.py` (collection `vegetation` of `art/blender/environment.blend`). They are listed in the
-manifest and in `MODELS.vegetation` of `src/data/scenery.js`, but nothing in the game places them yet.
+manifest and in `MODELS.vegetation` of `src/data/scenery.js`. The grasses, flowers, clover, heather, reeds and ferns are
+the ground cover round the camera (`src/data/groundcover.js`, `world/groundcover.js`, which reads the wind UVs); the
+bushes, saplings, logs, stumps and stones are the streamed ground's undergrowth (`src/data/biomes.js` `UNDER`).
 
 | file | height, what | LOD0 tris | LOD1 tris | KB |
 |---|---|---:|---:|---:|
@@ -125,7 +125,7 @@ manifest and in `MODELS.vegetation` of `src/data/scenery.js`, but nothing in the
   grown a little.
 - **Wind:** a second UV set (`TEXCOORD_1`): x is the sway weight, 0 at the root to 1 at the tips (ground cover:
   (height / plant height)^1.5; bushes and saplings: 0.35 (height / H)² + 0.65 (distance from the axis / crown
-  radius)^1.5; deadwood and stones 0); y is a phase, one random value per card or branch. Nothing reads it yet.
+  radius)^1.5; deadwood and stones 0); y is a phase, one random value per card or branch. The ground cover sways by it (`world/groundcover.js`); the bushes and saplings don't sway yet.
 - Each has impostors in `impostors/` like the trees'.
 
 **LOD1.** Each LOD1 keeps the LOD0's outline and 85–110 % of its cover seen from the side, from 30° and 60° up and
