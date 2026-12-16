@@ -160,7 +160,7 @@ const propGeo = (() => {
     return [cone, round, column, rock];
 })();
 // each kind: its shape, its height at scale 1 (m) and its colour (linear)
-const KSHAPE = KINDS.map(k => SHAPES.indexOf(k.fallback)), KSIZE = KINDS.map(k => k.kind === "rock" ? 2.5 : k.kind === "shrub" ? 3 : k.kind === "cactus" ? 9 : 14);
+const KSHAPE = KINDS.map(k => SHAPES.indexOf(k.fallback)), KSIZE = KINDS.map(k => k.kind === "rock" ? 2.5 : k.kind === "under" ? (/sapling/.test(k.model) ? 3.5 : /bush/.test(k.model) ? 2.2 : 0.6) : k.kind === "shrub" ? 3 : k.kind === "cactus" ? 9 : 14);
 const KCOL = KINDS.map(k => new THREE.Color(k.colour).convertSRGBToLinear());
 const propMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
@@ -291,12 +291,20 @@ function fillProps(list) {
         im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, n * 3); im.instanceColor.needsUpdate = true;
     }
 }
+// a tile's plants and rocks with its undergrowth after them, as one set of props
+function withUnder(P, U) {
+    if (!U || !U.n) return P;
+    if (!P || !P.n) return U;
+    const cat = (A, B, T) => { const o = new T(A.length + B.length); o.set(A); o.set(B, A.length); return o; };
+    return { n: P.n + U.n, at: cat(P.at, U.at, Float32Array), y: cat(P.y, U.y, Float32Array), s: cat(P.s, U.s, Float32Array), yaw: cat(P.yaw, U.yaw, Float32Array), kind: cat(P.kind, U.kind, Uint8Array), tint: cat(P.tint, U.tint, Uint8Array) };
+}
 function makeMesh(r) {
     if (!takeSlot(r)) return false;
     r.org = r.data.org;
     place(r);
-    // the vertex data now lives in the batch: keep only what placing the props needs
-    const P = r.data.props;
+    // the vertex data now lives in the batch: keep only what placing the props needs (the plants and rocks, then the
+    // undergrowth after them: world/tilegen.js keeps it apart)
+    const P = withUnder(r.data.props, r.data.under);
     r.data = { props: P && P.n ? P : null };
     r.pn = P ? P.n : 0;
     ST.stats.props += r.pn;

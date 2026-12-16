@@ -3,7 +3,7 @@ import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { PLANTS, TIERS } from "../data/scenery.js";
-import { conform, kit } from "./envkit.js";
+import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 
@@ -148,6 +148,8 @@ export function impostorMaterial(arr, nArr, U) {
     const look = pick(arr, false);
     // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
     m.colorNode = vec4(look.rgb.mul(uGain).mul(mix(0.9, 1.15, vTint)), 1);
+    // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
+    m.emissiveNode = leafGlow(0.3);
     m.opacityNode = look.a;
     const toCamN = vec3(v.x, 0, v.y);
     if (nArr) {

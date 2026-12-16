@@ -15,31 +15,54 @@ import { landH, rwLocal } from "./islands.js";
 import { land, genRw } from "./jobs.js";
 import { atHome, frame } from "./origin.js";
 import { splatWeights } from "./ground.js";
-import { FAMILIES } from "../data/biomes.js";
+import { FAMILIES, PALETTE } from "../data/biomes.js";
 import { BIOME_SETS, ISLAND_SETS, KINDS, RULES, SETS } from "../data/groundcover.js";
 
-// the kinds by index (instances store the index), and each set's kinds and flowers as one table of weights
+// the kinds by index (instances store the index), and each set's kinds and flowers as tables of weights
 export const KIND_NAMES = Object.keys(KINDS);
 const KI = Object.fromEntries(KIND_NAMES.map((k, i) => [k, i]));
 const TABLES = Object.fromEntries(Object.entries(SETS).map(([name, s]) => {
     const kinds = Object.entries(s.kinds).map(([k, w]) => [KI[k], w]), flowers = Object.entries(s.bloom || {}).map(([k, w]) => [KI[k], w]);
-    const kw = kinds.reduce((a, [, w]) => a + w, 0), fw = flowers.reduce((a, [, w]) => a + w, 0);
-    return [name, { density: s.density, kinds, kw, flowers, fw, flowerShare: s.flowers || 0, patch: s.patch || 8 }];
+    return [name, { density: s.density, kinds, flowers, flowerShare: s.flowers || 0, patch: s.patch || 8, drift: s.drift || 0, shore: s.shore || 0 }];
 }));
-const pickFrom = (list, total, r) => { let a = r * total; for (const [k, w] of list) { a -= w; if (a < 0) return k; } return list[list.length - 1][0]; };
+const REEDS = KI.reeds;
+// a kind from a table, each weight scaled by that kind's own drift noise at the spot (lx, ly on the lattice, m), so
+// each kind stands in drifts of its own: lupins with lupins, the tall grass in swathes
+const _wt = new Float64Array(32);
+function pickDrift(list, T, lx, ly, seed, r) {
+    let tot = 0;
+    for (let i = 0; i < list.length; i++) {
+        const [k, w] = list[i];
+        // squared, so a kind is mostly in its own drifts and rare between them
+        const s = T.drift > 0 ? smooth(0.42, 0.78, vnoise(lx / T.patch + k * 17.3, ly / T.patch - k * 9.1, seed + 101 * k)) : 0;
+        const d = T.drift > 0 ? (1 - T.drift) + T.drift * 3.2 * s * s : 1;
+        _wt[i] = w * d; tot += _wt[i];
+    }
+    if (tot <= 0) return list[Math.floor(r * list.length) % list.length][0];
+    let a = r * tot;
+    for (let i = 0; i < list.length; i++) { a -= _wt[i]; if (a < 0) return list[i][0]; }
+    return list[list.length - 1][0];
+}
 
 // sRGB "#rrggbb" to linear [r, g, b]
 const lin = c => [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : dpow((v + 0.055) / 1.055, 2.4); });
 const KL = KIND_NAMES.map(k => {
     const K = KINDS[k];
-    return { foot: K.foot.map(lin), tip: K.tip.map(lin), head: K.head ? K.head.colours.map(lin) : null, hs: K.head ? K.head.size : [0, 0], h: K.height, w: K.width, lean: K.lean };
+    return { foot: K.foot.map(lin), tip: K.tip.map(lin), head: K.head ? K.head.colours.map(lin) : null, hs: K.head ? K.head.size : [0, 0], h: K.height, w: K.width, lean: K.lean,
+        tint: K.tint ? K.tint.map(lin) : [[1, 1, 1], [1, 1, 1]], ground: K.model ? K.ground || 0 : 0, flower: Object.values(SETS).some(S => S.bloom && k in S.bloom) };
 });
 const DRY = lin("#c2ad70");
+// the ground colour the models' own colours are made for (the temperate meadow's, data/biomes.js PALETTE): a clump
+// takes the colour of the ground under it as that colour over this one, by its kind's `ground`
+export const GROUND_REF = lin(PALETTE.temperate.open);
 const mixInto = (o, i, a, b, t) => { o[i] = a[0] + (b[0] - a[0]) * t; o[i + 1] = a[1] + (b[1] - a[1]) * t; o[i + 2] = a[2] + (b[2] - a[2]) * t; };
+const srgbLin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : dpow((v + 0.055) / 1.055, 2.4); };
 
-// the floats each clump carries (world/groundcover.js reads them as five vec4s):
-//   x, y, z, yaw | height, width, lean, head size | foot r, g, b, rank | tip r, g, b, phase | head r, g, b, kind
-export const STRIDE = 20;
+// the floats each clump carries (world/groundcover.js reads them as seven vec4s):
+//   x, y, z, yaw | height, width, lean, head size | foot r, g, b, rank | tip r, g, b, phase | head r, g, b, kind |
+//   ground r, g, b, how much of it | tint r, g, b, 0
+// (foot, tip and head are the blades'; ground and tint the models')
+export const STRIDE = 28;
 
 // the strips that might reach a cell: the home islands' and the generated places' near the camera
 function stripsNear(x, z, r) {
@@ -70,9 +93,10 @@ function islandAt(x, z) {
 }
 
 // The clumps of one lattice cell (face, X, Y) at n spots a side: a Float32Array of STRIDE floats a clump, in the
-// frame the game is in now. at: the cell's corners in the frame (computed here when not given).
+// frame the game is in now. lim: only the spots whose rank is under it (a cell far from the camera, where the tier
+// draws only some of them, makes only those: the same spots a nearer making of it keeps, so nothing moves).
 const _w = new Float64Array(6), _b = {};
-export function cellCover(face, X, Y, n) {
+export function cellCover(face, X, Y, n, lim = 1) {
     const L = 1 << LATTICE;
     if (X < 0 || Y < 0 || X >= L || Y >= L) return new Float32Array(0);
     const c00 = frame.fromUnit(latticeUnit(face, X, Y)), c10 = frame.fromUnit(latticeUnit(face, X + 1, Y)), c01 = frame.fromUnit(latticeUnit(face, X, Y + 1)), c11 = frame.fromUnit(latticeUnit(face, X + 1, Y + 1));
@@ -82,6 +106,7 @@ export function cellCover(face, X, Y, n) {
     // the ground: the home islands (in the home frame) over the streamed ground (its lattice heights)
     const home = atHome();
     let isl = null, cellSet = null, cellMul = 1, cellOpen = null, cellForest = 0, slope = 0;
+    const gcol = [GROUND_REF[0], GROUND_REF[1], GROUND_REF[2]];
     const hs = [latticeHeight(face, X, Y), latticeHeight(face, X + 1, Y), latticeHeight(face, X, Y + 1), latticeHeight(face, X + 1, Y + 1)];
     const isC = home ? islandAt(cx, cz) : { is: null, h: -25 };
     const onIsland = !!isC.is && isC.h > -2;
@@ -105,12 +130,17 @@ export function cellCover(face, X, Y, n) {
         cellOpen = [];
         for (let f = 0; f < 4; f++) if (b.w[f] > 0.02) cellOpen.push([f, b.w[f]]);
         cellSet = b.tundra;
+        gcol[0] = srgbLin(b.colour[0]); gcol[1] = srgbLin(b.colour[1]); gcol[2] = srgbLin(b.colour[2]);
     }
     if (slope > RULES.slope) return new Float32Array(0);
     const out = [];
     const seed = 0x6c0e7 + face;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const gx = X * n + i, gy = Y * n + j, h0 = hash3(gx, gy, face, 0x51ed), h1 = hash3(gx, gy, face, 0xa11ce), h2 = hash3(gx, gy, face, 0x7e57), h3 = hash3(gx, gy, face, 0xc0ffee);
+        const gx = X * n + i, gy = Y * n + j, h0 = hash3(gx, gy, face, 0x51ed);
+        // the spot's rank first: a far cell skips the spots it won't draw before any other work
+        const rank = u01(mixHash(h0, 5));
+        if (rank > lim) continue;
+        const h1 = hash3(gx, gy, face, 0xa11ce), h2 = hash3(gx, gy, face, 0x7e57), h3 = hash3(gx, gy, face, 0xc0ffee);
         const u = (i + u01(h0)) / n, v = (j + u01(h1)) / n;
         // the place in the frame (the cell is flat to well under a centimetre), and on the lattice for the patches
         const x = c00.x + (c10.x - c00.x) * u + (c01.x - c00.x) * v + (c11.x - c10.x - c01.x + c00.x) * u * v;
@@ -137,16 +167,26 @@ export function cellCover(face, X, Y, n) {
                 let a = r5 * cellOpen.reduce((s, [, w]) => s + w, 0), f = cellOpen[cellOpen.length - 1][0];
                 for (const [k, w] of cellOpen) { a -= w; if (a < 0) { f = k; break; } }
                 const B = BIOME_SETS[FAMILIES[f]];
-                set = r4 < cellSet + (1 - cellSet) * cellForest ? B.forest : B.open;
+                set = r4 < cellSet + (1 - cellSet) * smooth(0.25, 0.85, cellForest) ? B.forest : B.open;
             }
         }
         const T = TABLES[set];
         if (!T || r0 >= T.density * mul) continue;
-        // the kind: the set's grasses, or one of its flowers where the flower patches are
+        // the kind: reeds by the shore; else the set's grasses, or one of its flowers where the flower patches are,
+        // each kind in its own drifts
         const lx = (X + u) * size, ly = (Y + v) * size;
-        const pn = vnoise(lx / T.patch, ly / T.patch, seed), fl = T.flowerShare * smooth(0.45, 0.8, pn) * 2.2;
-        const kind = T.fw && r1 * (1 + fl) > 1 ? pickFrom(T.flowers, T.fw, r2) : pickFrom(T.kinds, T.kw, r2);
+        let kind;
+        const wet = T.shore * (1 - smooth(RULES.shore[0], RULES.shore[1], h));
+        if (wet > 0 && u01(mixHash(h3, 6)) < wet) kind = REEDS;
+        else {
+            const pn = vnoise(lx / T.patch, ly / T.patch, seed), fl = T.flowerShare * smooth(0.45, 0.8, pn) * 2.2;
+            kind = T.flowers.length && r1 * (1 + fl) > 1 ? pickDrift(T.flowers, T, lx, ly, seed + 0x3f1, r2) : pickDrift(T.kinds, T, lx, ly, seed + 0x9d, r2);
+        }
         const K = KL[kind];
+        // flowers drop out first as the cover thins with distance (their rank raised), so the far meadow is mostly
+        // grass, the colour of the ground beyond it
+        const rk = K.flower ? Math.sqrt(rank) : rank;
+        if (rk > lim) continue;
         // a slower patchiness: drier and greener stretches, so the meadow isn't one even colour
         const dry = smooth(0.35, 0.85, vnoise(lx / 37, ly / 37, seed + 7)) * 0.45;
         const o = out.length;
@@ -154,12 +194,15 @@ export function cellCover(face, X, Y, n) {
         out[o] = x; out[o + 1] = h - 0.04; out[o + 2] = z; out[o + 3] = r3 * 6.283185307179586;
         out[o + 4] = K.h[0] + (K.h[1] - K.h[0]) * r5 * (1 - dry * 0.4); out[o + 5] = K.w[0] + (K.w[1] - K.w[0]) * r1; out[o + 6] = K.lean * (0.7 + 0.6 * r2); out[o + 7] = K.head ? K.hs[0] + (K.hs[1] - K.hs[0]) * r3 : 0;
         mixInto(out, o + 8, K.foot[0], K.foot[1], r3);
-        out[o + 11] = u01(mixHash(h0, 5));
+        out[o + 11] = rk;
         mixInto(out, o + 12, K.tip[0], K.tip[1], r4);
         if (!K.head) mixInto(out, o + 12, [out[o + 12], out[o + 13], out[o + 14]], DRY, dry);
         out[o + 15] = r0 * 6.283185307179586;
         if (K.head) { const c = K.head[Math.floor(r2 * K.head.length) % K.head.length]; out[o + 16] = c[0]; out[o + 17] = c[1]; out[o + 18] = c[2]; }
         out[o + 19] = kind;
+        out[o + 20] = gcol[0]; out[o + 21] = gcol[1]; out[o + 22] = gcol[2]; out[o + 23] = K.ground;
+        mixInto(out, o + 24, K.tint[0], K.tint[1], r4);
+        if (K.ground > 0) mixInto(out, o + 24, [out[o + 24], out[o + 25], out[o + 26]], [out[o + 24] * 1.2, out[o + 25] * 1.06, out[o + 26] * 0.75], dry);
     }
     return Float32Array.from(out);
 }

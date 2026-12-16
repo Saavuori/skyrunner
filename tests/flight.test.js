@@ -1899,6 +1899,45 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const kinds = new Set(Array.from(r.props.kind, k => KINDS[k] && KINDS[k].model));
         check("a streamed tile's plants and ground come from its biome", lay === G2 && r.props.n > 20 && [...kinds].every(Boolean) && LAYERS.length === 8 && BT.high.lod0 > BT.balanced.lod0,
             `tropical tile ${P.tileKey(t)}: ${lay} of ${G2} vertices with layers summing to 255; ${r.props.n} plants of ${[...kinds].join(", ")}`);
+        // the undergrowth (src/data/biomes.js UNDER: bushes, saplings, logs, stumps, stones): on finer tiles of the
+        // temperate and boreal heartlands, only undergrowth kinds, the same every time, on dry land and not on beaches,
+        // snow or rock, more of it along the forest's edges than in the open, and the plants' own props unchanged by it
+        // (kept apart, so tests/fixtures/determinism.json and the Quest build's port of the plants stay as they were)
+        {
+            const { UNDER, PLANTS: BPL } = await imp("src/data/biomes.js");
+            const heart = fam => { for (let km = 300; km < 5000; km += 25) for (let deg = 0; deg < 360; deg += 15) { const p = along(km, deg), h = H.heightAt(p); if (h < 20 || h > 900) continue; const b = Bm.biomeAt(p[0], p[1], p[2], h, 0.05); if (FAMILIES[Bm.familyAt(b)] === fam && b.w[FAMILIES.indexOf(fam)] > 0.92 && b.tundra < 0.1 && Math.abs(b.forest - 0.5) < 0.45) return [km, deg]; } return null; };
+            const u = { tiles: 0, n: 0, wrong: 0, wet: 0, bare: 0, same: true, apart: true, edge: [0, 0], open: [0, 0], forest: [0, 0], kinds: new Set() };
+            for (const fam of ["temperate", "boreal"]) {
+                const hp = heart(fam); if (!hp) continue;
+                for (let k = 0; k < 6; k++) {
+                    const tl = P.unitToTile(along(hp[0] + k * 1.3, hp[1] + k * 0.2), 13).tile, a = T.buildTile(tl, 16, { props: 1 }), b = T.buildTile(tl, 16, { props: 1 });
+                    u.tiles++;
+                    const U = a.under;
+                    if (!U || !b.under || U.n !== b.under.n || ["at", "y", "s", "yaw", "kind"].some(f => U[f].some((v, i) => !Object.is(v, b.under[f][i])))) u.same = false;
+                    if (a.props && a.props.kind.some(q => KINDS[q].kind === "under")) u.apart = false;
+                    if (!U) continue;
+                    for (let i = 0; i < U.n; i++) {
+                        const K = KINDS[U.kind[i]], q = [a.c[0] + U.at[i * 3], a.c[1] + U.at[i * 3 + 1], a.c[2] + U.at[i * 3 + 2]], l = Math.hypot(...q), pq = q.map(v => v / l);
+                        u.n++; u.kinds.add(K.model);
+                        if (K.kind !== "under") u.wrong++;
+                        if (U.y[i] < BPL.above) u.wet++;
+                        const bb = Bm.biomeAt(pq[0], pq[1], pq[2], U.y[i], 0.05);
+                        if (bb.beach > 0.4 || bb.snow > 0.5) u.bare++;
+                    }
+                    // how much undergrowth stands at the forest's edge, under it and in the open, per lattice cell
+                    const N = 16, step = a.size / N;
+                    for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) {
+                        const v = j * 17 + i, q = [a.c[0] + a.pos[v * 3], a.c[1] + a.pos[v * 3 + 1], a.c[2] + a.pos[v * 3 + 2]], bb = Bm.biomeAt(q[0], q[1], q[2], a.h[v], 0.05);
+                        const bin = bb.forest > 0.15 && bb.forest < 0.85 ? u.edge : bb.forest >= 0.85 ? u.forest : u.open;
+                        bin[1] += step * step * 4;
+                        for (let m = 0; m < U.n; m++) { const d = [a.pos[v * 3] - U.at[m * 3], a.pos[v * 3 + 1] - U.at[m * 3 + 1], a.pos[v * 3 + 2] - U.at[m * 3 + 2]]; if (Math.max(...d.map(Math.abs)) * P.RADIUS < step) bin[0]++; }
+                    }
+                }
+            }
+            const dens = b => b[1] ? b[0] / b[1] * 1e4 : 0;
+            check("the undergrowth grows by the biome, at the forest's edges", u.tiles >= 8 && u.n > 50 && u.wrong === 0 && u.wet === 0 && u.bare === 0 && u.same && u.apart && dens(u.edge) > dens(u.open) * 2 && u.kinds.size >= 5 && BT.high.under > BT.balanced.under && UNDER.spots > 0,
+                `${u.n} on ${u.tiles} tiles (${[...u.kinds].join(", ")}): ${u.wrong} not undergrowth, ${u.wet} below ${BPL.above} m, ${u.bare} on beaches or snow; the same twice: ${u.same}; apart from the plants: ${u.apart}; per hectare at the forest's edge ${dens(u.edge).toFixed(1)}, under it ${dens(u.forest).toFixed(1)}, in the open ${dens(u.open).toFixed(1)}`);
+        }
     }
 
     // the streamed terrain in the game: the floating origin, tiles made in workers or without them, the ground the
@@ -2312,6 +2351,24 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             return { main: Array.from(main.h), worker: Array.from(m.h) };
         }, tl);
         const tileSame = JSON.stringify(tb.main) === JSON.stringify(tb.worker) && JSON.stringify(tb.main) === JSON.stringify(Array.from(nodeTile.h));
+        // nothing grows on a generated strip, its apron and margins, in its approaches or among its houses: not the
+        // plants, rocks or undergrowth of the settlement's tiles round it (world/tilegen.js, sites.js clearAt)
+        {
+            let onIt = 0, items = 0, under = 0;
+            for (const s of area.slice(0, 12)) {
+                const base = P.unitToTile(s.u, 13).tile;
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                    const r = T.buildTile({ ...base, x: base.x + dx, y: base.y + dy }, 16, { props: 1 });
+                    for (const Q of [r.props, r.under]) if (Q) for (let i = 0; i < Q.n; i++) {
+                        const q = [r.c[0] + Q.at[i * 3], r.c[1] + Q.at[i * 3 + 1], r.c[2] + Q.at[i * 3 + 2]], l = Math.hypot(...q), pq = q.map(v => v / l);
+                        items++; if (Q === r.under) under++;
+                        if (!Si.clearAt(s, pq)) onIt++;
+                    }
+                }
+            }
+            check("nothing grows on the generated strips, their aprons or approaches", items > 200 && under > 20 && onIt === 0,
+                `${items} plants, rocks and undergrowth (${under} of it) on the tiles round 12 settlements: ${onIt} on a strip, its apron, an approach or among the houses`);
+        }
         check("generated strips are flat where the wheels meet them", worst < 0.01 && inStrip.length > 4 && Math.max(...inStrip) < 0.01 && tileSame,
             `${n} points on ${area.length} strips: the ground at most ${(worst * 1000).toFixed(2)} mm off the strip's plane; ${big.name}'s tile: ${inStrip.length} vertices on the strip within ${(Math.max(...inStrip) * 1000).toFixed(2)} mm; the tile made by the worker, the page and Node the same: ${tileSame}`);
         // every strip can be flown from by the starting aircraft, light, either way (uphill the worse), with a margin
@@ -2565,7 +2622,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         gp.on("pageerror", e => gerr.push(e.message));
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html`);
-        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the ground cover grows on the generated land and stays within its caps"];
+        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the ground cover grows on the generated land and stays within its caps"];
+        const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
         else {
             const gc = await gp.evaluate(async () => {
@@ -2604,6 +2662,15 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 out.away = away.length; out.awayDrawn = info.clumps; out.under = 0;
                 for (const c of away.slice(0, 400)) { const g = W.streamedAt(W.frame ? W.frame.toUnit(c.x, c.z) : null); if (Number.isFinite(g) && (c.y > g + 0.05 || c.y < g - 0.3)) out.under++; }
                 out.awayKinds = [...new Set(away.map(c => c.kind))];
+                // the flowers stand in drifts by kind: a flower's nearest flower is of its own kind far more often than
+                // an even mix of the same flowers would give; the reeds only by the shore
+                const fl = away.filter(c => D.SETS.meadow.bloom[c.kind]).slice(0, 1500), cnt = {};
+                fl.forEach(c => cnt[c.kind] = (cnt[c.kind] || 0) + 1);
+                let sameNb = 0;
+                for (const c of fl) { let best = null, bd = 1e9; for (const o of fl) { if (o === c) continue; const d = (o.x - c.x) ** 2 + (o.z - c.z) ** 2; if (d < bd) { bd = d; best = o; } } if (best && best.kind === c.kind) sameNb++; }
+                out.drift = { flowers: fl.length, same: fl.length ? sameNb / fl.length : 0, even: Object.values(cnt).reduce((a, n) => a + (n / fl.length) ** 2, 0) };
+                out.reedsHigh = away.filter(c => c.kind === "reeds" && c.y > D.RULES.shore[1] + 0.1).length;
+                out.models = s.world.cover.info().models;
                 // high up, none is drawn
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 600, 0, 50); run(3);
                 out.hiddenHigh = s.world.cover.info().hidden;
@@ -2612,6 +2679,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             check("the ground cover keeps to its rules", gc.home > 1000 && gc.onStrip === 0 && gc.onApron === 0 && gc.wet === 0 && gc.bare === 0 && gerr.length === 0,
                 `${gc.home} clumps round the strip (${Object.entries(gc.kinds).map(([k, v]) => `${v} ${k}`).join(", ")}): ${gc.onStrip} on the strip, ${gc.onApron} on the apron, ${gc.wet} in the water, ${gc.bare} on sand or rock${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             check("the ground cover is the same every time", gc.same && gc.sameAgain, gc.same ? "six cells made twice: the same clumps to the bit, no NaN in them" : "a cell made twice differed");
+            check("the meadow's flowers stand in drifts of one kind, the reeds by the water", gc.drift.flowers > 100 && gc.drift.same > gc.drift.even * 1.8 && gc.reedsHigh === 0,
+                `${gc.drift.flowers} flowers in the temperate meadow: ${(gc.drift.same * 100).toFixed(0)}% have a nearest flower of their own kind (an even mix: ${(gc.drift.even * 100).toFixed(0)}%); ${gc.reedsHigh} reeds above ${D_SHORE} m; the models drawn: ${(gc.models || []).join(", ")}`);
             check("the ground cover grows on the generated land and stays within its caps", gc.away > 500 && gc.under === 0 && gc.awayDrawn <= gc.max && gc.clumps <= gc.max && gc.hiddenHigh,
                 `${gc.away} clumps in the temperate heartland (${gc.awayKinds.join(", ")}), ${gc.under} of the first 400 off the drawn ground; ${gc.clumps} and ${gc.awayDrawn} drawn (at most ${gc.max}); none drawn 600 m up: ${gc.hiddenHigh}`);
         }

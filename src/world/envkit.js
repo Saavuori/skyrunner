@@ -1,6 +1,11 @@
 import * as THREE from "three";
-import { dFdx, dFdy, dot, float, log2, max, min, texture, uv, vec2 } from "three/tsl";
+import { cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, log2, max, min, mix, normalViewGeometry, normalize, positionWorld, texture, uv, vec2, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
+import { translucency } from "../render/sky.js";
+
+// The sun through a leaf or blade (render/sky.js translucency): what a material adds to its emissive where the camera
+// looks towards the sun through it, in the leaf's own colour. thin: how much light it lets through (0 to 1)
+export const leafGlow = thin => translucency(normalize(positionWorld.sub(cameraPosition)), float(thin)).mul(diffuseColor.rgb);
 
 // ---------- the scenery's models as kits: geometry by level of detail and material, ready to batch ----------
 // Each model in assets/env/ (assets/env/README.md is the contract) is a root with <name>_LOD0 (the full model) and,
@@ -45,10 +50,18 @@ function merge(list) {
     return out;
 }
 // the material a mesh of this kit draws with: one per name for the shared plant materials, one per kit otherwise
+// (the flora set's veg.* and flora.* materials are shared by name: the same atlases in every file, so one material
+// and one batch; a later file's own copies of those pictures are let go)
+const SHARED_NAME = /^(veg|flora)\./;
+const MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap"];
 function material(kit, m) {
-    const name = m.name || "unnamed", key = /^veg\./.test(name) ? name : `${kit}|${name}`;
+    const name = m.name || "unnamed", key = SHARED_NAME.test(name) ? name : `${kit}|${name}`;
+    if (SHARED.has(key) && SHARED.get(key) !== m && SHARED_NAME.test(name)) {
+        const keep = SHARED.get(key);
+        for (const k of MAPS) { const t = m[k]; if (t && t !== keep[k] && !MAPS.some(q => keep[q] === t)) { t.dispose(); if (t.image && t.image.close) t.image.close(); } }
+    }
     if (!SHARED.has(key)) {
-        if (/^veg\./.test(name)) {
+        if (SHARED_NAME.test(name)) {
             // foliage cards: cut out, both sides; the bark and coconuts are closed meshes. The tint (COLOR_0) is
             // multiplied in, and each plant's colour on top (BatchedMesh colours)
             m.vertexColors = true;
@@ -57,6 +70,10 @@ function material(kit, m) {
                 // matte, never metal: at roughness 0.7 (the maps') the cards facing away from the camera mirrored the
                 // bright sky at a glancing angle, white specks all over the near crowns
                 m.roughnessMap = null; m.metalnessMap = null; m.roughness = 0.95; m.metalness = 0;
+                // the flora set's bushes and saplings: each card's normal leaning halfway to the sky, so a bush is lit
+                // as one mass (and the side away from the sun isn't black: leaves let light through)
+                m.emissiveNode = leafGlow(0.55);
+                if (/^flora\./.test(name)) { m.normalMap = null; m.normalNode = normalize(mix(normalViewGeometry.mul(faceDirection), cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz, 0.55)); }
             }
             else m.side = THREE.FrontSide;
         } else if (/^K_/.test(name)) {

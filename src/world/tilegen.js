@@ -15,12 +15,15 @@
 //            biomes.js LAYERS, the first four and the last four), summing to 255
 //     props  { n, at: Float32Array (n × 3, p − c), y: Float32Array (heights), s: scales, yaw, kind: Uint8Array (index
 //            into src/data/biomes.js KINDS), tint: Uint8Array }
+//     under  the undergrowth (src/data/biomes.js UNDER: bushes, saplings, logs, stumps, stones), the same layout as
+//            props; kept apart from them (world/stream.js adds them to the props it draws), so the plants' own
+//            numbers (tests/fixtures/determinism.json, and the Quest build's port of them) are unchanged
 //   V = (N + 1)² grid vertices, then 4 × (N + 1) skirt vertices (edges y = 0, x = N, y = N, x = 0)
 import { TILES } from "../data/terrain.js";
-import { FAMILIES, KINDS, PLANTS } from "../data/biomes.js";
+import { FAMILIES, KINDS, PLANTS, UNDER } from "../data/biomes.js";
 import { RADIUS, tileToUnit } from "./planet.js";
 import { LATTICE, heightXYZ } from "./height.js";
-import { clamp, hash3, mix32 } from "./dmath.js";
+import { clamp, hash3, mix32, smooth, vnoise } from "./dmath.js";
 import { biomeAt, slowClimate } from "./biome.js";
 import { cellKey, clearAt, site as siteOf } from "./sites.js";
 
@@ -47,6 +50,10 @@ const pick = (T, r) => { for (const [k, b] of T) if (r < b) return k; return T[T
 const RULES = [...FAMILIES, "tundra"].map(f => { const r = PLANTS[f]; return { forest: r.forest || 0, open: r.open || 0, rocks: r.rocks || 0, steep: r.steep || 0, plants: table(r.plants), openPlants: table(r.openPlants), coastPlants: table(r.coastPlants), rockKinds: table(r.rockKinds) }; });
 // the most any spot can keep (before the tier's density and the level's share): the cut that skips most spots at once
 const MAXP = Math.max(...RULES.map(r => Math.max(r.forest, r.open) + r.rocks * (1 + r.steep * PLANTS.slope)));
+// the undergrowth's tables (the same order: the four families, then the tundra), and the most a spot can keep
+const URULES = [...FAMILIES, "tundra"].map(f => { const r = UNDER[f] || {}; return { forest: r.forest || 0, open: r.open || 0, edge: r.edge || 0, plants: table(r.plants), edgePlants: table(r.edgePlants), openPlants: table(r.openPlants) }; });
+const MAXU = Math.max(...URULES.map(r => Math.max(r.forest, r.open) + r.edge)) * 1.85;
+const SEEDU = 0x0b5e4d17;
 const SEEDP = 0x5a4b10e5, SLOWN = 8;
 // the slow climate on a (SLOWN + 1)² grid over the tile, read between its points: it changes over tens of km
 function slowGrid(t) {
@@ -170,9 +177,46 @@ export function buildTile(t, N, { props = 0 } = {}) {
             A.push(p[0] - c[0], p[1] - c[1], p[2] - c[2]); Y.push(y); Sc.push(K.scale[0] + (K.scale[1] - K.scale[0]) * u01(h6)); Yaw.push(u01(mix32(h6 + 0x6a09e667)) * 6.2831853); Kd.push(kind); Tn.push(h6 >>> 24);
         }
         out.props = { n: Y.length, at: Float32Array.from(A), y: Float32Array.from(Y), s: Float32Array.from(Sc), yaw: Float32Array.from(Yaw), kind: Uint8Array.from(Kd), tint: Uint8Array.from(Tn) };
+        // the undergrowth: `spots` more spots in each cell, by the same rules, more of it along the forest's edges
+        const UA = [], UY = [], US = [], UW = [], UK = [], UT = [], useed = (SEEDU ^ Math.imul(t.face + 1, 0x2c1b3c6d)) >>> 0, ucut = MAXU * dens;
+        for (let Yl = 0; Yl < span; Yl++) for (let Xl = 0; Xl < span; Xl++) for (let q = 0; q < UNDER.spots; q++) {
+            const hs = hash3(X0 + Xl, Y0 + Yl, t.face * 8 + q, useed), u = u01(hs);
+            if (u >= ucut) continue;
+            const h2 = mix32((hs ^ 0x68e31da4) >>> 0), h3 = mix32((h2 + 0x1b56c4e9) >>> 0), h4 = mix32((h3 ^ 0x3c6ef372) >>> 0), h5 = mix32((h4 + 0x7f4a7c15) >>> 0);
+            const fx = u01(h2), fy = u01(h3);
+            const cx = (Xl + fx) / step, cy = (Yl + fy) / step, gi = Math.min(N - 1, Math.floor(cx)), gj = Math.min(N - 1, Math.floor(cy)), ax = cx - gi, ay = cy - gj;
+            const v00 = gj * W + gi, h00 = h[v00], h10 = h[v00 + 1], h11 = h[v00 + W + 1], h01 = h[v00 + W];
+            const y = ax >= ay ? h00 + (h10 - h00) * ax + (h11 - h10) * ay : h00 + (h11 - h01) * ax + (h01 - h00) * ay;
+            if (y < PLANTS.above) continue;
+            const gx = grad[v00 * 2], gy = grad[v00 * 2 + 1], sl = Math.sqrt(gx * gx + gy * gy);
+            if (sl > PLANTS.slope) continue;
+            const p = tileToUnit({ face: t.face, level: LATTICE, x: X0 + Xl, y: Y0 + Yl }, fx, fy);
+            const b = biomeAt(p[0], p[1], p[2], y, sl, bo, slowAt(slow, cx / N, cy / N));
+            if (b.snow > 0.5 || b.beach > 0.4 || b.rock > 0.6) continue;
+            if (site && !clearAt(site, p)) continue;
+            const tu = b.tundra, w = b.w, fo = b.forest, edge = 4 * fo * (1 - fo);
+            let pl = 0;
+            for (let f = 0; f < 4; f++) if (w[f] > 0) { const R = URULES[f]; pl += w[f] * (fo * R.forest + (1 - fo) * R.open + edge * R.edge); }
+            pl = pl * (1 - tu) + tu * URULES[4].open;
+            // in thickets and gaps: a noise about UNDER.clump m across (on the lattice, in cells), so the undergrowth
+            // gathers rather than dotting the ground evenly
+            const ck = UNDER.clump / 15.6, cl = smooth(0.3, 0.72, vnoise((X0 + Xl + fx) / ck, (Y0 + Yl + fy) / ck, useed ^ 0x55));
+            if (u >= pl * dens * (0.15 + 1.7 * cl)) continue;
+            // which family, then which table: the edge's, under the trees or in the open
+            const r1 = u01(h4), r2 = u01(h5), r3 = u01(mix32(h5 ^ 0x2545f491));
+            let f = 4;
+            if (r1 >= tu) { let acc = 0, x = (r1 - tu) / (1 - tu || 1); f = 3; for (let k = 0; k < 4; k++) { acc += w[k]; if (x < acc) { f = k; break; } } }
+            const R = URULES[f], e = edge * R.edge, a = fo * R.forest, o = (1 - fo) * R.open, z = r3 * (e + a + o);
+            const T = (z < e && R.edgePlants) || (z < e + a && R.plants) || R.openPlants || R.plants || R.edgePlants;
+            if (!T) continue;
+            const kind = pick(T, r2), K = KINDS[kind], h6 = mix32((h5 ^ 0x51ed270b) >>> 0);
+            UA.push(p[0] - c[0], p[1] - c[1], p[2] - c[2]); UY.push(y); US.push(K.scale[0] + (K.scale[1] - K.scale[0]) * u01(h6)); UW.push(u01(mix32(h6 + 0x6a09e667)) * 6.2831853); UK.push(kind); UT.push(h6 >>> 24);
+        }
+        out.under = { n: UY.length, at: Float32Array.from(UA), y: Float32Array.from(UY), s: Float32Array.from(US), yaw: Float32Array.from(UW), kind: Uint8Array.from(UK), tint: Uint8Array.from(UT) };
     }
     out.ms = performance.now() - t0;
     return out;
 }
 // the arrays a tile's result hands over (to transfer from a worker without copying)
-export const tileBuffers = r => r.empty ? [] : [r.pos.buffer, r.h.buffer, r.grad.buffer, r.col.buffer, r.lay0.buffer, r.lay1.buffer, ...(r.props ? [r.props.at.buffer, r.props.y.buffer, r.props.s.buffer, r.props.yaw.buffer, r.props.kind.buffer, r.props.tint.buffer] : [])];
+const propBuffers = P => P ? [P.at.buffer, P.y.buffer, P.s.buffer, P.yaw.buffer, P.kind.buffer, P.tint.buffer] : [];
+export const tileBuffers = r => r.empty ? [] : [r.pos.buffer, r.h.buffer, r.grad.buffer, r.col.buffer, r.lay0.buffer, r.lay1.buffer, ...propBuffers(r.props), ...propBuffers(r.under)];

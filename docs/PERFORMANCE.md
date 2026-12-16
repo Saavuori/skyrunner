@@ -597,6 +597,39 @@ strip, 43–44 over the coast).
 The WebGL2 backend and the throttled phone set-up ran once each on this branch with no page errors; their numbers
 were as noisy and are not recorded here. These should be measured again on a quiet machine.
 
+## Flora in the game: meadows and undergrowth (16 December 2026)
+
+The ground cover drawn as the Blender clumps (denser near the camera: High 0.55 m spacing, all to 24 m, thinning to
+90 m; Balanced 1 m to 42 m with three models), the undergrowth on the generated land (models only, to 230 m High,
+90 m Balanced), and the sun through the leaves (a few instructions a fragment in the foliage materials). `node
+tests/perf.js`, WebGPU, RTX 4070 Ti, 1280×720, before (main at a322759, the sky round) and after (this branch), three
+runs each alternating. **The machine was busy with other work throughout** (another agent's test suite, CPU load
+about 70%): the "before" runs alone ranged from 5.4 to 13.7 ms at the strip on High, so the times below are medians
+of noisy runs and only the draw calls and triangles (from the last pair) are firm.
+
+| Tier | Scene | before ms (median) | after ms (median) | draws before | after | triangles before | after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| High | strip | 10.82 | 16.11 | 498 | 512 | 1003k | 1240k |
+| High | climbout | 8.57 | 10.00 | 362 | 404 | 472k | 508k |
+| High | low-sea | 8.14 | 8.59 | 121 | 121 | 327k | 322k |
+| High | coast-low | 8.78 | 8.90 | 45 | 113 | 133k | 331k |
+| High | land-high | 4.51 | 7.19 | 58 | 113 | 143k | 292k |
+| High | hills-low | 7.41 | 7.68 | 52 | 134 | 139k | 339k |
+| High | gen-field | 10.62 | 14.68 | 158 | 175 | 1122k | 1321k |
+| Balanced | strip | 4.36 | 5.52 | 261 | 245 | 437k | 427k |
+| Balanced | climbout | 3.43 | 4.00 | 187 | 167 | 317k | 316k |
+| Balanced | low-sea | 2.96 | 4.28 | 166 | 157 | 266k | 266k |
+| Balanced | coast-low | 4.28 | 4.90 | 29 | 28 | 124k | 119k |
+| Balanced | land-high | 3.66 | 5.51 | 41 | 64 | 150k | 206k |
+| Balanced | hills-low | 3.39 | 4.10 | 40 | 37 | 155k | 147k |
+| Balanced | gen-field | 4.05 | 6.82 | 89 | 90 | 240k | 240k |
+
+On High the cover's models add about 0.2 M triangles at the strip and the generated field, and the undergrowth's
+models up to about 80 draws over generated land seen from low down (each kind's LOD0 and LOD1 a batch). Balanced keeps
+its draws and triangles about where they were. The extra milliseconds (roughly 1 to 4 on High, 1 to 3 on Balanced) are
+within the noise of these runs; they should be measured again on a quiet machine, with `--nocover` for the cover's
+own share.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

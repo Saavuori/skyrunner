@@ -21,6 +21,43 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Flora in the game: meadows, drifts of flowers, reeds, undergrowth (16 December 2026)
+
+The Blender plants of the round before, placed. Ground cover version 2 (`src/data/groundcover.js`), biomes version 2
+(`src/data/biomes.js`: the undergrowth), screenshots 105–109.
+
+- **Ground cover from the Blender clumps.** Meadow, tall and dry grass, reeds, lupins, daisies, poppies, buttercups,
+  fireweed, heather, clover and ferns over moss are kinds of the ground cover, drawn as their models (the full one near
+  the camera, the decimated one beyond), swaying by the wind weights in their second UV set. The old fern and grass
+  clumps are gone; the code-made blades remain for the short tundra grass, sedges and small flowers, and stand in until
+  the models are in. Each clump shares its material's one atlas.
+- **Meadows by biome, in drifts.** Temperate meadows dense with grass and flowers (daisies, buttercups, lupins, poppies,
+  a little fireweed); each kind in drifts of its own, not a salt-and-pepper sprinkle. Golden dry grass on dry ground,
+  heather and fireweed in the boreal open and on the tundra, clover and ferns under the trees, reeds along the shores
+  (in the first few metres above the sea; the streamed land has no lakes or rivers drawn yet).
+- **Denser near, one colour far.** High spaces the spots 0.55 m apart (was 1.1), every one drawn to 24 m, then fewer and
+  wider out to 90 m, the flowers thinning first; a far cell makes only the spots it draws. Each grass clump takes the
+  ground's colour under it in proportion to its own mean colour, so where the cover ends the ground carries on in the
+  same colour.
+- **Undergrowth.** Berry bushes, wild roses, junipers, young birches and spruces, fallen logs, stumps and stones on the
+  generated land: two more spots a lattice cell, most along the forests' edges, gathered in thickets by a noise, by
+  family (temperate: roses, berry bushes and birches at the edges, logs and stumps under the trees; boreal: spruce and
+  birch saplings, junipers, logs and stones), never on strips, aprons, approaches, water, beaches or snow; drawn as
+  models to 230 m (High) or 90 m (Balanced). Kept apart from the plants, so the stored world numbers and the Quest
+  port of them are unchanged.
+- **Sun through the leaves.** Looking towards a low sun, the grass, flowers, ferns and the trees' and bushes' leaves
+  glow with the light through them (`render/sky.js` `translucency`, added in each material's own colour; not bark,
+  wood or stones). Screenshot 109.
+- **Shared flora materials.** The flora set's materials are shared by name like the islands' plants (one batch each),
+  later files' copies of the atlases are let go, and its bushes' cards are lit with normals leaning to the sky, so their
+  shaded side isn't black.
+- **Tiers.** Balanced draws three cover models (meadow and dry grass, ferns), decimated only, the rest as blades, to
+  42 m with 1 m spacing; High draws them all.
+- **Tests:** the undergrowth grows by the biome and densest at the forests' edges, only undergrowth kinds, the same every
+  time, never under water, on beaches or snow, and apart from the plants; nothing (plants, rocks or undergrowth) on the
+  generated strips, aprons, approaches or among the houses; the meadow's flowers stand in drifts of one kind and the
+  reeds only by the water.
+
 ## Flora art: ground cover, bushes, a new Scots pine, Quest plant set (16 December 2026)
 
 Art only: new plant models made in Blender, listed in the manifest but not yet placed by the game (the scatter is a
