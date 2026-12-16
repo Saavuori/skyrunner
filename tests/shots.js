@@ -358,6 +358,20 @@ const SCENES = [
     { name: "43-geo-rain", run: () => __sky.geoMap({ view: "planet", layer: "rain", rivers: false }) },
     { name: "44-geo-temperature", run: () => __sky.geoMap({ view: "planet", layer: "temperature", rivers: false }) },
     { name: "45-geo-biomes", run: () => __sky.geoMap({ view: "region", layer: "biomes", rivers: true }) },
+    // the sky, clouds and light (the atmosphere, cumulus, stratus, cirrus, shadows): sunrise over the sea, midday
+    // cumulus seen from below, an overcast from under the stratus, sunset from 1500 ft facing the sun, inside a cumulus,
+    // above the stratus, hazy, low sun with long shadows over the strip and trees, the aircraft's shadow on short final
+    { name: "110-sky-sunrise", run: () => { const s = __sky; s.clock = 6.25; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 200, kt: 80, yaw: 1.7 }); SH.fly(2); SH.quiet(); } },
+    { name: "111-sky-midday-cumulus", run: () => { const s = __sky; s.clock = 12.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 300, kt: 80, yaw: 0.9 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 3.0, pitch: -0.18, dist: 14 }); SH.fly(1); SH.quiet(); } },
+    { name: "112-sky-overcast", run: () => { const s = __sky; s.clock = 13; s.respawn(); s.setWeather("showers", 3); SH.air({ ahead: 900, alt: 250, kt: 80, yaw: -0.4 }); SH.fly(2); SH.quiet(); } },
+    { name: "113-sky-sunset-1500ft", run: () => { const s = __sky; s.clock = 17.9; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 460, kt: 85, yaw: 2.3 }); SH.fly(2); SH.quiet(); } },
+    { name: "114-sky-in-cloud", run: () => { const s = __sky, st = s.st; s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 300, kt: 80 }); SH.frames(2);
+        const c = s.clouds.filter(c => c.visible && !c.userData.cell).sort((a, b) => a.position.distanceTo(st.pos) - b.position.distanceTo(st.pos))[0], g = c.geometry.userData;
+        st.pos.set(c.position.x - g.W * 0.25, c.position.y + g.H * 0.35, c.position.z); st.q.set(0, Math.sin(-Math.PI / 4), 0, Math.cos(-Math.PI / 4)); st.vel.set(1, 0, 0).multiplyScalar(40); SH.fly(0.6); SH.quiet(); } },
+    { name: "115-sky-above-stratus", run: () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("showers", 5); SH.air({ ahead: 900, alt: 1500, kt: 85, yaw: 2.0 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.12, dist: 16 }); SH.fly(1); SH.quiet(); } },
+    { name: "116-sky-hazy", run: () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("hazy"); SH.air({ ahead: 900, alt: 250, kt: 80, yaw: 2.6 }); SH.fly(2); SH.quiet(); } },
+    { name: "117-light-low-sun-strip", run: () => { const s = __sky; s.clock = 7.2; s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.22, dist: 34 }); SH.frames(60); SH.quiet(); } },
+    { name: "118-light-landing-shadow", run: () => { const s = __sky; s.clock = 12.3; s.respawn(); s.setWeather("fair"); SH.final(-60, 4); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.4, pitch: 0.3, dist: 16 }); SH.fly(0.4); SH.quiet(); } },
 ];
 
 (async () => {

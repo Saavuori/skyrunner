@@ -73,6 +73,33 @@ The ground and its plants and the water, made to look much more real from the co
   heights and the Quest port), so there are no lake shores or reeds yet.
 
 
+
+## A real sky: the atmosphere, clouds and light (16 December 2026)
+
+The sky was a hand-keyed gradient and the clouds flat white puffs that turned muddy brown at dusk. Now:
+
+- **A physically based atmosphere** (`src/render/atmosphere.js`, Hillaire 2020: Rayleigh, Mie and ozone over a planet
+  of the real size), worked out on the CPU into a sky view table (`src/render/sky.js`) for the sun's height, the
+  camera's height and the weather, exposed for the time of day. Deep blue overhead and pale at the horizon at noon,
+  gold and orange sunrises and sunsets with the earth's shadow opposite, a Mie glow round the sun that grows in hazy
+  weather (`turb`), twilight into night. The sun's disc is limb-darkened and coloured by the air it shines through.
+- **The light follows the sky:** the sun's colour and strength come from the atmosphere's transmittance (white at
+  noon, gold low down, red at sunset), the hemisphere light from the sky's own mean colour, and the haze from the sky
+  at the horizon in each direction, so distant hills and sea fade into the sky behind them.
+- **Clouds:** cumulus puffs shaded as rounded volumes (sunlit tops, sky-lit shadows, flat grey bases, silver linings
+  towards the sun, a cauliflower edge), towering dark cumulus over showers, a stratus sheet for scattered showers
+  and showers (grey and lumpy from below, a sea of cloud from above), cirrus streaks on fair and hazy days, all
+  drifting with the wind aloft; flying into a cloud whites out the view. Cloud placement is seeded per weather, so a
+  flight and the screenshots repeat.
+- **Night:** more stars in a few colours, a faint Milky Way, a moon with a glow.
+- **Shadows** stay put on the ground as you fly (the shadow box snapped to texels). `translucency()` in
+  `render/sky.js` is ready for foliage materials (sun through leaves).
+- Content: `src/data/weather.js` version 3 (each weather's `turb`, `cirrus`, `deck`, `deckH`; the `ATMOSPHERE`),
+  checked by `validate.js`; `tests/flight.test.js` checks a blue noon sky, sunlight reddening at sunset, the stratus
+  and the seeded cloud placement; `tests/shots.js` scenes 110 to 118.
+- Not done yet: cascaded shadow maps (shadows beyond 55 m from the aircraft), god rays, Hillaire's multiple-scattering
+  table, raymarched volumetric clouds.
+
 ## Quest 3 cockpit art, started early (16 December 2026)
 
 Phase 2 of `docs/QUEST3_PLAN.md` (the hero cockpit) has begun alongside Phase 0. Nothing in the web game changed.

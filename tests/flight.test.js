@@ -635,6 +635,25 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     });
     check("the sun crosses the sky and sets", tod[12].sun > 0.8 && Math.abs(tod[18.2].sun) < 0.1 && tod[0].sun < -0.8 && tod[0].sky < tod[12].sky * 0.2,
         `sun height ${tod[12].sun.toFixed(2)} at noon, ${tod[18.2].sun.toFixed(2)} at 18:12, ${tod[0].sun.toFixed(2)} at midnight; the sky ${(tod[0].sky / tod[12].sky * 100).toFixed(0)}% as bright at night`);
+    // the atmosphere (render/atmosphere.js, render/sky.js): a blue sky at noon brighter towards the horizon, the sun's
+    // light reddening as it sets, the stratus out on a fair day and in for showers, and the clouds placed the same way
+    // each time for a weather and seed
+    const atm = await page.evaluate(() => {
+        const s = __sky, out = {}, col = c => ({ r: c.r, g: c.g, b: c.b });
+        for (const h of [12, 17.7]) { s.clock = h; out[h] = { zen: col(s.SKY.zenith), hor: col(s.SKY.horizon), sun: col(s.SKYLIGHT.sun), sunK: s.SKYLIGHT.sunK, light: col(s.sun.color) }; }
+        s.clock = 12; s.respawn();
+        s.setWeather("fair", 7); const a = s.clouds.map(c => c.position.toArray().join()); out.deckFair = s.deck.visible;
+        s.setWeather("showers", 7); out.deckShowers = s.deck.visible;
+        s.setWeather("fair", 7); out.same = s.clouds.every((c, i) => c.position.toArray().join() === a[i]);
+        s.setWeather("calm"); s.clock = 9;
+        return out;
+    });
+    const nz = atm[12].zen, nh = atm[12].hor, ss = atm[17.7].sun;
+    check("the sky is blue at noon and paler at the horizon", nz.b > nz.r * 1.8 && nh.r + nh.g + nh.b > nz.r + nz.g + nz.b && nh.b >= nh.r,
+        `zenith ${[nz.r, nz.g, nz.b].map(v => v.toFixed(2))}, horizon ${[nh.r, nh.g, nh.b].map(v => v.toFixed(2))}`);
+    check("the sunlight reddens and weakens as the sun sets", ss.b < ss.r * 0.4 && atm[17.7].sunK < atm[12].sunK * 0.5 && atm[12].sun.b > 0.8 && atm[17.7].light.b < atm[12].light.b * 0.5,
+        `sun colour at noon ${[atm[12].sun.r, atm[12].sun.g, atm[12].sun.b].map(v => v.toFixed(2))} (strength ${atm[12].sunK.toFixed(2)}), at 17:42 ${[ss.r, ss.g, ss.b].map(v => v.toFixed(2))} (${atm[17.7].sunK.toFixed(2)})`);
+    check("stratus with showers, none on a fair day; clouds repeat for a seed", !atm.deckFair && atm.deckShowers && atm.same, `deck fair ${atm.deckFair}, showers ${atm.deckShowers}; same placement ${atm.same}`);
     check("lights come on at night", tod[0].lamp > 1 && tod[0].glow > 0.9 && tod[12].lamp === 0 && tod[12].glow === 0, `landing light ${tod[12].lamp} by day, ${tod[0].lamp} at night; runway glow ${tod[12].glow} by day, ${tod[0].glow.toFixed(1)} at night`);
     check("the clock runs in flight", Math.abs(tod.ran - 0.2) < 0.01, `a minute on the runway moves the clock on ${(tod.ran * 60).toFixed(0)} minutes`);
     // the night sky, the runway glows and the landing light render

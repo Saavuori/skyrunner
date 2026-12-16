@@ -70,10 +70,11 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/vegetation.js` (152) | Builds an island's mesh (with its splat weights) and the procedural palms, bushes and forests (instanced; hidden once the Blender plants are in), then hands the island to `world/scenery.js`; each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
 | | `world/airfield.js` (334) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced; one runway-number material for every strip. The unpaved strips (every generated one, and the home islands' grass) share a material a surface whose picture is evened out to white, coloured per vertex from `STRIP_LOOK` (`data/scenery.js`) and, on generated land, the ground's colour round the strip (`fields.js` `groundColour`, from the biome); the grass's mowing stripes are the vertices' colours, blended across each stripe. `refreshLand` builds the islands near you and drops the rest. |
 | | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
-| | `world/weather.js` (160) | Cumulus clouds (frustum-culled, with bounds padded by the largest puff), the per-flight forecast, showers (cells, shafts, rain). |
-| | `world/daytime.js` (131) | The clock, sun and moon, sky colours, night lighting, rain and air movement at a point (`airAt`). |
+| | `world/weather.js` | Cumulus clouds (puffs shaded as rounded volumes: sunlit sides, sky-lit shadows, dark bases, silver linings; frustum-culled, with bounds padded by the largest puff), towering cumulus over showers, the stratus sheet (`deck`), where the clouds sit (a seeded stream per weather), their drift with the wind aloft and the white-out inside one (`inCloud`, `cloudFrame`), the per-flight forecast, showers (cells, shafts, rain). |
+| | `world/daytime.js` | The clock, sun and moon, the sky asked of `render/sky.js` for the sun's height, the camera's height and the weather, the sunlight's colour and strength through the air (the atmosphere's transmittance), the sky light, the clouds' light, night lighting, rain and air movement at a point (`airAt`). |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
-| | `render/sky.js` (107) | Sky dome, the shared sky and haze functions, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
+| | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
+| | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `render/sea.js` (132) | The sea shader (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
@@ -701,6 +702,41 @@ directions there (the HUD's target arrow and distance, the approach map, the leg
 and place list, the explore rows of Fly to) are worked out in the frame the game is in (`fields.js` `aimHere`, a lead's
 area by `discovery.js` `leadOffset` from the live place), not the home frame, which stretches places far from home.
 
+## Sky, clouds and light
+
+**The atmosphere.** `render/atmosphere.js` models the air physically (Hillaire 2020): Rayleigh scattering (blue),
+Mie scattering by haze (white, a glow round the sun; the weather's `turb` scales it) and ozone absorption, over a
+6360 km planet, with multiple scattering as a cheap blue isotropic term. It works on the CPU, in plain JavaScript, so
+both backends see the same numbers: a 64 × 32 transmittance table (sunlight left after crossing the air), and
+`skyRadiance(camH, el, az, sunEl)`. `render/sky.js` bakes from it a 64 × 48 sky view table (half floats): azimuth from
+the sun's, elevation above the horizon (square-root spaced, fine near the horizon), for the camera's height. It is
+stored as the colours shown: exposed for the sun's height (the sky's mean at `key`, capped by `maxExposure`, higher in
+twilight), with a hue-keeping roll-off and a touch more saturation, then greyed by the weather (`grey` towards the
+`GREY` overcast colours) and given the night's own blue. `skyColor(d)` is one texture read plus the sun's aureole;
+`hazeColor(d)` reads it at the horizon in the direction of a far thing, so the haze matches the sky behind it.
+`world/daytime.js applySky` asks for a new table when the sun has moved 0.35°, the camera climbed 350 m or the
+weather changed: forced (the clock or weather jumped) it is worked out at once (about 10 ms), otherwise three rows a
+frame (`skyFrame`, about 0.4 ms) and uploaded when done.
+
+**What the sky gives the rest.** `SKY.zenith`, `horizon`, `ground` are set from the table (other modules have always
+read them). `SKYLIGHT` holds the sun's colour and strength through the air from the camera's height (also put straight
+into `sun.color`, `sun.intensity` and the sea's glint by `applySky`), and the sky's mean colour above, which tints the
+hemisphere light and the clouds' shadowed sides. The image-based light (`bakeEnv`, a PMREM of the same sky dome)
+follows as before. `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf.
+
+**Clouds.** Cumulus (`world/weather.js`): 30 clouds of camera-facing puffs, each puff shaded in its shader as a ball
+(a normal from where on the quad the pixel is): wrapped sunlight, darker deeper in and lower down (flat grey bases),
+the sky's light from above, forward scattering (looking towards the sun the cloud brightens and its thin rims glow).
+Over showers the clouds are stretched 2.6 times upwards and darker (towering cumulus). The stratus (`deck`) is one
+64 km sheet at the weather's `deckH` following the camera, its cover a two-octave noise thresholded by `deck`, grey
+from below, sunlit from above; cirrus is drawn in the sky dome from the same noise on a plane 8 km up. Everything
+drifts with the wind aloft (`wx.drift`: the wind here × 1.6 plus a light westerly). Inside a cumulus or the stratus
+(`inCloud`) the haze closes in to about 100 m and takes the cloud's colour (`uFogTint`). Cloud shadows on the ground
+are `cloudShade` in the output stage, as before.
+
+**Shadows.** One sun shadow map in a 110 m box that follows the aircraft, snapped to whole texels in the light's frame
+(`placeSunShadow`) so the edges don't crawl as you fly; 2048² on High, 1024² on Balanced, soft PCF.
+
 ## World generation and seeding
 
 Everything is seeded; nothing is stored.
@@ -717,8 +753,8 @@ Everything is seeded; nothing is stored.
 - Jobs on offer come from `rng(911 + n × 131 + trips × 977)`: they change after each delivery and are the same on
   a reload.
 - Scenery is seeded per island: palms and bushes from the island's own seed in `buildLand`, the strip's buildings
-  and lights from `rng(n × 31 + 5)` in `buildRunway`; cloud shapes from `rng(901)`. Where the clouds sit
-  (`placeCloud`) uses `Math.random` and is the one thing that differs between runs.
+  and lights from `rng(n × 31 + 5)` in `buildRunway`; cloud shapes from `rng(901)`, where they sit (`placeCloud`)
+  from `rng(seed × 7 + 3)`, reseeded by each `setWeather`.
 - Content (`src/data/`) holds the tables these draws index into: the chance of each island type, the forecast
   tables, the goods. Changing a chance changes which islands get which type; the chain's geography does not move.
 
@@ -794,7 +830,6 @@ props one batch per material of each model in sight (about 30–45 near an airfi
   keep them apart (`home.easy.03`), but `island(k)` still uses the old numbering.
 
 **Replace**
-- `Math.random` cloud placement, with seeded placement, so screenshots and replays repeat exactly.
 
 ## Technical debt and known limits
 
@@ -814,7 +849,11 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 - Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must
   unbake first and bake again, as `dressPlane` does. A part merged by `bakeSkinned` keeps `visible` (its children, sprites and the disc, still draw) but leaves every layer: test `layers.mask`, not `visible`, to see whether it draws.
 - The haze and cloud shadows are still mixed in each material, in display colours (the inverse tone curve takes them
-  back to light). Moving them into the post chain needs the depth there, which only the High chain has.
+  back to light). Moving them into the post chain needs the depth there, which only the High chain has. The sky's
+  table (render/sky.js) is stored in display colours for the same reason, kept below 0.93 so the inverse curve never
+  turns a near-white sky into a blooming ring.
+- The sun's shadow is one map in a box round the aircraft (55 m each way): the trees and buildings beyond it, and the
+  hills, cast none. Cascades (three.js's `CSMShadowNode`, not vendored yet) are the next step for shadows.
 - The aircraft models are over the 1 MB budget (about 5 MB each with textures); they load after the menu for the
   aircraft not flown.
 - `save.assist` is an accessor over `save.profile` (not stored); new code should read `profile()`.

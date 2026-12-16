@@ -4,10 +4,11 @@ import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
 import { CURVE } from "../data/terrain.js";
-import { MOON, bakeEnv, fogDensity, hemi, skyUniforms, srgbOut, sun } from "../render/sky.js";
+import { MOON, SKYLIGHT, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
+import { transmittance } from "../render/atmosphere.js";
 import { attribute, max, positionView, screenDPR, texture, uniform, uv } from "three/tsl";
 import { seaU } from "../render/sea.js";
-import { GREY, RAIN_N, SKY0, cloudMat, cloudMatDark, clouds, rain, rainMat, shaftMat, shafts, wx } from "./weather.js";
+import { GREY, RAIN_N, SKY0, cloudFrame, clouds, rain, rainMat, setCloudLight, shaftMat, shafts, wx } from "./weather.js";
 import { landLight } from "../plane/model.js";
 import { ac, rainGain } from "../audio.js";
 import { st, wind, windV } from "../flight/physics.js";
@@ -24,45 +25,61 @@ export function sunAt(h, out = new V3()) {
     const a = (h - 6) / 12 * Math.PI, i = 62 * Math.PI / 180;
     return out.set(Math.cos(a), Math.sin(a) * Math.sin(i), -Math.sin(a) * Math.cos(i));
 }
-// sky colours by the sun's height in degrees: [height, zenith, horizon, ground]
-const SKY_KEYS = [[-14, "#04091a", "#0f1a30", "#080d18"], [-6, "#142349", "#3e4669", "#1f2435"], [-1, "#28406f", "#c98a6c", "#47465a"],
-    [4, "#365c96", "#efb586", "#676b7e"], [12, "#2e63a9", "#e2d0b2", "#7a92a8"], [25, "#2a68ae", "#bcd2e2", "#7f9cb2"]].map(([e, z, h, g]) => [e, new THREE.Color(z), new THREE.Color(h), new THREE.Color(g)]);
-const _c1 = new THREE.Color(), _c2 = new THREE.Color();
-function keyed(e, k) {
-    let i = 0; while (i < SKY_KEYS.length - 1 && e > SKY_KEYS[i + 1][0]) i++;
-    const a = SKY_KEYS[i], b = SKY_KEYS[Math.min(i + 1, SKY_KEYS.length - 1)], t = b === a ? 0 : clamp((e - a[0]) / (b[0] - a[0]), 0, 1);
-    return _c1.copy(a[k]).lerp(b[k], t);
-}
 const sunElev = () => Math.asin(clamp(SUN.y, -1, 1)) * 180 / Math.PI;
 // how dark it is: 0 by day, 1 at night
 const nightK = () => smooth(-1, -9, sunElev());
 export const isNight = (h = clock) => { const e = Math.asin(sunAt(h).y) * 180 / Math.PI; return e < -4; };
 export const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
-let bakedAt = 999;
-// sky, sun, moon, haze, sea and clouds for the clock and the weather
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+let bakedAt = 999, skyAt = { e: 999, h: -1e9 };
+const _T = [0, 0, 0], _T0 = [0, 0, 0], _c3 = new THREE.Color();
+// sky, sun, moon, haze, sea and clouds for the clock and the weather. The sky comes from the atmosphere
+// (render/sky.js bakeSky), worked out again when the sun has moved a little, the camera has climbed or the weather
+// changed; the sunlight's colour and strength are the sun's light left after its path through the air, and the
+// sky's light (the hemisphere light, the clouds' shadowed sides) is the baked sky's own average colour.
 export function applySky(force) {
     sunAt(clock, SUN);
-    const e = sunElev(), day = smooth(-3, 8, e), nk = nightK(), W = wx;
-    for (const [k, i] of [["zenith", 1], ["horizon", 2], ["ground", 3]]) { SKY0[k].copy(keyed(e, i)); SKY[k].copy(SKY0[k]).lerp(_c2.copy(GREY[k]).multiplyScalar(1 - 0.85 * nk), W.grey); }
+    const e = sunElev(), day = smooth(-3, 8, e), nk = nightK(), W = wx, camH = clamp(camera.position.y, 0, 12000);
+    if (force || Math.abs(e - skyAt.e) > 0.35 || Math.abs(camH - skyAt.h) > 350) {
+        skyAt = { e, h: camH };
+        bakeSky({ sunEl: e * Math.PI / 180, camH, turb: W.turb, grey: W.grey, greyCols: GREY, greyK: (1 - 0.85 * nk) * (0.45 + 0.55 * smooth(-4, 25, e)), night: nk * (1 - 0.8 * W.grey) }, force);
+    }
+    for (const k of ["zenith", "horizon", "ground"]) SKY0[k].copy(SKY[k]);
     // the moon rides opposite the sun, never lower than 20°
     MOON.set(-SUN.x, Math.max(0.35, -SUN.y), -SUN.z).normalize();
     skyUniforms.uNight.value = nk * (1 - 0.8 * W.grey);
     LIGHT.copy(day > 0.02 ? SUN : MOON);
     if (day > 0.02) { LIGHT.y = Math.max(LIGHT.y, 0.06); LIGHT.normalize(); }
-    // sunlight warms and weakens towards the horizon; moonlight is faint and blue
+    // sunlight through the air: white at noon, gold low down, red as it sets (against the noon sun's own colour)
+    transmittance(camH, Math.sin(Math.max(e, -2) * Math.PI / 180), _T); transmittance(camH, 0.87, _T0);
+    // (the eye adapts to the light's colour: with the sun well up, only part of the physical warming shows; low down,
+    // all of it)
+    const tl = (0.2126 * _T[0] + 0.7152 * _T[1] + 0.0722 * _T[2]) / (0.2126 * _T0[0] + 0.7152 * _T0[1] + 0.0722 * _T0[2]), adapt = 0.35 + 0.65 * smooth(20, 2, e);
+    const tr = _T.map((v, i) => Math.pow(v / _T0[i], adapt)), mx = Math.max(tr[0], tr[1], tr[2], 1e-6);
     const warm = smooth(18, 2, e) * smooth(-7, -1, e);
-    sun.color.copy(lin("#fff1dc")).lerp(lin("#ff9a52"), warm);
-    sun.intensity = (day > 0.02 ? 2.4 * day * W.sun : 0.32 * nk * (1 - 0.6 * W.grey)) * LIGHT_UNIT;
+    sun.color.copy(lin("#fff6ea")).multiply(_c3.setRGB(tr[0] / mx, tr[1] / mx, tr[2] / mx));
+    sun.intensity = (day > 0.02 ? 2.4 * W.sun * Math.sqrt(clamp(tl, 0, 1)) * smooth(-2.5, 2, e) : 0.32 * nk * (1 - 0.6 * W.grey)) * LIGHT_UNIT;
     if (day <= 0.02) sun.color.copy(lin("#8ea6d8"));
+    lightU.uSunCol.value.copy(sun.color).multiplyScalar(day > 0.02 ? sun.intensity / LIGHT_UNIT : 0);
+    // the sky's light: its own colour (blue by day, warmer at dusk, grey under cloud)
+    // (as bright as the hemisphere light was tuned at, #cfe2f4: only its colour follows the sky)
+    hemi.color.copy(SKYLIGHT.sky).lerp(_c3.setRGB(1, 1, 1), 0.7).multiplyScalar(0.74);
     hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk) * LIGHT_UNIT;
     renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);
     seaU.uSunI.value = W.sun * W.sun * smooth(-2, 6, e);
-    seaU.uSunC.value.setRGB(1, 0.92 - 0.3 * warm, 0.78 - 0.45 * warm);
+    seaU.uSunC.value.setRGB(...[tr[0] / mx, tr[1] / mx, tr[2] / mx].map(v => Math.pow(v, 1 / 2.2)));
     seaU.uDeep.value.set("#0b3a56").multiplyScalar(0.2 + 0.8 * smooth(-6, 10, e));
+    // the clouds: lit by the sun's colour, their shadowed sides by the sky's; dimmer through dusk, moonlit at night
     const L = 0.12 + 0.88 * smooth(-8, 6, e), moonTint = _c1.setRGB(1, 1, 1).lerp(_c2.setRGB(0.72, 0.84, 1.2), nk).clone();
-    cloudMat.uniforms.uLit.value.set("#ffffff").lerp(_c2.set("#ffc29a"), warm * 0.8).lerp(GREY.horizon, W.grey * 0.6).multiplyScalar(L).multiply(moonTint);
-    cloudMat.uniforms.uShade.value.set("#94a2b4").lerp(_c2.set("#7a6c86"), warm * 0.6).lerp(_c2.set("#5c6672"), W.grey).multiplyScalar(L).multiply(moonTint);
-    cloudMatDark.uniforms.uLit.value.set("#8f98a2").multiplyScalar(L); cloudMatDark.uniforms.uShade.value.set("#4c5560").multiplyScalar(L);
+    const sunD = _c2.setRGB(...[tr[0] / mx, tr[1] / mx, tr[2] / mx].map(v => Math.pow(v, 1 / 2.2))).clone();
+    // (under the stratus less sunlight reaches the clouds; at dusk the sky round the horizon lights their shadowed sides)
+    setCloudLight(sunD.clone().lerp(GREY.horizon, W.grey * 0.5).multiplyScalar(L * (0.55 + 0.45 * smooth(-3, 6, e)) * (1 - 0.55 * W.deck)).multiply(moonTint),
+        _c2.copy(SKYLIGHT.skyDisp).lerp(SKY.horizon, 0.4 * (1 - warm)).lerp(SKY.zenith, 0.3 * warm).lerp(GREY.horizon, W.grey * 0.6).multiplyScalar((0.9 + 0.1 * day) * (1 + 0.9 * warm)).multiply(moonTint), L, warm,
+        sunD.clone().multiplyScalar(L * (0.55 + 0.45 * smooth(-3, 6, e))).multiply(moonTint));
+    skyUniforms.uAureole.value.copy(sunD).multiplyScalar(smooth(-2, 1, e) * (1 - W.grey) * (0.5 + 0.25 * W.turb));
+    skyUniforms.uCirrus.value = W.cirrus;
+    skyUniforms.uCirrusLit.value.copy(sunD).multiplyScalar(0.25 + 0.7 * smooth(-4, 4, e)).lerp(_c2.set("#c9d1e0"), 0.25 * day);
+    skyUniforms.uCirrusShade.value.copy(SKY.horizon).multiplyScalar(0.92);
     shaftMat.uniforms.uLight.value = rainMat.uniforms.uLight.value = 0.2 + 0.8 * L;
     rwGlowMat.uniforms.uK.value = smooth(4, -2, e);
     landLight.intensity = 3 * smooth(3, -3, e) * LIGHT_UNIT;
@@ -119,7 +136,10 @@ export function weatherFrame(dt, tt) {
     const k = rainAt(camera.position.x, camera.position.y, camera.position.z).k;
     // the haze thins with height: high up the view reaches far enough to see the planet's curve
     const d = (wx.vis + 0.0007 * k) / (1 + Math.max(0, camera.position.y - CURVE.hazeFrom) / CURVE.hazeScale);
-    fogDensity.value = d;
+    // inside a cloud (or the stratus layer) the haze closes in to a hundred metres or so, in the cloud's own colour
+    fogDensity.value = Math.max(d, cloudFrame(dt, tt, wvx, wvz) * 0.014);
+    // the sky being worked out over a few frames (render/sky.js)
+    skyFrame();
     rain.visible = k > 0.02; rainMat.uniforms.uK.value = k;
     if (rain.visible) {
         rainMat.uniforms.uCam.value.copy(camera.position); rainMat.uniforms.uTime.value = tt;
