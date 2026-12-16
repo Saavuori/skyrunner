@@ -15,7 +15,8 @@ From the npm package `three@0.187.0`, `examples/jsm/`, the same release as `vend
 
 Included: `GLTFLoader`, `DRACOLoader`, `KTX2Loader`, `LUTCubeLoader`, the meshopt decoder, `BufferGeometryUtils`,
 `SkeletonUtils`, and the TSL display nodes `GTAONode`, `BloomNode`, `TRAANode`, `FXAANode`, `SMAANode`,
-`OutlineNode`, `Lut3DNode`, `DepthOfFieldNode`, `SSRNode`, with what they import.
+`OutlineNode`, `Lut3DNode`, `DepthOfFieldNode`, `SSRNode`, and `CSMShadowNode` (cascaded shadow maps, with `CSMFrustum`),
+with what they import.
 
 ## Licences
 

@@ -7,7 +7,8 @@ import * as delivery from "./world/delivery.js";
 import * as bases from "./bases.js";
 import { clearDest, maxLoad, setDest, setLoad, suggestLoad } from "./ops.js";
 import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
-import { SKYLIGHT, cloudShU, fogDensity, placeSunShadow, sky, skyLUT, sun } from "./render/sky.js";
+import { SHADOWS, SKYLIGHT, cascadeFrame, fogDensity, placeSunShadow, sky, skyLUT, sun } from "./render/sky.js";
+import { CF } from "./render/cloudfield.js";
 const _sv = new THREE.Vector3();
 import { SHORE, drawShore, floor, sea, seaReach, seaU, texOrigin } from "./render/sea.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
@@ -91,6 +92,7 @@ export function reanchor(F) {
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
     shiftFx(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
+    CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
     for (const k of ["from", "lift", "td"]) if (meas[k]) mp(meas[k]);
     setWind({ ...wind, from: wind.from - turn });
@@ -187,6 +189,7 @@ function frame0(now) {
         shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
     placeSunShadow(_sv.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14), LIGHT);
+    cascadeFrame(camera);
     for (const c of clouds) {
         if (c.userData.cell) continue;
         c.position.x += dt * wx.drift.x; c.position.z += dt * wx.drift.z;
@@ -194,12 +197,6 @@ function frame0(now) {
     }
     weatherFrame(state === "fly" || state === "menu" ? dt : 0, tt);
     farView();
-    // each cloud's shadow footprint: centre, the height of its dense middle, and its width; 0 = no shadow,
-    // for hidden clouds and those whose shadow falls more than 4 km away, where the haze hides it anyway
-    clouds.forEach((c, i) => {
-        const k = (c.position.y + 70 - Math.max(0, camera.position.y - 200)) / SUN.y, sx = c.position.x - SUN.x * k, sz = c.position.z - SUN.z * k;
-        cloudShU.value[i].set(c.position.x, c.position.y + 70, c.position.z, c.visible && SUN.y > 0.08 && Math.hypot(sx - camera.position.x, sz - camera.position.z) < 4000 ? c.geometry.userData.W : 0);
-    });
     const t = live(target());
     if (appr.n !== t.n) setAppr({ n: t.n, s: landingSense(t, st.pos.x, st.pos.z) });
     {
@@ -288,7 +285,7 @@ function objectsIn(fn) {
     try { fn(); } finally { renderer._renderObjectDirect = f; }
     return { n, by };
 }
-window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),

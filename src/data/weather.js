@@ -1,18 +1,20 @@
 // ---------- content: weather profiles and forecasts ----------
 // Plain data, no logic: world/weather.js picks a profile for each flight and applies it.
-//   vis: haze density (visKm() turns it into km); base, spread: cloud base and the spread of cloud heights (m);
+//   vis: haze density (visKm() turns it into km); base: the cumulus' base, the condensation level (m); spread: how far
+//   their bases differ (m; a fifth of it: the bases are nearly level, as real cumulus' are); cover: how widely each
+//   cumulus spreads (1 as built; more is a more broken sky, less a fairer one); tops: how tall they grow (1 as built);
 //   grey: how grey the sky turns; sun: the sun's strength; gust: gustiness; nCells: rain showers along the way;
 //   therm: rising air under cumulus; turb: haze in the air (scales the atmosphere's Mie scattering: a whiter sky and a
 //   bigger glow round the sun); cirrus: how much high cirrus streaks the sky (0 to 1); deck: cover of the stratus
 //   layer (0 none, 1 overcast); deckH: its height (m)
-export const VERSION = 3;
+export const VERSION = 4;
 
 export const WEATHER = {
-    calm: { name: "calm", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 0, turb: 1, cirrus: 0.35, deck: 0, deckH: 1800 },   // fair without thermals: the flight tests fly in this
-    fair: { name: "fair", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 1, turb: 1, cirrus: 0.5, deck: 0, deckH: 1800 },
-    hazy: { name: "hazy", vis: 0.00016, base: 600, spread: 350, grey: 0.12, sun: 0.85, gust: 0.8, nCells: 0, therm: 0.7, turb: 2.6, cirrus: 0.8, deck: 0, deckH: 1800 },
-    scattered: { name: "scattered showers", vis: 0.00013, base: 480, spread: 300, grey: 0.28, sun: 0.72, gust: 1, nCells: 2, therm: 1.2, turb: 1.8, cirrus: 0.6, deck: 0.35, deckH: 1500 },
-    showers: { name: "showers", vis: 0.00019, base: 380, spread: 220, grey: 0.5, sun: 0.55, gust: 1.25, nCells: 4, therm: 1.4, turb: 2.2, cirrus: 0, deck: 0.75, deckH: 1200 },
+    calm: { name: "calm", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 0, turb: 1, cirrus: 0.35, cover: 0.95, tops: 1, deck: 0, deckH: 1800 },   // fair without thermals: the flight tests fly in this
+    fair: { name: "fair", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 1, turb: 1, cirrus: 0.5, cover: 1.05, tops: 1.1, deck: 0, deckH: 1800 },
+    hazy: { name: "hazy", vis: 0.00016, base: 600, spread: 350, grey: 0.12, sun: 0.85, gust: 0.8, nCells: 0, therm: 0.7, turb: 2.6, cirrus: 0.8, cover: 0.9, tops: 0.9, deck: 0, deckH: 1800 },
+    scattered: { name: "scattered showers", vis: 0.00013, base: 480, spread: 300, grey: 0.28, sun: 0.72, gust: 1, nCells: 2, therm: 1.2, turb: 1.8, cirrus: 0.6, cover: 1.15, tops: 1.35, deck: 0.35, deckH: 1500 },
+    showers: { name: "showers", vis: 0.00019, base: 380, spread: 220, grey: 0.5, sun: 0.55, gust: 1.25, nCells: 4, therm: 1.4, turb: 2.2, cirrus: 0, cover: 1.3, tops: 1.6, deck: 0.75, deckH: 1200 },
 };
 // The forecast for a flight: a roll below a bound picks that weather (in order). Flights to the easy islands and to
 // the first `gentleBelow` islands get the gentle table, the rest the open one. Flights from the islands numbered below

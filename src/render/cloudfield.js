@@ -1,0 +1,165 @@
+import * as THREE from "three";
+import { uniform } from "three/tsl";
+import { SUN } from "./graphics.js";
+
+// ---------- the cloud field: where the cumulus are, shared by every way of drawing them ----------
+// The cumulus are placed as they always were (world/weather.js: thirty clouds from a seeded stream, drifting with the
+// wind aloft, the dark ones riding the showers), each a cluster of puffs. This module turns that list into a cover
+// map: a 256 × 256 picture of a 16 km square round the camera, each texel holding how much cloud stands over it
+// (cover), how high its top is above its base, where its base is, and whether it is a dark shower cloud. Everything
+// that needs the clouds reads it: the volumetric clouds (render/vclouds.js) raymarch it, the clouds' shadows on the
+// ground and sea (render/sky.js cloudShade) look it up along the ray to the sun, and the haze inside a cloud
+// (world/weather.js inCloud) asks fieldAt(). The puff clusters drawn where the raymarch isn't (WebGL 2, Balanced)
+// are the same clouds, so every tier sees the same sky. Visual only (never the world's shape), so ordinary Math.
+//
+// Also here, as they are shared: the light the clouds are lit with (set by world/daytime.js), and the 3D noise the
+// volumetric clouds are carved from.
+export const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new THREE.Color(1, 1, 1)), uAmbC: uniform(new THREE.Color(0.62, 0.7, 0.82)), uL: uniform(SUN), uDark: uniform(1), uWarm: uniform(0) };
+
+const N = 256;
+// size: the square's side (m); at: its middle when it was drawn; shift: how far the clouds have drifted since;
+// base, top: the layer's lowest base and highest top (m), for the raymarch's slab; every: frames between redraws
+export const CF = { N, size: 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: 20, dirty: true,
+    cov: new Float32Array(N * N), hgt: new Float32Array(N * N), lift: new Float32Array(N * N), dark: new Float32Array(N * N) };
+const data = new Uint8Array(N * N * 4);
+export const cloudMap = new THREE.DataTexture(data, N, N);
+cloudMap.magFilter = cloudMap.minFilter = THREE.LinearFilter; cloudMap.wrapS = cloudMap.wrapT = THREE.ClampToEdgeWrapping; cloudMap.generateMipmaps = false;
+// the map's channels: R cover (0 to 1), G the top above the base (/ TOPS m), B the base above the layer's (/ LIFT m),
+// A darkness (the shower clouds)
+export const TOPS = 3000, LIFT = 500;
+// (each puff's footprint, and the spacing between them, a little larger than the puff clusters draw it: the volume's
+// edges are eroded by the noise, where a puff's are a soft disc)
+const SPREAD = 1.3;
+// (and taller: a cumulus is about as tall as it is wide; the puff clusters, seen from the side, read so at less)
+const RISE = 1.8;
+// uAt: the map's middle now (drifted); uBase: the layer's base; uMid: where the clouds' shadows are cast from;
+// uWind: how far the air aloft has carried the clouds' fine shape (m, wrapped), for the noise
+export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size), uBase: uniform(650), uTop: uniform(1200), uMid: uniform(800), uWind: uniform(new THREE.Vector3()) };
+
+// draws the map from the clouds: list of { x, y, z, sy (vertical stretch), k (how far each puff spreads), dark, puffs: [[x, y, z, size], …] }
+// round (cx, cz)
+export function drawCloudField(list, cx, cz) {
+    const { cov, hgt, lift, dark } = CF, t = CF.size / N, half = CF.size / 2;
+    CF.at.set(Math.round(cx / 250) * 250, Math.round(cz / 250) * 250); CF.shift.set(0, 0);
+    cov.fill(0); hgt.fill(0); lift.fill(0); dark.fill(0);
+    let lo = Infinity, hi = -Infinity, n = 0;
+    for (const c of list) lo = Math.min(lo, c.y);
+    if (!Number.isFinite(lo)) lo = 650;
+    const x0 = CF.at.x - half, z0 = CF.at.y - half;
+    for (const c of list) {
+        for (const [px, py, pz, s] of c.puffs) {
+            const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * RISE, r2 = r * r;
+            const i0 = Math.max(0, Math.floor((wx - r - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + r - x0) / t));
+            const j0 = Math.max(0, Math.floor((wz - r - z0) / t)), j1 = Math.min(N - 1, Math.ceil((wz + r - z0) / t));
+            for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+                const dx = x0 + (i + 0.5) * t - wx, dz = z0 + (j + 0.5) * t - wz, d2 = (dx * dx + dz * dz) / r2;
+                if (d2 >= 1) continue;
+                const f = 1 - d2, k = j * N + i, v = f * f * (3 - 2 * f);
+                // puffs add up (two overlapping are more cloud than one), their tops domed
+                cov[k] = 1 - (1 - cov[k]) * (1 - v * 0.85);
+                const h = top * Math.sqrt(f);
+                if (h > hgt[k]) { hgt[k] = h; lift[k] = c.y - lo; }
+                if (c.y + h > hi) hi = c.y + h;
+                if (c.dark > dark[k]) dark[k] = c.dark * Math.min(1, v * 3);
+            }
+        }
+        n++;
+    }
+    for (let k = 0, q = 0; k < N * N; k++, q += 4) {
+        data[q] = Math.round(Math.min(1, cov[k]) * 255); data[q + 1] = Math.round(Math.min(1, hgt[k] / TOPS) * 255);
+        data[q + 2] = Math.round(Math.min(1, lift[k] / LIFT) * 255); data[q + 3] = Math.round(dark[k] * 255);
+    }
+    cloudMap.needsUpdate = true;
+    CF.base = lo; CF.top = n ? Math.max(hi, lo + 100) : lo + 100; CF.mid = lo + Math.min(250, (CF.top - lo) * 0.3);
+    cfU.uBase.value = CF.base; cfU.uTop.value = CF.top; cfU.uMid.value = CF.mid;
+    cfU.uAt.value.copy(CF.at); CF.dirty = false; CF.frames = 0;
+}
+// each frame: the clouds drift (dx, dz m) and the fine shape with them; the map is drawn again every few frames, or
+// at once when asked (a cloud was placed anew, the weather or the frame changed)
+export function cloudFieldFrame(list, cx, cz, dx, dz, dt) {
+    CF.shift.x += dx; CF.shift.y += dz; CF.frames++;
+    const W = cfU.uWind.value, P = 3200;
+    W.x = (W.x + dx) % P; W.z = (W.z + dz) % P; W.y = (W.y - dt * 0.6) % P;   // (and slowly churning up)
+    if (CF.dirty || CF.frames >= CF.every || Math.abs(cx - CF.at.x - CF.shift.x) > 2500 || Math.abs(cz - CF.at.y - CF.shift.y) > 2500) drawCloudField(list, cx, cz);
+    cfU.uAt.value.set(CF.at.x + CF.shift.x, CF.at.y + CF.shift.y);
+}
+// the map at (x, z), bilinear: { cov, top (m above the base), base (m) }
+const _f = { cov: 0, top: 0, base: 0 };
+export function fieldAt(x, z, out = _f) {
+    const t = CF.size / N, u = (x - CF.at.x - CF.shift.x + CF.size / 2) / t - 0.5, v = (z - CF.at.y - CF.shift.y + CF.size / 2) / t - 0.5;
+    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+    out.cov = 0; out.top = 0; out.base = CF.base;
+    if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return out;
+    const k = j * N + i, b = (a, s) => (a[k] * (1 - fu) + a[k + 1] * fu) * (1 - fv) + (a[k + N] * (1 - fu) + a[k + N + 1] * fu) * fv;
+    out.cov = Math.min(1, b(CF.cov)); out.top = b(CF.hgt); out.base = CF.base + b(CF.lift);
+    return out;
+}
+
+// ---------- the 3D noise the clouds are carved from ----------
+// Tileable, 64³, four channels (Schneider's "Perlin-Worley" scheme, as in Horizon Zero Dawn's clouds): R the
+// billowing shape (Perlin noise eroded by Worley cells: round heaps, not blobs), G, B and A Worley noise at three
+// finer scales (the cauliflower edges). Made on the CPU once, when the volumetric clouds are first wanted (about a
+// fifth of a second here).
+export const NOISE = { size: 64, tex: null, ms: 0 };
+// feature points, one in each of P³ cells, padded with a cell of wrapped neighbours all round (so no modulo per lookup)
+function worleyPoints(P, seed) {
+    const r = rngF(seed), p = new Float32Array(P * P * P * 3), Q = P + 2, o = new Float32Array(Q * Q * Q * 3);
+    for (let i = 0; i < p.length; i++) p[i] = r();
+    for (let z = 0; z < Q; z++) for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) {
+        const k = (((z + P - 1) % P * P + (y + P - 1) % P) * P + (x + P - 1) % P) * 3, q = ((z * Q + y) * Q + x) * 3;
+        o[q] = p[k] + x - 1; o[q + 1] = p[k + 1] + y - 1; o[q + 2] = p[k + 2] + z - 1;
+    }
+    return { o, P, Q };
+}
+function rngF(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// 1 − the distance to the nearest feature point (in cells, capped at 1), at (x, y, z) in [0, 1)³
+function worley({ o, P, Q }, x, y, z) {
+    const fx = x * P, fy = y * P, fz = z * P, ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
+    let best = 9;
+    for (let c = 0; c < 3; c++) for (let b = 0; b < 3; b++) {
+        let q = (((iz + c) * Q + iy + b) * Q + ix) * 3;
+        for (let a = 0; a < 3; a++, q += 3) {
+            const dx = o[q] - fx, dy = o[q + 1] - fy, dz = o[q + 2] - fz, d = dx * dx + dy * dy + dz * dz;
+            if (d < best) best = d;
+        }
+    }
+    return 1 - Math.min(1, Math.sqrt(best));
+}
+// tileable gradient noise, P cells a side, in about [−1, 1]
+function perlin(g, P, x, y, z) {
+    const fx = x * P, fy = y * P, fz = z * P, ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz), tx = fx - ix, ty = fy - iy, tz = fz - iz;
+    const s = t => t * t * t * (t * (t * 6 - 15) + 10), u = s(tx), v = s(ty), w = s(tz);
+    const dot = (a, b, c) => { const k = ((((iz + c) % P) * P + ((iy + b) % P)) * P + ((ix + a) % P)) * 3; return g[k] * (tx - a) + g[k + 1] * (ty - b) + g[k + 2] * (tz - c); };
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(dot(0, 0, 0), dot(1, 0, 0), u), l(dot(0, 1, 0), dot(1, 1, 0), u), v), l(l(dot(0, 0, 1), dot(1, 0, 1), u), l(dot(0, 1, 1), dot(1, 1, 1), u), v), w);
+}
+function gradients(P, seed) {
+    const r = rngF(seed), g = new Float32Array(P * P * P * 3);
+    for (let i = 0; i < g.length; i += 3) { const z = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - z * z); g[i] = Math.cos(a) * s; g[i + 1] = Math.sin(a) * s; g[i + 2] = z; }
+    return g;
+}
+export function cloudNoise() {
+    if (NOISE.tex) return NOISE.tex;
+    const t0 = performance.now(), S = NOISE.size, d = new Uint8Array(S * S * S * 4);
+    const W4 = worleyPoints(4, 11), W8 = worleyPoints(8, 12), W16 = worleyPoints(16, 13), W32 = worleyPoints(32, 14);
+    const G4 = gradients(4, 21), G8 = gradients(8, 22), G16 = gradients(16, 23);
+    const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+    for (let z = 0, q = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, q += 4) {
+        const X = (x + 0.5) / S, Y = (y + 0.5) / S, Z = (z + 0.5) / S;
+        const w4 = worley(W4, X, Y, Z), w8 = worley(W8, X, Y, Z), w16 = worley(W16, X, Y, Z), w32 = worley(W32, X, Y, Z);
+        const p = clamp01((perlin(G4, 4, X, Y, Z) * 0.6 + perlin(G8, 8, X, Y, Z) * 0.28 + perlin(G16, 16, X, Y, Z) * 0.12) * 0.75 + 0.5);
+        const wf = w4 * 0.625 + w8 * 0.25 + w16 * 0.125;
+        // Perlin–Worley: the Perlin noise remapped from the Worley's floor to 1
+        const pw = clamp01((p - (wf - 1)) / (1 - (wf - 1)) - 0.5) * 2;
+        d[q] = Math.round(clamp01(pw * 0.55 + wf * 0.45) * 255);
+        d[q + 1] = Math.round(clamp01(w8 * 0.625 + w16 * 0.25 + w32 * 0.125) * 255);
+        d[q + 2] = Math.round(clamp01(w16 * 0.625 + w32 * 0.375) * 255);
+        d[q + 3] = Math.round(clamp01(w32) * 255);
+    }
+    const tex = new THREE.Data3DTexture(d, S, S, S);
+    tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
+    tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.unpackAlignment = 1;
+    tex.needsUpdate = true;
+    NOISE.tex = tex; NOISE.ms = performance.now() - t0;
+    return tex;
+}

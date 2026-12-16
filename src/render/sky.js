@@ -1,10 +1,12 @@
 import * as THREE from "three";
-import { Fn, If, Loop, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { Fn, If, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
 import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
 import { SV, rowElev, skyRadiance, setTurbidity, transmittance } from "./atmosphere.js";
 import { ATMOSPHERE as ATM } from "../data/weather.js";
 import { fromDisplay, toDisplay } from "./tone.js";
+import { cfU, cloudMap } from "./cloudfield.js";
+import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
 
 // ---------- sky: the atmosphere's colours, shared by the sky dome, the sea's reflections, the haze and the lighting ----------
 // The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU and GLSL for WebGL.
@@ -138,28 +140,20 @@ export const skyColor = Fn(([d]) => {
 export const hazeColor = Fn(([d]) => mix(skyColor(normalize(vec3(d.x, max(d.y, 0), d.z))), U.uFogTint.xyz, U.uFogTint.w));
 // the haze's density: set by the weather and the rain
 export const fogDensity = uniform(0.0001);
-// The clouds' shadows: one list of (x, y, z, width) shared by every shader, updated once a frame.
-export const cloudShU = { value: Array.from({ length: 30 }, () => new THREE.Vector4()) };
-const cloudArr = uniformArray(cloudShU.value, "vec4");
+// The clouds' shadows: the cover map (render/cloudfield.js) looked up where the ray from P towards the sun meets the
+// clouds' lower part, its edge broken up by a little noise, so the shadows are the clouds' own shapes and drift with them
 const cloudHash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
 const cloudNoise = Fn(([p]) => {
     const i = floor(p), f = fract(p), u = f.mul(f).mul(f.mul(-2).add(3));
     return mix(mix(cloudHash(i), cloudHash(i.add(vec2(1, 0))), u.x), mix(cloudHash(i.add(vec2(0, 1))), cloudHash(i.add(vec2(1, 1))), u.x), u.y);
 });
-// how much of the sun the clouds hide at P: follow the ray towards the sun up to each cloud's height,
-// and see how far inside the cloud's footprint (x, y, z, width) it passes
+// how much of the sun the clouds hide at P (0 to 1)
 export const cloudShade = Fn(([P]) => {
-    const s = float(0).toVar();
-    const wob = vec2(cloudNoise(P.xz.div(90)), cloudNoise(P.xz.div(37).add(9)));
-    Loop(30, ({ i }) => {
-        const c = cloudArr.element(i);
-        If(c.w.greaterThan(0), () => {
-            const d = P.xz.add(U.uSun.xz.mul(c.y.sub(P.y).div(U.uSun.y))).sub(c.xz);
-            const e = length(d.div(vec2(c.w.mul(0.5).add(50), c.w.mul(0.25).add(50)))).mul(wob.x.mul(0.3).add(0.8).add(wob.y.mul(0.15)));
-            s.assign(max(s, smoothstep(0.45, 1, e).oneMinus()));
-        });
-    });
-    return s.mul(smoothstep(-30, 0, P.y));
+    const q = P.xz.add(U.uSun.xz.mul(cfU.uMid.sub(P.y).div(max(U.uSun.y, 0.08)))), d = q.sub(cfU.uAt);
+    const m = texture(cloudMap, d.div(cfU.uSize).add(0.5));
+    const wob = cloudNoise(q.div(70)).mul(0.5).add(cloudNoise(q.div(23).add(9)).mul(0.25)).add(0.25);
+    const c = smoothstep(0.1, 0.5, m.r.mul(wob.mul(0.7).add(0.55))).mul(smoothstep(0.01, 0.04, m.g));
+    return c.mul(smoothstep(-30, 0, P.y)).mul(smoothstep(0.03, 0.09, U.uSun.y)).mul(smoothstep(7800, 6800, max(abs(d.x), abs(d.y))));
 });
 // ---------- the output stage ----------
 // The colours every material ends with. The scene is drawn into the post chain's texture (render/post.js) in linear
@@ -276,6 +270,49 @@ export function placeSunShadow(at, dir) {
     const x = Math.round(at.dot(_lx) / texel) * texel, y = Math.round(at.dot(_ly) / texel) * texel, z = at.dot(dir);
     _lc.copy(_lx).multiplyScalar(x).addScaledVector(_ly, y).addScaledVector(dir, z);
     sun.target.position.copy(_lc); sun.position.copy(_lc).addScaledVector(dir, 400);
+}
+// ---------- cascaded shadows (High) ----------
+// On High the sun's shadow is four cascades (three's CSMShadowNode, vendor/addons/csm/): four maps of 2048² texels,
+// each over a slice of the view, the nearest about 60 m deep (texels of a few centimetres: the wing's shadow on the
+// cabin), the furthest out to 2.5 km (hills', houses' and trees' long shadows at a low sun), faded out at its far end.
+// Each cascade's box is snapped to its texels (no shimmer as the view moves) and its depth range and bias are its own:
+// the bias in metres grows with the texel. On Balanced the single 110 m box (placeSunShadow) stays.
+export const SHADOWS = { csm: null, far: 2500, cascades: 4, splits: [60, 250, 900], margin: 400, key: "" };
+function makeCSM() {
+    const csm = new CSMShadowNode(sun, { cascades: SHADOWS.cascades, maxFar: SHADOWS.far, mode: "custom", lightMargin: SHADOWS.margin,
+        customSplitsCallback: (n, near, far, breaks) => { for (const d of SHADOWS.splits) breaks.push(d / far); breaks.push(1); } });
+    csm.fade = true;
+    // (after the cascades are made from the sun's shadow: each its own depth range, bias and softness)
+    const init = csm._init.bind(csm);
+    csm._init = b => { init(b); tuneCascades(csm); };
+    const upd = csm._updateShadowBounds.bind(csm);
+    csm._updateShadowBounds = () => { upd(); tuneCascades(csm); };
+    return csm;
+}
+function tuneCascades(csm) {
+    csm.lights.forEach((l, i) => {
+        const c = l.shadow.camera, w = c.right - c.left, texel = w / l.shadow.mapSize.x;
+        c.near = 1; c.far = SHADOWS.margin + w * 1.5 + 200; c.updateProjectionMatrix();
+        // (bias: about a texel and a half, in depth units of this cascade's range; and along the normal, a texel)
+        l.shadow.bias = -(texel * 1.5 + 0.03) / c.far; l.shadow.normalBias = texel * (i ? 1.2 : 0.8);
+        l.shadow.radius = i ? 1.5 : 2.5;
+    });
+}
+// on (High) or off (Balanced): the materials that receive the sun's shadow are rebuilt for the change
+export function setCascades(on) {
+    if (on && !SHADOWS.csm) SHADOWS.csm = makeCSM();
+    const want = on ? SHADOWS.csm : null;
+    if (sun.shadow.shadowNode === want) return;
+    sun.shadow.shadowNode = want;
+    if (!on && SHADOWS.csm) { SHADOWS.csm.dispose(); SHADOWS.csm = null; }
+    scene.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true; });
+}
+// the cascades follow the camera's field of view and shape (each frame: cheap when nothing changed)
+export function cascadeFrame(cam) {
+    const csm = SHADOWS.csm;
+    if (!csm || !csm.camera) return;
+    const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}`;
+    if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
 }
 // For the plants' materials (world/flora.js and friends, on another branch): the light that comes through a leaf from
 // the sun behind it, in linear light, to add to a foliage material's emissive or colour. viewDir: from the camera to

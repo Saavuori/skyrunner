@@ -2,7 +2,7 @@
 // Plain data, no logic: world/height.js (the height of the generated world), world/tilegen.js (a tile's mesh),
 // world/stream.js (which tiles are drawn, built and kept) and world/origin.js (the flat frames the game runs in) read
 // it. docs/ARCHITECTURE.md ("Streamed terrain") explains how they fit together.
-export const VERSION = 2;
+export const VERSION = 3;
 
 // The height of the generated world: world/geo.js's elevation plus detail. Detail is a fractal noise of `octaves`
 // octaves from `wavelength` metres down, as tall as `base` + `perMetre` × |elevation| metres, at most `max`.
@@ -38,9 +38,10 @@ export const COLOURS = { seabed: "#3a5a5c", shallows: "#b9a77d" };
 //   maxTiles   tiles drawn at once; builds: tiles given to the GPU a frame; cache: tiles kept, drawn or not
 //   workers    Web Workers making tiles; mainMs: a frame's time for making tiles without workers
 //   props      density of the props (0: none); propsFar: how far they are drawn (m)
+//   shadows    the ground casts the sun's shadow (hills' shadows on the valleys at a low sun; High's cascades reach 2.5 km)
 export const TIERS = {
-    high: { cells: 32, split: 1.8, view: 120000, maxTiles: 300, builds: 4, cache: 480, workers: 3, mainMs: 6, props: 1, propsFar: 5000 },
-    balanced: { cells: 32, split: 1.1, view: 60000, maxTiles: 160, builds: 1, cache: 260, workers: 2, mainMs: 4, props: 0.5, propsFar: 2000 },
+    high: { cells: 32, split: 1.8, view: 120000, maxTiles: 300, builds: 4, cache: 480, workers: 3, mainMs: 6, props: 1, propsFar: 5000, shadows: true },
+    balanced: { cells: 32, split: 1.1, view: 60000, maxTiles: 160, builds: 1, cache: 260, workers: 2, mainMs: 4, props: 0.5, propsFar: 2000, shadows: false },
 };
 
 // Prediction: tiles are also chosen for where the aircraft will be `lead` seconds ahead (more when higher: + `perKm`

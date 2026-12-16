@@ -208,7 +208,7 @@ export function validateContent(C = CONTENT) {
             int(`${w}.cells`, t.cells, 4, 64); if (t.cells & (t.cells - 1)) bad(`${w}.cells`, "must be a power of two (the tiles' vertices sit on one lattice)");
             if (TILES.lattice - Math.log2(t.cells) <= TILES.root) bad(`${w}.cells`, "the finest level must be below the root");
             num(`${w}.split`, t.split, 1, 8); num(`${w}.view`, t.view, 30000, 400000); int(`${w}.maxTiles`, t.maxTiles, 16, 4000); int(`${w}.builds`, t.builds, 1, 64);
-            int(`${w}.cache`, t.cache, t.maxTiles, 20000); int(`${w}.workers`, t.workers, 0, 8); num(`${w}.mainMs`, t.mainMs, 0.5, 30); num(`${w}.props`, t.props, 0, 4); num(`${w}.propsFar`, t.propsFar, 0, 20000);
+            int(`${w}.cache`, t.cache, t.maxTiles, 20000); int(`${w}.workers`, t.workers, 0, 8); num(`${w}.mainMs`, t.mainMs, 0.5, 30); num(`${w}.props`, t.props, 0, 4); num(`${w}.propsFar`, t.propsFar, 0, 20000); if (typeof t.shadows !== "boolean") bad(`${w}.shadows`, "is not true or false");
         }
         for (const k of ["lead", "perKm", "maxLead", "near"]) num(`terrain.PREDICT.${k}`, PREDICT[k], 0, 100000);
         num("terrain.PREDICT.ahead", PREDICT.ahead, -1, 1);
@@ -300,7 +300,7 @@ export function validateContent(C = CONTENT) {
         const w = `weather.WEATHER.${k}`;
         str(`${w}.name`, W.name); num(`${w}.vis`, W.vis, 1e-6, 0.002); num(`${w}.base`, W.base, 150, 2000); num(`${w}.spread`, W.spread, 0, 1000);
         num(`${w}.grey`, W.grey, 0, 1); num(`${w}.sun`, W.sun, 0.05, 1); num(`${w}.gust`, W.gust, 0, 3); int(`${w}.nCells`, W.nCells, 0, MAX_CELLS); num(`${w}.therm`, W.therm, 0, 3);
-        num(`${w}.turb`, W.turb, 0.2, 8); num(`${w}.cirrus`, W.cirrus, 0, 1); num(`${w}.deck`, W.deck, 0, 1); num(`${w}.deckH`, W.deckH, W.base + 100, 6000);
+        num(`${w}.turb`, W.turb, 0.2, 8); num(`${w}.cover`, W.cover, 0.3, 2); num(`${w}.tops`, W.tops, 0.3, 3); num(`${w}.cirrus`, W.cirrus, 0, 1); num(`${w}.deck`, W.deck, 0, 1); num(`${w}.deckH`, W.deckH, W.base + 100, 6000);
     }
     // the atmosphere (render/atmosphere.js)
     const AT = C.weather.ATMOSPHERE;

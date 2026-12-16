@@ -30,7 +30,7 @@ export const slotKey = n => `skyrunner-v2-slot${n}`;
 export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, tiltCal: null, tiltSens: 1, haptics: true, layout: {} };
 // The graphics effects (render/post.js): each null to follow the Graphics setting's tier, or the player's own choice
 // (aa: "traa", "smaa", "fxaa" or "off"; the others true or false)
-export const FX = { aa: null, ao: null, bloom: null, lens: null };
+export const FX = { aa: null, ao: null, bloom: null, lens: null, clouds: null };
 // a new game; invert, profile, hand, input, camera, fx (and gfx, renderer, stats and dev, which the game adds when it
 // first needs them: missing means the default) are settings. `assist` (versions 1 and 2) is now the control profile:
 // see withAssist()

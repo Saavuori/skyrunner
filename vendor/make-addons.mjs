@@ -22,6 +22,7 @@ const ENTRIES = [
     "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js",
     "tsl/display/GTAONode.js", "tsl/display/BloomNode.js", "tsl/display/TRAANode.js", "tsl/display/FXAANode.js", "tsl/display/SMAANode.js",
     "tsl/display/OutlineNode.js", "tsl/display/Lut3DNode.js", "tsl/display/DepthOfFieldNode.js", "tsl/display/SSRNode.js",
+    "csm/CSMShadowNode.js",
 ];
 // shipped already minified by their own builds (Emscripten / Closure), and loaded into workers as text: copied as they are
 const COPY = ["libs/draco/README.md", "libs/draco/gltf/draco_wasm_wrapper.js", "libs/draco/gltf/draco_decoder.wasm",

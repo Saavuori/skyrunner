@@ -96,6 +96,9 @@ function tileMaterial(tex, V, N) {
     const detail = mix(float(1), near.mul(mix(float(1), far, uTwo.mul(0.7))), uDetail);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
     m.positionNode = vec3(uO.x.add(x), h, uO.y.add(z));
+    // (the ground under the sea casts no shadow on the water above it: pushed well down in the shadow maps, where the
+    // shadows' bias would otherwise darken the shallows over it)
+    m.castShadowPositionNode = vec3(uO.x.add(x), h.lessThan(1).select(h.sub(60), h), uO.y.add(z));
     m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     // Variety the vertex colours are too coarse to carry, in the lattice's own coordinates (so it never slides): the
     // land's brightness and greenness wander over a few hundred metres to a few km (drier, yellower stretches of open
@@ -173,12 +176,12 @@ let B = null;
 const SLOT = 12;
 function makeBatch() {
     const N = ST.N, V = tileVertices(N), index = tileIndex(N), I = index.length, K = ST.T.cache + 8;
-    if (B && B.K === K && B.V === V) { clearBatch(); return; }
+    if (B && B.K === K && B.V === V) { B.mesh.castShadow = !!ST.T.shadows; clearBatch(); return; }
     dropBatch();
     const data = new Float32Array(K * SLOT), tex = new THREE.DataTexture(data, 3, K, THREE.RGBAFormat, THREE.FloatType);
     tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
     const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V, N));
-    Object.assign(mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, receiveShadow: true, castShadow: false });
+    Object.assign(mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, receiveShadow: true, castShadow: !!ST.T.shadows });
     mesh.userData.stream = true;
     const props = propGeo.map((g, shape) => makeProps(shape, 1024)), propGroup = new THREE.Group();
     propGroup.name = "streamed props (fallback shapes)"; propGroup.userData.stream = true; propGroup.add(...props);

@@ -1344,7 +1344,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         g.fx.bloom = true; s3.persist(g);
         return { prefs: p, slot: S.MIGRATE[3]({ version: 3, coins: 1 }), loaded: { coins: g.coins, gfx: g.gfx, fx: g.fx }, stored: JSON.parse(store.getItem(S.PREFS_KEY)), slotHasFx: "fx" in JSON.parse(store.getItem(S.slotKey(0))) };
     });
-    check("graphics effects become settings (save version 4)", fxm.prefs.version === 4 && JSON.stringify(fxm.prefs.fx) === '{"aa":null,"ao":null,"bloom":null,"lens":null}' && fxm.prefs.hand === "left" && fxm.slot.version === 4 && fxm.slot.coins === 1
+    check("graphics effects become settings (save version 4)", fxm.prefs.version === 4 && JSON.stringify(fxm.prefs.fx) === '{"aa":null,"ao":null,"bloom":null,"lens":null,"clouds":null}' && fxm.prefs.hand === "left" && fxm.slot.version === 4 && fxm.slot.coins === 1
         && fxm.loaded.coins === 9 && fxm.loaded.gfx === "balanced" && fxm.stored.version === 4 && fxm.stored.fx.bloom === true && fxm.stored.fx.aa === null && !fxm.slotHasFx,
         `version-3 settings gain fx ${JSON.stringify(fxm.prefs.fx)}; a version-3 slot loads (${fxm.loaded.coins} coins); a changed effect is kept with the settings (bloom ${fxm.stored.fx.bloom}), not in the slot`);
 
