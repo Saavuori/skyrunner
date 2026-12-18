@@ -408,9 +408,26 @@ const SCENES = [
     { name: "109-meadow-backlit", run: async () => { const s = __sky; s.world.debug(false); s.clock = 6.7; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "edge"); await SH.away(p.km + 0.04, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true);
         const f = new s.SUN.constructor(0, 0, -1).applyQuaternion(s.st.q); f.y = 0; f.normalize(); const r = new s.SUN.constructor(-f.z, 0, f.x);
         Object.assign(s.cam.orbit, { yaw: Math.atan2(-s.SUN.dot(r), s.SUN.dot(f)), pitch: 0.02, dist: 10 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    // a home island's undergrowth (world/scatter.js scatterUnder): bushes, logs, stumps and stones among its trees,
+    // from low beside the thickest clump of them near the home strip, swaying in a breeze
+    { name: "123-home-undergrowth", run: async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(5, 1); await s.sceneryReady(60000, true);
+        const U = s.world.under(), P = s.st.pos, near = U.filter(u => Math.hypot(u.x - P.x, u.z - P.z) < 2500), trees = [];
+        for (const is of s.land) if (is.flora) for (let i = 0; i < is.flora.n; i++) if (Math.hypot(is.flora.x[i] - P.x, is.flora.z[i] - P.z) < 2600) trees.push([is.flora.x[i], is.flora.z[i]]);
+        const treesBy = (x, z, r) => trees.reduce((n, [a, b]) => n + (Math.abs(a - x) < r && Math.abs(b - z) < r ? 1 : 0), 0);
+        // the most undergrowth (not counting stones) at the edge of the trees: a clump with few trees in it, and the
+        // camera's spot beside it clear of them
+        let best = near[0], bs = -1e9;
+        for (let k = 0, m = Math.min(400, near.length); k < m; k++) { const c = near[Math.floor(k * near.length / m)]; let n = 0; for (const u of near) if (Math.abs(u.x - c.x) < 16 && Math.abs(u.z - c.z) < 16 && !/stones/.test(u.model)) n++; const sc = n - 2 * treesBy(c.x, c.z, 10) - 6 * treesBy(c.x + 16, c.z + 12, 9); if (sc > bs) { bs = sc; best = c; } }
+        const x = best.x + 16, z = best.z + 12; SH.over(x, z, 3, SH.toward(x, z, best.x, best.z), 45);
+        const st = s.st, Q = st.pos.clone(), V = st.vel.clone(), R = st.q.clone();
+        for (let i = 0; i < 400 && s.world.flora.state !== "ready"; i++) { SH.frames(1); st.pos.copy(Q); st.vel.copy(V); st.q.copy(R); await new Promise(ok => setTimeout(ok, 25)); }
+        await s.sceneryReady(60000); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.75, pitch: 0.12, dist: 12 });
+        for (let i = 0; i < 30; i++) { SH.frames(1); st.pos.copy(Q); st.vel.copy(V); st.q.copy(R); } SH.cover(); SH.quiet(); } },
     // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
     // leaves the game on Balanced
     { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    // the flowers drawn as blades on Balanced, close: their heads cut to shape (rays, cups, spikes), not squares
+    { name: "124-flowers-balanced-close", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(2, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.2, dist: 4.5 }); SH.frames(30); SH.cover(); SH.quiet(); } },
 ];
 
 (async () => {
@@ -428,7 +445,9 @@ const SCENES = [
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
     await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-    await page.goto(`http://localhost:${srv.address().port}/index.html${WEBGL ? "?webgl" : ""}`);
+    // (--query=a&b: more of the game's switches on the page's address, to compare a scene with something off)
+    const QUERY = [WEBGL ? "webgl" : "", (args.find(a => a.startsWith("--query=")) || "").slice(8)].filter(Boolean).join("&");
+    await page.goto(`http://localhost:${srv.address().port}/index.html${QUERY ? "?" + QUERY : ""}`);
     await page.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 60000, polling: 250 });
     // let any asset loading finish: the game may expose a promise for it
     await page.evaluate(() => window.__sky && window.__sky.ready).catch(() => {});
