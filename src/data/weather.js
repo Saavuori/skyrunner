@@ -7,7 +7,11 @@
 //   therm: rising air under cumulus; turb: haze in the air (scales the atmosphere's Mie scattering: a whiter sky and a
 //   bigger glow round the sun); cirrus: how much high cirrus streaks the sky (0 to 1); deck: cover of the stratus
 //   layer (0 none, 1 overcast); deckH: its height (m)
-export const VERSION = 4;
+export const VERSION = 5;
+// Over high ground the cumulus rise with it: a cloud's base is at least `overGround` metres above the highest ground
+// under it (the condensation level is a height above the ground the air rose from, not above the sea), eased up or
+// down at `ease` (a share a second) as it drifts over hills
+export const CUMULUS = { overGround: 450, ease: 0.25 };
 
 export const WEATHER = {
     calm: { name: "calm", vis: 0.0001, base: 650, spread: 450, grey: 0, sun: 1, gust: 0.7, nCells: 0, therm: 0, turb: 1, cirrus: 0.35, cover: 0.95, tops: 1, deck: 0, deckH: 1800 },   // fair without thermals: the flight tests fly in this

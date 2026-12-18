@@ -302,6 +302,8 @@ export function validateContent(C = CONTENT) {
         num(`${w}.grey`, W.grey, 0, 1); num(`${w}.sun`, W.sun, 0.05, 1); num(`${w}.gust`, W.gust, 0, 3); int(`${w}.nCells`, W.nCells, 0, MAX_CELLS); num(`${w}.therm`, W.therm, 0, 3);
         num(`${w}.turb`, W.turb, 0.2, 8); num(`${w}.cover`, W.cover, 0.3, 2); num(`${w}.tops`, W.tops, 0.3, 3); num(`${w}.cirrus`, W.cirrus, 0, 1); num(`${w}.deck`, W.deck, 0, 1); num(`${w}.deckH`, W.deckH, W.base + 100, 6000);
     }
+    const CU = C.weather.CUMULUS;
+    if (!CU) bad("weather.CUMULUS", "the cumulus need it"); else { num("weather.CUMULUS.overGround", CU.overGround, 100, 2000); num("weather.CUMULUS.ease", CU.ease, 0.01, 5); }
     // the atmosphere (render/atmosphere.js)
     const AT = C.weather.ATMOSPHERE;
     if (!AT) bad("weather.ATMOSPHERE", "the sky needs it");

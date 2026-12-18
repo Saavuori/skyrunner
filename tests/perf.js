@@ -4,6 +4,7 @@
 //   node tests/perf.js --webgl    the WebGL2 backend
 //   node tests/perf.js --secs=8   longer samples (default 5 s per scene, after 1.5 s to settle, 4 s for the first)
 //   node tests/perf.js --json=f   also write the numbers to f (runs vary: compare the medians of three)
+//   node tests/perf.js --shots=d  also a screenshot of each scene, live, into d
 // The frame rate is uncapped (no vsync), so a frame time is what a frame costs, not the display's 16.7 ms; the
 // adaptive resolution is held still so runs compare. Three set-ups: Graphics High and Balanced at 1280×720, and
 // Balanced on a phone-sized screen (844×390 at 3× pixels) with the CPU slowed 4× (Chrome's CPU throttling): a rough
@@ -27,6 +28,12 @@ const SECS = +((args.find(a => a.startsWith("--secs=")) || "--secs=5").slice(7))
 // --fx={"ao":false,...}: the post effects set by hand (render/post.js), as in Settings, Graphics; --setups=High,Balanced,Phone
 const FXSET = JSON.parse((args.find(a => a.startsWith("--fx=")) || "--fx={}").slice(5));
 const ONLY = (args.find(a => a.startsWith("--setups=")) || "").slice(9).split(",").filter(Boolean);
+// --shots=dir: a screenshot at the end of each scene, as it runs live (the temporal effects at their real frame rate)
+const SHOTS = (args.find(a => a.startsWith("--shots=")) || "").slice(8);
+// --eval=js: run in the page once it has loaded, before the scenes (to try a setting, e.g. --eval="__sky.SHADOWS.terrainIn=1")
+const EVAL = (args.find(a => a.startsWith("--eval=")) || "").slice(7);
+// --scenes=a,b: only those scenes
+const SCN = (args.find(a => a.startsWith("--scenes=")) || "").slice(9).split(",").filter(Boolean);
 
 function serve() {
     const srv = http.createServer((req, res) => {
@@ -100,6 +107,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);
         await page.evaluate(placeFn);
+        if (EVAL) await page.evaluate(EVAL);
         // the island scenery (assets/env/) loads in the background: wait for it, so it is measured
         await page.waitForTimeout(500);
         await page.evaluate(() => window.__sky.sceneryReady && window.__sky.sceneryReady(120000));
@@ -108,7 +116,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
             return { webgpu: g.usingWebGPU, adapter: a && a.info ? `${a.info.vendor} ${a.info.architecture}`.trim() : "", gfx: window.__sky.save.gfx };
         });
         if (S.throttle) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: S.throttle }); }
-        for (const [scene, run] of Object.entries(SCENES)) {
+        for (const [scene, run] of Object.entries(SCENES).filter(([k]) => !SCN.length || SCN.includes(k))) {
             await page.evaluate(() => { clearInterval(window.__fast); window.__sky.world.reset(); });
             await page.evaluate(`(${run.toString()})()`);
             // let it settle (shaders compile, the scenery and shadows build; longer the first time), with the resolution
@@ -123,6 +131,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
             for (let i = N; i < r.l.length; i += N) { gaps.push(r.l[i] - r.l[i - N]); cpu.push(r.l[i + 1]); draw.push(r.l[i + 2]); draws.push(r.l[i + 3]); tris.push(r.l[i + 4]); }
             const row = { setup: S.name, scene, backend: info.webgpu ? "WebGPU" : "WebGL2", frames: gaps.length, fps: gaps.length / (SECS), avg: avg(gaps), p95: pct(gaps, 0.95), cpu: avg(cpu), cpu95: pct(cpu, 0.95), render: avg(draw), draws: Math.round(avg(draws)), tris: Math.round(avg(tris)), max: Math.max(...gaps), stream: r.sms, tiles: r.tiles, mb: r.mb, queued: r.queued, px: `${Math.round(S.viewport.width * r.l[5])}×${Math.round(S.viewport.height * r.l[5])}`, state: r.state };
             rows.push(row);
+            if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${S.name.split(",")[0]}-${scene}.png`) }); }
             console.log(`${row.backend.padEnd(6)}  ${S.name.padEnd(31)} ${scene.padEnd(9)} ${row.avg.toFixed(2).padStart(6)} ms avg  ${row.p95.toFixed(2).padStart(6)} ms p95  ${row.fps.toFixed(0).padStart(4)} fps  game ${row.cpu.toFixed(2).padStart(5)} ms (p95 ${row.cpu95.toFixed(2).padStart(5)}, render() ${row.render.toFixed(2).padStart(5)})  ${String(row.draws).padStart(4)} draws  ${(row.tris / 1000).toFixed(0).padStart(5)}k tris  ${row.px}  worst ${row.max.toFixed(1)} ms  tiles ${row.tiles} (${row.mb} MB, ${row.queued} to come, ${row.stream.toFixed(2)} ms a frame)${row.state !== "fly" ? "  (" + row.state + ")" : ""}`);
         }
         if (!rows.length || info.adapter) console.log(`        adapter: ${info.adapter}`);

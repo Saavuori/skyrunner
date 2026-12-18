@@ -23,7 +23,7 @@ import * as THREE from "three";
 import { attribute, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, max, mix, normalize, pow, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
 import { noiseTex, seaU, SHORE } from "../render/sea.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { camera, scene } from "../render/graphics.js";
+import { LAYER, camera, scene } from "../render/graphics.js";
 import { dropAt } from "../render/curve.js";
 import { save } from "../progress.js";
 import { HEIGHT, PREDICT, TIERS, TILES } from "../data/terrain.js";
@@ -42,6 +42,7 @@ const Q = new URLSearchParams(typeof location !== "undefined" ? location.search 
 const R = RADIUS;
 export const ST = {
     on: !Q.has("nostream"), wantWorkers: !Q.has("noworkers"), debug: Q.has("tiles"),
+    noCull: Q.has("nocull"),   // (?nocull: every tile drawn, none culled by the view: to measure)
     tier: null, T: null, N: 0, maxLevel: 0,
     cache: new Map(),      // key → tile record, made or being made
     drawn: new Set(),      // records drawn this frame
@@ -182,6 +183,8 @@ function makeBatch() {
     tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
     const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V, N));
     Object.assign(mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, receiveShadow: true, castShadow: !!ST.T.shadows });
+    // (on its own layer: the ground casts into the sun's two nearest shadow cascades only, render/sky.js)
+    mesh.layers.set(LAYER.terrain);
     mesh.userData.stream = true;
     const props = propGeo.map((g, shape) => makeProps(shape, 1024)), propGroup = new THREE.Group();
     propGroup.name = "streamed props (fallback shapes)"; propGroup.userData.stream = true; propGroup.add(...props);
@@ -569,7 +572,7 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
         const d = Math.hypot(r.o[0] - cam.x, r.o[1] - cam.z);
         _sph.center.set(r.o[0], (r.minH + r.maxH) / 2 - dropAt(d), r.o[1]);
         _sph.radius = r.size * 0.75 + (r.maxH - r.minH) / 2 + dropAt(d + r.size) - dropAt(d) + 50;
-        const v = _f.intersectsSphere(_sph);
+        const v = ST.noCull || _f.intersectsSphere(_sph);
         if (v !== r.vis) { B.mesh.setVisibleAt(B.inst[r.slot], v); r.vis = v; }
         if (v) vis++;
         if (r.data.props && d < T.propsFar + r.size) near.push(r);

@@ -85,6 +85,10 @@ export const usingWebGPU = !!renderer.backend.isWebGPUBackend;
 export const scene = new THREE.Scene();
 scene.background = SKY.horizon.clone();
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
+// layers beyond the default: the streamed terrain is on its own (the camera sees it; the sun's far shadow cascades
+// don't, render/sky.js), and one no object is on, for a camera that should see only the default layer
+export const LAYER = { terrain: 4, none: 30 };
+camera.layers.enable(LAYER.terrain);
 
 // a soft round glow, for lights seen from afar
 function glowTexture() {

@@ -402,6 +402,8 @@ const SCENES = [
         const c = s.clouds.filter(c => c.visible && !c.userData.cell).sort((a, b) => a.position.distanceTo(st.pos) - b.position.distanceTo(st.pos))[0], x = c.position.x - 1400, z = c.position.z + 500;
         st.pos.set(x, c.position.y - 40, z); const h = SH.toward(x, z, c.position.x, c.position.z); st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2)); st.vel.set(-Math.sin(h), 0, -Math.cos(h)).multiplyScalar(42); SH.fly(0.8); SH.quiet(); } },
     { name: "122-light-forest-low-sun-1000ft", run: () => { const s = __sky; s.clock = 17.5; s.respawn(); s.setWeather("fair"); const is = s.island(1), x = is.x + 600, z = is.z + 650; SH.over(x, z, 305, SH.toward(x, z, is.x, is.z), 80); SH.fly(0.5); SH.quiet(); } },
+    // cumulus over high ground (the streamed world's mountains): their bases above the hills, not in them
+    { name: "130-sky-clouds-over-mountains", run: async () => { const s = __sky; s.world.debug(false); s.clock = 11; s.respawn(); s.setWeather("fair"); const b = s.world.findBiome("snow"); await SH.away(b.km - 6, b.deg, 250, b.deg, 85); s.setWeather("fair"); SH.fly(2); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: 0.02, dist: 16 }); SH.fly(0.5); SH.quiet(); } },
     { name: "118-light-landing-shadow", run: () => { const s = __sky; s.clock = 12.3; s.respawn(); s.setWeather("fair"); SH.final(-60, 4); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.4, pitch: 0.3, dist: 16 }); SH.fly(0.4); SH.quiet(); } },
     // the meadow at a low morning sun, looking into it: the grass, flowers and leaves lit through (render/sky.js
     // translucency)

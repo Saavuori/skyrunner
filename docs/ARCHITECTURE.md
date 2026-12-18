@@ -785,7 +785,10 @@ bark, wood or stones), the impostors' crowns (0.3) and the ground cover's blades
 
 **Clouds.** Where the cumulus are is `world/weather.js`'s, as before: 30 clouds from `rng(901)`, placed per weather
 by a seeded stream (`placeCloud`), their bases within a fifth of the weather's `spread` of its `base` (the
-condensation level, so they line up), each a cluster of puffs whose footprint the weather's `cover` widens and whose
+condensation level, so they line up), raised over high ground so a base is at least `CUMULUS.overGround` above the
+highest ground under the cloud's middle and edges (`liftClouds`: one cloud's ground looked at again each frame, by
+turns, through `groundAt`, which `main.js` hands over with `setCloudGround`; eased, so a cloud rises as it drifts
+onto hills; the rain shafts reach up to theirs), each a cluster of puffs whose footprint the weather's `cover` widens and whose
 height `tops` raises (`src/data/weather.js`); over showers the clouds are stretched 2.6 times upwards and darker
 (towering cumulus). Every frame `cloudFrame` hands the visible clouds to `render/cloudfield.js`, which rasterises
 their puffs into the **cover map** (`cloudMap`, 256² texels over 16 km round the camera, redrawn every 20 frames, on
@@ -796,13 +799,21 @@ meets the clouds' lower part, its edge broken up by a noise), `inCloud` (the map
 volumetric clouds.
 
 *High, with WebGPU: volumetric clouds* (`render/vclouds.js`, the post chain's `clouds` effect). A raymarch at half
-the screen's resolution, after TRAA: between the layer's lowest base and highest top, up to 110 steps (longer with
-distance, three times longer over clear sky, short inside cloud) through a density made from the cover map (a flat
-base, a top that a slow noise heaps into towers and that narrows as it rises) and a 64³ tileable Perlin-Worley noise
-(`cloudNoise`, made on the CPU while the game loads, about 0.25 s), the edges eroded by three finer Worley octaves:
-wispy low, billowing (cauliflower) high. Each sample is lit by six samples towards the sun (Beer's law), three
+the screen's resolution, after TRAA, each frame's rays sent through a different point of their pixel (a
+low-discrepancy sequence, so the temporal pass smooths the edges): between the layer's lowest base and highest top, up
+to 180 steps in two paces, long strides through clear air (three times longer where the map has no cloud) and, where
+a stride meets cloud, a step back to march it a few metres at a time (else where a ray first met a cloud varied by a
+stride from pixel to pixel, and the edges were grain). The density is made from the cover map (a flat base, a top
+that a slow noise heaps into towers and that narrows as it rises), lobes from a Worley noise of cells about a hundred
+metres across that swell the heap and pinch it between them (the cauliflower: else the map's smooth domes showed),
+and a 64³ tileable Perlin-Worley noise (`cloudNoise`, made on the CPU while the game loads, about 0.25 s; no feature
+under four texels, whose facets showed as little blocks), the edges eroded by a finer Worley noise (wispy low,
+billowing high) that fades into the coarser one and then out with distance, as a pixel comes to span several of its
+cells, and thinned towards the edge so it is soft. Each sample is lit by six samples towards the sun (Beer's law), three
 octaves of multiple scattering, a two-lobe phase (the silver lining towards the sun), the powder darkening of the
-sunlit side's crevices and the sky's light from above, dimmer at the base; the colours are the clouds' light from
+sunlit side's crevices and the sky's light from above, dimmer at the base; the deeper octaves carry a greyer sun (a
+golden-hour cloud's shade is a cool grey, not brown), and the light comes to a colour through a soft shoulder rather
+than a clip at white, so sunlit heaps keep their modelling. The colours are the clouds' light from
 `world/daytime.js` (`CL`), and each sample is hazed by the air in front of it as the world is. A cheap second march
 finds how far the clouds are through each pixel, so a temporal pass can find them in the last frame (reprojected,
 held to this frame's neighbourhood, 85 % history) and the march's jitter settles into smooth clouds. The upsampling
@@ -825,12 +836,15 @@ a cumulus or the stratus (`inCloud`) the haze closes in to about 100 m and takes
 `render/sky.js`, switched by `render/quality.js`): 2048² maps over slices of the view ending at 60 m, 250 m, 900 m and
 2.5 km, each box snapped to its texels, its depth range and bias its own (the bias in metres a texel and a half),
 the last faded out at its far end; `cascadeFrame` refits them when the field of view or the window's shape changes.
-The streamed ground casts on High (`src/data/terrain.js` `shadows`: hills' shadows across the valleys at a low sun),
-pushed down where it is under the sea so the shallows over it stay lit. On Balanced, one map in a 110 m box that
+The streamed ground casts on High (`src/data/terrain.js` `shadows`), into the two nearest cascades only
+(`SHADOWS.terrainIn`): it is on its own layer (`LAYER.terrain`, `render/graphics.js`), which the view sees and the far
+cascades' cameras don't; its draws in all four were most of what the cascades cost, and its shading further out is
+the light's. Pushed down where it is under the sea so the shallows over it stay lit. The two far cascades are drawn
+by turns, one each frame. On Balanced, one map in a 110 m box that
 follows the aircraft, snapped to whole texels in the light's frame (`placeSunShadow`), 1024². What casts is as before:
 the aircraft, buildings within 220 m, and plants as models within the tier's `lod0` (`src/data/biomes.js`,
-`src/data/scenery.js`); the plants' decimated middle band and impostors cast none yet, so a forest's long shadows
-beyond a hundred metres are still to come (`world/flora.js`, `world/biomeflora.js`).
+`src/data/scenery.js`); beyond the models, the plants cast through cards of their impostors turned to the sun,
+into the three far cascades only (layer 7, `world/flora.js`).
 
 **The shallows.** The sea's shallow colour, foam and wave damping come from the shore map (`SHORE`, a 1024² top-down
 depth of the ground over 6 km round the camera, redrawn after 1 km), read unflipped: its rows run with z on both

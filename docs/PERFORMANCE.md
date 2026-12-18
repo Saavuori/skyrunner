@@ -710,6 +710,45 @@ in. The flower heads and the sway add no draws. The Balanced object budget check
 passes with 74. The home undergrowth makes the streamed plants' models load at home too (they were loaded only over
 generated land before); they are the same models, cached once.
 
+## The sky, third round: soft cloud edges, cheaper cascades (18 December 2026)
+
+What changes. On High: the streamed ground casts into the two nearest shadow cascades only (it was in all four), and
+the two far cascades are redrawn every other frame by turns; the volumetric march's two paces (long strides in clear
+air, short steps once in cloud: about as many samples as before where there is cloud, fewer where there is not), the
+lobe noise (one more 3D texture read a sample), the per-frame sub-pixel jitter (free). On every setting: one ground
+height lookup per frame for the clouds' lift (a cloud a frame, by turns).
+
+`node tests/perf.js --setups=High,Balanced`, two runs each of `main` (ad55ae8) and this branch taken in turn, and two
+of this branch with `--fx={"clouds":false}` (High), on a quiet machine (no other tests running). Frame time is the
+two runs; game time the lower; draws from the first run.
+
+| Set-up | Scene | Frame, main | Frame, this | Game, main | Game, this | Draws, main | Draws, this | Frame, this without 3D clouds |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| High | strip | 10.06 / 9.41 | 9.32 / 10.44 | 8.59 | 8.55 | 680 | 648 | 9.16 / 9.91 |
+| High | climbout | 5.79 / 5.75 | 5.57 / 5.64 | 4.93 | 4.79 | 417 | 400 | 5.14 / 5.25 |
+| High | low-sea | 5.10 / 5.01 | 4.80 / 4.81 | 4.02 | 3.86 | 139 | 126 | 4.49 / 4.45 |
+| High | coast-low | 3.93 / 3.89 | 4.00 / 4.18 | 3.74 | 3.08 | 441 | 313 | 3.73 / 3.86 |
+| High | land-high | 4.49 / 4.44 | 4.66 / 4.16 | 3.38 | 3.27 | 432 | 283 | 3.79 / 3.75 |
+| High | hills-low | 4.60 / 4.63 | 4.36 / 4.43 | 3.66 | 3.37 | 529 | 342 | 4.07 / 4.00 |
+| High | gen-field | 8.72 / 8.56 | 8.84 / 8.79 | 7.68 | 7.94 | 443 | 310 | 8.51 / 9.13 |
+| Balanced | strip | 1.89 / 1.90 | 1.91 / 2.22 | 1.60 | 1.60 | 267 | 267 |  |
+| Balanced | climbout | 1.44 / 1.44 | 1.42 / 1.43 | 1.09 | 1.09 | 186 | 186 |  |
+| Balanced | low-sea | 1.55 / 1.52 | 1.53 / 1.53 | 1.19 | 1.19 | 164 | 164 |  |
+| Balanced | coast-low | 1.29 / 1.19 | 1.24 / 1.22 | 0.87 | 0.88 | 74 | 74 |  |
+| Balanced | land-high | 1.32 / 1.36 | 1.32 / 1.34 | 1.00 | 1.00 | 80 | 80 |  |
+| Balanced | hills-low | 1.35 / 1.38 | 1.38 / 1.39 | 1.01 | 1.03 | 88 | 89 |  |
+| Balanced | gen-field | 1.40 / 1.47 | 1.47 / 1.46 | 1.10 | 1.15 | 93 | 93 |  |
+
+So the draws over land on High drop by a third (coast-low 441 → 313, hills-low 529 → 342, gen-field 443 → 310) and
+the frame time is the same as main's or a little lower; Balanced is unchanged. Against the numbers before the second
+round of the sky (the table above it, a busier day) High is now about 1 to 1.5 ms dearer over land and sea
+(coast-low 2.76 → 4.0, gen-field 7.46 → 8.8), most of it the cascades and the flora's third round; the strip's extra
+draws are that round's undergrowth.
+
+**The volumetric clouds' own cost**, measured at last on a quiet machine: 0.2 to 0.6 ms a frame on this desktop at
+1280×720 (climbout 5.14 → 5.57, low-sea 4.47 → 4.80, coast-low 3.80 → 4.09, land-high 3.77 → 4.41, hills-low 4.04
+→ 4.40; the means of two runs, without and with). Gen-field and the strip vary more between runs than that.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.
