@@ -5,8 +5,9 @@ import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
 import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery.js";
 import { conform, kit, wantKit } from "./envkit.js";
-import { impostorArray, impostorGeometry, impostorMaterial, uGain } from "./flora.js";
+import { farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
+import { atHome } from "./origin.js";
 
 // ---------- the streamed ground's plants and rocks, drawn as the Blender models (world step 5a-4) ----------
 // docs/ARCHITECTURE.md ("Biomes"). world/tilegen.js scatters them by biome; world/stream.js hands over the tiles near
@@ -29,7 +30,7 @@ const LAYER = KINDS.map((k, i) => PLANT_KINDS.indexOf(i));
 const ROCK = KINDS.map(k => k.kind === "rock" || k.kind === "under"), UNDER_K = KINDS.map(k => k.kind === "under");
 // kinds whose decimated model isn't drawn (the palms: world/flora.js) are their full model in the middle band too
 const NO_LOD1 = KINDS.map(k => !!(ISLAND_PLANTS[k.model] && ISLAND_PLANTS[k.model].lod1 === false));
-const uMesh = uniform(260), uWhole = uniform(260), uFar = uniform(5000), uDensity = uniform(1);
+const uMesh = uniform(260), uWhole = uniform(260), uFar = uniform(5000), uDensity = uniform(1), uShadowNear = uniform(70);
 const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
 const normalsWanted = () => !!(SCENERY_TIERS[tierOf()] || SCENERY_TIERS.balanced).impostorNormals;
 
@@ -116,7 +117,9 @@ function start() {
     mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = false; mesh.visible = false;
     if (!GROUP.parent) scene.add(GROUP);
     GROUP.add(mesh);
-    BF.imp = { mesh, geo: g, size: IMP_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10) };
+    // their shadows into the far cascades (High), from where the near models' end (world/flora.js)
+    const shadow = impostorShadowMesh(mesh, arr, { near: uShadowNear, density: uDensity });
+    BF.imp = { mesh, geo: g, shadow, size: IMP_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10) };
 }
 
 // ---------- each plant's band: 0 near (LOD0), 1 middle (LOD1), 2 not a model ----------
@@ -161,14 +164,49 @@ function rebuildImpostors(list) {
     BF.stats.imp = n;
 }
 
+// ---------- the home islands' undergrowth ----------
+// world/scenery.js places each island's bushes, logs, stones and saplings (world/scatter.js scatterUnder) and hands
+// them over here, where they are drawn with the streamed ground's in the same pools, as records shaped like a tile's
+// (its props, their places in the frame, a centre and a reach): one per HOME_CHUNK m square of the island, so only the
+// squares near the camera are looked at. In the home frame only (the islands' places are in it).
+const HOME = new Map(), HOME_CHUNK = 160;
+let homeVer = 0, homeSeen = -1, wasHome = false, homeList = [];
+export function biomeFloraHome(is, U) {
+    const old = HOME.get(is);
+    if (old) { for (const r of old) biomeFloraDrop(r); HOME.delete(is); homeVer++; }
+    if (!U || !U.x.length) return;
+    const by = new Map();
+    for (let i = 0; i < U.x.length; i++) { const k = `${Math.floor(U.x[i] / HOME_CHUNK)},${Math.floor(U.z[i] / HOME_CHUNK)}`; if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+    const recs = [];
+    for (const [k, ids] of by) {
+        const [cx, cz] = k.split(",").map(Number), n = ids.length;
+        const P = { n, kind: new Uint8Array(n), s: new Float32Array(n), yaw: new Float32Array(n), tint: new Uint8Array(n) }, pp = new Float32Array(n * 3);
+        ids.forEach((i, j) => { P.kind[j] = U.kind[i]; P.s[j] = U.s[i]; P.yaw[j] = U.yaw[i]; P.tint[j] = U.tint[i]; pp[j * 3] = U.x[i]; pp[j * 3 + 1] = U.y[i]; pp[j * 3 + 2] = U.z[i]; });
+        recs.push({ data: { props: P }, pp, o: [(cx + 0.5) * HOME_CHUNK, (cz + 0.5) * HOME_CHUNK], size: HOME_CHUNK * 0.75, home: is });
+    }
+    HOME.set(is, recs); homeVer++;
+    wantBiomeFlora();
+}
+// for the tests: every island's undergrowth, as { x, y, z, model, island }
+export function biomeFloraHomeItems() {
+    const out = [];
+    for (const [is, recs] of HOME) for (const r of recs) for (let i = 0; i < r.data.props.n; i++) out.push({ x: r.pp[i * 3], y: r.pp[i * 3 + 1], z: r.pp[i * 3 + 2], model: KINDS[r.data.props.kind[i]].model, island: is.id || is.name || "" });
+    return out;
+}
+
 // world/stream.js, once a frame while ready: list, the tiles near enough (each with r.pp, its props' places in the
 // frame); changed: that set or the frame changed since the last call (every model and impostor is placed again);
 // far: the terrain tier's propsFar; on: whether the streamed world is drawn at all
 export function biomeFloraFrame(list, cam, changed, far, on = true) {
     if (BF.state === "warming") { warmFrame(); return; }
     if (BF.state !== "ready") return;
+    // the home islands' undergrowth with the tiles, while the game is in the home frame
+    const home = atHome() && HOME.size > 0;
+    if (home !== wasHome || (home && homeVer !== homeSeen)) { changed = changed || true; wasHome = home; homeSeen = homeVer; homeList = home ? [...HOME.values()].flat() : []; }
+    if (home) list = list.concat(homeList);
     const T = TIERS[tierOf()], tier = tierOf();
     uMesh.value = T.mesh; uWhole.value = T.mesh; uFar.value = far; uDensity.value = 1;
+    uEye.value.copy(cam); uShadowNear.value = T.shadows ? T.lod0 - 3 : 0; BF.imp.shadow.visible = farShadows();
     if (changed || tier !== BF.tier) {
         const now = new Set(list);
         for (const r of BF.tiles) if (!now.has(r) || changed === "moved") dropTile(r);

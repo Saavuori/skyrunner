@@ -21,6 +21,8 @@ const WEBGL = args.includes("--webgl");
 const NOENV = args.includes("--noenv");
 // --nocover: without the grass and flowers round the camera (world/groundcover.js), to see what they cost
 const NOCOVER = args.includes("--nocover");
+// --query=a&b: more page switches, e.g. --query=nofarshadows (the far trees' shadows off, world/flora.js)
+const QUERY = (args.find(a => a.startsWith("--query=")) || "").slice(8);
 const SECS = +((args.find(a => a.startsWith("--secs=")) || "--secs=5").slice(7));
 // --fx={"ao":false,...}: the post effects set by hand (render/post.js), as in Settings, Graphics; --setups=High,Balanced,Phone
 const FXSET = JSON.parse((args.find(a => a.startsWith("--fx=")) || "--fx={}").slice(5));
@@ -94,7 +96,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         page.on("pageerror", e => errors.push(`${S.name}: ${e.message}`));
         // the graphics setting as the player would have picked it, before the game starts
         await page.addInitScript(([gfx, fx]) => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx, fx })), [S.gfx, FXSET]);
-        await page.goto(`http://localhost:${srv.address().port}/index.html?${[WEBGL && "webgl", NOENV && "noenv", NOCOVER && "nocover"].filter(Boolean).join("&")}`, { waitUntil: "domcontentloaded" });
+        await page.goto(`http://localhost:${srv.address().port}/index.html?${[WEBGL && "webgl", NOENV && "noenv", NOCOVER && "nocover", QUERY].filter(Boolean).join("&")}`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);
         await page.evaluate(placeFn);

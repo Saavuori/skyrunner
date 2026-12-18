@@ -595,7 +595,27 @@ keeps a bush, sapling, fallen log, stump or stones (`assets/env/vegetation/`, th
 and the Quest port are unchanged); `world/stream.js` puts them after the plants in the props it hands to
 `world/biomeflora.js`, which draws them as models to the tier's `under` distance (230 m High, 90 m Balanced) and nothing
 beyond: no impostors. The flora set's foliage (`flora.Shrub`, shared with the Scots pine) is lit with its normals
-leaning halfway to the sky, so a bush reads as one mass and its shaded side isn't black.
+leaning halfway to the sky, so a bush reads as one mass and its shaded side isn't black. Every `flora.*` material sways
+(`world/envkit.js`): its geometry keeps the second UV set, the wind channel (x the sway weight, y a phase per card;
+zeros where a file has none), and its position node moves each vertex by `windAt`, the same wind as the ground cover's
+(`WIND`, set once a frame by `world/groundcover.js`), `SWAY.plants` m at full weight (`data/groundcover.js`).
+
+**The home islands' undergrowth** (`data/scenery.js UNDERGROWTH`, version 5): `world/scatter.js scatterUnder` puts a
+candidate every `spacing` m on a jittered grid seeded by the island and dresses it by the splat slot under it
+(`world/ground.js splatWeights`: the forest floor's share f, the grass's, the dirt's: chances `forest` × f, `edge` ×
+4 f (1 − f), `open`, `dirt`, × a clumping noise; the tables by island type), never on sand, wet sand or rock, low or
+near the waterline, steep, by a strip, past its ends, on its apron (`underClear`), in an approach or on a building.
+`world/scenery.js` hands each island's to `world/biomeflora.js biomeFloraHome`, which cuts it into 160 m squares
+shaped like streamed tiles' props and draws them in the same pools as the generated land's, in the home frame only.
+(Asking for them loads the streamed plants' models at home too.)
+
+**The far plants' shadows** (High): the models cast shadows only within the tier's lod0; beyond it every plant, island
+or streamed, casts through a card (`world/flora.js impostorShadowMesh`): a second mesh over the impostors' own instance
+buffers, its impostor's front picture alpha-tested, upright and turned square to the sun, shown from lod0 to the
+cascades' 2.5 km (by the main camera's distance, `uEye`), thinned as the impostors are. It is on layer 7
+(`SHADOW_LAYER`), which no camera sees and only the far three cascades' shadow cameras enable (`render/sky.js
+tuneCascades`), so it costs two draws in each of those passes and nothing in the main view; on Balanced it is hidden.
+`?nofarshadows` leaves it out, to compare.
 
 **The map** (`?geo`): the biome layer shows each point's dominant family (or tundra, snow and ice), from the same
 `biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
@@ -604,7 +624,7 @@ lands) for the weather to read later; nothing reads it yet.
 ## Ground cover
 
 Grass, wildflowers, ferns and reeds round the camera, on the home islands and the generated land alike (numbers in
-`src/data/groundcover.js`, version 2, checked by `validate.js`; placement `world/cover.js`, drawing
+`src/data/groundcover.js`, version 3, checked by `validate.js`; placement `world/cover.js`, drawing
 `world/groundcover.js`). Nothing reads it but the drawing: it never changes heights, IDs or physics.
 
 **Where.** The ground is cut into the height lattice's cells (`world/height.js`, about 15.6 m), the same cells in every
@@ -644,8 +664,17 @@ made. `?noenv` and `?nocover` leave it out. The streamed ground under it also ha
 and lusher stretches and a mottle a hundred metres across on open ground, crowns and gaps a few metres across in the
 forest's canopy, and wet sand with the swash running up its beaches.
 
-**The undergrowth** (bushes, saplings, fallen logs, stumps, stones) is the streamed ground's, not the cover's: see
-"Biomes".
+**Heads.** A clump's three heads are crossed quads cut out in the fragment shader to their kind's shape
+(`data/groundcover.js HEADS`, the clump's last float): a round head, a daisy's rays round a yellow eye, a cup of five
+petals round a dark eye, a spike of florets (stretched up, lighter towards the top), a seed head; the blade material
+is alpha-tested for it. So the flowers Balanced draws as blades read as flowers, at no more vertices.
+
+**The boreal sets.** A spot takes its family's forest set with a chance rising over `forestFrom` of the forest's
+share (default 0.25 to 0.85; the boreal 0.62 to 0.95), so the boreal forest's ferns over moss stay well inside the
+trees and the open heath runs up to them.
+
+**The undergrowth** (bushes, saplings, fallen logs, stumps, stones) is not the cover's: the streamed ground's and the
+home islands' (see "Biomes").
 
 ## Settlements and airfields
 

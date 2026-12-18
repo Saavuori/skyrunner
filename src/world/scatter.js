@@ -1,6 +1,7 @@
 import { PI, TAU, datan2, dcos, dsin, hypot, legacyNoise as noise, rng, smooth } from "./dmath.js";
 import { rwLocal, rwBlend } from "./islands.js";
-import { BOATS, FLORA, FLORA_TYPES, HOUSES, LANDMARKS, LANDMARK_RULES, PLANTS, ROCKS, ROCK_TYPES, VILLAGES, VILLAGE_RULES } from "../data/scenery.js";
+import { BOATS, FLORA, FLORA_TYPES, HOUSES, LANDMARKS, LANDMARK_RULES, PLANTS, ROCKS, ROCK_TYPES, UNDERGROWTH, VILLAGES, VILLAGE_RULES } from "../data/scenery.js";
+import { KINDS as BIOME_KINDS } from "../data/biomes.js";
 
 // ---------- where the scenery stands: plants, rocks, villages, boats and landmarks, by rule ----------
 // Pure placement, no three.js: an island's height grid (the one its terrain mesh was built from) in, lists of things
@@ -227,3 +228,52 @@ export const ROCK_TOPS = { boulder_granite_a: 2, boulder_granite_b: 1.5, boulder
 export const PLANT_TOPS = Object.fromEntries(Object.entries(PLANTS).map(([k, p]) => [k, p.top]));
 export const scatterPlants = (is, G, keep) => scatter(is, G, FLORA, FLORA_TYPES, PLANT_NAMES, PLANT_TOPS, keep, 0x3c6ef372);
 export const scatterRocks = (is, G, keep) => scatter(is, G, ROCKS, ROCK_TYPES, ROCK_NAMES, ROCK_TOPS, keep, 0x5be0cd19);
+
+// ---------- the undergrowth ----------
+// bushes, saplings, fallen logs, stumps and stones (src/data/scenery.js UNDERGROWTH), by the ground under each
+// candidate: splat(h, ny, x, z, out) fills the six splat weights there (world/ground.js splatWeights for this island:
+// passed in, so this stays pure). Returns flat arrays: x, y, z, scale, yaw, kind (the index into src/data/biomes.js
+// KINDS, as the streamed tiles store it), tint (0–255).
+const UNDER_INDEX = Object.fromEntries(BIOME_KINDS.map((k, i) => [k.model, i]));
+// is (x, z) clear of the island's strip: beside it, past its ends, on its apron (the hangar's side, +across)
+export function underClear(is, x, z) {
+    const U = UNDERGROWTH, rw = is.rw;
+    if (!rw) return true;
+    const [a, c] = rwLocal(rw, x, z), half = rw.len / 2, A = U.apron;
+    if (Math.abs(a) < half + U.stripEnd && Math.abs(c) < rw.hw + U.strip) return false;
+    const e = c - rw.hw;
+    return !(e > A.across[0] && e < A.across[1] && a > A.along[0] && a < A.along[1]);
+}
+export function scatterUnder(is, G, keep, splat) {
+    const U = UNDERGROWTH, R = U[typeOf(is)] || U.default, r = rng(sceneSeed(is) ^ 0x6a09e667), seed = sceneSeed(is) % 991;
+    const out = { x: [], y: [], z: [], s: [], yaw: [], kind: [], tint: [] }, w = new Float64Array(6);
+    const cell = U.spacing, nx = Math.ceil(G.size / cell), smin = dcos(U.slope * DEG), maxChance = Math.max(R.forest + R.edge, R.open, R.dirt) * 1.85;
+    for (let gz = 0; gz < nx; gz++) for (let gx = 0; gx < nx; gx++) {
+        // every draw taken whatever is kept, so a candidate's fate never shifts the ones after it
+        const x = G.x0 + (gx + r()) * cell, z = G.z0 + (gz + r()) * cell, roll = r(), pick1 = r(), pick2 = r(), sz = r(), yaw = r(), tint = r();
+        if (roll >= maxChance) continue;
+        const h = sample(G, G.h, x, z);
+        if (h < U.above) continue;
+        if (sample(G, G.shore, x, z) < U.shore) continue;
+        const ny = sample(G, G.ny, x, z);
+        if (ny < smin) continue;
+        splat(h, ny, x, z, w);
+        const tot = w[0] + w[1] + w[2] + w[3] + w[4] + w[5];
+        if ((w[0] + w[1] + w[4]) / tot > U.bare) continue;
+        const f = w[3] / tot, g = w[2] / tot, d = w[5] / tot;
+        const ch = [R.forest * f, R.edge * 4 * f * (1 - f), R.open * g, R.dirt * d], all = ch[0] + ch[1] + ch[2] + ch[3];
+        const c = smooth(0.3, 0.72, noise(x / U.clump + seed, z / U.clump - seed * 0.7));
+        if (roll >= all * (0.15 + 1.7 * c)) continue;
+        if (!underClear(is, x, z) || !free(keep, x, z, 1.5)) continue;
+        // which table: the forest's, its edge's, the grass's or the dirt's, by their shares here
+        let a = pick1 * all, t = 0;
+        while (t < 3 && (a -= ch[t]) >= 0) t++;
+        const T = [R.plants, R.edgePlants, R.openPlants, R.dirtPlants][t] || R.plants;
+        const name = pick(() => pick2, T), K = BIOME_KINDS[UNDER_INDEX[name]];
+        const scale = K.scale[0] + sz * (K.scale[1] - K.scale[0]);
+        // a sapling stays out of the approaches (up to 4 m tall)
+        if (inApproach(is, x, z, h + 4 * scale)) continue;
+        out.x.push(x); out.y.push(h); out.z.push(z); out.s.push(scale); out.yaw.push(yaw * TAU); out.kind.push(UNDER_INDEX[name]); out.tint.push(Math.floor(tint * 256));
+    }
+    return out;
+}

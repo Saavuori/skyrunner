@@ -16,7 +16,7 @@ import { land, genRw } from "./jobs.js";
 import { atHome, frame } from "./origin.js";
 import { splatWeights } from "./ground.js";
 import { FAMILIES, PALETTE } from "../data/biomes.js";
-import { BIOME_SETS, ISLAND_SETS, KINDS, RULES, SETS } from "../data/groundcover.js";
+import { BIOME_SETS, HEADS, ISLAND_SETS, KINDS, RULES, SETS } from "../data/groundcover.js";
 
 // the kinds by index (instances store the index), and each set's kinds and flowers as tables of weights
 export const KIND_NAMES = Object.keys(KINDS);
@@ -49,7 +49,8 @@ const lin = c => [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) 
 const KL = KIND_NAMES.map(k => {
     const K = KINDS[k];
     return { foot: K.foot.map(lin), tip: K.tip.map(lin), head: K.head ? K.head.colours.map(lin) : null, hs: K.head ? K.head.size : [0, 0], h: K.height, w: K.width, lean: K.lean,
-        tint: K.tint ? K.tint.map(lin) : [[1, 1, 1], [1, 1, 1]], ground: K.model ? K.ground || 0 : 0, flower: Object.values(SETS).some(S => S.bloom && k in S.bloom) };
+        tint: K.tint ? K.tint.map(lin) : [[1, 1, 1], [1, 1, 1]], ground: K.model ? K.ground || 0 : 0, flower: Object.values(SETS).some(S => S.bloom && k in S.bloom),
+        shape: K.head ? Math.max(0, HEADS.indexOf(K.head.shape || "round")) : 0 };
 });
 const DRY = lin("#c2ad70");
 // the ground colour the models' own colours are made for (the temperate meadow's, data/biomes.js PALETTE): a clump
@@ -60,8 +61,8 @@ const srgbLin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : dpow((v + 0.0
 
 // the floats each clump carries (world/groundcover.js reads them as seven vec4s):
 //   x, y, z, yaw | height, width, lean, head size | foot r, g, b, rank | tip r, g, b, phase | head r, g, b, kind |
-//   ground r, g, b, how much of it | tint r, g, b, 0
-// (foot, tip and head are the blades'; ground and tint the models')
+//   ground r, g, b, how much of it | tint r, g, b, head shape
+// (foot, tip, head and its shape (data/groundcover.js HEADS) are the blades'; ground and tint the models')
 export const STRIDE = 28;
 
 // the strips that might reach a cell: the home islands' and the generated places' near the camera
@@ -167,7 +168,8 @@ export function cellCover(face, X, Y, n, lim = 1) {
                 let a = r5 * cellOpen.reduce((s, [, w]) => s + w, 0), f = cellOpen[cellOpen.length - 1][0];
                 for (const [k, w] of cellOpen) { a -= w; if (a < 0) { f = k; break; } }
                 const B = BIOME_SETS[FAMILIES[f]];
-                set = r4 < cellSet + (1 - cellSet) * smooth(0.25, 0.85, cellForest) ? B.forest : B.open;
+                const ff = B.forestFrom || [0.25, 0.85];
+                set = r4 < cellSet + (1 - cellSet) * smooth(ff[0], ff[1], cellForest) ? B.forest : B.open;
             }
         }
         const T = TABLES[set];
@@ -202,6 +204,7 @@ export function cellCover(face, X, Y, n, lim = 1) {
         out[o + 19] = kind;
         out[o + 20] = gcol[0]; out[o + 21] = gcol[1]; out[o + 22] = gcol[2]; out[o + 23] = K.ground;
         mixInto(out, o + 24, K.tint[0], K.tint[1], r4);
+        out[o + 27] = K.shape;
         if (K.ground > 0) mixInto(out, o + 24, [out[o + 24], out[o + 25], out[o + 26]], [out[o + 24] * 1.2, out[o + 25] * 1.06, out[o + 26] * 0.75], dry);
     }
     return Float32Array.from(out);

@@ -21,6 +21,27 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Flora, third round: flowers on Balanced, swaying bushes, the islands' undergrowth, far tree shadows (16 December 2026)
+
+- **Flowers drawn as blades read as flowers.** Each head quad is cut in the fragment shader to its kind's shape
+  (ground cover data v3, `HEADS`): daisies' rays round a yellow eye, poppies' and buttercups' cups, lupin, fireweed
+  and heather spikes of florets, seed heads on the grasses and cattails. No more vertices: the blade material is
+  alpha-tested. Balanced (which draws most flowers as blades) no longer shows coloured squares.
+- **Bushes and saplings sway** by their second UV set (the wind channel), with the same wind as the grass: the kits
+  keep the channel for every `flora.*` material and its position node moves each vertex (`world/envkit.js windAt`,
+  shared with the ground cover now).
+- **The home islands have undergrowth** (scenery data v5, `UNDERGROWTH`): berry bushes, roses, junipers, birch
+  saplings, logs, stumps and stones by the splat under each spot (thickest along the woods' edges), by island type,
+  off the strips, their ends and aprons, beaches, rock, water and approaches; drawn in the streamed undergrowth's
+  pools. Tests: the rules, and the same placement every time.
+- **The boreal rules tidied:** the forest's set (ferns over moss) only well inside the trees (`forestFrom`), fewer
+  ferns and no clover under the spruce.
+- **The far trees cast shadows (High).** Beyond the near models every plant casts through an alpha-tested card of
+  its impostor turned to the sun, into the three far cascades only (a layer the nearest cascade and the main view
+  don't see): forest shadows out to 2.5 km at a low sun instead of stopping at 70–95 m.
+- Shots 123 (a home island's undergrowth) and 124 (Balanced flowers close up); `tests/shots.js --query=` to compare
+  a scene with a switch such as `?nofarshadows`.
+
 ## The sky, second round: volumetric clouds, cascaded shadows, the shallows (16 December 2026)
 
 - **Volumetric clouds (High, WebGPU).** The cumulus are raymarched at half resolution through a 3D Perlin-Worley

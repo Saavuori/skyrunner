@@ -343,6 +343,23 @@ export function validateContent(C = CONTENT) {
     unique("scenery.MODELS", all);
     const range = (w, r, lo, hi) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [low, high]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], lo, hi); if (r[0] > r[1]) bad(w, "low above high"); };
     const weights = (w, o, group) => { if (!o || !Object.keys(o).length) return bad(w, "needs at least one entry"); for (const [k, v] of Object.entries(o)) { model(`${w}.${k}`, k, group); num(`${w}.${k}`, v, 0); } if (!Object.values(o).some(v => v > 0)) bad(w, "all weights are 0"); };
+    // the islands' undergrowth: its spacing and clearances, each island type's chances, tables of undergrowth kinds
+    // (src/data/biomes.js KINDS of kind "under") only
+    {
+        const U = SC.UNDERGROWTH, w = "scenery.UNDERGROWTH", under = new Set(C.biomes.KINDS.filter(k => k.kind === "under").map(k => k.model));
+        if (!U) bad(w, "missing");
+        else {
+            num(`${w}.spacing`, U.spacing, 2, 50); num(`${w}.clump`, U.clump, 5, 1000); num(`${w}.above`, U.above, 0, 50); num(`${w}.shore`, U.shore, 0, 200);
+            num(`${w}.slope`, U.slope, 1, 89); num(`${w}.bare`, U.bare, 0, 1); num(`${w}.strip`, U.strip, 0, 200); num(`${w}.stripEnd`, U.stripEnd, 0, 500);
+            range(`${w}.apron.across`, U.apron.across, -50, 300); range(`${w}.apron.along`, U.apron.along, -300, 300);
+            if (!U.default) bad(`${w}.default`, "missing");
+            for (const [t, R] of Object.entries(U)) {
+                if (typeof R !== "object" || !("forest" in R)) continue;
+                for (const k of ["forest", "edge", "open", "dirt"]) num(`${w}.${t}.${k}`, R[k], 0, 0.5);
+                for (const k of ["plants", "edgePlants", "openPlants", "dirtPlants"]) { weights(`${w}.${t}.${k}`, R[k], "vegetation"); for (const m of Object.keys(R[k] || {})) if (!under.has(m)) bad(`${w}.${t}.${k}.${m}`, "is not undergrowth (biomes.KINDS of kind under)"); }
+            }
+        }
+    }
     for (const t of ["high", "balanced"]) {
         const T = SC.TIERS[t], w = `scenery.TIERS.${t}`;
         if (!T) { bad(w, "missing"); continue; }
@@ -542,14 +559,14 @@ export function validateContent(C = CONTENT) {
     // the ground cover (data/groundcover.js): kinds with sane sizes and colours, sets that name real kinds, the
     // islands' and biomes' sets real sets, the tiers' radius, spacing and caps within what a phone can draw
     if (C.groundcover) {
-        const { KINDS: GK, SETS: GS, ISLAND_SETS: GI, BIOME_SETS: GB, RULES: GR, TIERS: GT, SWAY: GW } = C.groundcover;
+        const { KINDS: GK, SETS: GS, ISLAND_SETS: GI, BIOME_SETS: GB, RULES: GR, TIERS: GT, SWAY: GW, HEADS: GH } = C.groundcover;
         const models = new Set(C.scenery.MODELS.vegetation);
         const range = (w, r, lo, hi) => { if (!Array.isArray(r) || r.length !== 2) return bad(w, "must be [lo, hi]"); num(`${w}[0]`, r[0], lo, hi); num(`${w}[1]`, r[1], r[0], hi); };
         for (const [k, K] of Object.entries(GK)) {
             const w = `groundcover.KINDS.${k}`;
             range(`${w}.height`, K.height, 0.05, 3); range(`${w}.width`, K.width, 0.05, 3); num(`${w}.lean`, K.lean, 0, 1);
             for (const c of ["foot", "tip"]) { if (!Array.isArray(K[c]) || K[c].length !== 2) bad(`${w}.${c}`, "must be two colours"); else K[c].forEach((v, i) => hex(`${w}.${c}[${i}]`, v)); }
-            if (K.head) { if (!K.head.colours || !K.head.colours.length) bad(`${w}.head.colours`, "needs a colour"); else K.head.colours.forEach((v, i) => hex(`${w}.head.colours[${i}]`, v)); range(`${w}.head.size`, K.head.size, 0.01, 0.4); }
+            if (K.head) { if (!K.head.colours || !K.head.colours.length) bad(`${w}.head.colours`, "needs a colour"); else K.head.colours.forEach((v, i) => hex(`${w}.head.colours[${i}]`, v)); range(`${w}.head.size`, K.head.size, 0.01, 0.4); if (!(GH || []).includes(K.head.shape)) bad(`${w}.head.shape`, `one of ${(GH || []).join(", ")}`); }
             if (K.model !== undefined) {
                 if (!models.has(K.model)) bad(`${w}.model`, `${K.model} is not one of the scenery's models (data/scenery.js MODELS)`);
                 if (!Array.isArray(K.tint) || K.tint.length !== 2) bad(`${w}.tint`, "a model needs two tints [a, b]"); else K.tint.forEach((v, i) => hex(`${w}.tint[${i}]`, v));
@@ -566,6 +583,7 @@ export function validateContent(C = CONTENT) {
         }
         for (const [t, m] of Object.entries(GI)) for (const slot of ["grass", "forest", "dirt"]) if (!GS[m[slot]]) bad(`groundcover.ISLAND_SETS.${t}.${slot}`, `${m[slot]} is not a set`);
         for (const f of C.biomes.FAMILIES) for (const k of ["open", "forest"]) if (!GB[f] || !GS[GB[f][k]]) bad(`groundcover.BIOME_SETS.${f}.${k}`, "is not a set");
+        for (const f of C.biomes.FAMILIES) if (GB[f] && GB[f].forestFrom !== undefined) range(`groundcover.BIOME_SETS.${f}.forestFrom`, GB[f].forestFrom, 0, 1);
         if (!GS[GB.tundra]) bad("groundcover.BIOME_SETS.tundra", "is not a set");
         num("groundcover.RULES.strip", GR.strip, 0, 50); num("groundcover.RULES.stripEnd", GR.stripEnd, 0, 200); num("groundcover.RULES.above", GR.above, 0, 10);
         num("groundcover.RULES.slope", GR.slope, 0.05, 3); num("groundcover.RULES.bare", GR.bare, 0, 1); range("groundcover.RULES.shore", GR.shore, 0, 30);
@@ -579,7 +597,7 @@ export function validateContent(C = CONTENT) {
             if (!(T.models === true || T.models === false || (Array.isArray(T.models) && T.models.every(m => Object.values(GK).some(K => K.model === m))))) bad(`${w}.models`, "true, false or a list of the kinds' models");
         }
         if (GT.balanced && GT.high && (GT.balanced.max > GT.high.max || GT.balanced.radius > GT.high.radius)) bad("groundcover.TIERS.balanced", "must draw no more than High");
-        for (const k of ["amount", "strength", "calm", "gust"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);
+        for (const k of ["amount", "strength", "calm", "gust", "plants"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);
     }
 
     return errs;

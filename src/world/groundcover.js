@@ -12,14 +12,14 @@
 // edge of the cover never shows. Nothing is drawn when the camera is higher above the ground than the tier's ceiling.
 // Drawing code: Math is fine here.
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, clamp, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
+import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { seaU } from "../render/sea.js";
 import { wantAsset } from "../assets.js";
-import { KINDS, SWAY, TIERS } from "../data/groundcover.js";
+import { KINDS, TIERS } from "../data/groundcover.js";
 import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from "./cover.js";
-import { keepCover, leafGlow } from "./envkit.js";
+import { WIND, keepCover, leafGlow, windAt } from "./envkit.js";
 import { groundAt } from "./jobs.js";
 import { frameNo } from "./origin.js";
 
@@ -27,7 +27,7 @@ import { frameNo } from "./origin.js";
 // ?nocover only the cover
 const Q = typeof location !== "undefined" ? location.search : "";
 export const GC = { tier: "", T: null, cells: new Map(), frameNo: -1, dirty: false, on: !/[?&](noenv|nocover)\b/.test(Q), mesh: null, models: [], stats: { cells: 0, clumps: 0, made: 0, ms: 0, hidden: false, byMesh: {} }, at: { x: 1e9, z: 1e9 }, seen: { x: 1e9, z: 1e9 }, pending: true };
-const uWind = uniform(new THREE.Vector2(0, 0)), uR = uniform(95), uInner = uniform(50), uNear = uniform(20), uShare = uniform(0.3);
+const uR = uniform(95), uInner = uniform(50), uNear = uniform(20), uShare = uniform(0.3);
 const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
 const MODEL_OF = KIND_NAMES.map(k => KINDS[k].model || null);
 // the models the tier draws
@@ -44,7 +44,7 @@ function shareAt(T, d) {
 
 // ---------- the clump of blades ----------
 // ten blades from a disc, each a tapered strip of two segments and a tip (five vertices, three triangles), leaning
-// out from the middle; blades 0–2 carry a small head (two crossed quads) at the tip
+// out from the middle; blades 0–2 carry a small head (two crossed quads) at the tip, its own across in side.w
 function clumpGeometry() {
     const pos = [], side = [], lean = [], head = [], idx = [];
     let seed = 7;
@@ -61,7 +61,7 @@ function clumpGeometry() {
             // the head: two crossed quads round the tip, flagged by side.z = 1
             for (const q of [0, 1]) {
                 const h0 = pos.length / 3, ca = q ? 0 : 1, sa = q ? 1 : 0;
-                for (const [u, v] of [[-1, -0.6], [1, -0.6], [1, 1], [-1, 1]]) { pos.push(bx, tall, bz); side.push(0, 0, 1, 0); lean.push(lx, lz); head.push(u * ca, v, u * sa); }
+                for (const [u, v] of [[-1, -0.6], [1, -0.6], [1, 1], [-1, 1]]) { pos.push(bx, tall, bz); side.push(0, 0, 1, u); lean.push(lx, lz); head.push(u * ca, v, u * sa); }
                 idx.push(h0, h0 + 1, h0 + 2, h0, h0 + 2, h0 + 3);
             }
         }
@@ -97,34 +97,54 @@ function common() {
     const widen = clamp(float(1).div(sqrt(max(thin, 0.05))), 1, 1.4);
     const cy = P.w.cos(), sy = P.w.sin();
     const rot = v => vec3(v.x.mul(cy).sub(v.z.mul(sy)), v.y, v.x.mul(sy).add(v.z.mul(cy)));
-    // the wind: a slow sway and a quicker flutter, gusts rolling across the field in the wind's direction
-    const t = seaU.uTime, wl = length(uWind), wdir = uWind.div(max(wl, 0.001));
-    const gust = sin(P.x.mul(wdir.x).add(P.z.mul(wdir.y)).div(SWAY.gust).sub(t.mul(1.3).mul(wl.mul(0.25).add(0.6)))).mul(0.5).add(0.5);
-    const amt = wl.div(SWAY.strength).add(SWAY.calm).min(1.6).mul(SWAY.amount);
-    // k: how far this point moves (m at full sway); ph: its phase (the clump's, and a card's own for the models)
-    const windAt = (k, ph = Tt.w) => {
-        const sway = sin(t.mul(2.1).add(ph)).mul(0.35).add(sin(t.mul(4.7).add(ph.mul(1.7))).mul(0.12)).add(gust.mul(0.9)).mul(amt);
-        const across = sin(t.mul(1.6).add(ph.mul(2.3))).mul(amt).mul(0.35);
-        return vec3(wdir.x.mul(sway).sub(wdir.y.mul(across)), 0, wdir.y.mul(sway).add(wdir.x.mul(across))).mul(k).add(vec3(0, sway.abs().mul(k).mul(-0.25), 0));
-    };
-    return { P, S, C, Tt, show, widen, rot, windAt, d };
+    // the wind (world/envkit.js windAt, the same as the bushes'): k how far this point moves (m at full sway), ph its
+    // phase (the clump's, and a card's own for the models)
+    const wind = windAt(P.x, P.z), windAt_ = (k, ph = Tt.w) => wind(k, ph);
+    return { P, S, C, Tt, show, widen, rot, windAt: windAt_, d };
 }
 
+// a head's shape, cut out of its quad (q: across and up, -1 to 1; shape: data/groundcover.js HEADS' index) as an
+// alpha: 0 a round head, 1 a daisy's rays round a yellow eye, 2 a cup of five petals round a dark eye, 3 a spike of
+// florets narrowing to the top, 4 a seed head (a slim ellipse). Returns [the alpha, how much of the eye's colour]
+function headShape(q, shape) {
+    const r = length(q), a = atan(q.y, q.x);
+    const is = k => float(1).sub(clamp(abs(shape.sub(k)).mul(4), 0, 1));
+    const ray = abs(cos(a.mul(6))), lobe = abs(cos(a.mul(2.5)));
+    const t = q.y.mul(0.5).add(0.5), spikeW = float(0.7).sub(t.mul(0.45)).mul(abs(sin(q.y.mul(13))).mul(0.35).add(0.65));
+    // each shape's edge as a signed distance (inside > 0), then picked
+    const round = float(0.85).sub(r);
+    const rays = float(0.42).add(pow(ray, 0.7).mul(0.5)).sub(r);
+    const cup = float(0.7).add(lobe.mul(0.22)).sub(r);
+    const spike = min(spikeW.sub(abs(q.x)), float(0.95).sub(abs(q.y)));
+    const seed = float(0.95).sub(length(vec3(q.x.div(0.42), q.y, 0)));
+    const edge = round.mul(is(0)).add(rays.mul(is(1))).add(cup.mul(is(2))).add(spike.mul(is(3))).add(seed.mul(is(4)));
+    const eye = float(1).sub(smoothstep(0.2, 0.3, r)).mul(is(1).add(is(2)));
+    return [step(0, edge), eye];
+}
 function bladeMaterial() {
     const { P, S, C, Tt, show, widen, rot, windAt } = common();
-    const H = attribute("aH", "vec4"), base = attribute("position", "vec3"), sd = attribute("aSide", "vec4"), ln = attribute("aLean", "vec2"), hd = attribute("aHead", "vec3");
-    const t = base.y, isHead = sd.z, h = S.x, w = S.y.mul(widen);
+    const H = attribute("aH", "vec4"), M = attribute("aM", "vec4"), base = attribute("position", "vec3"), sd = attribute("aSide", "vec4"), ln = attribute("aLean", "vec2"), hd = attribute("aHead", "vec3");
+    const t = base.y, isHead = sd.z, h = S.x, w = S.y.mul(widen), shape = M.w;
     // a blade: its foot on the clump's disc, its sides tapering in, bending out along its lean as it rises
     const bend = t.mul(t).mul(S.z).mul(h);
     const halfW = h.mul(0.03).add(0.012).mul(float(1).sub(t.mul(0.35)));
     let local = vec3(base.x.mul(w).mul(0.5).add(sd.x.mul(halfW)).add(ln.x.mul(bend)), t.mul(h).mul(float(1).sub(S.z.mul(0.35).mul(t))), base.z.mul(w).mul(0.5).add(sd.y.mul(halfW)).add(ln.y.mul(bend)));
-    local = local.add(hd.mul(S.w).mul(isHead));
+    // the heads: spikes and seed heads tall and slim, the rest as wide as they are tall
+    const tall = shape.greaterThan(2.5), hs = vec3(tall.select(float(0.75), float(1.15)), tall.select(float(2.4), float(1.15)), tall.select(float(0.75), float(1.15)));
+    local = local.add(hd.mul(hs).mul(S.w).mul(isHead));
     const pos = P.xyz.add(rot(local).add(windAt(t.mul(t).mul(h))).mul(show));
-    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
-    // dark at the foot, where the clump shades itself, to the lighter tip; the heads their own colour
-    const col = mix(mix(C.xyz, Tt.xyz, pow(t, 0.8)).mul(t.mul(0.45).add(0.55)), H.xyz, isHead);
-    m.colorNode = vec4(varying(col), 1);
+    // the head's shape cut out of its quad (the blades are whole), and its eye
+    const vq = varying(vec3(sd.w, hd.y.sub(0.2).div(0.8), isHead)), vs = varying(shape);
+    const [cut, eye] = headShape(vq.xy, vs);
+    m.opacityNode = mix(float(1), cut, vq.z);
+    // dark at the foot, where the clump shades itself, to the lighter tip; the heads their own colour (a daisy's eye
+    // yellow, a cup's dark, a spike lighter towards its top)
+    const col = varying(mix(mix(C.xyz, Tt.xyz, pow(t, 0.8)).mul(t.mul(0.45).add(0.55)), H.xyz, isHead));
+    const eyeCol = vs.lessThan(1.5).select(vec3(0.85, 0.55, 0.04), col.mul(0.18));
+    const spikeLit = vs.greaterThan(2.5).select(vq.y.mul(0.2).add(0.95).mul(abs(sin(vq.y.mul(13))).mul(0.25).add(0.8)), float(1));
+    m.colorNode = vec4(mix(col.mul(spikeLit), eyeCol, eye.mul(vq.z)), 1);
     m.emissiveNode = leafGlow(0.6);
     // lit as the ground is (the normal straight up, leaning a little with the blade), so a meadow and the ground under
     // it shade alike; the heads face the sky
@@ -249,10 +269,12 @@ function dropAll() {
 // ---------- each frame ----------
 const keyOf = (f, X, Y) => `${f}/${X}/${Y}`;
 export function groundCoverFrame(cam, windV, budgetMs = 2) {
+    // the wind for everything that sways (the cover and the bushes, world/envkit.js), set even with the cover off
+    if (windV) WIND.dir.value.set(windV.x, windV.z);
+    WIND.time.value = seaU.uTime.value;
     if (!GC.on) { for (const me of allMeshes()) me.visible = false; return; }
     setTier();
     const T = GC.T, t0 = performance.now();
-    if (windV) uWind.value.set(windV.x, windV.z);
     // the floating origin moved: every clump is somewhere else in the new frame
     if (GC.frameNo !== frameNo) { GC.cells.clear(); GC.frameNo = frameNo; GC.dirty = true; }
     const agl = cam.y - Math.max(0, groundAt(cam.x, cam.z));

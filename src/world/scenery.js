@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
-import { GROUND_STATE, groundMaterial, wantGround, wantStrips } from "./ground.js";
+import { GROUND_STATE, groundMaterial, splatWeights, wantGround, wantStrips } from "./ground.js";
 import { FL, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, setImpostorNear } from "./flora.js";
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
-import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks } from "./scatter.js";
+import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
+import { biomeFloraHome } from "./biomeflora.js";
 import { AIRFIELD, AIRFIELD_LIGHTS, BOATS, PLANTS, TIERS } from "../data/scenery.js";
 import { camera, renderer, scene } from "../render/graphics.js";
 import { save } from "../progress.js";
@@ -89,6 +90,7 @@ export function sceneryDrop(is) {
     SC.waiting.delete(is);
     SC.queue = SC.queue.filter(q => q !== is);
     floraDrop(is);
+    biomeFloraHome(is, null);
     dropProps(is);
     if (is.afOwner) dropProps(is.afOwner);
     SC.boats = SC.boats.filter(b => b.is !== is);
@@ -114,6 +116,10 @@ function place(is, G) {
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
     is.scenery = { plants: plants.x.length, rocks: rocks.x.length, props: S.props.length, boats: S.boats.length, villages: S.villages.map(v => ({ x: Math.round(v.x), z: Math.round(v.z), houses: v.n })), landmarks: S.props.filter(p => p.landmark).map(p => ({ model: p.model, x: Math.round(p.x), z: Math.round(p.z) })) };
     floraAdd(is, plants);
+    // the undergrowth (bushes, logs, stones, saplings), drawn with the streamed ground's (world/biomeflora.js)
+    const under = scatterUnder(is, G, S.keep, (h, ny, x, z, out) => splatWeights(is, h, ny, x, z, out));
+    is.scenery.under = under.x.length;
+    biomeFloraHome(is, under);
     rocks.kind.forEach((k, i) => {
         const name = ROCK_NAMES[k];
         _q.setFromEuler(_e.set((rocks.tint[i] - 0.5) * 0.3, rocks.yaw[i], (rocks.keep[i] - 0.5) * 0.3));

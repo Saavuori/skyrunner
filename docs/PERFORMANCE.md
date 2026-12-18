@@ -671,6 +671,45 @@ more (still well over 300 fps). The volumetric clouds' own share could not be to
 Balanced has neither the cascades nor the volumetric clouds); if the cascades prove too dear on weaker desktops,
 three cascades or the ground not casting (`src/data/terrain.js` `shadows`) are the first things to try.
 
+## Flora, third round: flower heads, swaying bushes, home undergrowth, far tree shadows (18 December 2026)
+
+What it adds. On every setting: the flower heads cut to a shape in the blade material (a few ALU ops and an alpha
+test per head pixel, no new draws), the bushes' and saplings' sway (one vertex offset in the plants' own materials,
+no new draws), and the home islands' undergrowth (2,773 bushes, logs, stumps, stones and saplings on the nine home
+islands, placed once when an island is built, drawn by the streamed plants' batches: one draw per material and band,
+shared with the generated land). On High only: the far plants' shadows, the impostor cards drawn upright and turned
+to the sun into shadow cascades 2 to 4 with an alpha test, one more draw per cascade, culled by the cascades' own
+frusta (`?nofarshadows` turns them off).
+
+`node tests/perf.js --setups=High,Balanced`, two runs of `main` (cfcb3e3) and four of this branch taken in turn, and
+two of this branch with `--query=nofarshadows` (High only). Frame time is the runs' lower and higher; the game's own
+time per frame is the lowest; draws are from the first run (they swing by a few tens with what has streamed in).
+
+| Set-up | Scene | Frame, main | Frame, this | Game, main | Game, this | Draws, main | Draws, this | Frame, no far shadows | Game | Draws |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| High | strip | 10.99 / 14.08 | 10.90 / 17.07 | 10.02 | 9.95 | 589 | 680 | 9.94 / 12.32 | 9.10 | 677 |
+| High | climbout | 6.82 / 15.05 | 6.28 / 9.54 | 5.97 | 5.45 | 435 | 421 | 5.98 / 9.23 | 5.15 | 408 |
+| High | low-sea | 6.11 / 13.37 | 5.49 / 7.04 | 5.09 | 4.49 | 137 | 139 | 5.02 / 5.65 | 4.10 | 136 |
+| High | coast-low | 4.75 / 13.22 | 4.10 / 6.26 | 3.63 | 3.96 | 87 | 420 | 4.00 / 5.28 | 3.83 | 440 |
+| High | land-high | 5.10 / 8.49 | 4.54 / 7.02 | 4.09 | 3.56 | 327 | 381 | 4.96 / 6.47 | 3.99 | 399 |
+| High | hills-low | 5.26 / 8.02 | 4.99 / 6.69 | 4.10 | 3.96 | 353 | 462 | 4.80 / 7.53 | 3.91 | 494 |
+| High | gen-field | 8.84 / 14.18 | 9.14 / 12.37 | 7.86 | 8.20 | 438 | 442 | 10.83 / 11.75 | 9.71 | 439 |
+| Balanced | strip | 1.95 / 3.66 | 1.96 / 3.14 | 1.62 | 1.66 | 262 | 263 | | | |
+| Balanced | climbout | 1.55 / 3.53 | 1.49 / 1.86 | 1.19 | 1.14 | 185 | 183 | | | |
+| Balanced | low-sea | 1.55 / 4.98 | 1.57 / 2.70 | 1.20 | 1.23 | 166 | 162 | | | |
+| Balanced | coast-low | 1.25 / 3.76 | 1.31 / 1.65 | 0.92 | 0.96 | 64 | 74 | | | |
+| Balanced | land-high | 1.66 / 2.70 | 1.64 / 2.10 | 1.26 | 1.24 | 74 | 76 | | | |
+| Balanced | hills-low | 1.53 / 1.63 | 1.58 / 2.05 | 1.14 | 1.21 | 85 | 82 | | | |
+| Balanced | gen-field | 1.84 / 1.84 | 1.62 / 2.15 | 1.46 | 1.28 | 93 | 93 | | | |
+
+So the frame time is the same as main's within the noise on both settings. The draws at the home strip on High go up
+by about 90: the undergrowth's batches in the view and in the four cascades (on Balanced, with one shadow map and
+the undergrowth's shorter reach, by one). The far shadows themselves cost a few draws (strip 677 → 680) and nothing
+that shows in the frame time; the coast-low line of `main` (87 draws) caught the scene before its tiles had streamed
+in. The flower heads and the sway add no draws. The Balanced object budget check (80 objects at the strip) still
+passes with 74. The home undergrowth makes the streamed plants' models load at home too (they were loaded only over
+generated land before); they are the same models, cached once.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

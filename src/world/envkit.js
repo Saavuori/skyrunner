@@ -1,11 +1,39 @@
 import * as THREE from "three";
-import { cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, log2, max, min, mix, normalViewGeometry, normalize, positionWorld, texture, uv, vec2, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, length, log2, max, min, mix, normalViewGeometry, normalize, positionLocal, positionWorld, sin, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { translucency } from "../render/sky.js";
+import { SWAY } from "../data/groundcover.js";
 
 // The sun through a leaf or blade (render/sky.js translucency): what a material adds to its emissive where the camera
 // looks towards the sun through it, in the leaf's own colour. thin: how much light it lets through (0 to 1)
 export const leafGlow = thin => translucency(normalize(positionWorld.sub(cameraPosition)), float(thin)).mul(diffuseColor.rgb);
+
+// ---------- the wind in the plants ----------
+// One wind for everything that sways (the ground cover, world/groundcover.js, and the flora set's bushes and
+// saplings here): its direction and strength (m/s, x and z, from physics.js windV) and the clock, set once a frame by
+// world/groundcover.js. windAt(px, pz) is the wind at a point of the ground (gusts roll across the field in the wind's
+// direction, SWAY.gust m apart); it returns (k, ph) → the offset (m) of a point that moves k m at full sway, at
+// phase ph: a slow sway, a quicker flutter, the gusts, a little across the wind, and dipping as it bends.
+export const WIND = { dir: uniform(new THREE.Vector2(0, 0)), time: uniform(0) };
+export function windAt(px, pz) {
+    const t = WIND.time, wl = length(WIND.dir), wdir = WIND.dir.div(max(wl, 0.001));
+    const gust = sin(px.mul(wdir.x).add(pz.mul(wdir.y)).div(SWAY.gust).sub(t.mul(1.3).mul(wl.mul(0.25).add(0.6)))).mul(0.5).add(0.5);
+    const amt = wl.div(SWAY.strength).add(SWAY.calm).min(1.6).mul(SWAY.amount);
+    return (k, ph) => {
+        const sway = sin(t.mul(2.1).add(ph)).mul(0.35).add(sin(t.mul(4.7).add(ph.mul(1.7))).mul(0.12)).add(gust.mul(0.9)).mul(amt);
+        const across = sin(t.mul(1.6).add(ph.mul(2.3))).mul(amt).mul(0.35);
+        return vec3(wdir.x.mul(sway).sub(wdir.y.mul(across)), 0, wdir.y.mul(sway).add(wdir.x.mul(across))).mul(k).add(vec3(0, sway.abs().mul(k).mul(-0.25), 0));
+    };
+}
+// a batched plant's sway (the flora set's bushes and saplings): its second UV set is the wind channel (assets/env/
+// README.md, "Wind": x the sway weight, 0 at the root to 1 at the tips, y a phase per card), SWAY.plants m at full
+// weight; the phase also wanders across the ground, so neighbours don't sway in step. positionLocal here is already
+// in the batch's frame (three.js places each copy before the material's position node), which is the world's.
+function plantSway() {
+    const w = attribute("uv1", "vec2"), p = positionLocal;
+    const ph = w.y.mul(6.283).add(p.x.mul(0.37)).add(p.z.mul(0.29));
+    return p.add(windAt(p.x, p.z)(w.x.mul(SWAY.plants), ph));
+}
 
 // ---------- the scenery's models as kits: geometry by level of detail and material, ready to batch ----------
 // Each model in assets/env/ (assets/env/README.md is the contract) is a root with <name>_LOD0 (the full model) and,
@@ -20,10 +48,12 @@ export const leafGlow = thin => translucency(normalize(positionWorld.sub(cameraP
 export const KITS = new Map();
 const SHARED = new Map();
 // every attribute as plain 32-bit floats, colours as RGBA, with an index: so any two geometries of a material merge and batch
-function plain(src) {
+// (wind: keep the second UV set, the wind channel, zeros where the file has none, so every geometry of a swaying
+// material carries it)
+function plain(src, wind = false) {
     const g = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(src.attributes)) {
-        if (!["position", "normal", "uv", "color"].includes(k)) continue;
+        if (!["position", "normal", "uv", "color", ...(wind ? ["uv1"] : [])].includes(k)) continue;
         // colours as RGBA (alpha 1 where the file has none): batched with three components, the palm fronds' cut-out
         // test lost most of their leaflets on WebGPU
         const n = a.count, size = k === "color" ? 4 : a.itemSize, out = new Float32Array(n * size);
@@ -31,6 +61,7 @@ function plain(src) {
         g.setAttribute(k, new THREE.BufferAttribute(out, size));
     }
     const n = src.attributes.position.count;
+    if (wind && !g.attributes.uv1) g.setAttribute("uv1", new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     if (src.index) g.setIndex(Array.from({ length: src.index.count }, (_, i) => src.index.getX(i)));
     else g.setIndex(Array.from({ length: n }, (_, i) => i));
     return g;
@@ -76,6 +107,8 @@ function material(kit, m) {
                 if (/^flora\./.test(name)) { m.normalMap = null; m.normalNode = normalize(mix(normalViewGeometry.mul(faceDirection), cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz, 0.55)); }
             }
             else m.side = THREE.FrontSide;
+            // the flora set's bushes and saplings (leaves, twigs and bark) sway in the wind by their second UV set
+            if (/^flora\./.test(name)) { m.positionNode = plantSway(); m.userData.wind = true; }
         } else if (/^K_/.test(name)) {
             m.userData.lamp = m.emissiveIntensity || 1;
         } else m.side = m.side === THREE.DoubleSide && !/sailing_yacht|windsock/.test(kit) ? THREE.FrontSide : m.side;
@@ -118,7 +151,7 @@ export function kitFrom(name, gltf, moving = []) {
         }
         const mat = material(name, o.material), key = mat.userData.key;
         kit.mats.set(key, mat);
-        const g = plain(o.geometry);
+        const g = plain(o.geometry, !!mat.userData.wind);
         if (part) {
             // in the part's own frame
             const pi = new THREE.Matrix4().copy(part.matrixWorld).invert();
