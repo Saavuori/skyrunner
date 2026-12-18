@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
-import { LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
+import { LAYER, LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
 import { SV, rowElev, skyRadiance, setTurbidity, transmittance } from "./atmosphere.js";
 import { ATMOSPHERE as ATM } from "../data/weather.js";
 import { fromDisplay, toDisplay } from "./tone.js";
@@ -277,7 +277,7 @@ export function placeSunShadow(at, dir) {
 // cabin), the furthest out to 2.5 km (hills', houses' and trees' long shadows at a low sun), faded out at its far end.
 // Each cascade's box is snapped to its texels (no shimmer as the view moves) and its depth range and bias are its own:
 // the bias in metres grows with the texel. On Balanced the single 110 m box (placeSunShadow) stays.
-export const SHADOWS = { csm: null, box: null, far: 2500, cascades: 4, splits: [60, 250, 900], margin: 400, key: "" };
+export const SHADOWS = { csm: null, box: null, far: 2500, cascades: 4, terrainIn: 2, splits: [60, 250, 900], margin: 400, key: "", turn: 0 };
 function makeCSM() {
     const csm = new CSMShadowNode(sun, { cascades: SHADOWS.cascades, maxFar: SHADOWS.far, mode: "custom", lightMargin: SHADOWS.margin,
         customSplitsCallback: (n, near, far, breaks) => { for (const d of SHADOWS.splits) breaks.push(d / far); breaks.push(1); } });
@@ -296,9 +296,17 @@ function tuneCascades(csm) {
         // (bias: about a texel and a half, in depth units of this cascade's range; and along the normal, a texel)
         l.shadow.bias = -(texel * 1.5 + 0.03) / c.far; l.shadow.normalBias = texel * (i ? 1.2 : 0.8);
         l.shadow.radius = i ? 1.5 : 2.5;
-        // the far plants' shadow cards (world/flora.js SHADOW_LAYER, 7) only in the far cascades: the nearest has the
-        // models' own shadows
-        if (i) l.shadow.camera.layers.enable(7);
+        // what each draws: the streamed ground only into the two nearest (its draws were most of what the cascades
+        // cost, and its shadows that far out are its own hills' shading, which the light already gives); the far
+        // plants' shadow cards (world/flora.js SHADOW_LAYER, 7) only into the far ones (the nearest has the models'
+        // own shadows); the aircraft, trees and buildings into all
+        // (a shadow camera that sees only the default layer takes the view's layers instead: hence the empty one)
+        c.layers.set(0);
+        if (i < SHADOWS.terrainIn) c.layers.enable(LAYER.terrain);
+        if (i) c.layers.enable(7);
+        if (c.layers.mask === 1) c.layers.enable(LAYER.none);
+        // the far ones drawn every other frame, by turns (they move a texel at a time, and slowly)
+        l.shadow.autoUpdate = i < 2;
     });
 }
 // on (High) or off (Balanced): the materials that receive the sun's shadow are rebuilt for the change
@@ -318,6 +326,9 @@ export function cascadeFrame(cam) {
     if (!csm || !csm.camera) return;
     const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}`;
     if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
+    // the far cascades by turns: one of them each frame (each every other frame on four)
+    const far = csm.lights.length - 2;
+    if (far > 0) { SHADOWS.turn = (SHADOWS.turn + 1) % far; csm.lights.forEach((l, i) => { if (i >= 2 && i - 2 === SHADOWS.turn) l.shadow.needsUpdate = true; }); }
 }
 // For the plants' materials (world/flora.js, world/groundcover.js and friends): the light that comes through a leaf
 // from the sun behind it, in linear light, to add to a foliage material's emissive or colour. viewDir: from the camera

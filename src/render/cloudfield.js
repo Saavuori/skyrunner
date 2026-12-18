@@ -26,7 +26,7 @@ export const cloudMap = new THREE.DataTexture(data, N, N);
 cloudMap.magFilter = cloudMap.minFilter = THREE.LinearFilter; cloudMap.wrapS = cloudMap.wrapT = THREE.ClampToEdgeWrapping; cloudMap.generateMipmaps = false;
 // the map's channels: R cover (0 to 1), G the top above the base (/ TOPS m), B the base above the layer's (/ LIFT m),
 // A darkness (the shower clouds)
-export const TOPS = 3000, LIFT = 500;
+export const TOPS = 3000, LIFT = 4000;
 // (each puff's footprint, and the spacing between them, a little larger than the puff clusters draw it: the volume's
 // edges are eroded by the noise, where a puff's are a soft disc)
 const SPREAD = 1.3;
@@ -98,7 +98,7 @@ export function fieldAt(x, z, out = _f) {
 // ---------- the 3D noise the clouds are carved from ----------
 // Tileable, 64³, four channels (Schneider's "Perlin-Worley" scheme, as in Horizon Zero Dawn's clouds): R the
 // billowing shape (Perlin noise eroded by Worley cells: round heaps, not blobs), G, B and A Worley noise at three
-// finer scales (the cauliflower edges). Made on the CPU once, when the volumetric clouds are first wanted (about a
+// finer scales (sampled smaller, render/vclouds.js VC.detail) (the cauliflower edges). Made on the CPU once, when the volumetric clouds are first wanted (about a
 // fifth of a second here).
 export const NOISE = { size: 64, tex: null, ms: 0 };
 // feature points, one in each of P³ cells, padded with a cell of wrapped neighbours all round (so no modulo per lookup)
@@ -141,20 +141,22 @@ function gradients(P, seed) {
 export function cloudNoise() {
     if (NOISE.tex) return NOISE.tex;
     const t0 = performance.now(), S = NOISE.size, d = new Uint8Array(S * S * S * 4);
-    const W4 = worleyPoints(4, 11), W8 = worleyPoints(8, 12), W16 = worleyPoints(16, 13), W32 = worleyPoints(32, 14);
-    const G4 = gradients(4, 21), G8 = gradients(8, 22), G16 = gradients(16, 23);
+    // (no feature smaller than four texels: the texture is filtered linearly, and a cell only two texels across shows
+    // its facets once the cloud's edge is cut from it sharply, the clouds looking built of little blocks)
+    const W4 = worleyPoints(4, 11), W8 = worleyPoints(8, 12), W16 = worleyPoints(16, 13);
+    const G4 = gradients(4, 21), G8 = gradients(8, 22);
     const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
     for (let z = 0, q = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, q += 4) {
         const X = (x + 0.5) / S, Y = (y + 0.5) / S, Z = (z + 0.5) / S;
-        const w4 = worley(W4, X, Y, Z), w8 = worley(W8, X, Y, Z), w16 = worley(W16, X, Y, Z), w32 = worley(W32, X, Y, Z);
-        const p = clamp01((perlin(G4, 4, X, Y, Z) * 0.6 + perlin(G8, 8, X, Y, Z) * 0.28 + perlin(G16, 16, X, Y, Z) * 0.12) * 0.75 + 0.5);
-        const wf = w4 * 0.625 + w8 * 0.25 + w16 * 0.125;
+        const w4 = worley(W4, X, Y, Z), w8 = worley(W8, X, Y, Z), w16 = worley(W16, X, Y, Z);
+        const p = clamp01((perlin(G4, 4, X, Y, Z) * 0.68 + perlin(G8, 8, X, Y, Z) * 0.32) * 0.75 + 0.5);
+        const wf = w4 * 0.7 + w8 * 0.3;
         // Perlin–Worley: the Perlin noise remapped from the Worley's floor to 1
         const pw = clamp01((p - (wf - 1)) / (1 - (wf - 1)) - 0.5) * 2;
         d[q] = Math.round(clamp01(pw * 0.55 + wf * 0.45) * 255);
-        d[q + 1] = Math.round(clamp01(w8 * 0.625 + w16 * 0.25 + w32 * 0.125) * 255);
-        d[q + 2] = Math.round(clamp01(w16 * 0.625 + w32 * 0.375) * 255);
-        d[q + 3] = Math.round(clamp01(w32) * 255);
+        d[q + 1] = Math.round(clamp01(w4 * 0.625 + w8 * 0.25 + w16 * 0.125) * 255);
+        d[q + 2] = Math.round(clamp01(w8 * 0.625 + w16 * 0.375) * 255);
+        d[q + 3] = Math.round(clamp01(w16) * 255);
     }
     const tex = new THREE.Data3DTexture(d, S, S, S);
     tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;

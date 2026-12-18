@@ -19,7 +19,7 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
 // (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
-export const VC = { steps: 110, light: 6, sigma: 0.06, scale: 950, detail: 190, blend: 0.85, maxDist: 9000 };
+export const VC = { steps: 180, light: 6, sigma: 0.06, scale: 950, detail: 110, blend: 0.85, maxDist: 9000 };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -36,7 +36,7 @@ class CloudsNode extends THREE.Node {
         this._depth.texture.minFilter = this._depth.texture.magFilter = this._front.texture.minFilter = this._front.texture.magFilter = THREE.NearestFilter;
         this._march.texture.name = "clouds.march"; this._resolve.texture.name = "clouds.resolve"; this._history.texture.name = "clouds.history";
         this.U = { invProj: uniform(new THREE.Matrix4()), camWorld: uniform(new THREE.Matrix4()), camPos: uniform(new THREE.Vector3()), prevView: uniform(new THREE.Matrix4()), prevProj: uniform(new THREE.Matrix4()),
-            frame: uniform(0), res: uniform(new THREE.Vector2(1, 1)), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
+            frame: uniform(0), jit: uniform(new THREE.Vector2()), pix: uniform(0.003), res: uniform(new THREE.Vector2(1, 1)), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
         this._depthMat = new THREE.NodeMaterial(); this._depthMat.name = "clouds.depth";
         // how far the scene is (m) at a full-resolution position (the sky is far), and the half-resolution depth
         const U = this.U;
@@ -66,10 +66,15 @@ class CloudsNode extends THREE.Node {
         U.invProj.value.copy(_cam.projectionMatrixInverse); U.camWorld.value.copy(_cam.matrixWorld); U.camPos.value.setFromMatrixPosition(_cam.matrixWorld);
         this._lastView.copy(_cam.matrixWorldInverse); this._lastProj.copy(_cam.projectionMatrix);
         U.frame.value = this._frame++ % 64;
+        // where in its pixel this frame's ray goes (a low-discrepancy sequence: over a few frames the temporal pass sees
+        // the whole pixel, so the clouds' edges are smooth rather than stepped at the half resolution)
+        U.jit.value.set((this._frame * 0.7548776662) % 1 - 0.5, (this._frame * 0.5698402910) % 1 - 0.5);
         _state = THREE.RendererUtils.resetRendererState(renderer, _state);
         const size = renderer.getDrawingBufferSize(_size);
         if (this.setSize(size.width, size.height)) U.fresh.value = 1;
         U.full.value.set(size.width, size.height);
+        // the angle one half-resolution pixel spans (rad): how much of a cloud it covers at a distance
+        U.pix.value = 2 * Math.tan(THREE.MathUtils.degToRad(_cam.fov) / 2) / U.res.value.y;
         renderer.setClearColor(0x000000, 1);
         _quad.material = this._depthMat; renderer.setRenderTarget(this._depth); _quad.render(renderer);
         _quad.material = this._marchMat; renderer.setRenderTarget(this._march); _quad.render(renderer);
@@ -94,23 +99,36 @@ class CloudsNode extends THREE.Node {
         });
         const halfDepth = this._halfDepth;
         // the cloud's density at P (per metre); cheap: without the fine erosion (the light march's far samples)
-        const density = (P, cheap) => {
+        // t: how far P is along the ray, for how fine the erosion may be (a pixel there must not hold several of its
+        // cells, or the edges turn to grain: the fine noise fades into a coarser one, then into none, with distance)
+        const density = (P, cheap, t = null) => {
             const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5)), q = P.sub(cfU.uWind);
             // the cloud's top here: the cover map's dome, raised into towers and lowered between them by a slow noise
             // (so the tops are heaped, never a plateau)
             const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
-            const top = m.g.mul(TOPS).mul(tw.mul(1.4).add(0.35)), base = cfU.uBase.add(m.b.mul(LIFT)), h = P.y.sub(base).div(max(top, 1));
+            const top = m.g.mul(TOPS).mul(tw.mul(1.4).add(0.35)), base = cfU.uBase.add(m.b.mul(LIFT));
+            // the lobes: a Worley noise of cells about a hundred metres across, which swells the heap where a cell is
+            // and pinches it between them, up its sides and over its top (else the cover map's smooth domes show)
+            const qd = q.mul(vec3(1, 1.4, 1)), fb = e => e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
+            const lobe = fb(texture3D(noise, qd.div(VC.detail * 4)));
+            const h = P.y.sub(base).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
             // (and narrower as it rises: a heap, not a column)
-            const shape = m.r.mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(h, 0, 1), 1.5)), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
+            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), 1.5)), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
-            let d = smoothstep(shape.oneMinus(), shape.oneMinus().add(0.22), n).mul(smoothstep(0, 0.15, shape));
+            let d = smoothstep(shape.oneMinus(), shape.oneMinus().add(0.32), n).mul(smoothstep(0, 0.15, shape));
             if (!cheap) {
-                const e = texture3D(noise, q.mul(vec3(1, 1.4, 1)).div(VC.detail)), fbm = e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
-                // the edges eaten away: wisps low in the cloud, billows (the cauliflower) higher up
-                const er = mix(fbm.oneMinus(), fbm, clamp(h.mul(3), 0, 1)).mul(0.6);
-                d = smoothstep(er, er.add(0.3), d);
+                const fine = fb(texture3D(noise, qd.div(VC.detail)));
+                // (a cell of the fine noise is detail / 64 m: it shows while a pixel spans less than two of them)
+                const foot = t ? t.mul(U.pix) : float(0), cell = VC.detail / 64;
+                const fbm = mix(lobe, lobe.mul(0.4).add(fine.mul(0.6)), smoothstep(cell * 3, cell * 1.5, foot)), strength = smoothstep(cell * 4 * 4, cell * 4 * 2, foot);
+                // the edges eaten away: wisps low in the cloud (eaten where the cells are), billows higher up (eaten
+                // between them, which leaves their round lobes standing: the cauliflower)
+                const er = mix(fbm, fbm.oneMinus(), clamp(h.mul(3), 0, 1)).mul(strength.mul(0.5).add(0.25));
+                d = smoothstep(er, er.add(0.25), d);
+                // (thin towards the edges, so they are soft and wisps show through)
+                d = d.mul(d).mul(d.mul(-0.5).add(1.5));
             }
             // the shower clouds are denser
             return d.mul(VC.sigma).mul(m.a.mul(0.8).add(1));
@@ -144,49 +162,57 @@ class CloudsNode extends THREE.Node {
             return vec4(d, 0, 0, 1);
         });
         const march = Fn(() => {
-            const p = uv(), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
+            const p = uv().add(U.jit.div(U.res)), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
             const T = float(1).toVar(), S = vec3(0).toVar();
             If(t1.greaterThan(t0), () => {
                 const L = normalize(CL.uL), cosT = dot(rd, L);
-                const sunC = lin(CL.uSunC), ambC = lin(CL.uAmbC), topC = lin(CL.uTop);
+                const sunC = lin(CL.uSunC), ambC = lin(CL.uAmbC), topC = lin(CL.uTop), sunGrey = mix(sunC, vec3(dot(sunC, vec3(0.2126, 0.7152, 0.0722))), 0.6);
                 // the phase: forward (the silver lining) and a little back-scatter
                 const ph1 = mix(hg(cosT, 0.8), hg(cosT, -0.2), 0.35), ph2 = mix(hg(cosT, 0.4), hg(cosT, -0.1), 0.35), ph3 = mix(hg(cosT, 0.2), hg(cosT, -0.05), 0.35);
                 const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.mul(vec2(5.588, 7.931))));
-                const t = t0.toVar();
+                const t = t0.toVar(), fine = float(0).toVar(), miss = float(0).toVar();
                 const haze = hazeColor(rd);
                 Loop(VC.steps, () => {
                     If(t.greaterThanEqual(t1).or(T.lessThan(0.01)), () => { Break(); });
-                    const dt = max(t.mul(0.011), 22).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    // two paces: long strides through clear air (longer still where the map has no cloud), and where
+                    // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
+                    // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
+                    const dt = fine.greaterThan(0.5).select(clamp(t.mul(0.0025), 3, 14), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
                     const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
-                    If(m.r.lessThan(0.004), () => { dt.mulAssign(3); });
-                    If(m.r.greaterThanEqual(0.004), () => {
-                        const sig = density(P, false);
-                        If(sig.greaterThan(0.0002), () => {
+                    If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
+                    If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
+                        If(density(P, true).greaterThan(0.00005), () => { fine.assign(1); miss.assign(0); dt.assign(0); });
+                    }).ElseIf(m.r.greaterThanEqual(0.004), () => {
+                        const sig = density(P, false, t);
+                        If(sig.lessThan(0.0002), () => { miss.addAssign(1); If(miss.greaterThan(8), () => { fine.assign(0); }); });
+                        If(sig.greaterThanEqual(0.0002), () => {
+                            miss.assign(0);
                             // light towards the sun: six samples, further apart as they go
                             const od = float(0).toVar(), s0 = float(0).toVar();
                             for (let k = 0; k < VC.light; k++) {
                                 const s1 = 14 * Math.pow(1.9, k);
-                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), k > 2).mul(s1 - (k ? 14 * Math.pow(1.9, k - 1) : 0)));
+                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), k > 2, t).mul(s1 - (k ? 14 * Math.pow(1.9, k - 1) : 0)));
                                 s0.assign(s1);
                             }
                             const base = cfU.uBase.add(m.b.mul(LIFT)), h = clamp(P.y.sub(base).div(max(m.g.mul(TOPS), 1)), 0, 1);
                             // three octaves of multiple scattering (each lets light further in, less sharply forwards)
-                            const ms = exp(od.negate()).mul(ph1).add(exp(od.mul(-0.4)).mul(ph2).mul(0.45)).add(exp(od.mul(-0.15)).mul(ph3).mul(0.2));
+                            // (the deeper octaves' light has wandered far through the cloud: less of the low sun's colour
+                            // is left in it, so a golden-hour cloud's shade is a cool grey, not brown)
+                            const ms1 = exp(od.negate()).mul(ph1), ms2 = exp(od.mul(-0.4)).mul(ph2).mul(0.4).add(exp(od.mul(-0.15)).mul(ph3).mul(0.15));
                             // the powder: the sunlit side's crevices and thin edges are darker (fewer paths scatter out)
                             // (seen from the sunny side; looking towards the sun the thin edges are the silver lining instead)
                             const powder = mix(float(1), float(1).sub(exp(sig.mul(-90).sub(od.mul(1.5)))).mul(0.6).add(0.4), clamp(cosT.oneMinus().mul(0.6), 0, 1));
-                            const sunL = sunC.mul(ms).mul(powder).mul(4 * Math.PI * 0.95);
+                            const sunL = sunC.mul(ms1).add(sunGrey.mul(ms2)).mul(powder).mul(4 * Math.PI * 0.95);
                             // the sky's light from above, dimmer towards the base; under a shower cloud darker still
-                            const amb = ambC.mul(mix(0.1, 0.62, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
+                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
                             const Lc = sunL.add(amb);
                             // the colour shown at this sample: hazed by the air in front of it, as the world is
                             const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).negate()).oneMinus();
-                            const shown = mix(min(pow(min(Lc, 1.2), vec3(1 / 2.2)), 0.985), haze, f);
+                            // (a soft shoulder rather than a clip at white: the sunlit heaps keep their modelling)
+                            const shown = mix(pow(exp(Lc.mul(-1.7)).oneMinus(), vec3(1 / 2.2)).mul(0.99), haze, f);
                             const a = exp(sig.mul(dt).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));
                             T.mulAssign(a);
-                            // (inside a cloud the steps stay short)
-                            dt.assign(clamp(t.mul(0.006), 8, 40));
                         });
                     });
                     t.addAssign(dt);

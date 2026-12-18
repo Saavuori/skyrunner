@@ -131,7 +131,8 @@ export function weatherFrame(dt, tt) {
     const wvx = -Math.sin(wind.from) * wind.spd, wvz = Math.cos(wind.from) * wind.spd;
     for (const c of wx.cells) { c.x += wvx * dt; c.z += wvz * dt; }
     clouds.forEach(c => { const cl = c.userData.cell; if (cl) c.position.set(cl.x + c.userData.off[0], c.userData.off[2], cl.z + c.userData.off[1]); });
-    shafts.forEach((m, i) => { const c = wx.cells[i]; m.visible = !!c; if (c) m.position.set(c.x, (wx.base + 40) / 2 - 20, c.z); });
+    // (a shaft reaches up to its cloud, raised over high ground, world/weather.js liftClouds)
+    shafts.forEach((m, i) => { const c = wx.cells[i]; m.visible = !!c; if (c) { const H = wx.base + 40 + (c.lift || 0); m.scale.y = H; m.position.set(c.x, H / 2 - 20, c.z); } });
     shaftMat.uniforms.uTime.value = tt;
     const k = rainAt(camera.position.x, camera.position.y, camera.position.z).k;
     // the haze thins with height: high up the view reaches far enough to see the planet's curve

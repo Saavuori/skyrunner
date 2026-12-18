@@ -9,7 +9,7 @@ import { noiseTex } from "../render/sea.js";
 import { CF, CL, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
-import { FORECAST, WEATHER } from "../data/weather.js";
+import { CUMULUS, FORECAST, WEATHER } from "../data/weather.js";
 export { WEATHER };
 
 // ---------- clouds: cumulus built from camera-facing puffs, shaded as rounded volumes ----------
@@ -160,7 +160,35 @@ export function placeCloud(c, px, pz, far) {
     const r = placeR, a = r() * Math.PI * 2, d = far ? 5500 + r() * 1500 : 400 + r() * 6600;
     // (the bases nearly level, at the condensation level: a fifth of the weather's spread)
     c.position.set(px + Math.cos(a) * d, wx.base + r() * wx.spread * 0.2, pz + Math.sin(a) * d);
+    c.userData.lift = c.userData.liftWant = null;
     CF.dirty = true;
+}
+// The ground under the clouds (world/jobs.js groundAt, set by main.js): over high ground they rise with it
+// (data/weather.js CUMULUS), so their bases never sit in a hillside
+let cloudGround = null;
+export function setCloudGround(f) { cloudGround = f; }
+const LIFT = { next: 0 };
+// how far a cloud must rise (m) to clear the highest ground under its middle and its edges
+function liftFor(c, y0) {
+    if (!cloudGround) return 0;
+    const g = c.geometry.userData, r = (g.W || 400) * 0.5 * c.scale.x;
+    let h = cloudGround(c.position.x, c.position.z);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; h = Math.max(h, cloudGround(c.position.x + Math.cos(a) * r, c.position.z + Math.sin(a) * r)); }
+    return Math.max(0, h + CUMULUS.overGround - y0);
+}
+// each frame: one cloud's ground looked at again (by turns), and every cloud eased towards its height; a cloud placed
+// anew is put there at once. (The clouds over showers are set where their shower is each frame, world/daytime.js:
+// the rest keep last frame's lift, which comes off first.)
+function liftClouds(dt) {
+    if (clouds.length) LIFT.next = (LIFT.next + 1) % clouds.length;
+    clouds.forEach((c, i) => {
+        const u = c.userData;
+        if (!u.cell) c.position.y -= u.lift || 0;
+        if (u.lift == null || u.liftWant == null || i === LIFT.next) u.liftWant = liftFor(c, c.position.y);
+        u.lift = u.lift == null ? u.liftWant : u.lift + (u.liftWant - u.lift) * Math.min(1, dt * CUMULUS.ease);
+        c.position.y += u.lift;
+        if (u.cell) u.cell.lift = Math.max(u.cell.lift || 0, u.lift);
+    });
 }
 // the stratus layer: one sheet at the weather's deck height following the camera, its cover a noise thresholded by
 // the weather's `deck`; grey and lumpy seen from below, sunlit from above, faded into the haze at the edges
@@ -207,6 +235,8 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     deck.position.set(camera.position.x, wx.deckH, camera.position.z);
     // the cover map follows the clouds (render/cloudfield.js), and the puffs are drawn only where the volumetric
     // clouds aren't (render/post.js sets CF.vol)
+    for (const cl of wx.cells) cl.lift = 0;
+    liftClouds(dt);
     FL.length = 0;
     for (const c of clouds) if (c.visible) {
         const g = c.geometry.userData, o = FL.pool[FL.length] ||= { puffs: null };
