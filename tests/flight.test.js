@@ -2557,7 +2557,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         sp.on("pageerror", e => serr.push(e.message));
         await sp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html`);
-        if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
+        if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the home islands have undergrowth by their ground, clear of strips, beaches and water", "the bushes and saplings sway by their wind channel", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
         else {
             const sc = await sp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -2585,6 +2585,30 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                     if (is.veg && is.veg.some(m => m.visible)) out.procHidden = false;
                     if (is.rw) { out.airfields++; if (is.rwEnv) out.envAirfields++; }
                 }
+                // the undergrowth: off the strips, their ends and aprons, out of the water, off sand and rock, out of
+                // the approaches, the same when placed again; and the bushes and saplings carry their wind channel
+                const G2 = await import("/src/world/ground.js"), w6 = new Float64Array(6), U = s.world.under(), UD = D.UNDERGROWTH;
+                out.under = { n: U.length, islands: new Set(U.map(u => u.island)).size, strip: 0, wet: 0, bare: 0, appr: 0, same: true, models: {} };
+                const byIs = new Map(s.land.map(is => [is.id || is.name || "", is]));
+                for (const u of U) {
+                    const is = byIs.get(u.island);
+                    out.under.models[u.model] = (out.under.models[u.model] || 0) + 1;
+                    if (!is) continue;
+                    if (!S.underClear(is, u.x, u.z)) out.under.strip++;
+                    if (u.y < UD.above) out.under.wet++;
+                    G2.splatWeights(is, u.y, 1, u.x, u.z, w6);
+                    const tot = w6[0] + w6[1] + w6[2] + w6[3] + w6[4] + w6[5];
+                    if ((w6[0] + w6[1]) / tot > 0.5) out.under.bare++;
+                    if (S.inApproach(is, u.x, u.z, u.y + 1)) out.under.appr++;
+                }
+                for (const is of s.land.filter(q => q.flora && q.ground && q.rw).slice(0, 3)) {
+                    const g = is.ground.geometry, P = g.parameters, G = S.makeGrid(is, P.width, P.widthSegments, g.attributes.position, g.attributes.normal), sp = (h, ny, x, z, o) => G2.splatWeights(is, h, ny, x, z, o);
+                    const a = S.scatterUnder(is, G, S.placeSettlements(is, G).keep, sp), b = S.scatterUnder(is, G, S.placeSettlements(is, G).keep, sp);
+                    if (a.x.length !== b.x.length || a.x.some((v, i) => v !== b.x[i] || a.kind[i] !== b.kind[i])) out.under.same = false;
+                }
+                for (let i = 0; i < 1200 && !["ready", "failed"].includes(s.world.flora.state); i++) { run(1); await new Promise(ok => setTimeout(ok, 50)); }
+                const E = await import("/src/world/envkit.js"), K = E.kit("bush_berry");
+                out.sway = K ? [...K.mats.entries()].filter(([, m]) => m.userData.wind).map(([k]) => ({ k, uv1: !!(K.lods[0].get(k) && K.lods[0].get(k).attributes.uv1), tips: K.lods[0].get(k) ? Math.max(...K.lods[0].get(k).attributes.uv1.array.filter((_, i) => i % 2 === 0)) : 0 })) : null;
                 const r = (await import("/src/render/graphics.js")).renderer;
                 run(1); out.drawn = r.info.render.drawCalls; out.state = s.sceneryState();
                 return out;
@@ -2594,6 +2618,11 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `ground ${A.ground}; ${sc.plants} plants on ${sc.islands} islands (${A.plants.near} full models, ${A.plants.mid} decimated, ${A.plants.imp} impostors), ${A.props.items} props; the procedural palms ${sc.procHidden ? "hidden" : "still shown"}; ${sc.envAirfields} of ${sc.airfields} airfields with the Blender buildings${A.failed.length ? "; failed: " + A.failed.join(", ") : ""}${serr.length ? "; errors: " + serr.join(" | ") : ""}`);
             check("the plants keep to their rules", sc.plants > 1000 && sc.onStrip === 0 && sc.inAppr === 0 && sc.palmsShore >= sc.palms * 0.97 && sc.cliffs > 0 && sc.cliffsSteep >= sc.cliffs * 0.9,
                 `${sc.onStrip} of ${sc.plants} plants on a strip, ${sc.inAppr} in an approach; ${sc.palmsShore} of ${sc.palms} palms within 420 m of the shore; ${sc.cliffsSteep} of ${sc.cliffs} cliff rocks on ground steeper than 30°`);
+            const un = sc.under;
+            check("the home islands have undergrowth by their ground, clear of strips, beaches and water", un.n > 500 && un.islands >= 3 && un.strip === 0 && un.wet === 0 && un.bare === 0 && un.appr === 0 && un.same,
+                `${un.n} bushes, logs, stumps, stones and saplings on ${un.islands} islands (${Object.entries(un.models).map(([k, v]) => `${v} ${k}`).join(", ")}): ${un.strip} by a strip or on an apron, ${un.wet} in the water, ${un.bare} on sand, ${un.appr} in an approach; placed again: ${un.same ? "the same" : "different"}`);
+            check("the bushes and saplings sway by their wind channel", !!sc.sway && sc.sway.length > 0 && sc.sway.every(m => m.uv1) && sc.sway.some(m => m.tips > 0.5),
+                sc.sway ? sc.sway.map(m => `${m.k}: wind channel ${m.uv1 ? "kept" : "missing"}, tips weighted ${m.tips.toFixed(2)}`).join("; ") : "bush_berry never loaded");
             check("the scenery is the same every time", sc.same, sc.same ? "every island's plants placed again land on the same spots" : "a second placement differed");
             const d = sc.state.draws, budget = 10 + 40;
             check("the scenery draws in a fixed number of batches", d.flora <= 10 && d.flora + d.props <= budget && !sc.state.full,
@@ -2622,7 +2651,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         gp.on("pageerror", e => gerr.push(e.message));
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html`);
-        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the ground cover grows on the generated land and stays within its caps"];
+        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
         const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
         else {
@@ -2674,6 +2703,21 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 // high up, none is drawn
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 600, 0, 50); run(3);
                 out.hiddenHigh = s.world.cover.info().hidden;
+                // every clump with heads carries its kind's head shape (the blades cut them to it)
+                out.shapes = { checked: 0, wrong: 0 };
+                const H = await import("/src/world/height.js"), P = await import("/src/world/planet.js"), KN = C.KIND_NAMES;
+                const cellOf = q => P.unitToTile(q, H.LATTICE).tile;
+                { const c1 = cellOf(p); for (let k = 0; k < 8; k++) { const A = C.cellCover(c1.face, c1.x + k, c1.y, nn); for (let o = 0; o < A.length; o += C.STRIDE) { const K = D.KINDS[KN[A[o + 19]]]; if (!K.head) continue; out.shapes.checked++; if (A[o + 27] !== D.HEADS.indexOf(K.head.shape)) out.shapes.wrong++; } } }
+                // the boreal forest's ferns stay under the trees: none in a cell whose forest share is under half
+                const bb = W.findBiome("boreal"), out2 = { open: 0, openFern: 0, forest: 0, forestFern: 0 };
+                for (let k = -40; k <= 40; k++) {
+                    const q = W.along(bb.km + k * 0.06, bb.deg), c2 = cellOf(q), bi = W.biome(q);
+                    if (bi.family !== "boreal" || bi.tundra > 0.05) continue;
+                    const A = C.cellCover(c2.face, c2.x, c2.y, nn), f = bi.forest < 0.5 ? "open" : bi.forest > 0.97 ? "forest" : null;
+                    if (!f) continue;
+                    for (let o = 0; o < A.length; o += C.STRIDE) { out2[f]++; if (KN[A[o + 19]] === "fern") out2[f + "Fern"]++; }
+                }
+                out.boreal = out2;
                 return out;
             });
             check("the ground cover keeps to its rules", gc.home > 1000 && gc.onStrip === 0 && gc.onApron === 0 && gc.wet === 0 && gc.bare === 0 && gerr.length === 0,
@@ -2681,6 +2725,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             check("the ground cover is the same every time", gc.same && gc.sameAgain, gc.same ? "six cells made twice: the same clumps to the bit, no NaN in them" : "a cell made twice differed");
             check("the meadow's flowers stand in drifts of one kind, the reeds by the water", gc.drift.flowers > 100 && gc.drift.same > gc.drift.even * 1.8 && gc.reedsHigh === 0,
                 `${gc.drift.flowers} flowers in the temperate meadow: ${(gc.drift.same * 100).toFixed(0)}% have a nearest flower of their own kind (an even mix: ${(gc.drift.even * 100).toFixed(0)}%); ${gc.reedsHigh} reeds above ${D_SHORE} m; the models drawn: ${(gc.models || []).join(", ")}`);
+            check("the flowers' heads have their shapes, and the boreal ferns keep under the trees", gc.shapes.checked > 50 && gc.shapes.wrong === 0 && gc.boreal.open > 200 && gc.boreal.openFern === 0,
+                `${gc.shapes.checked} clumps with heads, ${gc.shapes.wrong} with the wrong shape; in the boreal open ${gc.boreal.openFern} ferns among ${gc.boreal.open} clumps, under the boreal forest ${gc.boreal.forestFern} among ${gc.boreal.forest}`);
             check("the ground cover grows on the generated land and stays within its caps", gc.away > 500 && gc.under === 0 && gc.awayDrawn <= gc.max && gc.clumps <= gc.max && gc.hiddenHigh,
                 `${gc.away} clumps in the temperate heartland (${gc.awayKinds.join(", ")}), ${gc.under} of the first 400 off the drawn ground; ${gc.clumps} and ${gc.awayDrawn} drawn (at most ${gc.max}); none drawn 600 m up: ${gc.hiddenHigh}`);
         }

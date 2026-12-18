@@ -6,7 +6,8 @@
 // has (or if it fails) the procedural scenery stays.
 // Placement is seeded per island from its own hashed seeds, so nothing here moves an island, a strip or a wind;
 // changing a number here changes where the scenery stands, so bump VERSION.
-export const VERSION = 4;
+// Version 5: the islands' undergrowth (UNDERGROWTH).
+export const VERSION = 5;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
@@ -118,6 +119,33 @@ export const FLORA_TYPES = {
     rocky: { "beach palms": 0.25, "inland palms": 0, rainforest: 0.15, "hill forest": 0.3, woods: 0.7, "forest edge": 1, scrub: 1.6, mangroves: 0 },
     atoll: { "beach palms": 2.2, "inland palms": 3, rainforest: 0, "hill forest": 0, woods: 0.15, "forest edge": 0.5, scrub: 0.3, mangroves: 1.6 },
     islet: 0.8,
+};
+
+// ---------- undergrowth ----------
+// The home islands' bushes, saplings, fallen logs, stumps and stones: the streamed ground's undergrowth (src/data/
+// biomes.js KINDS of kind "under", drawn the same way, by world/biomeflora.js: models near the camera, nothing beyond
+// the tier's `under` distance there). One candidate every `spacing` m on a jittered grid (world/scatter.js
+// scatterUnder), dressed by the ground under it (world/ground.js splatWeights): f, the forest floor's share, and g, the
+// grass's, d, the dirt's. A candidate keeps something with the chance `forest` × f, `edge` × 4 f (1 − f) (the woods'
+// edges), `open` × g and `dirt` × d, × a noise `clump` m across (0.15 in its gaps to 1.85 in its thickets), the kind
+// from the table of whichever won (`plants`, `edgePlants`, `openPlants`, `dirtPlants`), by island type (`default`
+// for the rest). Nothing where sand, wet sand or rock pass `bare`, below `above` m, within `shore` m of the waterline,
+// on slopes over `slope` degrees, within `strip` m of a strip or `stripEnd` m past its ends, on its apron (`apron`, as
+// the ground cover's: across [from, to] m from its edge on the hangar's side, along [from, to] m of its middle), in an
+// approach, or on a house, building or landmark.
+export const UNDERGROWTH = {
+    spacing: 7, clump: 40, above: 2, shore: 14, slope: 32, bare: 0.3, strip: 16, stripEnd: 40, apron: { across: [0, 95], along: [-65, 90] },
+    default: { forest: 0.32, edge: 0.4, open: 0.025, dirt: 0.05,
+        plants: { bush_berry: 2, log_fallen: 1.4, stump: 1, stones_scatter: 0.5 }, edgePlants: { bush_berry: 2, bush_rose: 1.5, stump: 0.4, log_fallen: 0.4 },
+        openPlants: { bush_rose: 1, stones_scatter: 1 }, dirtPlants: { stones_scatter: 2, log_fallen: 0.4 } },
+    rocky: { forest: 0.3, edge: 0.45, open: 0.04, dirt: 0.06,
+        plants: { bush_berry: 1.5, sapling_birch: 1, log_fallen: 1.4, stump: 1, stones_scatter: 0.8, bush_juniper: 0.6 }, edgePlants: { bush_rose: 2, bush_berry: 1.5, sapling_birch: 1.5, bush_juniper: 1 },
+        openPlants: { bush_juniper: 1, stones_scatter: 1.6, bush_rose: 0.8 }, dirtPlants: { stones_scatter: 2 } },
+    volcanic: { forest: 0.3, edge: 0.35, open: 0.025, dirt: 0.06,
+        plants: { bush_berry: 1.6, log_fallen: 1.6, stump: 1, stones_scatter: 0.8 }, edgePlants: { bush_berry: 2, bush_rose: 1, stump: 0.5 },
+        openPlants: { stones_scatter: 1.5, bush_rose: 0.6 }, dirtPlants: { stones_scatter: 2 } },
+    atoll: { forest: 0.2, edge: 0.25, open: 0.015, dirt: 0.03,
+        plants: { bush_berry: 1, log_fallen: 1, stump: 0.6 }, edgePlants: { bush_berry: 1.5, bush_rose: 1 }, openPlants: { bush_rose: 1 }, dirtPlants: { stones_scatter: 1 } },
 };
 
 // ---------- rocks ----------

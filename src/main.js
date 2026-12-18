@@ -57,6 +57,7 @@ import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
 import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCover } from "./world/groundcover.js";
+import { BF, biomeFloraHomeItems } from "./world/biomeflora.js";
 import { ST as STREAM, drawStreamShore, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
 import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
 import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
@@ -310,6 +311,8 @@ window.__sky.world = {
     // the generated world's settlements (step 5a-5): world/sites.js's records, world/fields.js's places and what is built
     sites, fields: { info: fieldsInfo, placeOf, placeFor, live, FD, gateway: wantGateway, ferry, find: findPlace, rebuild: rebuildField },
     cover: { info: groundCoverInfo, clumps: groundCoverClumps, on: setGroundCover, GC },
+    // the home islands' undergrowth (world/scatter.js scatterUnder, drawn by world/biomeflora.js) and the streamed plants' state
+    under: biomeFloraHomeItems, flora: BF,
     follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {

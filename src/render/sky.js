@@ -296,6 +296,9 @@ function tuneCascades(csm) {
         // (bias: about a texel and a half, in depth units of this cascade's range; and along the normal, a texel)
         l.shadow.bias = -(texel * 1.5 + 0.03) / c.far; l.shadow.normalBias = texel * (i ? 1.2 : 0.8);
         l.shadow.radius = i ? 1.5 : 2.5;
+        // the far plants' shadow cards (world/flora.js SHADOW_LAYER, 7) only in the far cascades: the nearest has the
+        // models' own shadows
+        if (i) l.shadow.camera.layers.enable(7);
     });
 }
 // on (High) or off (Balanced): the materials that receive the sun's shadow are rebuilt for the change

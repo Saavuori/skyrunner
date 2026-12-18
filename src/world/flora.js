@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, length, max, mix, normalize, select, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
+import { SHADOWS, lightU } from "../render/sky.js";
 import { PLANTS, TIERS } from "../data/scenery.js";
 import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
@@ -18,7 +19,7 @@ import { getAsset } from "../assets.js";
 // instanced mesh whose vertex shader drops those nearer than the mesh distance, too far, or thinned out with distance.
 export const FL = { on: false, pools: null, imp: null, islands: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
 const CELL = 64;
-const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1);
+const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1), uShadowNear = uniform(95);
 export const uGain = uniform(new THREE.Vector3(1, 1, 1));
 // the impostors are hidden nearer than this (tests set it to see one up close; floraFrame sets it every frame)
 export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
@@ -105,8 +106,40 @@ function impostorMesh() {
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
     scene.add(mesh);
-    return { mesh, geo: g, size };
+    const shadow = impostorShadowMesh(mesh, arr, { near: uShadowNear, density: uDensity });
+    return { mesh, geo: g, size, shadow };
 }
+// ---------- the far plants' shadows (High) ----------
+// The plants drawn as models cast shadows only within the tier's lod0; beyond it (the decimated models and the
+// impostors) each plant casts its shadow as a card: its impostor's front picture, alpha-tested, standing upright and
+// turned square to the sun, so at a low sun its shadow is the tree's long shadow. The cards are a second mesh over the
+// impostors' own instances (no copy of them), drawn only into the far cascades of the sun's shadow (render/sky.js:
+// they are on SHADOW_LAYER, which only cascades 2–4 see, and no camera), between the main camera's distance `near`
+// and SHADOWS.far, thinned as the impostors are. On Balanced (one shadow box round the aircraft) they are off.
+export const SHADOW_LAYER = 7;
+export const uEye = uniform(new THREE.Vector3());
+export function impostorShadowMesh(imp, arr, U) {
+    const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
+    const C = aP.xyz, d = length(uEye.sub(C));
+    const thin = float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(U.density);
+    const show = step(U.near, d).mul(step(d, float(SHADOWS.far))).mul(step(aQ.w, thin));
+    const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
+    const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
+    // (a card not shown collapses to a point far below)
+    m.positionNode = C.add(right.mul(corner.x.mul(aP.w))).add(vec3(0, corner.y.mul(aP.w), 0)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
+    const u = uv(), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
+    m.colorNode = vec4(0, 0, 0, a);
+    const me = new THREE.Mesh(imp.geometry, m);
+    me.name = imp.name + " shadows"; me.frustumCulled = false; me.castShadow = true; me.receiveShadow = false; me.layers.set(SHADOW_LAYER);
+    // a child of the impostors: hidden with them
+    imp.add(me);
+    return me;
+}
+// whether the far plants cast shadows now: High's cascades are the sun's shadow
+// (?nofarshadows leaves them out, to compare)
+const NO_FAR = typeof location !== "undefined" && /[?&]nofarshadows\b/.test(location.search);
+export const farShadows = () => !!SHADOWS.csm && !NO_FAR;
+
 // one quad, instanced: every impostor is one instance of it
 export function impostorGeometry() {
     const g = new THREE.InstancedBufferGeometry();
@@ -241,6 +274,8 @@ export function floraFrame(cam) {
     if (!FL.on) return;
     const T = TIERS[save.gfx] || TIERS.balanced, tierKey = save.gfx;
     uMesh.value = T.mesh; uWhole.value = T.whole; uFar.value = T.far; uDensity.value = T.density;
+    // the far plants' shadows from where the near models' end
+    uEye.value.copy(cam); uShadowNear.value = T.shadows ? T.lod0 - 3 : 0; FL.imp.shadow.visible = farShadows();
     if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 64) return;
     FL.at.copy(cam); FL.tier = tierKey;
     const near = T.lod0, R = Math.max(T.mesh, T.whole) + 10;
