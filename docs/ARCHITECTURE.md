@@ -843,8 +843,8 @@ the light's. Pushed down where it is under the sea so the shallows over it stay 
 by turns, one each frame. On Balanced, one map in a 110 m box that
 follows the aircraft, snapped to whole texels in the light's frame (`placeSunShadow`), 1024². What casts is as before:
 the aircraft, buildings within 220 m, and plants as models within the tier's `lod0` (`src/data/biomes.js`,
-`src/data/scenery.js`); the plants' decimated middle band and impostors cast none yet, so a forest's long shadows
-beyond a hundred metres are still to come (`world/flora.js`, `world/biomeflora.js`).
+`src/data/scenery.js`); beyond the models, the plants cast through cards of their impostors turned to the sun,
+into the three far cascades only (layer 7, `world/flora.js`).
 
 **The shallows.** The sea's shallow colour, foam and wave damping come from the shore map (`SHORE`, a 1024² top-down
 depth of the ground over 6 km round the camera, redrawn after 1 km), read unflipped: its rows run with z on both

@@ -21,6 +21,29 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The sky, third round: soft cloud edges, cooler golden hour, cheaper shadows, clouds over mountains (18 December 2026)
+
+- **Soft, wispy edges in place of grain and stair-steps (shot 119).** The volumetric march walks in two paces: long
+  strides through clear air, and where they meet cloud a step back and short steps of a few metres (the first hit had
+  varied by a whole stride from pixel to pixel, which drew the edges as grain). The short steps never get so short
+  that the march can't reach its end (from inside a cloud the sky had shown through, shot 114). The half-resolution
+  rays move by a sub-pixel jitter each frame (an R2 sequence) that the temporal pass averages, so the coarse pixel
+  grid no longer shows as steps on the silhouettes.
+- **The cloud noise remade** with no features smaller than four texels (its finest Worley octave had two-texel cells,
+  which read as voxels close up), and a slow lobe noise that breaks the cover map's smooth domes into heaps. The
+  detail that eats into the edges fades by each pixel's footprint, so far clouds stay whole and near ones fray.
+- **The light:** the multiple-scattering octaves take a greyed sunlight (the orange of the low sun stays in the first
+  bounce: golden-hour clouds are lavender-grey in the shade, not brown), and the brightest parts roll off in a soft
+  shoulder rather than clipping to a flat white (the close-up "plastic" look).
+- **Cheaper cascades (High).** The streamed ground casts only into the two nearest cascades (its draws were most of
+  what the four cost; further out its shadows are its own hills' shading, which the light gives anyway), on a layer
+  of its own (`render/graphics.js` `LAYER`); the two far cascades are redrawn every other frame, by turns.
+- **Cumulus rise over high ground** (weather data v5, `CUMULUS`): each cloud is lifted to stay at least 450 m above
+  the highest ground under it (looked up a cloud a frame, eased), so the bases no longer cut into mountains in the
+  far streamed world; the rain shafts reach down from the lifted base, and the cover map is lifted the same way.
+- Shot 130 (cumulus over snowy mountains); `tests/perf.js --shots=` (a screenshot of each scene as measured),
+  `--scenes=` and `--eval=`; `?nocull` draws every streamed tile (to measure).
+
 ## Flora, third round: flowers on Balanced, swaying bushes, the islands' undergrowth, far tree shadows (16 December 2026)
 
 - **Flowers drawn as blades read as flowers.** Each head quad is cut in the fragment shader to its kind's shape
