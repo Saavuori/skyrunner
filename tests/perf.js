@@ -30,6 +30,10 @@ const FXSET = JSON.parse((args.find(a => a.startsWith("--fx=")) || "--fx={}").sl
 const ONLY = (args.find(a => a.startsWith("--setups=")) || "").slice(9).split(",").filter(Boolean);
 // --shots=dir: a screenshot at the end of each scene, as it runs live (the temporal effects at their real frame rate)
 const SHOTS = (args.find(a => a.startsWith("--shots=")) || "").slice(8);
+// --eval=js: run in the page once it has loaded, before the scenes (to try a setting, e.g. --eval="__sky.SHADOWS.terrainIn=1")
+const EVAL = (args.find(a => a.startsWith("--eval=")) || "").slice(7);
+// --scenes=a,b: only those scenes
+const SCN = (args.find(a => a.startsWith("--scenes=")) || "").slice(9).split(",").filter(Boolean);
 
 function serve() {
     const srv = http.createServer((req, res) => {
@@ -103,6 +107,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);
         await page.evaluate(placeFn);
+        if (EVAL) await page.evaluate(EVAL);
         // the island scenery (assets/env/) loads in the background: wait for it, so it is measured
         await page.waitForTimeout(500);
         await page.evaluate(() => window.__sky.sceneryReady && window.__sky.sceneryReady(120000));
@@ -111,7 +116,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
             return { webgpu: g.usingWebGPU, adapter: a && a.info ? `${a.info.vendor} ${a.info.architecture}`.trim() : "", gfx: window.__sky.save.gfx };
         });
         if (S.throttle) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: S.throttle }); }
-        for (const [scene, run] of Object.entries(SCENES)) {
+        for (const [scene, run] of Object.entries(SCENES).filter(([k]) => !SCN.length || SCN.includes(k))) {
             await page.evaluate(() => { clearInterval(window.__fast); window.__sky.world.reset(); });
             await page.evaluate(`(${run.toString()})()`);
             // let it settle (shaders compile, the scenery and shadows build; longer the first time), with the resolution

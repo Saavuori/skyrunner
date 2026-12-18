@@ -324,7 +324,7 @@ export function setCascades(on) {
 export function cascadeFrame(cam) {
     const csm = SHADOWS.csm;
     if (!csm || !csm.camera) return;
-    const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}`;
+    const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}|${SHADOWS.terrainIn}`;
     if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
     // the far cascades by turns: one of them each frame (each every other frame on four)
     const far = csm.lights.length - 2;

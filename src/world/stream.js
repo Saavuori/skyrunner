@@ -42,6 +42,7 @@ const Q = new URLSearchParams(typeof location !== "undefined" ? location.search 
 const R = RADIUS;
 export const ST = {
     on: !Q.has("nostream"), wantWorkers: !Q.has("noworkers"), debug: Q.has("tiles"),
+    noCull: Q.has("nocull"),   // (?nocull: every tile drawn, none culled by the view: to measure)
     tier: null, T: null, N: 0, maxLevel: 0,
     cache: new Map(),      // key → tile record, made or being made
     drawn: new Set(),      // records drawn this frame
@@ -571,7 +572,7 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
         const d = Math.hypot(r.o[0] - cam.x, r.o[1] - cam.z);
         _sph.center.set(r.o[0], (r.minH + r.maxH) / 2 - dropAt(d), r.o[1]);
         _sph.radius = r.size * 0.75 + (r.maxH - r.minH) / 2 + dropAt(d + r.size) - dropAt(d) + 50;
-        const v = _f.intersectsSphere(_sph);
+        const v = ST.noCull || _f.intersectsSphere(_sph);
         if (v !== r.vis) { B.mesh.setVisibleAt(B.inst[r.slot], v); r.vis = v; }
         if (v) vis++;
         if (r.data.props && d < T.propsFar + r.size) near.push(r);
