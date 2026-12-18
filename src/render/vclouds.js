@@ -172,12 +172,15 @@ class CloudsNode extends THREE.Node {
                 const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.mul(vec2(5.588, 7.931))));
                 const t = t0.toVar(), fine = float(0).toVar(), miss = float(0).toVar();
                 const haze = hazeColor(rd);
-                Loop(VC.steps, () => {
+                Loop(VC.steps, ({ i }) => {
                     If(t.greaterThanEqual(t1).or(T.lessThan(0.01)), () => { Break(); });
+                    // (the short steps never so short that the steps left can't reach the march's end: from inside a
+                    // cloud they would run out a few hundred metres in, and the sky show through)
+                    const least = t1.sub(t).div(float(VC.steps).sub(i.toFloat()).max(1)).min(40);
                     // two paces: long strides through clear air (longer still where the map has no cloud), and where
                     // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
                     // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
-                    const dt = fine.greaterThan(0.5).select(clamp(t.mul(0.0025), 3, 14), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 14), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
                     const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
                     If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
                     If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
