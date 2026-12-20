@@ -23,7 +23,7 @@ import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
 import { cleanBases, newBases } from "./bases.js";
 
-export const VERSION = 10, SLOTS = 3;
+export const VERSION = 11, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -164,6 +164,8 @@ export const MIGRATE = {
     // 9 → 10: airstrip ownership and repositioning (src/bases.js). Home Key comes owned and is the home base; no other
     // strip is owned yet, and no reposition has been made. Nothing else changes.
     9: s => Object.assign(s, newBases(), { version: 10 }),
+    // 10 → 11: the Floats upgrade (data/upgrades.js): not fitted. Nothing else changes.
+    10: s => { s.up = Object.assign({}, s.up, { floats: (s.up && s.up.floats) || 0 }); s.version = 11; return s; },
 };
 // (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
 const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });

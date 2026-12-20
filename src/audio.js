@@ -1,5 +1,5 @@
 // ---------- sound ----------
-export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null;
+export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null, surfGain = null, hullGain = null;
 export function startAudio() {
     try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -26,6 +26,14 @@ export function startAudio() {
             windF = ac.createBiquadFilter(); windF.type = "lowpass"; windF.frequency.value = 600;
             windGain = ac.createGain(); windGain.gain.value = 0;
             ws.connect(windF).connect(windGain).connect(ac.destination); ws.start();
+            // the sea: surf and the wash of waves (the hiss slowed and low-passed to a roar), and the rush of water
+            // along the floats; both silent until seaSound() hears the sea (main.js, from the simulated sea state)
+            const ss = ac.createBufferSource(), sf = ac.createBiquadFilter(); ss.buffer = b; ss.loop = true; ss.playbackRate.value = 0.45; sf.type = "lowpass"; sf.frequency.value = 520;
+            surfGain = ac.createGain(); surfGain.gain.value = 0;
+            ss.connect(sf).connect(surfGain).connect(ac.destination); ss.start();
+            const hs = ac.createBufferSource(), hf = ac.createBiquadFilter(); hs.buffer = b; hs.loop = true; hs.playbackRate.value = 0.8; hf.type = "bandpass"; hf.frequency.value = 1100; hf.Q.value = 0.6;
+            hullGain = ac.createGain(); hullGain.gain.value = 0;
+            hs.connect(hf).connect(hullGain).connect(ac.destination); hs.start();
         }
     } catch (e) { ac = null; }
 }
@@ -45,4 +53,11 @@ export function chime(freqs) {
         g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
         o.connect(g).connect(ac.destination); o.start(); o.stop(t + 0.55);
     });
+}
+// the sea's sound: surf (0..1: how loud the surf and the waves' wash are where the listener is) and hull (0..1: the
+// water rushing along the floats)
+export function seaSound(surf, hull) {
+    if (!ac || !surfGain) return;
+    surfGain.gain.setTargetAtTime(0.16 * surf, ac.currentTime, 0.35);
+    hullGain.gain.setTargetAtTime(0.11 * hull, ac.currentTime, 0.12);
 }

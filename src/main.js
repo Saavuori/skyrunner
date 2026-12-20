@@ -11,7 +11,8 @@ import { SHADOWS, SKYLIGHT, cascadeFrame, fogDensity, placeSunShadow, sky, skyLU
 import { CF } from "./render/cloudfield.js";
 import { VC } from "./render/vclouds.js";
 const _sv = new THREE.Vector3();
-import { SHORE, drawShore, floor, sea, seaReach, seaU, texOrigin } from "./render/sea.js";
+import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, texOrigin } from "./render/sea.js";
+import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
 import { groundFiles } from "./world/ground.js";
@@ -43,7 +44,7 @@ import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js"
 import { openSettings, settingsTab } from "./ui/settings.js";
 import { arrival, arrive, ferry, reposition, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
-import { drawnPose, gameTick, remapPose, snapPose } from "./tick.js";
+import { STEP, drawnPose, gameTick, remapPose, snapPose, stepAcc } from "./tick.js";
 import { hud } from "./ui/hud.js";
 import { REC, endReplay, recTick, replayFrame, rp, shiftRec, startReplay } from "./replay.js";
 import { AQ, adaptQuality, applyGfx } from "./render/quality.js";
@@ -61,12 +62,14 @@ import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCove
 import { BF, biomeFloraHomeItems } from "./world/biomeflora.js";
 import { ST as STREAM, drawStreamShore, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
 import { curveOff, curveOn, curveU, dropAt } from "./render/curve.js";
+import { FLOATS, SEA } from "./data/sea.js";
+import * as wavesMod from "./world/waves.js";
 import { CURVE, TIERS as STREAM_TIERS } from "./data/terrain.js";
 import { homeFrame, localFrame, RADIUS } from "./world/planet.js";
 import { heightAt, surfaceAt as streamedAt } from "./world/height.js";
 import { biomeAt, familyAt } from "./world/biome.js";
 import { FAMILIES } from "./data/biomes.js";
-import "./audio.js";
+import { noiseBurst, seaSound } from "./audio.js";
 import "./ui/map.js";
 
 // ---------- render loop ----------
@@ -89,6 +92,7 @@ export function reanchor(F) {
     const A = wframe, turn = mapTurn(A, F, st.pos.x, st.pos.z);
     _turn.setFromAxisAngle(_upv, turn);
     const mp = v => { const p = mapPoint(A, F, v.x, v.z); v.x = p.x; v.z = p.z; return v; };
+    const _seaAt = { x: st.pos.x, z: st.pos.z };
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
@@ -97,7 +101,10 @@ export function reanchor(F) {
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
     for (const k of ["from", "lift", "td"]) if (meas[k]) mp(meas[k]);
+    // the sea's waves round the aircraft carry on unbroken into the new frame (world/seastate.js)
+    seaBefore(_seaAt.x, _seaAt.z);
     setWind({ ...wind, from: wind.from - turn });
+    syncSea(wind, wx.kind, wx.gust); seaAfter(st.pos.x, st.pos.z); shiftSeaFx(mp);
     setFrame(F);
     SHORE.dirty = true;
 }
@@ -114,7 +121,7 @@ function hideAuthored() {
     for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
     return hid;
 }
-let shoreT = -1;
+let shoreT = -1, seaT = 0;
 // the streamed tiles draw their heights into the shore map too, so the generated coasts get their shallows and surf
 SHORE.extra.push(drawStreamShore);
 const showAuthored = hid => { if (hid) for (const o of hid) o.visible = true; };
@@ -126,6 +133,50 @@ function farView() {
     const far = clamp(2.3 / fogDensity.value, 30000, reach);
     if (Math.abs(far - camera.far) > camera.far * 0.02) { camera.far = far; camera.updateProjectionMatrix(); }
     seaReach(Math.max(30000, camera.far * 1.05));
+}
+// The aircraft on the water or low over it, from the same sea: the floats' wake (a trail of foam that widens behind,
+// stronger the faster) and the spray off their bows, flung up where they meet the waves; and the air a low pass
+// blows down onto the water (the propeller's wash now; a rotor's downwash would call seaRing and seaTrail the same).
+let sprayAcc = 0, heardT = 0, coast = 0;
+const _sp = new V3(), _sf = new V3();
+// What the sea sounds like from the camera: surf where a coast is near (land and water both within 160 m), louder
+// the higher the breakers stand; the wash of the open sea's waves, by their height; both only near the surface.
+// And the floats: water rushing along them, and the slap of each wave they meet.
+function seaSoundFrame(dt) {
+    const c = camera.position, low = 1 - smooth(8, 150, c.y);
+    heardT -= dt;
+    if (heardT <= 0 && low > 0) {
+        heardT = 0.4;
+        let landN = 0;
+        for (let k = 0; k < 8; k++) { const r = k < 4 ? 60 : 160, a = k * Math.PI / 2 + (k < 4 ? 0 : 0.8); if (groundAt(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r) > 0.2) landN++; }
+        coast = landN > 0 && landN < 8 ? 1 : 0;
+    }
+    const flying = state === "fly", beat = 0.75 + 0.25 * Math.sin(seaT * 0.9) * Math.sin(seaT * 0.37 + 1);
+    const surf = flying ? low * beat * Math.min(1, coast * (0.25 + 1.5 * SEAS.surfH) + 0.5 * Math.min(1, SEAS.hs / 1.2)) : 0;
+    seaSound(surf, flying && st.afloat ? smooth(1.5, 20, Math.hypot(st.vel.x, st.vel.z)) : 0);
+    if (st.slap > 1) { if (flying) noiseBurst(0.22, Math.min(0.32, 0.045 * st.slap), 420); }
+    st.slap = 0;
+}
+function waterFrame(dt) {
+    if (state !== "fly" || st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0) return;
+    const { pos, vel, q } = st, V = Math.hypot(vel.x, vel.z);
+    _sf.set(0, 0, -1).applyQuaternion(q);
+    if (st.afloat) {
+        const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = seaHeight(groundAt, pos.x, pos.z, seaT);
+        if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.7, clamp(0.3 * V, 0.5, 3.2), 0.3 + 0.7 * k);
+        // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
+        sprayAcc += dt * (V > 2 ? 3 + 14 * k : 0);
+        while (sprayAcc >= 1) {
+            sprayAcc -= 1;
+            const s = Math.random() < 0.5 ? -1 : 1;
+            _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
+            emit(_sp, { n: 1, color: "#eef4f6", size: 0.5 + 0.9 * k, grow: 2.5 + 3 * k, life: 0.7 + 0.5 * k, spread: 0.5, up: 1 + 3.5 * k, speed: 1.5 + 0.12 * V, opacity: 0.35 + 0.3 * k });
+        }
+    } else if (pos.y < 14 && V > 12) {
+        // a low pass: the wash ruffles a streak of water behind, and lifts a little mist when very low
+        const s = (1 - pos.y / 14) * (0.35 + 0.65 * st.rpm);
+        if (s > 0.12) seaTrail("plane", pos.x - _sf.x * 3, pos.z - _sf.z * 3, 2.2, 1.3, 0.55 * s);
+    }
 }
 function frame(now) {
     const t0 = performance.now();
@@ -184,7 +235,12 @@ function frame0(now) {
     sky.position.copy(camera.position);
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
     texOrigin.set(Math.round(camera.position.x / 4096) * 4096, Math.round(camera.position.z / 4096) * 4096);
-    seaU.uTime.value = tt;
+    // the sea: the state for this wind and weather, at the flight's own time (the floats ride the waves drawn: in
+    // flight the last step's, less what the drawn pose lags; frozen while paused; running on by itself otherwise)
+    syncSea(wind, wx.kind, wx.gust);
+    seaT = state === "fly" ? st.t - (1 - stepAcc) * STEP : state === "paused" ? seaT : seaT + dt;
+    seaFrame(SEAS, seaT);
+    seaFxFrame(state === "paused" ? 0 : dt, wx.cells, 1);
     // (and, at most twice a second, when streamed tiles at the coast have come in: STREAM.shoreDirty)
     if (STREAM.shoreDirty && Math.abs(tt - shoreT) > 0.5) { SHORE.dirty = true; STREAM.shoreDirty = false; }
     if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) {
@@ -225,6 +281,7 @@ function frame0(now) {
         }
         p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
+    waterFrame(dt); seaSoundFrame(dt);
     tickFx(dt);
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
@@ -288,7 +345,11 @@ function objectsIn(fn) {
     try { fn(); } finally { renderer._renderObjectDirect = f; }
     return { n, by };
 }
-window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+window.__sky = {
+    // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
+    // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
+    sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU },
+    AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),
