@@ -19,6 +19,9 @@ MATS = ['props.Opaque', 'props.Cutout', 'props.Decal']
 COLL = 'props'
 
 
+EXTRA_MATS = []          # review renders add a fourth material here (see env_props_lib.B.review)
+
+
 def materials():
     if 'props.Opaque' in bpy.data.materials and bpy.data.materials['props.Opaque'].use_nodes and len(bpy.data.materials['props.Opaque'].node_tree.nodes) > 3:
         return [bpy.data.materials[m] for m in MATS]
@@ -40,7 +43,7 @@ def materials():
 
 def to_objects(b, name, coll):
     """the builder's nodes as mesh objects: the root named `name`, the child nodes `name.<node>` parented to it"""
-    mats = materials()
+    mats = materials() + EXTRA_MATS
     data = b.finish()
     root = None
     objs = []

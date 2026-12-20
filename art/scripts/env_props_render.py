@@ -26,7 +26,7 @@ def figure(b):
     for s in (-1, 1):
         b.tube([(s * 0.1, 0, 0.0), (s * 0.1, 0.0, 0.45), (s * 0.09, 0, 0.9)], [0.05, 0.055, 0.075], 'plain_white', n=8, tint=g, cap=(True, False))
         b.box((s * 0.1, -0.05, 0), (0.1, 0.26, 0.07), 'plain_white', tint='#3a3d40', bottom=True)
-        b.tube([(s * 0.22, 0, 1.42), (s * 0.27, 0.0, 1.1), (s * 0.28, -0.03, 0.8)], [0.05, 0.042, 0.035], 'plain_white', n=8, tint=g, cap=(False, True))
+        b.tube([(s * 0.22, 0, 1.42), (s * 0.27, 0.0, 1.1), (s * 0.28, -0.03, 0.8)], [0.05, 0.042, 0.035], 'plain_white', n=8, tint=g, cap=(True, True))
     b.loft([(0, 0, 0.86), (0, 0, 1.05), (0, 0, 1.3), (0, 0, 1.45)], [0.17, 0.15, 0.19, 0.17], [0.11, 0.1, 0.12, 0.09], 'plain_white', n=10, tint=g, tip1=0.04, up=(0, 1, 0))
     b.cyl((0, 0, 1.46), (0, 0, 1.55), 0.05, 'plain_white', n=8, tint='#b9a898')
     b.blob((0, 0, 1.64), (0.085, 0.1, 0.11), 'plain_white', n=10, m=4, noise=0.0, tint='#b9a898')
@@ -82,7 +82,7 @@ def tile(id, sc, res=(640, 400), samples=40):
         o1.location = (x + max(0.03, 0.18 * w) - l1.x, 0, lift)
         objs.append(o1)
         x = o1.location.x + h1.x
-    big = max(w, hi.z - lo.z, hi.y - lo.y) > 1.0 and a['family'] != 'decal'
+    big = max(w, hi.z - lo.z, hi.y - lo.y) > 1.0 and a['family'] != 'decal' and not flying
     cue = obj_from(figure if big else ruler, '_cue', sc)
     cue.location = (lo.x - (0.45 if big else 0.02 + 0.1), hi.y if not big else 0.0, 0)
     if not big:
@@ -114,6 +114,8 @@ def flag_backfaces():
     nt = m.node_tree
     if nt.nodes.get('_bf'):
         return
+    two = m.copy(); two.name = '_props.OpaqueTwoSided'
+    PB.EXTRA_MATS[:] = [two]; L.B.review = True
     out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
     g = nt.nodes.new('ShaderNodeNewGeometry'); e = nt.nodes.new('ShaderNodeEmission'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.name = '_bf'
     e.inputs['Color'].default_value = (1, 0, 1, 1); e.inputs['Strength'].default_value = 3.0

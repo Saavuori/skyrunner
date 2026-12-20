@@ -184,16 +184,16 @@ def rock_small(b):
        cluster=(1, 4, 0.8), shade=False, lod0_to=8, cull=14, near=['tree_birch', 'tree_spruce', 'tree_pine'], align='upright')
 def mushroom_agaric(b):
     b.ao = (0.03, 0.75)
-    mushroom(b, (0, 0, 0), 0.125, 0.062, 'cap_agaric', None, 0.012, n=b.n(8, 5), lean=(4, -3))
-    mushroom(b, (0.09, 0.05, 0), 0.07, 0.034, 'cap_agaric', None, 0.009, n=b.n(6, 4), lean=(-8, 6))
+    mushroom(b, (0, 0, 0), 0.125, 0.062, 'cap_agaric', None, 0.012, n=b.n(6, 4), lean=(4, -3))
+    mushroom(b, (0.09, 0.05, 0), 0.07, 0.034, 'cap_agaric', None, 0.009, n=b.n(5, 3), lean=(-8, 6))
 
 
 @asset('mushroom_bolete', 'litter', 'two brown boletes with fat stems, 9 cm', ['forest_floor'], WOODED, per100=3, spacing=0.6, cluster=(1, 3, 0.7), shade=False,
        lod0_to=8, cull=14, near=['tree'], align='upright')
 def mushroom_bolete(b):
     b.ao = (0.03, 0.75)
-    mushroom(b, (0, 0, 0), 0.09, 0.06, 'cap_plain', '#8a5226', 0.022, n=b.n(8, 5), lean=(5, 4), stem_tint='#d9c7a0', gill_tint='#d6c070')
-    mushroom(b, (-0.08, 0.06, 0), 0.055, 0.035, 'cap_plain', '#9a5f2c', 0.016, n=b.n(6, 4), lean=(-6, -5), stem_tint='#d9c7a0', gill_tint='#d6c070')
+    mushroom(b, (0, 0, 0), 0.09, 0.06, 'cap_plain', '#8a5226', 0.022, n=b.n(6, 4), lean=(5, 4), stem_tint='#d9c7a0', gill_tint='#d6c070')
+    mushroom(b, (-0.08, 0.06, 0), 0.055, 0.035, 'cap_plain', '#9a5f2c', 0.016, n=b.n(5, 3), lean=(-6, -5), stem_tint='#d9c7a0', gill_tint='#d6c070')
 
 
 @asset('mushroom_chanterelle', 'litter', 'a troop of yellow chanterelles, 6 cm', ['forest_floor'], WOODED, per100=3, spacing=0.5, cluster=(1, 4, 0.9), shade=False,
@@ -203,7 +203,7 @@ def mushroom_chanterelle(b):
     for i, (x, y, h) in enumerate([(0, 0, 0.065), (0.07, 0.03, 0.05), (-0.04, 0.07, 0.04), (0.02, -0.07, 0.045)]):
         if b.lod and i > 1:
             continue
-        mushroom(b, (x, y, 0), h, h * 0.62, 'cap_plain', '#e8a51e', 0.009, n=b.n(6, 4), funnel=True, lean=(b.rng.uniform(-10, 10), b.rng.uniform(-10, 10)),
+        mushroom(b, (x, y, 0), h, h * 0.62, 'cap_plain', '#e8a51e', 0.009, n=b.n(5, 3), funnel=True, lean=(b.rng.uniform(-10, 10), b.rng.uniform(-10, 10)),
                  gill_tint='#e0a436')
 
 
@@ -236,8 +236,7 @@ def burrow(b):
     b.blob((-0.3, -0.15, 0), (0.2, 0.22, 0.09), 'soil', n=6, m=1, noise=0.25, bottom=0.0)
     b.blob((0.3, -0.12, 0), (0.18, 0.2, 0.08), 'soil', n=6, m=1, noise=0.25, bottom=0.0)
     hole = [(math.cos(a) * 0.13, -0.035 + 0.02 * math.sin(a), 0.085 + math.sin(a) * 0.085) for a in np.linspace(0, 2 * math.pi, b.n(8, 6), endpoint=False)]
-    b.poly([(x, y - 0.03 * (1 - z / 0.17), z) for x, y, z in hole][::-1], 'plain_dark')
-    b.flatcard((0, -0.42, 0), 0.5, 0.5, 'decal:grass_wear_a') if False else None
+    b.poly([(x, y - 0.03 * (1 - z / 0.17), z) for x, y, z in hole], 'plain_dark')
     if b.hi():
         for (x, y, r) in [(-0.12, -0.3, 0.03), (0.16, -0.36, 0.025), (0.05, -0.5, 0.02)]:
             b.blob((x, y, 0.005), (r, r * 0.8, r * 0.6), 'rock', n=4, m=1, noise=0.2, bottom=-0.3)
@@ -249,9 +248,8 @@ def bird_nest(b):
     b.ao = (0.04, 0.7)
     n = b.n(10, 6)
     b.lathe([(0.06, 0.0), (0.115, 0.02), (0.135, 0.055), (0.125, 0.085)], 'nest', n=n)
-    b.lathe([(0.125, 0.085), (0.095, 0.065), (0.05, 0.04), (0, 0.035)][::-1], 'nest', n=n, tint='#b9a98a') if False else \
-        b.skin([ring((0, 0, 0.085), (0, 0, -1), 0.125, n=n), ring((0, 0, 0.062), (0, 0, -1), 0.09, n=n), ring((0, 0, 0.04), (0, 0, -1), 0.045, n=n), (0, 0, 0.034)],
-               'nest', tint='#a89878', around='u')
+    b.skin([ring((0, 0, 0.085), (0, 0, 1), 0.125, n=n), ring((0, 0, 0.062), (0, 0, 1), 0.09, n=n), ring((0, 0, 0.04), (0, 0, 1), 0.045, n=n), (0, 0, 0.034)],
+           'nest', tint='#a89878', around='u')
     for (x, y) in [(0.022, 0.012), (-0.02, 0.014), (0.0, -0.022)]:
         b.blob((x, y, 0.052), (0.015, 0.015, 0.02), 'plain_white', n=5, m=1, noise=0.0, tint='#bfd8d2')
     if b.hi():
@@ -427,10 +425,10 @@ def crab(b):
             p0 = (s * 0.045 + 0 * dx, 0.012 + dy * 0.02, 0.032)
             p1 = (p0[0] + dx * 0.045, p0[1] + dy * 0.045, 0.05)
             p2 = (p1[0] + dx * 0.035, p1[1] + dy * 0.035, 0.0)
-            if b.hi():
-                b.tube([p0, p1, p2], [0.006, 0.005, 0.002], 'crab', n=3, tint=col, sw=1.0, ph=i / 8 + (0.5 if s > 0 else 0))
-            else:
-                b.poly([p0, p1, p2][::s], 'crab', tint=col, ds=True, sw=1.0, ph=i / 8 + (0.5 if s > 0 else 0))
+            if b.hi() or i in (0, 2):
+                b.lod, keep = 0, b.lod
+                b.tube([p0, p1, p2], [0.006, 0.005, 0.002] if keep == 0 else [0.008, 0.007, 0.003], 'crab', n=3, tint=col, sw=1.0, ph=i / 8 + (0.5 if s > 0 else 0))
+                b.lod = keep
         # the claw
         q0 = (s * 0.04, -0.03, 0.03); q1 = (s * 0.075, -0.06, 0.035); q2 = (s * 0.05, -0.085, 0.03)
         b.tube([q0, q1], [0.008, 0.008], 'crab', n=b.n(4, 3), tint=col, sw=1.0, ph=0.9)
@@ -452,7 +450,7 @@ def starfish(b):
 def buoy_washed(b):
     with b.at((0, 0, 0.19), (62, 0, 20)):
         b.lathe([(0, -0.24), (0.12, -0.21), (0.2, -0.12), (0.225, 0.0), (0.2, 0.11), (0.12, 0.19), (0.05, 0.225), (0.05, 0.26), (0, 0.26)], 'buoy', n=12,
-                vs=[1, 0.9, 0.75, 0.5, 0.3, 0.15, 0.06, 0.02, 0][::-1] if False else [0, 0.1, 0.27, 0.5, 0.7, 0.86, 0.94, 0.98, 1])
+                vs=[0, 0.1, 0.27, 0.5, 0.7, 0.86, 0.94, 0.98, 1])
         b.tube(arc((0, 0, 0.3), 0.05, -40, 220, k=b.n(7, 4), plane='xz'), 0.012, 'steel', n=4, tint='#8a6a50')
     pts = [(0.02, -0.26, 0.3), (0.05, -0.42, 0.12), (0.12, -0.55, 0.015), (0.4, -0.62, 0.012), (0.62, -0.42, 0.012), (0.55, -0.15, 0.012), (0.75, 0.05, 0.012),
            (1.05, 0.0, 0.012), (1.2, 0.14, 0.012)]
@@ -488,10 +486,10 @@ def rowboat(b):
     paint = grad('#6f8f96', '#b9d4d6', 0.05, 0.5)
     with b.at((0, 0, 0.0), (0, 7, 0)):
         H = _hull(b, k, m)
-        b.skin([r[::-1] for r in H], 'paint_white', closed=False, tint=paint, S=1.4)
-        b.skin(H, 'planks_grey', closed=False, tint='#c9b99a', S=1.4)
+        b.skin(H, 'paint_white', closed=False, tint=paint, S=1.4)
+        b.skin([r[::-1] for r in H], 'planks_grey', closed=False, tint='#c9b99a', S=1.4)
         tr = H[0]
-        b.poly(tr[::-1] if False else tr, 'paint_white', tint=paint, ds=True)
+        b.poly(tr, 'paint_white', tint=paint, ds=True)
         # gunwales and keel
         for side in (0, -1):
             b.tube([np.array(r[side]) + np.array([0, 0, 0.012]) for r in H], 0.022, 'planks_fresh', n=b.n(4, 3), S=1.2, tint='#b98a58', cap=(True, True))

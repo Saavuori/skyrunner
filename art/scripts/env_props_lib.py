@@ -88,6 +88,10 @@ def ring(c, t, ru, rv=None, n=8, up=(0, 0, 1), a0=0.0):
     return np.asarray(c, np.float64)[None] + np.cos(a)[:, None] * u[None] * ru + np.sin(a)[:, None] * v[None] * rv
 
 
+class _N(int):
+    """a count already chosen for the LOD (see B.n)"""
+
+
 class Node:
     def __init__(self, pivot=(0, 0, 0)):
         self.P = []; self.C = []; self.W = []; self.NUP = []; self.F = []; self.pivot = tuple(float(x) for x in pivot)
@@ -106,7 +110,10 @@ class B:
 
     # ---------------- helpers
     def n(self, hi, lo=None):
-        return hi if self.lod == 0 else (lo if lo is not None else max(3, int(round(hi * 0.5))))
+        """a count for this LOD: hi at LOD0, lo (or half) at LOD1. A count that already went through here is kept"""
+        if isinstance(hi, _N):
+            return hi
+        return _N(hi if self.lod == 0 else (lo if lo is not None else max(3, int(round(hi * 0.5)))))
 
     def hi(self):
         return self.lod == 0
@@ -147,6 +154,8 @@ class B:
             v0, v1 = v0 + (v1 - v0) * b, v0 + (v1 - v0) * d
         return u0, v0, u1, v1
 
+    review = False
+
     def _add(self, P, faces, cell, tint=None, sw=None, ph=None, nup=False, ds=False):
         """P (k,3) local points; faces [(indices, [(u, v) in the cell, 0..1]...)]; tint: one colour or (k,3) linear"""
         nd = self.nodes[self.cur]
@@ -174,6 +183,8 @@ class B:
             Wt = np.full(k, float(w))
         ph = float(self.rng.random()) if ph is None else float(ph)
         mat = 2 if cell.startswith('decal:') else (1 if A.is_cutout(cell) else 0)
+        if ds and mat == 0 and B.review:
+            mat = 3                            # review renders only: two-sided opaque parts, not flagged as turned faces
         r = self.rect(cell)
         for rep in ((0, 1) if ds else (0,)):
             base = len(nd.P)
@@ -248,7 +259,7 @@ class B:
                 along = [abs(((x + 1) % 2) - 1) for x in t]          # a triangle wave: the swatch mirrors, never wraps
         a0, b0, a1, b1 = uvr
         tints = None
-        if isinstance(tint, (list, tuple)) and len(tint) == len(R) and not (len(tint) == 3 and np.isscalar(tint[0])):
+        if isinstance(tint, (list, tuple)) and len(tint) == len(R) and not (len(tint) == 3 and np.isscalar(tint[0]) and not isinstance(tint[0], str)):
             tints = [lin(t) for t in tint]
         P = []; C = []; start = []
         for i, r in enumerate(R):
@@ -404,6 +415,9 @@ class B:
         end faces (fitted to the profile's box); skip: the profile edges (by index) to leave open"""
         prof = [(float(a), float(b)) for a, b in prof]
         k = len(prof)
+        if sum(prof[i][0] * prof[(i + 1) % k][1] - prof[(i + 1) % k][0] * prof[i][1] for i in range(k)) < 0:
+            prof = prof[::-1]                      # clockwise: turn it round, so the faces look outward either way
+            skip = [(k - 2 - i) % k for i in skip]
         L = [0.0]
         for i in range(k):
             a, b = prof[i], prof[(i + 1) % k]
@@ -417,7 +431,7 @@ class B:
             v0 = min(1.0, L[i] / S) if L[i + 1] / S <= 1.0 else 0.0
             v1 = min(1.0, v0 + (L[i + 1] - L[i]) / S)
             P = [(lo, a[0], a[1]), (hi, a[0], a[1]), (hi, b[0], b[1]), (lo, b[0], b[1])]
-            self._add(P, [([0, 1, 2, 3], [(0, v0), (du, v0), (du, v1), (0, v1)])], cell, **kw)
+            self._add(P, [([3, 2, 1, 0], [(0, v1), (du, v1), (du, v0), (0, v0)])], cell, **kw)
         ya = [p[0] for p in prof]; za = [p[1] for p in prof]
         fy = lambda y: (y - min(ya)) / max(max(ya) - min(ya), 1e-9); fz = lambda z: (z - min(za)) / max(max(za) - min(za), 1e-9)
         if ends[0]:
