@@ -1,0 +1,1585 @@
+{
+ "aircraft": "helicopter",
+ "name": "HOPPER",
+ "description": "Sky Runner Hopper: an original two-seat light piston utility helicopter (skids, two-blade teetering main rotor, tail rotor, bubble canopy with chin windows, a cargo basket and a belly hook)",
+ "registration": "SR-H12",
+ "version": 1,
+ "conventions": {
+  "frame": "glTF axes of the files: +X = the pilot's left, +Y = up, +Z = forward; metres. Origin: on the ground (skids resting) straight under the main rotor's mast. All positions here are in that frame (the root node Helicopter); *_unity fields give the same point after a glTF import into Unity (X negated: +X right, +Y up, +Z forward)",
+  "rotate": "angle_deg = rest_deg + deg_per_unit * clamp(value, min, max); node.localRotation = bindLocalRotation * AngleAxis(angle_deg, axis); axis is in the node's own local frame; a null min or max means no clamp. Several channels on a node are applied in the order listed",
+  "translate": "node.localPosition = bindLocalPosition + axis * (rest_m + m_per_unit * clamp(value, min, max)), axis in the parent's frame as rotated by the node's bind rotation",
+  "bind_pose": "the files hold every part in its modelled pose: needles at 12 o'clock, the cyclic centred, the collective down, the throttle closed, pedals level, doors shut, blade 1 forward, the lit warning caps hidden behind their dark caps",
+  "dials": "INST_<id> frames have local +Z out of the dial towards the pilot and +Y up the dial; needle and card axes are that +Z. clockwise_* fields give the same mapping as the pilot sees it (clockwise positive)",
+  "controls": "CTL_* nodes, the rotors and the doors have identity rotation in the aircraft frame, so their axes are aircraft axes",
+  "unity": "Unity imports glTF (glTFast) with X mirrored: a rotation about local X keeps its sign, rotations about local Y or Z change sign, and translations along X change sign (as CockpitRig does for the aeroplanes' cockpits). The instruments, controls and lights lists are in the aeroplane cockpits' schema and can be driven by the same code; exterior uses the same channels",
+  "lod": "helicopter_lod0.glb is the pilot's own aircraft and the close view (every node here). LOD1 and LOD2 keep the airframe's node names (Fuselage, Glass, DoorL/R, DoorGlassL/R, Skids, MainRotor, RotorHub, Blade1/2, RotorDisc, TailRotor, TailRotorDisc, Cockpit, Static_Cabin) but have no INST_ or LIGHT_ nodes; LOD1 keeps the CTL_ nodes"
+ },
+ "dimensions": {
+  "length_fuselage": 8.19,
+  "length_rotors_turning": 10.07,
+  "height_to_hub": 2.8,
+  "height_overall": 2.91,
+  "width_skids": 2.04,
+  "width_with_basket": 2.34,
+  "main_rotor_diameter": 8.0,
+  "tail_rotor_diameter": 1.1,
+  "cabin_width_inside": 1.44,
+  "floor_height": 0.63,
+  "belly_clearance": 0.5,
+  "door_sill_height": 0.74
+ },
+ "eye": {
+  "pilot": [
+   -0.36,
+   1.68,
+   0.4
+  ],
+  "passenger": [
+   0.36,
+   1.68,
+   0.4
+  ],
+  "pilot_unity": [
+   0.36,
+   1.68,
+   0.4
+  ],
+  "passenger_unity": [
+   -0.36,
+   1.68,
+   0.4
+  ],
+  "node": "EyePoint",
+  "note": "the pilot sits on the right; seated, eyes level, 0.78 m above the cushion"
+ },
+ "hands": {
+  "cyclic_grip": {
+   "node": "GripCyclic",
+   "parent": "CTL_CYCLIC",
+   "gltf": [
+    -0.36,
+    1.085,
+    0.735
+   ],
+   "unity": [
+    0.36,
+    1.085,
+    0.735
+   ],
+   "hand": "right",
+   "axis_gltf": [
+    0.0,
+    0.9854,
+    0.1701
+   ],
+   "grip_length": 0.12,
+   "grip_diameter": 0.04,
+   "travel_m": 0.085,
+   "note": "the middle of the grip; the node moves with the stick"
+  },
+  "collective_grip": {
+   "node": "GripCollective",
+   "parent": "CTL_COLLECTIVE",
+   "gltf": [
+    -0.105,
+    0.9137,
+    0.756
+   ],
+   "unity": [
+    0.105,
+    0.9137,
+    0.756
+   ],
+   "hand": "left",
+   "axis_gltf": [
+    0.0,
+    0.2419,
+    0.9703
+   ],
+   "grip_length": 0.13,
+   "grip_diameter": 0.042,
+   "rise_m": 0.161,
+   "note": "the middle of the twist grip (the throttle), collective fully down; the node moves with the lever"
+  }
+ },
+ "feet": {
+  "pedal_left": [
+   -0.3,
+   0.87,
+   1.46
+  ],
+  "pedal_right": [
+   -0.5,
+   0.87,
+   1.46
+  ]
+ },
+ "seats": {
+  "pilot": {
+   "cushion_gltf": [
+    -0.36,
+    0.92,
+    0.52
+   ],
+   "side": "right"
+  },
+  "passenger": {
+   "cushion_gltf": [
+    0.36,
+    0.92,
+    0.52
+   ],
+   "side": "left"
+  },
+  "exit": "step out through the door on your own side: the sill is 0.74 m up, the boarding step on the forward cross tube at 0.31 m; stand at about 1.5 m from the centreline"
+ },
+ "inputs": {
+  "airspeed_kt": "indicated airspeed, kt",
+  "bank_deg": "bank angle, deg, right side down positive",
+  "pitch_deg": "pitch attitude, deg, nose up positive",
+  "altitude_ft": "indicated altitude, ft",
+  "heading_deg": "magnetic heading, deg",
+  "vertical_speed_fpm": "vertical speed, ft/min",
+  "lateral_g": "slip ball: lateral acceleration, g, positive pushes the ball right",
+  "engine_rpm_pct": "engine rpm, % (100 = 2700 rpm)",
+  "rotor_rpm_pct": "main rotor rpm, % (100 = 490 rpm)",
+  "manifold_inhg": "manifold pressure, in Hg (about 12 at idle, 21 to 24 in a hover, 29 the limit)",
+  "fuel_fraction": "tank contents, 0..1 (95 L usable)",
+  "pitch": "cyclic fore and aft, -1 forward .. +1 back",
+  "roll": "cyclic left and right, -1 left .. +1 right",
+  "collective": "collective lever, 0 down .. 1 up",
+  "throttle": "twist grip, 0 closed .. 1 open (the governor holds it near open in flight)",
+  "rudder": "anti-torque pedals, -1 left pedal forward (nose left) .. +1 right pedal forward",
+  "rotor_angle_deg": "the main rotor's azimuth, deg, integrated from its rpm",
+  "tail_rotor_angle_deg": "the tail rotor's angle, deg",
+  "rotor_disc_angle_deg": "a slow drift for the blur discs",
+  "coning_deg": "blade coning (flap) angle, deg",
+  "blade1_pitch_deg": "optional",
+  "blade2_pitch_deg": "optional",
+  "door_left": "0 shut .. 1 open",
+  "door_right": "0 shut .. 1 open",
+  "warn_low_rpm": "1 when the rotor is below 95 % with the collective raised (with the horn)",
+  "warn_oil": "1 when the oil pressure is low (engine stopped)",
+  "warn_fuel_low": "1 below 1/8 of a tank",
+  "warn_gen": "1 when the generator is off line (engine below 50 %)",
+  "warn_gov": "1 when the governor is switched off",
+  "warn_clutch": "1 while the rotor clutch is engaging (start-up)"
+ },
+ "instruments": {
+  "ASI": {
+   "node": "INST_ASI",
+   "kind": "ASI",
+   "size_mm": 80,
+   "centre": [
+    0.072,
+    1.2508,
+    1.2637
+   ],
+   "parts": [
+    {
+     "node": "INST_ASI_needle",
+     "parent": "INST_ASI",
+     "pivot": [
+      0.072,
+      1.2524,
+      1.26
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "airspeed_kt",
+       "unit": "KNOTS",
+       "rest_deg": -20.0,
+       "deg_per_unit": -2.307692,
+       "min": 0,
+       "max": 130,
+       "clockwise_rest_deg": 20.0,
+       "clockwise_deg_per_unit": 2.307692
+      }
+     ]
+    }
+   ],
+   "title": "AIRSPEED"
+  },
+  "AI": {
+   "node": "INST_AI",
+   "kind": "AI",
+   "size_mm": 80,
+   "centre": [
+    -0.016,
+    1.2508,
+    1.2637
+   ],
+   "parts": [
+    {
+     "node": "INST_AI_roll",
+     "parent": "INST_AI",
+     "pivot": [
+      -0.016,
+      1.2246,
+      1.3199
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "bank_deg",
+       "unit": "deg (right bank +)",
+       "rest_deg": 0.0,
+       "deg_per_unit": 1.0,
+       "min": -180,
+       "max": 180,
+       "clockwise_rest_deg": -0.0,
+       "clockwise_deg_per_unit": -1.0,
+       "note": "the horizon and the pointer turn anticlockwise in a right bank"
+      }
+     ]
+    },
+    {
+     "node": "INST_AI_ball",
+     "parent": "INST_AI_roll",
+     "pivot": [
+      -0.016,
+      1.2246,
+      1.3199
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "input": "pitch_deg",
+       "unit": "deg (nose up +)",
+       "rest_deg": 0.0,
+       "deg_per_unit": 0.5,
+       "min": -24,
+       "max": 24,
+       "pilot_view": "positive = the horizon moves down (nose up); the ball is geared 2:1, its lines drawn to match"
+      }
+     ]
+    }
+   ],
+   "title": "ATTITUDE"
+  },
+  "ALT": {
+   "node": "INST_ALT",
+   "kind": "ALT",
+   "size_mm": 80,
+   "centre": [
+    -0.104,
+    1.2508,
+    1.2637
+   ],
+   "parts": [
+    {
+     "node": "INST_ALT_needle10000",
+     "parent": "INST_ALT",
+     "pivot": [
+      -0.104,
+      1.252,
+      1.2609
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "altitude_ft",
+       "unit": "ft",
+       "rest_deg": 0.0,
+       "deg_per_unit": -0.0036,
+       "min": -1000,
+       "max": 20000,
+       "clockwise_rest_deg": -0.0,
+       "clockwise_deg_per_unit": 0.0036,
+       "note": "one turn per 100,000 ft"
+      }
+     ]
+    },
+    {
+     "node": "INST_ALT_needle1000",
+     "parent": "INST_ALT",
+     "pivot": [
+      -0.104,
+      1.2524,
+      1.26
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "altitude_ft",
+       "unit": "ft",
+       "rest_deg": 0.0,
+       "deg_per_unit": -0.036,
+       "min": -1000,
+       "max": 20000,
+       "clockwise_rest_deg": -0.0,
+       "clockwise_deg_per_unit": 0.036,
+       "note": "one turn per 10,000 ft"
+      }
+     ]
+    },
+    {
+     "node": "INST_ALT_needle100",
+     "parent": "INST_ALT",
+     "pivot": [
+      -0.104,
+      1.2529,
+      1.2591
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "altitude_ft",
+       "unit": "ft",
+       "rest_deg": 0.0,
+       "deg_per_unit": -0.36,
+       "min": -1000,
+       "max": 20000,
+       "clockwise_rest_deg": -0.0,
+       "clockwise_deg_per_unit": 0.36,
+       "note": "one turn per 1,000 ft"
+      }
+     ]
+    }
+   ],
+   "title": "ALTITUDE"
+  },
+  "RPM": {
+   "node": "INST_RPM",
+   "kind": "RPM",
+   "size_mm": 80,
+   "centre": [
+    -0.192,
+    1.2508,
+    1.2637
+   ],
+   "parts": [
+    {
+     "node": "INST_RPM_engine",
+     "parent": "INST_RPM",
+     "pivot": [
+      -0.192,
+      1.2524,
+      1.2602
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "engine_rpm_pct",
+       "unit": "% of 2700 engine rpm",
+       "rest_deg": 135.0,
+       "deg_per_unit": -2.25,
+       "min": 0,
+       "max": 120,
+       "clockwise_rest_deg": -135.0,
+       "clockwise_deg_per_unit": 2.25,
+       "note": "the white needle, marked E"
+      }
+     ]
+    },
+    {
+     "node": "INST_RPM_rotor",
+     "parent": "INST_RPM",
+     "pivot": [
+      -0.192,
+      1.253,
+      1.259
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "rotor_rpm_pct",
+       "unit": "% of 490 rotor rpm",
+       "rest_deg": 135.0,
+       "deg_per_unit": -2.25,
+       "min": 0,
+       "max": 120,
+       "clockwise_rest_deg": -135.0,
+       "clockwise_deg_per_unit": 2.25,
+       "note": "the amber needle, marked R; in powered flight the two lie together"
+      }
+     ]
+    }
+   ],
+   "title": "ENGINE AND ROTOR RPM"
+  },
+  "MAP": {
+   "node": "INST_MAP",
+   "kind": "MAP",
+   "size_mm": 80,
+   "centre": [
+    0.072,
+    1.171,
+    1.2265
+   ],
+   "parts": [
+    {
+     "node": "INST_MAP_needle",
+     "parent": "INST_MAP",
+     "pivot": [
+      0.072,
+      1.1727,
+      1.2229
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "manifold_inhg",
+       "unit": "IN HG",
+       "rest_deg": 243.0,
+       "deg_per_unit": -10.8,
+       "min": 10,
+       "max": 35,
+       "clockwise_rest_deg": -243.0,
+       "clockwise_deg_per_unit": 10.8
+      }
+     ]
+    }
+   ],
+   "title": "MANIFOLD"
+  },
+  "HI": {
+   "node": "INST_HI",
+   "kind": "HI",
+   "size_mm": 80,
+   "centre": [
+    -0.016,
+    1.171,
+    1.2265
+   ],
+   "parts": [
+    {
+     "node": "INST_HI_card",
+     "parent": "INST_HI",
+     "pivot": [
+      -0.016,
+      1.1718,
+      1.2247
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "heading_deg",
+       "unit": "deg",
+       "rest_deg": 0.0,
+       "deg_per_unit": 1.0,
+       "min": 0,
+       "max": 360,
+       "clockwise_rest_deg": -0.0,
+       "clockwise_deg_per_unit": -1.0,
+       "note": "the card turns anticlockwise as the heading grows; the heading reads under the lubber line at the top"
+      }
+     ]
+    }
+   ],
+   "title": "HEADING"
+  },
+  "VSI": {
+   "node": "INST_VSI",
+   "kind": "VSI",
+   "size_mm": 80,
+   "centre": [
+    -0.104,
+    1.171,
+    1.2265
+   ],
+   "parts": [
+    {
+     "node": "INST_VSI_needle",
+     "parent": "INST_VSI",
+     "pivot": [
+      -0.104,
+      1.1727,
+      1.2229
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "vertical_speed_fpm",
+       "unit": "100 FT/MIN",
+       "rest_deg": 90.0,
+       "deg_per_unit": -0.085,
+       "min": -2000,
+       "max": 2000,
+       "clockwise_rest_deg": -90.0,
+       "clockwise_deg_per_unit": 0.085
+      }
+     ]
+    }
+   ],
+   "title": "VERTICAL SPEED"
+  },
+  "FUEL": {
+   "node": "INST_FUEL",
+   "kind": "FUEL",
+   "size_mm": 80,
+   "centre": [
+    -0.192,
+    1.171,
+    1.2265
+   ],
+   "parts": [
+    {
+     "node": "INST_FUEL_needle",
+     "parent": "INST_FUEL",
+     "pivot": [
+      -0.192,
+      1.1727,
+      1.2229
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "input": "fuel_fraction",
+       "unit": "0 empty .. 1 full",
+       "rest_deg": 60.0,
+       "deg_per_unit": -120.0,
+       "min": 0,
+       "max": 1,
+       "clockwise_rest_deg": -60.0,
+       "clockwise_deg_per_unit": 120.0
+      }
+     ]
+    }
+   ],
+   "title": "FUEL"
+  },
+  "SLIP": {
+   "node": "INST_SLIP_ball",
+   "kind": "SLIP",
+   "title": "SLIP",
+   "size_mm": 70,
+   "centre": [
+    -0.016,
+    1.1157,
+    1.2007
+   ],
+   "parts": [
+    {
+     "node": "INST_SLIP_ball",
+     "parent": "Cockpit",
+     "pivot": [
+      -0.016,
+      1.1177,
+      1.1963
+     ],
+     "channels": [
+      {
+       "kind": "translate",
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "input": "lateral_g",
+       "unit": "g (ball to the right +)",
+       "rest_m": 0.0,
+       "m_per_unit": 0.09,
+       "min": -0.25,
+       "max": 0.25,
+       "note": "the axis is the node's local +X = the pilot's right as modelled; the ball runs 22 mm either way"
+      }
+     ]
+    }
+   ]
+  },
+  "COMPASS": {
+   "node": "INST_COMPASS",
+   "kind": "COMPASS",
+   "title": "COMPASS",
+   "size_mm": 58,
+   "centre": [
+    -0.06,
+    1.435,
+    1.33
+   ],
+   "parts": [
+    {
+     "node": "INST_COMPASS_card",
+     "parent": "INST_COMPASS",
+     "pivot": [
+      -0.06,
+      1.435,
+      1.33
+     ],
+     "channels": [
+      {
+       "kind": "rotate",
+       "axis": [
+        0,
+        1,
+        0
+       ],
+       "input": "heading_deg",
+       "unit": "deg",
+       "rest_deg": 0.0,
+       "deg_per_unit": -1.0,
+       "min": 0,
+       "max": 360,
+       "note": "a drum about the vertical; the numbers grow to the right, the heading reads under the lubber line"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "controls": [
+  {
+   "node": "CTL_CYCLIC",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.36,
+    0.66,
+    0.86
+   ],
+   "grip": [
+    -0.36,
+    1.085,
+    0.735
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "pitch",
+     "unit": "-1 stick forward .. +1 stick back",
+     "rest_deg": 0.0,
+     "deg_per_unit": -11.0,
+     "min": -1,
+     "max": 1,
+     "note": "about the lateral axis: the grip moves 84 mm fore and aft"
+    },
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "roll",
+     "unit": "-1 stick left .. +1 stick right",
+     "rest_deg": 0.0,
+     "deg_per_unit": 11.0,
+     "min": -1,
+     "max": 1,
+     "note": "about the longitudinal axis, applied after the pitch channel"
+    }
+   ]
+  },
+  {
+   "node": "CTL_COLLECTIVE",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.105,
+    0.8,
+    0.3
+   ],
+   "grip": [
+    -0.105,
+    0.9137,
+    0.756
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "collective",
+     "unit": "0 full down .. 1 full up",
+     "rest_deg": 0.0,
+     "deg_per_unit": -20.0,
+     "min": 0,
+     "max": 1,
+     "note": "the grip rises 161 mm"
+    }
+   ]
+  },
+  {
+   "node": "CTL_THROTTLE",
+   "parent": "CTL_COLLECTIVE",
+   "pivot": [
+    -0.105,
+    0.9137,
+    0.756
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0.0,
+      0.2419,
+      0.9703
+     ],
+     "input": "throttle",
+     "unit": "0 closed .. 1 open",
+     "rest_deg": 0.0,
+     "deg_per_unit": -80.0,
+     "min": 0,
+     "max": 1,
+     "note": "the twist grip, about the lever; the index mark on top rolls outboard (to the left) as it opens"
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_L",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.3,
+    0.67,
+    1.5
+   ],
+   "pad": [
+    -0.3,
+    0.87,
+    1.46
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rudder",
+     "unit": "-1 left pedal forward .. +1 right pedal forward",
+     "rest_deg": 0.0,
+     "deg_per_unit": -13.0,
+     "min": -1,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "node": "CTL_PEDAL_R",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.5,
+    0.67,
+    1.5
+   ],
+   "pad": [
+    -0.5,
+    0.87,
+    1.46
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rudder",
+     "unit": "-1 left pedal forward .. +1 right pedal forward",
+     "rest_deg": 0.0,
+     "deg_per_unit": 13.0,
+     "min": -1,
+     "max": 1
+    }
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "node": "LIGHT_LOW_RPM",
+   "parent": "Cockpit",
+   "pivot": [
+    0.065,
+    1.3171,
+    1.2917
+   ],
+   "colour": "red",
+   "label": "LOW RPM",
+   "input": "warn_low_rpm",
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "warn_low_rpm",
+     "unit": "0 off, 1 on",
+     "rest_m": 0.0,
+     "m_per_unit": 0.0012,
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "node": "LIGHT_OIL",
+   "parent": "Cockpit",
+   "pivot": [
+    0.015,
+    1.3171,
+    1.2917
+   ],
+   "colour": "red",
+   "label": "OIL PRESS",
+   "input": "warn_oil",
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "warn_oil",
+     "unit": "0 off, 1 on",
+     "rest_m": 0.0,
+     "m_per_unit": 0.0012,
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "node": "LIGHT_FUEL_LOW",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.035,
+    1.3171,
+    1.2917
+   ],
+   "colour": "amber",
+   "label": "LOW FUEL",
+   "input": "warn_fuel_low",
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "warn_fuel_low",
+     "unit": "0 off, 1 on",
+     "rest_m": 0.0,
+     "m_per_unit": 0.0012,
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "node": "LIGHT_GEN",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.085,
+    1.3171,
+    1.2917
+   ],
+   "colour": "amber",
+   "label": "GEN",
+   "input": "warn_gen",
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "warn_gen",
+     "unit": "0 off, 1 on",
+     "rest_m": 0.0,
+     "m_per_unit": 0.0012,
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "node": "LIGHT_GOV",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.135,
+    1.3171,
+    1.2917
+   ],
+   "colour": "amber",
+   "label": "GOV OFF",
+   "input": "warn_gov",
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "warn_gov",
+     "unit": "0 off, 1 on",
+     "rest_m": 0.0,
+     "m_per_unit": 0.0012,
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "node": "LIGHT_CLUTCH",
+   "parent": "Cockpit",
+   "pivot": [
+    -0.185,
+    1.3171,
+    1.2917
+   ],
+   "colour": "amber",
+   "label": "CLUTCH",
+   "input": "warn_clutch",
+   "channels": [
+    {
+     "kind": "translate",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "input": "warn_clutch",
+     "unit": "0 off, 1 on",
+     "rest_m": 0.0,
+     "m_per_unit": 0.0012,
+     "min": 0,
+     "max": 1
+    }
+   ]
+  }
+ ],
+ "exterior": [
+  {
+   "node": "MainRotor",
+   "parent": "Helicopter",
+   "pivot": [
+    0.0,
+    2.8,
+    0.0
+   ],
+   "children": [
+    "RotorHub",
+    "Blade1",
+    "Blade2"
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "input": "rotor_angle_deg",
+     "unit": "deg, growing as the rotor turns",
+     "rest_deg": 0.0,
+     "deg_per_unit": 1.0,
+     "min": null,
+     "max": null,
+     "note": "anticlockwise seen from above (the advancing blade on the right). 490 rpm = 2940 deg/s at 100 %. At rest blade 1 points forward"
+    }
+   ]
+  },
+  {
+   "node": "Blade1",
+   "parent": "MainRotor",
+   "pivot": [
+    0.0,
+    2.8,
+    0.3
+   ],
+   "span": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "input": "coning_deg",
+     "unit": "deg, tip up +",
+     "rest_deg": 0.0,
+     "deg_per_unit": 1.0,
+     "min": -3,
+     "max": 6,
+     "note": "about the blade's chordwise axis at its grip: -1.5 parked (droop), +2 in a hover, more with load"
+    },
+    {
+     "kind": "rotate",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "input": "blade1_pitch_deg",
+     "unit": "deg, leading edge up +",
+     "rest_deg": 0.0,
+     "deg_per_unit": -1.0,
+     "min": -4,
+     "max": 16,
+     "note": "feathering about the span, on top of the modelled 9 deg root to 1 deg tip twist; optional"
+    }
+   ]
+  },
+  {
+   "node": "Blade2",
+   "parent": "MainRotor",
+   "pivot": [
+    0.0,
+    2.8,
+    -0.3
+   ],
+   "span": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "input": "coning_deg",
+     "unit": "deg, tip up +",
+     "rest_deg": 0.0,
+     "deg_per_unit": 1.0,
+     "min": -3,
+     "max": 6,
+     "note": "about the blade's chordwise axis at its grip: -1.5 parked (droop), +2 in a hover, more with load"
+    },
+    {
+     "kind": "rotate",
+     "axis": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "input": "blade2_pitch_deg",
+     "unit": "deg, leading edge up +",
+     "rest_deg": 0.0,
+     "deg_per_unit": -1.0,
+     "min": -4,
+     "max": 16,
+     "note": "feathering about the span, on top of the modelled 9 deg root to 1 deg tip twist; optional"
+    }
+   ]
+  },
+  {
+   "node": "RotorDisc",
+   "parent": "Helicopter",
+   "pivot": [
+    0.0,
+    2.8,
+    0.0
+   ],
+   "radius": 4.02,
+   "cone_deg": 2.0,
+   "show": "cross-fade from the blades to the disc between 35 % and 60 % rotor rpm; hide Blade1 and Blade2 above that",
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "input": "rotor_disc_angle_deg",
+     "unit": "deg",
+     "rest_deg": 0.0,
+     "deg_per_unit": 1.0,
+     "min": null,
+     "max": null,
+     "note": "turn it slowly (about 60 deg/s) so the streaks drift; tilt the node with the cyclic for the tip-path plane if wanted"
+    }
+   ]
+  },
+  {
+   "node": "TailRotor",
+   "parent": "Helicopter",
+   "pivot": [
+    0.25,
+    1.66,
+    -5.52
+   ],
+   "radius": 0.55,
+   "blades": 2,
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "tail_rotor_angle_deg",
+     "unit": "deg",
+     "rest_deg": 0.0,
+     "deg_per_unit": 1.0,
+     "min": null,
+     "max": null,
+     "note": "the upper blade moves forward. 2920 rpm at 100 % (5.96 x the main rotor)"
+    }
+   ]
+  },
+  {
+   "node": "TailRotorDisc",
+   "parent": "Helicopter",
+   "pivot": [
+    0.25,
+    1.66,
+    -5.52
+   ],
+   "radius": 0.56,
+   "show": "as RotorDisc",
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "input": "rotor_disc_angle_deg",
+     "unit": "deg",
+     "rest_deg": 0.0,
+     "deg_per_unit": 1.0,
+     "min": null,
+     "max": null
+    }
+   ]
+  },
+  {
+   "node": "DoorL",
+   "parent": "Helicopter",
+   "pivot": [
+    0.5563,
+    1.2923,
+    1.3
+   ],
+   "hinge_bottom": [
+    0.6296,
+    0.7285,
+    1.3
+   ],
+   "hinge_top": [
+    0.483,
+    1.8562,
+    1.3
+   ],
+   "children": [
+    "DoorGlassL"
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      -0.1289,
+      0.9917,
+      0.0
+     ],
+     "input": "door_left",
+     "unit": "0 shut .. 1 open",
+     "rest_deg": 0.0,
+     "deg_per_unit": -78.0,
+     "min": 0,
+     "max": 1,
+     "note": "hinged on its front edge, opens outwards and forwards; hide the node to fly with the door off (Vne 90 kt)"
+    }
+   ]
+  },
+  {
+   "node": "DoorR",
+   "parent": "Helicopter",
+   "pivot": [
+    -0.5563,
+    1.2923,
+    1.3
+   ],
+   "hinge_bottom": [
+    -0.6296,
+    0.7285,
+    1.3
+   ],
+   "hinge_top": [
+    -0.483,
+    1.8562,
+    1.3
+   ],
+   "children": [
+    "DoorGlassR"
+   ],
+   "channels": [
+    {
+     "kind": "rotate",
+     "axis": [
+      0.1289,
+      0.9917,
+      0.0
+     ],
+     "input": "door_right",
+     "unit": "0 shut .. 1 open",
+     "rest_deg": 0.0,
+     "deg_per_unit": 78.0,
+     "min": 0,
+     "max": 1,
+     "note": "hinged on its front edge, opens outwards and forwards; hide the node to fly with the door off (Vne 90 kt)"
+    }
+   ]
+  }
+ ],
+ "rotor": {
+  "blades": 2,
+  "type": "teetering (see-saw), underslung",
+  "radius": 4.0,
+  "chord": 0.2,
+  "rpm": 490,
+  "tip_speed_ms": 205.3,
+  "direction": "anticlockwise seen from above",
+  "hub_gltf": [
+   0.0,
+   2.8,
+   0.0
+  ],
+  "hub_unity": [
+   0.0,
+   2.8,
+   0.0
+  ],
+  "root_cutout": 0.42,
+  "tail": {
+   "blades": 2,
+   "radius": 0.55,
+   "chord": 0.105,
+   "rpm": 2920,
+   "hub_gltf": [
+    0.25,
+    1.66,
+    -5.52
+   ],
+   "hub_unity": [
+    -0.25,
+    1.66,
+    -5.52
+   ],
+   "side": "left of the boom"
+  }
+ },
+ "contact_points": {
+  "note": "the skid tubes' undersides, for ground contact",
+  "gltf": [
+   [
+    -0.98,
+    0.0,
+    1.42
+   ],
+   [
+    -0.98,
+    0.0,
+    -1.1
+   ],
+   [
+    0.98,
+    0.0,
+    1.42
+   ],
+   [
+    0.98,
+    0.0,
+    -1.1
+   ]
+  ],
+  "tail_guard_gltf": [
+   0.0,
+   0.855,
+   -5.15
+  ],
+  "cargo_hook_gltf": [
+   0.0,
+   0.34,
+   0.24
+  ],
+  "basket_floor_gltf": [
+   1.05,
+   0.6,
+   0.35
+  ]
+ },
+ "materials": {
+  "HE_Body": "the airframe on LOD0 (Fuselage, doors, skids, rotors): a 2048 baked atlas, textures/body_base|orm|nrm.png; rivet rows and panel seams are in the normal map",
+  "HE_Cabin": "the cabin on LOD0 (Static_Cabin and the CTL_ controls): a 2048 baked atlas, textures/cabin_base|orm|nrm.png",
+  "HE_Instruments": "dial faces, needles, cards, placards, the registration: textures/instruments.png, the 2048 graphics atlas (not baked; flat ORM and normal)",
+  "HE_InstrumentsLit": "the same atlas, emissive: the warning lights' lit caps (LIGHT_ nodes)",
+  "HE_Glass": "canopy, chin windows, skylights, door windows: alpha blended (0.16), double sided",
+  "HE_RotorDisc": "the main rotor's blur disc: alpha blended, double sided (textures/rotordisc_base.png)",
+  "HE_TailRotorDisc": "the tail rotor's blur disc",
+  "HE_Low": "LOD1 and LOD2: a 256 px palette (base colour, ORM, flat normal)"
+ },
+ "textures": {
+  "body_base.png": [
+   2048,
+   2048
+  ],
+  "body_nrm.png": [
+   2048,
+   2048
+  ],
+  "body_orm.png": [
+   2048,
+   2048
+  ],
+  "cabin_base.png": [
+   2048,
+   2048
+  ],
+  "cabin_nrm.png": [
+   2048,
+   2048
+  ],
+  "cabin_orm.png": [
+   2048,
+   2048
+  ],
+  "glass_base.png": [
+   64,
+   64
+  ],
+  "glass_nrm.png": [
+   8,
+   8
+  ],
+  "glass_orm.png": [
+   8,
+   8
+  ],
+  "instruments.png": [
+   2048,
+   2048
+  ],
+  "instruments_nrm.png": [
+   8,
+   8
+  ],
+  "instruments_orm.png": [
+   8,
+   8
+  ],
+  "palette_base.png": [
+   256,
+   256
+  ],
+  "palette_nrm.png": [
+   256,
+   256
+  ],
+  "palette_orm.png": [
+   256,
+   256
+  ],
+  "rotordisc_base.png": [
+   512,
+   512
+  ],
+  "rotordisc_nrm.png": [
+   8,
+   8
+  ],
+  "rotordisc_orm.png": [
+   8,
+   8
+  ],
+  "tailrotordisc_base.png": [
+   256,
+   256
+  ],
+  "tailrotordisc_nrm.png": [
+   8,
+   8
+  ],
+  "tailrotordisc_orm.png": [
+   8,
+   8
+  ]
+ },
+ "triangles": {
+  "LOD0": {
+   "total": 57098,
+   "exterior": 32068,
+   "cockpit": 25030,
+   "mesh_nodes": 41,
+   "nodes": {
+    "Fuselage": 14176,
+    "Glass": 1692,
+    "DoorL": 1488,
+    "DoorGlassL": 260,
+    "DoorR": 1488,
+    "DoorGlassR": 260,
+    "Skids": 6492,
+    "RotorHub": 3840,
+    "Blade1": 752,
+    "Blade2": 752,
+    "RotorDisc": 144,
+    "TailRotor": 620,
+    "TailRotorDisc": 84,
+    "Static_Cabin": 19766,
+    "Static_Instruments": 310,
+    "INST_ASI_needle": 13,
+    "INST_AI_roll": 1,
+    "INST_AI_ball": 336,
+    "INST_ALT_needle10000": 3,
+    "INST_ALT_needle1000": 3,
+    "INST_ALT_needle100": 13,
+    "INST_RPM_engine": 13,
+    "INST_RPM_rotor": 13,
+    "INST_MAP_needle": 13,
+    "INST_HI_card": 32,
+    "INST_VSI_needle": 13,
+    "INST_FUEL_needle": 13,
+    "LIGHT_LOW_RPM": 2,
+    "LIGHT_OIL": 2,
+    "LIGHT_FUEL_LOW": 2,
+    "LIGHT_GEN": 2,
+    "LIGHT_GOV": 2,
+    "LIGHT_CLUTCH": 2,
+    "INST_SLIP_ball": 12,
+    "INST_COMPASS_card": 48,
+    "CTL_CYCLIC": 1120,
+    "CTL_COLLECTIVE": 636,
+    "CTL_THROTTLE": 1836,
+    "CTL_PEDAL_L": 412,
+    "CTL_PEDAL_R": 412,
+    "Decals": 20
+   }
+  },
+  "LOD1": {
+   "total": 10456,
+   "exterior": 5414,
+   "cockpit": 5042,
+   "mesh_nodes": 20,
+   "nodes": {
+    "Fuselage_LOD1": 2662,
+    "Glass_LOD1": 188,
+    "DoorL_LOD1": 124,
+    "DoorGlassL_LOD1": 18,
+    "DoorR_LOD1": 124,
+    "DoorGlassR_LOD1": 18,
+    "Skids_LOD1": 1160,
+    "RotorHub_LOD1": 696,
+    "Blade1_LOD1": 56,
+    "Blade2_LOD1": 56,
+    "RotorDisc_LOD1": 96,
+    "TailRotor_LOD1": 156,
+    "TailRotorDisc_LOD1": 60,
+    "Static_Cabin_LOD1": 4076,
+    "Static_Instruments_LOD1": 138,
+    "CTL_CYCLIC_LOD1": 204,
+    "CTL_COLLECTIVE_LOD1": 168,
+    "CTL_THROTTLE_LOD1": 160,
+    "CTL_PEDAL_L_LOD1": 148,
+    "CTL_PEDAL_R_LOD1": 148
+   }
+  },
+  "LOD2": {
+   "total": 3164,
+   "exterior": 1920,
+   "cockpit": 1244,
+   "mesh_nodes": 14,
+   "nodes": {
+    "Fuselage_LOD2": 656,
+    "Glass_LOD2": 64,
+    "DoorL_LOD2": 12,
+    "DoorGlassL_LOD2": 8,
+    "DoorR_LOD2": 12,
+    "DoorGlassR_LOD2": 8,
+    "Skids_LOD2": 440,
+    "RotorHub_LOD2": 428,
+    "Blade1_LOD2": 32,
+    "Blade2_LOD2": 32,
+    "RotorDisc_LOD2": 60,
+    "TailRotor_LOD2": 132,
+    "TailRotorDisc_LOD2": 36,
+    "Static_Cabin_LOD2": 1244
+   }
+  }
+ },
+ "files": {
+  "helicopter_lod0.glb": 6507492,
+  "helicopter_cockpit.glb": 3158400,
+  "helicopter_lod1.glb": 878920,
+  "helicopter_lod2.glb": 201428,
+  "helicopter.fbx": 2053596
+ }
+}
