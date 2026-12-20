@@ -1,0 +1,109 @@
+{
+ "name": "tiedown_rope",
+ "version": 1,
+ "family": "airfield",
+ "what": "a tie-down rope from a ground ring up to a wing, 2.2 m (the top end is free)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 1.902,
+ "size_m": [
+  0.592,
+  1.908,
+  0.067
+ ],
+ "bounding_radius_m": 0.994,
+ "bounding_centre_gltf": [
+  0.2628,
+  0.9486,
+  -0.0244
+ ],
+ "footprint_radius_m": 0.559,
+ "bounds_gltf": {
+  "min": [
+   -0.033,
+   -0.0052,
+   -0.0577
+  ],
+  "max": [
+   0.5587,
+   1.9024,
+   0.009
+  ]
+ },
+ "lods": [
+  {
+   "file": "tiedown_rope_lod0.glb",
+   "node": "tiedown_rope_LOD0",
+   "triangles": 92,
+   "vertices": 73,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "tiedown_rope_lod1.glb",
+   "node": "tiedown_rope_LOD1",
+   "triangles": 36,
+   "vertices": 36,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.39
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 14,
+  "cull_m": 45,
+  "lod1_to_m": 45,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.15,
+  "mode": "ground"
+ },
+ "placement": {
+  "places": [
+   "airfield_apron"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.3,
+  "min_spacing_m": 4,
+  "align": "yaw",
+  "contact_shade": false,
+  "near": [
+   "parking_spot",
+   "aircraft_wing"
+  ],
+  "note": "the rope rises from the origin to (0.55, 1.9, 0) m (glTF: x, y up, z); rotate and scale it to reach the wing's tie-down point"
+ },
+ "pivots_gltf": {
+  "top": [
+   0.55,
+   1.9,
+   -0.0
+  ]
+ }
+}

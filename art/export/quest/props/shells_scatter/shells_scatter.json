@@ -1,0 +1,97 @@
+{
+ "name": "shells_scatter",
+ "version": 1,
+ "family": "shore",
+ "what": "a strandline scatter of shells and mussel halves over 0.6 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.035,
+ "size_m": [
+  0.464,
+  0.041,
+  0.471
+ ],
+ "bounding_radius_m": 0.278,
+ "bounding_centre_gltf": [
+  -0.0017,
+  0.0147,
+  -0.0137
+ ],
+ "footprint_radius_m": 0.272,
+ "bounds_gltf": {
+  "min": [
+   -0.2337,
+   -0.0057,
+   -0.2492
+  ],
+  "max": [
+   0.2303,
+   0.0352,
+   0.2218
+  ]
+ },
+ "lods": [
+  {
+   "file": "shells_scatter_lod0.glb",
+   "node": "shells_scatter_LOD0",
+   "triangles": 213,
+   "vertices": 194,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "shells_scatter_lod1.glb",
+   "node": "shells_scatter_LOD1",
+   "triangles": 68,
+   "vertices": 66,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.32
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 7,
+  "cull_m": 14,
+  "lod1_to_m": 14,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "beach"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 5,
+  "min_spacing_m": 0.8,
+  "align": "slope",
+  "contact_shade": false
+ }
+}

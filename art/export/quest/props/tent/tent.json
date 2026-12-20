@@ -1,0 +1,106 @@
+{
+ "name": "tent",
+ "version": 1,
+ "family": "camp",
+ "what": "a khaki ridge tent, one flap tied back, guy lines and pegs, 2.3 m long",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 1.34,
+ "size_m": [
+  2.901,
+  1.362,
+  4.52
+ ],
+ "bounding_radius_m": 2.36,
+ "bounding_centre_gltf": [
+  0.0,
+  0.6589,
+  -0.0
+ ],
+ "footprint_radius_m": 2.26,
+ "bounds_gltf": {
+  "min": [
+   -1.4504,
+   -0.0222,
+   -2.26
+  ],
+  "max": [
+   1.4504,
+   1.34,
+   2.26
+  ]
+ },
+ "lods": [
+  {
+   "file": "tent_lod0.glb",
+   "node": "tent_LOD0",
+   "triangles": 362,
+   "vertices": 454,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "tent_lod1.glb",
+   "node": "tent_LOD1",
+   "triangles": 161,
+   "vertices": 251,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.44
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 26,
+  "cull_m": 260,
+  "lod1_to_m": 260,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.25,
+  "mode": "ground"
+ },
+ "placement": {
+  "places": [
+   "meadow",
+   "beach",
+   "forest_floor",
+   "airfield_apron"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.02,
+  "min_spacing_m": 40,
+  "align": "upright",
+  "contact_shade": true,
+  "near": [
+   "campfire",
+   "parked_aircraft",
+   "shore"
+  ],
+  "note": "pilots camp under the wing: put it beside a parked aircraft at a grass strip"
+ }
+}

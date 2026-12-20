@@ -1,0 +1,106 @@
+{
+ "name": "mushroom_agaric",
+ "version": 1,
+ "family": "litter",
+ "what": "two red fly agarics with white warts, 12 cm",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.125,
+ "size_m": [
+  0.185,
+  0.126,
+  0.122
+ ],
+ "bounding_radius_m": 0.105,
+ "bounding_centre_gltf": [
+  0.0275,
+  0.0615,
+  -0.0078
+ ],
+ "footprint_radius_m": 0.127,
+ "bounds_gltf": {
+  "min": [
+   -0.0648,
+   -0.0016,
+   -0.0689
+  ],
+  "max": [
+   0.1198,
+   0.1245,
+   0.0534
+  ]
+ },
+ "lods": [
+  {
+   "file": "mushroom_agaric_lod0.glb",
+   "node": "mushroom_agaric_LOD0",
+   "triangles": 113,
+   "vertices": 109,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "mushroom_agaric_lod1.glb",
+   "node": "mushroom_agaric_LOD1",
+   "triangles": 73,
+   "vertices": 76,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.65
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 8,
+  "cull_m": 14,
+  "lod1_to_m": 14,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "forest_floor"
+  ],
+  "biomes": [
+   "boreal",
+   "temperate"
+  ],
+  "per_100m2": 3,
+  "min_spacing_m": 0.6,
+  "align": "upright",
+  "contact_shade": false,
+  "cluster": {
+   "count": [
+    1,
+    4
+   ],
+   "radius_m": 0.8
+  },
+  "near": [
+   "tree_birch",
+   "tree_spruce",
+   "tree_pine"
+  ]
+ }
+}

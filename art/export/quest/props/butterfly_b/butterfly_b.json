@@ -1,0 +1,127 @@
+{
+ "name": "butterfly_b",
+ "version": 1,
+ "family": "wildlife",
+ "what": "a blue butterfly, 5 cm across: two alpha-cut quads (each wing pair its own node)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.012,
+ "size_m": [
+  0.046,
+  0.014,
+  0.048
+ ],
+ "bounding_radius_m": 0.034,
+ "bounding_centre_gltf": [
+  0.0,
+  0.0052,
+  0.003
+ ],
+ "footprint_radius_m": 0.035,
+ "bounds_gltf": {
+  "min": [
+   -0.023,
+   -0.0017,
+   -0.021
+  ],
+  "max": [
+   0.023,
+   0.0122,
+   0.027
+  ]
+ },
+ "lods": [
+  {
+   "file": "butterfly_b_lod0.glb",
+   "node": "butterfly_b_LOD0",
+   "triangles": 14,
+   "vertices": 22,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "cull_m": 25,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Cutout": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "meadow",
+   "forest_floor",
+   "beach"
+  ],
+  "biomes": [
+   "temperate",
+   "boreal",
+   "tropical",
+   "tundra"
+  ],
+  "per_100m2": 0.3,
+  "min_spacing_m": 2,
+  "align": "upright",
+  "contact_shade": false,
+  "cluster": {
+   "count": [
+    1,
+    4
+   ],
+   "radius_m": 3
+  },
+  "near": [
+   "flowers",
+   "meadow_grass",
+   "puddle"
+  ],
+  "note": "by day in warm weather; several gather at a puddle's edge"
+ },
+ "animation": "the child nodes wing_L and wing_R turn about their origins on the body's long axis (glTF Z): between +70 (closed over the back) and -20 degrees, 10 beats a second with pauses; or fold the wings in the vertex shader by UV2 x (0 at the body, 1 at the tips). Move it on a wandering path 0.2 to 1 m above the grass",
+ "pivots_gltf": {
+  "wing_L": [
+   0.0,
+   0.0,
+   0.003
+  ],
+  "wing_R": [
+   0.0,
+   0.0,
+   0.003
+  ]
+ }
+}

@@ -1,0 +1,87 @@
+{
+ "name": "shell_whelk",
+ "version": 1,
+ "family": "shore",
+ "what": "a spiral whelk shell, 7 cm",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.038,
+ "size_m": [
+  0.042,
+  0.036,
+  0.075
+ ],
+ "bounding_radius_m": 0.038,
+ "bounding_centre_gltf": [
+  0.0,
+  0.0195,
+  -0.0
+ ],
+ "footprint_radius_m": 0.038,
+ "bounds_gltf": {
+  "min": [
+   -0.021,
+   0.0013,
+   -0.0375
+  ],
+  "max": [
+   0.021,
+   0.0377,
+   0.0375
+  ]
+ },
+ "lods": [
+  {
+   "file": "shell_whelk_lod0.glb",
+   "node": "shell_whelk_LOD0",
+   "triangles": 48,
+   "vertices": 40,
+   "materials": [
+    "props.Opaque"
+   ]
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 6,
+  "cull_m": 10,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "beach",
+   "shore_rocks"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 5,
+  "min_spacing_m": 0.3,
+  "align": "slope",
+  "contact_shade": false
+ }
+}

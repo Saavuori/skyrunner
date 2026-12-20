@@ -1,0 +1,96 @@
+{
+ "name": "twig_b",
+ "version": 1,
+ "family": "litter",
+ "what": "a forked dead stick with a few dry leaves, 0.8 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.065,
+ "size_m": [
+  0.824,
+  0.064,
+  0.661
+ ],
+ "bounding_radius_m": 0.437,
+ "bounding_centre_gltf": [
+  0.0094,
+  0.0331,
+  0.0054
+ ],
+ "footprint_radius_m": 0.443,
+ "bounds_gltf": {
+  "min": [
+   -0.4027,
+   0.001,
+   -0.325
+  ],
+  "max": [
+   0.4215,
+   0.0652,
+   0.3358
+  ]
+ },
+ "lods": [
+  {
+   "file": "twig_b_lod0.glb",
+   "node": "twig_b_LOD0",
+   "triangles": 60,
+   "vertices": 57,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ]
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 14,
+  "cull_m": 22,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Cutout": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "forest_floor",
+   "meadow"
+  ],
+  "biomes": [
+   "temperate",
+   "boreal",
+   "tundra",
+   "tropical"
+  ],
+  "per_100m2": 8,
+  "min_spacing_m": 0.5,
+  "align": "slope",
+  "contact_shade": false
+ }
+}

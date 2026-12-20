@@ -1,0 +1,129 @@
+{
+ "name": "sheep",
+ "version": 1,
+ "family": "wildlife",
+ "what": "a woolly sheep with a dark face, 0.7 m at the shoulder (the head is its own node)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.941,
+ "size_m": [
+  0.476,
+  0.949,
+  1.311
+ ],
+ "bounding_radius_m": 0.72,
+ "bounding_centre_gltf": [
+  0.0,
+  0.4665,
+  0.0966
+ ],
+ "footprint_radius_m": 0.752,
+ "bounds_gltf": {
+  "min": [
+   -0.2378,
+   -0.0082,
+   -0.5588
+  ],
+  "max": [
+   0.2378,
+   0.9412,
+   0.7519
+  ]
+ },
+ "lods": [
+  {
+   "file": "sheep_lod0.glb",
+   "node": "sheep_LOD0",
+   "triangles": 398,
+   "vertices": 380,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "head"
+   ]
+  },
+  {
+   "file": "sheep_lod1.glb",
+   "node": "sheep_LOD1",
+   "triangles": 168,
+   "vertices": 199,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "head"
+   ],
+   "share_of_lod0": 0.42
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 30,
+  "cull_m": 400,
+  "lod1_to_m": 400,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "meadow",
+   "settlement"
+  ],
+  "biomes": [
+   "temperate",
+   "boreal",
+   "tundra"
+  ],
+  "per_100m2": 0.03,
+  "min_spacing_m": 4,
+  "align": "upright",
+  "contact_shade": true,
+  "cluster": {
+   "count": [
+    3,
+    9
+   ],
+   "radius_m": 15
+  },
+  "near": [
+   "fence_section",
+   "fence_wire",
+   "gate",
+   "field"
+  ],
+  "note": "flocks in fenced fields by a settlement or a grass strip"
+ },
+ "animation": "the child node head turns about its origin: down 50 degrees to graze for long spells, up to look; the tail and ears twitch by UV2 x",
+ "pivots_gltf": {
+  "head": [
+   0.0,
+   0.74,
+   0.44
+  ],
+  "tail": [
+   0.0,
+   0.62,
+   -0.52
+  ]
+ }
+}

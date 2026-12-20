@@ -547,7 +547,7 @@ def shed_small(b):
     # the plinth stones
     for x in (-X + 0.1, 0, X - 0.1):
         for y in (-Y + 0.1, Y - 0.1):
-            b.box((x, y, 0), (0.34, 0.3, 0.13), 'rock', bottom=True, skip='-z+z', tint='#b9b6ac') if (b.hi() or x != 0) else None
+            b.box((x, y, 0), (0.34, 0.3, 0.13), 'rock', bottom=True, skip='-z', tint='#b9b6ac') if (b.hi() or x != 0) else None
     # the roof: tin on top, boards under, fascia
     sl = math.atan2(hf - hb, 2 * Y)
     with b.at((0, 0, (hf + hb) / 2 + 0.05), (math.degrees(sl) * -1, 0, 0)):
@@ -688,7 +688,7 @@ def wreck_car(b):
             for s in (-1, 1):
                 pts = [(s * (W * 0.93 + 0.004), 0.82, 1.1), (s * (W * 0.93 + 0.004), 0.52, 1.52), (s * (W * 0.93 + 0.004), -0.38, 1.55), (s * (W * 0.93 + 0.004), -0.5, 1.1)]
                 b.poly(pts[::-s], 'plain_dark', tint='#3a3a38')
-            b.poly([(-W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.55 + 0.004, 1.53), (-W * 0.82, 0.55 + 0.004, 1.53)][::-1], 'plain_dark',
+            b.poly([(-W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.55 + 0.004, 1.53), (-W * 0.82, 0.55 + 0.004, 1.53)], 'plain_dark',
                    tint='#44443f')
             b.poly([(-W * 0.6, -0.575, 1.2), (W * 0.6, -0.575, 1.2), (W * 0.6, -0.49, 1.5), (-W * 0.6, -0.49, 1.5)], 'plain_dark', tint='#3a3a38')
             # the bed: an open box behind the cab

@@ -1,0 +1,99 @@
+{
+ "name": "crab",
+ "version": 1,
+ "family": "shore",
+ "what": "a shore crab, 12 cm across",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.061,
+ "size_m": [
+  0.251,
+  0.062,
+  0.191
+ ],
+ "bounding_radius_m": 0.133,
+ "bounding_centre_gltf": [
+  0.0001,
+  0.0302,
+  -0.0047
+ ],
+ "footprint_radius_m": 0.132,
+ "bounds_gltf": {
+  "min": [
+   -0.1255,
+   -0.001,
+   -0.1003
+  ],
+  "max": [
+   0.1258,
+   0.0613,
+   0.0908
+  ]
+ },
+ "lods": [
+  {
+   "file": "crab_lod0.glb",
+   "node": "crab_LOD0",
+   "triangles": 194,
+   "vertices": 213,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "crab_lod1.glb",
+   "node": "crab_LOD1",
+   "triangles": 112,
+   "vertices": 123,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.58
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 6,
+  "cull_m": 14,
+  "lod1_to_m": 14,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "beach",
+   "shore_rocks"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.6,
+  "min_spacing_m": 3,
+  "align": "slope",
+  "contact_shade": true
+ },
+ "animation": "idle: sidestep; UV2 x 1 on the legs and claws (phase per leg), 0 on the shell"
+}

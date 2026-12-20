@@ -1,0 +1,105 @@
+{
+ "name": "bench",
+ "version": 1,
+ "family": "airfield",
+ "what": "a slatted wooden bench, 1.6 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.89,
+ "size_m": [
+  1.6,
+  0.89,
+  0.602
+ ],
+ "bounding_radius_m": 0.923,
+ "bounding_centre_gltf": [
+  0.0,
+  0.445,
+  -0.0487
+ ],
+ "footprint_radius_m": 0.848,
+ "bounds_gltf": {
+  "min": [
+   -0.8,
+   0.0,
+   -0.3498
+  ],
+  "max": [
+   0.8,
+   0.8899,
+   0.2524
+  ]
+ },
+ "lods": [
+  {
+   "file": "bench_lod0.glb",
+   "node": "bench_LOD0",
+   "triangles": 204,
+   "vertices": 352,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "bench_lod1.glb",
+   "node": "bench_LOD1",
+   "triangles": 76,
+   "vertices": 152,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.37
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 18,
+  "cull_m": 130,
+  "lod1_to_m": 130,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "settlement",
+   "airfield_apron",
+   "meadow"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.05,
+  "min_spacing_m": 10,
+  "align": "upright",
+  "contact_shade": true,
+  "near": [
+   "terminal",
+   "viewpoint",
+   "shed",
+   "campfire"
+  ]
+ }
+}
