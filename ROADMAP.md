@@ -21,6 +21,35 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Detail props and wildlife for the Quest build: things to find on foot (21 December 2026)
+
+Art only, for the native Quest 3 build, where the pilot can now get out and walk. Nothing in the web game, its
+saves, the world or the flight model changes; the placement rules are suggestions for the VR build's scatter.
+
+- **112 small models** in `art/export/quest/props/`, each with a LOD1 where it is worth one, a sidecar and an entry
+  in `props.json` (the plants' format, plus placement, animation notes and named pivots):
+  - ground litter (24): twigs, a fallen branch, cones, leaf piles, pebbles, mossy rocks, four kinds of mushroom, an
+    anthill, a burrow, a nest with eggs, bones, a shed antler, tussocks, a feather;
+  - the shore (13): shells, driftwood, seaweed and wrack, a crab, a starfish, a washed-up buoy, a rowing boat pulled
+    up on the sand, a mooring post with rope;
+  - the airfield and human traces (36): chocks, tie-down rings and ropes, cones, drums, jerry cans, a hose reel, a
+    toolbox, crates, pallets, sacks, a ladder, a wheelbarrow, a bench, a picnic table, a fingerpost, the strip's name
+    board (blank, with its text area in the sidecar), fences and a gate that swings, a fire ring, a chopping block,
+    firewood, a tent, a rucksack, a shed, a mailbox, a bicycle, old tyres, a rusted pickup and a tractor;
+  - wildlife (16): gulls standing and gliding, a songbird, a crow, a duck, a heron, an eagle, a rabbit, deer standing
+    and grazing, a sheep, a fox, a seal on a rock, two butterflies and a dragonfly. Wings, necks, heads and tails
+    that turn are child nodes with their pivots at the joint, and UV2 x says how far each vertex moves;
+  - 23 ground decals: skid marks, oil, cracks and patches, puddles, worn grass, a footpath, tyre tracks, apron paint,
+    boot prints, a scorched ring.
+- **Two atlases, three materials**, so the lot batches: one 2048 swatch-and-card atlas (opaque and alpha-cut) with
+  normal and ORM maps, and one 2048 decal atlas. Parts take their colour from vertex colours.
+- **Budgets**: scatter by the thousand stays at 2 to 190 triangles; things seen from a metre or two use 60 to 880
+  where the silhouette gains (the boat 826, the tractor 876, the bicycle 614), with a LOD1 of 12 to 292 for distance.
+  All 112 LOD0s together are about 18,500 triangles.
+- Review renders in `docs/art/props/`: a contact sheet per family (LOD0 beside LOD1, with a 1.75 m figure or a 10 cm
+  ruler; the back of a face shows magenta) and three scenes at eye height: an apron corner, a beach, a forest floor.
+- Made by `art/scripts/env_props_*.py`; the models are also in `art/blender/props.blend`.
+
 ## The sky, third round: soft cloud edges, cooler golden hour, cheaper shadows, clouds over mountains (18 December 2026)
 
 - **Soft, wispy edges in place of grain and stair-steps (shot 119).** The volumetric march walks in two paces: long
