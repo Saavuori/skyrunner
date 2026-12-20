@@ -897,6 +897,31 @@ headless) into `art/blender/paraglider.blend`; nothing is downloaded. The game c
 - **Renders** (`renders/`, Cycles, 1920×1080): on a grass strip at golden hour, along a coast, the pilot's view ahead and up into the canopy,
   the motor and cage close up, and from above.
 
+## A utility helicopter for the Quest build (art only)
+
+The Hopper (SR-H12): an original two-seat light piston helicopter for the VR build, in cream, spruce green and amber.
+Skids, a two-blade teetering main rotor, a tail rotor, a bubble canopy with chin windows and skylights, front-hinged
+doors that open or come off, a cargo basket on the left and a belly hook. All of it is built by Blender scripts
+(`art/scripts/helicopter_*.py`, headless) into `art/blender/helicopter.blend`; nothing is downloaded. The game code,
+the asset manifest and the service worker are not changed, and the web game does not fly it yet.
+
+- **Exports** (`art/export/quest/aircraft/helicopter/`, glTF Y-up, metres, forward +Z, origin on the ground under the
+  mast): LOD0 57,098 triangles (airframe 32,068, cockpit 25,030), LOD1 10,456, LOD2 3,164, the cockpit alone, and an
+  FBX with all three LODs. Named and pivoted: `MainRotor` (with `RotorHub`, `Blade1`, `Blade2`), `RotorDisc`,
+  `TailRotor`, `TailRotorDisc`, `DoorL`/`DoorR` with their glass, `Skids`, `CTL_CYCLIC`, `CTL_COLLECTIVE` with
+  `CTL_THROTTLE`, `CTL_PEDAL_L`/`R`, every needle and card (`INST_*`), six warning lights (`LIGHT_*`), and
+  `EyePoint`, `GripCyclic`, `GripCollective`. The airframe and the cabin each have base, ORM and normal maps baked
+  at 2048 (rivet rows and panel seams are in the normal map); the dials, placards and registration are a 2048
+  graphics atlas.
+- **`helicopter.json`:** the sidecar, in the aeroplane cockpits' schema (pivot, axis, value-to-angle channels) for
+  the instruments, the controls and the lights, and the same channels for the rotors, blades and doors; the pilot's
+  eye, both grip points, the pedals, the rotor's numbers, ground contact points, materials, triangles.
+- **`flight-data-proposal.md`:** 520 kg empty, 860 kg maximum, a 4.0 m rotor at 490 rpm (17.1 kg/m2), 140 kW; the
+  power curve, 110 kt, hover ceilings, autorotation at 7.1 m/s, control ranges, a proposed data block and a sketch
+  of a model for the 240 Hz step. A proposal: nothing in `src/` uses it.
+- **Renders** (`docs/art/helicopter/`): hovering over the strip, in flight along the coast, the pilot's view, the
+  panel, the cabin through the left door, the rotor head, parked with the doors open, top and side.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

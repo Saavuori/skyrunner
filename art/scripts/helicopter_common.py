@@ -188,6 +188,13 @@ def _perp(t):
     return n
 
 
+DETAIL = 1.0      # LOD0 is built with more sides on every round part (set by the build script)
+
+
+def _seg(seg):
+    return seg if seg < 8 else max(8, int(round(seg * DETAIL)))
+
+
 def fillet(pts, d=0.08, steps=6):
     """round the corners of a polyline with quadratic arcs of reach d"""
     pts = [Vector(p) for p in pts]
@@ -206,6 +213,7 @@ def fillet(pts, d=0.08, steps=6):
 
 
 def tube(mb, pts, rad, seg=12, src='powder', closed=False, cap=True, smooth=True):
+    seg = _seg(seg)
     pts = [Vector(p) for p in pts]
     n = len(pts)
     rads = list(rad) if isinstance(rad, (list, tuple)) else [rad] * n
@@ -239,6 +247,7 @@ def tube(mb, pts, rad, seg=12, src='powder', closed=False, cap=True, smooth=True
 
 def revolve(mb, prof, center, axis, seg=24, src='powder', smooth=True, cap0=False, cap1=False):
     """prof: [(radius, axial)] revolved around axis through center"""
+    seg = _seg(seg)
     # the profile is taken anticlockwise in the (radius, axial) plane, closed along the axis: turned round if it is not
     loop = list(prof) + [(0.0, prof[-1][1]), (0.0, prof[0][1])]
     if sum(loop[i][0] * loop[(i + 1) % len(loop)][1] - loop[(i + 1) % len(loop)][0] * loop[i][1] for i in range(len(loop))) < 0:

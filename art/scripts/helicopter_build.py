@@ -54,8 +54,10 @@ def assemble(q, mats):
     c = C.coll(cname)
     root = C.empty(nm('Helicopter', q), c, (0, 0, 0), size=0.5, kind='ARROWS')
     objs = {'Helicopter': root}; world = {'Helicopter': Matrix.Identity(4)}
+    C.DETAIL = 1.75 if q == 0 else 1.0
     cab, meta = CB.build(q)
     parts = B.build(q) + cab
+    C.DETAIL = 1.0
     if q == 0:
         parts.append(dict(name='Decals', mb=decals(), origin=Vector((0, 0, 0)), parent='Helicopter', mat='inst'))
         pts = [('EyePoint', V(*CB.EYE), 'Cockpit'), ('EyePointPassenger', V(*CB.EYE_PAX), 'Cockpit'),

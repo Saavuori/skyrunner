@@ -1476,25 +1476,25 @@
  },
  "triangles": {
   "LOD0": {
-   "total": 41840,
-   "exterior": 21452,
-   "cockpit": 20388,
+   "total": 57098,
+   "exterior": 32068,
+   "cockpit": 25030,
    "mesh_nodes": 41,
    "nodes": {
-    "Fuselage": 8584,
-    "Glass": 476,
-    "DoorL": 988,
-    "DoorGlassL": 60,
-    "DoorR": 988,
-    "DoorGlassR": 60,
-    "Skids": 4896,
-    "RotorHub": 3184,
+    "Fuselage": 14176,
+    "Glass": 1692,
+    "DoorL": 1488,
+    "DoorGlassL": 260,
+    "DoorR": 1488,
+    "DoorGlassR": 260,
+    "Skids": 6492,
+    "RotorHub": 3840,
     "Blade1": 752,
     "Blade2": 752,
     "RotorDisc": 144,
-    "TailRotor": 464,
+    "TailRotor": 620,
     "TailRotorDisc": 84,
-    "Static_Cabin": 16468,
+    "Static_Cabin": 19766,
     "Static_Instruments": 310,
     "INST_ASI_needle": 13,
     "INST_AI_roll": 1,
@@ -1516,21 +1516,21 @@
     "LIGHT_CLUTCH": 2,
     "INST_SLIP_ball": 12,
     "INST_COMPASS_card": 48,
-    "CTL_CYCLIC": 728,
-    "CTL_COLLECTIVE": 492,
-    "CTL_THROTTLE": 1076,
-    "CTL_PEDAL_L": 388,
-    "CTL_PEDAL_R": 388,
+    "CTL_CYCLIC": 1120,
+    "CTL_COLLECTIVE": 636,
+    "CTL_THROTTLE": 1836,
+    "CTL_PEDAL_L": 412,
+    "CTL_PEDAL_R": 412,
     "Decals": 20
    }
   },
   "LOD1": {
-   "total": 10400,
-   "exterior": 5358,
+   "total": 10456,
+   "exterior": 5414,
    "cockpit": 5042,
    "mesh_nodes": 20,
    "nodes": {
-    "Fuselage_LOD1": 2606,
+    "Fuselage_LOD1": 2662,
     "Glass_LOD1": 188,
     "DoorL_LOD1": 124,
     "DoorGlassL_LOD1": 18,
@@ -1553,12 +1553,12 @@
    }
   },
   "LOD2": {
-   "total": 3132,
-   "exterior": 1888,
+   "total": 3164,
+   "exterior": 1920,
    "cockpit": 1244,
    "mesh_nodes": 14,
    "nodes": {
-    "Fuselage_LOD2": 624,
+    "Fuselage_LOD2": 656,
     "Glass_LOD2": 64,
     "DoorL_LOD2": 12,
     "DoorGlassL_LOD2": 8,
@@ -1576,10 +1576,10 @@
   }
  },
  "files": {
-  "helicopter_lod0.glb": 5990024,
-  "helicopter_cockpit.glb": 2997236,
-  "helicopter_lod1.glb": 860964,
-  "helicopter_lod2.glb": 184000,
-  "helicopter.fbx": 1627788
+  "helicopter_lod0.glb": 6507492,
+  "helicopter_cockpit.glb": 3158400,
+  "helicopter_lod1.glb": 878920,
+  "helicopter_lod2.glb": 201428,
+  "helicopter.fbx": 2053596
  }
 }

@@ -45,7 +45,7 @@ def disc_tex(name, radius, r0, chord, blades, tip_from, res=512):
     x = (xx + 0.5) / res * 2 - 1; y = (yy + 0.5) / res * 2 - 1
     r = np.sqrt(x * x + y * y) * radius
     share = blades * chord / (2 * np.pi * np.maximum(r, 0.05))
-    a = np.clip(share * 2.2, 0.03, 0.5)
+    a = np.clip(share * 5.0, 0.07, 0.6)        # stronger than the true share: a disc that thin does not read in a headset
     a[r < r0] = np.clip(0.5 - (r0 - r[r < r0]) / r0 * 0.2, 0, 1)      # the hub's blur
     a *= np.clip((radius * 0.995 - r) / (radius * 0.012), 0, 1)       # a soft rim
     ang = np.arctan2(y, x)

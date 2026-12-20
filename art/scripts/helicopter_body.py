@@ -28,11 +28,23 @@ F_LOD = {
     1: [TIP, 2.20, 2.12, 1.94, 1.70, 1.50, 1.38, 1.30, 1.22, 0.88, 0.54, 0.20, 0.12, 0.05, -0.35, -0.80, -1.00, -1.40, -1.85],
     2: [TIP, 2.12, 1.80, 1.38, 1.30, 0.70, 0.12, 0.05, -0.80, -1.85],
 }
+def _refine(xs, step):
+    """the list with a midpoint in every gap wider than step: LOD0's skin is the coarse grid, halved where it curves"""
+    out = [xs[0]]
+    for x in xs[1:]:
+        if abs(x - out[-1]) > step:
+            out.append((x + out[-1]) / 2)
+        out.append(x)
+    return out
+
+
 TH_LOD = {
     0: [0, 6, 12, 23, 34, 42, 54, 66, 78, 90, 100, 104, 112, 116, 128, 141, 154, 166, 173, 180],
     1: [0, 12, 34, 42, 60, 80, 100, 104, 112, 116, 128, 147, 166, 180],
     2: [0, 34, 42, 72, 100, 116, 128, 166, 180],
 }
+F_LOD[0] = _refine(sorted(set(F_LOD[0] + [1.34, 1.26]), reverse=True), 0.10)
+TH_LOD[0] = _refine(TH_LOD[0], 7.0)
 
 
 def sec(f):
@@ -81,7 +93,7 @@ def cls(fm, tm, side):
     """which part and which source material a skin quad at (f, section angle 0..180, side) belongs to"""
     paint = 'trim' if tm > 112 else ('stripe' if tm > 104 else 'paint')
     if fm > DOOR_F[1]:
-        if fm < 1.38:
+        if fm < 1.345:
             return 'Fuselage', paint                      # the A pillar
         if tm < 100:
             return 'Glass', 'glass'                       # the bubble
@@ -90,7 +102,7 @@ def cls(fm, tm, side):
         return 'Fuselage', paint
     if fm > DOOR_F[0]:
         if DOOR_T[0] < tm < DOOR_T[1]:
-            if 42 < tm < 100 and 0.20 < fm < 1.22:
+            if 42 < tm < 100 and 0.20 < fm < 1.255:
                 return 'DoorGlass' + side, 'glass'
             return 'Door' + side, paint
         if 12 < tm < 34 and 0.37 < fm < 1.22:
@@ -354,8 +366,8 @@ def airframe(q, mb):
     # the tail gearbox
     C.rbox(mb, V(-5.47, -0.02, 1.66), (0.20, 0.20, 0.15), 0.03, 2 if q == 0 else 1, 'alu_dark')
     # the mast fairing
-    fa = [(1.76, -0.24, 0.66, 0.21), (1.98, -0.18, 0.55, 0.17), (2.18, -0.11, 0.42, 0.125), (2.33, -0.05, 0.27, 0.09)]
-    rings = [ell(V(cf, 0, u), FWD * a, LEFT * b, (24, 14, 8)[q]) for (u, cf, a, b) in fa]
+    fa = [(1.76, -0.24, 0.66, 0.21), (1.98, -0.18, 0.55, 0.17), (2.18, -0.11, 0.42, 0.145), (2.31, -0.05, 0.29, 0.135), (2.345, -0.04, 0.25, 0.115), (2.36, -0.04, 0.20, 0.085)]
+    rings = [ell(V(cf, 0, u), FWD * a, LEFT * b, (40, 14, 8)[q]) for (u, cf, a, b) in fa]
     loft(mb, rings, 'trim', cap1=True)
     sw = HUB[2] - 0.41
     if q <= 1:

@@ -136,6 +136,9 @@ def studio(elev=38, rot=140):
     PR['rcoll']('_scene').objects.link(g); sc.collection.objects.unlink(g)
 
 
+COAST_CAM = tuple(float(x) for x in argv[argv.index('--coastcam') + 1].split(',')) if '--coastcam' in argv else (-9.0, -7.5, 4.6)
+
+
 def main():
     setup()
     eye = CB.EYE
@@ -171,7 +174,7 @@ def main():
         PR['strip_scene']()
         rig(HOVER); spin(True)
         pose((0, 0, 1.6), heading=math.radians(0), bank=math.radians(-2), pitch=math.radians(2))
-        shoot('helicopter_hover_strip', camera('cam_hover', wpt((9.5, 6.4, -0.4)), wpt((-0.6, 0.2, 1.75)), 26))
+        shoot('helicopter_hover_strip', camera('cam_hover', wpt((8.2, 5.6, 0.1)), wpt((-0.9, 0.1, 1.55)), 32))
         PR['clear_scene']()
     air = [s for s in SHOTS if s in ('coast', 'eye')]
     if air:
@@ -180,7 +183,7 @@ def main():
         rig(FLIGHT); spin(True)
         pose(H, heading=math.radians(12), bank=math.radians(6), pitch=math.radians(-3))
         if 'coast' in air:
-            shoot('helicopter_coast_flight', camera('cam_coast', wpt((11.0, -8.5, 2.6)), wpt((-0.8, 0.0, 1.7)), 30))
+            shoot('helicopter_coast_flight', camera('cam_coast', wpt(COAST_CAM), wpt((-0.8, 0.0, 1.7)), 30))
         if 'eye' in air:
             shoot('helicopter_pilot_eye', camera('cam_eye', wpt(eye), wpt((eye[0] + 2.0, eye[1] - 0.45, eye[2] - 0.62)), 14))
 
