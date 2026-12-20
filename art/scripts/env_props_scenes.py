@@ -75,12 +75,12 @@ def apron(path=None, res=(1600, 900), samples=128):
     put('decal_tiedown_spot', (1.5, 3.6, 0)); put('decal_tiedown_spot', (-2.2, 5.0, 0)); put('decal_parking_t', (5.5, 5.5, 0), rot=90)
     put('decal_oil_a', (-0.3, 4.4, 0), rot=40); put('decal_oil_b', (2.9, 2.0, 0)); put('decal_oil_b', (-3.5, 6.3, 0), rot=120, scale=1.3)
     put('decal_crack_a', (3.6, 3.4, 0), rot=30); put('decal_crack_b', (-4.6, 3.4, 0), rot=70); put('decal_patch_a', (7.0, 2.6, 0), rot=4)
-    put('decal_patch_b', (-1.5, 1.2, 0), rot=15); put('decal_puddle_a', (0.9, 6.3, 0), rot=200); put('decal_skid_b', (9, 1.0, 0), rot=10)
+    put('decal_patch_b', (8.5, 4.6, 0), rot=75); put('decal_puddle_a', (0.9, 6.3, 0), rot=200); put('decal_skid_b', (9, 1.0, 0), rot=10)
     put('decal_hold_short', (12, 6.0, 0), rot=90); put('decal_chevron', (-5.5, 1.2, 0), rot=180); put('decal_grass_wear_a', (-3.8, 9.4, -0.015), scale=1.1)
     put('decal_grass_wear_b', (4.0, 11.5, -0.015), rot=90)
     # the stand: tie-downs, chocks, cones
     put('tiedown_ring', (1.5, 3.6)); put('tiedown_ring', (-2.2, 5.0), rot=50)
-    put('tiedown_rope', (1.5, 3.6), rot=160); put('rope_coil', (-1.9, 4.5), rot=200)
+    put('rope_coil', (-1.9, 4.5), rot=200)
     put('wheel_chocks', (0.2, 2.9), rot=20); put('wheel_chocks', (2.6, 4.6), rot=100)
     for i, (x, y) in enumerate([(3.6, 1.9), (4.9, 2.6), (6.2, 3.3), (7.4, 4.1)]):
         put('traffic_cone', (x, y), rot=i * 40, tilt=(0, 0) if i != 3 else (86, 0), )
@@ -146,7 +146,7 @@ def beach(path=None, res=(1600, 900), samples=128):
     scatter(rng, 'pebbles_a', 16, (-8, 9, 1.5, 8.2), z=zz); scatter(rng, 'pebbles_b', 8, (-8, 9, 5.0, 8.5), z=zz); scatter(rng, 'starfish', 5, (-2, 6, 7.2, 8.3), z=zz)
     P('starfish', 0.2, 2.2, rot=30); P('crab', -0.5, 2.9, rot=200); P('crab', 1.9, 3.4, rot=80); P('crab', 3.2, 7.0, rot=300); P('feather', 0.9, 1.9, rot=40)
     P('rock_moss_a', 6.2, 3.8, rot=30); P('rock_small', 5.4, 3.2); P('rock_moss_b', -6.5, 5.6, rot=80); P('bones', -3.6, 2.4, rot=140)
-    P('decal_footprints', -0.4, 1.4, rot=95, dz=0.0); P('decal_footprints', 0.0, 2.4, rot=80); P('decal_footprints', 0.6, 3.5, rot=70); P('decal_tyre_track', 6.0, 1.8, rot=20)
+    P('decal_footprints', -0.4, 1.4, rot=95, scale=0.75); P('decal_footprints', -0.1, 2.3, rot=80, scale=0.75); P('decal_footprints', 0.4, 3.2, rot=70, scale=0.75); P('decal_tyre_track', 6.0, 1.8, rot=20)
     P('campfire_ring', -5.2, 1.6); P('decal_scorch', -5.2, 1.6, dz=-0.0); P('picnic_table', -8.0, 3.2, rot=70); P('backpack', -4.3, 2.3, rot=220); P('tent', 9.5, 2.5, rot=-50)
     put('seal_on_rock', (5.5, 14.5, -0.42), rot=215); put('seal_on_rock', (-11.0, 21.0, -0.45), rot=120, scale=0.9)
     put('heron', (9.2, 10.3, h(9.2, 10.3)), rot=110); put('duck', (0.6, 12.4, -0.16), rot=60); put('duck', (1.6, 12.9, -0.16), rot=100); put('duck', (-0.6, 15.0, -0.16), rot=20)
@@ -161,8 +161,8 @@ def forest(path=None, res=(1600, 900), samples=160):
     reset((40, 160), strength=0.3, exposure=-0.9)
     rng = np.random.default_rng(8)
     R.ground(C.texset('_m_forest_floor', 'forest_floor'), size=300, uv_tile=3.0)
-    for i in range(7):
-        put('decal_footpath', (0.4 + 0.35 * math.sin(i * 0.8), 0.5 + i * 3.6, 0), rot=90 + 8 * math.cos(i * 0.8))
+    for i in range(8):
+        put('decal_footpath', (0.4, -3.0 + i * 4.0, 0), rot=90)
     clear = lambda x, y: abs(x - 0.4) > 0.5
     scatter(rng, 'twig_a', 40, (-7, 7, 0.5, 14), keep=clear); scatter(rng, 'twig_b', 22, (-7, 7, 0.5, 14), keep=clear); scatter(rng, 'pine_cone', 40, (-5, 5, 0.3, 9), keep=clear)
     scatter(rng, 'spruce_cone', 30, (-5, 5, 0.3, 9), keep=clear); scatter(rng, 'leaves_scatter', 30, (-7, 7, 0.5, 14)); scatter(rng, 'leaf_pile', 8, (-7, 7, 2, 14), keep=clear)
@@ -181,7 +181,7 @@ def forest(path=None, res=(1600, 900), samples=160):
     tree('log_fallen', (-3.0, 9.0), rot=0.5); tree('stump', (2.9, 6.2), rot=1.0)
     for _ in range(46):
         x, y = rng.uniform(-28, 28), rng.uniform(4, 60)
-        if abs(x - 0.4) < 2.2 + 0.02 * y or (abs(x + 3.5) < 5 and 12 < y < 22) or (y < 8 and abs(x) < 4.5):
+        if abs(x - 0.4) < 2.2 + 0.02 * y or (abs(x + 3.5) < 5 and 12 < y < 22) or (y < 13 and abs(x) < 7.5):
             continue
         r = rng.random()
         tree('tree_spruce' if r < 0.5 else 'tree_pine' if r < 0.75 else 'tree_birch', (x, y), rot=rng.uniform(0, 6), scale=rng.uniform(0.85, 1.2))

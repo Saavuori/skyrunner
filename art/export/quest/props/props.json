@@ -2035,7 +2035,7 @@
  "totals": {
   "models": 112,
   "triangles_lod0": 18464,
-  "triangles_last_lod": 7300
+  "triangles_last_lod": 7336
  },
  "props": {
   "anthill": {
@@ -6147,7 +6147,7 @@
    "what": "a red plank shed with a tin roof, a door and a window, 2.6 x 2 m",
    "triangles": [
     329,
-    94
+    130
    ],
    "height_m": 2.356,
    "size_m": [

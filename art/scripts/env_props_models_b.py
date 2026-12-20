@@ -543,7 +543,7 @@ def shed_small(b):
         b.panel(o, (0, s * 2 * Y, 0), (0, 0, hb - 0.12), 'paint_red', size=1.1)
         pts = [(s * X, -s * Y, hb), (s * X, s * Y, hb), (s * X, -Y, hf)] if s > 0 else [(s * X, Y, hb), (s * X, -Y, hb), (s * X, -Y, hf)]
         b.poly(pts if s > 0 else pts, 'paint_red', uvr=(0, 0, 1, 0.25))
-    b.box((0, 0, 0.05), (2 * X - 0.04, 2 * Y - 0.04, 0.08), 'planks_grey', bottom=True, skip='-z+z', tint='#5a554c', S=2.0)
+    b.box((0, 0, 0.05), (2 * X + 0.01, 2 * Y + 0.01, 0.08), 'planks_grey', bottom=True, skip='-z+z', tint='#5a554c', S=2.0)
     # the plinth stones
     for x in (-X + 0.1, 0, X - 0.1):
         for y in (-Y + 0.1, Y - 0.1):
@@ -555,10 +555,9 @@ def shed_small(b):
         b.panel((-X - 0.2, -L / 2, 0.0), (2 * X + 0.4, 0, 0), (0, L, 0), 'corrugated', size=1.0)
         b.poly([(-X - 0.2, -L / 2, -0.035), (-X - 0.2, L / 2, -0.035), (X + 0.2, L / 2, -0.035), (X + 0.2, -L / 2, -0.035)], 'planks_grey', tint='#7a7468')
         b.box((0, -L / 2, -0.03), (2 * X + 0.4, 0.025, 0.09), 'paint_white', grain=0, S=1.4)
-        if b.hi():
-            b.box((0, L / 2, -0.03), (2 * X + 0.4, 0.025, 0.09), 'paint_white', grain=0, S=1.4)
-            for s in (-1, 1):
-                b.box((s * (X + 0.2), 0, -0.03), (0.025, L, 0.09), 'paint_white', grain=1, S=1.4)
+        b.box((0, L / 2, -0.03), (2 * X + 0.4, 0.025, 0.09), 'paint_white', grain=0, S=1.4)
+        for s in (-1, 1):
+            b.box((s * (X + 0.2), 0, -0.03), (0.025, L, 0.09), 'paint_white', grain=1, S=1.4)
     # the door, its frame, a step
     b.box((-0.45, -Y - 0.02, 0.14), (0.82, 0.045, 1.9), 'door', bottom=True, fit=True, skip='+y')
     b.box((0.6, -Y - 0.012, 1.15), (0.56, 0.03, 0.56), 'glass', bottom=True, fit=True, skip='+y')
@@ -687,8 +686,8 @@ def wreck_car(b):
             # glassless windows: dark panels just proud of the cab
             for s in (-1, 1):
                 pts = [(s * (W * 0.93 + 0.004), 0.82, 1.1), (s * (W * 0.93 + 0.004), 0.52, 1.52), (s * (W * 0.93 + 0.004), -0.38, 1.55), (s * (W * 0.93 + 0.004), -0.5, 1.1)]
-                b.poly(pts[::-s], 'plain_dark', tint='#3a3a38')
-            b.poly([(-W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.55 + 0.004, 1.53), (-W * 0.82, 0.55 + 0.004, 1.53)], 'plain_dark',
+                b.poly(pts[::s], 'plain_dark', tint='#3a3a38')
+            b.poly([(-W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.86 + 0.004, 1.12), (W * 0.82, 0.55 + 0.004, 1.53), (-W * 0.82, 0.55 + 0.004, 1.53)][::-1], 'plain_dark',
                    tint='#44443f')
             b.poly([(-W * 0.6, -0.575, 1.2), (W * 0.6, -0.575, 1.2), (W * 0.6, -0.49, 1.5), (-W * 0.6, -0.49, 1.5)], 'plain_dark', tint='#3a3a38')
             # the bed: an open box behind the cab

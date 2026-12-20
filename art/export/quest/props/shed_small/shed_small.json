@@ -42,12 +42,12 @@
   {
    "file": "shed_small_lod1.glb",
    "node": "shed_small_LOD1",
-   "triangles": 94,
-   "vertices": 190,
+   "triangles": 130,
+   "vertices": 262,
    "materials": [
     "props.Opaque"
    ],
-   "share_of_lod0": 0.29
+   "share_of_lod0": 0.4
   }
  ],
  "lod_distances": {

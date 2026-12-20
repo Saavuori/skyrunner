@@ -119,7 +119,7 @@ def spruce_cone(b):
        spacing=2.5, lod0_to=14, cull=40, sway=0.2, near=['tree'], align='slope')
 def leaf_pile(b):
     b.ao = (0.05, 0.75)
-    b.blob((0, 0, 0), (0.46, 0.4, 0.13), 'leaf_litter', n=9, m=2, noise=0.22, bottom=0.0)
+    b.blob((0, 0, 0), (0.46, 0.4, 0.13), 'leaf_litter', n=9, m=2, noise=0.22, bottom=0.0, planar=(0, 1), tint='#c4b49c')
     for i in range(8 if b.hi() else 3):
         a = b.rng.uniform(0, 2 * math.pi); r = b.rng.uniform(0.1, 0.5)
         if i % 2:
@@ -320,7 +320,7 @@ def scallop(b, c, r, yaw, tint='#f2e4d6', tilt=8):
     with b.at(c, (tilt, 0, yaw)):
         n = b.n(7, 4)
         fan = lambda rr, z: [(rr * math.sin(a), rr * math.cos(a) * 0.95 - r * 0.45, z) for a in np.linspace(-1.15, 1.15, n)]
-        b.skin([[(0.25 * r * (i / (n - 1) - 0.5), -r * 0.5, 0.0) for i in range(n)], fan(r * 0.62, r * 0.2), fan(r, 0.0)][::-1], 'shell', closed=False,
+        b.skin([[(0.25 * r * (i / (n - 1) - 0.5), -r * 0.5, 0.0) for i in range(n)], fan(r * 0.62, r * 0.2), fan(r, 0.0)], 'shell', closed=False,
                planar=(0, 1), tint=tint)
 
 
@@ -487,7 +487,9 @@ def rowboat(b):
     with b.at((0, 0, 0.0), (0, 7, 0)):
         H = _hull(b, k, m)
         b.skin(H, 'paint_white', closed=False, tint=paint, S=1.4)
-        b.skin([r[::-1] for r in H], 'planks_grey', closed=False, tint='#c9b99a', S=1.4)
+        # the inside: the same sheet turned over, a little in from the outside so the two never fight for depth
+        ins, up = (0.985, 0.006) if b.hi() else (0.96, 0.02)
+        b.skin([[(x * ins, y, z + up) for x, y, z in r][::-1] for r in H], 'planks_grey', closed=False, tint='#c9b99a', S=1.4)
         tr = H[0]
         b.poly(tr, 'paint_white', tint=paint, ds=True)
         # gunwales and keel
