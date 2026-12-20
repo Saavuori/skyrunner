@@ -1,0 +1,115 @@
+{
+ "name": "fence_wire",
+ "version": 1,
+ "family": "airfield",
+ "what": "a wire stock fence section, 3 m (posts at 0 and 1.5 m; repeat along X)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 1.16,
+ "size_m": [
+  3.046,
+  1.212,
+  0.137
+ ],
+ "bounding_radius_m": 1.638,
+ "bounding_centre_gltf": [
+  1.4771,
+  0.5541,
+  -0.0203
+ ],
+ "footprint_radius_m": 3.0,
+ "bounds_gltf": {
+  "min": [
+   -0.0458,
+   -0.0519,
+   -0.0888
+  ],
+  "max": [
+   3.0,
+   1.1601,
+   0.0483
+  ]
+ },
+ "lods": [
+  {
+   "file": "fence_wire_lod0.glb",
+   "node": "fence_wire_LOD0",
+   "triangles": 70,
+   "vertices": 70,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "fence_wire_lod1.glb",
+   "node": "fence_wire_LOD1",
+   "triangles": 40,
+   "vertices": 46,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.57
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 20,
+  "cull_m": 140,
+  "lod1_to_m": 140,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Cutout": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "settlement",
+   "airfield_apron",
+   "meadow"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 3.0,
+  "align": "upright",
+  "contact_shade": true,
+  "near": [
+   "field_edge",
+   "apron_edge"
+  ],
+  "note": "the wire is an alpha-cut card: it thins out with distance; drop the section past the cull distance"
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "name": "rock_moss_b",
+ "version": 1,
+ "family": "litter",
+ "what": "a flat mossy slab, 1.1 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.246,
+ "size_m": [
+  1.221,
+  0.266,
+  0.855
+ ],
+ "bounding_radius_m": 0.659,
+ "bounding_centre_gltf": [
+  0.0471,
+  0.1132,
+  -0.0359
+ ],
+ "footprint_radius_m": 0.679,
+ "bounds_gltf": {
+  "min": [
+   -0.5634,
+   -0.0196,
+   -0.4635
+  ],
+  "max": [
+   0.6575,
+   0.2461,
+   0.3918
+  ]
+ },
+ "lods": [
+  {
+   "file": "rock_moss_b_lod0.glb",
+   "node": "rock_moss_b_LOD0",
+   "triangles": 100,
+   "vertices": 81,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "rock_moss_b_lod1.glb",
+   "node": "rock_moss_b_LOD1",
+   "triangles": 52,
+   "vertices": 49,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.52
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 22,
+  "cull_m": 110,
+  "lod1_to_m": 110,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "forest_floor",
+   "meadow",
+   "shore_rocks"
+  ],
+  "biomes": [
+   "temperate",
+   "boreal",
+   "tundra"
+  ],
+  "per_100m2": 0.6,
+  "min_spacing_m": 3.0,
+  "align": "yaw",
+  "contact_shade": true
+ }
+}

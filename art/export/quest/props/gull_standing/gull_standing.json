@@ -1,0 +1,123 @@
+{
+ "name": "gull_standing",
+ "version": 1,
+ "family": "wildlife",
+ "what": "a gull standing, 0.45 m tall",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.455,
+ "size_m": [
+  0.166,
+  0.452,
+  0.613
+ ],
+ "bounding_radius_m": 0.349,
+ "bounding_centre_gltf": [
+  0.0,
+  0.2291,
+  0.0026
+ ],
+ "footprint_radius_m": 0.309,
+ "bounds_gltf": {
+  "min": [
+   -0.0831,
+   0.0031,
+   -0.3038
+  ],
+  "max": [
+   0.0831,
+   0.455,
+   0.309
+  ]
+ },
+ "lods": [
+  {
+   "file": "gull_standing_lod0.glb",
+   "node": "gull_standing_LOD0",
+   "triangles": 295,
+   "vertices": 271,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "gull_standing_lod1.glb",
+   "node": "gull_standing_LOD1",
+   "triangles": 163,
+   "vertices": 163,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.55
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 14,
+  "cull_m": 140,
+  "lod1_to_m": 140,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "beach",
+   "shore_rocks",
+   "airfield_apron",
+   "settlement",
+   "water"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.15,
+  "min_spacing_m": 1.5,
+  "align": "upright",
+  "contact_shade": true,
+  "cluster": {
+   "count": [
+    1,
+    6
+   ],
+   "radius_m": 5
+  },
+  "near": [
+   "jetty_post",
+   "rowboat",
+   "shed_small",
+   "water_edge"
+  ],
+  "note": "stands on posts, roofs, rocks and the sand; on water sink it 0.2 m so the legs are under"
+ },
+ "animation": "the head turns about the pivot head (UV2 x is 0.6 there); it takes off when the player comes within 5 m: swap for gull_flying",
+ "pivots_gltf": {
+  "head": [
+   0.0,
+   0.415,
+   0.205
+  ]
+ }
+}

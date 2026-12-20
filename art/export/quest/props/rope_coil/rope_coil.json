@@ -1,0 +1,105 @@
+{
+ "name": "rope_coil",
+ "version": 1,
+ "family": "airfield",
+ "what": "a coiled tie-down rope with a hook, 0.5 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.05,
+ "size_m": [
+  0.787,
+  0.049,
+  0.442
+ ],
+ "bounding_radius_m": 0.439,
+ "bounding_centre_gltf": [
+  0.1753,
+  0.0251,
+  -0.0094
+ ],
+ "footprint_radius_m": 0.602,
+ "bounds_gltf": {
+  "min": [
+   -0.2183,
+   0.0004,
+   -0.2303
+  ],
+  "max": [
+   0.5689,
+   0.0499,
+   0.2115
+  ]
+ },
+ "lods": [
+  {
+   "file": "rope_coil_lod0.glb",
+   "node": "rope_coil_LOD0",
+   "triangles": 300,
+   "vertices": 198,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "rope_coil_lod1.glb",
+   "node": "rope_coil_LOD1",
+   "triangles": 114,
+   "vertices": 84,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.38
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "cull_m": 30,
+  "lod1_to_m": 30,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "airfield_apron",
+   "settlement",
+   "beach"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.4,
+  "min_spacing_m": 5,
+  "align": "yaw",
+  "contact_shade": false,
+  "near": [
+   "parking_spot",
+   "tiedown_ring",
+   "rowboat",
+   "jetty_post"
+  ]
+ }
+}

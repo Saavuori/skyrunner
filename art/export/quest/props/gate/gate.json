@@ -1,0 +1,119 @@
+{
+ "name": "gate",
+ "version": 1,
+ "family": "airfield",
+ "what": "a five-bar wooden field gate between two posts, 3.2 m (the leaf is its own node, hinged)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 1.47,
+ "size_m": [
+  3.38,
+  1.522,
+  0.189
+ ],
+ "bounding_radius_m": 1.853,
+ "bounding_centre_gltf": [
+  1.6007,
+  0.7089,
+  -0.0009
+ ],
+ "footprint_radius_m": 3.291,
+ "bounds_gltf": {
+  "min": [
+   -0.0892,
+   -0.0523,
+   -0.0955
+  ],
+  "max": [
+   3.2905,
+   1.4701,
+   0.0938
+  ]
+ },
+ "lods": [
+  {
+   "file": "gate_lod0.glb",
+   "node": "gate_LOD0",
+   "triangles": 210,
+   "vertices": 338,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "leaf"
+   ]
+  },
+  {
+   "file": "gate_lod1.glb",
+   "node": "gate_LOD1",
+   "triangles": 120,
+   "vertices": 206,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "leaf"
+   ],
+   "share_of_lod0": 0.57
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 24,
+  "cull_m": 200,
+  "lod1_to_m": 200,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "settlement",
+   "airfield_apron",
+   "meadow"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 30,
+  "align": "upright",
+  "contact_shade": true,
+  "near": [
+   "fence_section",
+   "fence_wire",
+   "track"
+  ],
+  "note": "fits a 3 m gap in the fence"
+ },
+ "animation": "the child node leaf turns about its origin's vertical axis (the hinge): 0 closed, up to -100 degrees open",
+ "pivots_gltf": {
+  "leaf": [
+   0.11,
+   0.0,
+   -0.0
+  ]
+ }
+}

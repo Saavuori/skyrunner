@@ -1,0 +1,103 @@
+{
+ "name": "wheelbarrow",
+ "version": 1,
+ "family": "airfield",
+ "what": "a green steel wheelbarrow, 1.5 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.583,
+ "size_m": [
+  0.662,
+  0.597,
+  1.832
+ ],
+ "bounding_radius_m": 1.012,
+ "bounding_centre_gltf": [
+  0.0,
+  0.2846,
+  -0.1158
+ ],
+ "footprint_radius_m": 1.08,
+ "bounds_gltf": {
+  "min": [
+   -0.3309,
+   -0.014,
+   -1.0316
+  ],
+  "max": [
+   0.3309,
+   0.5832,
+   0.8
+  ]
+ },
+ "lods": [
+  {
+   "file": "wheelbarrow_lod0.glb",
+   "node": "wheelbarrow_LOD0",
+   "triangles": 304,
+   "vertices": 285,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "wheelbarrow_lod1.glb",
+   "node": "wheelbarrow_LOD1",
+   "triangles": 112,
+   "vertices": 136,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.37
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 14,
+  "cull_m": 100,
+  "lod1_to_m": 100,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "settlement",
+   "airfield_apron"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.05,
+  "min_spacing_m": 12,
+  "align": "yaw",
+  "contact_shade": true,
+  "near": [
+   "shed",
+   "hangar",
+   "field_edge"
+  ]
+ }
+}

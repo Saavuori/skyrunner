@@ -1,0 +1,103 @@
+{
+ "name": "ladder",
+ "version": 1,
+ "family": "airfield",
+ "what": "a wooden ladder, 3 m, leaning (the top rests 2.9 m up, 0.78 m from the foot)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 2.901,
+ "size_m": [
+  0.465,
+  2.904,
+  0.8
+ ],
+ "bounding_radius_m": 1.518,
+ "bounding_centre_gltf": [
+  0.0,
+  1.4489,
+  -0.3882
+ ],
+ "footprint_radius_m": 0.822,
+ "bounds_gltf": {
+  "min": [
+   -0.2325,
+   -0.0031,
+   -0.788
+  ],
+  "max": [
+   0.2325,
+   2.9009,
+   0.0116
+  ]
+ },
+ "lods": [
+  {
+   "file": "ladder_lod0.glb",
+   "node": "ladder_LOD0",
+   "triangles": 144,
+   "vertices": 188,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "ladder_lod1.glb",
+   "node": "ladder_LOD1",
+   "triangles": 84,
+   "vertices": 168,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.58
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 18,
+  "cull_m": 120,
+  "lod1_to_m": 120,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "airfield_apron",
+   "settlement"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.04,
+  "min_spacing_m": 15,
+  "align": "upright",
+  "contact_shade": true,
+  "near": [
+   "hangar_wall",
+   "shed_wall"
+  ],
+  "note": "the foot at the origin, leaning toward +Z in glTF (Blender +Y... toward the wall behind it)"
+ }
+}

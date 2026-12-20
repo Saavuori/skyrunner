@@ -1,0 +1,102 @@
+{
+ "name": "rowboat",
+ "version": 1,
+ "family": "shore",
+ "what": "a clinker rowing boat pulled up on the sand, oars shipped, 3.4 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.759,
+ "size_m": [
+  1.378,
+  0.769,
+  4.737
+ ],
+ "bounding_radius_m": 2.441,
+ "bounding_centre_gltf": [
+  0.0539,
+  0.3746,
+  0.7597
+ ],
+ "footprint_radius_m": 3.16,
+ "bounds_gltf": {
+  "min": [
+   -0.635,
+   -0.01,
+   -1.609
+  ],
+  "max": [
+   0.7427,
+   0.7593,
+   3.1285
+  ]
+ },
+ "lods": [
+  {
+   "file": "rowboat_lod0.glb",
+   "node": "rowboat_LOD0",
+   "triangles": 826,
+   "vertices": 723,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "rowboat_lod1.glb",
+   "node": "rowboat_LOD1",
+   "triangles": 172,
+   "vertices": 226,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.21
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 30,
+  "cull_m": 400,
+  "lod1_to_m": 400,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "beach"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.03,
+  "min_spacing_m": 25,
+  "align": "slope",
+  "contact_shade": true,
+  "near": [
+   "water_edge",
+   "jetty"
+  ],
+  "note": "bow toward the land; heel it a few degrees"
+ }
+}

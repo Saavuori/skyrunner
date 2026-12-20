@@ -1,0 +1,102 @@
+{
+ "name": "wheel_chocks",
+ "version": 1,
+ "family": "airfield",
+ "what": "a pair of yellow wheel chocks on a rope, 0.6 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.13,
+ "size_m": [
+  0.726,
+  0.13,
+  0.229
+ ],
+ "bounding_radius_m": 0.378,
+ "bounding_centre_gltf": [
+  0.0,
+  0.065,
+  -0.0
+ ],
+ "footprint_radius_m": 0.372,
+ "bounds_gltf": {
+  "min": [
+   -0.3628,
+   0.0,
+   -0.1143
+  ],
+  "max": [
+   0.3628,
+   0.13,
+   0.1143
+  ]
+ },
+ "lods": [
+  {
+   "file": "wheel_chocks_lod0.glb",
+   "node": "wheel_chocks_LOD0",
+   "triangles": 60,
+   "vertices": 84,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "wheel_chocks_lod1.glb",
+   "node": "wheel_chocks_LOD1",
+   "triangles": 48,
+   "vertices": 76,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.8
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 12,
+  "cull_m": 45,
+  "lod1_to_m": 45,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "airfield_apron"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.5,
+  "min_spacing_m": 4,
+  "align": "yaw",
+  "contact_shade": true,
+  "near": [
+   "parking_spot",
+   "aircraft_wheel"
+  ],
+  "note": "one chock in front of and one behind a main wheel; or left lying at an empty stand"
+ }
+}

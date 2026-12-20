@@ -1,0 +1,114 @@
+{
+ "name": "oil_drum_rusty",
+ "version": 1,
+ "family": "airfield",
+ "what": "a rusty dented drum lying on its side, 0.88 m long",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.608,
+ "size_m": [
+  1.012,
+  0.666,
+  0.923
+ ],
+ "bounding_radius_m": 0.567,
+ "bounding_centre_gltf": [
+  0.0,
+  0.275,
+  -0.0666
+ ],
+ "footprint_radius_m": 0.533,
+ "bounds_gltf": {
+  "min": [
+   -0.5058,
+   -0.0581,
+   -0.5281
+  ],
+  "max": [
+   0.5058,
+   0.6081,
+   0.395
+  ]
+ },
+ "lods": [
+  {
+   "file": "oil_drum_rusty_lod0.glb",
+   "node": "oil_drum_rusty_LOD0",
+   "triangles": 228,
+   "vertices": 186,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "oil_drum_rusty_lod1.glb",
+   "node": "oil_drum_rusty_LOD1",
+   "triangles": 112,
+   "vertices": 94,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.49
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 18,
+  "cull_m": 120,
+  "lod1_to_m": 120,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Cutout": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "airfield_apron",
+   "settlement",
+   "beach"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.08,
+  "min_spacing_m": 6,
+  "align": "yaw",
+  "contact_shade": true,
+  "near": [
+   "shed",
+   "hangar",
+   "wreck"
+  ]
+ }
+}

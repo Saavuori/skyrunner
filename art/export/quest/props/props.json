@@ -1,0 +1,7313 @@
+{
+ "version": 1,
+ "about": "Sky Runner detail props and wildlife for the Quest 3 build: made by art/scripts/env_props_*.py; see README.md here. Not used by the web game. The placement rules are suggestions; nothing here changes world generation.",
+ "textures": {
+  "props": {
+   "color": "textures/props_color.png",
+   "normal": "textures/props_normal.png",
+   "orm": "textures/props_orm.png",
+   "size_px": [
+    2048,
+    2048
+   ],
+   "aux_size_px": [
+    1024,
+    1024
+   ],
+   "grid": 8,
+   "note": "rows 0-5 opaque swatches, rows 6-7 alpha-cut cards"
+  },
+  "decals": {
+   "color": "textures/props_decals_color.png",
+   "size_px": [
+    2048,
+    2048
+   ],
+   "note": "straight alpha, alpha-blended on the ground"
+  }
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "props.Cutout": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "props.Decal": {
+   "color": "../textures/props_decals_color.png",
+   "normal": null,
+   "orm": null,
+   "alpha": "BLEND",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "uv_frame": "uv rects are [u0, v0, u1, v1] with v up (Blender, Unity); glTF stores v down",
+ "atlas_cells": {
+  "planks_grey": {
+   "uv": [
+    0.00146,
+    0.87646,
+    0.12354,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "planks_fresh": {
+   "uv": [
+    0.12646,
+    0.87646,
+    0.24854,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "paint_white": {
+   "uv": [
+    0.25146,
+    0.87646,
+    0.37354,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "paint_red": {
+   "uv": [
+    0.37646,
+    0.87646,
+    0.49854,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "bark": {
+   "uv": [
+    0.50146,
+    0.87646,
+    0.62354,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "endgrain": {
+   "uv": [
+    0.62646,
+    0.87646,
+    0.74854,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "driftwood": {
+   "uv": [
+    0.75146,
+    0.87646,
+    0.87354,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "crate_side": {
+   "uv": [
+    0.87646,
+    0.87646,
+    0.99854,
+    0.99854
+   ],
+   "alpha": false
+  },
+  "rock": {
+   "uv": [
+    0.00146,
+    0.75146,
+    0.12354,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "rock_moss": {
+   "uv": [
+    0.12646,
+    0.75146,
+    0.24854,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "moss": {
+   "uv": [
+    0.25146,
+    0.75146,
+    0.37354,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "soil": {
+   "uv": [
+    0.37646,
+    0.75146,
+    0.49854,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "duff": {
+   "uv": [
+    0.50146,
+    0.75146,
+    0.62354,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "sand": {
+   "uv": [
+    0.62646,
+    0.75146,
+    0.74854,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "pebbles": {
+   "uv": [
+    0.75146,
+    0.75146,
+    0.87354,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "leaf_litter": {
+   "uv": [
+    0.87646,
+    0.75146,
+    0.99854,
+    0.87354
+   ],
+   "alpha": false
+  },
+  "metal_paint": {
+   "uv": [
+    0.00146,
+    0.62646,
+    0.12354,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "metal_rust": {
+   "uv": [
+    0.12646,
+    0.62646,
+    0.24854,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "corrugated": {
+   "uv": [
+    0.25146,
+    0.62646,
+    0.37354,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "steel": {
+   "uv": [
+    0.37646,
+    0.62646,
+    0.49854,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "tyre_tread": {
+   "uv": [
+    0.50146,
+    0.62646,
+    0.62354,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "wheel_disc": {
+   "uv": [
+    0.62646,
+    0.62646,
+    0.74854,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "drum_side": {
+   "uv": [
+    0.75146,
+    0.62646,
+    0.87354,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "jerry_side": {
+   "uv": [
+    0.87646,
+    0.62646,
+    0.99854,
+    0.74854
+   ],
+   "alpha": false
+  },
+  "canvas": {
+   "uv": [
+    0.00146,
+    0.50146,
+    0.12354,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "burlap": {
+   "uv": [
+    0.12646,
+    0.50146,
+    0.24854,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "rope": {
+   "uv": [
+    0.25146,
+    0.50146,
+    0.37354,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "cone": {
+   "uv": [
+    0.37646,
+    0.50146,
+    0.49854,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "buoy": {
+   "uv": [
+    0.50146,
+    0.50146,
+    0.62354,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "hazard": {
+   "uv": [
+    0.62646,
+    0.50146,
+    0.74854,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "glass": {
+   "uv": [
+    0.75146,
+    0.50146,
+    0.87354,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "door": {
+   "uv": [
+    0.87646,
+    0.50146,
+    0.99854,
+    0.62354
+   ],
+   "alpha": false
+  },
+  "fur": {
+   "uv": [
+    0.00146,
+    0.37646,
+    0.12354,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "wool": {
+   "uv": [
+    0.12646,
+    0.37646,
+    0.24854,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "feathers": {
+   "uv": [
+    0.25146,
+    0.37646,
+    0.37354,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "wing": {
+   "uv": [
+    0.37646,
+    0.37646,
+    0.49854,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "seal": {
+   "uv": [
+    0.50146,
+    0.37646,
+    0.62354,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "shell": {
+   "uv": [
+    0.62646,
+    0.37646,
+    0.74854,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "crab": {
+   "uv": [
+    0.75146,
+    0.37646,
+    0.87354,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "bone": {
+   "uv": [
+    0.87646,
+    0.37646,
+    0.99854,
+    0.49854
+   ],
+   "alpha": false
+  },
+  "cap_agaric": {
+   "uv": [
+    0.00146,
+    0.25146,
+    0.12354,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "cap_plain": {
+   "uv": [
+    0.12646,
+    0.25146,
+    0.24854,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "gills": {
+   "uv": [
+    0.25146,
+    0.25146,
+    0.37354,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "nest": {
+   "uv": [
+    0.37646,
+    0.25146,
+    0.49854,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "ash": {
+   "uv": [
+    0.50146,
+    0.25146,
+    0.62354,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "signboard": {
+   "uv": [
+    0.62646,
+    0.25146,
+    0.74854,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "plain_white": {
+   "uv": [
+    0.75146,
+    0.25146,
+    0.87354,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "plain_dark": {
+   "uv": [
+    0.87646,
+    0.25146,
+    0.99854,
+    0.37354
+   ],
+   "alpha": false
+  },
+  "butterfly_a": {
+   "uv": [
+    0.00146,
+    0.12646,
+    0.12354,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "butterfly_b": {
+   "uv": [
+    0.12646,
+    0.12646,
+    0.24854,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "dragonfly_wing": {
+   "uv": [
+    0.25146,
+    0.12646,
+    0.37354,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "leaf_card": {
+   "uv": [
+    0.37646,
+    0.12646,
+    0.49854,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "seaweed": {
+   "uv": [
+    0.50146,
+    0.12646,
+    0.62354,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "grass_blades": {
+   "uv": [
+    0.62646,
+    0.12646,
+    0.74854,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "pine_twig": {
+   "uv": [
+    0.75146,
+    0.12646,
+    0.87354,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "spoke_wheel": {
+   "uv": [
+    0.87646,
+    0.12646,
+    0.99854,
+    0.24854
+   ],
+   "alpha": true
+  },
+  "net": {
+   "uv": [
+    0.00146,
+    0.00146,
+    0.12354,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "wire_fence": {
+   "uv": [
+    0.12646,
+    0.00146,
+    0.24854,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "feather": {
+   "uv": [
+    0.25146,
+    0.00146,
+    0.37354,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "wrack": {
+   "uv": [
+    0.37646,
+    0.00146,
+    0.49854,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "twig_card": {
+   "uv": [
+    0.50146,
+    0.00146,
+    0.62354,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "straw": {
+   "uv": [
+    0.62646,
+    0.00146,
+    0.74854,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "kelp": {
+   "uv": [
+    0.75146,
+    0.00146,
+    0.87354,
+    0.12354
+   ],
+   "alpha": true
+  },
+  "spare": {
+   "uv": [
+    0.87646,
+    0.00146,
+    0.99854,
+    0.12354
+   ],
+   "alpha": true
+  }
+ },
+ "decals": {
+  "skid_a": {
+   "model": "decal_skid_a",
+   "uv": [
+    0.0,
+    0.875,
+    0.5,
+    1.0
+   ],
+   "px": [
+    0,
+    0,
+    1024,
+    256
+   ],
+   "size_m": [
+    14.0,
+    3.5
+   ],
+   "what": "twin tyre skid marks, touchdown",
+   "places": [
+    "runway"
+   ],
+   "repeats_along_length": false
+  },
+  "skid_b": {
+   "model": "decal_skid_b",
+   "uv": [
+    0.0,
+    0.75,
+    0.5,
+    0.875
+   ],
+   "px": [
+    0,
+    256,
+    1024,
+    256
+   ],
+   "size_m": [
+    10.0,
+    2.5
+   ],
+   "what": "a single curving skid mark",
+   "places": [
+    "runway",
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "oil_a": {
+   "model": "decal_oil_a",
+   "uv": [
+    0.5,
+    0.75,
+    0.75,
+    1.0
+   ],
+   "px": [
+    1024,
+    0,
+    512,
+    512
+   ],
+   "size_m": [
+    1.6,
+    1.6
+   ],
+   "what": "an oil stain with drips",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "oil_b": {
+   "model": "decal_oil_b",
+   "uv": [
+    0.75,
+    0.75,
+    1.0,
+    1.0
+   ],
+   "px": [
+    1536,
+    0,
+    512,
+    512
+   ],
+   "size_m": [
+    1.1,
+    1.1
+   ],
+   "what": "a small dark oil spot ring",
+   "places": [
+    "airfield_apron",
+    "settlement"
+   ],
+   "repeats_along_length": false
+  },
+  "crack_a": {
+   "model": "decal_crack_a",
+   "uv": [
+    0.0,
+    0.5,
+    0.25,
+    0.75
+   ],
+   "px": [
+    0,
+    512,
+    512,
+    512
+   ],
+   "size_m": [
+    3.0,
+    3.0
+   ],
+   "what": "branching tarmac cracks",
+   "places": [
+    "runway",
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "crack_b": {
+   "model": "decal_crack_b",
+   "uv": [
+    0.25,
+    0.5,
+    0.5,
+    0.75
+   ],
+   "px": [
+    512,
+    512,
+    512,
+    512
+   ],
+   "size_m": [
+    2.4,
+    2.4
+   ],
+   "what": "alligator cracking",
+   "places": [
+    "runway",
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "patch_a": {
+   "model": "decal_patch_a",
+   "uv": [
+    0.5,
+    0.5,
+    0.75,
+    0.75
+   ],
+   "px": [
+    1024,
+    512,
+    512,
+    512
+   ],
+   "size_m": [
+    2.6,
+    2.6
+   ],
+   "what": "a square darker tarmac patch with sealed edges",
+   "places": [
+    "runway",
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "patch_b": {
+   "model": "decal_patch_b",
+   "uv": [
+    0.75,
+    0.5,
+    1.0,
+    0.75
+   ],
+   "px": [
+    1536,
+    512,
+    512,
+    512
+   ],
+   "size_m": [
+    3.2,
+    3.2
+   ],
+   "what": "a long tar-sealed crack repair",
+   "places": [
+    "runway",
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "puddle_a": {
+   "model": "decal_puddle_a",
+   "uv": [
+    0.0,
+    0.25,
+    0.25,
+    0.5
+   ],
+   "px": [
+    0,
+    1024,
+    512,
+    512
+   ],
+   "size_m": [
+    2.4,
+    2.4
+   ],
+   "what": "a puddle mask (alpha: water; use it to drive smoothness)",
+   "places": [
+    "airfield_apron",
+    "runway",
+    "settlement"
+   ],
+   "repeats_along_length": false
+  },
+  "puddle_b": {
+   "model": "decal_puddle_b",
+   "uv": [
+    0.25,
+    0.25,
+    0.5,
+    0.5
+   ],
+   "px": [
+    512,
+    1024,
+    512,
+    512
+   ],
+   "size_m": [
+    1.5,
+    1.5
+   ],
+   "what": "two small puddles (mask)",
+   "places": [
+    "airfield_apron",
+    "runway",
+    "settlement"
+   ],
+   "repeats_along_length": false
+  },
+  "grass_wear_a": {
+   "model": "decal_grass_wear_a",
+   "uv": [
+    0.5,
+    0.25,
+    0.75,
+    0.5
+   ],
+   "px": [
+    1024,
+    1024,
+    512,
+    512
+   ],
+   "size_m": [
+    3.0,
+    3.0
+   ],
+   "what": "grass worn to bare earth, a round patch",
+   "places": [
+    "meadow",
+    "airfield_apron",
+    "settlement"
+   ],
+   "repeats_along_length": false
+  },
+  "grass_wear_b": {
+   "model": "decal_grass_wear_b",
+   "uv": [
+    0.75,
+    0.25,
+    1.0,
+    0.5
+   ],
+   "px": [
+    1536,
+    1024,
+    512,
+    512
+   ],
+   "size_m": [
+    4.0,
+    4.0
+   ],
+   "what": "grass worn in two wheel ruts",
+   "places": [
+    "meadow",
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "footpath": {
+   "model": "decal_footpath",
+   "uv": [
+    0.0,
+    0.125,
+    0.5,
+    0.25
+   ],
+   "px": [
+    0,
+    1536,
+    1024,
+    256
+   ],
+   "size_m": [
+    4.0,
+    1.0
+   ],
+   "what": "a trodden earth footpath, repeats along its length",
+   "places": [
+    "meadow",
+    "forest_floor",
+    "settlement"
+   ],
+   "repeats_along_length": true
+  },
+  "tyre_track": {
+   "model": "decal_tyre_track",
+   "uv": [
+    0.0,
+    0.0,
+    0.5,
+    0.125
+   ],
+   "px": [
+    0,
+    1792,
+    1024,
+    256
+   ],
+   "size_m": [
+    4.0,
+    1.0
+   ],
+   "what": "tyre tread tracks in soft ground, repeats along its length",
+   "places": [
+    "meadow",
+    "beach",
+    "settlement"
+   ],
+   "repeats_along_length": true
+  },
+  "line_yellow": {
+   "model": "decal_line_yellow",
+   "uv": [
+    0.5,
+    0.21875,
+    0.75,
+    0.25
+   ],
+   "px": [
+    1024,
+    1536,
+    512,
+    64
+   ],
+   "size_m": [
+    4.0,
+    0.5
+   ],
+   "what": "a worn yellow taxi line (the line is 0.15 m), repeats along its length",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": true
+  },
+  "line_white_dash": {
+   "model": "decal_line_white_dash",
+   "uv": [
+    0.5,
+    0.1875,
+    0.75,
+    0.21875
+   ],
+   "px": [
+    1024,
+    1600,
+    512,
+    64
+   ],
+   "size_m": [
+    4.0,
+    0.5
+   ],
+   "what": "a worn white dashed line, repeats along its length",
+   "places": [
+    "airfield_apron",
+    "runway"
+   ],
+   "repeats_along_length": true
+  },
+  "hold_short": {
+   "model": "decal_hold_short",
+   "uv": [
+    0.5,
+    0.125,
+    0.75,
+    0.1875
+   ],
+   "px": [
+    1024,
+    1664,
+    512,
+    128
+   ],
+   "size_m": [
+    4.0,
+    1.0
+   ],
+   "what": "hold-short bars: two solid and two dashed yellow lines, repeats",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": true
+  },
+  "tiedown_spot": {
+   "model": "decal_tiedown_spot",
+   "uv": [
+    0.75,
+    0.125,
+    0.875,
+    0.25
+   ],
+   "px": [
+    1536,
+    1536,
+    256,
+    256
+   ],
+   "size_m": [
+    1.2,
+    1.2
+   ],
+   "what": "a painted tie-down circle",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "parking_t": {
+   "model": "decal_parking_t",
+   "uv": [
+    0.875,
+    0.125,
+    1.0,
+    0.25
+   ],
+   "px": [
+    1792,
+    1536,
+    256,
+    256
+   ],
+   "size_m": [
+    2.0,
+    2.0
+   ],
+   "what": "a painted parking T",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "chevron": {
+   "model": "decal_chevron",
+   "uv": [
+    0.5,
+    0.0,
+    0.625,
+    0.125
+   ],
+   "px": [
+    1024,
+    1792,
+    256,
+    256
+   ],
+   "size_m": [
+    1.5,
+    1.5
+   ],
+   "what": "a painted arrow",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "cross_spot": {
+   "model": "decal_cross_spot",
+   "uv": [
+    0.625,
+    0.0,
+    0.75,
+    0.125
+   ],
+   "px": [
+    1280,
+    1792,
+    256,
+    256
+   ],
+   "size_m": [
+    1.5,
+    1.5
+   ],
+   "what": "a painted cross (closed/keep clear)",
+   "places": [
+    "airfield_apron"
+   ],
+   "repeats_along_length": false
+  },
+  "footprints": {
+   "model": "decal_footprints",
+   "uv": [
+    0.75,
+    0.0,
+    0.875,
+    0.125
+   ],
+   "px": [
+    1536,
+    1792,
+    256,
+    256
+   ],
+   "size_m": [
+    1.0,
+    1.0
+   ],
+   "what": "boot prints in sand or mud",
+   "places": [
+    "beach",
+    "meadow"
+   ],
+   "repeats_along_length": false
+  },
+  "scorch": {
+   "model": "decal_scorch",
+   "uv": [
+    0.875,
+    0.0,
+    1.0,
+    0.125
+   ],
+   "px": [
+    1792,
+    1792,
+    256,
+    256
+   ],
+   "size_m": [
+    1.4,
+    1.4
+   ],
+   "what": "a scorched ring of an old fire",
+   "places": [
+    "meadow",
+    "beach",
+    "forest_floor",
+    "settlement"
+   ],
+   "repeats_along_length": false
+  }
+ },
+ "families": {
+  "airfield": [
+   "bench",
+   "cargo_sacks",
+   "crate_wood",
+   "crates_stack",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "fuel_hose_reel",
+   "gate",
+   "jerry_can",
+   "ladder",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "picnic_table",
+   "rope_coil",
+   "signpost",
+   "strip_name_board",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "wheel_chocks",
+   "wheelbarrow"
+  ],
+  "camp": [
+   "backpack",
+   "bicycle",
+   "bucket",
+   "campfire_ring",
+   "chopping_block",
+   "firewood_stack",
+   "mailbox",
+   "shed_small",
+   "tent",
+   "tyre_stack"
+  ],
+  "decal": [
+   "decal_chevron",
+   "decal_crack_a",
+   "decal_crack_b",
+   "decal_cross_spot",
+   "decal_footpath",
+   "decal_footprints",
+   "decal_grass_wear_a",
+   "decal_grass_wear_b",
+   "decal_hold_short",
+   "decal_line_white_dash",
+   "decal_line_yellow",
+   "decal_oil_a",
+   "decal_oil_b",
+   "decal_parking_t",
+   "decal_patch_a",
+   "decal_patch_b",
+   "decal_puddle_a",
+   "decal_puddle_b",
+   "decal_scorch",
+   "decal_skid_a",
+   "decal_skid_b",
+   "decal_tiedown_spot",
+   "decal_tyre_track"
+  ],
+  "litter": [
+   "anthill",
+   "antler_shed",
+   "bird_nest",
+   "bones",
+   "branch_fallen",
+   "burrow",
+   "feather",
+   "leaf_pile",
+   "leaves_scatter",
+   "mushroom_agaric",
+   "mushroom_bolete",
+   "mushroom_chanterelle",
+   "mushroom_inkcap",
+   "pebbles_a",
+   "pebbles_b",
+   "pine_cone",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "spruce_cone",
+   "tussock_a",
+   "tussock_b",
+   "twig_a",
+   "twig_b"
+  ],
+  "shore": [
+   "buoy_washed",
+   "crab",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "jetty_post",
+   "rowboat",
+   "seaweed_clump",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "starfish",
+   "wrack_line"
+  ],
+  "wildlife": [
+   "butterfly_a",
+   "butterfly_b",
+   "crow",
+   "deer_grazing",
+   "deer_standing",
+   "dragonfly",
+   "duck",
+   "eagle_soaring",
+   "fox",
+   "gull_flying",
+   "gull_standing",
+   "heron",
+   "rabbit",
+   "seal_on_rock",
+   "sheep",
+   "songbird"
+  ],
+  "wreck": [
+   "wreck_car",
+   "wreck_tractor"
+  ]
+ },
+ "by_place": {
+  "air": [
+   "eagle_soaring",
+   "gull_flying"
+  ],
+  "airfield_apron": [
+   "backpack",
+   "bench",
+   "bicycle",
+   "bucket",
+   "butterfly_a",
+   "cargo_sacks",
+   "crate_wood",
+   "crates_stack",
+   "crow",
+   "decal_chevron",
+   "decal_crack_a",
+   "decal_crack_b",
+   "decal_cross_spot",
+   "decal_grass_wear_a",
+   "decal_grass_wear_b",
+   "decal_hold_short",
+   "decal_line_white_dash",
+   "decal_line_yellow",
+   "decal_oil_a",
+   "decal_oil_b",
+   "decal_parking_t",
+   "decal_patch_a",
+   "decal_patch_b",
+   "decal_puddle_a",
+   "decal_puddle_b",
+   "decal_skid_b",
+   "decal_tiedown_spot",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "fox",
+   "fuel_hose_reel",
+   "gate",
+   "gull_standing",
+   "jerry_can",
+   "ladder",
+   "leaves_scatter",
+   "mailbox",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "picnic_table",
+   "rabbit",
+   "rock_small",
+   "rope_coil",
+   "shed_small",
+   "signpost",
+   "songbird",
+   "strip_name_board",
+   "tent",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "tussock_a",
+   "tussock_b",
+   "tyre_stack",
+   "wheel_chocks",
+   "wheelbarrow",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "beach": [
+   "backpack",
+   "bones",
+   "bucket",
+   "buoy_washed",
+   "butterfly_b",
+   "campfire_ring",
+   "cargo_sacks",
+   "crab",
+   "crate_wood",
+   "crow",
+   "decal_footprints",
+   "decal_scorch",
+   "decal_tyre_track",
+   "dragonfly",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "feather",
+   "fox",
+   "gull_standing",
+   "heron",
+   "jetty_post",
+   "oil_drum_rusty",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "rock_small",
+   "rope_coil",
+   "rowboat",
+   "seal_on_rock",
+   "seaweed_clump",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "signpost",
+   "starfish",
+   "tent",
+   "tussock_b",
+   "tyre_stack",
+   "wrack_line"
+  ],
+  "forest_floor": [
+   "anthill",
+   "antler_shed",
+   "backpack",
+   "bird_nest",
+   "bones",
+   "branch_fallen",
+   "burrow",
+   "butterfly_a",
+   "butterfly_b",
+   "campfire_ring",
+   "chopping_block",
+   "crow",
+   "decal_footpath",
+   "decal_scorch",
+   "deer_grazing",
+   "deer_standing",
+   "feather",
+   "firewood_stack",
+   "fox",
+   "leaf_pile",
+   "leaves_scatter",
+   "mushroom_agaric",
+   "mushroom_bolete",
+   "mushroom_chanterelle",
+   "mushroom_inkcap",
+   "pine_cone",
+   "rabbit",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "signpost",
+   "songbird",
+   "spruce_cone",
+   "tent",
+   "tussock_a",
+   "twig_a",
+   "twig_b"
+  ],
+  "meadow": [
+   "antler_shed",
+   "backpack",
+   "bench",
+   "bicycle",
+   "bird_nest",
+   "bones",
+   "bucket",
+   "burrow",
+   "butterfly_a",
+   "butterfly_b",
+   "campfire_ring",
+   "chopping_block",
+   "crow",
+   "decal_footpath",
+   "decal_footprints",
+   "decal_grass_wear_a",
+   "decal_grass_wear_b",
+   "decal_scorch",
+   "decal_tyre_track",
+   "deer_grazing",
+   "deer_standing",
+   "dragonfly",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fox",
+   "gate",
+   "leaf_pile",
+   "leaves_scatter",
+   "mushroom_inkcap",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "rabbit",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "shed_small",
+   "sheep",
+   "signpost",
+   "songbird",
+   "tent",
+   "tussock_a",
+   "tussock_b",
+   "twig_a",
+   "twig_b",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "runway": [
+   "decal_crack_a",
+   "decal_crack_b",
+   "decal_line_white_dash",
+   "decal_patch_a",
+   "decal_patch_b",
+   "decal_puddle_a",
+   "decal_puddle_b",
+   "decal_skid_a",
+   "decal_skid_b"
+  ],
+  "settlement": [
+   "backpack",
+   "bench",
+   "bicycle",
+   "bucket",
+   "butterfly_a",
+   "campfire_ring",
+   "cargo_sacks",
+   "chopping_block",
+   "crate_wood",
+   "crates_stack",
+   "crow",
+   "decal_footpath",
+   "decal_grass_wear_a",
+   "decal_oil_b",
+   "decal_puddle_a",
+   "decal_puddle_b",
+   "decal_scorch",
+   "decal_tyre_track",
+   "fence_section",
+   "fence_wire",
+   "firewood_stack",
+   "gate",
+   "gull_standing",
+   "jerry_can",
+   "jetty_post",
+   "ladder",
+   "leaf_pile",
+   "leaves_scatter",
+   "mailbox",
+   "mushroom_inkcap",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "rabbit",
+   "rock_small",
+   "rope_coil",
+   "shed_small",
+   "sheep",
+   "signpost",
+   "songbird",
+   "strip_name_board",
+   "toolbox",
+   "traffic_cone",
+   "tyre_stack",
+   "wheelbarrow",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "shore_rocks": [
+   "bird_nest",
+   "bones",
+   "buoy_washed",
+   "crab",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "feather",
+   "gull_standing",
+   "heron",
+   "jetty_post",
+   "pebbles_a",
+   "pebbles_b",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "seal_on_rock",
+   "seaweed_clump",
+   "shell_whelk",
+   "starfish",
+   "tussock_a",
+   "tussock_b"
+  ],
+  "water": [
+   "dragonfly",
+   "duck",
+   "gull_standing",
+   "heron",
+   "jetty_post",
+   "seal_on_rock",
+   "seaweed_clump"
+  ]
+ },
+ "by_biome": {
+  "arid": [
+   "backpack",
+   "bench",
+   "bicycle",
+   "bird_nest",
+   "bones",
+   "bucket",
+   "buoy_washed",
+   "burrow",
+   "campfire_ring",
+   "cargo_sacks",
+   "chopping_block",
+   "crab",
+   "crate_wood",
+   "crates_stack",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "eagle_soaring",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "firewood_stack",
+   "fuel_hose_reel",
+   "gate",
+   "gull_flying",
+   "gull_standing",
+   "jerry_can",
+   "jetty_post",
+   "ladder",
+   "mailbox",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "rabbit",
+   "rock_small",
+   "rope_coil",
+   "rowboat",
+   "seaweed_clump",
+   "shed_small",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "signpost",
+   "starfish",
+   "strip_name_board",
+   "tent",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "tussock_b",
+   "tyre_stack",
+   "wheel_chocks",
+   "wheelbarrow",
+   "wrack_line",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "boreal": [
+   "anthill",
+   "antler_shed",
+   "backpack",
+   "bench",
+   "bicycle",
+   "bird_nest",
+   "bones",
+   "branch_fallen",
+   "bucket",
+   "buoy_washed",
+   "burrow",
+   "butterfly_a",
+   "butterfly_b",
+   "campfire_ring",
+   "cargo_sacks",
+   "chopping_block",
+   "crab",
+   "crate_wood",
+   "crates_stack",
+   "crow",
+   "deer_grazing",
+   "deer_standing",
+   "dragonfly",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "duck",
+   "eagle_soaring",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "firewood_stack",
+   "fox",
+   "fuel_hose_reel",
+   "gate",
+   "gull_flying",
+   "gull_standing",
+   "heron",
+   "jerry_can",
+   "jetty_post",
+   "ladder",
+   "leaf_pile",
+   "leaves_scatter",
+   "mailbox",
+   "mushroom_agaric",
+   "mushroom_bolete",
+   "mushroom_chanterelle",
+   "mushroom_inkcap",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "pine_cone",
+   "rabbit",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "rope_coil",
+   "rowboat",
+   "seal_on_rock",
+   "seaweed_clump",
+   "shed_small",
+   "sheep",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "signpost",
+   "songbird",
+   "spruce_cone",
+   "starfish",
+   "strip_name_board",
+   "tent",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "tussock_a",
+   "tussock_b",
+   "twig_a",
+   "twig_b",
+   "tyre_stack",
+   "wheel_chocks",
+   "wheelbarrow",
+   "wrack_line",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "temperate": [
+   "anthill",
+   "antler_shed",
+   "backpack",
+   "bench",
+   "bicycle",
+   "bird_nest",
+   "bones",
+   "branch_fallen",
+   "bucket",
+   "buoy_washed",
+   "burrow",
+   "butterfly_a",
+   "butterfly_b",
+   "campfire_ring",
+   "cargo_sacks",
+   "chopping_block",
+   "crab",
+   "crate_wood",
+   "crates_stack",
+   "crow",
+   "deer_grazing",
+   "deer_standing",
+   "dragonfly",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "duck",
+   "eagle_soaring",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "firewood_stack",
+   "fox",
+   "fuel_hose_reel",
+   "gate",
+   "gull_flying",
+   "gull_standing",
+   "heron",
+   "jerry_can",
+   "jetty_post",
+   "ladder",
+   "leaf_pile",
+   "leaves_scatter",
+   "mailbox",
+   "mushroom_agaric",
+   "mushroom_bolete",
+   "mushroom_chanterelle",
+   "mushroom_inkcap",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "pine_cone",
+   "rabbit",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "rope_coil",
+   "rowboat",
+   "seal_on_rock",
+   "seaweed_clump",
+   "shed_small",
+   "sheep",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "signpost",
+   "songbird",
+   "spruce_cone",
+   "starfish",
+   "strip_name_board",
+   "tent",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "tussock_a",
+   "tussock_b",
+   "twig_a",
+   "twig_b",
+   "tyre_stack",
+   "wheel_chocks",
+   "wheelbarrow",
+   "wrack_line",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "tropical": [
+   "backpack",
+   "bench",
+   "bicycle",
+   "bird_nest",
+   "bones",
+   "bucket",
+   "buoy_washed",
+   "butterfly_a",
+   "butterfly_b",
+   "campfire_ring",
+   "cargo_sacks",
+   "chopping_block",
+   "crab",
+   "crate_wood",
+   "crates_stack",
+   "dragonfly",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "duck",
+   "eagle_soaring",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "firewood_stack",
+   "fuel_hose_reel",
+   "gate",
+   "gull_flying",
+   "gull_standing",
+   "heron",
+   "jerry_can",
+   "jetty_post",
+   "ladder",
+   "leaf_pile",
+   "leaves_scatter",
+   "mailbox",
+   "mushroom_inkcap",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "rock_small",
+   "rope_coil",
+   "rowboat",
+   "seaweed_clump",
+   "shed_small",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "signpost",
+   "songbird",
+   "starfish",
+   "strip_name_board",
+   "tent",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "tussock_b",
+   "twig_a",
+   "twig_b",
+   "tyre_stack",
+   "wheel_chocks",
+   "wheelbarrow",
+   "wrack_line",
+   "wreck_car",
+   "wreck_tractor"
+  ],
+  "tundra": [
+   "antler_shed",
+   "backpack",
+   "bench",
+   "bicycle",
+   "bird_nest",
+   "bones",
+   "bucket",
+   "buoy_washed",
+   "burrow",
+   "butterfly_b",
+   "campfire_ring",
+   "cargo_sacks",
+   "chopping_block",
+   "crab",
+   "crate_wood",
+   "crates_stack",
+   "crow",
+   "deer_grazing",
+   "deer_standing",
+   "driftwood_a",
+   "driftwood_b",
+   "driftwood_plank",
+   "duck",
+   "eagle_soaring",
+   "feather",
+   "fence_section",
+   "fence_wire",
+   "fire_extinguisher",
+   "firewood_stack",
+   "fox",
+   "fuel_hose_reel",
+   "gate",
+   "gull_flying",
+   "gull_standing",
+   "jerry_can",
+   "jetty_post",
+   "ladder",
+   "mailbox",
+   "oil_drum",
+   "oil_drum_rusty",
+   "pallet",
+   "pebbles_a",
+   "pebbles_b",
+   "picnic_table",
+   "rock_moss_a",
+   "rock_moss_b",
+   "rock_small",
+   "rope_coil",
+   "rowboat",
+   "seal_on_rock",
+   "seaweed_clump",
+   "shed_small",
+   "sheep",
+   "shell_scallop",
+   "shell_whelk",
+   "shells_scatter",
+   "signpost",
+   "songbird",
+   "starfish",
+   "strip_name_board",
+   "tent",
+   "tiedown_ring",
+   "tiedown_rope",
+   "toolbox",
+   "traffic_cone",
+   "tussock_a",
+   "tussock_b",
+   "twig_a",
+   "twig_b",
+   "tyre_stack",
+   "wheel_chocks",
+   "wheelbarrow",
+   "wrack_line",
+   "wreck_car",
+   "wreck_tractor"
+  ]
+ },
+ "totals": {
+  "models": 112,
+  "triangles_lod0": 18464,
+  "triangles_last_lod": 7336
+ },
+ "props": {
+  "anthill": {
+   "folder": "anthill/",
+   "family": "litter",
+   "what": "a wood ants' mound of needles, 0.6 m high",
+   "triangles": [
+    110,
+    45
+   ],
+   "height_m": 0.63,
+   "size_m": [
+    1.406,
+    0.63,
+    1.109
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 80,
+    "lod1_to_m": 80,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "boreal",
+     "temperate"
+    ],
+    "per_100m2": 0.15,
+    "min_spacing_m": 12,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "tree_spruce",
+     "tree_pine"
+    ]
+   }
+  },
+  "antler_shed": {
+   "folder": "antler_shed/",
+   "family": "litter",
+   "what": "a shed antler, 0.5 m",
+   "triangles": [
+    101,
+    55
+   ],
+   "height_m": 0.2,
+   "size_m": [
+    0.49,
+    0.193,
+    0.343
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 24,
+    "lod1_to_m": 24,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.04,
+    "min_spacing_m": 50,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "backpack": {
+   "folder": "backpack/",
+   "family": "camp",
+   "what": "a hiker's rucksack with a rolled mat, 0.6 m",
+   "triangles": [
+    200,
+    74
+   ],
+   "height_m": 0.656,
+   "size_m": [
+    0.4,
+    0.648,
+    0.342
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 60,
+    "lod1_to_m": 60,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach",
+     "forest_floor",
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.03,
+    "min_spacing_m": 20,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "tent",
+     "bench",
+     "parked_aircraft",
+     "picnic_table",
+     "campfire"
+    ]
+   }
+  },
+  "bench": {
+   "folder": "bench/",
+   "family": "airfield",
+   "what": "a slatted wooden bench, 1.6 m",
+   "triangles": [
+    204,
+    76
+   ],
+   "height_m": 0.89,
+   "size_m": [
+    1.6,
+    0.89,
+    0.602
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 130,
+    "lod1_to_m": 130,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 10,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "terminal",
+     "viewpoint",
+     "shed",
+     "campfire"
+    ]
+   }
+  },
+  "bicycle": {
+   "folder": "bicycle/",
+   "family": "camp",
+   "what": "an old black roadster bicycle on its stand, with a basket, 1.8 m",
+   "triangles": [
+    614,
+    112
+   ],
+   "height_m": 1.09,
+   "size_m": [
+    0.539,
+    1.113,
+    1.799
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 110,
+    "lod1_to_m": 110,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.02,
+    "min_spacing_m": 30,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "terminal",
+     "shed",
+     "hangar",
+     "house",
+     "bench",
+     "fence_section"
+    ],
+    "note": "or lean it on a wall or a fence: tilt it 12 degrees"
+   }
+  },
+  "bird_nest": {
+   "folder": "bird_nest/",
+   "family": "litter",
+   "what": "a twig nest with three pale eggs, 26 cm",
+   "triangles": [
+    148,
+    90
+   ],
+   "height_m": 0.127,
+   "size_m": [
+    0.338,
+    0.127,
+    0.378
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 20,
+    "lod1_to_m": 20,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.1,
+    "min_spacing_m": 15,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "bush",
+     "rock",
+     "tussock"
+    ],
+    "note": "also fits in a tree fork or on a shed roof"
+   }
+  },
+  "bones": {
+   "folder": "bones/",
+   "family": "litter",
+   "what": "old bones: a skull, ribs and long bones, bleached, 0.9 m",
+   "triangles": [
+    228,
+    76
+   ],
+   "height_m": 0.141,
+   "size_m": [
+    0.801,
+    0.144,
+    0.775
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 40,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "branch_fallen": {
+   "folder": "branch_fallen/",
+   "family": "litter",
+   "what": "a fallen pine branch with needle sprays, 2.4 m",
+   "triangles": [
+    184,
+    93
+   ],
+   "height_m": 0.448,
+   "size_m": [
+    2.418,
+    0.561,
+    1.755
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 60,
+    "lod1_to_m": 60,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.15,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal"
+    ],
+    "per_100m2": 1.2,
+    "min_spacing_m": 4,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "bucket": {
+   "folder": "bucket/",
+   "family": "camp",
+   "what": "a galvanised bucket, 0.3 m",
+   "triangles": [
+    180,
+    78
+   ],
+   "height_m": 0.415,
+   "size_m": [
+    0.306,
+    0.415,
+    0.3
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "beach",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.08,
+    "min_spacing_m": 8,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "shed",
+     "well",
+     "rowboat",
+     "tent",
+     "hangar"
+    ]
+   }
+  },
+  "buoy_washed": {
+   "folder": "buoy_washed/",
+   "family": "shore",
+   "what": "a washed-up net buoy on a frayed rope, 0.45 m",
+   "triangles": [
+    308,
+    120
+   ],
+   "height_m": 0.418,
+   "size_m": [
+    1.54,
+    0.461,
+    1.272
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 16,
+    "cull_m": 70,
+    "lod1_to_m": 70,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.12,
+    "min_spacing_m": 20,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "burrow": {
+   "folder": "burrow/",
+   "family": "litter",
+   "what": "an animal burrow: a dark hole under a mound of dug earth, 0.8 m",
+   "triangles": [
+    123,
+    49
+   ],
+   "height_m": 0.202,
+   "size_m": [
+    1.022,
+    0.203,
+    1.006
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.15,
+    "min_spacing_m": 10,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "butterfly_a": {
+   "folder": "butterfly_a/",
+   "family": "wildlife",
+   "what": "an orange butterfly, 7 cm across: two alpha-cut quads (each wing pair its own node)",
+   "triangles": [
+    14
+   ],
+   "height_m": 0.017,
+   "size_m": [
+    0.064,
+    0.019,
+    0.066
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 25,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "settlement",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical"
+    ],
+    "per_100m2": 0.4,
+    "min_spacing_m": 2,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 3
+    },
+    "near": [
+     "flowers",
+     "meadow_grass",
+     "bush"
+    ],
+    "note": "by day in warm weather, over flowers; the origin is the body"
+   },
+   "animation": "the child nodes wing_L and wing_R turn about their origins on the body's long axis (glTF Z): between +70 (closed over the back) and -20 degrees, 8 to 10 beats a second with pauses on a flower; or fold the wings in the vertex shader by UV2 x (0 at the body, 1 at the tips). Move it on a wandering path 0.3 to 1.5 m above the grass",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  "butterfly_b": {
+   "folder": "butterfly_b/",
+   "family": "wildlife",
+   "what": "a blue butterfly, 5 cm across: two alpha-cut quads (each wing pair its own node)",
+   "triangles": [
+    14
+   ],
+   "height_m": 0.012,
+   "size_m": [
+    0.046,
+    0.014,
+    0.048
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 25,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "beach"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical",
+     "tundra"
+    ],
+    "per_100m2": 0.3,
+    "min_spacing_m": 2,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 3
+    },
+    "near": [
+     "flowers",
+     "meadow_grass",
+     "puddle"
+    ],
+    "note": "by day in warm weather; several gather at a puddle's edge"
+   },
+   "animation": "the child nodes wing_L and wing_R turn about their origins on the body's long axis (glTF Z): between +70 (closed over the back) and -20 degrees, 10 beats a second with pauses; or fold the wings in the vertex shader by UV2 x (0 at the body, 1 at the tips). Move it on a wandering path 0.2 to 1 m above the grass",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  "campfire_ring": {
+   "folder": "campfire_ring/",
+   "family": "camp",
+   "what": "a fire ring of stones with charred logs and ash, 1.1 m",
+   "triangles": [
+    456,
+    192
+   ],
+   "height_m": 0.235,
+   "size_m": [
+    1.136,
+    0.253,
+    1.14
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 120,
+    "lod1_to_m": 120,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach",
+     "forest_floor",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.02,
+    "min_spacing_m": 60,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "tent",
+     "log_seat",
+     "shore",
+     "picnic_table"
+    ],
+    "note": "a place for a flame and smoke effect at the origin, 0.15 m up"
+   }
+  },
+  "cargo_sacks": {
+   "folder": "cargo_sacks/",
+   "family": "airfield",
+   "what": "a heap of four burlap sacks, 1.1 m",
+   "triangles": [
+    448,
+    128
+   ],
+   "height_m": 0.39,
+   "size_m": [
+    1.347,
+    0.39,
+    1.018
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.12,
+    "min_spacing_m": 6,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "hangar",
+     "cargo",
+     "pallet",
+     "jetty",
+     "shed"
+    ]
+   }
+  },
+  "chopping_block": {
+   "folder": "chopping_block/",
+   "family": "camp",
+   "what": "a chopping block with an axe stuck in it and split wood beside, 0.8 m",
+   "triangles": [
+    106,
+    60
+   ],
+   "height_m": 0.894,
+   "size_m": [
+    0.895,
+    0.904,
+    0.71
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "forest_floor",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.02,
+    "min_spacing_m": 50,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "shed",
+     "firewood_stack",
+     "tent",
+     "campfire"
+    ]
+   }
+  },
+  "crab": {
+   "folder": "crab/",
+   "family": "shore",
+   "what": "a shore crab, 12 cm across",
+   "triangles": [
+    194,
+    112
+   ],
+   "height_m": 0.061,
+   "size_m": [
+    0.251,
+    0.062,
+    0.191
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 6,
+    "cull_m": 14,
+    "lod1_to_m": 14,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.6,
+    "min_spacing_m": 3,
+    "align": "slope",
+    "contact_shade": true
+   },
+   "animation": "idle: sidestep; UV2 x 1 on the legs and claws (phase per leg), 0 on the shell"
+  },
+  "crate_wood": {
+   "folder": "crate_wood/",
+   "family": "airfield",
+   "what": "a wooden cargo crate, 0.8 m",
+   "triangles": [
+    140,
+    12
+   ],
+   "height_m": 0.6,
+   "size_m": [
+    0.844,
+    0.6,
+    0.64
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 16,
+    "cull_m": 120,
+    "lod1_to_m": 120,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.3,
+    "min_spacing_m": 1.2,
+    "align": "yaw",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 2.0
+    },
+    "near": [
+     "hangar",
+     "parking_spot",
+     "cargo",
+     "jetty"
+    ]
+   }
+  },
+  "crates_stack": {
+   "folder": "crates_stack/",
+   "family": "airfield",
+   "what": "three crates stacked, the top one askew, 1.15 m",
+   "triangles": [
+    420,
+    36
+   ],
+   "height_m": 1.1,
+   "size_m": [
+    1.707,
+    1.1,
+    0.814
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 150,
+    "lod1_to_m": 150,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.08,
+    "min_spacing_m": 8,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "hangar",
+     "cargo"
+    ]
+   }
+  },
+  "crow": {
+   "folder": "crow/",
+   "family": "wildlife",
+   "what": "a crow standing, 0.33 m tall",
+   "triangles": [
+    329,
+    161
+   ],
+   "height_m": 0.366,
+   "size_m": [
+    0.136,
+    0.366,
+    0.576
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 120,
+    "lod1_to_m": 120,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "airfield_apron",
+     "settlement",
+     "forest_floor",
+     "beach"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.08,
+    "min_spacing_m": 3,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 8
+    },
+    "near": [
+     "wreck_car",
+     "wreck_tractor",
+     "fence_section",
+     "shed_small",
+     "field_edge"
+    ],
+    "note": "on the ground in ones and twos, on roofs and fence posts"
+   },
+   "animation": "pecks: the whole bird pitches 35 degrees forward about its feet and back, now and then; the head turns about the pivot head; it flies off within 6 m"
+  },
+  "decal_chevron": {
+   "folder": "decal_chevron/",
+   "family": "decal",
+   "what": "a painted arrow, 1.5 x 1.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.5,
+    0.0,
+    1.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 23,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.5,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_crack_a": {
+   "folder": "decal_crack_a/",
+   "family": "decal",
+   "what": "branching tarmac cracks, 3 x 3 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    3.0,
+    0.0,
+    3.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 38,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "runway",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 3.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_crack_b": {
+   "folder": "decal_crack_b/",
+   "family": "decal",
+   "what": "alligator cracking, 2.4 x 2.4 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    2.4,
+    0.0,
+    2.4
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 32,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "runway",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 2.4,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_cross_spot": {
+   "folder": "decal_cross_spot/",
+   "family": "decal",
+   "what": "a painted cross (closed/keep clear), 1.5 x 1.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.5,
+    0.0,
+    1.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 23,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.5,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_footpath": {
+   "folder": "decal_footpath/",
+   "family": "decal",
+   "what": "a trodden earth footpath, repeats along its length, 4 x 1 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    4.0,
+    0.0,
+    1.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 37,
+    "cull_m": 48,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 4.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "lay copies end to end along X; a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_footprints": {
+   "folder": "decal_footprints/",
+   "family": "decal",
+   "what": "boot prints in sand or mud, 1 x 1 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_grass_wear_a": {
+   "folder": "decal_grass_wear_a/",
+   "family": "decal",
+   "what": "grass worn to bare earth, a round patch, 3 x 3 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    3.0,
+    0.0,
+    3.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 38,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 3.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_grass_wear_b": {
+   "folder": "decal_grass_wear_b/",
+   "family": "decal",
+   "what": "grass worn in two wheel ruts, 4 x 4 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    4.0,
+    0.0,
+    4.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 48,
+    "cull_m": 48,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 4.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_hold_short": {
+   "folder": "decal_hold_short/",
+   "family": "decal",
+   "what": "hold-short bars: two solid and two dashed yellow lines, repeats, 4 x 1 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    4.0,
+    0.0,
+    1.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 37,
+    "cull_m": 48,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 4.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "lay copies end to end along X; a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_line_white_dash": {
+   "folder": "decal_line_white_dash/",
+   "family": "decal",
+   "what": "a worn white dashed line, repeats along its length, 4 x 0.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    4.0,
+    0.0,
+    0.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 36,
+    "cull_m": 48,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "runway"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 4.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "lay copies end to end along X; a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_line_yellow": {
+   "folder": "decal_line_yellow/",
+   "family": "decal",
+   "what": "a worn yellow taxi line (the line is 0.15 m), repeats along its length, 4 x 0.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    4.0,
+    0.0,
+    0.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 36,
+    "cull_m": 48,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 4.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "lay copies end to end along X; a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_oil_a": {
+   "folder": "decal_oil_a/",
+   "family": "decal",
+   "what": "an oil stain with drips, 1.6 x 1.6 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.6,
+    0.0,
+    1.6
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 24,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.6,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_oil_b": {
+   "folder": "decal_oil_b/",
+   "family": "decal",
+   "what": "a small dark oil spot ring, 1.1 x 1.1 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.1,
+    0.0,
+    1.1
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 19,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.1,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_parking_t": {
+   "folder": "decal_parking_t/",
+   "family": "decal",
+   "what": "a painted parking T, 2 x 2 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    2.0,
+    0.0,
+    2.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 28,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 2.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_patch_a": {
+   "folder": "decal_patch_a/",
+   "family": "decal",
+   "what": "a square darker tarmac patch with sealed edges, 2.6 x 2.6 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    2.6,
+    0.0,
+    2.6
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 34,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "runway",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 2.6,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_patch_b": {
+   "folder": "decal_patch_b/",
+   "family": "decal",
+   "what": "a long tar-sealed crack repair, 3.2 x 3.2 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    3.2,
+    0.0,
+    3.2
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "runway",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 3.2,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_puddle_a": {
+   "folder": "decal_puddle_a/",
+   "family": "decal",
+   "what": "a puddle mask (alpha: water; use it to drive smoothness), 2.4 x 2.4 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    2.4,
+    0.0,
+    2.4
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 32,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "runway",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 2.4,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_puddle_b": {
+   "folder": "decal_puddle_b/",
+   "family": "decal",
+   "what": "two small puddles (mask), 1.5 x 1.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.5,
+    0.0,
+    1.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 23,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "runway",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.5,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_scorch": {
+   "folder": "decal_scorch/",
+   "family": "decal",
+   "what": "a scorched ring of an old fire, 1.4 x 1.4 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.4,
+    0.0,
+    1.4
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 22,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach",
+     "forest_floor",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.4,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_skid_a": {
+   "folder": "decal_skid_a/",
+   "family": "decal",
+   "what": "twin tyre skid marks, touchdown, 14 x 3.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    14.0,
+    0.0,
+    3.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 109,
+    "cull_m": 168,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "runway"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 14.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_skid_b": {
+   "folder": "decal_skid_b/",
+   "family": "decal",
+   "what": "a single curving skid mark, 10 x 2.5 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    10.0,
+    0.0,
+    2.5
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 80,
+    "cull_m": 120,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "runway",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 10.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_tiedown_spot": {
+   "folder": "decal_tiedown_spot/",
+   "family": "decal",
+   "what": "a painted tie-down circle, 1.2 x 1.2 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    1.2,
+    0.0,
+    1.2
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.2,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "decal_tyre_track": {
+   "folder": "decal_tyre_track/",
+   "family": "decal",
+   "what": "tyre tread tracks in soft ground, repeats along its length, 4 x 1 m",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.004,
+   "size_m": [
+    4.0,
+    0.0,
+    1.0
+   ],
+   "materials": [
+    "props.Decal"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 37,
+    "cull_m": 48,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 4.0,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "lay copies end to end along X; a quad with up normals: lay it on flat ground, or project it"
+   }
+  },
+  "deer_grazing": {
+   "folder": "deer_grazing/",
+   "family": "wildlife",
+   "what": "a hind grazing, head down, 1.05 m at the shoulder (neck and tail are their own nodes)",
+   "triangles": [
+    442,
+    182
+   ],
+   "height_m": 1.213,
+   "size_m": [
+    0.382,
+    1.222,
+    1.709
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 500,
+    "lod1_to_m": 500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.006,
+    "min_spacing_m": 30,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 12
+    },
+    "near": [
+     "forest_edge",
+     "meadow_grass"
+    ],
+    "note": "in meadows near cover; put a deer_standing with a group"
+   },
+   "animation": "the child node neck swings +-8 degrees about its origin as it crops the grass, and lifts 60 degrees now and then; the node tail flicks",
+   "child_nodes": [
+    "neck",
+    "tail"
+   ]
+  },
+  "deer_standing": {
+   "folder": "deer_standing/",
+   "family": "wildlife",
+   "what": "a stag standing alert, head up, 1.05 m at the shoulder (neck and tail are their own nodes)",
+   "triangles": [
+    500,
+    206
+   ],
+   "height_m": 2.19,
+   "size_m": [
+    0.63,
+    2.197,
+    1.717
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 500,
+    "lod1_to_m": 500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.004,
+    "min_spacing_m": 40,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 12
+    },
+    "near": [
+     "forest_edge",
+     "meadow_grass"
+    ],
+    "note": "at a forest's edge at dawn and dusk; with one or two deer_grazing"
+   },
+   "animation": "the child node neck turns +-25 degrees about its origin (it looks toward the player within 60 m); the node tail flicks; ears twitch by UV2 x; within 25 m swap the herd for nothing after a run (no run cycle is given)",
+   "child_nodes": [
+    "neck",
+    "tail"
+   ]
+  },
+  "dragonfly": {
+   "folder": "dragonfly/",
+   "family": "wildlife",
+   "what": "a dragonfly, 9 cm across: a thin body and two alpha-cut wing quads (each side its own node)",
+   "triangles": [
+    22
+   ],
+   "height_m": 0.005,
+   "size_m": [
+    0.09,
+    0.008,
+    0.082
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 30,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water",
+     "beach",
+     "meadow"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical"
+    ],
+    "per_100m2": 0.2,
+    "min_spacing_m": 3,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 6
+    },
+    "near": [
+     "lake_shore",
+     "reeds",
+     "river",
+     "puddle"
+    ],
+    "note": "by day near water"
+   },
+   "animation": "the child nodes wing_L and wing_R turn about their origins on the body's long axis (glTF Z): +-12 degrees at 30 beats a second (or blur: swap the wing quads' alpha for a 50 % fade); or fold the wings in the vertex shader by UV2 x (0 at the body, 1 at the tips). It darts: straight runs of 1 to 3 m, then hovers for a second; 0.3 to 2 m over water or a shore",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  "driftwood_a": {
+   "folder": "driftwood_a/",
+   "family": "shore",
+   "what": "a bleached driftwood log, 1.6 m",
+   "triangles": [
+    129,
+    41
+   ],
+   "height_m": 0.295,
+   "size_m": [
+    1.64,
+    0.308,
+    0.807
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.8,
+    "min_spacing_m": 5,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "driftwood_b": {
+   "folder": "driftwood_b/",
+   "family": "shore",
+   "what": "a forked driftwood branch, 1.1 m",
+   "triangles": [
+    112,
+    37
+   ],
+   "height_m": 0.128,
+   "size_m": [
+    1.082,
+    0.127,
+    0.469
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 50,
+    "lod1_to_m": 50,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 1.5,
+    "min_spacing_m": 3,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "driftwood_plank": {
+   "folder": "driftwood_plank/",
+   "family": "shore",
+   "what": "a sea-worn plank with a rusty bolt, 1 m",
+   "triangles": [
+    25,
+    12
+   ],
+   "height_m": 0.082,
+   "size_m": [
+    0.999,
+    0.101,
+    0.15
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.8,
+    "min_spacing_m": 5,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "duck": {
+   "folder": "duck/",
+   "family": "wildlife",
+   "what": "a duck swimming, 0.5 m (the origin at the waterline)",
+   "triangles": [
+    269,
+    137
+   ],
+   "height_m": 0.225,
+   "size_m": [
+    0.213,
+    0.28,
+    0.608
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 140,
+    "lod1_to_m": 140,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra",
+     "tropical"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 1.5,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      2,
+      6
+     ],
+     "radius_m": 5
+    },
+    "near": [
+     "lake_shore",
+     "reeds",
+     "jetty",
+     "river"
+    ],
+    "note": "on calm water near a shore: the part below the origin is under water"
+   },
+   "animation": "drifts slowly along a path, bobbing 1 cm with the waves; now and then it tips up (pitch 80 degrees forward for two seconds)"
+  },
+  "eagle_soaring": {
+   "folder": "eagle_soaring/",
+   "family": "wildlife",
+   "what": "an eagle soaring, broad fingered wings spread 2.1 m (each wing its own node)",
+   "triangles": [
+    223,
+    89
+   ],
+   "height_m": 0.26,
+   "size_m": [
+    2.12,
+    0.36,
+    1.094
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 900,
+    "lod1_to_m": 900,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "air"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "upright",
+    "contact_shade": false,
+    "near": [
+     "mountain",
+     "cliff",
+     "lake",
+     "shore"
+    ],
+    "note": "the origin is the body's centre: place it high (60 to 300 m), one or two over a valley"
+   },
+   "animation": "the child nodes wing_L and wing_R turn about their origins on the body's long axis: a slow +-6 degree rock while it soars; fly it on a wide circle (60 m), banked 15 degrees, rising slowly",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  "feather": {
+   "folder": "feather/",
+   "family": "litter",
+   "what": "a dropped feather, 16 cm",
+   "triangles": [
+    2
+   ],
+   "height_m": 0.012,
+   "size_m": [
+    0.17,
+    0.0,
+    0.07
+   ],
+   "materials": [
+    "props.Cutout"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 6,
+    "cull_m": 10,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks",
+     "meadow",
+     "forest_floor",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 1.5,
+    "min_spacing_m": 2,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "fence_section": {
+   "folder": "fence_section/",
+   "family": "airfield",
+   "what": "a post-and-rail fence section, 3 m (a post at each 1.5 m; repeat along X)",
+   "triangles": [
+    102,
+    60
+   ],
+   "height_m": 1.21,
+   "size_m": [
+    3.09,
+    1.264,
+    0.184
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 22,
+    "cull_m": 200,
+    "lod1_to_m": 200,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 3.0,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "field_edge",
+     "apron_edge",
+     "settlement_edge"
+    ],
+    "note": "sections join end to end along X: each brings the posts at 0 and 1.5 m"
+   }
+  },
+  "fence_wire": {
+   "folder": "fence_wire/",
+   "family": "airfield",
+   "what": "a wire stock fence section, 3 m (posts at 0 and 1.5 m; repeat along X)",
+   "triangles": [
+    70,
+    40
+   ],
+   "height_m": 1.16,
+   "size_m": [
+    3.046,
+    1.212,
+    0.137
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 140,
+    "lod1_to_m": 140,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 3.0,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "field_edge",
+     "apron_edge"
+    ],
+    "note": "the wire is an alpha-cut card: it thins out with distance; drop the section past the cull distance"
+   }
+  },
+  "fire_extinguisher": {
+   "folder": "fire_extinguisher/",
+   "family": "airfield",
+   "what": "a red fire extinguisher on a low stand, 0.65 m",
+   "triangles": [
+    176,
+    89
+   ],
+   "height_m": 0.63,
+   "size_m": [
+    0.28,
+    0.63,
+    0.28
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 60,
+    "lod1_to_m": 60,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 20,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "fuel",
+     "hangar",
+     "parking_spot"
+    ]
+   }
+  },
+  "firewood_stack": {
+   "folder": "firewood_stack/",
+   "family": "camp",
+   "what": "a stack of split firewood between stakes, 1.3 m",
+   "triangles": [
+    412,
+    54
+   ],
+   "height_m": 0.85,
+   "size_m": [
+    1.37,
+    0.85,
+    0.438
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 130,
+    "lod1_to_m": 130,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "forest_floor"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.03,
+    "min_spacing_m": 30,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "shed",
+     "house_wall",
+     "chopping_block"
+    ]
+   }
+  },
+  "fox": {
+   "folder": "fox/",
+   "family": "wildlife",
+   "what": "a red fox standing, looking round, 0.38 m at the shoulder (head and tail are their own nodes)",
+   "triangles": [
+    378,
+    172
+   ],
+   "height_m": 0.66,
+   "size_m": [
+    0.2,
+    0.669,
+    1.256
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 300,
+    "lod1_to_m": 300,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "beach",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.002,
+    "min_spacing_m": 200,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "forest_edge",
+     "field_edge",
+     "wreck_car",
+     "shed_small"
+    ],
+    "note": "alone, at dawn and dusk, on the edge of things"
+   },
+   "animation": "the child node head turns +-40 degrees about its origin toward the player; the node tail sways +-10 degrees; within 20 m it slips away (fade it out behind cover)",
+   "child_nodes": [
+    "head",
+    "tail"
+   ]
+  },
+  "fuel_hose_reel": {
+   "folder": "fuel_hose_reel/",
+   "family": "airfield",
+   "what": "a fuel hose reel on a stand, hose wound on and the nozzle hung up, 1.1 m",
+   "triangles": [
+    524,
+    171
+   ],
+   "height_m": 0.98,
+   "size_m": [
+    0.812,
+    0.99,
+    0.94
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 140,
+    "lod1_to_m": 140,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.04,
+    "min_spacing_m": 20,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "fuel",
+     "hangar"
+    ]
+   }
+  },
+  "gate": {
+   "folder": "gate/",
+   "family": "airfield",
+   "what": "a five-bar wooden field gate between two posts, 3.2 m (the leaf is its own node, hinged)",
+   "triangles": [
+    210,
+    120
+   ],
+   "height_m": 1.47,
+   "size_m": [
+    3.38,
+    1.522,
+    0.189
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 24,
+    "cull_m": 200,
+    "lod1_to_m": 200,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 30,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "fence_section",
+     "fence_wire",
+     "track"
+    ],
+    "note": "fits a 3 m gap in the fence"
+   },
+   "animation": "the child node leaf turns about its origin's vertical axis (the hinge): 0 closed, up to -100 degrees open",
+   "child_nodes": [
+    "leaf"
+   ]
+  },
+  "gull_flying": {
+   "folder": "gull_flying/",
+   "family": "wildlife",
+   "what": "a gull gliding, wings spread 1.3 m (each wing its own node)",
+   "triangles": [
+    211,
+    89
+   ],
+   "height_m": 0.09,
+   "size_m": [
+    1.29,
+    0.155,
+    0.686
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 25,
+    "cull_m": 400,
+    "lod1_to_m": 400,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "air"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 8,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      5
+     ],
+     "radius_m": 30
+    },
+    "near": [
+     "shore",
+     "water",
+     "jetty",
+     "airfield"
+    ],
+    "note": "the origin is the body's centre: place it in the air; 5 to 40 m up near a shore"
+   },
+   "animation": "the child nodes wing_L and wing_R turn about their origins (the shoulders) on the body's long axis (glTF Z): +-25 degrees for a flap, held near 5 for a glide; or bend the wings in the vertex shader by UV2 x (the span fraction). Fly it on a slow circle, banked 10 degrees",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  "gull_standing": {
+   "folder": "gull_standing/",
+   "family": "wildlife",
+   "what": "a gull standing, 0.45 m tall",
+   "triangles": [
+    295,
+    163
+   ],
+   "height_m": 0.455,
+   "size_m": [
+    0.166,
+    0.452,
+    0.613
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 140,
+    "lod1_to_m": 140,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks",
+     "airfield_apron",
+     "settlement",
+     "water"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.15,
+    "min_spacing_m": 1.5,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      6
+     ],
+     "radius_m": 5
+    },
+    "near": [
+     "jetty_post",
+     "rowboat",
+     "shed_small",
+     "water_edge"
+    ],
+    "note": "stands on posts, roofs, rocks and the sand; on water sink it 0.2 m so the legs are under"
+   },
+   "animation": "the head turns about the pivot head (UV2 x is 0.6 there); it takes off when the player comes within 5 m: swap for gull_flying"
+  },
+  "heron": {
+   "folder": "heron/",
+   "family": "wildlife",
+   "what": "a grey heron standing in the shallows, 0.95 m tall (the neck is its own node)",
+   "triangles": [
+    335,
+    137
+   ],
+   "height_m": 0.985,
+   "size_m": [
+    0.223,
+    0.986,
+    0.67
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 22,
+    "cull_m": 220,
+    "lod1_to_m": 220,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water",
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical"
+    ],
+    "per_100m2": 0.01,
+    "min_spacing_m": 60,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "lake_shore",
+     "reeds",
+     "river",
+     "water_edge"
+    ],
+    "note": "alone, at a water's edge, up to its ankles (sink it up to 0.15 m)"
+   },
+   "animation": "stands still for long spells; the neck (child node neck) dips 40 degrees forward about its origin to strike, rarely; it flies off within 12 m",
+   "child_nodes": [
+    "neck"
+   ]
+  },
+  "jerry_can": {
+   "folder": "jerry_can/",
+   "family": "airfield",
+   "what": "a red steel jerry can, 0.47 m",
+   "triangles": [
+    89,
+    56
+   ],
+   "height_m": 0.46,
+   "size_m": [
+    0.34,
+    0.46,
+    0.325
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 50,
+    "lod1_to_m": 50,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.3,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 0.8
+    },
+    "near": [
+     "fuel",
+     "hangar",
+     "shed",
+     "wreck",
+     "tent"
+    ]
+   }
+  },
+  "jetty_post": {
+   "folder": "jetty_post/",
+   "family": "shore",
+   "what": "a weathered mooring post with rope turns and an iron ring, 1.5 m",
+   "triangles": [
+    353,
+    101
+   ],
+   "height_m": 1.453,
+   "size_m": [
+    1.112,
+    1.564,
+    0.508
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 150,
+    "lod1_to_m": 150,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks",
+     "water",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 3,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "water_edge",
+     "jetty",
+     "rowboat"
+    ]
+   }
+  },
+  "ladder": {
+   "folder": "ladder/",
+   "family": "airfield",
+   "what": "a wooden ladder, 3 m, leaning (the top rests 2.9 m up, 0.78 m from the foot)",
+   "triangles": [
+    144,
+    84
+   ],
+   "height_m": 2.901,
+   "size_m": [
+    0.465,
+    2.904,
+    0.8
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 120,
+    "lod1_to_m": 120,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.04,
+    "min_spacing_m": 15,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "hangar_wall",
+     "shed_wall"
+    ],
+    "note": "the foot at the origin, leaning toward +Z in glTF (Blender +Y... toward the wall behind it)"
+   }
+  },
+  "leaf_pile": {
+   "folder": "leaf_pile/",
+   "family": "litter",
+   "what": "a heap of fallen leaves, 0.9 m",
+   "triangles": [
+    61,
+    27
+   ],
+   "height_m": 0.188,
+   "size_m": [
+    0.914,
+    0.188,
+    1.147
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.2,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "settlement"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical"
+    ],
+    "per_100m2": 1.5,
+    "min_spacing_m": 2.5,
+    "align": "slope",
+    "contact_shade": true,
+    "near": [
+     "tree"
+    ]
+   }
+  },
+  "leaves_scatter": {
+   "folder": "leaves_scatter/",
+   "family": "litter",
+   "what": "a few fallen leaves lying flat, 0.7 m",
+   "triangles": [
+    8
+   ],
+   "height_m": 0.018,
+   "size_m": [
+    0.755,
+    0.006,
+    0.735
+   ],
+   "materials": [
+    "props.Cutout"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 16,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "settlement",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical"
+    ],
+    "per_100m2": 18,
+    "min_spacing_m": 0.4,
+    "align": "slope",
+    "contact_shade": false,
+    "near": [
+     "tree"
+    ]
+   }
+  },
+  "mailbox": {
+   "folder": "mailbox/",
+   "family": "camp",
+   "what": "a dented green mailbox on a post, the flag up, 1.25 m",
+   "triangles": [
+    100,
+    68
+   ],
+   "height_m": 1.36,
+   "size_m": [
+    0.405,
+    1.41,
+    0.59
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.02,
+    "min_spacing_m": 40,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "track",
+     "gate",
+     "house",
+     "terminal"
+    ]
+   }
+  },
+  "mushroom_agaric": {
+   "folder": "mushroom_agaric/",
+   "family": "litter",
+   "what": "two red fly agarics with white warts, 12 cm",
+   "triangles": [
+    113,
+    73
+   ],
+   "height_m": 0.125,
+   "size_m": [
+    0.185,
+    0.126,
+    0.122
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 14,
+    "lod1_to_m": 14,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "boreal",
+     "temperate"
+    ],
+    "per_100m2": 3,
+    "min_spacing_m": 0.6,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 0.8
+    },
+    "near": [
+     "tree_birch",
+     "tree_spruce",
+     "tree_pine"
+    ]
+   }
+  },
+  "mushroom_bolete": {
+   "folder": "mushroom_bolete/",
+   "family": "litter",
+   "what": "two brown boletes with fat stems, 9 cm",
+   "triangles": [
+    113,
+    73
+   ],
+   "height_m": 0.091,
+   "size_m": [
+    0.176,
+    0.093,
+    0.147
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 14,
+    "lod1_to_m": 14,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal"
+    ],
+    "per_100m2": 3,
+    "min_spacing_m": 0.6,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 0.7
+    },
+    "near": [
+     "tree"
+    ]
+   }
+  },
+  "mushroom_chanterelle": {
+   "folder": "mushroom_chanterelle/",
+   "family": "litter",
+   "what": "a troop of yellow chanterelles, 6 cm",
+   "triangles": [
+    140,
+    42
+   ],
+   "height_m": 0.072,
+   "size_m": [
+    0.16,
+    0.073,
+    0.186
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 7,
+    "cull_m": 12,
+    "lod1_to_m": 12,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal"
+    ],
+    "per_100m2": 3,
+    "min_spacing_m": 0.5,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 0.9
+    },
+    "near": [
+     "tree_birch",
+     "tree_spruce"
+    ]
+   }
+  },
+  "mushroom_inkcap": {
+   "folder": "mushroom_inkcap/",
+   "family": "litter",
+   "what": "a clump of pale bell-capped mushrooms, 11 cm",
+   "triangles": [
+    190,
+    52
+   ],
+   "height_m": 0.11,
+   "size_m": [
+    0.118,
+    0.11,
+    0.122
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 7,
+    "cull_m": 12,
+    "lod1_to_m": 12,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "settlement"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical"
+    ],
+    "per_100m2": 2,
+    "min_spacing_m": 0.6,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 0.6
+    }
+   }
+  },
+  "oil_drum": {
+   "folder": "oil_drum/",
+   "family": "airfield",
+   "what": "a blue 200-litre oil drum, 0.88 m",
+   "triangles": [
+    400,
+    88
+   ],
+   "height_m": 0.885,
+   "size_m": [
+    0.596,
+    0.885,
+    0.596
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 140,
+    "lod1_to_m": 140,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.25,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 1.6
+    },
+    "near": [
+     "hangar",
+     "fuel",
+     "shed"
+    ]
+   }
+  },
+  "oil_drum_rusty": {
+   "folder": "oil_drum_rusty/",
+   "family": "airfield",
+   "what": "a rusty dented drum lying on its side, 0.88 m long",
+   "triangles": [
+    228,
+    112
+   ],
+   "height_m": 0.608,
+   "size_m": [
+    1.012,
+    0.666,
+    0.923
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 18,
+    "cull_m": 120,
+    "lod1_to_m": 120,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.08,
+    "min_spacing_m": 6,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "shed",
+     "hangar",
+     "wreck"
+    ]
+   }
+  },
+  "pallet": {
+   "folder": "pallet/",
+   "family": "airfield",
+   "what": "a wooden pallet, 1.2 x 0.8 m",
+   "triangles": [
+    198,
+    36
+   ],
+   "height_m": 0.144,
+   "size_m": [
+    1.2,
+    0.144,
+    0.8
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.25,
+    "min_spacing_m": 1.5,
+    "align": "yaw",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 2.5
+    },
+    "near": [
+     "hangar",
+     "cargo",
+     "shed"
+    ],
+    "note": "stack two or three, or lean one on a wall"
+   }
+  },
+  "pebbles_a": {
+   "folder": "pebbles_a/",
+   "family": "litter",
+   "what": "a cluster of small pebbles over 0.5 m",
+   "triangles": [
+    120,
+    48
+   ],
+   "height_m": 0.038,
+   "size_m": [
+    0.466,
+    0.039,
+    0.442
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 16,
+    "lod1_to_m": 16,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks",
+     "meadow",
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 10,
+    "min_spacing_m": 0.5,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "pebbles_b": {
+   "folder": "pebbles_b/",
+   "family": "litter",
+   "what": "a few cobbles over 0.7 m",
+   "triangles": [
+    75,
+    36
+   ],
+   "height_m": 0.09,
+   "size_m": [
+    0.522,
+    0.095,
+    0.483
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 24,
+    "lod1_to_m": 24,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks",
+     "meadow",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 4,
+    "min_spacing_m": 0.8,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "picnic_table": {
+   "folder": "picnic_table/",
+   "family": "airfield",
+   "what": "a weathered picnic table with fixed benches, 1.8 m",
+   "triangles": [
+    220,
+    124
+   ],
+   "height_m": 0.766,
+   "size_m": [
+    1.8,
+    0.799,
+    1.76
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 160,
+    "lod1_to_m": 160,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.03,
+    "min_spacing_m": 14,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "terminal",
+     "viewpoint",
+     "campfire",
+     "shore"
+    ]
+   }
+  },
+  "pine_cone": {
+   "folder": "pine_cone/",
+   "family": "litter",
+   "what": "a pine cone, 7 cm",
+   "triangles": [
+    36
+   ],
+   "height_m": 0.045,
+   "size_m": [
+    0.048,
+    0.042,
+    0.076
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 12,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal"
+    ],
+    "per_100m2": 30,
+    "min_spacing_m": 0.12,
+    "align": "slope",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      2,
+      7
+     ],
+     "radius_m": 1.2
+    },
+    "near": [
+     "tree_pine",
+     "tree_spruce"
+    ]
+   }
+  },
+  "rabbit": {
+   "folder": "rabbit/",
+   "family": "wildlife",
+   "what": "a rabbit sitting up, ears raised, 0.3 m",
+   "triangles": [
+    274,
+    134
+   ],
+   "height_m": 0.345,
+   "size_m": [
+    0.181,
+    0.347,
+    0.405
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "arid"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 3,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 6
+    },
+    "near": [
+     "burrow",
+     "tussock_a",
+     "meadow_grass",
+     "fence_section"
+    ],
+    "note": "near a burrow, on short grass at a strip's edge, at dawn and dusk"
+   },
+   "animation": "the ears turn and the nose twitches by UV2 x (ears 1, head 0.5); it bolts for a burrow when the player comes within 8 m: slide it fast along the ground and remove it at the burrow"
+  },
+  "rock_moss_a": {
+   "folder": "rock_moss_a/",
+   "family": "litter",
+   "what": "a mossy boulder, 0.6 m",
+   "triangles": [
+    81,
+    49
+   ],
+   "height_m": 0.416,
+   "size_m": [
+    0.709,
+    0.45,
+    0.546
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 90,
+    "lod1_to_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 1.2,
+    "min_spacing_m": 2.0,
+    "align": "yaw",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 1.5
+    }
+   }
+  },
+  "rock_moss_b": {
+   "folder": "rock_moss_b/",
+   "family": "litter",
+   "what": "a flat mossy slab, 1.1 m",
+   "triangles": [
+    100,
+    52
+   ],
+   "height_m": 0.246,
+   "size_m": [
+    1.221,
+    0.266,
+    0.855
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 22,
+    "cull_m": 110,
+    "lod1_to_m": 110,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.6,
+    "min_spacing_m": 3.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "rock_small": {
+   "folder": "rock_small/",
+   "family": "litter",
+   "what": "a bare fist-sized to head-sized stone, 0.3 m",
+   "triangles": [
+    35,
+    15
+   ],
+   "height_m": 0.135,
+   "size_m": [
+    0.311,
+    0.14,
+    0.283
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 30,
+    "lod1_to_m": 30,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "beach",
+     "shore_rocks",
+     "settlement",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 5,
+    "min_spacing_m": 0.8,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "rope_coil": {
+   "folder": "rope_coil/",
+   "family": "airfield",
+   "what": "a coiled tie-down rope with a hook, 0.5 m",
+   "triangles": [
+    300,
+    114
+   ],
+   "height_m": 0.05,
+   "size_m": [
+    0.787,
+    0.049,
+    0.442
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 30,
+    "lod1_to_m": 30,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.4,
+    "min_spacing_m": 5,
+    "align": "yaw",
+    "contact_shade": false,
+    "near": [
+     "parking_spot",
+     "tiedown_ring",
+     "rowboat",
+     "jetty_post"
+    ]
+   }
+  },
+  "rowboat": {
+   "folder": "rowboat/",
+   "family": "shore",
+   "what": "a clinker rowing boat pulled up on the sand, oars shipped, 3.4 m",
+   "triangles": [
+    826,
+    172
+   ],
+   "height_m": 0.759,
+   "size_m": [
+    1.378,
+    0.769,
+    4.737
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 400,
+    "lod1_to_m": 400,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.03,
+    "min_spacing_m": 25,
+    "align": "slope",
+    "contact_shade": true,
+    "near": [
+     "water_edge",
+     "jetty"
+    ],
+    "note": "bow toward the land; heel it a few degrees"
+   }
+  },
+  "seal_on_rock": {
+   "folder": "seal_on_rock/",
+   "family": "wildlife",
+   "what": "a grey seal hauled out on a low rock, head raised, 1.7 m (rock 2.2 m; the seal is its own node)",
+   "triangles": [
+    332,
+    121
+   ],
+   "height_m": 0.994,
+   "size_m": [
+    2.108,
+    1.106,
+    2.392
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 35,
+    "cull_m": 450,
+    "lod1_to_m": 450,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "shore_rocks",
+     "water",
+     "beach"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.003,
+    "min_spacing_m": 25,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      3
+     ],
+     "radius_m": 10
+    },
+    "near": [
+     "skerry",
+     "water_edge",
+     "shore_rocks"
+    ],
+    "note": "on skerries and rocks at the waterline: sink the rock 0.2 to 0.4 m into the sea; the seal is the child node seal, the rock is the root"
+   },
+   "animation": "the head and neck lift and turn by UV2 x (0 at the belly, 1 at the nose) about the pivot neck; the hind flippers fan by UV2 x about the pivot flippers; within 15 m it slides off: sink the seal (the child node seal) into the water behind the rock",
+   "child_nodes": [
+    "seal"
+   ]
+  },
+  "seaweed_clump": {
+   "folder": "seaweed_clump/",
+   "family": "shore",
+   "what": "a clump of green seaweed, 0.45 m",
+   "triangles": [
+    8,
+    4
+   ],
+   "height_m": 0.45,
+   "size_m": [
+    0.769,
+    0.45,
+    0.769
+   ],
+   "materials": [
+    "props.Cutout"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 30,
+    "lod1_to_m": 30,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 1.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks",
+     "water"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 6,
+    "min_spacing_m": 0.6,
+    "align": "upright",
+    "contact_shade": false,
+    "note": "under water it sways slowly; on the sand set the sway to 0"
+   }
+  },
+  "shed_small": {
+   "folder": "shed_small/",
+   "family": "camp",
+   "what": "a red plank shed with a tin roof, a door and a window, 2.6 x 2 m",
+   "triangles": [
+    329,
+    130
+   ],
+   "height_m": 2.356,
+   "size_m": [
+    2.925,
+    2.356,
+    2.662
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 600,
+    "lod1_to_m": 600,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.01,
+    "min_spacing_m": 60,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "apron_edge",
+     "field_edge",
+     "shore",
+     "house"
+    ],
+    "note": "the door faces -Y (glTF +Z)"
+   }
+  },
+  "sheep": {
+   "folder": "sheep/",
+   "family": "wildlife",
+   "what": "a woolly sheep with a dark face, 0.7 m at the shoulder (the head is its own node)",
+   "triangles": [
+    398,
+    168
+   ],
+   "height_m": 0.941,
+   "size_m": [
+    0.476,
+    0.949,
+    1.311
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 400,
+    "lod1_to_m": 400,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "settlement"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 0.03,
+    "min_spacing_m": 4,
+    "align": "upright",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      3,
+      9
+     ],
+     "radius_m": 15
+    },
+    "near": [
+     "fence_section",
+     "fence_wire",
+     "gate",
+     "field"
+    ],
+    "note": "flocks in fenced fields by a settlement or a grass strip"
+   },
+   "animation": "the child node head turns about its origin: down 50 degrees to graze for long spells, up to look; the tail and ears twitch by UV2 x",
+   "child_nodes": [
+    "head"
+   ]
+  },
+  "shell_scallop": {
+   "folder": "shell_scallop/",
+   "family": "shore",
+   "what": "a scallop shell, 7 cm",
+   "triangles": [
+    24
+   ],
+   "height_m": 0.009,
+   "size_m": [
+    0.073,
+    0.011,
+    0.04
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 6,
+    "cull_m": 10,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 8,
+    "min_spacing_m": 0.3,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "shell_whelk": {
+   "folder": "shell_whelk/",
+   "family": "shore",
+   "what": "a spiral whelk shell, 7 cm",
+   "triangles": [
+    48
+   ],
+   "height_m": 0.038,
+   "size_m": [
+    0.042,
+    0.036,
+    0.075
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 6,
+    "cull_m": 10,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 5,
+    "min_spacing_m": 0.3,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "shells_scatter": {
+   "folder": "shells_scatter/",
+   "family": "shore",
+   "what": "a strandline scatter of shells and mussel halves over 0.6 m",
+   "triangles": [
+    213,
+    68
+   ],
+   "height_m": 0.035,
+   "size_m": [
+    0.464,
+    0.041,
+    0.471
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 7,
+    "cull_m": 14,
+    "lod1_to_m": 14,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 5,
+    "min_spacing_m": 0.8,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "signpost": {
+   "folder": "signpost/",
+   "family": "airfield",
+   "what": "a wooden fingerpost with three blank arms, 2.5 m",
+   "triangles": [
+    68,
+    68
+   ],
+   "height_m": 2.53,
+   "size_m": [
+    1.342,
+    2.58,
+    1.091
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 180,
+    "lod1_to_m": 180,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "meadow",
+     "beach",
+     "forest_floor"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.02,
+    "min_spacing_m": 40,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "path_junction",
+     "apron_edge",
+     "terminal"
+    ],
+    "note": "the arms are blank: letter them in the game if wanted"
+   }
+  },
+  "songbird": {
+   "folder": "songbird/",
+   "family": "wildlife",
+   "what": "a small songbird perched, 14 cm",
+   "triangles": [
+    257,
+    145
+   ],
+   "height_m": 0.113,
+   "size_m": [
+    0.064,
+    0.11,
+    0.183
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow",
+     "settlement",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tropical",
+     "tundra"
+    ],
+    "per_100m2": 0.3,
+    "min_spacing_m": 2,
+    "align": "upright",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 4
+    },
+    "near": [
+     "fence_section",
+     "fence_wire",
+     "signpost",
+     "bush",
+     "branch_fallen",
+     "bench"
+    ],
+    "note": "on fence posts and rails, signposts, branches and the ground"
+   },
+   "animation": "hops: move the whole bird 5 cm up and forward in a tenth of a second, twice a second, with pauses; the tail flicks by UV2 x; it flies off when the player comes within 3 m"
+  },
+  "spruce_cone": {
+   "folder": "spruce_cone/",
+   "family": "litter",
+   "what": "a long spruce cone, 12 cm",
+   "triangles": [
+    48
+   ],
+   "height_m": 0.037,
+   "size_m": [
+    0.04,
+    0.035,
+    0.122
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 12,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor"
+    ],
+    "biomes": [
+     "boreal",
+     "temperate"
+    ],
+    "per_100m2": 20,
+    "min_spacing_m": 0.15,
+    "align": "slope",
+    "contact_shade": false,
+    "cluster": {
+     "count": [
+      2,
+      6
+     ],
+     "radius_m": 1.5
+    },
+    "near": [
+     "tree_spruce"
+    ]
+   }
+  },
+  "starfish": {
+   "folder": "starfish/",
+   "family": "shore",
+   "what": "a starfish, 14 cm",
+   "triangles": [
+    30
+   ],
+   "height_m": 0.02,
+   "size_m": [
+    0.137,
+    0.018,
+    0.13
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 6,
+    "cull_m": 12,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach",
+     "shore_rocks"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 1.0,
+    "min_spacing_m": 2,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "strip_name_board": {
+   "folder": "strip_name_board/",
+   "family": "airfield",
+   "what": "the strip's name board: a blank white board on two posts under a small roof, 2.6 m wide",
+   "triangles": [
+    104,
+    52
+   ],
+   "height_m": 2.32,
+   "size_m": [
+    2.7,
+    2.37,
+    0.572
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 300,
+    "lod1_to_m": 300,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.01,
+    "min_spacing_m": 200,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "apron_edge",
+     "terminal",
+     "strip_entrance"
+    ],
+    "note": "blank: put the strip's name on the text area given in the sidecar (text_area_gltf)"
+   }
+  },
+  "tent": {
+   "folder": "tent/",
+   "family": "camp",
+   "what": "a khaki ridge tent, one flap tied back, guy lines and pegs, 2.3 m long",
+   "triangles": [
+    362,
+    161
+   ],
+   "height_m": 1.34,
+   "size_m": [
+    2.901,
+    1.362,
+    4.52
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 26,
+    "cull_m": 260,
+    "lod1_to_m": 260,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.25,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach",
+     "forest_floor",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.02,
+    "min_spacing_m": 40,
+    "align": "upright",
+    "contact_shade": true,
+    "near": [
+     "campfire",
+     "parked_aircraft",
+     "shore"
+    ],
+    "note": "pilots camp under the wing: put it beside a parked aircraft at a grass strip"
+   }
+  },
+  "tiedown_ring": {
+   "folder": "tiedown_ring/",
+   "family": "airfield",
+   "what": "a tie-down anchor: an iron ring on a concrete pad, 0.35 m",
+   "triangles": [
+    120,
+    38
+   ],
+   "height_m": 0.091,
+   "size_m": [
+    0.36,
+    0.091,
+    0.36
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 30,
+    "lod1_to_m": 30,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.6,
+    "min_spacing_m": 5,
+    "align": "yaw",
+    "contact_shade": false,
+    "near": [
+     "parking_spot"
+    ],
+    "note": "three to a stand: under each wing and under the tail"
+   }
+  },
+  "tiedown_rope": {
+   "folder": "tiedown_rope/",
+   "family": "airfield",
+   "what": "a tie-down rope from a ground ring up to a wing, 2.2 m (the top end is free)",
+   "triangles": [
+    92,
+    36
+   ],
+   "height_m": 1.902,
+   "size_m": [
+    0.592,
+    1.908,
+    0.067
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 45,
+    "lod1_to_m": 45,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.15,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.3,
+    "min_spacing_m": 4,
+    "align": "yaw",
+    "contact_shade": false,
+    "near": [
+     "parking_spot",
+     "aircraft_wing"
+    ],
+    "note": "the rope rises from the origin to (0.55, 1.9, 0) m (glTF: x, y up, z); rotate and scale it to reach the wing's tie-down point"
+   }
+  },
+  "toolbox": {
+   "folder": "toolbox/",
+   "family": "airfield",
+   "what": "a red steel toolbox with a spanner beside it, 0.5 m",
+   "triangles": [
+    128,
+    40
+   ],
+   "height_m": 0.278,
+   "size_m": [
+    0.776,
+    0.278,
+    0.409
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.15,
+    "min_spacing_m": 6,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "hangar",
+     "parking_spot",
+     "wreck",
+     "shed"
+    ]
+   }
+  },
+  "traffic_cone": {
+   "folder": "traffic_cone/",
+   "family": "airfield",
+   "what": "a scuffed orange cone with two white bands, 0.5 m",
+   "triangles": [
+    94,
+    52
+   ],
+   "height_m": 0.51,
+   "size_m": [
+    0.36,
+    0.51,
+    0.36
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 80,
+    "lod1_to_m": 80,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron",
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.5,
+    "min_spacing_m": 2,
+    "align": "yaw",
+    "contact_shade": true,
+    "cluster": {
+     "count": [
+      1,
+      4
+     ],
+     "radius_m": 3
+    },
+    "near": [
+     "parking_spot",
+     "fuel",
+     "apron_edge"
+    ]
+   }
+  },
+  "tussock_a": {
+   "folder": "tussock_a/",
+   "family": "litter",
+   "what": "a grass tussock, 0.5 m",
+   "triangles": [
+    29,
+    21
+   ],
+   "height_m": 0.529,
+   "size_m": [
+    0.62,
+    0.529,
+    0.621
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 1.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "forest_floor",
+     "shore_rocks",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra"
+    ],
+    "per_100m2": 10,
+    "min_spacing_m": 0.7,
+    "align": "upright",
+    "contact_shade": true
+   }
+  },
+  "tussock_b": {
+   "folder": "tussock_b/",
+   "family": "litter",
+   "what": "a dry straw-coloured tussock, 0.45 m",
+   "triangles": [
+    24,
+    16
+   ],
+   "height_m": 0.455,
+   "size_m": [
+    0.553,
+    0.455,
+    0.564
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 1.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach",
+     "shore_rocks",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 8,
+    "min_spacing_m": 0.7,
+    "align": "upright",
+    "contact_shade": true
+   }
+  },
+  "twig_a": {
+   "folder": "twig_a/",
+   "family": "litter",
+   "what": "a fallen twig, 0.5 m",
+   "triangles": [
+    30
+   ],
+   "height_m": 0.033,
+   "size_m": [
+    0.492,
+    0.029,
+    0.174
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 18,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra",
+     "tropical"
+    ],
+    "per_100m2": 14,
+    "min_spacing_m": 0.3,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "twig_b": {
+   "folder": "twig_b/",
+   "family": "litter",
+   "what": "a forked dead stick with a few dry leaves, 0.8 m",
+   "triangles": [
+    60
+   ],
+   "height_m": 0.065,
+   "size_m": [
+    0.824,
+    0.064,
+    0.661
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 22,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "forest_floor",
+     "meadow"
+    ],
+    "biomes": [
+     "temperate",
+     "boreal",
+     "tundra",
+     "tropical"
+    ],
+    "per_100m2": 8,
+    "min_spacing_m": 0.5,
+    "align": "slope",
+    "contact_shade": false
+   }
+  },
+  "tyre_stack": {
+   "folder": "tyre_stack/",
+   "family": "camp",
+   "what": "old tyres: two stacked, one leaning, 0.9 m",
+   "triangles": [
+    592,
+    210
+   ],
+   "height_m": 0.634,
+   "size_m": [
+    1.289,
+    0.639,
+    0.796
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 16,
+    "cull_m": 110,
+    "lod1_to_m": 110,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.04,
+    "min_spacing_m": 15,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "hangar",
+     "shed",
+     "wreck",
+     "jetty"
+    ]
+   }
+  },
+  "wheel_chocks": {
+   "folder": "wheel_chocks/",
+   "family": "airfield",
+   "what": "a pair of yellow wheel chocks on a rope, 0.6 m",
+   "triangles": [
+    60,
+    48
+   ],
+   "height_m": 0.13,
+   "size_m": [
+    0.726,
+    0.13,
+    0.229
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 12,
+    "cull_m": 45,
+    "lod1_to_m": 45,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.5,
+    "min_spacing_m": 4,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "parking_spot",
+     "aircraft_wheel"
+    ],
+    "note": "one chock in front of and one behind a main wheel; or left lying at an empty stand"
+   }
+  },
+  "wheelbarrow": {
+   "folder": "wheelbarrow/",
+   "family": "airfield",
+   "what": "a green steel wheelbarrow, 1.5 m",
+   "triangles": [
+    304,
+    112
+   ],
+   "height_m": 0.583,
+   "size_m": [
+    0.662,
+    0.597,
+    1.832
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 100,
+    "lod1_to_m": 100,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.05,
+    "min_spacing_m": 12,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "shed",
+     "hangar",
+     "field_edge"
+    ]
+   }
+  },
+  "wrack_line": {
+   "folder": "wrack_line/",
+   "family": "shore",
+   "what": "a strandline of wrack and kelp straps, 1.6 m",
+   "triangles": [
+    12,
+    6
+   ],
+   "height_m": 0.153,
+   "size_m": [
+    1.67,
+    0.153,
+    0.826
+   ],
+   "materials": [
+    "props.Cutout"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 14,
+    "cull_m": 40,
+    "lod1_to_m": 40,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 3,
+    "min_spacing_m": 1.2,
+    "align": "slope",
+    "contact_shade": false,
+    "note": "lay them end to end along the high-water line"
+   }
+  },
+  "wreck_car": {
+   "folder": "wreck_car/",
+   "family": "wreck",
+   "what": "a rusted-out old pickup truck, sunk on flat tyres, grass growing round it, 4.3 m",
+   "triangles": [
+    614,
+    242
+   ],
+   "height_m": 1.599,
+   "size_m": [
+    2.65,
+    1.684,
+    4.699
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 500,
+    "lod1_to_m": 500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "meadow",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.004,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "field_edge",
+     "shed",
+     "hangar_back"
+    ],
+    "note": "an original design, no make; one per strip at most"
+   }
+  },
+  "wreck_tractor": {
+   "folder": "wreck_tractor/",
+   "family": "wreck",
+   "what": "an abandoned rusty tractor with a missing front wheel, 3 m",
+   "triangles": [
+    876,
+    292
+   ],
+   "height_m": 1.75,
+   "size_m": [
+    2.813,
+    1.772,
+    3.96
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 500,
+    "lod1_to_m": 500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement",
+     "meadow",
+     "airfield_apron"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.004,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true,
+    "near": [
+     "field_edge",
+     "shed",
+     "hangar_back"
+    ],
+    "note": "an original design, no make; one per strip at most"
+   }
+  }
+ }
+}

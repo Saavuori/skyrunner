@@ -1,0 +1,93 @@
+{
+ "name": "spruce_cone",
+ "version": 1,
+ "family": "litter",
+ "what": "a long spruce cone, 12 cm",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.037,
+ "size_m": [
+  0.04,
+  0.035,
+  0.122
+ ],
+ "bounding_radius_m": 0.061,
+ "bounding_centre_gltf": [
+  0.0,
+  0.02,
+  0.001
+ ],
+ "footprint_radius_m": 0.062,
+ "bounds_gltf": {
+  "min": [
+   -0.02,
+   0.0027,
+   -0.06
+  ],
+  "max": [
+   0.02,
+   0.0373,
+   0.062
+  ]
+ },
+ "lods": [
+  {
+   "file": "spruce_cone_lod0.glb",
+   "node": "spruce_cone_LOD0",
+   "triangles": 48,
+   "vertices": 40,
+   "materials": [
+    "props.Opaque"
+   ]
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 8,
+  "cull_m": 12,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "forest_floor"
+  ],
+  "biomes": [
+   "boreal",
+   "temperate"
+  ],
+  "per_100m2": 20,
+  "min_spacing_m": 0.15,
+  "align": "slope",
+  "contact_shade": false,
+  "cluster": {
+   "count": [
+    2,
+    6
+   ],
+   "radius_m": 1.5
+  },
+  "near": [
+   "tree_spruce"
+  ]
+ }
+}

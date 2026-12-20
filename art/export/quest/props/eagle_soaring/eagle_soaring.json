@@ -1,0 +1,130 @@
+{
+ "name": "eagle_soaring",
+ "version": 1,
+ "family": "wildlife",
+ "what": "an eagle soaring, broad fingered wings spread 2.1 m (each wing its own node)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.26,
+ "size_m": [
+  2.12,
+  0.36,
+  1.094
+ ],
+ "bounding_radius_m": 1.1,
+ "bounding_centre_gltf": [
+  0.0,
+  0.08,
+  -0.0124
+ ],
+ "footprint_radius_m": 1.083,
+ "bounds_gltf": {
+  "min": [
+   -1.06,
+   -0.1,
+   -0.5592
+  ],
+  "max": [
+   1.06,
+   0.26,
+   0.5343
+  ]
+ },
+ "lods": [
+  {
+   "file": "eagle_soaring_lod0.glb",
+   "node": "eagle_soaring_LOD0",
+   "triangles": 223,
+   "vertices": 223,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  {
+   "file": "eagle_soaring_lod1.glb",
+   "node": "eagle_soaring_LOD1",
+   "triangles": 89,
+   "vertices": 101,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ],
+   "share_of_lod0": 0.4
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 40,
+  "cull_m": 900,
+  "lod1_to_m": 900,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "air"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 300,
+  "align": "upright",
+  "contact_shade": false,
+  "near": [
+   "mountain",
+   "cliff",
+   "lake",
+   "shore"
+  ],
+  "note": "the origin is the body's centre: place it high (60 to 300 m), one or two over a valley"
+ },
+ "animation": "the child nodes wing_L and wing_R turn about their origins on the body's long axis: a slow +-6 degree rock while it soars; fly it on a wide circle (60 m), banked 15 degrees, rising slowly",
+ "pivots_gltf": {
+  "head": [
+   0.0,
+   0.025,
+   0.4
+  ],
+  "wing_L": [
+   0.08,
+   0.04,
+   0.2
+  ],
+  "wing_R": [
+   -0.08,
+   0.04,
+   0.2
+  ]
+ }
+}

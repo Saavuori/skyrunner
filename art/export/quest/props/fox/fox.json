@@ -1,0 +1,126 @@
+{
+ "name": "fox",
+ "version": 1,
+ "family": "wildlife",
+ "what": "a red fox standing, looking round, 0.38 m at the shoulder (head and tail are their own nodes)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.66,
+ "size_m": [
+  0.2,
+  0.669,
+  1.256
+ ],
+ "bounding_radius_m": 0.649,
+ "bounding_centre_gltf": [
+  0.0,
+  0.3256,
+  -0.1217
+ ],
+ "footprint_radius_m": 0.75,
+ "bounds_gltf": {
+  "min": [
+   -0.1,
+   -0.0089,
+   -0.7498
+  ],
+  "max": [
+   0.1,
+   0.66,
+   0.5064
+  ]
+ },
+ "lods": [
+  {
+   "file": "fox_lod0.glb",
+   "node": "fox_LOD0",
+   "triangles": 378,
+   "vertices": 365,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "head",
+    "tail"
+   ]
+  },
+  {
+   "file": "fox_lod1.glb",
+   "node": "fox_LOD1",
+   "triangles": 172,
+   "vertices": 195,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "head",
+    "tail"
+   ],
+   "share_of_lod0": 0.46
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 30,
+  "cull_m": 300,
+  "lod1_to_m": 300,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "meadow",
+   "forest_floor",
+   "beach",
+   "airfield_apron"
+  ],
+  "biomes": [
+   "temperate",
+   "boreal",
+   "tundra"
+  ],
+  "per_100m2": 0.002,
+  "min_spacing_m": 200,
+  "align": "upright",
+  "contact_shade": true,
+  "near": [
+   "forest_edge",
+   "field_edge",
+   "wreck_car",
+   "shed_small"
+  ],
+  "note": "alone, at dawn and dusk, on the edge of things"
+ },
+ "animation": "the child node head turns +-40 degrees about its origin toward the player; the node tail sways +-10 degrees; within 20 m it slips away (fade it out behind cover)",
+ "pivots_gltf": {
+  "tail": [
+   0.0,
+   0.37,
+   -0.3
+  ],
+  "head": [
+   0.0,
+   0.45,
+   0.3
+  ]
+ }
+}

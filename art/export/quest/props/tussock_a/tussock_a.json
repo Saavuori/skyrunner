@@ -1,0 +1,109 @@
+{
+ "name": "tussock_a",
+ "version": 1,
+ "family": "litter",
+ "what": "a grass tussock, 0.5 m",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.529,
+ "size_m": [
+  0.62,
+  0.529,
+  0.621
+ ],
+ "bounding_radius_m": 0.415,
+ "bounding_centre_gltf": [
+  0.0002,
+  0.2644,
+  -0.0007
+ ],
+ "footprint_radius_m": 0.326,
+ "bounds_gltf": {
+  "min": [
+   -0.31,
+   0.0,
+   -0.3112
+  ],
+  "max": [
+   0.3103,
+   0.5288,
+   0.3098
+  ]
+ },
+ "lods": [
+  {
+   "file": "tussock_a_lod0.glb",
+   "node": "tussock_a_LOD0",
+   "triangles": 29,
+   "vertices": 39,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "tussock_a_lod1.glb",
+   "node": "tussock_a_LOD1",
+   "triangles": 21,
+   "vertices": 29,
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.72
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 12,
+  "cull_m": 40,
+  "lod1_to_m": 40,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Cutout": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  },
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 1.0,
+  "mode": "ground"
+ },
+ "placement": {
+  "places": [
+   "meadow",
+   "forest_floor",
+   "shore_rocks",
+   "airfield_apron"
+  ],
+  "biomes": [
+   "temperate",
+   "boreal",
+   "tundra"
+  ],
+  "per_100m2": 10,
+  "min_spacing_m": 0.7,
+  "align": "upright",
+  "contact_shade": true
+ }
+}
