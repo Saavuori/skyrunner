@@ -147,7 +147,7 @@ class B:
             v0, v1 = v0 + (v1 - v0) * b, v0 + (v1 - v0) * d
         return u0, v0, u1, v1
 
-    def _add(self, P, faces, cell, tint=None, w=None, ph=None, nup=False, ds=False):
+    def _add(self, P, faces, cell, tint=None, sw=None, ph=None, nup=False, ds=False):
         """P (k,3) local points; faces [(indices, [(u, v) in the cell, 0..1]...)]; tint: one colour or (k,3) linear"""
         nd = self.nodes[self.cur]
         M = self.M[-1]
@@ -163,8 +163,7 @@ class B:
             C = np.asarray(tint(Pw), np.float64)
         else:
             C = np.ones((k, 3)) * lin(tint)
-        if w is None:
-            w = self.dflt_w
+        w = self.dflt_w if sw is None else sw          # the motion weight (UV2 x): a number, 'h' (by height), or f(points)
         if w is None:
             Wt = np.zeros(k)
         elif callable(w):
