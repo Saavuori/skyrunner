@@ -71,7 +71,7 @@ function waterMaterial(V) {
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     const body = mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.035, 0.19, 0.175), smoothstep(0.3, 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
-    const own = body.mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    const own = body.mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     let c = mix(own, mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
@@ -83,7 +83,7 @@ function waterMaterial(V) {
     const foam = clamp(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), 0, 0.96);
     c = mix(c, vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6))), foam);
     const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), hot);
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c), opacityNode: clamp(max(see, max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
+    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c.min(mix(float(1.15), float(0.86), hot))), opacityNode: clamp(max(see, max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
@@ -134,8 +134,8 @@ function riverMesh(V, r) {
 function fallMaterial(V) {
     const U = V.U, a = attribute("aFall", "vec4"), W = positionWorld, t = U.time, side = a.x, tf = a.y, sheet = a.z, w = a.w;
     // streaks move evenly in the time water has been falling, so they stretch and speed up on the way down
-    const s = vec2(side.mul(w).div(17).add(sheet.mul(0.31)), tf.mul(0.42).sub(t.mul(0.42)));
-    const n1 = texture(noiseTex, s).r, n2 = texture(noiseTex, s.mul(vec2(3.1, 2.3)).add(0.4)).g, n3 = texture(noiseTex, s.mul(vec2(0.6, 0.5)).add(0.7)).g;
+    const su = side.mul(w).div(33).add(sheet.mul(0.31)), sv = tf.mul(0.4).sub(t.mul(0.4)), s = vec2(su.add(sv.mul(0.23)), sv.add(su.mul(0.37)).add(texture(noiseTex, vec2(su.mul(0.7), 0.13)).g.mul(0.5)));
+    const n1 = texture(noiseTex, s).r, n2 = texture(noiseTex, s.mul(vec2(1.9, 2.3)).add(0.4)).g, n3 = texture(noiseTex, s.mul(vec2(0.6, 0.5)).add(0.7)).g;
     const body = n1.mul(0.55).add(n2.mul(0.3)).add(n3.mul(0.35));
     const torn = smoothstep(0, 7, tf), rim = smoothstep(1, float(0.72).sub(torn.mul(0.25)), side.abs().add(n3.sub(0.5).mul(torn.mul(0.5).add(0.12))));
     const al = smoothstep(float(0.2).add(torn.mul(0.2)).add(sheet.mul(0.08)), float(0.62).add(torn.mul(0.1)), body).mul(rim).mul(float(0.97).sub(sheet.mul(0.2)));
@@ -200,12 +200,12 @@ function mistMesh(V) {
     const hAt = d => U.relief.sample(reliefUv(U, W.xz.add(d))).r, vR = varying(right.xz.mul(aC.w.mul(0.16))), vF = varying(fwd.xz.mul(aC.w.mul(-0.12)));
     const h = max(max(hAt(vR), hAt(vR.negate())), max(hAt(vF), hAt(vec2(0)))), soft = mix(float(1), smoothstep(-2, vS.mul(0.22).add(4), W.y.sub(h)), U.has);
     const l = U.light.sample(reliefUv(U, W.xz)), seen = W.sub(cameraPosition).normalize(), into = max(dot(seen, U.sun), 0);
-    let c = skyShown.mul(l.g.mul(0.35).add(0.6)).add(sunShown.mul(l.r.mul(0.3).add(0.08).add(pow(into, 6).mul(0.45))));
+    let c = skyShown.mul(l.g.mul(0.35).add(0.6)).add(sunShown.mul(l.r.mul(mix(float(0.3), float(0.12), kOf(1))).add(0.06).add(pow(into, 6).mul(0.4))));
     // a bow in the falls' spray, where the sun is behind you
     const bow = dot(seen, U.sun.negate()), band = v => { const d = bow.sub(v).div(0.0085); return d.mul(d).negate().exp(); };
     c = c.add(vec3(band(0.741), band(0.752), band(0.764)).mul(kOf(0)).mul(l.r).mul(0.5).mul(dayK));
-    m.colorNode = srgbOut(c.min(kOf(3).mul(-0.25).add(1.12)));
-    m.opacityNode = shape.mul(vK.z).mul(amount).mul(soft).mul(smoothstep(vS.mul(0.2).add(6), vS.mul(1.1).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
+    m.colorNode = srgbOut(c.min(kOf(3).add(kOf(1)).mul(-0.22).add(1.12)));
+    m.opacityNode = shape.mul(vK.z).mul(amount).mul(soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 4; me.name = "mist"; V.group.add(me);
     return me;

@@ -13,11 +13,13 @@ import { atHome, toHome } from "./world/origin.js";
 import { live } from "./world/fields.js";
 import { CADENCE, CHART } from "./data/discovery.js";
 import { emit } from "./render/effects.js";
-import { noiseBurst } from "./audio.js";
+import { chime, noiseBurst } from "./audio.js";
+import { look } from "./finds.js";
+import { epicAt, epicSolid, epicWater } from "./world/epic.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
-import { DRIFT_OK, arrive, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
+import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 
 // ---------- per-frame game logic ----------
 export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
@@ -62,7 +64,9 @@ export function remapPose(mp, turn) { mp(prev.pos); prev.q.premultiply(turn); }
 // and the count start again with every leg.
 const EXPLORE_STEPS = Math.round(CADENCE / STEP);
 let exploreN = 0, surveying = newSurvey();
-export function exploreReset() { exploreN = 0; surveying = newSurvey(); }
+export function exploreReset() { exploreN = 0; surveying = newSurvey(); lookFrom = null; }
+// where the aircraft was at the last look for hidden things (src/finds.js)
+let lookFrom = null;
 // the aircraft in the home frame, where the places, the tracks and the map are (world/origin.js); null too far round
 const homeP = new V3();
 function homePos() { const h = toHome(st.pos.x, st.pos.z); return h && homeP.set(h.x, st.pos.y, h.z); }
@@ -70,6 +74,10 @@ function explore() {
     const hp = homePos();
     if (!hp) return;
     trackPoint(hp.x, hp.y, hp.z, st.t, st.wheels === 0);
+    // the authored islands' hidden things, along the way flown since the last look
+    const here = { x: hp.x, y: hp.y, z: hp.z }, hidden = lookFrom ? look(save, lookFrom, here, { night: isNight() }) : [];
+    lookFrom = here;
+    if (hidden.length) { persist(); foundMsg(hidden[hidden.length - 1]); }
     const found = survey(save, surveying, hp, { visKm: visKm(wx.vis), night: isNight() }, CADENCE);
     if (!found.length) return;
     persist();
@@ -82,6 +90,8 @@ function explore() {
     else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, hp.x, hp.z); flash(`Charted: ${pl.name}`, `${pl.gen ? pl.tierName : TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
     else flash("Islet charted", "No airstrip on it. On your map now.", 3);
 }
+// a hidden thing found (src/finds.js record): its name, its line and what it paid
+export function foundMsg(r) { chime(r.all ? [523, 659, 784, 1047, 1319] : [659, 784, 1047]); flash(`Found: ${r.f.name}`, `${r.f.text} +${r.f.coins} coins.${r.all ? ` ${r.isle.D.complete.text} +${r.isle.D.complete.coins} coins.` : ""}`, r.all ? 12 : 8); }
 // where to draw the plane this frame: between the last two steps in flight (and frozen there while paused),
 // exactly where it is otherwise; more than 30 m from one step to the next can only be a teleport
 export function drawnPose(live) {
@@ -113,7 +123,18 @@ function flightStep(h) {
     if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
+    if (state === "fly" && atHome()) overIsle();
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
+}
+// Over an authored island (world/epic.js): the rock that isn't in the ground's height (arches, roofs, overhangs), met by the
+// nose, the wing tips, the tail and the fin; and the lakes and rivers, which are no more a runway than the sea is
+const HULL = [[0, 0, -3.2], [-5.4, 0.9, -0.6], [5.4, 0.9, -0.6], [0, 0.4, 4], [0, 1.6, 0]].map(p => new V3(...p)), _h = new V3();
+function overIsle() {
+    const e = epicAt(st.pos.x, st.pos.z);
+    if (!e) return;
+    if (epicSolid(e, st.pos.x, st.pos.y, st.pos.z) < 8) for (const p of HULL) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (epicSolid(e, _h.x, _h.y, _h.z) < 0) return crash("Flew into the rock", "The gap was wide enough. The line wasn't."); }
+    const w = epicWater(e, st.pos.x, st.pos.z);
+    if (w !== null && st.pos.y < w + 0.9 && st.pos.y > w - 6) crash("Ditched in the water", "Fresh water, at least. Only the airstrips are safe to land on.");
 }
 export function gameTick(dt) {
     readControls(dt);

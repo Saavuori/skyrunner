@@ -56,6 +56,7 @@ import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select
 import "./world/terrain.js";
 import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
+import * as finds from "./finds.js";
 import { epicNear } from "./world/airfield.js";
 import { waterSound } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
@@ -312,7 +313,7 @@ window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, star
     // the authored aircraft and the post-processing (step 4a)
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
-    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }),
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds,
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself

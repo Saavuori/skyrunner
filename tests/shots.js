@@ -462,6 +462,15 @@ const SCENES = [
     { name: "211-isle-throat", run: () => SH.isle([4160, 40, 3060], [3900, 32, 3330], { clock: 9 }) },
     { name: "212-isle-blindwater", run: () => SH.isle([3100, 700, -3700], [2350, 460, -2780], { clock: 9 }) },
     { name: "213-isle-behind-veil", run: () => SH.isle([-1758, 120, 640], [-1800, 105, 440], { clock: 16.5, fov: 75 }) },
+    { name: "214-isle-lantern-grove", run: () => SH.isle([330, 415, -950], [90, 312, -1290], { clock: 22.5 }) },
+    { name: "215-isle-camp", run: () => SH.isle([744, -3.2, 716], [764, -1.4, 694], { clock: 16.5 }) },
+    { name: "216-isle-wreck", run: () => SH.isle([-1945, 262, 2550], [-1900, 222, 2505], { clock: 10 }) },
+    { name: "217-isle-stones", run: () => SH.isle([93, 311, -338], [40, 312, -326], { clock: 17.6 }) },
+    { name: "218-isle-rookery", run: () => SH.isle([-420, 60, -4130], [-120, 105, -3850], { clock: 11 }) },
+    { name: "219-isle-kettles", run: () => SH.isle([1000, 205, 2590], [885, 174, 2505], { clock: 11.5 }) },
+    { name: "220-isle-widows-ledge", run: () => SH.isle([3860, 560, 640], [3540, 474, 240], { clock: 8 }) },
+    { name: "221-isle-lake-shore", run: () => SH.isle([962, 293, 10], [-900, 430, 330], { clock: 7.4 }) },
+    { name: "222-isle-chart", run: () => { const s = __sky, sv = s.save, D = s.discovery; SH.career("mid"); for (const id of ["epic.veilcrown", "epic.veilcrown.mere"]) D.raise(sv, id, D.CHARTED); sv.finds = ["veil", "thread", "blindwater", "eyelet", "camp"].map(k => "epic.veilcrown.find." + k); s.map.hub(); s.map.select("epic.veilcrown"); const A = s.atlas; A.view.k = 0.058; A.view.cx = 19500; A.view.cz = -5200; s.map.zoom(1.0001); } },
     // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
     // leaves the game on Balanced
     { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
@@ -515,6 +524,9 @@ const SCENES = [
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it
             await page.evaluate(async () => { const s = window.__sky; if (s.sceneryReady) { await s.sceneryReady(60000); SH.frames(1); } });
+            // (--after=js: evaluated once the scene is set, its value printed: to look into one)
+            const after = (args.find(a => a.startsWith("--after=")) || "").slice(8);
+            if (after) console.log(JSON.stringify(await page.evaluate(after)));
             await page.waitForTimeout(50);
             await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);

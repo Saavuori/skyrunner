@@ -20,8 +20,9 @@ import * as biomes from "./biomes.js";
 import * as settlements from "./settlements.js";
 import * as bases from "./bases.js";
 import * as groundcover from "./groundcover.js";
+import * as epic from "./epic.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -82,7 +83,7 @@ export function validateContent(C = CONTENT) {
     int("missions.CRATE", M.CRATE, 1, 500);
     const R = M.REWARDS;
     num("missions.REWARDS.newIsland.base", R.newIsland.base, 0); num("missions.REWARDS.newIsland.perIsland", R.newIsland.perIsland, 0);
-    for (const k of ["butter", "smooth", "newStrip", "repairs"]) num(`missions.REWARDS.${k}`, R[k], 0, 1000);
+    for (const k of ["butter", "smooth", "newStrip", "epicIsland", "epicStrip", "repairs"]) num(`missions.REWARDS.${k}`, R[k], 0, 1000);
 
     // pay: the formula's rates; difficulty points that are never negative; five levels whose multipliers start at 1 and
     // rise, so a harder strip never pays less; the landing's shares; a surface for every surface a strip can have
@@ -600,6 +601,43 @@ export function validateContent(C = CONTENT) {
         }
         if (GT.balanced && GT.high && (GT.balanced.max > GT.high.max || GT.balanced.radius > GT.high.radius)) bad("groundcover.TIERS.balanced", "must draw no more than High");
         for (const k of ["amount", "strength", "calm", "gust", "plants"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);
+    }
+
+    // the authored islands
+    {
+        const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate"];
+        num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000);
+        unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
+        for (const I of ISLES) {
+            const w = `epic.${I.key}`, pt = (k, a, n = 2) => { if (!Array.isArray(a) || a.length < n) return bad(k, `needs ${n} numbers`); a.forEach((v, i) => num(`${k}[${i}]`, v, i < 2 || a.length > 3 ? -I.R : -1e4, 1e4)); };
+            const ring = (k, r, cols, lo, hi) => { if (!Array.isArray(r) || r.length < 3) return bad(k, "a ring needs three points or more"); r.forEach((p, i) => { num(`${k}[${i}].bearing`, p[0], i ? r[i - 1][0] + 1 : 0, 359); for (let c = 1; c <= cols; c++) num(`${k}[${i}][${c}]`, p[c], c === 1 ? lo : -50, c === 1 ? hi : 2500); }); };
+            const path = (k, P, n) => { if (!Array.isArray(P) || P.length < 2) return bad(k, "a path needs two points or more"); P.forEach((p, i) => { if (p.length !== n) bad(`${k}[${i}]`, `needs ${n} numbers`); p.forEach((v, c) => num(`${k}[${i}][${c}]`, v, c < 2 ? -I.R : -60, c < 2 ? I.R : 3000)); }); };
+            if (!/^[a-z][a-z0-9]*$/.test(I.key)) bad(w, "keys are lower-case letters and digits (saves store them)");
+            str(`${w}.name`, I.name); str(`${w}.blurb`, I.blurb); int(`${w}.n`, I.n, 900, 999); int(`${w}.seed`, I.seed, 1, 1e6); num(`${w}.R`, I.R, 1000, 9000); num(`${w}.top`, I.top, 50, 2000); num(`${w}.at[0]`, I.at[0], -9e4, 9e4); num(`${w}.at[1]`, I.at[1], -9e4, 9e4);
+            if (!C.islands.TYPES[I.type]) bad(`${w}.type`, `${I.type} is not an island type`);
+            if (I.relief[0].op !== "coast") bad(`${w}.relief`, "starts with the coast");
+            I.relief.forEach((o, i) => { const k = `${w}.relief[${i}]`; if (!OPS.includes(o.op)) bad(k, `${o.op} is not a building block`); if (o.ring) ring(`${k}.ring`, o.ring, 2, 50, I.R); if (o.path) path(`${k}.path`, o.path, 4); if (o.x !== undefined) pt(k, [o.x, o.z]); });
+            for (const r of I.rivers) { path(`${w}.rivers.${r.id}`, r.path, 4); r.path.forEach((p, i) => { if (i && p[2] > r.path[i - 1][2]) bad(`${w}.rivers.${r.id}[${i}]`, "water runs downhill"); }); num(`${w}.rivers.${r.id}.depth`, r.depth, 0.3, 20); }
+            for (const l of I.lakes) { ring(`${w}.lakes.${l.id}.ring`, l.ring, 1, 5, I.R); num(`${w}.lakes.${l.id}.level`, l.level, 0.5, 2000); num(`${w}.lakes.${l.id}.depth`, l.depth, 0.5, 200); }
+            for (const f of I.falls) { pt(`${w}.falls.${f.id}.lip`, [f.lip[0], f.lip[2]]); pt(`${w}.falls.${f.id}.foot`, [f.foot[0], f.foot[2]]); if (f.lip[1] - f.foot[1] < 10) bad(`${w}.falls.${f.id}`, "falls at least 10 m"); num(`${w}.falls.${f.id}.width`, f.width, 1, 300); }
+            unique(`${w}.places`, I.places.map(p => p.key));
+            if (I.places.filter(p => p.main).length !== 1) bad(`${w}.places`, "one of them is the island's own");
+            for (const p of I.places) { const k = `${w}.places.${p.key}`; str(`${k}.name`, p.name); pt(k, [p.x, p.z]); num(`${k}.hdg`, p.hdg, 0, 360); num(`${k}.len`, p.len, 200, 1500); num(`${k}.slope`, p.slope || 0, -0.12, 0.12); num(`${k}.elev`, p.elev, 1, 2000); if (!C.islands.SURFACES[p.surf]) bad(`${k}.surf`, `${p.surf} is not a surface`); if (p.oneWay && Math.abs(p.oneWay) !== 1) bad(`${k}.oneWay`, "1 or -1"); if (p.oneWay && (p.slope || 0) * p.oneWay < 0) bad(`${k}.slope`, "a one-way strip runs uphill the way it is landed on"); }
+            unique(`${w}.solids`, I.solids.map(s => s.id)); for (const s of I.solids) { if (!["chain", "vault", "ledge", "stones"].some(t => s[t])) bad(`${w}.solids.${s.id}`, "a chain, a vault, a ledge or stones"); num(`${w}.solids.${s.id}.cell`, s.cell, 0.4, 10); }
+            unique(`${w}.finds`, I.finds.map(f => f.id));
+            for (const f of I.finds) {
+                const k = `${w}.finds.${f.id}`; if (!/^[a-z0-9]+$/.test(f.id)) bad(k, "ids are lower-case letters and digits (saves store them)");
+                str(`${k}.name`, f.name); str(`${k}.hint`, f.hint); str(`${k}.text`, f.text); pt(k, f.at); int(`${k}.coins`, f.coins, 0, 1000);
+                if (f.how === "gate") { num(`${k}.hdg`, f.hdg, 0, 360); num(`${k}.w`, f.w, 8, 300); num(`${k}.y[1]`, f.y[1], f.y[0] + 15, 2500); }
+                else if (f.how === "near") { num(`${k}.r`, f.r, 25, 3000); if (f.agl === undefined && f.below === undefined) bad(k, "needs a height: agl or below"); }
+                else if (f.how === "land") { if (!I.places.some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
+                else bad(`${k}.how`, "gate, near or land");
+            }
+            if (I.finds.length) { int(`${w}.complete.coins`, I.complete.coins, 0, 5000); str(`${w}.complete.text`, I.complete.text); }
+            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model === !L.creature) bad(k, "a model or a creature"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "wade"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if (L.move === "circle" && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); }
+            for (const [i, p] of I.props.entries()) { const k = `${w}.props[${i}]`; pt(k, p.at); if (!p.pack && !Object.values(C.scenery.MODELS).some(m => m.includes(p.model))) bad(k, `${p.model} is not a model`); }
+        }
+        for (const t of ["high", "balanced"]) { const T = ET[t], w = `epic.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.far`, T.far, 1000, 30000); int(`${w}.cells`, T.cells, 8, 64); num(`${w}.split`, T.split, 0.5, 5); int(`${w}.relief`, T.relief, 128, 2048); int(`${w}.light`, T.light, 64, 1024); int(`${w}.workers`, T.workers, 1, 6); num(`${w}.trees.imp`, T.trees.imp, 200, 20000); num(`${w}.trees.mesh`, T.trees.mesh, 20, T.trees.imp); num(`${w}.trees.density`, T.trees.density, 0, 1); int(`${w}.mirror`, T.mirror, 0, 40); }
     }
 
     return errs;

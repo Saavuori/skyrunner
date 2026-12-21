@@ -112,12 +112,14 @@ export function groundMat(U, tier, solid = false) {
     const big = n2(410, "r"), mid = n2(83, "g"), fine = n2(17, "r"), up = N.y;
     // ----- rock: seen from its two sides, near and (six times larger) far, in faint beds, darker where water runs down it
     const bw = pow(max(N.xz.abs(), 0.001), vec2(3)), wx = bw.x.div(bw.x.add(bw.y));
-    const sideNoise = (k, ky, ch) => mix(texture(noiseTex, vec2(P.x.div(k), y.div(ky)))[ch], texture(noiseTex, vec2(P.y.div(k).add(0.37), y.div(ky)))[ch], wx);
-    const bed = sideNoise(1400, 95, "g"), streak = sideNoise(75, 700, "r"), crack = sideNoise(34, 47, "g"), crack2 = sideNoise(11, 13, "r");
+    // (each reading pushed about by a slower one and turned, so no repeat of the picture lines up into a weave)
+    const push = vec2(n2(233, "r", 0.7).sub(0.5), n2(187, "g", 0.2).sub(0.5));
+    const sideNoise = (k, ky, ch, tilt = 0.31, w = 1.1) => { const at = (u, o) => vec2(u.div(k).add(y.mul(tilt).div(ky)).add(o), y.div(ky).sub(u.mul(tilt).div(k))).add(push.mul(w)); return mix(texture(noiseTex, at(P.x, 0))[ch], texture(noiseTex, at(P.y, 0.37))[ch], wx); };
+    const bed = sideNoise(1400, 95, "g", 0.05, 0.4), streak = sideNoise(140, 900, "r", 0.03, 0.8), crack = sideNoise(97, 121, "g", 0.4), crack2 = sideNoise(29, 33, "r", -0.55);
     const L = name => int(A.sets.indexOf(name)), tex = (name, uv) => texture(A.color, uv).depth(L(name));
     let rock = mix(PAL.rock2, PAL.rock, crack.mul(0.8).add(crack2.mul(0.45)).sub(0.12).clamp(0, 1.2));
     if (A) {
-        const S = (n, k, o) => mix(tex(n, vec2(P.x.div(k).add(o), y.div(k))).rgb, tex(n, vec2(P.y.div(k).add(o), y.div(k))).rgb, wx);
+        const S = (n, k, o) => { const sw = push.mul(k > 20 ? 0.9 : 0.3); return mix(tex(n, vec2(P.x.div(k).add(o), y.div(k)).add(sw)).rgb, tex(n, vec2(P.y.div(k).add(o), y.div(k)).add(sw)).rgb, wx); };
         const near = S("volcanic_rock", 6.5, 0).mul(vec3(1.75, 1.64, 1.5)), farA = S("volcanic_rock", 37, 0.31).mul(vec3(1.78, 1.66, 1.5)), farB = S("mossy_rock", 131, 0.13).mul(vec3(1.0, 0.86, 0.72));
         rock = mix(near, mix(farA, farB, smoothstep(0.3, 0.7, mid).mul(0.7).add(0.15)), smoothstep(40, 700, dist).mul(0.65).add(0.25)).mul(crack.mul(0.9).add(0.55)).mul(crack2.mul(0.5).add(0.75));
     }
@@ -143,6 +145,8 @@ export function groundMat(U, tier, solid = false) {
     c = mix(c, fern, smoothstep(0.86, 0.7, up));
     c = mix(c, canopy, smoothstep(0.12, 0.55, leafy.add(crown.sub(0.5).mul(0.3))));
     c = mix(c, PAL.mown.mul(fine.mul(0.4).add(0.8)), mixA.z.mul(0.7));
+    // trodden earth, where people have been
+    c = mix(c, PAL.earth.mul(fine.mul(0.9).add(0.55)), mixA.w.oneMinus().mul(0.9));
     const bare = smoothstep(0.52, 0.36, hold).toVar();
     c = mix(c, rock, bare);
     // ----- the shore: sand, wet sand; the lakes' and rivers' silt and stones; the sea's floor
@@ -373,7 +377,9 @@ function dimFrame(V, cam, dt) {
         const x = cam.x - V.isle.X, z = cam.z - V.isle.Z, h = V.isle.C.ground(x, z), up = cam.y - h;
         V.under = up < 22 ? woodsAt(V.isle.C, x, z, h, 0.95) * Math.min(1, (22 - up) / 10) : 0;
     }
-    dim += ((V.under || 0) - dim) * Math.min(1, dt * 1.6 + (dt ? 0 : 0.2));
+    // (over the island at all, a little of it: the light off all that green)
+    const want = Math.max(V.under || 0, 0.3 * Math.min(1, Math.max(0, -V.near / 800))) * (1 - 0.85 * V.U.night.value);
+    dim += (want - dim) * Math.min(1, dt * 1.6 + (dt ? 0 : 0.2));
     // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
     if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
     hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 5.5 * dim);

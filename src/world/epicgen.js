@@ -3,7 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { clearOfStrips, epicIsle, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { clearOfStrips, epicIsle, onStrip, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { PLANTS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 
@@ -11,7 +11,7 @@ const PLANT_NAMES = Object.keys(PLANTS), KI = n => PLANT_NAMES.indexOf(n), UI = 
 
 // ---------- a tile of ground ----------
 // x0, z0, size: its square; n: cells along an edge. Heights on its grid and one row round it (for the normals), and
-// what lies on it: aMix (canopy 0..1, how near fresh water 0..1, worn ground 0..1, 0). Skirts hang from its edges.
+// what lies on it: aMix (canopy 0..1, how near fresh water 0..1, mown ground 0..1, 1 less how trodden bare 0..1). Skirts hang from its edges.
 export function buildTile(key, x0, z0, size, n) {
     const { C } = epicIsle(key), s = size / n, m = n + 3, H = new Float32Array(m * m);
     let hi = -1e9;
@@ -25,7 +25,7 @@ export function buildTile(key, x0, z0, size, n) {
         pos[k * 3] = i * s; pos[k * 3 + 1] = h; pos[k * 3 + 2] = j * s; nrm[k * 3] = nx * l; nrm[k * 3 + 1] = l; nrm[k * 3 + 2] = nz * l;
         if (h < lo) lo = h;
         const w = wetness(C, x, z, h);
-        mix[k * 4] = 255 * woodsAt(C, x, z, h, l) * (1 - w); mix[k * 4 + 1] = 255 * w; mix[k * 4 + 2] = 255 * worn(C, x, z); mix[k * 4 + 3] = 255;
+        mix[k * 4] = 255 * woodsAt(C, x, z, h, l) * (1 - w); mix[k * 4 + 1] = 255 * w; mix[k * 4 + 2] = 255 * worn(C, x, z); mix[k * 4 + 3] = 255 * (1 - trodden(C, x, z));
     }
     // the skirts: each edge's vertices again, lower
     const drop = 3 + s * 1.2, idx = [];
@@ -58,6 +58,8 @@ function worn(C, x, z) {
     for (const p of C.strips) { const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; w = Math.max(w, smooth(50, 10, a) * smooth(p.hw + 40, p.hw + 8, c > 0 ? c - 60 : -c)); }
     return w;
 }
+
+export const trodden = (C, x, z) => { let w = 0; for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
 
 // ---------- the relief map ----------
 // Rows j0..j1 of an N × N picture of the whole island (2R across): height, the normal's x and z, canopy. The far ground's
@@ -129,7 +131,7 @@ export function buildWoods(key, x0, z0, size, under) {
             else if (a < 0.725) { kind = FT; sc = 0.9 + b * 0.5; }
             // the understorey: broad bushes filling in under the crowns
             else { kind = a < 0.95 ? SR : SF; sc = 1.7 + b * 1.7; }
-        } else if (h > 3 && shore > 20 && up > 0.5 && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < 0.8 ? SR : SF; sc = 0.8 + b * 1.1; }
+        } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < 0.8 ? SR : SF; sc = 0.8 + b * 1.1; }
         if (kind < 0) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
@@ -163,7 +165,7 @@ export function buildWoods(key, x0, z0, size, under) {
 export function buildSolid(key, i, cell) {
     const { D, solids } = epicIsle(key), G = solids[i].parts, rough = D.solids[i].rough ?? 1, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (const g of G) for (const p of g.chain) for (let c = 0; c < 3; c++) { B[c] = Math.min(B[c], p[c] - p[3] - 5); B[c + 3] = Math.max(B[c + 3], p[c] + p[3] + 5); }
-    const S = D.seed + 811 + i * 7, K = 7 + 0.35 * Math.max(...G.map(g => g.chain[0][3])) * (rough < 1 ? 1 : 0.3), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
+    const S = D.seed + 811 + i * 7, big = Math.max(...G.map(g => g.chain[0][3])), K = big < 4 ? 0.5 : 7 + 0.35 * big * (rough < 1 ? 1 : 0.3), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
     const f = (x, y, z) => {
         let d = 1e9;
         for (const g of G) { const e = solidDist([g], x, y, z), h = clamp(0.5 + 0.5 * (e - d) / K, 0, 1); d = e + (d - e) * h - K * h * (1 - h); }

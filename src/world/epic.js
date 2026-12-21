@@ -308,6 +308,8 @@ export function compile(D) {
 //   chain   as it is
 //   vault   the roof of a passage through rock: arches side by side. at: its middle [x, z]; hdg: the way through; long, span,
 //           rise: how far through, how wide and how high the opening; thick: the arch's; top: how high the rock over it goes
+//   stones  a ring of standing stones: at: its middle [x, z, ground]; r; n of them, h [low, high] tall; the two either side
+//           of `door` (a bearing) carry a lintel
 //   ledge   a tongue of rock standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across at its root, `thick`
 export function partsOf(s) {
     if (s.chain) return [{ chain: s.chain }];
@@ -319,6 +321,15 @@ export function partsOf(s) {
             out.push({ chain: [P(-a, -8, 1.15), P(-a, v.rise * 0.45, 1.05), P(-a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(0, v.rise + r, 1), P(a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(a, v.rise * 0.45, 1.05), P(a, -8, 1.15)] });
             for (let y = v.rise + r * 2.2; y < v.top; y += r * 1.3) out.push({ chain: [P(-a * 1.1, y, 1), P(0, y + r * 0.5, 1), P(a * 1.1, y, 1)] });
         }
+    }
+    if (s.stones) {
+        const q = s.stones, [X, Z, Y] = q.at, up = (b, r, h, w) => { const x = X + dsin(b * RAD) * r, z = Z - dcos(b * RAD) * r; return [[x, Y - 1.5, z, w * 1.1], [x, Y + h * 0.55, z, w], [x + dsin(b * 7) * 0.3, Y + h - w * 0.6, z + dcos(b * 5) * 0.3, w * 0.72]]; };
+        const step = 360 / q.n, tall = q.h[1];
+        for (let i = 0; i < q.n; i++) { const b = q.door + step * (i + 0.5), first = i === 0 || i === q.n - 1; if (q.gone && q.gone.includes(i)) continue; out.push({ chain: up(b, q.r, first ? tall : q.h[0] + (tall - q.h[0]) * u01(hash2(i, q.n, 91)) * 0.8, q.w) }); }
+        const a = up(q.door - step / 2, q.r, tall, q.w)[2], b = up(q.door + step / 2, q.r, tall, q.w)[2], ex = (b[0] - a[0]) * 0.12, ez = (b[2] - a[2]) * 0.12;
+        out.push({ chain: [[a[0] - ex, Y + tall + q.w * 0.35, a[2] - ez, q.w * 0.75], [b[0] + ex, Y + tall + q.w * 0.35, b[2] + ez, q.w * 0.75]] });
+        // the altar in the middle
+        out.push({ chain: [[X - 1.4, Y + 0.5, Z, 0.8], [X + 1.4, Y + 0.5, Z + 0.3, 0.8]] });
     }
     if (s.ledge) {
         const l = s.ledge, [ax, ay, az] = l.from, [bx, by, bz] = l.to, L = hypot(bx - ax, bz - az), cx = -(bz - az) / L, cz = (bx - ax) / L, r = l.thick / 2, n = Math.round(l.wide / (r * 1.2));
@@ -397,11 +408,12 @@ export function woodsAt(C, x, z, h, ny) {
     // glades
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
     for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= smooth(0.85, 1.25, q); }
-    for (const p of C.strips) {
-        const px = x - p.x, pz = z - p.z, a = abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx;
-        if (a < 60 && c > -(p.hw + 34) && c < p.hw + 92) return 0;
-    }
-    return d;
+    return onStrip(C, x, z) ? 0 : d;
+}
+// on a strip's cleared ground: the runway, its sides and ends and its apron
+export function onStrip(C, x, z) {
+    for (const p of C.strips) { const px = x - p.x, pz = z - p.z, a = abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; if (a < 60 && c > -(p.hw + 34) && c < p.hw + 92) return true; }
+    return false;
 }
 // may something `top` m high stand at (x, z) without reaching into a strip's way in or out?
 export function clearOfStrips(C, x, z, top) {

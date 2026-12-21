@@ -39,7 +39,8 @@
 //   woods        what grows: slope [full, none]: the ground's normal (its up part) at which the forest is whole and gone;
 //                line [full, none]: the same by height (m); glades [x, z, r]: open ground; giants: the share of trees that
 //                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants]
-//   finds        the hidden things: see src/finds.js
+//   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
+//   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
 export const VERSION = 1;
 
@@ -117,6 +118,8 @@ export const ISLES = [
         solids: [
             { id: "eyelet", cell: 3, chain: [[-4262, 40, -2266, 34], [-4290, 80, -2281, 25], [-4333, 104, -2304, 18], [-4377, 92, -2327, 18], [-4412, 56, -2346, 21], [-4430, -12, -2356, 32]] },
             { id: "throat", cell: 3.5, vault: { at: [3900, 3330], hdg: 225, long: 150, span: 58, rise: 52, thick: 26, top: 112 } },
+            // the Keeper's Stones, on the islet in the Mere: a ring, its door to the Cleft
+            { id: "stones", cell: 0.75, rough: 0.16, stones: { at: [60, -330, 306], r: 15, n: 11, h: [5.5, 10], w: 1.55, door: 249, gone: [4, 7] } },
             // the rock the Veil leaps from, standing out over the hollow, so there is room behind the water
             { id: "lip", cell: 3.5, rough: 0.8, ledge: { from: [-1650, 284, 457], to: [-1766, 280.5, 495], wide: 170, thick: 52 } },
         ],
@@ -134,8 +137,61 @@ export const ISLES = [
             { x: -1300, z: -1500, y: 820, r: 900, h: 80, n: 36, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
             { x: 1400, z: -2350, y: 900, r: 800, h: 80, n: 30, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
         ],
-        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[1475, -498, 150], [-60, 1080, 60], [905, 2525, 75], [-3500, 1100, 170]], groves: [[330, 1010, 330, 0.16], [-420, -1000, 300, 0.12], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
-        finds: [], life: [],
+        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[1475, -498, 150], [760, 700, 46], [100, -1250, 150], [905, 2525, 98], [-3500, 1100, 170], [-1900, 2505, 16], [60, -330, 118]], groves: [[330, 1010, 330, 0.2], [100, -1250, 330, 0.24], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
+        // the hidden things, in the order their hints come. at: [x, z] (and y, or the ground's); how each is found:
+        //   gate  flown through: { hdg: the way through, w: half its width, y: [lowest, highest] } at `at`
+        //   near  within r m, no more than agl m over the ground there (night: only after dark)
+        //   land  by landing at the place of that key
+        // hint: what the atlas says before; text: after; coins: once
+        finds: [
+            { id: "thread", name: "The Thread", at: [2560, -3030], how: "near", r: 620, below: 560, coins: 50, hint: "Pilots passing north-east of the crown swear a white line hangs down the sea cliff.", text: "A lake must feed it. The water never seems to reach the sea." },
+            { id: "blindwater", name: "Blindwater", at: [2350, -2780], how: "near", r: 420, agl: 260, coins: 60, hint: "The white line on the north-east cliff has to start somewhere.", text: "A lake on a shelf four hundred and sixty metres up, hidden by its own ridge." },
+            { id: "rookery", name: "The Rookery", at: [-160, -3830], how: "near", r: 520, below: 330, coins: 50, hint: "Gulls go home to the north coast every evening, thousands of them.", text: "Every ledge for half a mile is a nest. They all go up at once." },
+            { id: "eyelet", name: "The Eyelet", at: [-4345, -2308], how: "gate", hdg: 28, w: 44, y: [2, 92], coins: 80, hint: "Off the north-west head the rock has a hole in it. You can see the sky through.", text: "Clean through, with a wing's length to spare." },
+            { id: "camp", name: "Camp Nine", at: [760, 700], how: "near", r: 260, agl: 130, coins: 70, hint: "Someone was here before: there is canvas on the south-east shore of the crater lake.", text: "Tents, instruments, a table laid for six. The last page of the log says: 'The lights came back in the north trees. All of us are going.'" },
+            { id: "lanterns", name: "The Lantern Grove", at: [100, -1250], how: "near", r: 300, agl: 220, night: true, coins: 90, hint: "Camp Nine's log speaks of lights in the trees north of the lake. Only after dark.", text: "They brighten as you pass over, one after another, as if to see you off." },
+            { id: "stones", name: "The Keeper's Stones", at: [60, -330], how: "near", r: 260, agl: 150, coins: 60, hint: "The islet in the Mere is too round, and too bare.", text: "Older than the camp by a thousand years. The doorway looks straight at the Cleft, where the sun goes down at midsummer." },
+            { id: "veil", name: "Behind the Veil", at: [-1772, 497], how: "gate", hdg: 197, w: 38, y: [64, 236], coins: 150, hint: "The great fall leaps from an overhang. There is a gap between the water and the rock.", text: "Dark, deafening, and wet through the vents. Then daylight." },
+            { id: "kettles", name: "The Kettles", at: [905, 2525], how: "near", r: 300, agl: 170, coins: 50, hint: "On cold mornings there is steam over the southern forest.", text: "Three pools, each hotter than the last, blue as a gas flame." },
+            { id: "wreck", name: "The Aircraft in the Trees", at: [-1900, 2505], how: "near", r: 240, agl: 150, coins: 70, hint: "The south-west ridge took someone's aircraft. The forest never let it down.", text: "Both wings still on, thirty metres up. The seats are empty and the doors are open." },
+            { id: "throat", name: "The Whale's Throat", at: [3900, 3330], how: "gate", hdg: 225, w: 30, y: [1, 60], coins: 120, hint: "A long rock like a whale lies off the south-east head. It swallows the tide and gives it back.", text: "In at its side and out at the other, a hundred and fifty metres of dark." },
+            { id: "ledge", name: "Widow's Ledge", at: [3560, 260], how: "land", place: "ledge", coins: 200, hint: "Camp Nine had its stores flown in. Not to the lake: to 'the ledge, on the sunrise side, where nobody looks'.", text: "Two hundred and eighty-five metres of gravel with nothing at the end. Someone kept it swept." },
+        ],
+        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has a bearing on it, east-south-east, and one word: 'Singing.'" },
+        // what stands about (world/epicfinds.js): [model, x, z, heading, more]; y is up from the ground; pack: a model of
+        // the pack (assets/epic/props.glb), else one of assets/env
+        props: [
+            { pack: "tent", at: [751, 690], hdg: 40, s: 1.9 }, { pack: "tent", at: [768, 685], hdg: 300, s: 1.7 }, { pack: "tent", at: [777, 703], hdg: 250, s: 1.9 }, { pack: "campfire_ring", at: [762, 699], hdg: 0, s: 1.3 }, { pack: "picnic_table", at: [756, 708], hdg: 20, s: 1.15 },
+            { pack: "crates_stack", at: [742, 702], hdg: 15, s: 1.3 }, { pack: "crate_wood", at: [745, 709], hdg: 70, s: 1.2 }, { pack: "oil_drum_rusty", at: [739, 706], hdg: 0 }, { pack: "oil_drum_rusty", at: [740.4, 707.6], hdg: 80 }, { pack: "jerry_can", at: [764, 710], hdg: 30 }, { pack: "firewood_stack", at: [772, 712], hdg: 100 }, { pack: "signpost", at: [735, 684], hdg: 300, s: 1.2 }, { pack: "rowboat", at: [716, 636], hdg: 330 }, { pack: "backpack", at: [759, 694], hdg: 10 },
+            { model: "aircraft_wreck", at: [-1900, 2505], y: 17, hdg: 205, tilt: [14, 9], s: 1 },
+            { model: "lighthouse", at: [-3700, 2860], y: -0.4, hdg: 250, s: 1.25 }, { model: "shipwreck", at: [-905, 3560], y: 0, sea: true, hdg: 215, s: 1 },
+        ],
+        // ground trodden bare: [x, z, r]
+        bare: [[760, 700, 17], [60, -330, 19]],
+        // the lights of the grove: plants that glow after dark
+        glow: [{ x: 100, z: -1250, r: 165, n: 420 }, { x: 100, z: -1250, r: 420, n: 700, trees: true }],
+        // the animals: model (of the pack), how many, where [x, z], over what radius r, and how they move (world/wildlife.js):
+        //   circle  birds going round at height y (over the ground, or over the water by abs: true), each on its own ring;
+        //           stir: they scatter up and out as an aircraft comes near
+        //   swim, stand, crawl, flutter
+        //   creature  a large animal made elsewhere: shown only when its model is in the assets' manifest
+        life: [
+            { model: "gull_flying", n: 320, at: [-160, -3930], r: 330, y: [24, 200], abs: true, move: "circle", ring: [25, 130], speed: 11, stir: 420, size: 3, tint: "#f4f4f0" },
+            { model: "gull_flying", n: 26, at: [-3950, 1000], r: 260, y: [14, 60], abs: true, move: "circle", ring: [20, 70], speed: 10, stir: 300, size: 1.3 },
+            { model: "gull_flying", n: 30, at: [3900, 3330], r: 200, y: [100, 170], abs: true, move: "circle", ring: [25, 80], speed: 10, stir: 300, size: 1.3 },
+            { model: "eagle_soaring", n: 3, at: [-1500, 420], r: 260, y: [560, 700], abs: true, move: "circle", ring: [90, 180], speed: 13, size: 1.7 },
+            { model: "eagle_soaring", n: 2, at: [2300, -900], r: 300, y: [900, 1100], abs: true, move: "circle", ring: [120, 220], speed: 13, size: 1.7 },
+            { model: "songbird", n: 60, at: [330, 1010], r: 420, y: [30, 62], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#f0d050" },
+            { model: "songbird", n: 40, at: [-2300, 700], r: 330, y: [40, 90], move: "circle", ring: [10, 50], speed: 9, stir: 220, size: 2.6, tint: "#e05038" },
+            { model: "heron", n: 12, at: [190, -80], r: 1000, move: "stand", where: "shore", size: 1.15 }, { model: "heron", n: 6, at: [2350, -2780], r: 280, move: "stand", where: "shore", size: 1.15 },
+            { model: "duck", n: 26, at: [640, 330], r: 160, move: "swim", speed: 0.35, size: 1.3 }, { model: "duck", n: 14, at: [2350, -2780], r: 120, move: "swim", speed: 0.3, size: 1.3 },
+            { model: "deer_grazing", n: 11, at: [1080, -40], r: 330, move: "stand", where: "open", size: 1.05 }, { model: "deer_standing", n: 5, at: [1040, -60], r: 330, move: "stand", where: "open", size: 1.05 },
+            { model: "deer_grazing", n: 7, at: [-3480, 1080], r: 150, move: "stand", where: "open", size: 1.05 },
+            { model: "butterfly_a", n: 50, at: [905, 2525], r: 80, y: [0.5, 3.5], move: "flutter", size: 1.6 }, { model: "butterfly_b", n: 40, at: [760, 700], r: 45, y: [0.5, 3], move: "flutter", size: 1.6 }, { model: "butterfly_b", n: 40, at: [1440, -430], r: 90, y: [0.5, 3], move: "flutter", size: 1.6 },
+            { model: "crab", n: 24, at: [-3860, 1060], r: 120, move: "crawl", where: "beach", size: 1.4 }, { model: "seal_on_rock", n: 5, at: [-3700, 2860], r: 130, move: "stand", where: "beach", size: 1.1 },
+            { creature: "longneck", n: 5, at: [820, 420], r: 190, move: "wade", hours: [4.5, 7.5], size: 1 },
+        ],
+
     },
 ];
 
@@ -149,6 +205,6 @@ export const ISLES = [
 //   mirror      steps the lakes' reflections of the mountains are looked for in (0: only the sky)
 //   mist, sheets  share of the mist cards; layers of falling water
 export const TIERS = {
-    high: { far: 7000, farCells: 256, cells: 32, split: 1.7, ease: 4200, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 16, mist: 1, sheets: 3, triplanar: true },
+    high: { far: 7000, farCells: 256, cells: 32, split: 1.45, ease: 5500, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 16, mist: 1, sheets: 3, triplanar: true },
     balanced: { far: 5000, farCells: 128, cells: 32, split: 1.05, ease: 7000, leaf: 176, relief: 512, light: 192, trees: { imp: 2400, full: 350, thin: 0.4, mesh: 110, density: 0.6 }, workers: 2, perFrame: 1, mirror: 7, mist: 0.5, sheets: 2, triplanar: false },
 };
