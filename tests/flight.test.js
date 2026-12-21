@@ -2856,7 +2856,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const sp = await browser.newPage({ viewport: { width: 640, height: 360 } }), serr = [];
         sp.on("pageerror", e => serr.push(e.message));
         await sp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the home islands have undergrowth by their ground, clear of strips, beaches and water", "the bushes and saplings sway by their wind channel", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
         else {
             const sc = await sp.evaluate(async () => {
@@ -2943,6 +2943,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await sp.close();
     }
+    // (?noepic here and on the pages below that test the chain islands: Veilcrown has its own test, on the GPU)
     // the ground cover (world/cover.js, world/groundcover.js): grass and flowers round the camera, by the ground's rules
     // (nothing on or beside a strip, on its apron, in the sea, on sand or rock), the same clumps in the same spots
     // every time, at home and on the generated land, and within the tier's caps
@@ -2950,7 +2951,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const gp = await browser.newPage({ viewport: { width: 480, height: 270 } }), gerr = [];
         gp.on("pageerror", e => gerr.push(e.message));
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html?noepic`);
         const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
         const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
@@ -3038,7 +3039,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const bp = await browser.newPage({ viewport: { width: 640, height: 360 } }), berr = [];
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
@@ -3066,7 +3067,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         np.on("pageerror", e => nerr.push(e.message));
         await np.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await nctx.route(/\/assets\/env\//, r => r.abort());
-        const why = await openGame(np, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(np, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) check("without the scenery files the procedural islands stay", false, why);
         else {
             const nb = await np.evaluate(async () => {

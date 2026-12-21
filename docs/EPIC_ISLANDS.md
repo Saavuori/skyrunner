@@ -46,12 +46,15 @@ is a jungle floor 300 m up, a lake (the Mere), and mist most mornings. The rim h
 lake runs out through it and falls 225 m (the Veil) into a hollow the shape of a theatre, then down a canyon to the sea.
 At the back of the crown, framed exactly in the gap as you come in, stands the Fang.
 
+In the game: ![The crater lake](art/epic/floatplane.webp) ![Blindwater and the Thread](art/epic/blindwater.webp) ![The Veil](art/epic/veil.webp) ![Dawn over the Mere](art/epic/dawn.webp)
+
 - **Mood:** wet green, vertical, the sound of water before you see it. Dawn mist in the crater, gold light through the
   Cleft at the end of the day (it faces the setting sun).
 - **The flying:** the canyon (150 m wide at the water, 400 m at the rims), the climb over the Veil, the Cleft. For the brave:
   behind the water, between the fall and the cliff.
 - **Strips:** *Landfall* (grass, 560 m, on the delta by the sea: anyone's first visit). *Mere Strip* (grass, 430 m, 2% uphill,
   309 m up inside the crater): one way in over the lake with the Fang filling the windscreen, one way out over the falls.
+  With floats, the lake itself.
   *Widow's Ledge* (gravel, 285 m, 5%, 470 m up on the outside of the rim): on no chart.
 - **Animals:** gulls and terns on the north cliffs, an eagle over the Cleft, herons and ducks on both lakes, deer at the lake
   at dawn, butterflies in the clearings, crabs and a seal at the delta. Larger ones later (see "Creatures").

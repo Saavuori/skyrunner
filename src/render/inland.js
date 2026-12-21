@@ -237,7 +237,7 @@ const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 export const dawnAt = h => Math.max(ramp(3.5, 5.6, h) * (1 - ramp(7.6, 9.8, h)), 0.45 * ramp(18.2, 20, h) * (1 - ramp(22, 24, h)));
 export function watersFrame(V, cam, t, dt) {
     const near = V.near < 9000;
-    V.waters.mist.visible = V.near < 14000;
+    V.waters.mist.visible = near;
     // the light as shown: the sun's and the sky's colours by the sun's height
     const s = V.U.sun.value.y, day = Math.min(1, Math.max(0, (s + 0.02) / 0.16)), night = V.U.night.value;
     dayK.value = night > 0.5 ? 0.06 : day;

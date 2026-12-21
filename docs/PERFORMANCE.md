@@ -803,3 +803,27 @@ counted.
 - The GPU's own time per frame isn't measured; on this card it is hidden inside the frame time. WebGPU timestamp
   queries (`trackTimestamp` in three.js) could add it where the browser allows them.
 - The perf run is short. Long-session numbers (memory growth, thermal throttling) need a real device.
+
+## Veilcrown, the first authored island (22 December 2026)
+
+`node tests/perf.js --secs=4 --scenes=strip,isle-sea,isle-canyon,isle-crater`, WebGPU, one run while other builds used the
+machine, so read each against `strip` (Home Key's runway, the heaviest scene before it) in the same run, not against
+the tables above. Frame, ms (average / p95), draws as `renderer.info` counts them (it counts every copy in a batch on
+WebGPU) and triangles:
+
+| Scene | High | Balanced |
+| --- | --- | --- |
+| strip | 16.9 / 34.6, 655 draws, 1.71 M | 5.8 / 7.4, 274 draws, 450k |
+| isle-sea: towards it at 1,500 ft | 9.9 / 13.1, 188 draws, 649k | 5.0 / 7.2, 104 draws, 303k |
+| isle-canyon: low up the river | 26.1 / 33.7, 1,204 draws, 1.71 M | 7.1 / 8.9, 157 draws, 428k |
+| isle-crater: over the lake | 14.6 / 21.8, 1,457 draws, 1.12 M | see below |
+
+- Objects really drawn (`__sky.objectsIn`, every pass, High): from Home Key the island is 3 of 130; in the canyon 203 of
+  324, over the 200 budget for High. Merging the far tiles or the far tree chunks is the next step there.
+- Balanced stays inside its budgets for triangles and costs about what Home Key's strip costs.
+- The canyon on High spends about 8 ms a frame (on the busy machine) outside `render()`, against 1 ms at the strip: mostly
+  the ground cover's cells, which ask the island's ground and forest at every spot. Worth caching if it shows.
+- The light map takes about 0.2 s in a worker each time the sun has moved 0.7° (every four seconds or so in flight).
+- **For the Quest 3** (limit 1.5 M triangles and 350 draws, both eyes): Balanced's island is about 430k triangles and 160 draws
+  for one eye. With single-pass instanced stereo that is about 0.9 M triangles and the same draws, which leaves room for the
+  cockpit; the falls' and mist's overdraw is the thing to watch.
