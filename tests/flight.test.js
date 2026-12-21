@@ -2648,6 +2648,83 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
+        // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
+        // a float target at 1,024 points and read back, against the model the floats ride
+        const gpu = await page.evaluate(async () => {
+            const s = window.__sky, R = await import("/src/render/sea.js"), G = await import("/src/render/graphics.js"), T = await import("three"), N = await import("three/tsl"), W = s.sea.waves, S = s.sea.SEAS, B = s.sea.SEA.surf;
+            s.respawn(); s.setWeather("showers"); s.setWind(10, 0.6); s.sea.sync(); const t = 512.375; s.sea.frame(t);
+            const w = 64, h = 16, rt = new T.RenderTarget(w, h, { type: T.FloatType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+            rt.texture.generateMipmaps = false;
+            const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), O = s.sea.seaU.uOrigin.value.clone(), kw = 0.7, ks = 0.9, expo = 0.6;
+            const p = N.uv().mul(N.vec2(1700, 900)).add(N.vec2(-650, 240)), depth = N.uv().x.mul(5.5).sub(0.6);
+            const wv = R.waveNodes(p, 0, S.n, () => N.float(1), N.float(kw), N.float(ks), true), sf = R.surfOf(p.add(s.sea.seaU.uOrigin), depth, N.float(expo));
+            const read = async v => {
+                const m = new T.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false }); m.fragmentNode = v; m.userData.flat = true;
+                const q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(); q.frustumCulled = false; sc.add(q);
+                G.renderer.setRenderTarget(rt); G.renderer.render(sc, cam); G.renderer.setRenderTarget(null);
+                const a = await G.renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); m.dispose(); q.geometry.dispose(); return a;
+            };
+            const a = await read(N.vec4(p, wv.h, depth)), b = await read(N.vec4(wv.d, wv.pin, sf.h)), c = await read(N.vec4(wv.sl, 0, 1));
+            rt.dispose();
+            const out = { at: 0, h: 0, d: 0, surf: 0, slope: 0, high: 0, surfHigh: 0, n: w * h }, o = {};
+            const surf = S.surfH * (B.lee + (1 - B.lee) * expo);
+            for (let i = 0; i < w * h; i++) {
+                const j = i * 4, x = a[j] + O.x, z = a[j + 1] + O.y, f = W.waveFrom(S, x, z, t, kw, ks), e = W.surfAt(x, z, t, a[j + 3], surf);
+                out.h = Math.max(out.h, Math.abs(f[1] - a[j + 2])); out.high = Math.max(out.high, Math.abs(f[1]));
+                out.d = Math.max(out.d, Math.abs(f[0] - x - b[j]), Math.abs(f[2] - z - b[j + 1]));
+                // (a crest's steep front may fall between the two roundings of the phase: the 99th percentile counts)
+                (out.sf = out.sf || []).push(Math.abs(e - b[j + 3])); out.surfHigh = Math.max(out.surfHigh, e);
+                // the surface physics meets where that water has gone: its height, and its slope out of the shader's
+                W.waveAt(S, x + b[j], z + b[j + 1], t, o, kw, ks);
+                out.at = Math.max(out.at, Math.abs(o.h - a[j + 2]));
+                out.slope = Math.max(out.slope, Math.abs(o.sx - c[j]), Math.abs(o.sz - c[j + 1]));
+            }
+            out.surf = out.sf.sort((x, y) => x - y)[Math.floor(out.sf.length * 0.99)]; delete out.sf;
+            s.setWeather("fair"); s.setWind(0, 0); s.respawn();
+            return out;
+        });
+        check("the shader draws the surface physics rides", gpu.high > 0.6 && gpu.h < 0.003 && gpu.d < 0.003 && gpu.at < 0.02 && gpu.slope < 0.03 && gpu.surfHigh > 0.2 && gpu.surf < 0.003,
+            `${gpu.n} points read back from the GPU (waves to ±${gpu.high.toFixed(2)} m, breakers to ${gpu.surfHigh.toFixed(2)} m): height within ${gpu.h.toExponential(1)} m, sideways ${gpu.d.toExponential(1)} m, breakers ${gpu.surf.toExponential(1)} m; the floats' look-up of it within ${gpu.at.toExponential(1)} m, slope ${gpu.slope.toExponential(1)}`);
+        // the golden flights the VR build's C# model is held to (tests/fixtures/golden-flights.json): the stored inputs
+        // flown again give the stored states, bit for bit
+        const gf = await page.evaluate(async doc => {
+            const s = window.__sky, sys = await import("/src/flight/systems.js"), ph = await import("/src/flight/physics.js"), sv = s.save, st = s.st, h = 1 / 240;
+            const keep = { profile: sv.profile, plane: sv.plane, up: Object.assign({}, sv.up), at: sv.at }, out = [];
+            for (const F of doc.flights) {
+                sv.profile = F.profile; sv.plane = F.plane; for (const k of Object.keys(sv.up)) sv.up[k] = F.up[k] || 0; sv.at = "home.strip.00";
+                s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0);
+                const A = F.start;
+                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else st[k] = A[k];
+                ph.windV.fromArray(F.windV); st.wheels = F.states[0][19];
+                const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => F.SP[k] !== s.SP[k]).join();
+                for (let i = 0; i < F.steps && s.state === "fly"; i++) {
+                    const u = F.controls[ci]; if (u && u[0] === i) { ci++; [, c.e, c.a, c.r, st.thr, st.flaps, st.spoil] = u; st.brake = !!u[7]; }
+                    sys.ENGINES.simple.tick(h);
+                    st.flapPos += Math.max(-h * 0.6, Math.min(h * 0.6, st.flaps - st.flapPos)); st.spoilPos += Math.max(-h * 1.5, Math.min(h * 1.5, st.spoil - st.spoilPos));
+                    if (st.fuel > 0) { st.fuel -= h * s.SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) st.fuel = 0; }
+                    st.t += h; s.physics(h, c);
+                    if ((i + 1) % F.every === 0) { const w = F.states[si++], g = [...st.pos.toArray(), ...st.vel.toArray(), ...st.q.toArray(), ...st.w.toArray()]; g.forEach((v, j) => worst = Math.max(worst, Math.abs(v - w[j + 1]))); }
+                }
+                out.push({ name: F.name, worst, sp, whole: si === F.states.length });
+            }
+            Object.assign(sv, keep); s.spec(); s.refreshLand(); s.respawn(); ph.windV.set(0, 0, 0);
+            return out;
+        }, JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "golden-flights.json"), "utf8")));
+        check("the golden flights fly as stored", gf.length === 4 && gf.every(f => f.whole && f.worst < 1e-9 && !f.sp), gf.map(f => `${f.name}: ${f.whole ? "" : "cut short, "}worst ${f.worst.toExponential(1)}${f.sp ? ", spec() differs in " + f.sp : ""}`).join("; "));
+        // floats on a runway: they stand on their wheels where they are put, roll, and fly off
+        const amph = await page.evaluate(() => {
+            const s = window.__sky, st = s.st; s.save.up.floats = 1; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); st.brake = false;
+            const y0 = st.pos.y, p0 = st.pos.clone(); let hop = 0, sink = 0;
+            for (let i = 0; i < 180; i++) { s.tick(1 / 60); hop = Math.max(hop, st.pos.y - y0); sink = Math.max(sink, y0 - st.pos.y); }
+            const wheels = st.wheels, moved = Math.hypot(st.pos.x - p0.x, st.pos.z - p0.z); let off = 0;
+            for (let i = 0; i < 60 * 40 && s.state === "fly"; i++) { st.thr = 1; st.flaps = 1; const f = st.pos.clone().set(0, 0, -1).applyQuaternion(st.q); s.stick.y = st.ias > 26 ? Math.max(-1, Math.min(1, (0.13 - f.y) * 5)) : 0; s.tick(1 / 60); if (!st.wheels && st.pos.y > y0 + 3) { off = Math.hypot(st.pos.x - p0.x, st.pos.z - p0.z); break; } }
+            const r = { hop, sink, wheels, moved, off, state: s.state }; s.stick.y = 0; s.save.up.floats = 0; s.spec(); s.respawn(); return r;
+        });
+        check("floats: they stand on a runway on their own wheels, and fly off it", amph.state === "fly" && amph.hop < 0.1 && amph.sink < 0.2 && amph.wheels === 3 && amph.moved < 1 && amph.off > 60 && amph.off < 450,
+            `rising ${amph.hop.toFixed(2)} m and settling ${amph.sink.toFixed(2)} m where they are put, ${amph.wheels} wheels down; airborne after ${amph.off.toFixed(0)} m`);
+        // the hangar has a view for every upgrade, and stands the aircraft on its floats
+        const hang = await page.evaluate(async () => { const H = await import("/src/ui/hangar.js"), U = await import("/src/data/upgrades.js"); return { missing: U.UPGRADES.filter(u => !H.FOCUS[u.id]).map(u => u.id) }; });
+        check("the hangar has a view of every upgrade", hang.missing.length === 0, hang.missing.join(", ") || "all of them");
     }
 
     // ---------- step 4b: the island scenery from assets/env/ ----------

@@ -20,6 +20,6 @@ export const UPGRADES = [
         looks: ["A red cargo pod under the belly", "A bigger cargo pod", "Cargo doors on both sides", "A long cargo pod with a gold band"] },
     // amphibious floats (data/sea.js FLOATS): the aircraft alights on the sea and takes off from it, and still uses
     // the strips on the wheels in its floats; their drag slows the cruise
-    { id: "floats", name: "Floats", desc: "Amphibious floats: alight on the sea and take off from it, and still land on the strips. Their drag costs some cruise speed, and a rough sea takes care.", cost: [900], add: { floats: 1 }, scale: { cd0: 0.22 },
+    { id: "floats", name: "Floats", desc: "Amphibious floats: alight on the sea and take off from it, and still land on the strips. Their drag costs some cruise speed, and a rough sea needs care.", cost: [900], add: { floats: 1 }, scale: { cd0: 0.22 },
         looks: ["Two floats under the fuselage, with wheels in them"] },
 ];

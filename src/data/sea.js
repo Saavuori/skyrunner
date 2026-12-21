@@ -1,6 +1,6 @@
 // ---------- content: the sea's waves ----------
 // Plain data, no logic: world/waves.js turns it into the sea state of a flight (a sum of trochoidal waves), which the
-// drawing (render/sea.js), the flight model (flight/water.js) and the sound all read. src/data/validate.js checks it.
+// drawing (render/sea.js), the flight model (flight/physics.js) and the sound all read. src/data/validate.js checks it.
 // Bump VERSION when a number changes in a way a test, a save or the VR build's port should notice.
 export const VERSION = 1;
 

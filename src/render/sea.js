@@ -83,12 +83,12 @@ export function drawShore(x, z) {
 }
 // ---------- the sea's uniforms ----------
 // WA, WB: the waves, one vec4 pair each (seaFrame): WA = (k·dx, k·dz, the phase now at the texture origin, amplitude),
-// WB = (q·a·dx, q·a·dz, wavelength, q·a·k). trail, rings, cells: what disturbs the water (below).
+// WB = (q·a·dx, q·a·dz, wavelength, q·a·k). trail, rings, cells: what disturbs the water (below; a trail point's strength is negative for wash).
 const NT = 12, NR = 4, NC = 4;
 const V4 = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)),
     WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
-    uCenter: uniform(new THREE.Vector2()), trail: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uWash: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
+    uCenter: uniform(new THREE.Vector2()), trail: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
 const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
 // GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
@@ -116,7 +116,7 @@ function localOf(M, on) {
 }
 // the breakers (world/waves.js surfAt): v the phase past the crest, amp their height here, h the surface's
 const brk = v => max(sstep(0, 0.45, v).oneMinus(), sstep(0.86, 1, v));
-function surfOf(pAbs, depth, expo) {
+export function surfOf(pAbs, depth, expo) {
     const B = SEA.surf, w = B.wob;
     const wob = sin(pAbs.x.mul(w[1]).add(pAbs.y.mul(w[2]))).add(sin(pAbs.x.mul(w[3]).add(pAbs.y.mul(w[4])))).mul(w[0]);
     const v = fract(depth.mul(B.k).add(seaU.uSurf.y).add(wob).sub(0.9));
@@ -130,15 +130,20 @@ function surfOf(pAbs, depth, expo) {
 const effects = Fn(([p, dist]) => {
     const S = seaU, sl = vec2(0).toVar(), fm = float(0).toVar(), rn = float(0).toVar();
     If(S.uFx.greaterThan(0.5), () => {
+        // the place in the trail nearest the point, measured in the trail's own half-widths there: one ribbon, with no
+        // seams where its pieces meet. nr: (that distance u, the half-width, the strength, 1 for wash); nd: which way
+        const nr = vec4(9, 1, 0, 0).toVar(), nd = vec2(0).toVar();
         for (let j = 0; j < NT - 1; j++) {
             const a = uTrail.element(int(j)), b = uTrail.element(int(j + 1));
             const ba = b.xy.sub(a.xy), pa = p.sub(a.xy), t = clamp(dot(pa, ba).div(max(dot(ba, ba), 1e-4)), 0, 1);
-            const dv = pa.sub(ba.mul(t)), d = length(dv), w = mix(a.z, b.z, t), it = mix(a.w, b.w, t);
-            // churned water down the middle, and the wake's two arms at its edges
-            // (air blown down on the water, uWash, only ruffles a streak: no arms, little foam)
-            fm.assign(max(fm, it.mul(max(sstep(w.mul(0.45), w.mul(0.1), d).mul(S.uWash.mul(-0.6).add(1)), sstep(w.mul(0.2), 0, abs(d.sub(w.mul(0.9)))).mul(0.7).mul(S.uWash.oneMinus())))));
-            sl.addAssign(dv.div(max(d, 0.01)).mul(sin(d.mul(2.2).sub(S.uFxT.mul(5))).mul(sstep(w.mul(0.5), w, d)).mul(sstep(w.mul(2), w.mul(1.1), d)).mul(it).mul(0.2)));
+            const dv = pa.sub(ba.mul(t)), w = mix(a.z, b.z, t), u = length(dv).div(w);
+            If(u.lessThan(nr.x).and(max(abs(a.w), abs(b.w)).greaterThan(0.001)), () => { nr.assign(vec4(u, w, mix(abs(a.w), abs(b.w), t), mix(step(a.w, -1e-5), step(b.w, -1e-5), t))); nd.assign(dv); });
         }
+        // churned water down the middle, and the wake's two arms at its edges
+        // (air blown down on the water, wash, only ruffles a streak: no arms, little foam)
+        const u = nr.x, w = nr.y, it = nr.z, wake = nr.w.oneMinus(), d = u.mul(w);
+        fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)), sstep(0.22, 0, abs(u.sub(0.9))).mul(0.6).mul(wake))));
+        sl.addAssign(nd.div(max(d, 0.01)).mul(sin(d.mul(2.2).sub(S.uFxT.mul(5))).mul(sstep(0.4, 0.9, u)).mul(sstep(1.9, 1.1, u)).mul(it).mul(0.22)));
         for (let k = 0; k < NR; k++) {
             const R = uRings.element(int(k)), pr = p.sub(R.xy), d = length(pr);
             sl.addAssign(pr.div(max(d, 0.01)).mul(sin(d.sub(R.z).mul(2.6)).mul(sstep(3, 0, abs(d.sub(R.z)))).mul(R.w).mul(0.45)));
@@ -205,11 +210,13 @@ const seaMaterial = ({ displace, nFrag }) => {
     const wander = (a, b, c, d, ch, lo = 0.25) => mix(float(lo), float(1.35), smoothstep(0.2, 0.8, texture(noiseTex, m2(a, b, c, d, q).add(0.31))[ch]));
     // the far swell: the ripple map turned and stretched, taking over where the simulated swell has faded out
     const swell = ripple(m2(3, 1, -1, 3, q).add(vec2(0.0011, 0.0007).mul(t)), true).mul(0.22).mul(smoothstep(4000, 16000, dist).oneMinus()).mul(wOf(uWB.element(int(1)).z).oneMinus());
-    const g = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(1500, 7000, dist).mul(0.75).oneMinus()).mul(wander(5, -3, 3, 5, "g"))
+    const g0 = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(1500, 7000, dist).mul(0.75).oneMinus()).mul(wander(5, -3, 3, 5, "g"))
         .add(ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()).mul(wander(7, 4, -4, 7, "r", 0.4)))
         .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()).mul(wander(13, -9, 9, 13, "g", 0.5)))
         .add(ripple(m2(368, -144, 144, 368, q).add(vec2(0.03, 0.02).mul(t)), false).mul(0.1).mul(smoothstep(100, 450, dist).oneMinus()))
-        .add(swell)
+        .add(swell);
+    // the finest ripples, close by, on High: what the eye has to go by at a float's height
+    const g = (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).mul(0.3).mul(smoothstep(15, 130, dist).oneMinus())) : g0)
         .mul(rough).mul(L.lee.mul(0.6).add(0.4))
         .sub(wv.sl).sub(sfSl).add(fx.xy);
     // crests sharpen: where the waves crowd the surface together, its normal leans further
@@ -230,7 +237,12 @@ const seaMaterial = ({ displace, nFrag }) => {
     // (Worked out everywhere and masked, since a texture can't be sampled inside a branch in WebGPU.)
     const brk1 = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
     const zone = sstep(4.5, 1.5, depth).mul(sstep(-SEA.surf.up, 0.1, depth)), fk = mix(0.4, 1, clamp(sf.amp.div(0.3), 0, 1));
-    const crest = max(sstep(0.8, 0.97, sf.v), sstep(0.32, 0.02, sf.v).mul(0.8)).mul(smoothstep(0.35, 0.65, brk2.add(brk1.mul(0.4))));
+    // foam is lace: a cover c (0..1) of it is solid where it is thick and breaks into holes and threads where it
+    // thins, over two scales of the noise; far off, where the holes are too small to see, just its cover
+    const l1 = texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r, l2 = texture(noiseTex, p.div(1.9)).g, laceN = l1.mul(0.6).add(l2.mul(0.4));
+    const near = smoothstep(60, 260, dist).oneMinus();
+    const lace = c => mix(c, sstep(c.mul(-0.75).add(0.78), c.mul(-0.75).add(0.92), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
+    const crest = max(sstep(0.78, 0.97, sf.v), sstep(0.42, 0.02, sf.v).mul(0.85)).mul(smoothstep(0.3, 0.6, brk2.add(brk1.mul(0.4))));
     const wash = sstep(0.9, 0.2, depth).mul(brk(sf.v).mul(0.6).add(0.4));
     const foam = clamp(zone.mul(crest.add(wash.mul(0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
@@ -260,7 +272,7 @@ const seaMaterial = ({ displace, nFrag }) => {
     const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8);
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
-    const foamAll = max(max(foam, line), max(caps, wake));
+    const foamAll = lace(clamp(max(max(foam, line), max(caps, wake)), 0, 1));
     const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
     const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
@@ -347,11 +359,12 @@ export function seaFrame(S, t) {
 const TRAIL = [], RINGS = [];
 let trailId = null;
 export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1) {
-    if (id !== trailId) { TRAIL.length = 0; trailId = id; }
-    seaU.uWash.value = id === "wash" ? 1 : 0;
+    // (the wash of the air is kept apart from a wake point by point, by its sign: a wake goes on behind as its maker lifts off)
+    const wash = id === "wash";
+    if (!wash && id !== trailId) { if (trailId !== null) TRAIL.length = 0; trailId = id; }
     const h = TRAIL[0];
-    if (h && Math.hypot(x - h.x, z - h.z) < Math.max(1.5, h.gap)) { h.s = Math.max(h.s, strength); return; }
-    TRAIL.unshift({ x, z, w: width, spread, s: strength, gap: h ? Math.min(9, Math.max(1.5, Math.hypot(x - h.x, z - h.z) * 0.9)) : 1.5 });
+    if (h && Math.hypot(x - h.x, z - h.z) < Math.max(1.5, h.gap)) { if (h.wash === wash) h.s = Math.max(h.s, strength); return; }
+    TRAIL.unshift({ x, z, w: width, spread, wash, s: strength, gap: h ? Math.min(9, Math.max(1.5, Math.hypot(x - h.x, z - h.z) * 0.9)) : 1.5 });
     if (TRAIL.length > NT) TRAIL.length = NT;
 }
 export function seaRing(x, z, strength = 1, speed = 2.2) {
@@ -365,7 +378,7 @@ export function seaFxFrame(dt, cells = [], rain = 0) {
     const U = seaU, O = texOrigin;
     for (let i = TRAIL.length - 1; i >= 0; i--) { const e = TRAIL[i]; e.w += e.spread * dt; e.s -= dt * (0.11 + 0.05 * e.s); if (e.s <= 0 && i === TRAIL.length - 1) TRAIL.pop(); }
     for (let i = RINGS.length - 1; i >= 0; i--) { const e = RINGS[i]; e.r += e.v * dt; e.s -= dt * 0.3; if (e.s <= 0) RINGS.splice(i, 1); }
-    for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) : 0); else U.trail[i].set(0, 0, 1, 0); }
+    for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) * Math.min(1, (TRAIL.length - 1 - i) / 5) * (e.wash ? -1 : 1) : 0); else U.trail[i].set(0, 0, 1, 0); }
     for (let i = 0; i < NR; i++) { const e = RINGS[i]; if (e) U.rings[i].set(e.x - O.x, e.z - O.y, e.r, e.s); else U.rings[i].set(0, 0, 1, 0); }
     U.uFx.value = TRAIL.length || RINGS.length ? 1 : 0;
     for (let i = 0; i < NC; i++) { const c = cells[i]; if (c) U.cells[i].set(c.x - O.x, c.z - O.y, c.R, 0); else U.cells[i].set(0, 0, 0, 0); }

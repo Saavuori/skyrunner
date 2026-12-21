@@ -165,12 +165,12 @@ function waterFrame(dt) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = seaHeight(groundAt, pos.x, pos.z, seaT);
         if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k);
         // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
-        sprayAcc += dt * (V > 2 ? 3 + 14 * k : 0);
+        sprayAcc += dt * (V > 2 ? 4 + 26 * k : 0);
         while (sprayAcc >= 1) {
             sprayAcc -= 1;
             const s = Math.random() < 0.5 ? -1 : 1;
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
-            emit(_sp, { n: 1, color: "#eef4f6", size: 0.5 + 0.9 * k, grow: 2.5 + 3 * k, life: 0.7 + 0.5 * k, spread: 0.5, up: 1 + 3.5 * k, speed: 1.5 + 0.12 * V, opacity: 0.35 + 0.3 * k });
+            emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
         }
     } else if (pos.y < 14 && V > 12) {
         // a low pass: the wash ruffles a streak of water behind, and lifts a little mist when very low

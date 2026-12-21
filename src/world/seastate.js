@@ -16,12 +16,13 @@ export function syncSea(wind, kind, gust) {
 let held = null;
 export function seaBefore(x, z) { held = phasesAt(SEAS, x, z); }
 export function seaAfter(x, z) { if (held) reframeSea(SEAS, held, x, z); held = null; NEAR.x = 1e12; }
-// The sea round a point: looked up again once the point has moved `step` m from the last (the ground's height is
-// costly, and the depth and the lee change slowly). Deterministic for a flight: it depends only on the path flown.
-const NEAR = { x: 1e12, z: 0, L: { ...OPEN } };
-export function nearSea(ground, x, z, step = 4) {
-    const dx = x - NEAR.x, dz = z - NEAR.z;
-    if (dx * dx + dz * dz > step * step) { NEAR.x = x; NEAR.z = z; localSea(SEAS, ground, x, z, NEAR.L); }
+// The sea round a point: looked up at the middle of the 4 m square of the frame it is in, and again when it is in
+// another (the ground's height is costly, and the depth and the lee change slowly). So it is a function of the place
+// alone, whatever path led there.
+const STEP = 4, NEAR = { x: 1e12, z: 0, L: { ...OPEN } };
+export function nearSea(ground, x, z) {
+    const cx = (Math.floor(x / STEP) + 0.5) * STEP, cz = (Math.floor(z / STEP) + 0.5) * STEP;
+    if (cx !== NEAR.x || cz !== NEAR.z) { NEAR.x = cx; NEAR.z = cz; localSea(SEAS, ground, cx, cz, NEAR.L); }
     return NEAR.L;
 }
 export function forgetNear() { NEAR.x = 1e12; }
