@@ -28,8 +28,8 @@ Much of the "next level" list is already in the game:
   wind and the weather's fetch (0.15 m of swell and ripple on a calm day, 0.4 m in a 10 kt breeze, 1.2 to 1.4 m under
   showers at 20 kt), a slow swell arrives from another bearing, and the crests sharpen up to a set steepness.
   Deterministic (the project's sine), on the flight clock, carried through moves of the floating origin. It gives
-  the height, slope and water velocity at a point; the shader is sent the same waves, and a test holds the two to
-  within 2 cm on a rough sea.
+  the height, slope and water velocity at a point; the shader is sent the same waves, and a test reads the real
+  shader's surface back from the GPU and holds the two together (0.1 mm on a rough sea).
 - **Drawn from it** (shots 130 to 137, 102 to 104). On High the sea near the camera is a polar grid moved by the
   waves, each fading out where the grid's cells grow past its length, flat beyond; the normal comes from the same
   waves, weighted by each one's length against the pixel, so from 1,500 ft the swell and the wind sea read as wave
@@ -43,12 +43,19 @@ Much of the "next level" list is already in the game:
   own motion. A calm take-off runs about 490 m; a calm landing is as gentle as a runway's; a rough sea pitches the
   aircraft 7° at rest, doubles the take-off run or breaks a float, and a wingtip in the water capsizes it. The same
   result at 30, 60 and 144 fps to the last bit. A wheeled aircraft ditches on the wave, not at height zero;
-  land-plane flights that don't touch the sea are bit-for-bit as before (the golden flights are unchanged).
+  land-plane flights that don't touch the sea are bit-for-bit as before (a test now flies `tests/fixtures/golden-flights.json`
+  again and gets every stored state exactly).
+- **Put right in review.** The aircraft stood 0.55 m too low on a strip with floats fitted (their wheels were pushed
+  into the ground); the hangar had no view of the Floats upgrade; the wake was drawn as overlapping arcs and vanished
+  as the aircraft lifted off; whitecaps and surf were smooth white blobs and are now broken, lacy foam; fine ripples
+  close to the camera on High.
 - **Effects from the same place.** A wake behind the floats with two arms and wavelets, spray from the bows, a ring
   where the aircraft alights, the streak a low pass's propeller wash ruffles (written so a rotor's downwash can
   drive it), rain rings under showers; surf and the water along the hulls are heard by the sea state.
 - **Not done:** lakes and rivers are still not drawn (the drainage model knows where they are; drawing them is a
-  step of its own); the sand does not stay dark after the swash; no refraction by the moved surface.
+  step of its own); the sand does not stay dark after the swash; no refraction by the moved surface; on Balanced the sea is
+  drawn flat, so in a rough sea the floats visibly ride waves that are only shaded.
+
 ## Detail props and wildlife for the Quest build: things to find on foot (21 December 2026)
 
 Art only, for the native Quest 3 build, where the pilot can now get out and walk. Nothing in the web game, its

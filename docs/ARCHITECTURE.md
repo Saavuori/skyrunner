@@ -82,7 +82,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
 | | `world/waves.js` | The wave model, pure and deterministic (`dmath.js`): `setSea` (wind and weather to twelve trochoidal waves), `waveAt` (height, slope, the water's velocity at a point), `localSea` (shoaling and lee at a point), `surfAt` (the breakers), `reframeSea` (the phases carried through a move of the floating origin). "The sea" below. |
 | | `world/seastate.js` | The live sea (`SEAS`), kept to the wind and weather by `syncSea` (from `tick.js` before the physics steps, and `main.js`), and `nearSea`, the cached local factors the flight model reads. |
-| | `render/sea.js` (132) | The sea drawn from the wave model (`seaFrame` sends it to the shader; the moved polar grid on High, the flat grid on Balanced, `setSeaDetail`; whitecaps, streaks, the wake, rings and rain rings, `seaTrail`/`seaRing`/`seaFxFrame`), over the ripple map (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
+| | `render/sea.js` | The sea drawn from the wave model (`seaFrame` sends it to the shader; the moved polar grid on High, the flat grid on Balanced, `setSeaDetail`; whitecaps, streaks, the wake, rings and rain rings, `seaTrail`/`seaRing`/`seaFxFrame`), over the ripple map (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
 | | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
@@ -865,7 +865,8 @@ height and peak period grow with the wind and the weather's fetch (`Hs = min(0.0
 is `theta = k d·p − sqrt(g k) t + phase`; the height is the sum of `a cos theta`, the water moves `−q a d sin theta`
 sideways. It uses the project's sine (`dsincos`), so physics is the same in every browser; the shader sums the same
 waves with the GPU's sine from uniforms `seaFrame` fills each frame (`WA`, `WB`: the phase is taken at the texture
-origin in doubles, so it stays exact far from the origin), and a test checks the two surfaces agree. The sea's
+origin in doubles, so it stays exact far from the origin), and a test reads the shader's own surface
+back from the GPU and checks that the two agree. The sea's
 clock is the flight clock (`st.t`), so a paused game holds the waves still and the physics is repeatable; a move of
 the floating origin carries every wave's phase across (`seaBefore`/`seaAfter`).
 
@@ -881,11 +882,13 @@ cell, so there is no ring where moving stops; out to 200 km the same grid goes o
 its normal from the same sum, each wave weighted by its length against the pixel's footprint, so from altitude the
 swell reads as wave trains and the short waves average out instead of aliasing; the ripple map stands for the waves
 too short to simulate. Whitecaps appear where the wind sea's crests pinch (`uCap`, by wind), with streaks of foam
-down the wind above `foam.streak` m/s. On Balanced the sea is the flat grid as before, shaded by eight of the waves.
+down the wind above `foam.streak` m/s; all the foam goes through one lace (`lace`: solid where it is thick, holes and
+threads where it thins, just its cover far off). On Balanced the sea is the flat grid as before, shaded by eight of the waves.
 
 *Disturbances* are part of the same shader, with no textures: a trail of up to 12 points (the wake behind the floats:
-churned water, two arms, wavelets; or the streak a low pass's propeller wash ruffles, `seaTrail("wash", …)`, written
-so a rotor's downwash can drive it), up to four expanding rings (`seaRing`: an alighting, a splash), and rain rings
+churned water, two arms, wavelets, all measured from the nearest place on the trail; or the streak a low pass's
+propeller wash ruffles, `seaTrail("wash", …)`, a point with its strength negative, written so a rotor's downwash can
+drive it), up to four expanding rings (`seaRing`: an alighting, a splash), and rain rings
 under the shower cells. `waterFrame` in `main.js` feeds them and the spray.
 
 *Ridden* (`flight/physics.js`, numbers in `FLOATS`). With the Floats upgrade (`SP.floats`) eight points, four along
@@ -895,7 +898,9 @@ force that keeps the floats tracking, and the water's own orbital velocity. A po
 than `slam` × the gear's rated sink breaks the floats; bows buried at speed nose the aircraft over; a wingtip or the
 cabin top in the water is a capsize. Without floats nothing changes except that the sea's level, where a wheel or a
 hard point is tested against it, is the wave's and not zero: land-plane flights that don't touch the sea are
-bit-for-bit as before. `nearSea` caches the local factors on a 4 m lattice so a step costs eight wave sums.
+bit-for-bit as before. `nearSea` looks the local factors up at the middle of the 4 m
+square the aircraft is in, so a step costs eight wave sums. On a strip the aircraft stands on the floats' own wheels,
+`FLOATS.drop` lower than its legs (`rideHeight`).
 
 *Heard* (`audio.js` `seaSound`): surf by the sea state and the distance to a shore, water along the hulls by speed,
 a slap for each wave met.

@@ -215,8 +215,9 @@ const seaMaterial = ({ displace, nFrag }) => {
         .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()).mul(wander(13, -9, 9, 13, "g", 0.5)))
         .add(ripple(m2(368, -144, 144, 368, q).add(vec2(0.03, 0.02).mul(t)), false).mul(0.1).mul(smoothstep(100, 450, dist).oneMinus()))
         .add(swell);
-    // the finest ripples, close by, on High: what the eye has to go by at a float's height
-    const g = (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).mul(0.3).mul(smoothstep(15, 130, dist).oneMinus())) : g0)
+    // the finest ripples, close by, on High: what the eye has to go by at a float's height (two, turned apart, and
+    // patchy, so neither's 2 to 3 m repeat shows in rows)
+    const g = (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).add(ripple(m2(613, -1571, 1571, 613, q).add(vec2(0.08, 0.05).mul(t)), false)).mul(0.13).mul(wander(97, 61, -61, 97, "g", 0.2)).mul(smoothstep(15, 90, dist).oneMinus())) : g0)
         .mul(rough).mul(L.lee.mul(0.6).add(0.4))
         .sub(wv.sl).sub(sfSl).add(fx.xy);
     // crests sharpen: where the waves crowd the surface together, its normal leans further
@@ -241,14 +242,15 @@ const seaMaterial = ({ displace, nFrag }) => {
     // thins, over two scales of the noise; far off, where the holes are too small to see, just its cover
     const l1 = texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r, l2 = texture(noiseTex, p.div(1.9)).g, laceN = l1.mul(0.6).add(l2.mul(0.4));
     const near = smoothstep(60, 260, dist).oneMinus();
-    const lace = c => mix(c, sstep(c.mul(-0.75).add(0.78), c.mul(-0.75).add(0.92), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
+    const lace = c => mix(c, sstep(c.mul(-0.7).add(0.79), c.mul(-0.7).add(0.97), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
     const crest = max(sstep(0.78, 0.97, sf.v), sstep(0.42, 0.02, sf.v).mul(0.85)).mul(smoothstep(0.3, 0.6, brk2.add(brk1.mul(0.4))));
     const wash = sstep(0.9, 0.2, depth).mul(brk(sf.v).mul(0.6).add(0.4));
     const foam = clamp(zone.mul(crest.add(wash.mul(0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
-    const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.3), S.uCap);
-    const capNear = sstep(th, th.add(0.22), pn.add(brk2.sub(0.5).mul(0.5)));
+    const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.27), S.uCap);
+    // (thick only along the crest's top and in patches: a crest is threads and holes, not a sheet)
+    const capNear = sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(mix(float(0.95), float(0.62), near));
     const far1 = texture(noiseTex, p.div(37)).r, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
     const capFar = sstep(S.uCap.mul(-0.12).add(0.78), 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
     const along = vec2(dot(p, S.uWind).div(150), dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11));
@@ -273,7 +275,7 @@ const seaMaterial = ({ displace, nFrag }) => {
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     const foamAll = lace(clamp(max(max(foam, line), max(caps, wake)), 0, 1));
-    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
+    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
     const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
     if (positionNode) m.positionNode = positionNode;
