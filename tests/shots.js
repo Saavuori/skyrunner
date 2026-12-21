@@ -199,6 +199,17 @@ function helpers() {
             let last = -1, calm = 0;
             for (let i = 0; i < max && calm < 4; i++) { this.frames(1); st.pos.copy(P); st.vel.copy(V); st.q.copy(Q); const c = s.world.cover.info().cells; calm = c === last ? calm + 1 : 0; last = c; }
         },
+        // the sea's scenes: on floats (the Floats upgrade) on the open sea 2.5 km south of Home Key, heading yaw, moving at
+        // kt knots with the throttle at thr for secs seconds (the flight model runs: the floats ride the waves drawn)
+        afloat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500 } = {}) {
+            const s = window.__sky, st = s.st;
+            s.clock = clock; s.save.up.floats = 1; s.spec(); s.dress(); s.respawn(); s.setWeather(wx); s.setWind(wind, from);
+            st.pos.set(x, 1.4, z); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(kt / 1.944);
+            st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 0; st.ias = kt / 1.944; st.flaps = 0;
+            for (const k in s.keys) delete s.keys[k];
+            for (let i = 0; i < secs * 60; i++) { st.thr = thr; this.frames(1); }
+            this.quiet();
+        },
         // no message over the view (the approach briefing a respawn shows)
         quiet() { const m = document.getElementById("msg"); if (m) m.style.opacity = 0; },
         // the heading from (x, z) towards (tx, tz)
@@ -425,6 +436,25 @@ const SCENES = [
         for (let i = 0; i < 400 && s.world.flora.state !== "ready"; i++) { SH.frames(1); st.pos.copy(Q); st.vel.copy(V); st.q.copy(R); await new Promise(ok => setTimeout(ok, 25)); }
         await s.sceneryReady(60000); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.75, pitch: 0.12, dist: 12 });
         for (let i = 0; i < 30; i++) { SH.frames(1); st.pos.copy(Q); st.vel.copy(V); st.q.copy(R); } SH.cover(); SH.quiet(); } },
+    // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
+    // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats
+    { name: "130-sea-calm", run: () => { const s = __sky; SH.afloat({ wind: 0, wx: "calm", secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.8, pitch: 0.05, dist: 15 }); SH.frames(40); SH.quiet(); } },
+    // a breeze (12 kt): a wind sea a third of a metre high over the swell, taxiing across it
+    { name: "131-sea-breeze", run: () => { const s = __sky; SH.afloat({ wind: 6, wx: "fair", kt: 10, thr: 0.3, yaw: 2.2, secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.07, dist: 16 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.3; SH.frames(1); } SH.quiet(); } },
+    // a rough sea under showers (a 20 kt wind): metre-high waves with whitecaps and streaks of foam down the wind
+    { name: "132-sea-rough", run: () => { const s = __sky; SH.afloat({ wind: 10, wx: "showers", yaw: 0.6, thr: 0.25, secs: 6, clock: 13 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.9, pitch: 0.1, dist: 17 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.25; SH.frames(1); } SH.quiet(); } },
+    // a windward beach at eye level: the waves shoal and turn in, break in lines of foam and run up the sand
+    { name: "133-beach-breakers", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); const is = s.island(0), v = is.scenery.villages[0] || { x: is.x + is.R, z: is.z }, dx = v.x - is.x, dz = v.z - is.z, l = Math.hypot(dx, dz), ox = dx / l, oz = dz / l;
+        s.setWind(7, Math.atan2(ox, -oz)); let r = l; while (r < l + 600 && s.groundAt(is.x + ox * r, is.z + oz * r) > -2.2) r += 2;
+        const x = is.x + ox * r + oz * 60, z = is.z + oz * r - ox * 60; SH.over(x, z, 4.5, Math.atan2(oz, -ox), 42); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: -0.5, pitch: 0.1, dist: 16 }); SH.fly(0.5); SH.quiet(); } },
+    // from 1,500 ft in a fresh wind: the swell and the wind sea as wave trains, whitecaps, and the calm in the island's lee
+    { name: "134-sea-lee-1500ft", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("scattered", 2); s.setWind(10, 0.5); const is = s.island(1), x = is.x - Math.sin(0.5) * is.R * 2.2 + 600, z = is.z + Math.cos(0.5) * is.R * 2.2 + 300; SH.over(x, z, 460, SH.toward(x, z, is.x, is.z), 85); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.15, pitch: 0.42, dist: 24 }); SH.fly(0.3); SH.quiet(); } },
+    // the landing run on floats: the wake widening behind, spray from the bows
+    { name: "135-float-run", run: () => { const s = __sky; SH.afloat({ wind: 4, wx: "fair", kt: 38, yaw: 0.6, thr: 0.5, secs: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.3, dist: 26 }); for (let i = 0; i < 50; i++) { s.st.thr = 0.5; SH.frames(1); } SH.quiet(); } },
+    // golden hour, low over the sea towards the sun: its glitter follows the waves' own slopes
+    { name: "136-sea-glitter", run: () => { const s = __sky; s.clock = 17.2; s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.frames(2); const d = s.sea.sunDir(); SH.over(0, 2500, 24, Math.atan2(-d.x, -d.z), 70); SH.fly(1); SH.quiet(); } },
+    // the breeze of 131 on Balanced (the phone setting): the flat sea, shaded by the same waves
+    { name: "137-sea-breeze-balanced", run: () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); SH.afloat({ wind: 6, wx: "fair", kt: 10, thr: 0.3, yaw: 2.2, secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.07, dist: 16 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.3; SH.frames(1); } SH.quiet(); s.save.gfx = "high"; s.applyGfx(); } },
     // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
     // leaves the game on Balanced
     { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
@@ -471,7 +501,7 @@ const SCENES = [
         try {
             // every scene starts from the chase camera, outside any replay
             if (sc.vp) await page.setViewportSize(sc.vp);
-            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
+            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

@@ -2,9 +2,17 @@ import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
 import { cloudShade, fogDensity, hazeColor, skyColor, skyUniforms, srgbOut } from "./sky.js";
-import { abs, clamp, cameraPosition, dot, exp, float, fract, length, max, min, mix, normalize, positionWorld, pow, reflect, smoothstep, step, texture, uniform, vec2, vec3 } from "three/tsl";
+import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { SEA } from "../data/sea.js";
+import { N as NWAVES, NS } from "../world/waves.js";
 
-// ---------- sea: sky reflections, sun glint, moving ripples, and see-through shallows ----------
+// ---------- sea: the simulated waves (world/waves.js) drawn: their shape, their light, their foam, the shore ----------
+// The physics and the drawing read one sea state. Here each wave is two vec4 uniforms, written every frame by
+// seaFrame(): the same sum of trochoids, with the GPU's sine. On High the surface near the camera is really moved by
+// it (a polar grid round the camera, fine near and coarse far, each wave moving only the vertices fine enough to
+// carry it); everywhere, and on Balanced's flat sea, the waves shade the water through their slopes, each fading
+// out before it is too small on screen to draw without shimmer. Finer than the waves, the old ripple map still
+// roughens the surface.
 function makeWaterNormals() {
     const S = 256, r = rng(4242), waves = [];
     for (let i = 0; i < 26; i++) { let kx = Math.round((r() - 0.5) * (4 + i)), ky = Math.round((r() - 0.5) * (4 + i)); if (!kx && !ky) kx = 1; waves.push([kx, ky, 1 / Math.hypot(kx, ky) ** 1.2, r() * 6.28]); }
@@ -36,6 +44,24 @@ SHORE.rt.texture.generateMipmaps = false;
 SHORE.cam.rotation.x = -Math.PI / 2;
 SHORE.cam.layers.set(1);
 SHORE.mat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(clamp(positionWorld.y.add(8).div(12), 0, 1), 0, 0), fog: false, toneMapped: false });
+// a smoothstep that takes its edges either way round (GLSL's is undefined when the first is the greater)
+const sstep = (a, b, x) => { const t = clamp(float(x).sub(a).div(float(b).sub(a)), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
+// The picture the sea reads is made from those heights in a second pass: red the height still, green how open each
+// point is to the wind's waves and blue to the swell's (world/waves.js exposure(): land upwind shelters the water
+// behind it), so there is a lee behind every island and surf on its windward shore.
+SHORE.map = new THREE.RenderTarget(1024, 1024, { depthBuffer: false });
+SHORE.map.texture.generateMipmaps = false;
+SHORE.up = uniform(new THREE.Vector2(0, -1)); SHORE.swellUp = uniform(new THREE.Vector2(0, -1));
+{
+    const L = SEA.shore.lee, at = uniform(SHORE.at), su = positionWorld.xz.sub(at).div(SHORE.size).add(0.5);
+    const hOf = uv => texture(SHORE.rt.texture, uv).r.mul(12).sub(8);
+    const expo = dir => { let sh = float(0); for (const r of L.taps) sh = max(sh, sstep(L.h[0], L.h[1], hOf(su.add(dir.mul(r / SHORE.size)))).mul(1 - r / L.reach)); return sh.oneMinus(); };
+    const mat = new THREE.MeshBasicNodeMaterial({ colorNode: vec3(texture(SHORE.rt.texture, su).r, expo(SHORE.up), expo(SHORE.swellUp)), fog: false, toneMapped: false });
+    mat.userData.flat = true;
+    const g = new THREE.PlaneGeometry(SHORE.size, SHORE.size); g.rotateX(-Math.PI / 2);
+    SHORE.lee = new THREE.Mesh(g, mat); SHORE.lee.layers.set(1); SHORE.lee.frustumCulled = false;
+    SHORE.leeScene = new THREE.Scene(); SHORE.leeScene.add(SHORE.lee);
+}
 export function drawShore(x, z) {
     SHORE.at.set(Math.round(x / 500) * 500, Math.round(z / 500) * 500);
     SHORE.cam.position.set(SHORE.at.x, 500, SHORE.at.y); SHORE.cam.updateMatrixWorld();
@@ -48,84 +74,215 @@ export function drawShore(x, z) {
     const ac = renderer.autoClear; renderer.autoClear = false;
     for (const f of SHORE.extra) f(renderer, SHORE.cam);
     renderer.autoClear = ac;
+    SHORE.lee.position.set(SHORE.at.x, 0, SHORE.at.y); SHORE.lee.updateMatrixWorld();
+    renderer.setRenderTarget(SHORE.map); renderer.clear(); renderer.render(SHORE.leeScene, SHORE.cam);
     renderer.setRenderTarget(null);
     scene.background = bg; scene.fogNode = fog; scene.overrideMaterial = null;
     renderer.setClearColor(cc, ca);
     SHORE.dirty = false;
 }
-export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)) };
+// ---------- the sea's uniforms ----------
+// WA, WB: the waves, one vec4 pair each (seaFrame): WA = (k·dx, k·dz, the phase now at the texture origin, amplitude),
+// WB = (q·a·dx, q·a·dz, wavelength, q·a·k). trail, rings, cells: what disturbs the water (below; a trail point's strength is negative for wash).
+const NT = 12, NR = 4, NC = 4;
+const V4 = n => Array.from({ length: n }, () => new THREE.Vector4());
+export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)),
+    WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
+    uCenter: uniform(new THREE.Vector2()), trail: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
+const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
 // GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
-const seaMaterial = () => {
-    const S = seaU, W = positionWorld, normals = makeWaterNormals();
-    const p = W.xz.sub(S.uOrigin), dist = length(cameraPosition.sub(W));
+// The waves `list` (their numbers) at rest point p (relative to the texture origin), each weighted by wOf(its wavelength) and by what
+// the place does to it (kw the wind sea, ks the swell): world/waves.js waveAt, on the GPU.
+//   h the height, sl its slope, pin the crowding of the surface (all waves; pinW the wind sea's only), d the sideways shift
+export const ALL_WAVES = Array.from({ length: NWAVES }, (_, i) => i);
+export function waveNodes(p, list, wOf, kw, ks, disp = false) {
+    let h = float(0), sl = vec2(0), pin = float(0), pinW = float(0), d = vec2(0);
+    for (const i of list) {
+        const A = uWA.element(int(i)), B = uWB.element(int(i));
+        const th = dot(A.xy, p).add(A.z), s = sin(th), c = cos(th), w = wOf(B.z).mul(i < NS ? ks : kw);
+        h = h.add(A.w.mul(c).mul(w));
+        sl = sl.sub(A.xy.mul(A.w.mul(s).mul(w)));
+        const pc = B.w.mul(c).mul(w);
+        pin = pin.add(pc); if (i >= NS) pinW = pinW.add(pc);
+        if (disp) d = d.sub(B.xy.mul(s.mul(w)));
+    }
+    return { h, sl, pin, pinW, d };
+}
+// what the shore does to the waves at a texel M of the shore map (world/waves.js localSea); on: 1 on the map, 0 off it
+function localOf(M, on) {
+    const H = SEA.shore, depth = float(8).sub(M.r.mul(12));
+    const sh = sstep(seaU.uDb, H.feel, depth).oneMinus().mul(H.gain).add(1).mul(clamp(depth.div(seaU.uDb), 0, 1));
+    return { depth, kw: mix(float(1), mix(float(H.lee.min), float(1), M.g).mul(sh), on), ks: mix(float(1), mix(float(H.lee.swellMin), float(1), M.b).mul(sh), on), expo: max(M.g, M.b), lee: mix(float(1), M.g, on) };
+}
+// the breakers (world/waves.js surfAt): v the phase past the crest, amp their height here, h the surface's
+const brk = v => max(sstep(0, 0.45, v).oneMinus(), sstep(0.86, 1, v));
+export function surfOf(pAbs, depth, expo) {
+    const B = SEA.surf, w = B.wob;
+    const wob = sin(pAbs.x.mul(w[1]).add(pAbs.y.mul(w[2]))).add(sin(pAbs.x.mul(w[3]).add(pAbs.y.mul(w[4])))).mul(w[0]);
+    const v = fract(depth.mul(B.k).add(seaU.uSurf.y).add(wob).sub(0.9));
+    const amp = seaU.uSurf.x.mul(mix(float(B.lee), float(1), expo)).mul(sstep(B.out, B.peak, depth)).mul(sstep(-B.up, B.in, depth));
+    return { v, amp, h: amp.mul(brk(v)) };
+}
+// What disturbs the water, drawn into the same surface: a trail of points behind whatever runs through or low over
+// it (a wake: a ribbon of foam that widens behind, with wavelets along its edges), rings spreading from a splash or
+// from air blown down onto it, and rain's rings under the showers. Only worked out while there is any (a real
+// branch: no texture is read in it). Returns (the slope's change, foam, rain).
+const effects = Fn(([p, dist]) => {
+    const S = seaU, sl = vec2(0).toVar(), fm = float(0).toVar(), rn = float(0).toVar();
+    If(S.uFx.greaterThan(0.5), () => {
+        // the place in the trail nearest the point, measured in the trail's own half-widths there: one ribbon, with no
+        // seams where its pieces meet. nr: (that distance u, the half-width, the strength, 1 for wash); nd: which way
+        const nr = vec4(9, 1, 0, 0).toVar(), nd = vec2(0).toVar();
+        for (let j = 0; j < NT - 1; j++) {
+            const a = uTrail.element(int(j)), b = uTrail.element(int(j + 1));
+            const ba = b.xy.sub(a.xy), pa = p.sub(a.xy), t = clamp(dot(pa, ba).div(max(dot(ba, ba), 1e-4)), 0, 1);
+            const dv = pa.sub(ba.mul(t)), w = mix(a.z, b.z, t), u = length(dv).div(w);
+            If(u.lessThan(nr.x).and(max(abs(a.w), abs(b.w)).greaterThan(0.001)), () => { nr.assign(vec4(u, w, mix(abs(a.w), abs(b.w), t), mix(step(a.w, -1e-5), step(b.w, -1e-5), t))); nd.assign(dv); });
+        }
+        // churned water down the middle, and the wake's two arms at its edges
+        // (air blown down on the water, wash, only ruffles a streak: no arms, little foam)
+        const u = nr.x, w = nr.y, it = nr.z, wake = nr.w.oneMinus(), d = u.mul(w);
+        fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)), sstep(0.22, 0, abs(u.sub(0.9))).mul(0.6).mul(wake))));
+        sl.addAssign(nd.div(max(d, 0.01)).mul(sin(d.mul(2.2).sub(S.uFxT.mul(5))).mul(sstep(0.4, 0.9, u)).mul(sstep(1.9, 1.1, u)).mul(it).mul(0.22)));
+        for (let k = 0; k < NR; k++) {
+            const R = uRings.element(int(k)), pr = p.sub(R.xy), d = length(pr);
+            sl.addAssign(pr.div(max(d, 0.01)).mul(sin(d.sub(R.z).mul(2.6)).mul(sstep(3, 0, abs(d.sub(R.z)))).mul(R.w).mul(0.45)));
+            fm.assign(max(fm, R.w.mul(sstep(R.z.mul(0.75), R.z.mul(0.2), d)).mul(0.85)));
+        }
+    });
+    If(S.uRain.greaterThan(0.01), () => {
+        const m = float(0).toVar();
+        for (let k = 0; k < NC; k++) { const C = uCells.element(int(k)); m.assign(max(m, sstep(C.z, C.z.mul(0.6), length(p.sub(C.xy))).mul(step(1, C.z)))); }
+        m.mulAssign(S.uRain);
+        // each 0.9 m cell of the surface takes a drop now and then; its ring spreads and fades
+        const g = p.div(0.9), id = floorN(g), f = fract(g).sub(0.5), hs = fract(sin(dot(id, vec2(127.1, 311.7))).mul(43758.5453));
+        const ph = fract(S.uFxT.mul(1.3).add(hs.mul(7))), d = length(f), ring = sstep(0.07, 0, abs(d.sub(ph.mul(0.42)))).mul(ph.oneMinus());
+        sl.addAssign(f.div(max(d, 0.01)).mul(ring.mul(m).mul(1.1)).mul(sstep(160, 50, dist)));
+        rn.assign(m);
+    });
+    return vec4(sl, fm, rn);
+});
+// how fine the polar grid is: a cell is about CELL × its distance from the middle (seaPolar)
+const POLAR = { seg: 224, r0: 1.2, grow: 1.022, r1: 2000, grow2: 1.12, r2: 200000 }, CELL = Math.max(POLAR.grow - 1, 2 * Math.PI / POLAR.seg);
+let RIPPLES = null;
+// displace: the vertices ride the waves (the polar grid); waves: which of the waves shade the surface (the rest are left
+// to the ripple map)
+const seaMaterial = ({ displace, waves }) => {
+    const S = seaU, W = positionWorld, normals = RIPPLES || (RIPPLES = makeWaterNormals());
+    const mapAt = q => { const su = q.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5), edge = min(min(su.x, su.x.oneMinus()), min(su.y, su.y.oneMinus())).mul(S.uShoreSize); return { su, on: smoothstep(20, 400, edge) }; };
+    let p, positionNode = null;
+    if (displace) {
+        // the water at rest under each vertex, and where the waves carry it: a wave moves only vertices at least
+        // 2.5 cells a wavelength apart (wholly from 5), so the coarse far rings stay still under the short waves
+        const rest = positionGeometry.xz.add(S.uCenter).sub(S.uOrigin), cell = max(length(positionGeometry.xz), 3).mul(CELL);
+        const { su, on } = mapAt(rest), L = localOf(texture(SHORE.map.texture, su).level(0), on);
+        const wv = waveNodes(rest, ALL_WAVES, len => sstep(cell.mul(2.5), cell.mul(5), len), L.kw, L.ks, true);
+        const sf = surfOf(rest.add(S.uOrigin), L.depth, L.expo);
+        positionNode = positionGeometry.add(vec3(wv.d.x, wv.h.add(sf.h.mul(on).mul(sstep(cell.mul(1.5), cell.mul(4), 8))), wv.d.y));
+        p = varying(rest);
+    } else p = W.xz.sub(S.uOrigin);
+    const dist = length(cameraPosition.sub(W));
     // each layer turns the ripple map by a different angle and scale; integer matrices keep the 4096 m snap seamless
     const q = p.div(4096), bias = clamp(dist.sub(400).div(1500), 0, 1.5);
     // calm and choppy patches, as wind slicks on a real sea
-    const rough = mix(0.45, 1.15, smoothstep(0.3, 0.7, texture(noiseTex, m2(1, 2, -2, 1, q)).r));
+    const rough = mix(0.45, 1.15, smoothstep(0.3, 0.7, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(S.uRip);
     // fine ripples fade out with distance before they can shimmer
     const ripple = (uv, biased) => (biased ? texture(normals, uv).bias(bias) : texture(normals, uv)).xy.mul(2).sub(1);
     const t = S.uTime;
+    // the shore map round the camera: the depth, the lee, and (from its four reads) which way the bottom slopes
+    // (faded out over the map's last 400 m, so its square edge never shows as a line across the water)
+    // (read as su is, unflipped: the map's rows run with z on both backends, as checked from straight above)
+    // (four reads 1.5 texels apart, averaged: where the streamed ground's tiles of different detail meet, their heights
+    // differ a little, and one read would show that as a straight seam in the shallows' colour)
+    const { su, on: onMap } = mapAt(p), inside = onMap.mul(step(dist, 3200));
+    const so = 1.5 / 1024, tap = (x, y) => texture(SHORE.map.texture, su.add(vec2(x, y))).rgb;
+    const tA = tap(so, so), tB = tap(-so, so), tC = tap(so, -so), tD = tap(-so, -so), L = localOf(tA.add(tB).add(tC).add(tD).mul(0.25), onMap), depth = L.depth;
+    const gd = vec2(tA.r.add(tC.r).sub(tB.r).sub(tD.r), tA.r.add(tB.r).sub(tC.r).sub(tD.r)).mul(-12 / 2 / (2 * so * SHORE.size));
+    // the simulated waves: each shades the surface until it is about a third of a wavelength to the pixel
+    const fw = max(length(dFdx(p)), length(dFdy(p))), wOf = len => sstep(0.2, 0.5, fw.div(len)).oneMinus();
+    const wv = waveNodes(p, waves, wOf, L.kw, L.ks);
+    // the breakers: their face's slope, down the bottom's
+    const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
+    const sfSl = gd.mul(brk(fract(sf.v.add(dv))).sub(brk(fract(sf.v.add(1 - dv)))).mul(sf.amp).mul(SEA.surf.k / (2 * dv))).mul(inside).mul(sstep(1500, 500, dist));
+    const fx = effects(p, dist);
     // each layer's strength wanders with its own slow noise (at scales that share no period with the layer), so no
     // repeat of the ripple map lines up into a grid when the sea is seen from high up
     const wander = (a, b, c, d, ch, lo = 0.25) => mix(float(lo), float(1.35), smoothstep(0.2, 0.8, texture(noiseTex, m2(a, b, c, d, q).add(0.31))[ch]));
-    // the swell: a long, slow layer kilometres across, the same ripple map turned and stretched
-    const swell = ripple(m2(3, 1, -1, 3, q).add(vec2(0.0011, 0.0007).mul(t)), true).mul(0.22).mul(smoothstep(4000, 16000, dist).oneMinus());
-    const g = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(1500, 7000, dist).mul(0.75).oneMinus()).mul(wander(5, -3, 3, 5, "g"))
-        .add(ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()).mul(wander(7, 4, -4, 7, "r", 0.4)))
+    // the far swell: the ripple map turned and stretched, taking over where the simulated swell has faded out
+    const swell = ripple(m2(3, 1, -1, 3, q).add(vec2(0.0011, 0.0007).mul(t)), true).mul(0.22).mul(smoothstep(4000, 16000, dist).oneMinus()).mul(wOf(uWB.element(int(1)).z).oneMinus());
+    const g0 = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(1500, 7000, dist).mul(0.75).oneMinus()).mul(wander(5, -3, 3, 5, "g"))
+        .add(displace ? ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()).mul(wander(7, 4, -4, 7, "r", 0.4)) : vec2(0))
         .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()).mul(wander(13, -9, 9, 13, "g", 0.5)))
         .add(ripple(m2(368, -144, 144, 368, q).add(vec2(0.03, 0.02).mul(t)), false).mul(0.1).mul(smoothstep(100, 450, dist).oneMinus()))
-        .add(swell)
-        .mul(rough);
-    const N = normalize(vec3(g.x, 1, g.y)), V = normalize(cameraPosition.sub(W));
+        .add(swell);
+    // the finest ripples, close by, on High: what the eye has to go by at a float's height (two, turned apart, and
+    // patchy, so neither's 2 to 3 m repeat shows in rows)
+    const g = (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).add(ripple(m2(613, -1571, 1571, 613, q).add(vec2(0.08, 0.05).mul(t)), false)).mul(0.13).mul(wander(97, 61, -61, 97, "g", 0.2)).mul(smoothstep(15, 90, dist).oneMinus())) : g0)
+        .mul(rough).mul(L.lee.mul(0.6).add(0.4))
+        .sub(wv.sl).sub(sfSl).add(fx.xy);
+    // crests sharpen: where the waves crowd the surface together, its normal leans further
+    const N = normalize(vec3(g.x, max(wv.pin.oneMinus(), 0.3), g.y)), V = normalize(cameraPosition.sub(W));
     const fres = pow(max(dot(N, V), 0).oneMinus(), 5).mul(0.98).add(0.02);
     const R0 = reflect(V.negate(), N), R = vec3(R0.x, abs(R0.y), R0.z);
     const nh = max(dot(N, normalize(V.add(skyUniforms.uSun))), 0);
-    // under a cloud's shadow the sun's glint goes out and the water darkens
+    // under a cloud's shadow the sun's glint goes out and the water darkens; rain dulls it
     const shade = cloudShade(W).oneMinus();
-    const spec = pow(nh, 900).mul(6).add(pow(nh, 120).mul(0.25)).mul(shade).mul(S.uSunI);
-    const col = mix(S.uDeep.mul(shade.mul(0.3).add(0.7)), skyColor(R), fres).add(S.uSunC.mul(spec));
+    const spec = pow(nh, 900).mul(6).add(pow(nh, 120).mul(0.25)).mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
+    // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
+    const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
+    const deep = S.uDeep.mul(shade.mul(0.3).add(0.7)).mul(hN.mul(0.16).add(1)).add(vec3(0.01, 0.075, 0.07).mul(max(hN, 0)).mul(S.uSunI).mul(shade));
+    const col = mix(deep, skyColor(R), fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
-    // surf: how deep the water is here, from the shore map; foam lines roll in towards the beach
-    // over the last few metres of depth, broken up along their length, and wash up on the sand.
+    // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
+    // and wash up on the sand; more on a shore the waves reach than in the lee
     // (Worked out everywhere and masked, since a texture can't be sampled inside a branch in WebGPU.)
-    const su = p.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5);
-    // (faded out over the map's last 400 m, so its square edge never shows as a line across the water)
-    const edge = min(min(su.x, su.x.oneMinus()), min(su.y, su.y.oneMinus())).mul(S.uShoreSize);
-    const onMap = smoothstep(20, 400, edge), inside = onMap.mul(step(dist, 3200));
-    // (read as su is, unflipped: the map's rows run with z on both backends, as checked from straight above. Flipped, as
-    // it was, each island's shallows showed mirrored across the map's middle: a ghost shelf in open water)
-    // (four reads 1.5 texels apart, averaged: where the streamed ground's tiles of different detail meet, their heights
-    // differ a little, and one read would show that as a straight seam in the shallows' colour)
-    const so = float(1.5 / 1024), sh = texture(SHORE.rt.texture, su.add(vec2(so, so))).r.add(texture(SHORE.rt.texture, su.add(vec2(so.negate(), so))).r)
-        .add(texture(SHORE.rt.texture, su.add(vec2(so, so.negate()))).r).add(texture(SHORE.rt.texture, su.sub(vec2(so, so))).r).mul(0.25);
-    const depth = float(8).sub(sh.mul(12));
-    const brk = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
-    const zone = smoothstep(4.5, 1.5, depth).mul(smoothstep(-0.2, 0.15, depth));
-    const ph = fract(depth.mul(0.45).add(t.mul(0.13)).add(brk.mul(0.8)));
-    const crest = smoothstep(0.7, 0.88, ph).mul(smoothstep(0.88, 0.99, ph).oneMinus()).mul(smoothstep(0.35, 0.65, brk2.add(brk.mul(0.4))));
-    const wash = smoothstep(0.9, 0.2, depth).mul(smoothstep(0.5, 0.95, ph).mul(0.6).add(0.4));
-    const foam = clamp(zone.mul(crest.add(wash.mul(0.6))), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
+    const brk1 = texture(noiseTex, p.div(61)).r, brk2 = texture(noiseTex, p.div(23)).g;
+    const zone = sstep(4.5, 1.5, depth).mul(sstep(-SEA.surf.up, 0.1, depth)), fk = mix(0.4, 1, clamp(sf.amp.div(0.3), 0, 1));
+    // foam is lace: a cover c (0..1) of it is solid where it is thick and breaks into holes and threads where it
+    // thins, over two scales of the noise; far off, where the holes are too small to see, just its cover
+    // (Balanced draws just the cover, and does without the streaks and one ripple layer: the simulated waves' own cost
+    // is paid for with those texture reads)
+    const l1 = displace ? texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r : brk1, laceN = displace ? l1.mul(0.6).add(texture(noiseTex, p.div(1.9)).g.mul(0.4)) : float(0.57);
+    const near = displace ? smoothstep(60, 260, dist).oneMinus() : float(0);
+    const lace = c => !displace ? c : mix(c, sstep(c.mul(-0.7).add(0.79), c.mul(-0.7).add(0.97), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
+    const crest = max(sstep(0.78, 0.97, sf.v), sstep(0.42, 0.02, sf.v).mul(0.85)).mul(smoothstep(0.3, 0.6, brk2.add(brk1.mul(0.4))));
+    const wash = sstep(0.9, 0.2, depth).mul(brk(sf.v).mul(0.6).add(0.4));
+    const foam = clamp(zone.mul(crest.add(wash.mul(0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
+    // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
+    // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
+    const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.27), S.uCap);
+    // (thick only along the crest's top and in patches: a crest is threads and holes, not a sheet)
+    const capNear = sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(mix(float(0.95), float(0.62), near));
+    const far1 = displace ? texture(noiseTex, p.div(37)).r : brk1, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
+    const capFar = sstep(S.uCap.mul(-0.12).add(0.78), 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
+    const along = vec2(dot(p, S.uWind).div(150), dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11));
+    const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
+    const caps = max(max(capNear, capFar), streak).mul(sstep(0.3, 2, depth));
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
-    const shallow = smoothstep(7, 0.6, depth).mul(onMap).mul(smoothstep(3000, 2000, dist));
+    const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
     const turq = vec3(0.16, 0.56, 0.58).mul(shade.mul(0.35).add(0.65));
     const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
-    const clear = shallow.mul(smoothstep(5, 0.8, depth));
+    const clear = shallow.mul(sstep(5, 0.8, depth));
     // (and opaque where it is deeper, the floor's dark colour mixed in as it showed through before: else the ground
     // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
     // the floor was a straight line across the sea)
-    const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), smoothstep(2.5, 0.3, depth))), clear);
+    const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
     const colD = mix(colS, mix(colS, vec3(0.027, 0.165, 0.251), a.oneMinus()), clear.oneMinus());
     // the waterline: a thin unbroken line of white water where the sea meets the beach, seen from far off
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
-    const line = smoothstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(smoothstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk.add(brk2.mul(0.5)))).mul(onMap).mul(smoothstep(3200, 2400, dist)).mul(0.8);
-    const foamAll = max(foam, line);
-    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)), foamAll), a2 = max(aS, foamAll);
+    const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8);
+    // (a wake's foam is broken up as it thins)
+    const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
+    const foamAll = lace(clamp(max(max(foam, line), max(caps, wake)), 0, 1));
+    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
-    return new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
+    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
+    if (positionNode) m.positionNode = positionNode;
+    return m;
 };
 // The sea and the dark floor under it follow the camera out to the far plane (main.js scales them to it). Their grid
 // is fine near the middle and coarse at the rim (a point at t in [-1, 1] across sits at t·|t|), so the planet's curve
@@ -135,11 +292,102 @@ function seaGrid(n = 96) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXY(i, x * Math.abs(x), y * Math.abs(y)); }
     return g;
 }
-export const sea = new THREE.Mesh(seaGrid(), seaMaterial());
-sea.rotation.x = -Math.PI / 2; sea.frustumCulled = false; sea.renderOrder = -1;
+// The sea that moves (High): rings round the camera, each a little wider than the last (grow, then grow2 beyond r1),
+// so the grid is as fine as the eye needs at every distance: 1.2 m cells at the middle, 2.5 m at 100 m, out to the
+// far plane. In metres, in the frame's own axes (not turned or scaled).
+function seaPolar({ seg, r0, grow, r1, grow2, r2 } = POLAR) {
+    const rs = [];
+    for (let r = r0; r < r2; r *= r < r1 ? grow : grow2) rs.push(r);
+    const pos = new Float32Array((1 + rs.length * seg) * 3), idx = [];
+    rs.forEach((r, j) => { for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, o = (1 + j * seg + i) * 3; pos[o] = r * Math.sin(a); pos[o + 2] = r * Math.cos(a); } });
+    for (let i = 0; i < seg; i++) idx.push(0, 1 + i, 1 + (i + 1) % seg);
+    for (let j = 0; j + 1 < rs.length; j++) for (let i = 0; i < seg; i++) {
+        const a = 1 + j * seg + i, b = 1 + j * seg + (i + 1) % seg, c = a + seg, d = b + seg;
+        idx.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+    return g;
+}
+// two seas, one shown: the flat grid (Balanced: the waves shade it) and the polar grid the waves move (High)
+const MATS = {};
+const flat = new THREE.Mesh(seaGrid(), null), moved = new THREE.Mesh(seaPolar(), null);
+flat.rotation.x = -Math.PI / 2;
+for (const m of [flat, moved]) { m.frustumCulled = false; m.renderOrder = -1; }
+export const sea = new THREE.Group();
+sea.add(flat, moved);
+// the water's detail for the graphics setting (render/quality.js): High moves the surface and shades it with every
+// wave; Balanced keeps it flat and shades it with the two highest swells and the longer half of the wind sea
+export function setSeaDetail(hq) {
+    moved.visible = !!hq; flat.visible = !hq;
+    if (hq) moved.material = MATS.high || (MATS.high = seaMaterial({ displace: true, waves: ALL_WAVES }));
+    else flat.material = MATS.flat || (MATS.flat = seaMaterial({ displace: false, waves: [1, 2, NS, NS + 1, NS + 2, NS + 3] }));
+}
+setSeaDetail(false);
+export const seaDetail = () => ({ moved: moved.visible, triangles: (moved.visible ? moved : flat).geometry.index.count / 3 });
 export const floor = new THREE.Mesh(seaGrid(48), new THREE.MeshBasicNodeMaterial({ color: lin("#072a40"), toneMapped: false }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -24.5; floor.frustumCulled = false;
 // the sea's reach: half its width (m), at least the 30 km it always had
-export function seaReach(r) { sea.scale.set(r, r, 1); floor.scale.set(r, r, 1); }
+export function seaReach(r) { flat.scale.set(r, r, 1); floor.scale.set(r, r, 1); }
 seaReach(30000);
 scene.add(sea, floor);
+
+// ---------- the sea state, written to the shader each frame ----------
+// S: the sea state (world/waves.js); t: the sea's time (s), the flight's own clock, so the floats ride the waves drawn.
+// Each wave's phase is worked out here, in doubles, at the texture origin: the shader adds only k·d·(p − origin).
+const TAU = Math.PI * 2, wrap = x => x - TAU * Math.floor(x / TAU);
+let leeKey = "";
+export function seaFrame(S, t) {
+    const U = seaU, O = texOrigin;
+    for (let i = 0; i < S.n; i++) {
+        const k = S.k[i], qa = S.q[i] * S.a[i];
+        U.WA[i].set(k * S.dx[i], k * S.dz[i], wrap(k * (S.dx[i] * O.x + S.dz[i] * O.y) - S.om[i] * t + S.ph[i] + S.off[i]), S.a[i]);
+        U.WB[i].set(qa * S.dx[i], qa * S.dz[i], S.len[i], qa * k);
+    }
+    U.uTime.value = t; U.uFxT.value = t % 1000;
+    U.uDb.value = S.db; U.uSurf.value.set(S.surfH, (t * SEA.surf.rate) % 1);
+    U.uCap.value = S.cap; U.uStreak.value = S.streak; U.uPinch.value = S.pinch; U.uHs.value = S.hs;
+    U.uWind.value.set(-Math.sin(S.from), Math.cos(S.from));
+    // the ripple map stands for the waves too short to simulate: slight on a calm day, strong in a blow
+    U.uRip.value = 0.45 + 0.75 * Math.min(1, Math.max(0, (S.U - 1.4) / 8));
+    U.uCenter.value.set(sea.position.x, sea.position.z);
+    // the lee is drawn into the shore map looking upwind: again when the wind or the swell has turned
+    const key = S.from.toFixed(2) + "|" + S.swellFrom.toFixed(2);
+    if (key !== leeKey) { leeKey = key; SHORE.up.value.set(Math.sin(S.from), -Math.cos(S.from)); SHORE.swellUp.value.set(Math.sin(S.swellFrom), -Math.cos(S.swellFrom)); SHORE.dirty = true; }
+}
+
+// ---------- what disturbs the water ----------
+// seaTrail(id, x, z, width, spread, strength): the newest point of a wake (one trail at a time: the aircraft's, or
+// whatever `id` last laid one), dropped every couple of metres; each point's foam widens at `spread` m/s and fades.
+// seaRing(x, z, strength, speed): a ring spreading from a splash, or from air blown down on the water (a low pass's
+// prop wash now; a rotor's downwash can call the same). seaFxFrame(dt) ages them and writes the uniforms.
+const TRAIL = [], RINGS = [];
+let trailId = null;
+export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1) {
+    // (the wash of the air is kept apart from a wake point by point, by its sign: a wake goes on behind as its maker lifts off)
+    const wash = id === "wash";
+    if (!wash && id !== trailId) { if (trailId !== null) TRAIL.length = 0; trailId = id; }
+    const h = TRAIL[0];
+    if (h && Math.hypot(x - h.x, z - h.z) < Math.max(1.5, h.gap)) { if (h.wash === wash) h.s = Math.max(h.s, strength); return; }
+    TRAIL.unshift({ x, z, w: width, spread, wash, s: strength, gap: h ? Math.min(9, Math.max(1.5, Math.hypot(x - h.x, z - h.z) * 0.9)) : 1.5 });
+    if (TRAIL.length > NT) TRAIL.length = NT;
+}
+export function seaRing(x, z, strength = 1, speed = 2.2) {
+    RINGS.unshift({ x, z, r: 0.6, s: Math.min(1.2, strength), v: speed });
+    if (RINGS.length > NR) RINGS.length = NR;
+}
+export const seaFx = () => ({ trail: TRAIL.length, rings: RINGS.length });
+// a new flat frame (main.js reanchor): mp maps a point
+export function shiftSeaFx(mp) { for (const a of [TRAIL, RINGS]) for (const e of a) mp(e); }
+export function seaFxFrame(dt, cells = [], rain = 0) {
+    const U = seaU, O = texOrigin;
+    for (let i = TRAIL.length - 1; i >= 0; i--) { const e = TRAIL[i]; e.w += e.spread * dt; e.s -= dt * (0.11 + 0.05 * e.s); if (e.s <= 0 && i === TRAIL.length - 1) TRAIL.pop(); }
+    for (let i = RINGS.length - 1; i >= 0; i--) { const e = RINGS[i]; e.r += e.v * dt; e.s -= dt * 0.3; if (e.s <= 0) RINGS.splice(i, 1); }
+    for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) * Math.min(1, (TRAIL.length - 1 - i) / 5) * (e.wash ? -1 : 1) : 0); else U.trail[i].set(0, 0, 1, 0); }
+    for (let i = 0; i < NR; i++) { const e = RINGS[i]; if (e) U.rings[i].set(e.x - O.x, e.z - O.y, e.r, e.s); else U.rings[i].set(0, 0, 1, 0); }
+    U.uFx.value = TRAIL.length || RINGS.length ? 1 : 0;
+    for (let i = 0; i < NC; i++) { const c = cells[i]; if (c) U.cells[i].set(c.x - O.x, c.z - O.y, c.R, 0); else U.cells[i].set(0, 0, 0, 0); }
+    U.uRain.value = cells.length ? rain : 0;
+}
+// where the sun is (a unit vector towards it), for the tests and shots
+export const sunDir = () => skyUniforms.uSun.value;

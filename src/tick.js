@@ -13,6 +13,8 @@ import { atHome, toHome } from "./world/origin.js";
 import { live } from "./world/fields.js";
 import { CADENCE, CHART } from "./data/discovery.js";
 import { emit } from "./render/effects.js";
+import { seaRing } from "./render/sea.js";
+import { syncSea } from "./world/seastate.js";
 import { noiseBurst } from "./audio.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
@@ -121,6 +123,8 @@ export function gameTick(dt) {
     stepAcc += dt / STEP;
     const n = Math.floor(stepAcc + 1e-6);
     stepAcc = Math.max(0, stepAcc - n);
+    // the sea for this wind and weather, before the steps that ride it (world/seastate.js)
+    syncSea(wind, wx.kind, wx.gust);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
@@ -151,6 +155,18 @@ export function gameTick(dt) {
             // a puff of tyre smoke from each main wheel
             const sm = sk + st.drift;
             for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+        }
+        st.airT = 0;
+    } else if (st.afloat) {
+        // alighting on the water (the Floats upgrade): the splash, and how hard the floats met it
+        if (st.airT > 1.5) {
+            const sk = st.impact;
+            noiseBurst(0.5, 0.1 + 0.07 * Math.min(4, sk), 900);
+            jolt.a = 0.05 * sk ** 1.5; jolt.t = 0;
+            buzzTouchdown(sk);
+            seaRing(st.pos.x, st.pos.z, 0.5 + 0.2 * sk);
+            Object.assign(meas, { kind: "water", td: st.pos.clone(), strip: null, past: null });
+            flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the sea. Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off.`, 5);
         }
         st.airT = 0;
     } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }

@@ -7,6 +7,7 @@ import { drawFrame } from "../render/post.js";
 import { OUT } from "../render/sky.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
 import { spanOf } from "../progress.js";
+import { rideHeight } from "../flight/physics.js";
 import { state } from "../game.js";
 import { htab, lookChip } from "./hub.js";
 import { _c, _l, fitView, setViewW, viewH, viewW } from "../main.js";
@@ -143,7 +144,7 @@ const crates = [];
 }
 export const setCrates = n => crates.forEach((c, i) => c.visible = i < n);
 // the camera circles the plane; an upgrade being looked at brings it to that part
-const FOCUS = {
+export const FOCUS = {
     all: { at: [0, 0.1, 0.4], el: 0.26, az: 0.75 },
     engine: { at: [0, -0.1, -3.0], d: 4.6, el: 0.14, az: 0.95 },
     eff: { at: [0, -0.05, -3.9], d: 4.2, el: 0.1, az: 0.35 },
@@ -151,6 +152,7 @@ const FOCUS = {
     wing: { at: [2.9, 0.8, -0.4], span: true, d: 7.5, el: 0.85, az: -0.35 },
     gear: { at: [1.0, -1.0, -0.7], d: 5.2, el: 0.07, az: -1.2 },
     hold: { at: [0, -0.7, 0.3], d: 6.0, el: 0.05, az: 1.5 },
+    floats: { at: [0, -1.3, -0.5], d: 9.5, el: 0.12, az: 1.0 },
     // the Cargo tab shows the plane with the crates you are loading on the pallet beside it
     cargo: { world: [-3.4, 0.9, 2.2], d: 12, el: 0.3, azW: -0.3 },
 };
@@ -190,6 +192,8 @@ export function hangarFrame(dt) {
     const W = viewW, H = viewH, card = $("hangarCard"), port = W < H;
     const fw = port ? W : Math.max(160, W - card.offsetWidth), fh = port ? Math.max(140, H - card.offsetHeight) : H, key = [W, H, fw, fh].join();
     if (key !== projKey) { projKey = key; camera.fov = port ? 50 : 46; camera.aspect = fw / fh; camera.setViewOffset(fw, fh, 0, 0, W, H); }
+    // (it stands higher with floats fitted, or looked at)
+    plane.position.y = rideHeight(dressed.floats || 0); plane.updateMatrixWorld(true);
     const id = shot(), f = FOCUS[id], k = 1 - Math.exp(-dt * 3.2);
     orbit.tgt.lerp(focusPoint(id, _l), k);
     orbit.dist += ((f.d || (port ? 15.5 : 14.5)) - orbit.dist) * k;

@@ -40,6 +40,15 @@ export function dcos(x) {
     const [q, z] = reduce(x);
     return q === 0 ? cosPoly(z) : q === 1 ? -sinPoly(z) : q === 2 ? -cosPoly(z) : sinPoly(z);
 }
+// sine and cosine at once into out[0], out[1]: the same values as dsin and dcos, one reduction, nothing allocated
+// (the sea's waves, world/waves.js, which the physics samples many times a step)
+export function dsincos(x, out) {
+    if (!(x - x === 0)) { out[0] = out[1] = NaN; return out; }
+    const k0 = Math.floor(x * TWO_OVER_PI + 0.5), q = k0 - 4 * Math.floor(k0 / 4), z = (((x - k0 * P1) - k0 * P2) - k0 * P3) - k0 * P4;
+    const s = sinPoly(z), c = cosPoly(z);
+    if (q === 0) { out[0] = s; out[1] = c; } else if (q === 1) { out[0] = c; out[1] = -s; } else if (q === 2) { out[0] = -s; out[1] = -c; } else { out[0] = -c; out[1] = s; }
+    return out;
+}
 export const dtan = x => dsin(x) / dcos(x);
 // arctangent: |x| > 1 folds to π/2 − atan(1/x), above tan(π/8) to π/4 + atan((x−1)/(x+1)), then a series
 const PIO2_HI = 1.5707963267948966, PIO2_LO = 6.123233995736766e-17, PIO4_HI = 0.7853981633974483, PIO4_LO = 3.061616997868383e-17;
