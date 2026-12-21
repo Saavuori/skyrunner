@@ -1,0 +1,329 @@
+// ---------- the authored islands: heights, water, solid rock ----------
+// docs/ARCHITECTURE.md ("The Sleeping Isles"). src/data/epic.js holds each island as a list of things to build the
+// ground from; this turns them into numbers: the ground's height anywhere (groundH), the water's level (waterAt), the
+// rock no height field can hold (solidDist), and the places on it (strips) in the shape the rest of the game uses for
+// an island. Pure and deterministic (dmath only, no three.js), and small enough to port: the VR build's C# core
+// re-implements this file against tests/fixtures/determinism.json.
+import { PI, TAU, clamp, datan2, dcos, dpow, dsin, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
+import { ISLES } from "../data/epic.js";
+import { epicPlaceId, epicStripId } from "./ids.js";
+
+const RAD = PI / 180, abs = v => v < 0 ? -v : v;
+// ---------- rings: a value round the compass ----------
+// [bearing, value, ...] joined by monotone-ish cubics (Catmull-Rom on the bearings), tabulated every half degree; read
+// back with a straight line between two entries
+const RN = 720;
+export function ringTable(ring, col = 1) {
+    const n = ring.length, out = new Float64Array(RN + 1);
+    for (let i = 0; i <= RN; i++) {
+        const b = i / RN * 360;
+        let k = 0;
+        while (k < n && ring[k][0] <= b) k++;
+        const at = j => { const m = ((j % n) + n) % n, turn = Math.floor(j / n) * 360; return [ring[m][0] + turn, ring[m][col]]; };
+        const p0 = at(k - 2), p1 = at(k - 1), p2 = at(k), p3 = at(k + 1), w = p2[0] - p1[0], t = (b - p1[0]) / w;
+        const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * w, m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * w, t2 = t * t, t3 = t2 * t;
+        out[i] = (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (3 * t2 - 2 * t3) * p2[1] + (t3 - t2) * m2;
+    }
+    return out;
+}
+// the bearing of (dx, dz) as a place in a ring's table, and the table read there
+export const ringPos = (dx, dz) => { const a = datan2(dx, -dz) / TAU; return (a < 0 ? a + 1 : a) * RN; };
+export function ringAt(T, p) { const i = p | 0; return i >= RN ? T[RN] : T[i] + (T[i + 1] - T[i]) * (p - i); }
+
+// ---------- the ground's building blocks ----------
+// make(op, island) → f(h, c): the height so far to the height with this one, at the point c = { x, z: the point;
+// wx, wz: the point pushed about a little, so that no ridge or shore runs true }
+const STEEP = -0.35;   // how fast the sea floor falls beyond the shelf (m a metre)
+export const OPS = {
+    coast(o) {
+        const R = ringTable(o.ring, 1), C = ringTable(o.ring, 2);
+        return (h, c) => {
+            const p = ringPos(c.wx, c.wz), s = ringAt(R, p) - hypot(c.wx, c.wz);
+            c.shore = s;
+            // the shelf: shallow for 200 m, then down to the deep
+            if (s <= 0) return s > -200 ? s * 0.032 : -6.4 + (s + 200) * -STEEP;
+            const cl = ringAt(C, p), beach = s < 70 ? s * 0.045 : 3.15 + (o.cap - 3.15) * smooth(70, 900, s);
+            return beach + (cl > 0 ? cl * smooth(4, 34 + cl * 0.35, s) : 0);
+        };
+    },
+    crown(o, isl) {
+        const R = ringTable(o.ring, 1), H = ringTable(o.ring, 2), coast = isl.relief.find(q => q.op === "coast"), CR = ringTable(coast.ring, 1);
+        return (h, c) => {
+            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz), p = ringPos(dx, dz), r = ringAt(R, p), top = ringAt(H, p), u = d - r;
+            c.crown = u; c.top = top;
+            if (u < 0) {
+                const t = clamp(-u / o.inner, 0, 1);
+                c.inside = t;
+                // the inner walls: sheer at the top, scree at the foot, and the crater's floor
+                return o.floor + (top - o.floor) * (0.75 * dpow(1 - t, 1.9) + 0.25 * (1 - t) * (1 - t) * (1 - t) * (1 - t));
+            }
+            // outside: to the shore along this bearing, steep under the rim and easing to the coast
+            const w = Math.max(700, u + c.shore), t = clamp(u / w, 0, 1), q = 1 - t, q2 = q * q;
+            c.outside = t;
+            const f = 0.5 * q2 * q2 + 0.5 * q * dpow(q, 0.45);
+            return Math.max(h, 0) + (top - 20) * f * smooth(0, 160, c.shore) + (c.shore < 0 ? h : 0);
+        };
+    },
+    horn(o) {
+        return (h, c) => {
+            const dx = c.wx - o.x, dz = c.wz - o.z, d0 = hypot(dx, dz);
+            if (d0 > o.r * 1.45) return h;
+            // ribs: nearer the middle along them, so they stand out as ridges running down from the top
+            const a = datan2(dx, -dz) - o.turn * RAD, rib = abs(dsin(a * o.ribs / 2)), d = d0 * (1 + 0.42 * (rib - 0.35) * smooth(0, 0.35 * o.r, d0));
+            if (d >= o.r) return h;
+            const t = 1 - d / o.r, foot = o.h * (o.foot ?? 0.3), v = foot + (o.h - foot) * dpow(t, o.pow);
+            const k = v - h;
+            // eased into the ground it stands on
+            return k > 0 ? h + k * smooth(0, 60, k) : h;
+        };
+    },
+    flutes(o, isl) {
+        const K = o.n / TAU, s1 = isl.seed + 11, s2 = isl.seed + 23, s3 = isl.seed + 37;
+        return (h, c) => {
+            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz) || 1;
+            // the gullies wander as they run down
+            const wob = gnoise(c.x / 900, c.z / 900, s3) * 0.16, ux = dx / d, uz = dz / d, vx = ux - uz * wob, vz = uz + ux * wob, run = d / 2600;
+            const out = c.outside, ins = c.inside, env = out !== undefined ? 4 * smooth(0, 0.3, out) * (1 - out) * (1 - out) * 0.72 : ins !== undefined ? 0.5 * smooth(0, 0.3, ins) * smooth(1, 0.55, ins) : 0;
+            if (env <= 0) return h;
+            const a = abs(gnoise(vx * K + run, vz * K - run, s1)) * 1.9, b = abs(gnoise(vx * K * 2.7 - run, vz * K * 2.7 + run, s2)) * 1.9;
+            // sharp crests between rounded gullies
+            const g = 0.5 - Math.min(1, a), g2 = 0.5 - Math.min(1, b);
+            const k = smooth(0, 220, c.shore);
+            return h + env * k * (o.amp * g + o.fine * g2);
+        };
+    },
+    rough(o, isl) {
+        const S = isl.seed + 101 + (o.scale | 0);
+        return (h, c) => {
+            const n = gnoise(c.x / o.scale, c.z / o.scale, S), m = gnoise(c.x / o.scale * 2.1 + 5.3, c.z / o.scale * 2.1, S + 1), high = smooth(25, 420, h);
+            if (high <= 0) return h + (n * 0.1 + m * 0.05) * o.amp * smooth(2, 25, h);
+            const ridge = 1 - abs(n) * 2.2, e = high * (c.inside !== undefined ? 0.25 + 0.75 * smooth(1, 0.6, c.inside) : 1);
+            return h + o.amp * (e * (ridge * 0.6 - 0.2) + (0.12 + 0.5 * e) * m * (0.5 + 0.5 * ridge));
+        };
+    },
+    bands(o, isl) {
+        const S = isl.seed + 211;
+        return (h, c) => {
+            if (h < o.above) return h;
+            // the beds dip and wave a little; each has a sheer face and a ledge
+            const q = h / o.step + gnoise(c.x / 1100, c.z / 1100, S) * 0.9 + gnoise(c.x / 240, c.z / 240, S + 2) * 0.35, f = q - Math.floor(q), g = smooth(0.34, 0.66, f);
+            const k = o.k * smooth(o.above, o.above + 90, h) * smooth(-0.25, 0.4, gnoise(c.x / 420, c.z / 420, S + 1)) * (c.inside !== undefined ? smooth(1, 0.7, c.inside) : 1);
+            return h + (g - f) * o.step * k;
+        };
+    },
+    hollow(o) {
+        return (h, c) => {
+            const d = hypot(c.x - o.x, c.z - o.z) - o.r;
+            if (d > 900) return h;
+            const lim = d <= 0 ? o.floor : o.floor + d * o.wall * (o.wall > 3 ? 1 : smooth(0, 60, d));
+            return h > lim ? (o.wall > 3 ? lim : lim + (h - lim) * smooth(200, 700, d)) : h;
+        };
+    },
+    stack(o, isl) {
+        const S = isl.seed + 307;
+        return (h, c) => {
+            const d = hypot(c.x - o.x, c.z - o.z);
+            if (d > o.r * 2.4) return h;
+            const n = gnoise(c.x / 26, c.z / 26, S), q = d / o.r + n * 0.16;
+            const body = o.h * smooth(1.04, 0.72, q) + (n * 7 - 3) * smooth(0.9, 0.5, q), skirt = -10 + 11 * smooth(2.3, 1.1, q);
+            return Math.max(h, body > 1 ? body : skirt);
+        };
+    },
+    pillars(o, isl) {
+        const S = isl.seed + 401, lerp = (p, u) => p[0] + (p[1] - p[0]) * u;
+        return (h, c) => {
+            if (hypot(c.x - o.x, c.z - o.z) > o.r + o.cell) return h;
+            const I = Math.floor(c.x / o.cell), J = Math.floor(c.z / o.cell);
+            for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) {
+                if (u01(hash2(i, j, S)) > o.chance) continue;
+                const px = (i + 0.2 + 0.6 * u01(hash2(i, j, S + 1))) * o.cell, pz = (j + 0.2 + 0.6 * u01(hash2(i, j, S + 2))) * o.cell;
+                if (hypot(px - o.x, pz - o.z) > o.r || (o.clear || []).some(k => hypot(px - k[0], pz - k[1]) < k[2])) continue;
+                const u = u01(hash2(i, j, S + 3)), R = lerp(o.w, u01(hash2(i, j, S + 4))), d = hypot(c.x - px, c.z - pz);
+                if (d > R * 1.6) continue;
+                const q = d / R + gnoise(c.x / 34, c.z / 34, S + 5) * 0.2;
+                h = Math.max(h, lerp(o.h, u * u) * dpow(smooth(1.02, 0.55, q), 0.6) - 4);
+            }
+            return h;
+        };
+    },
+    table(o) {
+        const R = ringTable(o.ring, 1), H = ringTable(o.ring, 2);
+        return (h, c) => {
+            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz), p = ringPos(dx, dz), s = ringAt(R, p) - d, top = ringAt(H, p);
+            if (s < -900) return h;
+            // sheer for the upper two thirds, scree below
+            const v = s >= 0 ? top + Math.min(s, 600) * 0.03 : Math.max(top + s * o.wall, top * 0.36 * dpow(1 + s / 900, 1.8));
+            return v > h ? h + (v - h) * smooth(0, 80, c.shore) : h;
+        };
+    },
+    ridge(o) {
+        const P = smoothPath(o.path), pt = {};
+        return (h, c) => {
+            pathAt(P, c.wx, c.wz, pt);
+            const t = 1 - pt.d / pt.w;
+            if (t <= 0) return h;
+            const v = pt.level * (0.35 * t + 0.65 * dpow(t, o.pow || 1.8));
+            return v > h ? h + (v - h) * smooth(0, 60, v - h) : h;
+        };
+    },
+    cut(o) {
+        const P = smoothPath(o.path), pt = {}, m = 420;
+        return (h, c) => {
+            const B = P.box;
+            if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathAt(P, c.x, c.z, pt);
+            const s = pt.d - pt.w, lim = pt.level + Math.max(0, s) * o.wall;
+            return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
+        };
+    },
+    plate(o) {
+        return (h, c) => {
+            const d = hypot(c.x - o.x, c.z - o.z);
+            return d >= o.r + o.ease ? h : o.h + (h - o.h) * smooth(o.r, o.r + o.ease, d);
+        };
+    },
+};
+
+// ---------- paths: the nearest point of a river's line ----------
+// how far (x, z) is from the path, and the water's level and half width there; out = { d, level, w, t: metres along }
+function pathAt(P, x, z, out) {
+    let best = 1e18;
+    for (let i = 0; i + 1 < P.n; i++) {
+        const o = i * 5, ax = P.a[o], az = P.a[o + 1], dx = P.a[o + 5] - ax, dz = P.a[o + 6] - az, L2 = dx * dx + dz * dz;
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), ex = ax + dx * t - x, ez = az + dz * t - z, d2 = ex * ex + ez * ez;
+        if (d2 < best) { best = d2; out.level = P.a[o + 2] + (P.a[o + 7] - P.a[o + 2]) * t; out.w = P.a[o + 3] + (P.a[o + 8] - P.a[o + 3]) * t; out.t = P.a[o + 4] + (P.a[o + 9] - P.a[o + 4]) * t; }
+    }
+    out.d = Math.sqrt(best);
+    return out;
+}
+// a path as numbers: x, z, level, half width, metres along; rounded off twice (Chaikin), so a river bends
+export function smoothPath(path, rounds = 2) {
+    let P = path;
+    for (let r = 0; r < rounds; r++) {
+        const Q = [P[0]];
+        for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; Q.push(a.map((v, k) => v * 0.75 + b[k] * 0.25), a.map((v, k) => v * 0.25 + b[k] * 0.75)); }
+        Q.push(P[P.length - 1]);
+        P = Q;
+    }
+    const a = new Float64Array(P.length * 5);
+    let t = 0;
+    P.forEach((p, i) => { if (i) t += hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); a.set([p[0], p[1], p[2], p[3], t], i * 5); });
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    return { n: P.length, a, len: t, box: [x0, z0, x1, z1] };
+}
+
+// ---------- an island, ready to ask ----------
+// compile(data) → { data, ground(x, z), lakes, rivers, ... }, x and z from the island's middle
+export function compile(D) {
+    const ops = D.relief.map(o => OPS[o.op](o, D)), c = { x: 0, z: 0, wx: 0, wz: 0, shore: 0 }, pt = {};
+    const rivers = D.rivers.map(r => ({ ...r, P: smoothPath(r.path) }));
+    const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0; for (const v of T) if (v > rmax) rmax = v; return { ...l, T, rmax }; });
+    const islets = D.isletsInLake || [];
+    const strips = D.places.map(p => ({ ...p, dx: dsin(p.hdg * RAD), dz: -dcos(p.hdg * RAD), hw: 12 }));
+    const S0 = D.seed;
+    // the ground before water and strips
+    function relief(x, z) {
+        c.x = x; c.z = z; c.inside = c.outside = undefined;
+        c.wx = x + 95 * gnoise(x / 760, z / 760, S0) + 26 * gnoise(x / 190, z / 190, S0 + 1);
+        c.wz = z + 95 * gnoise(x / 760 + 7.7, z / 760, S0 + 2) + 26 * gnoise(x / 190, z / 190 + 3.1, S0 + 3);
+        let h = -26;
+        for (let i = 0; i < ops.length; i++) { if (i && c.shore < -5 && D.relief[i].op !== "stack" && D.relief[i].op !== "pillars") continue; h = ops[i](h, c); }
+        return h;
+    }
+    function ground(x, z) {
+        if (x > D.R || x < -D.R || z > D.R || z < -D.R) return -26;
+        let h = relief(x, z);
+        // the lakes: a bowl under the level, a shore that stands just clear of it
+        for (const l of lakes) {
+            const dx = x - l.x, dz = z - l.z;
+            if (abs(dx) > l.rmax + 120 || abs(dz) > l.rmax + 120) continue;
+            const r = ringAt(l.T, ringPos(dx, dz)), d = hypot(dx, dz), s = d - r, e = l.hot ? 5 : 46;
+            if (s < 0) {
+                let bed = l.level - 0.4 - (l.depth - 0.4) * smooth(0, 1, Math.min(1, -s / (l.hot ? 9 : 330)));
+                for (const i of islets) { const q = hypot(x - i.x, z - i.z) / i.r; if (q < 2.2) bed = Math.max(bed, i.h - (i.h - l.level + 6) * smooth(0.3, 1.15, q + gnoise(x / 40, z / 40, S0 + 5) * 0.2) - 30 * smooth(1.15, 2.2, q)); }
+                h = bed;
+            } else if (s < e) {
+                const shore = l.level + 0.25 + s * (l.hot ? 0.12 : 0.045), k = smooth(0, e, s);
+                h = shore + (h - shore) * k;
+            }
+        }
+        for (const r of rivers) {
+            const B = r.P.box, m = 420;
+            if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue;
+            pathAt(r.P, x, z, pt);
+            const w = pt.w, d = pt.d;
+            if (d > 400) continue;
+            if (d < w) { const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (h < pt.level - r.depth) h = h; continue; }
+            // the banks: just above the water, a flat strip, then the walls
+            const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s - r.bank) * r.wall;
+            if (h > lim) h = lim + (h - lim) * smooth(230, 400, d);
+            else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
+        }
+        // the strips: level ground, held clear of what flies over either end
+        for (const p of strips) {
+            const px = x - p.x, pz = z - p.z, a = px * p.dx + pz * p.dz, cc = px * p.dz - pz * p.dx, half = p.len / 2;
+            if (abs(a) > half + 2300 || abs(cc) > 700) continue;
+            const da = abs(a) - half;
+            // the way in (and out): under a gentle slope up from the end, in a widening corridor. A one-way strip has
+            // only the one, at its low end
+            const end = a < 0 ? -1 : 1;
+            if (da > 0 && da < (p.main ? 2200 : 900) && !(p.oneWay && end === p.oneWay)) {
+                const w = p.hw + 42 + da * 0.14, k = smooth(w + 70 + da * 0.25, w, abs(cc)) * smooth(p.main ? 2200 : 900, p.main ? 1300 : 500, da), cap = p.elev + end * p.slope * half + da * 0.03 - 3;
+                if (h > cap && k > 0) h -= k * (h - cap);
+            }
+            const e = p.elev + p.slope * clamp(a, -half - 40, half + 40), side = cc > 0 ? cc - p.hw - 78 : -cc - p.hw - 18;
+            const b = smooth(0, 60, hypot(Math.max(0, da - 24), Math.max(0, side)));
+            if (b < 1) h = e + (h - e) * b;
+        }
+        return h;
+    }
+    // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
+    function water(x, z) {
+        for (const l of lakes) { const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
+        for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
+        return null;
+    }
+    return { D, ground, relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, ctx: c };
+}
+
+// ---------- solid rock: chains of balls ----------
+// how far (x, y, z) is from the nearest solid's surface (negative inside it): balls [x, y, z, r] joined by round cones
+export function solidDist(solids, x, y, z) {
+    let best = 1e9;
+    for (const s of solids) {
+        const P = s.chain;
+        for (let i = 0; i < P.length; i++) {
+            const a = P[i], b = P[Math.min(i + 1, P.length - 1)], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L2 = dx * dx + dy * dy + dz * dz;
+            const t = L2 > 0 ? clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / L2, 0, 1) : 0;
+            const ex = a[0] + dx * t - x, ey = a[1] + dy * t - y, ez = a[2] + dz * t - z, d = Math.sqrt(ex * ex + ey * ey + ez * ez) - (a[3] + (b[3] - a[3]) * t);
+            if (d < best) best = d;
+        }
+    }
+    return best;
+}
+
+// ---------- the islands as the rest of the game knows them ----------
+// Each strip is a place: the main one carries the island's own name and size, the others stand on it (host). They
+// have the fields of a chain island (world/islands.js): id, name, x, z, R, rw, wind, n (900 on: never in the chain).
+const made = new Map();
+export const epicIsles = [];
+for (const D of ISLES) {
+    const C = compile(D), [X, Z] = D.at, wind = { from: D.wind.from * RAD, spd: D.wind.spd }, tilt = [];
+    const isle = { epic: D, C, key: D.key, places: tilt };
+    D.places.forEach((p, i) => {
+        const s = C.strips[i], pl = {
+            epic: isle, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, hidden: !!p.hidden, sub: !p.main,
+            x: X + (p.main ? 0 : p.x), z: Z + (p.main ? 0 : p.z), R: p.main ? D.R * 0.86 : p.R || 300, wind, wind0: wind,
+            rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
+        };
+        tilt.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
+        if (p.main) isle.main = pl;
+    });
+    epicIsles.push(isle);
+}
+export const epicById = id => made.get(id) || null;
+export const epicPlaces = () => epicIsles.flatMap(e => e.places);
+// the island whose ground reaches (x, z) of the home frame, or null
+export function epicAt(x, z, m = 0) { for (const e of epicIsles) { const D = e.epic; if (abs(x - D.at[0]) < D.R + m && abs(z - D.at[1]) < D.R + m) return e; } return null; }
+export const epicH = (is, x, z) => is.epic.C.ground(x - is.epic.epic.at[0], z - is.epic.epic.at[1]);

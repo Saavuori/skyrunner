@@ -57,3 +57,11 @@ export function parseGen(id) {
     if (v[0] < 0 || v[0] > 5 || v[1] < 0 || v[1] >= n || v[2] < 0 || v[2] >= n) return null;
     return { kind: p.length === 5 ? "strip" : "place", face: v[0], x: v[1], y: v[2] };
 }
+
+// The authored islands (src/data/epic.js), by their keys, which never change:
+//   epic.veilcrown             the island
+//   epic.veilcrown.mere        another place on it (a strip of its own)
+//   epic.veilcrown.strip.mere  a strip on it (the island's own strip too, by its key)
+export const epicPlaceId = (isle, place = null) => place ? `epic.${isle}.${place}` : `epic.${isle}`;
+export const epicStripId = (isle, place) => `epic.${isle}.strip.${place}`;
+export const isEpic = id => typeof id === "string" && /^epic\.[a-z][a-z0-9]*(\.[a-z0-9]+){0,2}$/.test(id);
