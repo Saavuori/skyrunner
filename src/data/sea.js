@@ -60,7 +60,7 @@ export const SEA = {
     // in phase at wavenumbers wob[1..4]), so a crest follows the depth contours in to the sand; height base + k × the
     // significant height (at most max), on the shore's exposed side (in the lee, `lee` of it); from depth `out` in to
     // `peak` they rise, and run up the sand to `up` m above the still waterline before draining back.
-    surf: { k: 0.45, rate: 0.13, wob: [0.35, 0.021, 0.013, -0.017, 0.031], base: 0.1, hs: 0.55, max: 0.6, lee: 0.3, out: 4.5, peak: 1.5, up: 0.5, in: 0.3 },
+    surf: { k: 0.45, rate: 0.13, wob: [0.35, 0.021, 0.013, -0.017, 0.031], base: 0.14, hs: 0.55, max: 0.6, lee: 0.3, out: 4.5, peak: 1.5, up: 0.5, in: 0.3 },
     // Whitecaps: none below wind[0] m/s, everywhere by wind[1]; streaks of foam lie along the wind from streak m/s.
     foam: { wind: [4.5, 13], streak: 7 },
 };

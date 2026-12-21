@@ -11,7 +11,7 @@ import { SHADOWS, SKYLIGHT, cascadeFrame, fogDensity, placeSunShadow, sky, skyLU
 import { CF } from "./render/cloudfield.js";
 import { VC } from "./render/vclouds.js";
 const _sv = new THREE.Vector3();
-import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, texOrigin } from "./render/sea.js";
+import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
@@ -28,7 +28,7 @@ import { dressRig } from "./plane/rig.js";
 import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
-import { shiftFx, tickFx } from "./render/effects.js";
+import { emit, shiftFx, tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
 import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -163,7 +163,7 @@ function waterFrame(dt) {
     _sf.set(0, 0, -1).applyQuaternion(q);
     if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = seaHeight(groundAt, pos.x, pos.z, seaT);
-        if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.7, clamp(0.3 * V, 0.5, 3.2), 0.3 + 0.7 * k);
+        if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k);
         // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
         sprayAcc += dt * (V > 2 ? 3 + 14 * k : 0);
         while (sprayAcc >= 1) {
@@ -175,7 +175,7 @@ function waterFrame(dt) {
     } else if (pos.y < 14 && V > 12) {
         // a low pass: the wash ruffles a streak of water behind, and lifts a little mist when very low
         const s = (1 - pos.y / 14) * (0.35 + 0.65 * st.rpm);
-        if (s > 0.12) seaTrail("plane", pos.x - _sf.x * 3, pos.z - _sf.z * 3, 2.2, 1.3, 0.55 * s);
+        if (s > 0.12) seaTrail("wash", pos.x - _sf.x * 3, pos.z - _sf.z * 3, 2.2, 1.3, 0.55 * s);
     }
 }
 function frame(now) {
@@ -348,7 +348,7 @@ function objectsIn(fn) {
 window.__sky = {
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
-    sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU },
+    sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
     AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on

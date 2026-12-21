@@ -2526,6 +2526,129 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
     }
 
+    // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
+    {
+        const sea = await page.evaluate(() => {
+            const s = window.__sky, st = s.st, KT = 1.944, W = s.sea.waves, SEAS = s.sea.SEAS, V3 = st.pos.constructor, out = {};
+            const why = () => document.getElementById("crashWhy").textContent;
+            function setup({ wind = 0, wx = "calm", from = 0.6, floats = 1 } = {}) {
+                s.save.up.floats = floats; s.save.assist = true; s.spec(); s.respawn(); s.setWeather(wx); s.setWind(wind, from);
+                st.cargo = 0; st.ias = 0; st.t = 0; for (const k in s.keys) delete s.keys[k]; s.stick.x = s.stick.y = 0; s.ctl.e = s.ctl.a = s.ctl.r = 0;
+                s.sea.sync(); s.sea.forget();
+            }
+            // open sea: nothing within 1.5 km shallower than 20 m
+            const at = (() => { const is = s.island(0); for (let r = 2500; r < 8000; r += 250) for (let a = 0; a < 6.3; a += 0.4) { const x = is.x + Math.sin(a) * r, z = is.z + Math.cos(a) * r; let ok = true; for (let d = -1500; d <= 1500 && ok; d += 250) for (let e = -1500; e <= 1500 && ok; e += 250) if (s.groundAt(x + d, z + e) > -20) ok = false; if (ok) return { x, z }; } })();
+            function onSea(y, v, yaw = 0) { st.pos.set(at.x, y, at.z); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(-Math.sin(yaw) * v, 0, -Math.cos(yaw) * v); st.w.set(0, 0, 0); st.airT = v > 5 ? 10 : 0; st.wheels = 0; st.parked = false; st.thr = st.rpm = 0; st.impact = 0; }
+            const pitch = () => Math.asin(Math.max(-1, Math.min(1, new V3(0, 0, -1).applyQuaternion(st.q).y)));
+            const roll = () => Math.asin(Math.max(-1, Math.min(1, -new V3(1, 0, 0).applyQuaternion(st.q).y)));
+            // --- the model itself
+            // the sea state of each kind of day
+            out.states = [["calm", 0], ["fair", 5], ["showers", 10]].map(([wx, wind]) => { setup({ wx, wind, floats: 0 }); let steep = 0; for (let i = 0; i < SEAS.n; i++) steep += SEAS.q[i] * SEAS.a[i] * SEAS.k[i]; return { wx, hs: SEAS.hs, steep, top: SEAS.top, cap: SEAS.cap }; });
+            // the surface physics reads against the one the shader is sent (its uniforms, summed here with Math.sin): a point
+            // of still water p is drawn at p + its displacement; the model's height there must be the height drawn
+            setup({ wx: "showers", wind: 10, floats: 0 }); s.sea.sync(); st.t = 37.25;
+            { const U = s.sea.seaU, O = U.uOrigin.value, o = {}; let worst = 0, slope = 0, high = 0;
+                s.sea.frame(37.25);
+                for (let j = 0; j < 400; j++) {
+                    const x = at.x + ((j * 7919) % 400) - 200, z = at.z + ((j * 104729) % 400) - 200; let h = 0, dx = 0, dz = 0, sx = 0, sz = 0, pin = 0;
+                    for (let i = 0; i < SEAS.n; i++) { const A = U.WA[i], B = U.WB[i], th = A.x * (x - O.x) + A.y * (z - O.y) + A.z, c = Math.cos(th), sn = Math.sin(th); h += A.w * c; dx -= B.x * sn; dz -= B.y * sn; sx -= A.w * A.x * sn; sz -= A.w * A.y * sn; pin += B.w * c; }
+                    W.waveAt(SEAS, x + dx, z + dz, 37.25, o);
+                    worst = Math.max(worst, Math.abs(o.h - h)); high = Math.max(high, Math.abs(h));
+                    slope = Math.max(slope, Math.abs(o.sx - sx / (1 - pin)), Math.abs(o.sz - sz / (1 - pin)));
+                }
+                out.agree = { worst, slope, high };
+            }
+            // golden values: the same sea in every browser (integer hashes and the project's own sine)
+            { const o = {}; W.waveAt(SEAS, 1234.5, -987.25, 100, o); out.golden = [SEAS.hs, SEAS.len[0], SEAS.len[SEAS.n - 1], o.h, o.sx, o.vy]; }
+            // --- the shore: shoaling, and the lee of an island
+            { setup({ wx: "fair", wind: 8, from: 0.6, floats: 0 }); const is = s.island(0), ux = Math.sin(0.6), uz = -Math.cos(0.6); // (ux, uz): where the wind comes from
+                const edge = (sx, sz) => { let r = is.R * 0.2; while (r < is.R * 3 && s.groundAt(is.x + sx * r, is.z + sz * r) > -3) r += 5; return { x: is.x + sx * r, z: is.z + sz * r }; };
+                const wd = edge(ux, uz), le = edge(-ux, -uz);
+                out.shore = { windward: W.localSea(SEAS, s.groundAt, wd.x, wd.z, {}), lee: W.localSea(SEAS, s.groundAt, le.x, le.z, {}), open: W.localSea(SEAS, s.groundAt, at.x, at.z, {}),
+                    shoal: [25, 4, 2, SEAS.db, SEAS.db / 2, 0].map(d => W.shoal(SEAS, d)) };
+            }
+            // --- floats
+            function rest(o) { setup(o); onSea(1.2, 0); let ymin = 9, ymax = -9, pmax = 0, rmax = 0; for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { ymin = Math.min(ymin, st.pos.y); ymax = Math.max(ymax, st.pos.y); pmax = Math.max(pmax, Math.abs(pitch() - 0.07)); rmax = Math.max(rmax, Math.abs(roll())); } } return { heave: ymax - ymin, pitch: pmax, roll: rmax, afloat: st.afloat, v: st.vel.length() }; }
+            function takeoff(o, yaw = 0) {
+                setup(o); onSea(1.2, 0, yaw); for (let i = 0; i < 360; i++) s.tick(1 / 60);
+                const p0 = st.pos.clone(); st.flaps = 1;
+                for (let i = 0; i < 60 * 90; i++) {
+                    st.thr = 1; const V = st.ias, want = V < 9 ? 0.12 : V * KT < 50 ? 0.05 : 0.14;
+                    s.stick.y = Math.max(-1, Math.min(1, (want - pitch()) * 6)); s.stick.x = Math.max(-1, Math.min(1, -roll() * 2));
+                    s.tick(1 / 60);
+                    if (s.state !== "fly") return { crashed: why(), kt: V * KT };
+                    if (!st.afloat && st.pos.y > 4) return { s: i / 60, m: Math.hypot(st.pos.x - p0.x, st.pos.z - p0.z), kt: V * KT };
+                }
+                return { stuck: st.ias * KT };
+            }
+            function landing(o, yaw = 0) {
+                setup(o); onSea(25, 62 / KT, yaw); st.flaps = 2; st.flapPos = 2; st.thr = st.rpm = 0.35; let td = null, peak = 0, slaps = 0, n = 0;
+                for (let i = 0; i < 60 * 120; i++) {
+                    const h = st.pos.y - 1.3, wantVs = st.afloat ? 0 : h > 6 ? -2.2 : -0.5, V = st.ias;
+                    const wantPitch = st.afloat ? 0.1 : Math.max(-0.12, Math.min(0.16, 0.03 + (wantVs - st.vel.y) * 0.06 + (55 / KT - V) * -0.01));
+                    s.stick.y = Math.max(-1, Math.min(1, (wantPitch - pitch()) * 6)); s.stick.x = Math.max(-1, Math.min(1, -roll() * 2));
+                    st.thr = st.afloat || td ? 0 : h > 6 ? 0.3 : 0.22;
+                    s.tick(1 / 60);
+                    if (s.state !== "fly") return { crashed: why(), kt: V * KT };
+                    if (st.afloat && !td) td = { kt: V * KT, at: st.pos.clone() };
+                    if (td) { peak = Math.max(peak, st.impact); slaps += st.slap || 0; n++; } st.slap = 0;
+                    if (td && st.vel.length() < 2.5) return { kt: td.kt, peak, slap: slaps / n, run: st.pos.distanceTo(td.at) };
+                }
+                return { stuck: true };
+            }
+            out.rest = { calm: rest({}), rough: rest({ wind: 9, wx: "showers" }) };
+            out.to = { calm: takeoff({}), breeze: takeoff({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => takeoff({ wind: 9, wx: "showers" }, y)) };
+            out.ld = { calm: landing({}), breeze: landing({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => landing({ wind: 9, wx: "showers" }, y)) };
+            // the same run on the water at 30, 60 and 144 fps: a planing run across a breeze's waves with fixed controls,
+            // every change on a whole physics step
+            out.fps = [30, 60, 144].map(fps => { setup({ wind: 6, wx: "fair" }); onSea(1.35, 36 / KT, 1.1); st.airT = 0;
+                for (let i = 0; i < 10 * fps; i++) { const t = i / fps; st.thr = t < 4 ? 0.8 : t < 7 ? 0.2 : 0; s.stick.y = t < 5 ? 0.1 : 0.3; s.stick.x = t >= 2 && t < 3 ? 0.2 : 0; s.tick(1 / fps); if (s.state !== "fly") return { crashed: why() }; }
+                return { p: [st.pos.x - at.x, st.pos.y, st.pos.z - at.z], q: [st.q.x, st.q.y, st.q.z, st.q.w], v: [st.vel.x, st.vel.y, st.vel.z], afloat: st.afloat }; });
+            // on its side on the water: over it goes
+            out.capsize = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.6, 3); st.q.set(0, 0, Math.sin(0.8), Math.cos(0.8)); for (let i = 0; i < 600; i++) { s.tick(1 / 60); if (s.state !== "fly") return why(); } return "afloat"; })();
+            // dropped onto the water from height
+            out.drop = (() => { setup({}); onSea(9, 20); st.vel.y = -7; for (let i = 0; i < 600; i++) { s.tick(1 / 60); if (s.state !== "fly") return why(); } return "afloat"; })();
+            // a wheeled aircraft meets the same surface: it ditches where the wave is, not at height zero
+            out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
+                for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
+            // the wake and the ring it leaves, drawn from the same place
+            out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6; for (let i = 0; i < 120; i++) window.__raf(performance.now()); return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
+            s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
+            return out;
+        });
+        const f = (v, n = 2) => v == null ? "?" : (+v).toFixed(n), [cs, fs2, rs2] = sea.states;
+        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.3 && fs2.hs < 0.6 && rs2.hs > 1 && rs2.hs < 1.8 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
+            sea.states.map(x => `${x.wx}: Hs ${f(x.hs)} m, steepness ${f(x.steep)}, whitecaps ${f(x.cap)}`).join("; "));
+        check("physics rides the surface the shader is sent", sea.agree.worst < 0.02 && sea.agree.slope < 0.05 && sea.agree.high > 0.8,
+            `400 points of a rough sea (to ±${f(sea.agree.high)} m): height within ${sea.agree.worst.toExponential(1)} m, slope within ${sea.agree.slope.toExponential(1)}`);
+        const GOLD = [1.3939183765080985, 109.12, 11.864545035924827, 0.21688973976471498, -0.06377113244886554, -0.5128703243307715];
+        check("the sea's golden values", sea.golden.every((v, i) => Math.abs(v - GOLD[i]) < 1e-9), sea.golden.map(v => v.toPrecision(12)).join(", "));
+        const sh = sea.shore;
+        check("waves shoal on a beach and die on it", sh.shoal[0] === 1 && sh.shoal[1] > 1 && sh.shoal[2] > sh.shoal[1] && sh.shoal[3] >= sh.shoal[2] && sh.shoal[4] < sh.shoal[3] && sh.shoal[5] === 0,
+            `factor at 25, 4, 2 m, the breaking depth, half of it and the waterline: ${sh.shoal.map(v => f(v)).join(", ")}`);
+        check("calm in an island's lee, surf on its windward shore", sh.open.kw === 1 && sh.open.ks === 1 && sh.lee.kw < 0.5 * sh.windward.kw && sh.lee.ks < sh.windward.ks && sh.windward.surf > sh.lee.surf * 1.5,
+            `wind sea ×${f(sh.windward.kw)} windward, ×${f(sh.lee.kw)} in the lee, ×1 offshore; surf ${f(sh.windward.surf)} against ${f(sh.lee.surf)}`);
+        const R = sea.rest;
+        check("floats: at rest on a calm sea, riding a rough one", !R.calm.crashed && R.calm.afloat >= 6 && R.calm.heave < 0.3 && R.calm.roll < 0.03 && !R.rough.crashed && R.rough.heave > 3 * R.calm.heave && R.rough.heave < 3,
+            R.calm.crashed || R.rough.crashed || `calm: heaving ${f(R.calm.heave)} m, rolling ${f(R.calm.roll * 57.3, 1)}°; rough: heaving ${f(R.rough.heave)} m, rolling ${f(R.rough.roll * 57.3, 1)}°`);
+        const TO = sea.to, okTo = r => r.m > 0;
+        check("floats: a take-off from calm water, and from a breeze", okTo(TO.calm) && TO.calm.m > 250 && TO.calm.m < 700 && okTo(TO.breeze) && TO.breeze.m < 800,
+            `calm ${TO.calm.m ? f(TO.calm.m, 0) + " m in " + f(TO.calm.s, 0) + " s" : JSON.stringify(TO.calm)}; breeze ${TO.breeze.m ? f(TO.breeze.m, 0) + " m" : JSON.stringify(TO.breeze)}`);
+        const LD = sea.ld, okLd = r => r.run > 0;
+        check("floats: a calm-water landing is as easy as a runway's", okLd(LD.calm) && LD.calm.peak < 2.5 && LD.calm.run > 100 && LD.calm.run < 450 && okLd(LD.breeze),
+            okLd(LD.calm) ? `on at ${f(LD.calm.kt, 0)} kt, worst knock ${f(LD.calm.peak)} m/s, stopped in ${f(LD.calm.run, 0)} m; breeze ${okLd(LD.breeze) ? "down, worst " + f(LD.breeze.peak) : JSON.stringify(LD.breeze)}` : JSON.stringify(LD.calm));
+        const roughLd = LD.rough.filter(okLd), roughTo = TO.rough, worst = Math.max(...roughLd.map(r => r.peak), 0);
+        check("floats: a rough sea is harder", roughLd.length >= 2 && (worst > LD.calm.peak * 1.25 || LD.rough.some(r => r.crashed)) && R.rough.pitch > 3 * R.calm.pitch && (roughTo.some(r => r.crashed) || Math.max(...roughTo.map(r => r.m || 0)) > TO.calm.m * 1.2),
+            `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
+        const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
+        check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
+        const RUN = [-125.539301, 1.395246, -79.831751, 0.02472435, 0.41173179, -0.01424846, 0.91085818, -8.008978, -0.014174, -6.687403];
+        check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
+        check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
+        check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
+        check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
+    }
+
     // ---------- step 4b: the island scenery from assets/env/ ----------
     // every model the scenery data names is in the manifest, and every env model in the manifest is named there
     {
