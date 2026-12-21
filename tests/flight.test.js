@@ -983,7 +983,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const m6 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), D = __sky.discovery, old = JSON.parse(text), sv = S.parse(text), out = {};
         // the load aboard is kept (where to, how much) and paid by the rules of version 8; every other field as it was
-        out.lost = Object.keys(old).filter(k => k !== "version" && (k === "job" ? !(sv.job && sv.job.to === old.job.to && sv.job.crates === old.job.crates && sv.job.pay > 0) : JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k])));
+        out.lost = Object.keys(old).filter(k => k !== "version" && (k === "job" ? !(sv.job && sv.job.to === old.job.to && sv.job.crates === old.job.crates && sv.job.pay > 0) : JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])));
         out.version = sv.version;
         out.lv = ["home.island.00", "home.island.04", "home.easy.01", "home.island.05", "home.island.06", "home.easy.02", "home.island.07"].map(id => D.level(sv, id)).join();
         out.leads = sv.leads.map(l => l.id).join(); out.tracks = sv.tracks.length; out.dest = sv.dest;
@@ -991,7 +991,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 11 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 12 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
 
     // ---------- the authored islands (data/epic.js, world/epic.js, finds.js) ----------
@@ -1059,6 +1059,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.through = fly(eye.at[0] - nx * 90, 55, eye.at[1] - nz * 90, eye.hdg, 4) + " " + sv.finds.join();
         out.leg = fly(eye.at[0] - nx * 90, 104, eye.at[1] - nz * 90, eye.hdg, 4);
         out.lake = fly(250, 291.5, 60, 0, 3);
+        // on floats the same lake is a place to land: let down onto it at 1 m/s, then left to settle
+        const up0 = JSON.stringify(sv.up); sv.up.floats = 1; s.spec();
+        out.floats = fly(250, 293.2, 200, 0, 0.01); st.vel.set(0, -1, -26); st.thr = st.rpm = 0;
+        for (let n = 0; n < 1500 && s.state === "fly"; n++) gameTick(1 / 60);
+        out.floats = { state: s.state, why: document.getElementById("crashWhy").textContent, afloat: st.afloat, y: +(st.pos.y - 290).toFixed(2), v: +Math.hypot(st.vel.x, st.vel.z).toFixed(1) };
+        sv.up = JSON.parse(up0); s.spec();
         s.state = "fly"; Object.assign(sv, keep); s.refreshLand(); s.respawn();
         return out;
     });
@@ -1066,12 +1072,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("landing on its strips: the first pays, the hidden one is a find", ep.main.state === "hangar" && ep.main.wheels && ep.main.lines.some(l => /First landing on Veilcrown/.test(l)) && ep.mere.lines.some(l => /Mere Strip/.test(l)) && ep.ledge.lines.some(l => /Found: Widow's Ledge/.test(l)) && ep.ledge.paid === 200 && ep.ledge2.paid === 0 && ep.finds.join() === "epic.veilcrown.find.ledge" && ep.sense === "1,-1|1,-1" && ep.diff >= 3,
         `${ep.main.lines.join(", ")} (+${ep.main.paid}); ${ep.mere.lines.join(", ")} (+${ep.mere.paid}); ${ep.ledge.lines.join(", ")} (+${ep.ledge.paid}), again +${ep.ledge2.paid}; Mere Strip one way in any wind (${ep.sense}), difficulty ${ep.diff}`);
     check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its arch: ${ep.leg}; onto the Mere: ${ep.lake}`);
-    // a version-10 save (before the finds) keeps everything and starts with none found, and hears of the islands
+    check("a floatplane can alight on the crater lake", ep.floats.state === "fly" && ep.floats.afloat >= 4 && ep.floats.y > 0.5 && ep.floats.y < 3 && ep.floats.v < 6, JSON.stringify(ep.floats));
+    // a version-11 save (before the finds) keeps everything and starts with none found, and hears of the islands
     const m10 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
         return { lost: Object.keys(old).filter(k => k !== "version" && k !== "leads" && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, finds: JSON.stringify(sv.finds), lead: sv.leads.some(l => l.id === "epic.veilcrown"), kept: old.leads.every(l => sv.leads.some(m => m.id === l.id)), problems: S.problems(sv) };
-    }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
-    check("a version-10 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 11 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
+    }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v11.json"), "utf8"));
+    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 12 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
 
     // ---------- deliveries: a destination, a load, and what it pays (world/delivery.js, data/pay.js, the hub) ----------
     // the pay grows with the distance, the load and the strip's difficulty, and nothing is paid without a load; every
@@ -1194,7 +1201,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // the destination
     const m8 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), s = __sky, old = JSON.parse(text), sv = S.parse(text), out = {};
-        out.lost = Object.keys(old).filter(k => !["version", "savedAt", "contracts", "pilot", "job", "dest"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k]));
+        out.lost = Object.keys(old).filter(k => !["version", "savedAt", "contracts", "pilot", "job", "dest"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
         out.version = sv.version; out.gone = !("contracts" in sv) && !("pilot" in sv); out.job = sv.job; out.dest = sv.dest; out.problems = S.problems(sv);
         out.pay = s.delivery.payFor(s.island(2), s.island(3), 3).total;
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
@@ -1205,7 +1212,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.loose = variant(o => { o.contracts = []; o.job = { to: "home.strip.01", crates: 2, rate: 30, goods: "mail", kind: "cargo" }; });
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v7.json"), "utf8"));
-    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 11 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
+    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 12 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
 
@@ -2159,13 +2166,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const m = S.memoryStore({ [S.V1_KEY]: v1text }), first = S.saveStore(m).load();
         // the places became stable IDs in version 5 (checked below); every other field is as it was
         const PLACES = ["at", "max", "seen", "job"], g = first.save;
-        out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(first.save[k]) !== JSON.stringify(v1[k]));
+        out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(k === "up" ? Object.assign({}, first.save[k], { floats: undefined }) : first.save[k]) !== JSON.stringify(v1[k]));
         out.places = { at: g.at, visited: g.visited.join(), job: g.job && g.job.to, jobKept: g.job.crates === v1.job.crates && g.job.pay > 0 && !("contracts" in g), world: g.worldId, gen: g.generatorVersion, old: ["max", "seen"].filter(k => k in g) };
         out.kept = m.getItem(S.V1_KEY) === v1text;
         const rec = JSON.parse(m.getItem(S.slotKey(0)));
         out.version = rec.version; out.settingsInSlot = S.SETTINGS.filter(k => k in rec);
         const again = S.saveStore(m).load().save;
-        out.lostAgain = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(again[k]) !== JSON.stringify(v1[k]));
+        out.lostAgain = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(k === "up" ? Object.assign({}, again[k], { floats: undefined }) : again[k]) !== JSON.stringify(v1[k]));
         out.placesAgain = again.at === g.at && again.visited.join() === g.visited.join() && again.job.to === g.job.to;
         // damaged, with a backup: the backup comes back and the damaged text is kept aside
         const rescue = text => {
@@ -2192,12 +2199,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 12, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 13, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 11 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 12 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -2246,7 +2253,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 11 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 12 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -2547,9 +2554,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // a version-8 save: everything kept, the settlements' version added
         const m9 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
-            return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
-        check("a version-8 save loads with the settlements' version (save version 11)", m9.lost.length === 0 && m9.version === 11 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
+        check("a version-8 save loads with the settlements' version (save version 12)", m9.lost.length === 0 && m9.version === 12 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
 
         // repositioning across the frames: from Home Key to a generated airfield you own (lit by its new lights), the
@@ -2589,15 +2596,226 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // got wrong is put right
         const m10 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text), out = {};
-            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k]));
+            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
             Object.assign(out, { version: sv.version, bases: JSON.stringify(sv.bases), home: sv.home, moves: JSON.stringify(sv.moves), problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) });
             const odd = S.parse(JSON.stringify(Object.assign({}, sv, { bases: { "home.strip.01": ["depot", "depot", "spaceport", "hangar", "lights"], "Not An ID": [] }, home: "home.strip.07", moves: [{ from: "x" }, { from: "home.strip.00", to: "home.strip.01", km: 3, cost: 45, h: 0.5, hr: 9, ac: "runner" }] })));
             out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
             return out;
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
-        check("a version-9 save loads with Home Key owned (save version 11)", m10.lost.length === 0 && m10.version === 11 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+        check("a version-9 save loads with Home Key owned (save version 12)", m10.lost.length === 0 && m10.version === 12 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
             && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
             m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
+        // a version-10 save: everything kept, and the Floats upgrade there, not fitted
+        const m11 = await page.evaluate(async text => {
+            const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
+                again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
+        }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
+        check("a version-10 save loads with its upgrades and no floats (save version 12)", m11.lost.length === 0 && m11.version === 12 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
+            m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
+    }
+
+    // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
+    {
+        const sea = await page.evaluate(() => {
+            const s = window.__sky, st = s.st, KT = 1.944, W = s.sea.waves, SEAS = s.sea.SEAS, V3 = st.pos.constructor, out = {};
+            const why = () => document.getElementById("crashWhy").textContent;
+            function setup({ wind = 0, wx = "calm", from = 0.6, floats = 1 } = {}) {
+                s.save.up.floats = floats; s.save.assist = true; s.spec(); s.respawn(); s.setWeather(wx); s.setWind(wind, from);
+                st.cargo = 0; st.ias = 0; st.t = 0; for (const k in s.keys) delete s.keys[k]; s.stick.x = s.stick.y = 0; s.ctl.e = s.ctl.a = s.ctl.r = 0;
+                s.sea.sync(); s.sea.forget();
+            }
+            // open sea: nothing within 1.5 km shallower than 20 m
+            const at = (() => { const is = s.island(0); for (let r = 2500; r < 8000; r += 250) for (let a = 0; a < 6.3; a += 0.4) { const x = is.x + Math.sin(a) * r, z = is.z + Math.cos(a) * r; let ok = true; for (let d = -1500; d <= 1500 && ok; d += 250) for (let e = -1500; e <= 1500 && ok; e += 250) if (s.groundAt(x + d, z + e) > -20) ok = false; if (ok) return { x, z }; } })();
+            function onSea(y, v, yaw = 0) { st.pos.set(at.x, y, at.z); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(-Math.sin(yaw) * v, 0, -Math.cos(yaw) * v); st.w.set(0, 0, 0); st.airT = v > 5 ? 10 : 0; st.wheels = 0; st.parked = false; st.thr = st.rpm = 0; st.impact = 0; }
+            const pitch = () => Math.asin(Math.max(-1, Math.min(1, new V3(0, 0, -1).applyQuaternion(st.q).y)));
+            const roll = () => Math.asin(Math.max(-1, Math.min(1, -new V3(1, 0, 0).applyQuaternion(st.q).y)));
+            // --- the model itself
+            // the sea state of each kind of day
+            out.states = [["calm", 0], ["fair", 5], ["showers", 10]].map(([wx, wind]) => { setup({ wx, wind, floats: 0 }); let steep = 0; for (let i = 0; i < SEAS.n; i++) steep += SEAS.q[i] * SEAS.a[i] * SEAS.k[i]; return { wx, hs: SEAS.hs, steep, top: SEAS.top, cap: SEAS.cap }; });
+            // the surface physics reads against the one the shader is sent (its uniforms, summed here with Math.sin): a point
+            // of still water p is drawn at p + its displacement; the model's height there must be the height drawn
+            setup({ wx: "showers", wind: 10, floats: 0 }); s.sea.sync(); st.t = 37.25;
+            { const U = s.sea.seaU, O = U.uOrigin.value, o = {}; let worst = 0, slope = 0, high = 0;
+                s.sea.frame(37.25);
+                for (let j = 0; j < 400; j++) {
+                    const x = at.x + ((j * 7919) % 400) - 200, z = at.z + ((j * 104729) % 400) - 200; let h = 0, dx = 0, dz = 0, sx = 0, sz = 0, pin = 0;
+                    for (let i = 0; i < SEAS.n; i++) { const A = U.WA[i], B = U.WB[i], th = A.x * (x - O.x) + A.y * (z - O.y) + A.z, c = Math.cos(th), sn = Math.sin(th); h += A.w * c; dx -= B.x * sn; dz -= B.y * sn; sx -= A.w * A.x * sn; sz -= A.w * A.y * sn; pin += B.w * c; }
+                    W.waveAt(SEAS, x + dx, z + dz, 37.25, o);
+                    worst = Math.max(worst, Math.abs(o.h - h)); high = Math.max(high, Math.abs(h));
+                    slope = Math.max(slope, Math.abs(o.sx - sx / (1 - pin)), Math.abs(o.sz - sz / (1 - pin)));
+                }
+                out.agree = { worst, slope, high };
+            }
+            // golden values: the same sea in every browser (integer hashes and the project's own sine)
+            { const o = {}, G = W.setSea(W.makeSea(), 0.6, 10, "showers", 0.7); W.waveAt(G, 1234.5, -987.25, 100, o); out.golden = [G.hs, G.len[0], G.len[G.n - 1], o.h, o.sx, o.vy]; }
+            // --- the shore: shoaling, and the lee of an island
+            { setup({ wx: "fair", wind: 8, from: 0.6, floats: 0 }); const is = s.island(0), ux = Math.sin(0.6), uz = -Math.cos(0.6); // (ux, uz): where the wind comes from
+                const edge = (sx, sz) => { let r = is.R * 0.2; while (r < is.R * 3 && s.groundAt(is.x + sx * r, is.z + sz * r) > -3) r += 5; return { x: is.x + sx * r, z: is.z + sz * r }; };
+                const wd = edge(ux, uz), le = edge(-ux, -uz);
+                out.shore = { windward: W.localSea(SEAS, s.groundAt, wd.x, wd.z, {}), lee: W.localSea(SEAS, s.groundAt, le.x, le.z, {}), open: W.localSea(SEAS, s.groundAt, at.x, at.z, {}),
+                    shoal: [25, 4, 2, SEAS.db, SEAS.db / 2, 0].map(d => W.shoal(SEAS, d)) };
+            }
+            // --- floats
+            function rest(o) { setup(o); onSea(1.2, 0); let ymin = 9, ymax = -9, pmax = 0, rmax = 0; for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { ymin = Math.min(ymin, st.pos.y); ymax = Math.max(ymax, st.pos.y); pmax = Math.max(pmax, Math.abs(pitch() - 0.07)); rmax = Math.max(rmax, Math.abs(roll())); } } return { heave: ymax - ymin, pitch: pmax, roll: rmax, afloat: st.afloat, v: st.vel.length() }; }
+            function takeoff(o, yaw = 0) {
+                setup(o); onSea(1.2, 0, yaw); for (let i = 0; i < 360; i++) s.tick(1 / 60);
+                const p0 = st.pos.clone(); st.flaps = 1;
+                for (let i = 0; i < 60 * 90; i++) {
+                    st.thr = 1; const V = st.ias, want = V < 9 ? 0.12 : V * KT < 50 ? 0.05 : 0.14;
+                    s.stick.y = Math.max(-1, Math.min(1, (want - pitch()) * 6)); s.stick.x = Math.max(-1, Math.min(1, -roll() * 2));
+                    s.tick(1 / 60);
+                    if (s.state !== "fly") return { crashed: why(), kt: V * KT };
+                    if (!st.afloat && st.pos.y > 4) return { s: i / 60, m: Math.hypot(st.pos.x - p0.x, st.pos.z - p0.z), kt: V * KT };
+                }
+                return { stuck: st.ias * KT };
+            }
+            function landing(o, yaw = 0) {
+                setup(o); onSea(25, 62 / KT, yaw); st.flaps = 2; st.flapPos = 2; st.thr = st.rpm = 0.35; let td = null, peak = 0, slaps = 0, n = 0;
+                for (let i = 0; i < 60 * 120; i++) {
+                    const h = st.pos.y - 1.3, wantVs = st.afloat ? 0 : h > 6 ? -2.2 : -0.5, V = st.ias;
+                    const wantPitch = st.afloat ? 0.1 : Math.max(-0.12, Math.min(0.16, 0.03 + (wantVs - st.vel.y) * 0.06 + (55 / KT - V) * -0.01));
+                    s.stick.y = Math.max(-1, Math.min(1, (wantPitch - pitch()) * 6)); s.stick.x = Math.max(-1, Math.min(1, -roll() * 2));
+                    st.thr = st.afloat || td ? 0 : h > 6 ? 0.3 : 0.22;
+                    s.tick(1 / 60);
+                    if (s.state !== "fly") return { crashed: why(), kt: V * KT };
+                    if (st.afloat && !td) td = { kt: V * KT, at: st.pos.clone() };
+                    if (td) { peak = Math.max(peak, st.impact); slaps += st.slap || 0; n++; } st.slap = 0;
+                    if (td && st.vel.length() < 2.5) return { kt: td.kt, peak, slap: slaps / n, run: st.pos.distanceTo(td.at) };
+                }
+                return { stuck: true };
+            }
+            out.rest = { calm: rest({}), rough: rest({ wind: 9, wx: "showers" }) };
+            out.to = { calm: takeoff({}), breeze: takeoff({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => takeoff({ wind: 9, wx: "showers" }, y)) };
+            out.ld = { calm: landing({}), breeze: landing({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => landing({ wind: 9, wx: "showers" }, y)) };
+            // the same run on the water at 30, 60 and 144 fps: a planing run across a breeze's waves with fixed controls,
+            // every change on a whole physics step
+            // (the waves' phases are set where the run starts, so the run is the same wherever the frame's origin has moved to)
+            out.fps = [30, 60, 144].map(fps => { setup({ wind: 6, wx: "fair" }); W.reframeSea(SEAS, Float64Array.from({ length: SEAS.n }, (_, i) => 0.7 * i), at.x, at.z); s.sea.forget(); onSea(1.35, 36 / KT, 1.1); st.airT = 0;
+                for (let i = 0; i < 10 * fps; i++) { const t = i / fps; st.thr = t < 4 ? 0.8 : t < 7 ? 0.2 : 0; s.stick.y = t < 5 ? 0.1 : 0.3; s.stick.x = t >= 2 && t < 3 ? 0.2 : 0; s.tick(1 / fps); if (s.state !== "fly") return { crashed: why() }; }
+                return { p: [st.pos.x - at.x, st.pos.y, st.pos.z - at.z], q: [st.q.x, st.q.y, st.q.z, st.q.w], v: [st.vel.x, st.vel.y, st.vel.z], afloat: st.afloat }; });
+            // on its side on the water: over it goes
+            out.capsize = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.6, 3); st.q.set(0, 0, Math.sin(0.8), Math.cos(0.8)); for (let i = 0; i < 600; i++) { s.tick(1 / 60); if (s.state !== "fly") return why(); } return "afloat"; })();
+            // dropped onto the water from height
+            out.drop = (() => { setup({}); onSea(9, 20); st.vel.y = -7; for (let i = 0; i < 600; i++) { s.tick(1 / 60); if (s.state !== "fly") return why(); } return "afloat"; })();
+            // a wheeled aircraft meets the same surface: it ditches where the wave is, not at height zero
+            out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
+                for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
+            // the wake and the ring it leaves, drawn from the same place
+            out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6; for (let i = 0; i < 120; i++) window.__raf(performance.now()); return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
+            s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
+            return out;
+        });
+        const f = (v, n = 2) => v == null ? "?" : (+v).toFixed(n), [cs, fs2, rs2] = sea.states;
+        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.3 && fs2.hs < 0.6 && rs2.hs > 1 && rs2.hs < 1.8 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
+            sea.states.map(x => `${x.wx}: Hs ${f(x.hs)} m, steepness ${f(x.steep)}, whitecaps ${f(x.cap)}`).join("; "));
+        check("physics rides the surface the shader is sent", sea.agree.worst < 0.02 && sea.agree.slope < 0.05 && sea.agree.high > 0.8,
+            `400 points of a rough sea (to ±${f(sea.agree.high)} m): height within ${sea.agree.worst.toExponential(1)} m, slope within ${sea.agree.slope.toExponential(1)}`);
+        const GOLD = [1.2167269475243014, 109.12, 10.550640632914675, 0.28455432155758714, -0.033249996787802036, -0.42552678450010184];
+        check("the sea's golden values", sea.golden.every((v, i) => Math.abs(v - GOLD[i]) < 1e-9), sea.golden.map(v => v.toPrecision(12)).join(", "));
+        const sh = sea.shore;
+        check("waves shoal on a beach and die on it", sh.shoal[0] === 1 && sh.shoal[1] > 1 && sh.shoal[2] > sh.shoal[1] && sh.shoal[3] >= sh.shoal[2] && sh.shoal[4] < sh.shoal[3] && sh.shoal[5] === 0,
+            `factor at 25, 4, 2 m, the breaking depth, half of it and the waterline: ${sh.shoal.map(v => f(v)).join(", ")}`);
+        check("calm in an island's lee, surf on its windward shore", sh.open.kw === 1 && sh.open.ks === 1 && sh.lee.kw < 0.5 * sh.windward.kw && sh.lee.ks < sh.windward.ks && sh.windward.surf > sh.lee.surf * 1.5,
+            `wind sea ×${f(sh.windward.kw)} windward, ×${f(sh.lee.kw)} in the lee, ×1 offshore; surf ${f(sh.windward.surf)} against ${f(sh.lee.surf)}`);
+        const R = sea.rest;
+        check("floats: at rest on a calm sea, riding a rough one", !R.calm.crashed && R.calm.afloat >= 6 && R.calm.heave < 0.3 && R.calm.roll < 0.03 && !R.rough.crashed && R.rough.heave > 3 * R.calm.heave && R.rough.heave < 3,
+            R.calm.crashed || R.rough.crashed || `calm: heaving ${f(R.calm.heave)} m, rolling ${f(R.calm.roll * 57.3, 1)}°; rough: heaving ${f(R.rough.heave)} m, rolling ${f(R.rough.roll * 57.3, 1)}°`);
+        const TO = sea.to, okTo = r => r.m > 0;
+        check("floats: a take-off from calm water, and from a breeze", okTo(TO.calm) && TO.calm.m > 250 && TO.calm.m < 700 && okTo(TO.breeze) && TO.breeze.m < 800,
+            `calm ${TO.calm.m ? f(TO.calm.m, 0) + " m in " + f(TO.calm.s, 0) + " s" : JSON.stringify(TO.calm)}; breeze ${TO.breeze.m ? f(TO.breeze.m, 0) + " m" : JSON.stringify(TO.breeze)}`);
+        const LD = sea.ld, okLd = r => r.run > 0;
+        check("floats: a calm-water landing is as easy as a runway's", okLd(LD.calm) && LD.calm.peak < 2.5 && LD.calm.run > 100 && LD.calm.run < 450 && okLd(LD.breeze),
+            okLd(LD.calm) ? `on at ${f(LD.calm.kt, 0)} kt, worst knock ${f(LD.calm.peak)} m/s, stopped in ${f(LD.calm.run, 0)} m; breeze ${okLd(LD.breeze) ? "down, worst " + f(LD.breeze.peak) : JSON.stringify(LD.breeze)}` : JSON.stringify(LD.calm));
+        const roughLd = LD.rough.filter(okLd), roughTo = TO.rough, worst = Math.max(...roughLd.map(r => r.peak), 0);
+        check("floats: a rough sea is harder", roughLd.length >= 2 && (worst > LD.calm.peak * 1.25 || LD.rough.some(r => r.crashed)) && R.rough.pitch > 3 * R.calm.pitch && (roughTo.some(r => r.crashed) || Math.max(...roughTo.map(r => r.m || 0)) > TO.calm.m * 1.2),
+            `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
+        const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
+        check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
+        const RUN = [-126.984276, 1.598437, -75.791246, 0.03969698, 0.42432728, -0.00884822, 0.90459506, -8.449724, 0.288390, -6.506260];
+        check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
+        check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
+        check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
+        check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
+        // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
+        // a float target at 1,024 points and read back, against the model the floats ride
+        const gpu = await page.evaluate(async () => {
+            const s = window.__sky, R = await import("/src/render/sea.js"), G = await import("/src/render/graphics.js"), T = await import("three"), N = await import("three/tsl"), W = s.sea.waves, S = s.sea.SEAS, B = s.sea.SEA.surf;
+            s.respawn(); s.setWeather("showers"); s.setWind(10, 0.6); s.sea.sync(); const t = 512.375; s.sea.frame(t);
+            const w = 64, h = 16, rt = new T.RenderTarget(w, h, { type: T.FloatType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+            rt.texture.generateMipmaps = false;
+            const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), O = s.sea.seaU.uOrigin.value.clone(), kw = 0.7, ks = 0.9, expo = 0.6;
+            const p = N.uv().mul(N.vec2(1700, 900)).add(N.vec2(-650, 240)), depth = N.uv().x.mul(5.5).sub(0.6);
+            const wv = R.waveNodes(p, R.ALL_WAVES, () => N.float(1), N.float(kw), N.float(ks), true), sf = R.surfOf(p.add(s.sea.seaU.uOrigin), depth, N.float(expo));
+            const read = async v => {
+                const m = new T.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false }); m.fragmentNode = v; m.userData.flat = true;
+                const q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(); q.frustumCulled = false; sc.add(q);
+                G.renderer.setRenderTarget(rt); G.renderer.render(sc, cam); G.renderer.setRenderTarget(null);
+                // (three.js waits for the GPU on animation frames, which these tests hold: a timer meanwhile)
+                const held = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 5);
+                try { return await G.renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); } finally { window.requestAnimationFrame = held; m.dispose(); q.geometry.dispose(); }
+            };
+            const a = await read(N.vec4(p, wv.h, depth)), b = await read(N.vec4(wv.d, wv.pin, sf.h)), c = await read(N.vec4(wv.sl, 0, 1));
+            rt.dispose();
+            const out = { at: 0, h: 0, d: 0, surf: 0, slope: 0, high: 0, surfHigh: 0, n: w * h }, o = {};
+            const surf = S.surfH * (B.lee + (1 - B.lee) * expo);
+            for (let i = 0; i < w * h; i++) {
+                const j = i * 4, x = a[j] + O.x, z = a[j + 1] + O.y, f = W.waveFrom(S, x, z, t, kw, ks), e = W.surfAt(x, z, t, a[j + 3], surf);
+                out.h = Math.max(out.h, Math.abs(f[1] - a[j + 2])); out.high = Math.max(out.high, Math.abs(f[1]));
+                out.d = Math.max(out.d, Math.abs(f[0] - x - b[j]), Math.abs(f[2] - z - b[j + 1]));
+                // (a crest's steep front may fall between the two roundings of the phase: the 99th percentile counts)
+                (out.sf = out.sf || []).push(Math.abs(e - b[j + 3])); out.surfHigh = Math.max(out.surfHigh, e);
+                // the surface physics meets where that water has gone: its height, and its slope out of the shader's
+                W.waveAt(S, x + b[j], z + b[j + 1], t, o, kw, ks);
+                out.at = Math.max(out.at, Math.abs(o.h - a[j + 2]));
+                out.slope = Math.max(out.slope, Math.abs(o.sx - c[j]), Math.abs(o.sz - c[j + 1]));
+            }
+            out.surf = out.sf.sort((x, y) => x - y)[Math.floor(out.sf.length * 0.99)]; delete out.sf;
+            s.setWeather("fair"); s.setWind(0, 0); s.respawn();
+            return out;
+        });
+        check("the shader draws the surface physics rides", gpu.high > 0.6 && gpu.h < 0.003 && gpu.d < 0.003 && gpu.at < 0.02 && gpu.slope < 0.03 && gpu.surfHigh > 0.2 && gpu.surf < 0.003,
+            `${gpu.n} points read back from the GPU (waves to ±${gpu.high.toFixed(2)} m, breakers to ${gpu.surfHigh.toFixed(2)} m): height within ${gpu.h.toExponential(1)} m, sideways ${gpu.d.toExponential(1)} m, breakers ${gpu.surf.toExponential(1)} m; the floats' look-up of it within ${gpu.at.toExponential(1)} m, slope ${gpu.slope.toExponential(1)}`);
+        // the golden flights the VR build's C# model is held to (tests/fixtures/golden-flights.json): the stored inputs
+        // flown again give the stored states, bit for bit
+        const gf = await page.evaluate(async doc => {
+            const s = window.__sky, sys = await import("/src/flight/systems.js"), ph = await import("/src/flight/physics.js"), sv = s.save, st = s.st, h = 1 / 240;
+            const keep = { profile: sv.profile, plane: sv.plane, up: Object.assign({}, sv.up), at: sv.at }, out = [];
+            for (const F of doc.flights) {
+                sv.profile = F.profile; sv.plane = F.plane; for (const k of Object.keys(sv.up)) sv.up[k] = F.up[k] || 0; sv.at = "home.strip.00";
+                s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0);
+                const A = F.start;
+                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else st[k] = A[k];
+                ph.windV.fromArray(F.windV); st.wheels = F.states[0][19];
+                const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => F.SP[k] !== s.SP[k]).join();
+                for (let i = 0; i < F.steps && s.state === "fly"; i++) {
+                    const u = F.controls[ci]; if (u && u[0] === i) { ci++; [, c.e, c.a, c.r, st.thr, st.flaps, st.spoil] = u; st.brake = !!u[7]; }
+                    sys.ENGINES.simple.tick(h);
+                    st.flapPos += Math.max(-h * 0.6, Math.min(h * 0.6, st.flaps - st.flapPos)); st.spoilPos += Math.max(-h * 1.5, Math.min(h * 1.5, st.spoil - st.spoilPos));
+                    if (st.fuel > 0) { st.fuel -= h * s.SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) st.fuel = 0; }
+                    st.t += h; s.physics(h, c);
+                    if ((i + 1) % F.every === 0) { const w = F.states[si++], g = [...st.pos.toArray(), ...st.vel.toArray(), ...st.q.toArray(), ...st.w.toArray()]; g.forEach((v, j) => worst = Math.max(worst, Math.abs(v - w[j + 1]))); }
+                }
+                out.push({ name: F.name, worst, sp, whole: si === F.states.length });
+            }
+            Object.assign(sv, keep); s.spec(); s.refreshLand(); s.respawn(); ph.windV.set(0, 0, 0);
+            return out;
+        }, JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "golden-flights.json"), "utf8")));
+        check("the golden flights fly as stored", gf.length === 4 && gf.every(f => f.whole && f.worst < 1e-9 && !f.sp), gf.map(f => `${f.name}: ${f.whole ? "" : "cut short, "}worst ${f.worst.toExponential(1)}${f.sp ? ", spec() differs in " + f.sp : ""}`).join("; "));
+        // floats on a runway: they stand on their wheels where they are put, roll, and fly off
+        const amph = await page.evaluate(() => {
+            const s = window.__sky, st = s.st; s.save.up.floats = 1; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); st.brake = false;
+            const y0 = st.pos.y, p0 = st.pos.clone(); let hop = 0, sink = 0;
+            for (let i = 0; i < 180; i++) { s.tick(1 / 60); hop = Math.max(hop, st.pos.y - y0); sink = Math.max(sink, y0 - st.pos.y); }
+            const wheels = st.wheels, moved = Math.hypot(st.pos.x - p0.x, st.pos.z - p0.z), state = s.state;
+            const run = T.takeoff(1 / 60), off = run ? run.m : 0;
+            const r = { hop, sink, wheels, moved, off, state }; s.stick.y = 0; s.save.up.floats = 0; s.spec(); s.respawn(); return r;
+        });
+        check("floats: they stand on a runway on their own wheels, and fly off it", amph.state === "fly" && amph.hop < 0.1 && amph.sink < 0.2 && amph.wheels >= 2 && amph.moved < 1 && amph.off > 60 && amph.off < 450,
+            `rising ${amph.hop.toFixed(2)} m and settling ${amph.sink.toFixed(2)} m where they are put, ${amph.wheels} wheels down; airborne after ${amph.off.toFixed(0)} m`);
+        // the hangar has a view for every upgrade, and stands the aircraft on its floats
+        const hang = await page.evaluate(async () => { const H = await import("/src/ui/hangar.js"), U = await import("/src/data/upgrades.js"); return { missing: U.UPGRADES.filter(u => !H.FOCUS[u.id]).map(u => u.id) }; });
+        check("the hangar has a view of every upgrade", hang.missing.length === 0, hang.missing.join(", ") || "all of them");
     }
 
     // ---------- step 4b: the island scenery from assets/env/ ----------

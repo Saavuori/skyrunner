@@ -85,7 +85,10 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
-| | `render/sea.js` (132) | The sea shader (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
+| | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
+| | `world/waves.js` | The wave model, pure and deterministic (`dmath.js`): `setSea` (wind and weather to twelve trochoidal waves), `waveAt` (height, slope, the water's velocity at a point), `localSea` (shoaling and lee at a point), `surfAt` (the breakers), `reframeSea` (the phases carried through a move of the floating origin). "The sea" below. |
+| | `world/seastate.js` | The live sea (`SEAS`), kept to the wind and weather by `syncSea` (from `tick.js` before the physics steps, and `main.js`), and `nearSea`, the cached local factors the flight model reads. |
+| | `render/sea.js` | The sea drawn from the wave model (`seaFrame` sends it to the shader; the moved polar grid on High, the flat grid on Balanced, `setSeaDetail`; whitecaps, streaks, the wake, rings and rain rings, `seaTrail`/`seaRing`/`seaFxFrame`), over the ripple map (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
 | | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
 | | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
@@ -183,7 +186,7 @@ whenever a panel is up.
 | Key | Holds |
 | --- | --- |
 | `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats, dev }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
-| `skyrunner-v2-slot0` … `slot2` | `{ version: 11, savedAt, coins, up, at, visited, places, leads, tracks, finds, dest, worldId, generatorVersion, settlements, job, trips, best, clock, plane, owned, bases, home, moves }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made; `bases` the airstrips owned, by strip ID, each with its upgrades (`{ "home.strip.00": [], "gen.0.258.387.strip": ["hangar", "lights"] }`); `home` the home base (an owned strip); `moves` the last 20 repositions, `[{ from, to, km, cost, h, hr, ac }]` |
+| `skyrunner-v2-slot0` … `slot2` | `{ version: 12, savedAt, coins, up, at, visited, places, leads, tracks, finds, dest, worldId, generatorVersion, settlements, job, trips, best, clock, plane, owned, bases, home, moves }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made; `bases` the airstrips owned, by strip ID, each with its upgrades (`{ "home.strip.00": [], "gen.0.258.387.strip": ["hangar", "lights"] }`); `home` the home base (an owned strip); `moves` the last 20 repositions, `[{ from, to, km, cost, h, hr, ac }]` |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |
@@ -342,12 +345,14 @@ the water, woods, solids, strips, and digests of a tile, a chunk of forest and a
 
 `render/inland.js`; the sea keeps to `render/sea.js`. One material draws an island's lakes and rivers from two vertex
 attributes: how deep, how broken, how hot, how fast; and the flow's own coordinates. It reflects the sky's table and,
-by following the reflected ray 16 steps (High) or 7 (Balanced) over the relief map, the mountains, lit as they are by
+by following the reflected ray 20 steps (High) or 7 (Balanced) over the relief map, the mountains, lit as they are by
 the light map: no second view of the scene. The banks fade by depth. Falls are sheets along the arc the water takes,
 their streaks laid out by the time the water has been falling, so they stretch as they speed up. Spray, dawn mist
 (by the clock), steam and the cloud on the peaks are instanced cards, torn by noise, faded where the relief map says
 the ground is, with a rainbow in the spray when the sun is behind you. The falls' roar and the river's rush are
-filtered noise, as loud as the nearest is near. The generated world's rivers and lakes (`world/drainage.js`) are still
+filtered noise, as loud as the nearest is near. To the flight model a lake is flat water at its level (`physics.js
+freshLevel`): floats ride it as a calm sea, wheels ditch in it (`tick.js overIsle`). Wakes and rings (`seaTrail`,
+`seaRing`) are drawn by the sea's shader only, so a floatplane on a lake has spray but no wake yet. The generated world's rivers and lakes (`world/drainage.js`) are still
 not drawn; they could use this material once the streamed tiles cut their beds.
 
 ## World foundation
@@ -919,6 +924,58 @@ a hard edge in open water), and faded out over its last 400 m so its square edge
 reads 1.5 texels apart. The sea is see-through only over the shallows (less than about 5 m); deeper it is opaque,
 with the dark floor's colour mixed in as it showed through before, so the edge of the streamed ground under the sea
 never shows as a line.
+
+**The sea.** One wave model (`world/waves.js`, numbers in `data/sea.js`) is what is drawn, what the floats ride and
+what is heard. `setSea` turns the flight's wind and weather into twelve trochoidal (Gerstner) waves: four of swell
+(height, length and bearing by weather, arriving at an angle to the wind) and eight of wind sea, whose significant
+height and peak period grow with the wind and the weather's fetch (`Hs = min(0.0016 U sqrt(F/g), 0.0246 U²)`,
+`Tp = 0.2857 (U F)^(1/3) / g^(2/3)`) and whose crests are sharpened up to a total steepness of `SEA.steep`. Each wave
+is `theta = k d·p − sqrt(g k) t + phase`; the height is the sum of `a cos theta`, the water moves `−q a d sin theta`
+sideways. It uses the project's sine (`dsincos`), so physics is the same in every browser; the shader sums the same
+waves with the GPU's sine from uniforms `seaFrame` fills each frame (`WA`, `WB`: the phase is taken at the texture
+origin in doubles, so it stays exact far from the origin), and a test reads the shader's own surface
+back from the GPU and checks that the two agree. The sea's
+clock is the flight clock (`st.t`), so a paused game holds the waves still and the physics is repeatable; a move of
+the floating origin carries every wave's phase across (`seaBefore`/`seaAfter`).
+
+*Near shore* (`localSea`, and `localOf` in the shader from the shore map): waves grow by up to `shore.gain` as the
+water shoals, then die between the breaking depth (`shore.brk` × Hs) and the waterline; the wind sea is cut where
+land stands within `lee.reach` upwind (five taps on the CPU; in the shader a second shore-map target, `SHORE.map`,
+holds height, wind exposure and swell exposure), the swell less. Lines of breakers (`surfAt`) run in over the
+shallows at the pace of the old surf.
+
+*Drawn.* On High the sea within about 2 km is a polar grid round the camera (1.2 m cells at the centre, growing 2.2%
+a ring), moved by the waves whose length is more than a few cells there, each fading in by its length against the
+cell, so there is no ring where moving stops; out to 200 km the same grid goes on flat. The fragment shader takes
+its normal from the same sum, each wave weighted by its length against the pixel's footprint, so from altitude the
+swell reads as wave trains and the short waves average out instead of aliasing; the ripple map stands for the waves
+too short to simulate. Whitecaps appear where the wind sea's crests pinch (`uCap`, by wind), with streaks of foam
+down the wind above `foam.streak` m/s; all the foam goes through one lace (`lace`: solid where it is thick, holes and
+threads where it thins, just its cover far off). On Balanced the sea is the flat grid as before, shaded by six of the waves,
+without the lace, the streaks and one ripple layer.
+
+*Disturbances* are part of the same shader, with no textures: a trail of up to 12 points (the wake behind the floats:
+churned water, two arms, wavelets, all measured from the nearest place on the trail; or the streak a low pass's
+propeller wash ruffles, `seaTrail("wash", …)`, a point with its strength negative, written so a rotor's downwash can
+drive it), up to four expanding rings (`seaRing`: an alighting, a splash), and rain rings
+under the shower cells. `waterFrame` in `main.js` feeds them and the spray.
+
+*Ridden* (`flight/physics.js`, numbers in `FLOATS`). With the Floats upgrade (`SP.floats`) eight points, four along
+each float, are each tested against the surface at that point every 240 Hz step: buoyancy along the wave's normal by
+how deep the point is, damping, planing lift on the forebody that grows with speed (the step), water drag, a side
+force that keeps the floats tracking, and the water's own orbital velocity. A point that meets the water faster
+than `slam` × the gear's rated sink breaks the floats; bows buried at speed nose the aircraft over; a wingtip or the
+cabin top in the water is a capsize. Without floats nothing changes except that the sea's level, where a wheel or a
+hard point is tested against it, is the wave's and not zero: land-plane flights that don't touch the sea are
+bit-for-bit as before. `nearSea` looks the local factors up at the middle of the 4 m
+square the aircraft is in, so a step costs eight wave sums. On a strip the aircraft stands on the floats' own wheels,
+`FLOATS.drop` lower than its legs (`rideHeight`).
+
+*Heard* (`audio.js` `seaSound`): surf by the sea state and the distance to a shore, water along the hulls by speed,
+a slap for each wave met.
+
+Not there yet: lakes and rivers (`world/drainage.js` knows where they are; nothing draws them), sand that stays
+dark after the swash and dries, refraction by the moved surface, and a camera under a wave.
 
 **Light through leaves.** `translucency` (`render/sky.js`, for the plants' and the ground cover's materials) is
 multiplied by the sun's shadow as the light uses it (`SunShadowNode`: the cascades on High, the box on Balanced, which

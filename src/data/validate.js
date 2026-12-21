@@ -5,6 +5,7 @@
 //   validateContent() → a list of problems, empty when all is well
 import * as aircraft from "./aircraft.js";
 import * as upgrades from "./upgrades.js";
+import * as sea from "./sea.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
 import * as weather from "./weather.js";
@@ -22,7 +23,7 @@ import * as bases from "./bases.js";
 import * as groundcover from "./groundcover.js";
 import * as epic from "./epic.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, sea };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -56,6 +57,48 @@ export function validateContent(C = CONTENT) {
         int(`${w}.cost`, a.cost, 0); num(`${w}.mass`, a.mass, 300, 5000);
         for (const k of ["S", "drag", "thrust", "prop", "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
         num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 0, 20);
+    }
+
+    // the sea's waves and the floats (world/waves.js, flight/physics.js)
+    if (C.sea) {
+        const { SEA, FLOATS } = C.sea, kinds = Object.keys(C.weather.WEATHER);
+        num("sea.SEA.g", SEA.g, 1, 30); int("sea.SEA.seed", SEA.seed, 0);
+        const W = SEA.wind, SW = SEA.swell;
+        num("sea.wind.hs[0]", W.hs[0], 0, 0.01); num("sea.wind.hs[1]", W.hs[1], 0, 0.1); num("sea.wind.tp", W.tp, 0.05, 1); num("sea.wind.breath", W.breath, 0.1, 5); num("sea.wind.gust", W.gust, 0, 2);
+        for (const k of kinds) {
+            num(`sea.wind.fetch.${k}`, W.fetch[k], 500, 500000);
+            const b = SW.by[k];
+            if (!b) { bad(`sea.swell.by.${k}`, "every weather needs its swell"); continue; }
+            num(`sea.swell.by.${k}.h`, b.h, 0, 3); num(`sea.swell.by.${k}.len`, b.len, 20, 400); num(`sea.swell.by.${k}.off`, b.off, -7, 7);
+        }
+        for (const [name, set, n] of [["wind", W.waves, 8], ["swell", SW.waves, 4]]) {
+            if (!Array.isArray(set) || set.length !== n) { bad(`sea.${name}.waves`, `needs ${n} waves (the shader and the VR port are built for them)`); continue; }
+            set.forEach((w, i) => { const at = `sea.${name}.waves[${i}]`; num(`${at}.len`, w.len, 0.1, 4); num(`${at}.off`, w.off, -1.6, 1.6); num(`${at}.amp`, w.amp, 0.01, 2); num(`${at}.chop`, w.chop, 0, 2); if (i && w.len >= set[i - 1].len) bad(`${at}.len`, "the waves go from the longest to the shortest"); });
+        }
+        num("sea.steep", SEA.steep, 0.1, 0.95);
+        const H = SEA.shore, B = SEA.surf;
+        num("sea.shore.feel", H.feel, 1, 8); num("sea.shore.gain", H.gain, 0, 1); num("sea.shore.brk", H.brk, 0.5, 3); num("sea.shore.brkMin", H.brkMin, 0.05, 2);
+        if (H.feel > 8) bad("sea.shore.feel", "the shore map knows depths only to 8 m");
+        H.lee.taps.forEach((r, i) => { num(`sea.shore.lee.taps[${i}]`, r, 10, H.lee.reach); if (i && r <= H.lee.taps[i - 1]) bad("sea.shore.lee.taps", "must rise"); });
+        if (H.lee.taps.length !== 5) bad("sea.shore.lee.taps", "five (the shore map's shader reads five)");
+        num("sea.shore.lee.min", H.lee.min, 0, 1); num("sea.shore.lee.swellMin", H.lee.swellMin, 0, 1); num("sea.shore.lee.h[0]", H.lee.h[0], -8, 4); num("sea.shore.lee.h[1]", H.lee.h[1], H.lee.h[0] + 0.1, 4);
+        num("sea.surf.k", B.k, 0.05, 3); num("sea.surf.rate", B.rate, 0.01, 2); num("sea.surf.max", B.max, 0, 2); num("sea.surf.base", B.base, 0, B.max); num("sea.surf.hs", B.hs, 0, 3); num("sea.surf.lee", B.lee, 0, 1);
+        num("sea.surf.peak", B.peak, 0.2, 6); num("sea.surf.out", B.out, B.peak + 0.1, 8); num("sea.surf.up", B.up, 0, 2); num("sea.surf.in", B.in, 0, B.peak);
+        if (!Array.isArray(B.wob) || B.wob.length !== 5) bad("sea.surf.wob", "needs an amplitude and four wavenumbers"); else B.wob.forEach((v, i) => num(`sea.surf.wob[${i}]`, v, -1, 1));
+        num("sea.foam.wind[0]", SEA.foam.wind[0], 0, 30); num("sea.foam.wind[1]", SEA.foam.wind[1], SEA.foam.wind[0] + 0.1, 40); num("sea.foam.streak", SEA.foam.streak, 0, SEA.foam.wind[1]);
+        // the floats: under the wheels' reach on the ground, enough buoyancy to carry the heaviest aircraft loaded, and
+        // they must sit above their wheels
+        num("sea.FLOATS.x", FLOATS.x, 0.5, 4); num("sea.FLOATS.y", FLOATS.y, -4, -0.5); num("sea.FLOATS.depth", FLOATS.depth, 0.2, 2); num("sea.FLOATS.drop", FLOATS.drop, 0, 2);
+        if (!Array.isArray(FLOATS.along) || FLOATS.along.length < 2) bad("sea.FLOATS.along", "needs at least a bow and a stern point"); else FLOATS.along.forEach((z, i) => { num(`sea.FLOATS.along[${i}]`, z, -8, 8); if (i && z <= FLOATS.along[i - 1]) bad("sea.FLOATS.along", "from the bow (−z) back"); });
+        if (!(-1.55 - FLOATS.drop < FLOATS.y - 0.1)) bad("sea.FLOATS.drop", "the wheels must stand at least 0.1 m below the keels");
+        num("sea.FLOATS.mass", FLOATS.mass, 200, 20000); num("sea.FLOATS.reserve", FLOATS.reserve, 1.2, 4);
+        const heaviest = Math.max(...Object.values(C.aircraft.AIRCRAFT).map(a => a.mass + 50 * (C.aircraft.BASE.crates + a.crates + 4)));
+        if (FLOATS.reserve * FLOATS.mass < 1.25 * heaviest) bad("sea.FLOATS.reserve", `the floats displace ${Math.round(FLOATS.reserve * FLOATS.mass)} kg: under 125% of the heaviest aircraft loaded (${heaviest} kg)`);
+        for (const k of ["rise", "step"]) if (!Array.isArray(FLOATS[k]) || FLOATS[k].length !== FLOATS.along.length) bad(`sea.FLOATS.${k}`, "one for each station along the float"); else FLOATS[k].forEach((v, i) => num(`sea.FLOATS.${k}[${i}]`, v, 0, 3));
+        num("sea.FLOATS.skim", FLOATS.skim, 0.02, FLOATS.depth); num("sea.FLOATS.heave", FLOATS.heave, 0, 50); num("sea.FLOATS.face", FLOATS.face, 0, 1);
+        for (const k of ["damp", "lift", "side", "slam", "dig", "digV"]) num(`sea.FLOATS.${k}`, FLOATS[k], 0, 100000);
+        num("sea.FLOATS.drag[0]", FLOATS.drag[0], 0, 1000); num("sea.FLOATS.drag[1]", FLOATS.drag[1], 0, 1000); num("sea.FLOATS.drag[2]", FLOATS.drag[2], 0, 5000); num("sea.FLOATS.plane", FLOATS.plane, 0, 1);
+        num("sea.FLOATS.spray[0]", FLOATS.spray[0], 0, 50); num("sea.FLOATS.spray[1]", FLOATS.spray[1], FLOATS.spray[0] + 0.1, 80);
     }
 
     // upgrades

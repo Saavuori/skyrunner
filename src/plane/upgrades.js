@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { AC, UPS, save, spanOf } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
 import { bake, bakeSkinned, unbake } from "../render/batch.js";
-import { FUS, PM, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, proc, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
+import { FLOATS } from "../data/sea.js";
+import { FUS, PM, plane, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, proc, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
 import { AIR, useModel, wantModels, whenModel } from "./aircraft.js";
 import { dressRig } from "./rig.js";
 
@@ -52,6 +53,30 @@ const LOOK = {};
 // what each level adds, for the hangar
 // (the words are content, in src/data/upgrades.js)
 export const LOOKS = Object.fromEntries(UPS.map(u => [u.id, u.looks]));
+// The Floats upgrade: two amphibious floats under the fuselage on struts, a wheel under each float's step and one in
+// each bow (data/sea.js FLOATS places them, as the flight model does). Made here for every aircraft, the authored
+// models too: a part of the plane's group beside the model, shown when the upgrade is fitted.
+export const floatGear = new THREE.Group();
+{
+    const FL = FLOATS, hull = std("#dfe3e6", { metalness: 0.55, roughness: 0.38 }), keel = std("#8f1d17", { roughness: 0.6 }), z0 = FL.along[0] - 0.5, z1 = FL.along[FL.along.length - 1] + 0.5, len = z1 - z0, zc = (z0 + z1) / 2;
+    const r = 0.36, hg = new THREE.CapsuleGeometry(r, len - 2 * r, 8, 16); hg.rotateX(Math.PI / 2); hg.scale(0.92, FL.depth / (2 * r), 1);
+    // the bottom's red anti-fouling: the same hull, a little larger, its upper half cut away
+    const kg = hg.clone(); kg.scale(1.02, 1.02, 1.005);
+    { const pp = kg.attributes.position; for (let i = 0; i < pp.count; i++) if (pp.getY(i) > -0.05) pp.setY(i, -0.05); kg.computeVertexNormals(); }
+    const strut = new THREE.CylinderGeometry(0.035, 0.035, 1, 8), tyre = new THREE.CylinderGeometry(0.19, 0.19, 0.12, 14); tyre.rotateZ(Math.PI / 2);
+    const cy = FL.y + FL.depth / 2;
+    const between = (a, b) => { const m = new THREE.Mesh(strut, PM.metal), d = b.clone().sub(a); m.position.copy(a).addScaledVector(d, 0.5); m.scale.y = d.length(); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; floatGear.add(m); };
+    for (const sd of [-1, 1]) {
+        const f = new THREE.Mesh(hg, hull); f.position.set(sd * FL.x, cy, zc); f.castShadow = true; floatGear.add(f);
+        const k = new THREE.Mesh(kg, keel); k.position.copy(f.position); floatGear.add(k);
+        for (const z of [-1.5, 0.6]) { between(new THREE.Vector3(sd * FL.x, FL.y + FL.depth - 0.05, z), new THREE.Vector3(sd * 0.48, -0.62, z)); between(new THREE.Vector3(sd * FL.x, FL.y + FL.depth - 0.05, z), new THREE.Vector3(sd * FL.x * 0.3, -0.55, z + 0.5)); }
+        for (const z of [0.1, -2.4]) { const w = new THREE.Mesh(tyre, PX.dark); w.position.set(sd * FL.x, -1.55 - FL.drop + 0.19, z); floatGear.add(w); }
+    }
+    // the spreader bars between the floats
+    for (const z of [-1.5, 0.6]) between(new THREE.Vector3(-FL.x, FL.y + FL.depth - 0.1, z), new THREE.Vector3(FL.x, FL.y + FL.depth - 0.1, z));
+    floatGear.visible = false;
+    plane.add(floatGear);
+}
 export let dressed = save.up;
 // the parts that move against the airframe (marked in plane/model.js)
 let _movers = null;
@@ -64,8 +89,11 @@ export function dressPlane(lv = save.up) {
     // back to the separate parts first: dressing switches them on and off (bake() at the end merges again)
     if (AIR.rig) unbake(AIR.rig.root);
     const R = useModel(planeId());
+    floatGear.visible = (lv.floats || 0) >= 1;
     if (!R) { wantModels(planeId()); dressProc(lv); return; }
     dressRig(R, lv);
+    // on floats the wheels are in them: the legs and wheels of the land gear come off
+    if (floatGear.visible) { for (const u of R.ups) if (u.upg === "gear") u.node.visible = false; for (const g of R.gear) { if (g.leg) g.leg.visible = false; g.wheel.visible = false; } }
     // every part as dressed (the upgrade parts), moving or not, merged into a mesh per material (render/batch.js:
     // the moving parts are moved on the GPU)
     bakeSkinned(R.root);
@@ -97,7 +125,7 @@ export function dressProc(lv) {
         w.tyre.scale.setScalar(k); w.hub.scale.setScalar(k); w.tyre.position.y = w.hub.position.y = -0.95 + 0.3 * k;
         w.hub.material = g >= 2 ? PM.gold : PM.metal;
         w.leg.scale.set(g >= 2 ? 1.5 : 1, 1, g >= 2 ? 1.5 : 1); w.leg.material = g >= 4 ? PX.chrome : PM.metal;
-        w.spat.visible = g >= 3; w.spat.material = g >= 4 ? PX.chrome : PM.red; w.spat.position.y = -0.95 + 0.3 * k + 0.07; w.spat.scale.setScalar(k);
+        w.spat.visible = g >= 3 && !(lv.floats >= 1); w.leg.visible = w.tyre.visible = w.hub.visible = !(lv.floats >= 1); w.spat.material = g >= 4 ? PX.chrome : PM.red; w.spat.position.y = -0.95 + 0.3 * k + 0.07; w.spat.scale.setScalar(k);
     });
     const h = lv.hold;
     LOOK.pod.visible = h >= 1; LOOK.pod.scale.set(1, h >= 2 ? 1 : 0.8, [1, 0.72, 1, 1, 1.15][h]); LOOK.podBand.visible = h >= 4;

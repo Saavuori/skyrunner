@@ -20,7 +20,7 @@ import { hub, resetPick, setHtab } from "./ui/hub.js";
 import { openAtlas } from "./ui/atlas.js";
 import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
-import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn } from "./flight/physics.js";
+import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn, rideHeight } from "./flight/physics.js";
 import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
 import { exploreReset, setBrakeHinted, setRunT, snapPose } from "./tick.js";
 import { recReset, startReplay } from "./replay.js";
@@ -110,7 +110,7 @@ export function spawnOn(is) {
     const s = takeoffSense(rw, t, t.wind);
     const fx = rw.dx * s, fz = rw.dz * s;
     st.pos.set(rw.x - fx * (rw.len / 2 - 25), 0, rw.z - fz * (rw.len / 2 - 25));
-    st.pos.y = rwElevAt(rw, st.pos.x, st.pos.z) + 1.45;
+    st.pos.y = rwElevAt(rw, st.pos.x, st.pos.z) + rideHeight();
     // sit level on the slope
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0);

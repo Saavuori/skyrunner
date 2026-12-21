@@ -59,7 +59,7 @@ function waterMaterial(V) {
         const n = V.T.mirror; let hitT = float(-1), prev = float(0), tt = 26;
         for (let i = 0; i < n; i++) {
             const d = float(tt), p = W.add(R.mul(d)), h = U.relief.sample(reliefUv(U, p.xz)).r, in_ = h.greaterThan(p.y).and(hitT.lessThan(0));
-            hitT = select(in_, prev.add(d).mul(0.5), hitT); prev = d; tt *= n > 10 ? 1.4 : 1.95;
+            hitT = select(in_, prev.add(d).mul(0.5), hitT); prev = d; tt *= n > 10 ? 1.32 : 1.95;
         }
         const p = W.add(R.mul(hitT.max(0))), s = U.relief.sample(reliefUv(U, p.xz)), l = U.light.sample(reliefUv(U, p.xz));
         const nn = vec3(s.g, sqrt(max(float(1).sub(s.g.mul(s.g)).sub(s.b.mul(s.b)), 0.01)), s.b), ndl = max(dot(nn, U.sun), 0).mul(l.r);

@@ -16,6 +16,8 @@ import { emit } from "./render/effects.js";
 import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
 import { epicAt, epicSolid, epicWater } from "./world/epic.js";
+import { seaRing } from "./render/sea.js";
+import { syncSea } from "./world/seastate.js";
 import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
@@ -134,7 +136,10 @@ function overIsle() {
     if (!e) return;
     if (epicSolid(e, st.pos.x, st.pos.y, st.pos.z) < 8) for (const p of HULL) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (epicSolid(e, _h.x, _h.y, _h.z) < 0) return crash("Flew into the rock", "The gap was wide enough. The line wasn't."); }
     const w = epicWater(e, st.pos.x, st.pos.z);
-    if (w !== null && st.pos.y < w + 0.9 && st.pos.y > w - 6) crash("Ditched in the water", "Fresh water, at least. Only the airstrips are safe to land on.");
+    if (w === null || st.pos.y > w + 6 || st.pos.y < w - 6) return;
+    // on floats the lake is as good as a calm sea (flight/physics.js freshLevel), so long as the wings stay out of it
+    if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
+    if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. Fit floats and you could land here; on wheels only the airstrips are safe.");
 }
 export function gameTick(dt) {
     readControls(dt);
@@ -142,6 +147,8 @@ export function gameTick(dt) {
     stepAcc += dt / STEP;
     const n = Math.floor(stepAcc + 1e-6);
     stepAcc = Math.max(0, stepAcc - n);
+    // the sea for this wind and weather, before the steps that ride it (world/seastate.js)
+    syncSea(wind, wx.kind, wx.gust);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
@@ -172,6 +179,18 @@ export function gameTick(dt) {
             // a puff of tyre smoke from each main wheel
             const sm = sk + st.drift;
             for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+        }
+        st.airT = 0;
+    } else if (st.afloat) {
+        // alighting on the water (the Floats upgrade): the splash, and how hard the floats met it
+        if (st.airT > 1.5) {
+            const sk = st.impact;
+            noiseBurst(0.5, 0.1 + 0.07 * Math.min(4, sk), 900);
+            jolt.a = 0.05 * sk ** 1.5; jolt.t = 0;
+            buzzTouchdown(sk);
+            seaRing(st.pos.x, st.pos.z, 0.5 + 0.2 * sk);
+            Object.assign(meas, { kind: "water", td: st.pos.clone(), strip: null, past: null });
+            flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the water. Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off.`, 5);
         }
         st.airT = 0;
     } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }

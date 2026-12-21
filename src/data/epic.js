@@ -206,6 +206,6 @@ export const ISLES = [
 //   mirror      steps the lakes' reflections of the mountains are looked for in (0: only the sky)
 //   mist, sheets  share of the mist cards; layers of falling water
 export const TIERS = {
-    high: { far: 7000, farCells: 256, cells: 32, split: 1.25, ease: 5500, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 16, mist: 1, sheets: 3, triplanar: true },
+    high: { far: 7000, farCells: 256, cells: 32, split: 1.25, ease: 5500, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 20, mist: 1, sheets: 3, triplanar: true },
     balanced: { far: 5000, farCells: 128, cells: 32, split: 1.05, ease: 7000, leaf: 176, relief: 512, light: 192, trees: { imp: 2400, full: 350, thin: 0.4, mesh: 110, density: 0.6 }, workers: 2, perFrame: 1, mirror: 7, mist: 0.5, sheets: 2, triplanar: false },
 };

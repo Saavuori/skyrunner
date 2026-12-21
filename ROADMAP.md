@@ -16,7 +16,7 @@ Much of the "next level" list is already in the game:
 | Area | Already there |
 |---|---|
 | Rendering | Physically based materials, filmic tone mapping, image-based light from the sky, soft sun shadows |
-| Sea | Fresnel sky reflections, sun glint, layered ripples, calm and choppy patches, see-through shallows |
+| Sea | Waves simulated from the wind and weather (drawn, ridden on floats and heard from one model), Fresnel sky reflections, sun glitter, whitecaps, shoaling and lee, see-through shallows |
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
@@ -32,7 +32,7 @@ big authored islands, designed in `docs/EPIC_ISLANDS.md` (six of them, each with
   from Home Key's runway; sighted from much further off than other islands, because it is so high.
 - **Three strips:** by the sea, inside the crater (one way in and out: new `oneWay` strips), and one on no chart.
 - **Twelve hidden things**, found by flying through them, passing near and low, coming at night or landing. They pay once,
-  are marked on the map, and the atlas gives hints of the next. Save version 11 keeps them; version-10 saves migrate, and
+  are marked on the map, and the atlas gives hints of the next. Save version 12 keeps them; version-11 saves migrate, and
   hear of the island as a rumour. Nothing that existed moved: every older number in `determinism.json` is unchanged.
 - **Islands as data:** `src/data/epic.js` lists building blocks (rims, horns, gullies, canyons, terraces, lakes, river
   courses, pillars), and `src/world/epic.js` turns them into heights at about 3 µs a point. Arches, roofs, overhangs and
@@ -42,11 +42,46 @@ big authored islands, designed in `docs/EPIC_ISLANDS.md` (six of them, each with
   phones too; about 300,000 trees, thinned with distance; haze that lies low, so peaks stand out of it.
 - **Inland water:** lakes that mirror the mountains without drawing the scene twice, rivers that run and break, falls
   whose streaks stretch as they speed up, with spray, a rainbow and a roar; mist over the lake at dawn, steam over hot
-  springs.
+  springs. With the Floats upgrade you can alight on the lake (`physics.js freshLevel`); the sea's own flights are unchanged.
 - **Life:** gulls that go up as you pass, eagles, herons, ducks, deer, seals, crabs and butterflies, from the Quest build's
   wildlife packed for the web (0.7 MB). A hook for large animals waits for their models.
 - **Checks:** every strip's ground and approach, every opening, the water in its bed, the finds, the landings, the rock and
-  the lake, the migration, and the island drawn on WebGPU. New shots 200 to 222; new `isle-*` scenes in `tests/perf.js`.
+  the lake, the migration, and the island drawn on WebGPU. New shots 200 to 223; new `isle-*` scenes in `tests/perf.js`.
+
+## The sea as a simulation: one wave model drawn, ridden and heard (21 December 2026)
+
+- **One wave model** (`src/data/sea.js`, `src/world/waves.js`, `src/world/seastate.js`). Twelve trochoidal waves, four
+  of swell and eight of wind sea, from the flight's wind and weather: the wind sea's height and period grow with the
+  wind and the weather's fetch (0.15 m of swell and ripple on a calm day, 0.4 m in a 10 kt breeze, 1.2 to 1.4 m under
+  showers at 20 kt), a slow swell arrives from another bearing, and the crests sharpen up to a set steepness.
+  Deterministic (the project's sine), on the flight clock, carried through moves of the floating origin. It gives
+  the height, slope and water velocity at a point; the shader is sent the same waves, and a test reads the real
+  shader's surface back from the GPU and holds the two together (0.1 mm on a rough sea).
+- **Drawn from it** (shots 130 to 137, 102 to 104). On High the sea near the camera is a polar grid moved by the
+  waves, each fading out where the grid's cells grow past its length, flat beyond; the normal comes from the same
+  waves, weighted by each one's length against the pixel, so from 1,500 ft the swell and the wind sea read as wave
+  trains with no tiling. Whitecaps where the crests pinch in a wind, streaks of foam down the wind, sun glitter along
+  the waves' slopes. On Balanced the sea stays flat, shaded by six of the waves.
+- **Shores.** Waves grow as the water shoals and die between the breaking depth and the waterline; the wind sea is
+  cut in the lee of land (a second shore-map channel, looking upwind) and the swell less, so the lee side of an
+  island is calm and its windward shore has the surf.
+- **Floats** (a new upgrade, 900 coins; `FLOATS` in `src/data/sea.js`; save version 11). Eight points along the two
+  floats ride the surface: buoyancy along the wave's normal, planing lift on the forebody, water drag, the water's
+  own motion. A calm take-off runs about 490 m; a calm landing is as gentle as a runway's; a rough sea pitches the
+  aircraft 7° at rest, doubles the take-off run or breaks a float, and a wingtip in the water capsizes it. The same
+  result at 30, 60 and 144 fps to the last bit. A wheeled aircraft ditches on the wave, not at height zero;
+  land-plane flights that don't touch the sea are bit-for-bit as before (a test now flies `tests/fixtures/golden-flights.json`
+  again and gets every stored state exactly).
+- **Put right in review.** The aircraft stood 0.55 m too low on a strip with floats fitted (their wheels were pushed
+  into the ground); the hangar had no view of the Floats upgrade; the wake was drawn as overlapping arcs and vanished
+  as the aircraft lifted off; whitecaps and surf were smooth white blobs and are now broken, lacy foam; fine ripples
+  close to the camera on High.
+- **Effects from the same place.** A wake behind the floats with two arms and wavelets, spray from the bows, a ring
+  where the aircraft alights, the streak a low pass's propeller wash ruffles (written so a rotor's downwash can
+  drive it), rain rings under showers; surf and the water along the hulls are heard by the sea state.
+- **Not done:** the generated world's lakes and rivers are still not drawn (the drainage model knows where they are; the authored
+  islands' are, above); the sand does not stay dark after the swash; no refraction by the moved surface; on Balanced the sea is
+  drawn flat, so in a rough sea the floats visibly ride waves that are only shaded.
 
 ## Detail props and wildlife for the Quest build: things to find on foot (21 December 2026)
 

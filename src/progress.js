@@ -43,7 +43,7 @@ export function spec() {
     MASS = A.mass;
     SP = { thrust: upgraded("thrust", u) * A.thrust, cap: upgraded("cap", u) * A.cap, burn: upgraded("burn", u) * A.burn, S: upgraded("S", u) * A.S, span: spanOf(u), sink: upgraded("sink", u) + A.sink, brake: upgraded("brake", u), crates: upgraded("crates", u) + A.crates,
         cd0: upgraded("cd0", u) * A.drag, k: upgraded("k", u), propV: upgraded("propV", u), prop: upgraded("prop", u) * A.prop, fuse: upgraded("fuse", u), rudder: upgraded("rudder", u),
-        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia };
+        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u) };
 }
 spec();
 
