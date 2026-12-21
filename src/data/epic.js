@@ -73,12 +73,12 @@ export const ISLES = [
             { op: "bands", step: 84, k: 0.3, above: 80 },
             { op: "rough", scale: 130, amp: 16 },
             // Blindwater's hanging valley, open to the sea only high on the north-east side
-            { op: "hollow", x: 2350, z: -2780, r: 330, floor: 452, wall: 1.1 },
+            { op: "plate", x: 2350, z: -2780, r: 300, h: 462.5, ease: 190 }, { op: "hollow", x: 2350, z: -2780, r: 330, floor: 462, wall: 1.1 },
             { op: "hollow", x: 2490, z: -2945, r: 80, floor: 456, wall: 1.5 },
             // the cleft in the sea cliff that the Thread falls down
             { op: "hollow", x: 2631, z: -3113, r: 95, floor: -9, wall: 7 },
             // the Amphitheatre under the Veil
-            { op: "hollow", x: -2010, z: 575, r: 285, floor: 60, wall: 7 },
+            { op: "hollow", x: -2010, z: 575, r: 285, floor: 61.8, wall: 7 },
             // the Whale: a long fin of rock out from the south-eastern head, with a passage right through it (the Throat; its
             // roof is a solid)
             { op: "fin", path: [[3480, 2900, 128, 120], [3900, 3330, 122, 92], [4180, 3600, 74, 62]] },
@@ -94,15 +94,16 @@ export const ISLES = [
         ],
         rivers: [
             { id: "cleft", name: "the Cleft", depth: 3, wall: 2.6, bank: 26, path: [[-560, 130, 290, 46], [-900, 230, 289.6, 40], [-1220, 340, 289, 34], [-1480, 398, 288, 30], [-1716, 478, 286, 26]] },
-            { id: "run", name: "Veil Run", depth: 2.2, wall: 1.9, bank: 60, path: [[-1796, 506, 61, 46], [-1880, 535, 61, 62], [-1990, 590, 60.4, 40], [-2110, 680, 59, 26], [-2290, 800, 50, 21], [-2520, 840, 40, 22], [-2760, 720, 30, 23], [-2990, 690, 19, 24], [-3230, 850, 10, 26], [-3480, 930, 4, 30], [-3760, 960, 1.2, 38], [-4060, 1010, 0.2, 60]] },
+            { id: "run", name: "Veil Run", depth: 2.2, wall: 1.9, bank: 60, path: [[-1885, 545, 61, 20], [-1990, 598, 60.6, 24], [-2110, 680, 59, 26], [-2290, 800, 50, 21], [-2520, 840, 40, 22], [-2760, 720, 30, 23], [-2990, 690, 19, 24], [-3230, 850, 10, 26], [-3480, 930, 4, 30], [-3760, 960, 1.2, 38], [-4060, 1010, 0.2, 60]] },
             { id: "blind", name: "Blindwater's spill", depth: 1.6, wall: 1.2, bank: 14, path: [[2440, -2890, 459.8, 10], [2490, -2950, 459, 8], [2528, -2990, 457.8, 7]] },
         ],
         falls: [
-            { id: "veil", name: "the Veil", lip: [-1772, 284, 497], foot: [-1815, 60, 512], width: 92 },
+            { id: "veil", name: "the Veil", lip: [-1772, 284, 497], foot: [-1815, 61, 512], width: 92 },
             { id: "thread", name: "the Thread", lip: [2530, 457.6, -2993], foot: [2574, 0, -3045], width: 14 },
         ],
         lakes: [
             { id: "mere", name: "the Mere", x: 190, z: -80, level: 290, depth: 46, ring: [[0, 760], [25, 1020], [48, 930], [72, 780], [95, 760], [118, 900], [142, 860], [165, 640], [186, 700], [204, 960], [222, 1010], [243, 880], [262, 800], [284, 690], [306, 760], [326, 720], [344, 660]] },
+            { id: "theatre", name: "the Veil's pool", x: -1852, z: 526, level: 61, depth: 8, ring: [[0, 74], [40, 60], [75, 78], [110, 92], [150, 70], [190, 84], [235, 96], [280, 82], [320, 92]] },
             { id: "blindwater", name: "Blindwater", x: 2350, z: -2780, level: 460, depth: 18, ring: [[0, 215], [45, 250], [90, 190], [140, 235], [200, 260], [250, 200], [300, 240]] },
             { id: "kettle1", name: "the Kettles", x: 862, z: 2470, level: 181, depth: 2.4, hot: true, ring: [[0, 21], [70, 27], [140, 20], [220, 26], [300, 22]] },
             { id: "kettle2", name: "the Kettles", x: 902, z: 2528, level: 177, depth: 2, hot: true, ring: [[0, 17], [80, 24], [160, 18], [240, 22], [310, 17]] },
@@ -205,6 +206,6 @@ export const ISLES = [
 //   mirror      steps the lakes' reflections of the mountains are looked for in (0: only the sky)
 //   mist, sheets  share of the mist cards; layers of falling water
 export const TIERS = {
-    high: { far: 7000, farCells: 256, cells: 32, split: 1.45, ease: 5500, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 16, mist: 1, sheets: 3, triplanar: true },
+    high: { far: 7000, farCells: 256, cells: 32, split: 1.25, ease: 5500, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 16, mist: 1, sheets: 3, triplanar: true },
     balanced: { far: 5000, farCells: 128, cells: 32, split: 1.05, ease: 7000, leaf: 176, relief: 512, light: 192, trees: { imp: 2400, full: 350, thin: 0.4, mesh: 110, density: 0.6 }, workers: 2, perFrame: 1, mirror: 7, mist: 0.5, sheets: 2, triplanar: false },
 };

@@ -21,6 +21,33 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Sleeping Isles: Veilcrown, the first epic island (22 December 2026)
+
+The home islands are a kilometre across and 50 to 160 m high, and no fresh water was drawn anywhere: the generated
+world works out its rivers and lakes (`world/drainage.js`), but only the developer's map shows them. This adds a set of
+big authored islands, designed in `docs/EPIC_ISLANDS.md` (six of them, each with a map and a skyline), and builds the first.
+
+- **Veilcrown**, 18 km east of Home Key: a drowned crater nine kilometres across with walls up to 1,480 m, a jungle and
+  a lake 290 m up inside, one gap in the rim, and a river that leaps 224 m through it into a canyon. Seen on the horizon
+  from Home Key's runway; sighted from much further off than other islands, because it is so high.
+- **Three strips:** by the sea, inside the crater (one way in and out: new `oneWay` strips), and one on no chart.
+- **Twelve hidden things**, found by flying through them, passing near and low, coming at night or landing. They pay once,
+  are marked on the map, and the atlas gives hints of the next. Save version 11 keeps them; version-10 saves migrate, and
+  hear of the island as a rumour. Nothing that existed moved: every older number in `determinism.json` is unchanged.
+- **Islands as data:** `src/data/epic.js` lists building blocks (rims, horns, gullies, canyons, terraces, lakes, river
+  courses, pillars), and `src/world/epic.js` turns them into heights at about 3 µs a point. Arches, roofs, overhangs and
+  standing stones are chains of balls: the mesh and the collision come from the same data.
+- **Drawn for its size:** ground tiles finer the nearer, all made in workers; cliffs textured from their sides, with moss on
+  all but the sheerest; a relief map that lights the far slopes; the mountains' shadows worked out as the sun moves, on
+  phones too; about 300,000 trees, thinned with distance; haze that lies low, so peaks stand out of it.
+- **Inland water:** lakes that mirror the mountains without drawing the scene twice, rivers that run and break, falls
+  whose streaks stretch as they speed up, with spray, a rainbow and a roar; mist over the lake at dawn, steam over hot
+  springs.
+- **Life:** gulls that go up as you pass, eagles, herons, ducks, deer, seals, crabs and butterflies, from the Quest build's
+  wildlife packed for the web (0.7 MB). A hook for large animals waits for their models.
+- **Checks:** every strip's ground and approach, every opening, the water in its bed, the finds, the landings, the rock and
+  the lake, the migration, and the island drawn on WebGPU. New shots 200 to 222; new `isle-*` scenes in `tests/perf.js`.
+
 ## Detail props and wildlife for the Quest build: things to find on foot (21 December 2026)
 
 Art only, for the native Quest 3 build, where the pilot can now get out and walk. Nothing in the web game, its

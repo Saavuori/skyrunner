@@ -78,7 +78,7 @@ function glowMesh(V) {
         m.positionNode = pI.xyz.add(turn(attribute("position", "vec3")).mul(pS.x));
         m.normalNode = varying(normalize(cameraViewMatrix.mul(vec4(turn(attribute("normal", "vec3")), 0)).xyz));
         m.colorNode = vec4(mix(vec3(0.1, 0.17, 0.08), vec3(0.55, 0.72, 0.6), varying(lamp)).mul(varying(lightAt(V.U, pI.xz))), 1);
-        m.emissiveNode = varying(hue.mul(lit).mul(lamp).mul(4));
+        m.emissiveNode = varying(hue.mul(lit).mul(lamp).mul(2.4));
         m.hazeNode = tallHaze;
         const me = new THREE.Mesh(g, m); me.frustumCulled = false; out.add(me);
     }
@@ -89,7 +89,7 @@ function glowMesh(V) {
         const p = attribute("position", "vec3"), up = attribute("aUp", "float"), to = cameraPosition.sub(pI.xyz), rt = normalize(vec3(to.z, 0, to.x.negate())), q = varying(mix(p.xz, p.xy, up));
         const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, fog: false });
         m.positionNode = mix(pI.xyz.add(vec3(p.x.mul(7), 0.6, p.z.mul(7))), pI.xyz.add(vec3(0, pS.x.mul(1.6), 0)).add(rt.mul(p.x.mul(4.6))).add(vec3(0, p.y.mul(4.6), 0)), up);
-        const fall = smoothstep(1, 0, length(q)), k = varying(hue.mul(lit).mul(mix(float(0.4), float(0.95), up)).mul(smoothstep(4200, 1500, length(to))));
+        const fall = smoothstep(1, 0, length(q)), k = varying(hue.mul(lit).mul(mix(float(0.3), float(0.5), up)).mul(smoothstep(4200, 1500, length(to))));
         m.colorNode = srgbOut(k.mul(fall).mul(fall)); m.opacityNode = float(1);
         const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 5; out.add(me);
     }

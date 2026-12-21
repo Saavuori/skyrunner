@@ -107,6 +107,17 @@ The layers button turns on and off: airstrips, deliveries (where the load aboard
 
 On a phone the panel slides up from the bottom when held upright and sits at the side in landscape; every button is a finger's width.
 
+## The island on the horizon
+
+On a clear day, look east from Home Key. The broken crown on the horizon, with something white hanging in the gap, is **Veilcrown**, the first of the *Sleeping Isles*: an island nine kilometres across whose walls stand 1,400 metres out of the sea. It is an old crater, drowned by rain. Inside are a jungle, a lake, and mist most mornings; the only way in is the Cleft, the gap in the western wall, where the lake's river leaps 220 metres into a canyon. You can fly up that canyon, over the falls and into the crater, or, if you like, between the falling water and the rock.
+
+- **Getting there:** fly east (bearing 070°) from Home Key for 18 km, about seven minutes. Any aircraft makes it there and back on one tank. Climb a little and you will sight it long before you reach it; land anywhere beyond Home Key and you will hear of it as a rumour. Chart it like any island: low along its coast for a few seconds.
+- **Three strips:** *Veilcrown* itself, long and level on the grass by the river's mouth, is where to land first. *Mere Strip* lies inside the crater, 1,000 ft up on the lake's far shore: one way in, over the lake and uphill towards the mountain, and one way out, back over the falls. The third is on no chart.
+- **Hidden things:** Veilcrown has twelve: rocks to fly through, a lake behind a ridge, an aircraft the forest never let go of, a camp whose people left in a hurry, and lights in the trees that only come on after dark. Some are found by flying through them, some by passing close and low, one by landing. Each pays a few coins once and tells you something; finding all twelve pays a good deal more. The island's panel on the map says how many you have found, marks them, and gives hints for the next few.
+- **Mind the water and the rock:** the lake and rivers are no more a runway than the sea is, and arches are as hard as they look.
+
+It is worth going at different hours: before eight for the mist, late in the afternoon when the sun shines straight in through the Cleft, and at night for the north shore.
+
 ## Beyond the archipelago
 
 The archipelago sits in a whole planet. Fly far enough from the chain (a few hundred kilometres) and the sea gives way to generated land, all made as you fly towards it and the same for every player. It has climates you can see change under you over a long flight: hot, wet tropics of rain forest and savanna with acacias and palms on the coasts; temperate country of oak woods, pines and hedged meadows; boreal forest of dark spruce, pine and pale birch over mossy ground; and arid land of sand and cracked earth with scattered acacias, saguaro cacti, dry scrub and red sandstone. Each fades into the next over many kilometres, the forest lies in patches with open ground between, and the mountains rise through it to tundra, bare rock and snow. Climb and you see further: the haze thins with height, and from a few thousand metres the land falls away over the planet's curve to the horizon. (*Settings, Graphics* on *High* draws the land further out and in more detail than *Balanced*.)

@@ -248,13 +248,14 @@ export function compile(D) {
     }
     function ground(x, z) {
         if (x > D.R || x < -D.R || z > D.R || z < -D.R) return -26;
-        let h = relief(x, z);
+        let h = relief(x, z), inLake = false;
         // the lakes: a bowl under the level, a shore that stands just clear of it
         for (const l of lakes) {
             const dx = x - l.x, dz = z - l.z;
             if (abs(dx) > l.rmax + 120 || abs(dz) > l.rmax + 120) continue;
-            const r = ringAt(l.T, ringPos(dx, dz)), d = hypot(dx, dz), s = d - r, e = l.hot ? 5 : 46;
+            const r = ringAt(l.T, ringPos(dx, dz)), d = hypot(dx, dz), s = d - r, e = l.hot ? 9 : 46;
             if (s < 0) {
+                inLake = true;
                 let bed = l.level - 0.4 - (l.depth - 0.4) * smooth(0, 1, Math.min(1, -s / (l.hot ? 9 : 330)));
                 for (const i of islets) { const q = hypot(x - i.x, z - i.z) / i.r; if (q < 2.2) bed = Math.max(bed, i.h - (i.h - l.level + 6) * smooth(0.3, 1.15, q + gnoise(x / 40, z / 40, S0 + 5) * 0.2) - 30 * smooth(1.15, 2.2, q)); }
                 h = bed;
@@ -270,6 +271,8 @@ export function compile(D) {
             const w = pt.w, d = pt.d;
             if (d > 400) continue;
             if (d < w) { const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (h < pt.level - r.depth) h = h; continue; }
+            // (a river leaving a lake has no banks in it)
+            if (inLake) continue;
             // the banks: just above the water, a flat strip, then the walls
             const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, s2 = s + 13 * gnoise(x / 60, z / 60, S0 + 12) + 6 * gnoise(x / 23, z / 23, S0 + 13);
             const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;

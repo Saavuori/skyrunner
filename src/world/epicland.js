@@ -399,7 +399,8 @@ export function dropView(V) {
 let tick = 0;
 // once a frame (main.js): cam, the camera's place in the home frame; t: seconds; dt: since the last frame
 export function epicFrame(cam, t, dt) {
-    if (!atHome() || /[?&]noepic\b/.test(location.search)) return;
+    // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
+    if (!atHome() || /[?&](noenv|noepic)\b/.test(location.search)) return;
     tick++;
     if (EL.tier !== save.gfx) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = save.gfx; }
     for (const isle of epicIsles) {
