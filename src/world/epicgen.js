@@ -1,0 +1,209 @@
+// ---------- making an authored island's pieces: ground tiles, the relief map, plants, solid rock ----------
+// Pure (no three.js, no DOM): world/epicworker.js runs these in Web Workers for world/epicland.js, which draws what
+// they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
+// island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
+import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
+import { clearOfStrips, epicIsle, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { PLANTS } from "../data/scenery.js";
+import { KINDS } from "../data/biomes.js";
+
+const PLANT_NAMES = Object.keys(PLANTS), KI = n => PLANT_NAMES.indexOf(n), UI = n => KINDS.findIndex(k => k.model === n);
+
+// ---------- a tile of ground ----------
+// x0, z0, size: its square; n: cells along an edge. Heights on its grid and one row round it (for the normals), and
+// what lies on it: aMix (canopy 0..1, how near fresh water 0..1, worn ground 0..1, 0). Skirts hang from its edges.
+export function buildTile(key, x0, z0, size, n) {
+    const { C } = epicIsle(key), s = size / n, m = n + 3, H = new Float32Array(m * m);
+    let hi = -1e9;
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const h = C.ground(x0 + (i - 1) * s, z0 + (j - 1) * s); H[j * m + i] = h; if (h > hi) hi = h; }
+    if (hi < -25) return { empty: true };
+    const e = n + 1, V = e * e + 4 * e, pos = new Float32Array(V * 3), nrm = new Float32Array(V * 3), mix = new Uint8Array(V * 4);
+    let lo = 1e9;
+    for (let j = 0; j < e; j++) for (let i = 0; i < e; i++) {
+        const k = j * e + i, q = (j + 1) * m + i + 1, h = H[q], x = x0 + i * s, z = z0 + j * s;
+        let nx = (H[q - 1] - H[q + 1]) / (2 * s), nz = (H[q - m] - H[q + m]) / (2 * s); const l = 1 / Math.sqrt(nx * nx + nz * nz + 1);
+        pos[k * 3] = i * s; pos[k * 3 + 1] = h; pos[k * 3 + 2] = j * s; nrm[k * 3] = nx * l; nrm[k * 3 + 1] = l; nrm[k * 3 + 2] = nz * l;
+        if (h < lo) lo = h;
+        const w = wetness(C, x, z, h);
+        mix[k * 4] = 255 * woodsAt(C, x, z, h, l) * (1 - w); mix[k * 4 + 1] = 255 * w; mix[k * 4 + 2] = 255 * worn(C, x, z); mix[k * 4 + 3] = 255;
+    }
+    // the skirts: each edge's vertices again, lower
+    const drop = 3 + s * 1.2, idx = [];
+    let v = e * e;
+    const edges = [i => i, i => i * e + n, i => n * e + (n - i), i => (n - i) * e];
+    for (const f of edges) {
+        for (let i = 0; i < e; i++) { const k = f(i); for (let c = 0; c < 3; c++) { pos[(v + i) * 3 + c] = pos[k * 3 + c] - (c === 1 ? drop : 0); nrm[(v + i) * 3 + c] = nrm[k * 3 + c]; } for (let c = 0; c < 4; c++) mix[(v + i) * 4 + c] = mix[k * 4 + c]; }
+        for (let i = 0; i < n; i++) { const a = f(i), b = f(i + 1), c = v + i, d = v + i + 1; idx.push(a, b, c, b, d, c); }
+        v += e;
+    }
+    const below = k => pos[k * 3 + 1] < -24.9;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const a = j * e + i, b = a + 1, c = a + e, d = c + 1;
+        if (below(a) && below(b) && below(c) && below(d)) continue;
+        // the shorter diagonal, so ridges and gullies aren't sawn through
+        if (Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1])) idx.push(a, c, d, a, d, b); else idx.push(a, c, b, b, c, d);
+    }
+    return { pos, nrm, mix, idx: V > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx), lo: lo - drop, hi };
+}
+// how near fresh water the ground is: 1 under it, fading out 14 m from it (and a little above it)
+function wetness(C, x, z, h) {
+    let w = 0;
+    for (const l of C.lakes) { const dx = x - l.x, dz = z - l.z; if (dx > l.rmax + 30 || dx < -l.rmax - 30 || dz > l.rmax + 30 || dz < -l.rmax - 30) continue; const d = hypot(dx, dz) - ringAt(l.T, ringPos(dx, dz)); w = Math.max(w, smooth(14, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
+    for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); w = Math.max(w, smooth(q.w + 13, q.w + 2, q.d) * smooth(q.level + 6, q.level + 1, h)); }
+    return w;
+}
+// ground worn bare or mown: the strips' surroundings and the glades people use
+function worn(C, x, z) {
+    let w = 0;
+    for (const p of C.strips) { const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; w = Math.max(w, smooth(50, 10, a) * smooth(p.hw + 40, p.hw + 8, c > 0 ? c - 60 : -c)); }
+    return w;
+}
+
+// ---------- the relief map ----------
+// Rows j0..j1 of an N × N picture of the whole island (2R across): height, the normal's x and z, canopy. The far ground's
+// shading, the lakes' reflections, the mountains' shadows and the mist read it.
+export function buildRelief(key, N, j0, j1) {
+    const { D, C } = epicIsle(key), s = 2 * D.R / N, H = new Float32Array((j1 - j0 + 2) * (N + 2)), out = new Float32Array((j1 - j0) * N * 4), m = N + 2;
+    for (let j = 0; j < j1 - j0 + 2; j++) for (let i = 0; i < m; i++) H[j * m + i] = C.ground((i - 0.5) * s - D.R, (j + j0 - 0.5) * s - D.R);
+    for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < N; i++) {
+        const q = (j + 1) * m + i + 1, nx = (H[q - 1] - H[q + 1]) / (2 * s), nz = (H[q - m] - H[q + m]) / (2 * s), l = 1 / Math.sqrt(nx * nx + nz * nz + 1), o = (j * N + i) * 4;
+        out[o] = H[q]; out[o + 1] = nx * l; out[o + 2] = nz * l; out[o + 3] = woodsAt(C, (i + 0.5) * s - D.R, (j + j0 + 0.5) * s - D.R, H[q], l);
+    }
+    return { out };
+}
+// Light on the island from the sun at (sx, sy, sz): for each cell of an M × M picture, how much of the sun the mountains let
+// through (0..255; soft at the edge) and how open the sky is above it. H: the relief map's heights (N × N)
+export function buildLight(H, N, size, M, sx, sy, sz, sky) {
+    const out = new Uint8Array(M * M * (sky ? 2 : 1)), cell = size / N, k = N / M, len = Math.sqrt(sx * sx + sz * sz) || 1e-6, ux = sx / len, uz = sz / len, rise = sy / len;
+    const at = (x, z) => { const i = x < 0 ? 0 : x > N - 1.001 ? N - 1.001 : x, j = z < 0 ? 0 : z > N - 1.001 ? N - 1.001 : z, a = i | 0, b = j | 0, f = i - a, g = j - b, q = b * N + a; return (H[q] * (1 - f) + H[q + 1] * f) * (1 - g) + (H[q + N] * (1 - f) + H[q + N + 1] * f) * g; };
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+        const x = (i + 0.5) * k - 0.5, z = (j + 0.5) * k - 0.5, h = Math.max(0, at(x, z)) + 6;
+        let lit = 1;
+        if (sy > -0.05) for (let t = 2.2; ; t *= 1.09) {
+            const d = t * cell, y = h + d * rise;
+            if (y > 1600 || d > 9000) break;
+            // the sun is half a degree wide, and the ridge's own trees blur it: softer the further the ridge is
+            const over = at(x + ux * t, z + uz * t) - y, w = 4 + d * 0.022;
+            if (over > -w) { lit = Math.min(lit, 0.5 - over / w * 0.5); if (lit <= 0) { lit = 0; break; } }
+        }
+        out[j * M + i] = 255 * lit;
+        if (sky) {
+            let open = 0;
+            for (let a = 0; a < 8; a++) { const dx = [1, 0.707, 0, -0.707, -1, -0.707, 0, 0.707][a], dz = [0, 0.707, 1, 0.707, 0, -0.707, -1, -0.707][a]; let top = 0; for (let t = 1.5; t < 90; t *= 1.6) top = Math.max(top, (at(x + dx * t, z + dz * t) - h) / (t * cell)); open += 1 - top / Math.sqrt(1 + top * top); }
+            out[M * M + j * M + i] = 255 * open / 8;
+        }
+    }
+    return out;
+}
+
+// ---------- plants ----------
+// Everything that grows on the square (x0, z0, size): the trees (kind: src/data/scenery.js PLANTS, in order) as flat arrays,
+// thinnest first to go last (sorted by keep), and the undergrowth (src/data/biomes.js KINDS). One candidate every STEP m.
+const STEP = 12.4, UNDER_STEP = 6.6;
+export function buildWoods(key, x0, z0, size, under) {
+    const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
+    let top = -1e9;
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const h = C.ground(x0 + i * s, z0 + j * s); H[j * m + i] = h; if (h > top) top = h; }
+    if (top < 1.4) return { n: 0 };
+    const at = (x, z) => { const a = clamp((x - x0) / s, 0, n - 0.001), b = clamp((z - z0) / s, 0, n - 0.001), i = a | 0, j = b | 0, f = a - i, g = b - j, q = j * m + i; return (H[q] * (1 - f) + H[q + 1] * f) * (1 - g) + (H[q + m] * (1 - f) + H[q + m + 1] * f) * g; };
+    const ny = (x, z) => { const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10; return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
+    const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), BL = KI("tree_broadleaf"), FT = KI("tree_flowering"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
+    for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
+        const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
+        if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
+        const h = at(x, z), up = ny(x, z), d = woodsAt(C, x, z, h, up), r = u01(hash2(I, J, S + 2)), a = u01(hash2(I, J, S + 3)), b = u01(hash2(I, J, S + 4)), yaw = u01(hash2(I, J, S + 5)) * TAU, keep = u01(hash2(I, J, S + 6)), tint = u01(hash2(I, J, S + 7));
+        let kind = -1, sc = 1;
+        // a level above fresh water only
+        const wl = C.water(x, z);
+        if (wl !== null && h < wl + 0.2) continue;
+        const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
+        if (shore < W.palms && h < 22 && up > 0.86 && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
+        else if (r < d) {
+            let giants = W.giants;
+            for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];
+            // on the steep, and at the forest's edge, bushes; else the canopy, with giants standing out of it
+            if (up < 0.76 || h > W.line[0] + 60 * b) { kind = a < 0.86 ? SR : SF; sc = 1.1 + b * 1.5; }
+            else if (a < giants && up > 0.84 && h < 700) { kind = RF; sc = 1.75 + b * 0.75; }
+            else if (a < 0.56) { kind = RF; sc = 0.85 + b * 0.5; }
+            else if (a < 0.93) { kind = BL; sc = 1.0 + b * 0.75; }
+            else { kind = a < 0.965 ? FT : SR; sc = 1 + b * 0.5; }
+        } else if (h > 3 && up > 0.5 && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < 0.8 ? SR : SF; sc = 0.8 + b * 1.1; }
+        if (kind < 0) continue;
+        if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        // on a slope the trunk's downhill side must reach the ground
+        list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
+    }
+    list.sort((p, q) => p[6] - q[6]);
+    const N = list.length, col = (k, T) => T.from(list, p => p[k]);
+    const out = { n: N, kind: col(0, Uint8Array), x: col(1, Float32Array), y: col(2, Float32Array), z: col(3, Float32Array), s: col(4, Float32Array), yaw: col(5, Float32Array), keep: col(6, Float32Array), tint: col(7, Float32Array), lx: col(8, Float32Array), lz: col(9, Float32Array) };
+    if (under) {
+        const U = [], pick = [["bush_berry", 0.42], ["log_fallen", 0.62], ["stump", 0.72], ["bush_rose", 0.84], ["stones_scatter", 1]].map(([k, v]) => [UI(k), v, KINDS[UI(k)].scale]);
+        for (let J = Math.floor(z0 / UNDER_STEP); J * UNDER_STEP < z0 + size; J++) for (let I = Math.floor(x0 / UNDER_STEP); I * UNDER_STEP < x0 + size; I++) {
+            const x = (I + u01(hash2(I, J, S + 20))) * UNDER_STEP, z = (J + u01(hash2(I, J, S + 21))) * UNDER_STEP;
+            if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
+            const h = at(x, z), up = ny(x, z);
+            if (up < 0.8 || h < 2.5) continue;
+            const wl = C.water(x, z); if (wl !== null && h < wl + 0.2) continue;
+            const d = woodsAt(C, x, z, h, up);
+            if (u01(hash2(I, J, S + 22)) > 0.05 * (d > 0 ? 1 : 0) + 0.34 * d) continue;
+            const a = u01(hash2(I, J, S + 23)), k = pick.find(p => a < p[1]), sc = k[2][0] + u01(hash2(I, J, S + 24)) * (k[2][1] - k[2][0]);
+            U.push([k[0], x, h, z, sc * 1.25, u01(hash2(I, J, S + 25)) * TAU, Math.floor(u01(hash2(I, J, S + 26)) * 256)]);
+        }
+        const c = (k, T) => T.from(U, p => p[k]);
+        out.under = { kind: c(0, Uint8Array), x: c(1, Float32Array), y: c(2, Float32Array), z: c(3, Float32Array), s: c(4, Float32Array), yaw: c(5, Float32Array), tint: c(6, Uint8Array) };
+    }
+    return out;
+}
+
+// ---------- solid rock ----------
+// A skin round the solids of one group (surface nets over the distance to them, the chains melted together where they
+// meet, roughened by noise): positions, normals, indices. cell: how fine (m).
+export function buildSolid(key, i, cell) {
+    const { D, solids } = epicIsle(key), G = solids[i].parts, rough = D.solids[i].rough ?? 1, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (const g of G) for (const p of g.chain) for (let c = 0; c < 3; c++) { B[c] = Math.min(B[c], p[c] - p[3] - 5); B[c + 3] = Math.max(B[c + 3], p[c] + p[3] + 5); }
+    const S = D.seed + 811 + i * 7, K = 7, nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
+    const f = (x, y, z) => {
+        let d = 1e9;
+        for (const g of G) { const e = solidDist([g], x, y, z), h = clamp(0.5 + 0.5 * (e - d) / K, 0, 1); d = e + (d - e) * h - K * h * (1 - h); }
+        // beds and blocks
+        return d + rough * (2.2 * gnoise(x / 11 + y / 23, z / 11 - y / 19, S) + 1.1 * gnoise((x + z) / 30, y / 4.2, S + 1) + 0.8 * gnoise(x / 4.3, (z + y) / 4.3, S + 2) + 0.6);
+    };
+    const V = new Float32Array(nx * nyy * nz), id = (a, b, c) => (c * nyy + b) * nx + a;
+    for (let c = 0; c < nz; c++) for (let b = 0; b < nyy; b++) for (let a = 0; a < nx; a++) V[id(a, b, c)] = f(B[0] + a * cell, B[1] + b * cell, B[2] + c * cell);
+    const pos = [], nrm = [], idx = [], at = new Int32Array(nx * nyy * nz).fill(-1);
+    for (let c = 0; c + 1 < nz; c++) for (let b = 0; b + 1 < nyy; b++) for (let a = 0; a + 1 < nx; a++) {
+        let sx = 0, sy = 0, sz = 0, k = 0;
+        for (let e = 0; e < 12; e++) {
+            const ax = e >> 2, p = e & 1, q = (e >> 1) & 1, o = ax === 0 ? [0, p, q] : ax === 1 ? [p, 0, q] : [p, q, 0], o2 = o.slice(); o2[ax] = 1;
+            const v0 = V[id(a + o[0], b + o[1], c + o[2])], v1 = V[id(a + o2[0], b + o2[1], c + o2[2])];
+            if (v0 < 0 === v1 < 0) continue;
+            const t = v0 / (v0 - v1); sx += o[0] + (ax === 0 ? t : 0); sy += o[1] + (ax === 1 ? t : 0); sz += o[2] + (ax === 2 ? t : 0); k++;
+        }
+        if (!k) continue;
+        const x = B[0] + (a + sx / k) * cell, y = B[1] + (b + sy / k) * cell, z = B[2] + (c + sz / k) * cell, h = cell * 0.5;
+        let gx = f(x + h, y, z) - f(x - h, y, z), gy = f(x, y + h, z) - f(x, y - h, z), gz = f(x, y, z + h) - f(x, y, z - h); const l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+        at[id(a, b, c)] = pos.length / 3; pos.push(x, y, z); nrm.push(gx / l, gy / l, gz / l);
+    }
+    const quad = (p, q, r, t, flip) => { if (p < 0 || q < 0 || r < 0 || t < 0) return; if (flip) idx.push(p, r, q, q, r, t); else idx.push(p, q, r, q, t, r); };
+    for (let c = 1; c + 1 < nz; c++) for (let b = 1; b + 1 < nyy; b++) for (let a = 1; a + 1 < nx; a++) {
+        const v = V[id(a, b, c)] < 0;
+        if (v !== V[id(a + 1, b, c)] < 0) quad(at[id(a, b - 1, c - 1)], at[id(a, b, c - 1)], at[id(a, b - 1, c)], at[id(a, b, c)], !v);
+        if (v !== V[id(a, b + 1, c)] < 0) quad(at[id(a - 1, b, c - 1)], at[id(a, b, c - 1)], at[id(a - 1, b, c)], at[id(a, b, c)], v);
+        if (v !== V[id(a, b, c + 1)] < 0) quad(at[id(a - 1, b - 1, c)], at[id(a, b - 1, c)], at[id(a - 1, b, c)], at[id(a, b, c)], !v);
+    }
+    return { pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), idx: Uint32Array.from(idx) };
+}
+
+// one job by name, for the worker and the main thread alike; state keeps the relief map's heights between jobs
+export function runJob(m, state) {
+    switch (m.what) {
+        case "tile": return buildTile(m.key, m.x0, m.z0, m.size, m.n);
+        case "relief": return buildRelief(m.key, m.N, m.j0, m.j1);
+        case "woods": return buildWoods(m.key, m.x0, m.z0, m.size, m.under);
+        case "solid": return buildSolid(m.key, m.i, m.cell);
+        case "heights": state[m.key] = m.H; return {};
+        case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };
+        default: throw new Error("unknown job " + m.what);
+    }
+}
+export function buffersOf(r) { const out = []; for (const v of Object.values(r)) { if (v && v.buffer) out.push(v.buffer); else if (v && typeof v === "object") out.push(...buffersOf(v)); } return out; }

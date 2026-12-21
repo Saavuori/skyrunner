@@ -8,7 +8,7 @@
 // smoothly joined up; a `path` a list of points, straight between them.
 //
 // An island:
-//   at, R        its middle in the home frame, and a radius (m) that holds all its land
+//   at, R, top   its middle in the home frame, a radius (m) that holds all its land, and about how high it is
 //   seed         of its own noise
 //   relief       the ground, built up in order (world/epic.js OPS says what each does):
 //     coast      ring [bearing, shore radius, cliff height]: the shelf under the sea, the beach, the coastal lowland
@@ -22,6 +22,7 @@
 //     hollow     a hanging valley or bowl: the ground cut down to `floor` within r m of (x, z), walls rising `wall`
 //                m a metre beyond
 //     stack      a rock pillar h m high and r m across
+//     fin        path [x, z, height, half width]: a wall of rock, sheer on both sides, on land or in the sea
 //     pillars    a field of such pillars, one at most every `cell` m within r of (x, z), sizes between the pairs given
 //     table      ring [bearing, radius, height]: a plateau with a sheer edge, `wall` m a metre, over a scree slope
 //     ridge      path [x, z, height, half width]: a crest along it
@@ -33,9 +34,11 @@
 //   places       the strips: `main` is the island's own (its place on the map and the one deliveries go to); others
 //                are places of their own. oneWay: 1 or -1: only ever landed on along (1) or against (-1) its heading,
 //                because of the ground at the far end, and taken off from the other way
-//   solids       rock that no height field can hold (arches, roofs, overhangs): chains of balls [x, y, z, r] (m); the
-//                mesh and the collision are both made from these
-//   woods        what grows: see world/epicflora.js
+//   solids       rock that no height field can hold (arches, roofs, overhangs): each becomes chains of balls (world/epic.js
+//                partsOf: chain, vault, ledge), and the mesh and the collision are both made from those
+//   woods        what grows: slope [full, none]: the ground's normal (its up part) at which the forest is whole and gone;
+//                line [full, none]: the same by height (m); glades [x, z, r]: open ground; giants: the share of trees that
+//                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants]
 //   finds        the hidden things: see src/finds.js
 //   life         the animals: see world/wildlife.js
 export const VERSION = 1;
@@ -47,7 +50,7 @@ export const ISLES = [
     {
         key: "veilcrown", name: "Veilcrown", n: 900, type: "volcanic",
         blurb: "a drowned crater ringed by thousand-metre walls, a jungle lake inside and one way in",
-        at: [17500, -5500], R: 5200, seed: 4107,
+        at: [17500, -5500], R: 5200, top: 1480, seed: 4107,
         relief: [
             { op: "coast", cap: 26, ring: [[0, 3750, 190], [14, 4300, 260], [26, 4420, 240], [38, 4060, 400], [48, 3980, 300], [60, 4350, 60], [74, 4780, 90], [88, 4650, 170], [104, 3950, 120], [118, 4500, 40], [130, 4820, 130], [141, 4250, 60], [154, 3700, 20], [166, 4150, 60], [180, 4420, 110], [193, 3650, 10], [206, 3880, 30], [220, 4650, 90], [232, 4500, 30], [246, 3950, 0], [262, 3860, 0], [276, 4120, 40], [288, 4700, 130], [299, 4900, 150], [311, 4250, 60], [324, 3850, 30], [340, 4350, 220]] },
             { op: "crown", x: 500, z: -200, floor: 306, inner: 720,
@@ -75,8 +78,12 @@ export const ISLES = [
             { op: "hollow", x: 2631, z: -3113, r: 95, floor: -9, wall: 7 },
             // the Amphitheatre under the Veil
             { op: "hollow", x: -2010, z: 575, r: 285, floor: 60, wall: 7 },
-            // the Whale's Throat: a channel right through the south-eastern head, roofed over (solids)
-            { op: "cut", path: [[3330, 3390, -7, 34], [3420, 3170, -7, 33], [3560, 2980, -7, 33], [3780, 2820, -7, 36]], wall: 7 },
+            // the Whale: a long fin of rock out from the south-eastern head, with a passage right through it (the Throat; its
+            // roof is a solid)
+            { op: "fin", path: [[3480, 2900, 128, 120], [3900, 3330, 122, 92], [4180, 3600, 74, 62]] },
+            { op: "cut", path: [[4060, 3170, -9, 30], [3740, 3490, -9, 30]], wall: 9 },
+            // the pillar the Eyelet's arch comes down on
+            { op: "stack", x: -4440, z: -2362, r: 34, h: 40 },
             // the shelf the hot springs run down
             { op: "plate", x: 900, z: 2560, r: 150, h: 176, ease: 130 },
             // the Widow's Ledge
@@ -107,6 +114,41 @@ export const ISLES = [
             { key: "ledge", name: "Widow's Ledge", x: 3560, z: 260, hdg: 128, len: 285, surf: "gravel", slope: -0.05, elev: 474, oneWay: -1, hidden: true, R: 260 },
         ],
         wind: { from: 250, spd: 3.2 },
-        solids: [], woods: {}, finds: [], life: [],
+        solids: [
+            { id: "eyelet", cell: 3, chain: [[-4262, 40, -2266, 34], [-4290, 80, -2281, 25], [-4333, 104, -2304, 18], [-4377, 92, -2327, 18], [-4412, 56, -2346, 21], [-4430, -12, -2356, 32]] },
+            { id: "throat", cell: 3.5, vault: { at: [3900, 3330], hdg: 225, long: 150, span: 58, rise: 52, thick: 26, top: 112 } },
+            // the rock the Veil leaps from, standing out over the hollow, so there is room behind the water
+            { id: "lip", cell: 3, rough: 0.35, ledge: { from: [-1655, 285, 459], to: [-1768, 282.4, 496], wide: 128, thick: 20 } },
+        ],
+        // cards of mist (render/inland.js): n of them within r of (x, z) at height y, give or take h; size: each's; wide:
+        // how much wider than high; kind 1 lies there from before dawn till the sun is up, 2 is steam, 3 cloud on the tops
+        mists: [
+            { x: 200, z: -60, y: 300, r: 900, h: 16, n: 70, size: 150, wide: 2.8, strength: 0.4, kind: 1 },
+            { x: 900, z: 900, y: 330, r: 700, h: 40, n: 34, size: 170, wide: 2.4, strength: 0.34, kind: 1 },
+            { x: 700, z: -1300, y: 340, r: 600, h: 40, n: 30, size: 170, wide: 2.4, strength: 0.34, kind: 1 },
+            { x: -2500, z: 760, y: 62, r: 420, h: 24, n: 30, size: 120, wide: 2.4, strength: 0.34, kind: 1 },
+            { x: -3300, z: 800, y: 34, r: 600, h: 20, n: 26, size: 150, wide: 2.8, strength: 0.28, kind: 1 },
+            { x: 2350, z: -2780, y: 470, r: 280, h: 14, n: 18, size: 110, wide: 2.4, strength: 0.4, kind: 1 },
+            { x: 905, z: 2525, y: 186, r: 60, h: 5, n: 16, size: 26, wide: 1, strength: 0.4, kind: 2 },
+            { x: 2620, z: -900, y: 1050, r: 620, h: 130, n: 20, size: 330, wide: 2.2, strength: 0.42, kind: 3 },
+            { x: -1200, z: -1500, y: 850, r: 700, h: 120, n: 18, size: 300, wide: 2.2, strength: 0.36, kind: 3 },
+            { x: 1400, z: -2200, y: 960, r: 600, h: 110, n: 14, size: 300, wide: 2.2, strength: 0.36, kind: 3 },
+        ],
+        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.05, palms: 130, glades: [[1475, -498, 150], [-60, 1080, 60], [905, 2525, 75], [-3500, 1100, 170]], groves: [[330, 1010, 330, 0.16], [-420, -1000, 300, 0.12], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
+        finds: [], life: [],
     },
 ];
+
+// What each graphics tier may spend on an authored island (world/epicland.js; distances in metres):
+//   far         beyond this from its shore the island is one mesh of farCells × farCells
+//   cells       a ground tile's cells along an edge; split: a tile splits nearer than split × its size × (1 + distance / ease)
+//   leaf        the finest tile (m across); relief, light: the pictures' sizes (texels)
+//   trees       the plants' reach: impostors to `imp`, thinning from `full` on down to `thin` of them; models within `mesh`
+//               of the camera (with world/flora.js), `density` of the plants
+//   workers     Web Workers making its pieces; perFrame: how many are put into the scene a frame
+//   mirror      steps the lakes' reflections of the mountains are looked for in (0: only the sky)
+//   mist, sheets  share of the mist cards; layers of falling water
+export const TIERS = {
+    high: { far: 7000, farCells: 256, cells: 32, split: 1.7, ease: 4200, leaf: 176, relief: 1024, light: 384, trees: { imp: 5200, full: 700, thin: 0.42, mesh: 230, density: 1 }, workers: 3, perFrame: 3, mirror: 16, mist: 1, sheets: 3, triplanar: true },
+    balanced: { far: 5000, farCells: 128, cells: 32, split: 1.05, ease: 7000, leaf: 176, relief: 512, light: 192, trees: { imp: 2400, full: 350, thin: 0.4, mesh: 110, density: 0.6 }, workers: 2, perFrame: 1, mirror: 7, mist: 0.5, sheets: 2, triplanar: false },
+};

@@ -54,6 +54,10 @@ import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
+import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
+import * as epic from "./world/epic.js";
+import { epicNear } from "./world/airfield.js";
+import { waterSound } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
@@ -178,6 +182,9 @@ function frame0(now) {
             if (panelT <= 0) { panelT = 0.06; _r.set(1, 0, 0).applyQuaternion(q); drawPanel(st.ias * 1.944, st.pos.y * 3.28, st.vel.y * 196.85, Math.asin(clamp(_f.y, -1, 1)), Math.atan2(-_r.y, _u.y)); }
         }
     }
+    // (a camera of the tests' own: tests/shots.js)
+    const free = window.__sky.freeCam;
+    if (free) { camera.position.copy(free.pos); camera.up.set(0, 1, 0); camera.lookAt(free.at); if (free.fov && camera.fov !== free.fov) { camera.fov = free.fov; camera.updateProjectionMatrix(); } camera.getWorldDirection(camF); }
     plane.visible = state !== "crashed";
     showCockpit(cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay");
 
@@ -229,6 +236,9 @@ function frame0(now) {
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
     sceneryFrame(camera.position, tt);
+    // the authored islands (world/epicland.js), and their strips once one is near
+    epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
+    if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     // the streamed terrain for this view, then the view, bent by the planet's curve
@@ -301,6 +311,8 @@ window.__sky = { AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, star
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
+    // the authored islands (world/epic.js, world/epicland.js)
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }),
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself

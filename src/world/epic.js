@@ -33,7 +33,6 @@ export function ringAt(T, p) { const i = p | 0; return i >= RN ? T[RN] : T[i] + 
 // ---------- the ground's building blocks ----------
 // make(op, island) → f(h, c): the height so far to the height with this one, at the point c = { x, z: the point;
 // wx, wz: the point pushed about a little, so that no ridge or shore runs true }
-const STEEP = -0.35;   // how fast the sea floor falls beyond the shelf (m a metre)
 export const OPS = {
     coast(o) {
         const R = ringTable(o.ring, 1), C = ringTable(o.ring, 2);
@@ -41,7 +40,7 @@ export const OPS = {
             const p = ringPos(c.wx, c.wz), s = ringAt(R, p) - hypot(c.wx, c.wz);
             c.shore = s;
             // the shelf: shallow for 200 m, then down to the deep
-            if (s <= 0) return s > -200 ? s * 0.032 : -6.4 + (s + 200) * -STEEP;
+            if (s <= 0) return s > -200 ? s * 0.032 : Math.max(-26, -6.4 + (s + 200) * 0.2);
             const cl = ringAt(C, p), beach = s < 70 ? s * 0.045 : 3.15 + (o.cap - 3.15) * smooth(70, 900, s);
             return beach + (cl > 0 ? cl * smooth(4, 34 + cl * 0.35, s) : 0);
         };
@@ -129,6 +128,16 @@ export const OPS = {
             return Math.max(h, body > 1 ? body : skirt);
         };
     },
+    fin(o, isl) {
+        const P = smoothPath(o.path), pt = {}, S = isl.seed + 331, m = 200;
+        return (h, c) => {
+            const B = P.box;
+            if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathAt(P, c.x, c.z, pt);
+            const n = gnoise(c.x / 30, c.z / 30, S), q = pt.d / pt.w + n * 0.13;
+            return Math.max(h, pt.level * smooth(1.04, 0.66, q) + n * 9 * smooth(0.9, 0.5, q) - 6 + 6 * smooth(1.5, 1, q) - 20 * smooth(1.5, 2.4, q));
+        };
+    },
     pillars(o, isl) {
         const S = isl.seed + 401, lerp = (p, u) => p[0] + (p[1] - p[0]) * u;
         return (h, c) => {
@@ -213,6 +222,9 @@ export function smoothPath(path, rounds = 2) {
     return { n: P.length, a, len: t, box: [x0, z0, x1, z1] };
 }
 
+// what stands in the sea as well as on land
+const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1 };
+
 // ---------- an island, ready to ask ----------
 // compile(data) → { data, ground(x, z), lakes, rivers, ... }, x and z from the island's middle
 export function compile(D) {
@@ -228,7 +240,7 @@ export function compile(D) {
         c.wx = x + 95 * gnoise(x / 760, z / 760, S0) + 26 * gnoise(x / 190, z / 190, S0 + 1);
         c.wz = z + 95 * gnoise(x / 760 + 7.7, z / 760, S0 + 2) + 26 * gnoise(x / 190, z / 190 + 3.1, S0 + 3);
         let h = -26;
-        for (let i = 0; i < ops.length; i++) { if (i && c.shore < -5 && D.relief[i].op !== "stack" && D.relief[i].op !== "pillars") continue; h = ops[i](h, c); }
+        for (let i = 0; i < ops.length; i++) { if (i && c.shore < -5 && !AT_SEA[D.relief[i].op]) continue; h = ops[i](h, c); }
         return h;
     }
     function ground(x, z) {
@@ -284,10 +296,32 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, ground, relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, ctx: c };
+    return { D, ground, relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------
+// a solid's data as its parts, each { chain: [[x, y, z, r], ...] }:
+//   chain   as it is
+//   vault   the roof of a passage through rock: arches side by side. at: its middle [x, z]; hdg: the way through; long, span,
+//           rise: how far through, how wide and how high the opening; thick: the arch's; top: how high the rock over it goes
+//   ledge   a shelf standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across, `thick`
+export function partsOf(s) {
+    if (s.chain) return [{ chain: s.chain }];
+    const out = [];
+    if (s.vault) {
+        const v = s.vault, dx = dsin(v.hdg * RAD), dz = -dcos(v.hdg * RAD), cx = -dz, cz = dx, r = v.thick / 2, n = Math.max(2, Math.round(v.long / (r * 1.1))), a = v.span / 2 + r;
+        for (let i = 0; i <= n; i++) {
+            const o = (i / n - 0.5) * (v.long - 2 * r), X = v.at[0] + dx * o, Z = v.at[1] + dz * o, P = (s, y, k) => [X + cx * s, y, Z + cz * s, r * k];
+            out.push({ chain: [P(-a, -8, 1.15), P(-a, v.rise * 0.45, 1.05), P(-a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(0, v.rise + r, 1), P(a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(a, v.rise * 0.45, 1.05), P(a, -8, 1.15)] });
+            for (let y = v.rise + r * 2.2; y < v.top; y += r * 1.3) out.push({ chain: [P(-a * 1.1, y, 1), P(0, y + r * 0.5, 1), P(a * 1.1, y, 1)] });
+        }
+    }
+    if (s.ledge) {
+        const l = s.ledge, [ax, ay, az] = l.from, [bx, by, bz] = l.to, L = hypot(bx - ax, bz - az), cx = -(bz - az) / L, cz = (bx - ax) / L, r = l.thick / 2, n = Math.round(l.wide / (r * 1.2));
+        for (let i = 0; i <= n; i++) { const o = (i / n - 0.5) * l.wide, k = 1 - 0.25 * (2 * i / n - 1) * (2 * i / n - 1); out.push({ chain: [[ax + cx * o, ay - r * 1.5, az + cz * o, r * 1.5], [(ax + bx) / 2 + cx * o, (ay + by) / 2 - r * 1.1, (az + bz) / 2 + cz * o, r * 1.1], [ax + (bx - ax) * k + cx * o, ay + (by - ay) * k - r * 0.7, az + (bz - az) * k + cz * o, r * 0.7]] }); }
+    }
+    return out;
+}
 // how far (x, y, z) is from the nearest solid's surface (negative inside it): balls [x, y, z, r] joined by round cones
 export function solidDist(solids, x, y, z) {
     let best = 1e9;
@@ -309,21 +343,65 @@ export function solidDist(solids, x, y, z) {
 const made = new Map();
 export const epicIsles = [];
 for (const D of ISLES) {
-    const C = compile(D), [X, Z] = D.at, wind = { from: D.wind.from * RAD, spd: D.wind.spd }, tilt = [];
-    const isle = { epic: D, C, key: D.key, places: tilt };
+    const C = compile(D), [X, Z] = D.at, solids = D.solids.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
+    // an isle: D its data, C its ground and water, main its own place, places all of them
+    // solids: each its parts, and a box round it (x0, y0, z0, x1, y1, z1)
+    for (const s of solids) { const B = s.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const p of s.parts) for (const q of p.chain) for (let k = 0; k < 3; k++) { B[k] = Math.min(B[k], q[k] - q[3]); B[k + 3] = Math.max(B[k + 3], q[k] + q[3]); } }
+    const isle = { D, C, key: D.key, X, Z, main: null, places: [], solids };
     D.places.forEach((p, i) => {
         const s = C.strips[i], pl = {
-            epic: isle, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, hidden: !!p.hidden, sub: !p.main,
+            epic: isle, sub: !p.main, hidden: !!p.hidden, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, top: p.main ? D.top : 0,
             x: X + (p.main ? 0 : p.x), z: Z + (p.main ? 0 : p.z), R: p.main ? D.R * 0.86 : p.R || 300, wind, wind0: wind,
             rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
         };
-        tilt.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
+        isle.places.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
         if (p.main) isle.main = pl;
     });
     epicIsles.push(isle);
 }
 export const epicById = id => made.get(id) || null;
 export const epicPlaces = () => epicIsles.flatMap(e => e.places);
-// the island whose ground reaches (x, z) of the home frame, or null
-export function epicAt(x, z, m = 0) { for (const e of epicIsles) { const D = e.epic; if (abs(x - D.at[0]) < D.R + m && abs(z - D.at[1]) < D.R + m) return e; } return null; }
-export const epicH = (is, x, z) => is.epic.C.ground(x - is.epic.epic.at[0], z - is.epic.epic.at[1]);
+export const epicIsle = key => epicIsles.find(e => e.key === key) || null;
+// the island whose ground reaches (x, z) of the home frame (m metres round it too), or null
+export function epicAt(x, z, m = 0) { for (const e of epicIsles) if (abs(x - e.X) < e.D.R + m && abs(z - e.Z) < e.D.R + m) return e; return null; }
+// the ground's height at (x, z) of the home frame for a place on an authored island
+export const epicH = (is, x, z) => is.epic.C.ground(x - is.epic.X, z - is.epic.Z);
+// the fresh water's level there, or null
+export const epicWater = (e, x, z) => e.C.water(x - e.X, z - e.Z);
+// how far a point is from the nearest solid rock (m; negative inside it)
+export function epicSolid(e, x, y, z) {
+    let best = 1e9;
+    x -= e.X; z -= e.Z;
+    for (const s of e.solids) {
+        // (looked at closely only within 30 m of its box)
+        const B = s.box, dx = Math.max(B[0] - x, 0, x - B[3]), dy = Math.max(B[1] - y, 0, y - B[4]), dz = Math.max(B[2] - z, 0, z - B[5]), far = Math.max(dx, dy, dz);
+        best = Math.min(best, far > 30 ? far : solidDist(s.parts, x, y, z));
+    }
+    return best;
+}
+
+// ---------- what grows, and what the ground is made of ----------
+// How thick the forest stands at (x, z) from the island's middle, on ground h m up whose normal rises ny: 0 none to 1
+// closed canopy. The scatter (world/epicgen.js) places trees by it, and the far ground is drawn as canopy by it.
+export function woodsAt(C, x, z, h, ny) {
+    const W = C.D.woods, S = C.D.seed + 601;
+    if (h < 1.4) return 0;
+    let d = smooth(W.slope[1], W.slope[0], ny) * smooth(W.line[1], W.line[0], h + 60 * gnoise(x / 300, z / 300, S)) * smooth(1.4, 4, h);
+    if (d <= 0) return 0;
+    // glades
+    d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
+    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= smooth(0.85, 1.25, q); }
+    for (const p of C.strips) {
+        const px = x - p.x, pz = z - p.z, a = abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx;
+        if (a < 60 && c > -(p.hw + 34) && c < p.hw + 92) return 0;
+    }
+    return d;
+}
+// may something `top` m high stand at (x, z) without reaching into a strip's way in or out?
+export function clearOfStrips(C, x, z, top) {
+    for (const p of C.strips) {
+        const px = x - p.x, pz = z - p.z, a = px * p.dx + pz * p.dz, c = abs(px * p.dz - pz * p.dx), d = abs(a) - p.len / 2;
+        if (d > 0 && d < 1500 && c < p.hw + 26 + d * 0.12 && !(p.oneWay && (a < 0 ? -1 : 1) === p.oneWay) && top > p.elev + d * 0.05 - 1) return false;
+    }
+    return true;
+}

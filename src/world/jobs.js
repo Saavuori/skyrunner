@@ -62,7 +62,8 @@ const QUIET2 = (HEIGHT.home.clearKm * 750) * (HEIGHT.home.clearKm * 750);
 export function groundAt(x, z) {
     let h = -25;
     if (atHome()) {
-        for (const is of land) { const v = landH(is, x, z); if (v > h) h = v; }
+        // (a strip on an authored island stands on the island's own ground: asked once)
+        for (const is of land) { if (is.sub) continue; const v = landH(is, x, z); if (v > h) h = v; }
         if (x * x + z * z < QUIET2) return h;
         const p = frame.toUnit(x, z);
         if (homeDistance(p[0], p[1], p[2]) < HEIGHT.home.clearKm - 1) return h;

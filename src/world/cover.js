@@ -89,7 +89,7 @@ export function offStrip(rws, x, z) {
 // the island whose ground is highest at (x, z), and that height (-25: none)
 function islandAt(x, z) {
     let best = null, h = -25;
-    for (const is of land) { if (is.gen) continue; const v = landH(is, x, z); if (v > h) { h = v; best = is; } }
+    for (const is of land) { if (is.gen || is.sub) continue; const v = landH(is, x, z); if (v > h) { h = v; best = is; } }
     return { is: best, h };
 }
 
