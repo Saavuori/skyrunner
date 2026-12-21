@@ -99,7 +99,7 @@ export function buildLight(H, N, size, M, sx, sy, sz, sky) {
 // ---------- plants ----------
 // Everything that grows on the square (x0, z0, size): the trees (kind: src/data/scenery.js PLANTS, in order) as flat arrays,
 // thinnest first to go last (sorted by keep), and the undergrowth (src/data/biomes.js KINDS). One candidate every STEP m.
-const STEP = 12.4, UNDER_STEP = 6.6;
+const STEP = 10.4, UNDER_STEP = 6.6;
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
     let top = -1e9;
@@ -117,17 +117,19 @@ export function buildWoods(key, x0, z0, size, under) {
         const wl = C.water(x, z);
         if (wl !== null && h < wl + 0.2) continue;
         const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
-        if (shore < W.palms && h < 22 && up > 0.86 && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
+        if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
         else if (r < d) {
             let giants = W.giants;
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];
             // on the steep, and at the forest's edge, bushes; else the canopy, with giants standing out of it
             if (up < 0.76 || h > W.line[0] + 60 * b) { kind = a < 0.86 ? SR : SF; sc = 1.1 + b * 1.5; }
             else if (a < giants && up > 0.84 && h < 700) { kind = RF; sc = 1.75 + b * 0.75; }
-            else if (a < 0.56) { kind = RF; sc = 0.85 + b * 0.5; }
-            else if (a < 0.93) { kind = BL; sc = 1.0 + b * 0.75; }
-            else { kind = a < 0.965 ? FT : SR; sc = 1 + b * 0.5; }
-        } else if (h > 3 && up > 0.5 && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < 0.8 ? SR : SF; sc = 0.8 + b * 1.1; }
+            else if (a < 0.4) { kind = RF; sc = 0.6 + b * 0.8; }
+            else if (a < 0.7) { kind = BL; sc = 0.8 + b * 1.05; }
+            else if (a < 0.725) { kind = FT; sc = 0.9 + b * 0.5; }
+            // the understorey: broad bushes filling in under the crowns
+            else { kind = a < 0.95 ? SR : SF; sc = 1.7 + b * 1.7; }
+        } else if (h > 3 && shore > 20 && up > 0.5 && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < 0.8 ? SR : SF; sc = 0.8 + b * 1.1; }
         if (kind < 0) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
@@ -161,7 +163,7 @@ export function buildWoods(key, x0, z0, size, under) {
 export function buildSolid(key, i, cell) {
     const { D, solids } = epicIsle(key), G = solids[i].parts, rough = D.solids[i].rough ?? 1, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (const g of G) for (const p of g.chain) for (let c = 0; c < 3; c++) { B[c] = Math.min(B[c], p[c] - p[3] - 5); B[c + 3] = Math.max(B[c + 3], p[c] + p[3] + 5); }
-    const S = D.seed + 811 + i * 7, K = 7, nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
+    const S = D.seed + 811 + i * 7, K = 7 + 0.35 * Math.max(...G.map(g => g.chain[0][3])) * (rough < 1 ? 1 : 0.3), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
     const f = (x, y, z) => {
         let d = 1e9;
         for (const g of G) { const e = solidDist([g], x, y, z), h = clamp(0.5 + 0.5 * (e - d) / K, 0, 1); d = e + (d - e) * h - K * h * (1 - h); }

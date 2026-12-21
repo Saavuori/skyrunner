@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, normalize, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { canvas, canvasTex } from "./graphics.js";
 import { skyColor, skyUniforms, srgbOut } from "./sky.js";
 import { noiseTex } from "./sea.js";
@@ -7,6 +7,7 @@ import { rng } from "../util.js";
 import { SKYLIGHT } from "./sky.js";
 import { ac } from "../audio.js";
 import { state } from "../game.js";
+import { clock } from "../world/daytime.js";
 import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
 
 // ---------- inland water: lakes, rivers, falls and mist ----------
@@ -33,15 +34,6 @@ const ripples = (() => {
     const t = canvasTex(c, false); t.anisotropy = 8;
     return t;
 })();
-// a soft, torn puff for the mist and spray
-const puff = (() => {
-    const S = 128, [c, g] = canvas(S, S), r = rng(31);
-    g.fillStyle = "rgba(255,255,255,0.05)";
-    for (let i = 0; i < 420; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * S * 0.3, q = S * (0.05 + r() * 0.14); const x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d * 0.8, gr = g.createRadialGradient(x, y, 0, x, y, q); gr.addColorStop(0, "rgba(255,255,255,0.075)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(x - q, y - q, q * 2, q * 2); }
-    const t = canvasTex(c, false, false);
-    return t;
-})();
-
 // ---------- the light the water's colours are worked out in, as shown on the screen ----------
 const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new THREE.Color(0.55, 0.68, 0.8)), dayK = uniform(1);
 
@@ -56,7 +48,7 @@ function waterMaterial(V) {
     const still = rip(f.div(19).add(vec2(t.mul(0.011), t.mul(-0.007))), 0.05).add(rip(f.div(61).add(vec2(t.mul(-0.004), t.mul(0.006))), 0.045)).mul(paws.mul(1.3).add(0.12));
     // two phases of the same ripples, each fading out before it is stretched, so the flow never tears
     const ph = fract(t.mul(0.6)), ph2 = fract(t.mul(0.6).add(0.5)), fl = p => vec2(f.x.div(9), f.y.sub(speed.mul(p.div(0.6)).mul(1)).div(14));
-    const flow = mix(rip(fl(ph), 1), rip(fl(ph2).add(0.37), 1), ph.sub(0.5).abs().mul(2)).mul(broken.mul(0.5).add(0.12));
+    const flow = mix(rip(fl(ph), 1), rip(fl(ph2).add(0.37), 1), ph.sub(0.5).abs().mul(2)).mul(broken.mul(0.5).add(0.2));
     const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15));
     const N = normalize(vec3(g.x, 1, g.y));
     const R0 = reflect(Vw.negate(), N), R = normalize(vec3(R0.x, R0.y.abs().max(0.015), R0.z));
@@ -78,23 +70,23 @@ function waterMaterial(V) {
     }
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
-    const body = mix(mix(vec3(0.24, 0.42, 0.33), vec3(0.03, 0.115, 0.115), smoothstep(0.3, 13, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
-    const own = body.mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    const body = mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.035, 0.19, 0.175), smoothstep(0.3, 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
+    const own = body.mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     let c = mix(own, mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
     c = c.add(sunHere.mul(pow(nh, 700).mul(5).add(pow(nh, 90).mul(0.18))).mul(dayK));
     // white water: streaks running with the flow, foam along the banks and round the fall's foot
-    const s1 = texture(noiseTex, vec2(f.x.div(11), f.y.sub(t.mul(speed).mul(1.0)).div(46))).r, s2 = texture(noiseTex, vec2(f.x.div(4.3), f.y.sub(t.mul(speed).mul(1.25)).div(15))).g;
+    const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(127))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
     const white = smoothstep(broken.oneMinus().mul(0.62).add(0.16), broken.oneMinus().mul(0.62).add(0.46), s1.mul(0.55).add(s2.mul(0.6)));
-    const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(run.mul(0.6).add(0.12)).mul(hot.oneMinus());
+    const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(hot.oneMinus());
     const foam = clamp(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), 0, 0.96);
     c = mix(c, vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6))), foam);
     const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), hot);
     const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c), opacityNode: clamp(max(see, max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
-    m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -40;
+    m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
     return m;
 }
 function waterMesh(V, pos, wat, flow, idx) {
@@ -130,7 +122,7 @@ function riverMesh(V, r) {
         let near = 0; for (const f of D.falls) { near = Math.max(near, gauss(Math.hypot(q[0] - f.foot[0], q[1] - f.foot[2]), f.width * 1.6) * (q[2] < f.lip[1] - 20 ? 1 : 0)); if (lip === f) near = Math.max(near, 0.65 * gauss(Math.hypot(q[0] - f.lip[0], q[1] - f.lip[2]), 90)); }
         for (let i = 0; i <= across; i++) {
             const s = (i / across * 2 - 1), w = q[3] * 1.05, x = q[0] + nx * s * w, z = q[1] + nz * s * w;
-            pos.push(x, q[2] + 0.02, z); wat.push(q[5] ? 1.4 * (1 - s ** 6) : q[2] - C.ground(x, z), Math.min(1, near + Math.max(0, fall - 0.004) * 11), 0, speed); flow.push(s * w, q[4]);
+            pos.push(x, q[2] + 0.02, z); wat.push(q[5] ? 1.4 * (1 - s ** 6) : (q[2] - C.ground(x, z)) * Math.min(1, Math.max(0, (q[2] - 0.25) / 0.9)), Math.min(1, near + Math.max(0, fall - 0.004) * 11), 0, speed); flow.push(s * w, q[4]);
         }
     });
     for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; idx.push(p, q, s, q, t, s); }
@@ -157,9 +149,9 @@ function fallMesh(V, f) {
     let v = 0;
     for (let k = 0; k < V.T.sheets; k++) {
         for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
-            const t = r / rows * T * 1.01, s = c / cols * 2 - 1, spread = 1 + 0.16 * (t / T), out = L * (0.55 + 0.45 * t / T) * (t / T) + k * 2.6 * (0.3 + t / T) + 3 * (1 - s * s) * Math.min(1, t);
+            const t = r / rows * T * 1.01, y = 0.5 * 9.81 * t * t, tf = (Math.sqrt(170 + 2 * 9.81 * y) - 13) / 9.81, s = c / cols * 2 - 1, spread = 1 + 0.16 * (t / T), out = L * (0.55 + 0.45 * t / T) * (t / T) + k * 2.6 * (0.3 + t / T) + 3 * (1 - s * s) * Math.min(1, t);
             // over the edge first level, then down
-            pos.push(f.lip[0] + ox * out + sx * s * f.width / 2 * spread, f.lip[1] + 0.3 - 0.5 * 9.81 * t * t, f.lip[2] + oz * out + sz * s * f.width / 2 * spread); a.push(s, t, k, f.width);
+            pos.push(f.lip[0] + ox * out + sx * s * f.width / 2 * spread, f.lip[1] + 0.3 - 0.5 * 9.81 * t * t, f.lip[2] + oz * out + sz * s * f.width / 2 * spread); a.push(s, tf, k, f.width);
         }
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const p = v + r * (cols + 1) + c; idx.push(p, p + 1, p + cols + 1, p + 1, p + cols + 2, p + cols + 1); }
         v += (rows + 1) * (cols + 1);
@@ -178,8 +170,8 @@ function mistMesh(V) {
     const D = V.isle.D, L = [], r = rng(D.seed + 5), k = V.T.mist, X = V.isle.X, Z = V.isle.Z;
     const add = (x, y, z, s, kind, str, wide) => L.push([x + X, y, z + Z, s, r(), kind, str, wide]);
     for (const f of D.falls) {
-        const H = f.lip[1] - f.foot[1], n = Math.round((f.width > 30 ? 22 : 12) * k);
-        for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * f.width * 1.1, up = r() ** 1.6 * H * 0.42; add(f.foot[0] + Math.cos(a) * d, f.foot[1] + 6 + up, f.foot[2] + Math.sin(a) * d, f.width * (0.8 + r() * 0.8) + up * 0.3, 0, 0.75 * (1 - up / H), 1.1); }
+        const H = f.lip[1] - f.foot[1], n = Math.round((f.width > 30 ? 34 : 14) * k);
+        for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * f.width * 1.1, up = r() ** 1.6 * H * 0.42; add(f.foot[0] + Math.cos(a) * d, f.foot[1] + 6 + up, f.foot[2] + Math.sin(a) * d, f.width * (0.9 + r() * 0.9) + up * 0.4, 0, 0.42 * (1 - up / H), 1.15); }
     }
     for (const m of D.mists || []) for (let i = 0, n = Math.round(m.n * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * m.r, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; add(x, m.y + (r() - 0.3) * m.h, z, m.size * (0.7 + r() * 0.7), m.kind, m.strength, m.wide); }
     const n = L.length, C = new Float32Array(n * 4), K = new Float32Array(n * 4);
@@ -196,18 +188,23 @@ function mistMesh(V) {
     const size = aC.w.mul(mix(float(1), life.mul(0.9).add(0.55), moving)), toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), up = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     m.positionNode = mid.add(right.mul(corner.x.mul(size).mul(aK.w))).add(up.mul(corner.y.mul(size)));
-    const vK = varying(aK), vLife = varying(life), vD = varying(dc), vS = varying(aC.w), W = positionWorld, q = uv().sub(0.5), sp = vK.x.mul(6.283).add(t.mul(0.02));
-    const u2 = vec2(q.x.mul(sp.cos()).sub(q.y.mul(sp.sin())), q.x.mul(sp.sin()).add(q.y.mul(sp.cos()))).add(0.5), shape = mix(texture(puff, u2).a, texture(puff, uv()).a, 0.5);
+    const vK = varying(aK), vLife = varying(life), vD = varying(dc), vS = varying(aC.w), W = positionWorld, q = uv().sub(0.5), sp = vK.x.mul(6.283).add(t.mul(0.012));
+    const u2 = vec2(q.x.mul(sp.cos()).sub(q.y.mul(sp.sin())), q.x.mul(sp.sin()).add(q.y.mul(sp.cos())));
+    // torn at the edges: noise eats into a soft round
+    const n1 = texture(noiseTex, u2.mul(0.3).add(vK.x.mul(7.3)).add(vec2(t.mul(0.0035), 0))).g, n2 = texture(noiseTex, u2.mul(0.85).add(vK.x.mul(3.1)).sub(vec2(0, t.mul(0.006)))).r;
+    const round = smoothstep(0.5, 0.05, length(q)), shape = smoothstep(0.18, 0.95, round.mul(n1.mul(0.9).add(n2.mul(0.6)).add(0.12))).mul(round);
     const kOf = v => float(1).sub(clamp(vK.y.sub(v).abs(), 0, 1)), mv = max(kOf(0), kOf(2));
     const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap));
     // soft where it meets the ground, and thin right in front of the eye
-    const h = U.relief.sample(reliefUv(U, W.xz)).r, soft = mix(float(1), smoothstep(-2, vS.mul(0.22).add(4), W.y.sub(h)), U.has);
+    // (the ground a little to each side and behind too: a card must be gone before it reaches a wall)
+    const hAt = d => U.relief.sample(reliefUv(U, W.xz.add(d))).r, vR = varying(right.xz.mul(aC.w.mul(0.16))), vF = varying(fwd.xz.mul(aC.w.mul(-0.12)));
+    const h = max(max(hAt(vR), hAt(vR.negate())), max(hAt(vF), hAt(vec2(0)))), soft = mix(float(1), smoothstep(-2, vS.mul(0.22).add(4), W.y.sub(h)), U.has);
     const l = U.light.sample(reliefUv(U, W.xz)), seen = W.sub(cameraPosition).normalize(), into = max(dot(seen, U.sun), 0);
     let c = skyShown.mul(l.g.mul(0.35).add(0.6)).add(sunShown.mul(l.r.mul(0.3).add(0.08).add(pow(into, 6).mul(0.45))));
     // a bow in the falls' spray, where the sun is behind you
     const bow = dot(seen, U.sun.negate()), band = v => { const d = bow.sub(v).div(0.0085); return d.mul(d).negate().exp(); };
     c = c.add(vec3(band(0.741), band(0.752), band(0.764)).mul(kOf(0)).mul(l.r).mul(0.5).mul(dayK));
-    m.colorNode = srgbOut(c.min(1.15));
+    m.colorNode = srgbOut(c.min(kOf(3).mul(-0.25).add(1.12)));
     m.opacityNode = shape.mul(vK.z).mul(amount).mul(soft).mul(smoothstep(vS.mul(0.2).add(6), vS.mul(1.1).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 4; me.name = "mist"; V.group.add(me);
@@ -235,6 +232,9 @@ function voice() {
 function hush() { if (VOICE.on) for (const v of Object.values(VOICE.on)) v.g.gain.setTargetAtTime(0, ac.currentTime, 0.2); }
 export const waterSound = { roar: 0, rush: 0 };
 let soundT = 0;
+// how thick the morning's mist lies at hour h: from before dawn, thickest at sunrise, gone by mid-morning; a little at dusk
+const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const dawnAt = h => Math.max(ramp(3.5, 5.6, h) * (1 - ramp(7.6, 9.8, h)), 0.45 * ramp(18.2, 20, h) * (1 - ramp(22, 24, h)));
 export function watersFrame(V, cam, t, dt) {
     const near = V.near < 9000;
     V.waters.mist.visible = V.near < 14000;
@@ -245,6 +245,7 @@ export function watersFrame(V, cam, t, dt) {
     sunShown.value.setRGB(Math.min(1.1, D.r) * day * k, Math.min(1.1, D.g) * day * k, Math.min(1.1, D.b) * day * k);
     skyShown.value.setRGB(Y.r, Y.g, Y.b).multiplyScalar(night > 0.5 ? 0.12 : 0.35 + 0.65 * day);
     V.waters.meshes.forEach(m => { m.visible = near; });
+    mistU.dawn.value = dawnAt(clock);
     soundT -= dt;
     if (soundT > 0) return;
     soundT = 0.1;

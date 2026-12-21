@@ -206,11 +206,14 @@ function helpers() {
             const s = window.__sky, st = s.st, E = s.epic.epicIsle("veilcrown"), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
             const eye = new C(E.X + p[0], p[1], E.Z + p[2]), at = new C(E.X + t[0], t[1], E.Z + t[2]), d = at.clone().sub(eye).normalize();
+            // (heights under 0: that far over the ground there)
+            for (const v of [eye, at]) if (v.y < 0) v.y = s.groundAt(v.x, v.z) - v.y;
+            d.copy(at).sub(eye).normalize();
             const pin = () => {
                 st.pos.copy(eye).addScaledVector(d, plane || -12); if (!plane) st.pos.y -= 1000;
                 st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(eye, at, new C(0, 1, 0))); st.vel.copy(d).multiplyScalar(40); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.fuel = 50;
             };
-            s.freeCam = { pos: eye, at, fov };
+            s.freeCam = { pos: eye, at, fov }; document.body.classList.add("noui");
             const step = () => { pin(); s.state = "pinned"; this.frames(1); };
             step(); await s.sceneryReady(60000);
             for (let i = 0; i < 400; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
@@ -446,12 +449,12 @@ const SCENES = [
         for (let i = 0; i < 30; i++) { SH.frames(1); st.pos.copy(Q); st.vel.copy(V); st.q.copy(R); } SH.cover(); SH.quiet(); } },
     // ---------- Veilcrown (src/data/epic.js): positions from the island's middle, metres ----------
     { name: "200-isle-from-home-20km", run: () => SH.isle([-19500, 190, 5900], [0, 420, -200], { clock: 8.2, fov: 34 }) },
-    { name: "201-isle-arrival-1500ft", run: () => SH.isle([-6600, 457, 1900], [-400, 330, 0], { clock: 16.2, plane: 26 }) },
+    { name: "201-isle-arrival-1500ft", run: () => SH.isle([-5700, 457, 1500], [-1000, 440, 200], { clock: 16.2, plane: 24 }) },
     { name: "202-isle-canyon", run: () => SH.isle([-3000, 110, 760], [-1900, 200, 560], { clock: 15.5 }) },
     { name: "203-isle-veil", run: () => SH.isle([-2300, 130, 700], [-1780, 165, 500], { clock: 16.5 }) },
     { name: "204-isle-lake", run: () => SH.isle([-520, 306, 330], [1500, 470, -600], { clock: 9.5 }) },
     { name: "205-isle-crater-over-cleft", run: () => SH.isle([-1900, 520, 560], [600, 380, -200], { clock: 17.4 }) },
-    { name: "206-isle-forest-floor", run: () => SH.isle([330, 0, 1010], [390, 0, 960], { clock: 10.5 }) },
+    { name: "206-isle-forest-floor", run: () => SH.isle([-150, -1.8, 1030], [-105, -8, 1075], { clock: 13 }) },
     { name: "207-isle-strip-approach", run: () => SH.isle([430, 372, -178], [1475, 318, -498], { clock: 10, plane: 24 }) },
     { name: "208-isle-dawn-mist", run: () => SH.isle([1500, 560, 700], [-900, 300, 200], { clock: 6.6 }) },
     { name: "209-isle-golden", run: () => SH.isle([-5200, 260, 2600], [-600, 520, -100], { clock: 17.8, plane: 26 }) },
@@ -490,6 +493,8 @@ const SCENES = [
     // and every aircraft's models, for the scenes that switch aircraft
     await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
+    // the isle scenes show the view alone
+    await page.addStyleTag({ content: "body.noui #hud, body.noui #msg { display: none !important; }" });
     // one frame on the menu builds the islands (main.js), so a scene picked with --only finds them as the full run does
     await page.evaluate(() => SH.frames(1));
     const info = await page.evaluate(async () => {
@@ -505,7 +510,7 @@ const SCENES = [
         try {
             // every scene starts from the chase camera, outside any replay
             if (sc.vp) await page.setViewportSize(sc.vp);
-            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (s.freeCam) { s.freeCam = null; s.state = "fly"; } if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
+            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

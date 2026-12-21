@@ -1,16 +1,16 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, select, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, select, smoothstep, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { save } from "../progress.js";
-import { LAYER, SUN, lin, scene } from "../render/graphics.js";
-import { fogDensity } from "../render/sky.js";
+import { SUN, lin, scene } from "../render/graphics.js";
+import { fogDensity, hemi } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, floraAdd, floraDrop, impostorGeometry, impostorMaterial, uGain } from "./flora.js";
+import { FL, floraAdd, floraDrop, impostorGeometry, impostorMaterial } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
-import { epicIsles } from "./epic.js";
-import { buffersOf, runJob } from "./epicgen.js";
+import { epicIsles, woodsAt } from "./epic.js";
+import { runJob } from "./epicgen.js";
 import { BUILD, TIERS } from "../data/epic.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
@@ -98,8 +98,8 @@ export function islandUniforms(isle) {
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
-export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade, float(1), l.r).mul(mix(float(0.5), float(1), l.g)); };
-const PAL = Object.fromEntries(Object.entries({ grass: "#5f8238", grass2: "#466b2b", fern: "#3f6327", moss: "#56702f", canopy: "#2c4a1c", canopy2: "#47692a", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
+export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade.mul(0.5).add(0.5), float(1), l.r).mul(mix(float(0.62), float(1), l.g)); };
+const PAL = Object.fromEntries(Object.entries({ grass: "#5d7a35", grass2: "#43602a", fern: "#38561f", moss: "#5a6b2f", canopy: "#2f4c1d", canopy2: "#4c6d2b", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
 const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
 export function groundMat(U, tier, solid = false) {
     const A = GROUND_STATE.state === "ready" ? GROUND_STATE : null, two = !!A && tier.triplanar;
@@ -107,27 +107,23 @@ export function groundMat(U, tier, solid = false) {
     const n2 = (k, ch, o = 0) => texture(noiseTex, P.div(k).add(o))[ch];
     const hm = U.relief.sample(reliefUv(U, W.xz)), NF = vec3(hm.g, sqrt(max(float(1).sub(hm.g.mul(hm.g)).sub(hm.b.mul(hm.b)), 0.01)), hm.b);
     let N = normalize(normalWorld);
-    if (!solid) N = normalize(mix(N, NF, smoothstep(300, 1100, dist).mul(U.has)));
+    if (!solid) N = normalize(mix(N, NF, smoothstep(500, 1800, dist).mul(U.has)));
     const mixA = solid ? vec4(0, 0, 0, 1) : attribute("aMix", "vec4");
     const big = n2(410, "r"), mid = n2(83, "g"), fine = n2(17, "r"), up = N.y;
-    // ----- rock: from its two sides, in beds, with streaks where water runs down it
+    // ----- rock: seen from its two sides, near and (six times larger) far, in faint beds, darker where water runs down it
     const bw = pow(max(N.xz.abs(), 0.001), vec2(3)), wx = bw.x.div(bw.x.add(bw.y));
     const sideNoise = (k, ky, ch) => mix(texture(noiseTex, vec2(P.x.div(k), y.div(ky)))[ch], texture(noiseTex, vec2(P.y.div(k).add(0.37), y.div(ky)))[ch], wx);
-    const bed = sideNoise(900, 46, "g"), bed2 = sideNoise(300, 13, "r"), streak = sideNoise(26, 420, "r"), crack = sideNoise(9, 14, "r");
-    let rock = mix(PAL.rock2, PAL.rock, smoothstep(0.3, 0.68, bed.mul(0.6).add(bed2.mul(0.4))));
-    rock = mix(rock, PAL.pale, smoothstep(0.62, 0.8, bed2).mul(0.35));
-    rock = rock.mul(mix(float(0.55), float(1.15), smoothstep(0.25, 0.6, streak)));
+    const bed = sideNoise(1400, 95, "g"), streak = sideNoise(75, 700, "r"), crack = sideNoise(34, 47, "g"), crack2 = sideNoise(11, 13, "r");
     const L = name => int(A.sets.indexOf(name)), tex = (name, uv) => texture(A.color, uv).depth(L(name));
-    let crag = crack.mul(0.7).add(0.65);
+    let rock = mix(PAL.rock2, PAL.rock, crack.mul(0.8).add(crack2.mul(0.45)).sub(0.12).clamp(0, 1.2));
     if (A) {
-        // the baked rock's own light and dark, near and (seven times larger) far, on both sides
-        const S = (k, o) => mix(tex("volcanic_rock", vec2(P.x.div(k).add(o), y.div(k))).rgb, tex("volcanic_rock", vec2(P.y.div(k).add(o), y.div(k))).rgb, wx);
-        const near = luminance(S(7, 0)).mul(5.2), far = luminance(S(53, 0.31)).mul(5.2);
-        crag = mix(near, far, smoothstep(60, 900, dist).mul(0.75).add(0.15)).clamp(0.25, 2).mul(0.75).add(0.3).mul(crack.mul(0.35).add(0.82));
+        const S = (n, k, o) => mix(tex(n, vec2(P.x.div(k).add(o), y.div(k))).rgb, tex(n, vec2(P.y.div(k).add(o), y.div(k))).rgb, wx);
+        const near = S("volcanic_rock", 6.5, 0).mul(vec3(1.75, 1.64, 1.5)), farA = S("volcanic_rock", 37, 0.31).mul(vec3(1.78, 1.66, 1.5)), farB = S("mossy_rock", 131, 0.13).mul(vec3(1.0, 0.86, 0.72));
+        rock = mix(near, mix(farA, farB, smoothstep(0.3, 0.7, mid).mul(0.7).add(0.15)), smoothstep(40, 700, dist).mul(0.65).add(0.25)).mul(crack.mul(0.9).add(0.55)).mul(crack2.mul(0.5).add(0.75));
     }
-    rock = rock.mul(crag);
+    rock = rock.mul(mix(vec3(0.86, 0.84, 0.82), vec3(1.2, 1.13, 1.02), smoothstep(0.35, 0.65, bed))).mul(mix(float(0.62), float(1.06), smoothstep(0.28, 0.55, streak)));
     // ----- what clings to it: moss and fern on all but the sheerest, in tongues down the gullies
-    const hold = up.add(mid.sub(0.5).mul(0.34)).add(fine.sub(0.5).mul(0.24)).add(streak.sub(0.5).mul(0.18));
+    const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25));
     let fern = mix(PAL.fern, PAL.moss, smoothstep(0.35, 0.7, mid)).mul(fine.mul(0.7).add(0.62));
     // ----- open ground: grass, drier and paler up high; the forest's floor under the trees
     let grass = mix(PAL.grass2, PAL.grass, smoothstep(0.3, 0.7, mid)).mul(fine.mul(0.5).add(0.75));
@@ -147,7 +143,7 @@ export function groundMat(U, tier, solid = false) {
     c = mix(c, fern, smoothstep(0.86, 0.7, up));
     c = mix(c, canopy, smoothstep(0.12, 0.55, leafy.add(crown.sub(0.5).mul(0.3))));
     c = mix(c, PAL.mown.mul(fine.mul(0.4).add(0.8)), mixA.z.mul(0.7));
-    const bare = smoothstep(0.6, 0.43, hold).toVar();
+    const bare = smoothstep(0.52, 0.36, hold).toVar();
     c = mix(c, rock, bare);
     // ----- the shore: sand, wet sand; the lakes' and rivers' silt and stones; the sea's floor
     const beachTop = mid.mul(2.4).add(1.2), sand = smoothstep(beachTop.add(1.1), beachTop, y).mul(smoothstep(0.7, 0.86, up)), wetSand = smoothstep(0.75, 0.1, y);
@@ -158,16 +154,23 @@ export function groundMat(U, tier, solid = false) {
     const under = smoothstep(-0.2, -1.4, y);
     c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
     // light: the mountains' shadows and the open sky; the night glow of what grows in some places (epicfinds) is its own
-    const l = U.light.sample(reliefUv(U, W.xz));
-    const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.45), float(1), l.g));
+    // (read a little way out from a wall's face: a texel is wide, and a cliff's top is sunlit when its face isn't)
+    const l = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, up)).mul(26))));
+    const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
     m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
     m.roughnessNode = mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand)));
     // ----- relief finer than the mesh: the crowns' roundness, the crags
     {
         const lump = vec3(n2(26, "r", 0.1).sub(0.5), 0, n2(26, "g", 0.45).sub(0.5)).mul(1.7).mul(leafy).mul(smoothstep(6000, 1500, dist));
-        const crags = vec3(crack.sub(0.5), bed2.sub(0.5).mul(1.6), streak.sub(0.5)).mul(0.9).mul(bare).mul(smoothstep(7000, 600, dist));
-        m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags)), 0)).xyz);
+        const crags = vec3(crack.sub(0.5), crack2.sub(0.5).mul(0.9), crack2.sub(crack)).mul(1.5).mul(bare).mul(smoothstep(7000, 600, dist));
+        let fineN = vec3(0);
+        if (A && A.normal && two) {
+            // the rock's own normals, close by
+            const nS = uv => texture(A.normal, uv).depth(L("volcanic_rock")).rgb.mul(2).sub(1), a = nS(vec2(P.x.div(6.5), y.div(6.5))), b = nS(vec2(P.y.div(6.5), y.div(6.5)));
+            fineN = mix(vec3(a.x, a.y, 0), vec3(0, b.y, b.x), wx).mul(1.1).mul(bare).mul(smoothstep(420, 60, dist));
+        }
+        m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags).add(fineN)), 0)).xyz);
     }
     m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
     m.hazeNode = tallHaze;
@@ -298,10 +301,12 @@ function tilesFrame(V, cam) {
 function woodsMaterial(V) {
     if (V.woods || !FL.on) return V.woods;
     const T = V.T, tr = T.trees, U = V.U;
-    V.wu = { mesh: uniform(tr.mesh), whole: uniform(tr.mesh), far: uniform(tr.imp), density: uniform(tr.density), gain: uGain };
+    V.wu = { mesh: uniform(tr.mesh), whole: uniform(tr.mesh), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1.2, 1.22, 0.95)) };
     V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)).mul(smoothstep(tr.imp, tr.imp * 0.72, d)).mul(V.wu.density);
     const m = impostorMaterial(FL.imp.arr, FL.imp.nArr, V.wu), C = attribute("aP", "vec4");
-    m.colorNode = m.colorNode.mul(vec4(vec3(lightAt(U, C.xz)), 1));
+    // no two hillsides the same green: some stands yellower and paler, some deep and blue
+    const T1 = texture(noiseTex, C.xz.sub(U.at).div(560)).r, T2 = texture(noiseTex, C.xz.sub(U.at).div(97)).g, green = mix(vec3(0.74, 0.86, 0.78), vec3(1.42, 1.28, 0.8), smoothstep(0.3, 0.72, T1.mul(0.5).add(T2.mul(0.5)).add(attribute("aQ", "vec4").z.sub(0.5).mul(0.3))));
+    m.colorNode = m.colorNode.mul(vec4(varying(green.mul(lightAt(U, C.xz))), 1));
     m.hazeNode = tallHaze;
     V.woods = m;
     return m;
@@ -357,6 +362,24 @@ function chunkIn(V, c, r) {
 }
 function dropChunk(V, c) { nearOut(c); if (c.mesh) { V.group.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } }
 
+// ---------- under the trees ----------
+// The sky's light alone makes a forest floor blue and nearly black. Under the canopy the light is what comes down through
+// and off a million leaves, and the eye opens to it: the hemisphere light rises there and turns the leaves' green
+let dim = 0, asked = 0;
+const LEAF = new THREE.Color(0.86, 1, 0.52), EARTH = new THREE.Color(0.42, 0.36, 0.2);
+function dimFrame(V, cam, dt) {
+    if (V.near > 200) { if (dim) dim = 0; return; }
+    if ((asked = (asked + 1) % 12) === 0) {
+        const x = cam.x - V.isle.X, z = cam.z - V.isle.Z, h = V.isle.C.ground(x, z), up = cam.y - h;
+        V.under = up < 22 ? woodsAt(V.isle.C, x, z, h, 0.95) * Math.min(1, (22 - up) / 10) : 0;
+    }
+    dim += ((V.under || 0) - dim) * Math.min(1, dt * 1.6 + (dt ? 0 : 0.2));
+    // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
+    if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
+    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 5.5 * dim);
+    hemi.color.copy(hemi.userData.col).lerp(LEAF, 0.75 * dim); hemi.groundColor.copy(hemi.userData.gnd).lerp(EARTH, 0.6 * dim);
+}
+
 // ---------- frames ----------
 export function dropView(V) {
     V.dead = true;
@@ -382,10 +405,11 @@ export function epicFrame(cam, t, dt) {
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; const g = groundMat(V.U, V.T), r = groundMat(V.U, V.T, true); V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; }); V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r; }
         // the sun as the light map and the water see it
         V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
-        V.U.shade.value = 0.36 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
+        V.U.shade.value = 0.46 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
         lightFrame(V);
         tilesFrame(V, cam);
         chunksFrame(V, cam);
+        dimFrame(V, cam, dt);
         watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt);
         EL.stats.tiles = V.drawn.size;
     }

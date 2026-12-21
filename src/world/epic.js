@@ -34,33 +34,33 @@ export function ringAt(T, p) { const i = p | 0; return i >= RN ? T[RN] : T[i] + 
 // make(op, island) → f(h, c): the height so far to the height with this one, at the point c = { x, z: the point;
 // wx, wz: the point pushed about a little, so that no ridge or shore runs true }
 export const OPS = {
-    coast(o) {
-        const R = ringTable(o.ring, 1), C = ringTable(o.ring, 2);
+    coast(o, isl) {
+        const S = isl.seed + 71, R = ringTable(o.ring, 1), C = ringTable(o.ring, 2);
         return (h, c) => {
             const p = ringPos(c.wx, c.wz), s = ringAt(R, p) - hypot(c.wx, c.wz);
             c.shore = s;
             // the shelf: shallow for 200 m, then down to the deep
             if (s <= 0) return s > -200 ? s * 0.032 : Math.max(-26, -6.4 + (s + 200) * 0.2);
-            const cl = ringAt(C, p), beach = s < 70 ? s * 0.045 : 3.15 + (o.cap - 3.15) * smooth(70, 900, s);
+            const cl = ringAt(C, p) * (0.45 + 0.85 * smooth(-0.45, 0.5, gnoise(c.x / 340, c.z / 340, S))), beach = s < 70 ? s * 0.045 : 3.15 + (o.cap - 3.15) * smooth(70, 900, s);
             return beach + (cl > 0 ? cl * smooth(4, 34 + cl * 0.35, s) : 0);
         };
     },
     crown(o, isl) {
         const R = ringTable(o.ring, 1), H = ringTable(o.ring, 2), coast = isl.relief.find(q => q.op === "coast"), CR = ringTable(coast.ring, 1);
         return (h, c) => {
-            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz), p = ringPos(dx, dz), r = ringAt(R, p), top = ringAt(H, p), u = d - r;
-            c.crown = u; c.top = top;
+            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz), p = ringPos(dx, dz), r = ringAt(R, p), u = d - r, low = Math.max(h, 0), top = ringAt(H, p) - 20 + low;
             if (u < 0) {
-                const t = clamp(-u / o.inner, 0, 1);
-                c.inside = t;
+                // (the crest rounded off over some 30 m on both sides)
+                const t0 = clamp(-u / o.inner, 0, 1), t = t0 * t0 / (t0 + 0.04) * 1.04;
+                c.inside = t0;
                 // the inner walls: sheer at the top, scree at the foot, and the crater's floor
-                return o.floor + (top - o.floor) * (0.75 * dpow(1 - t, 1.9) + 0.25 * (1 - t) * (1 - t) * (1 - t) * (1 - t));
+                return o.floor + (top - o.floor) * (0.75 * dpow(1 - t, 1.75) + 0.25 * (1 - t) * (1 - t) * (1 - t) * (1 - t));
             }
             // outside: to the shore along this bearing, steep under the rim and easing to the coast
-            const w = Math.max(700, u + c.shore), t = clamp(u / w, 0, 1), q = 1 - t, q2 = q * q;
-            c.outside = t;
+            const w = Math.max(700, u + c.shore), t0 = clamp(u / w, 0, 1), t = t0 * t0 / (t0 + 0.012) * 1.012, q = 1 - t, q2 = q * q;
+            c.outside = t0;
             const f = 0.5 * q2 * q2 + 0.5 * q * dpow(q, 0.45);
-            return Math.max(h, 0) + (top - 20) * f * smooth(0, 160, c.shore) + (c.shore < 0 ? h : 0);
+            return c.shore < 0 ? h : low + (top - low) * f * smooth(0, 160, c.shore);
         };
     },
     horn(o) {
@@ -81,7 +81,7 @@ export const OPS = {
         return (h, c) => {
             const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz) || 1;
             // the gullies wander as they run down
-            const wob = gnoise(c.x / 900, c.z / 900, s3) * 0.16, ux = dx / d, uz = dz / d, vx = ux - uz * wob, vz = uz + ux * wob, run = d / 2600;
+            const wob = gnoise(c.x / 900, c.z / 900, s3) * 0.16, ux = dx / d, uz = dz / d, vx = ux - uz * wob, vz = uz + ux * wob, run = d / (c.inside !== undefined ? 620 : 1900);
             const out = c.outside, ins = c.inside, env = out !== undefined ? 4 * smooth(0, 0.3, out) * (1 - out) * (1 - out) * 0.72 : ins !== undefined ? 0.5 * smooth(0, 0.3, ins) * smooth(1, 0.55, ins) : 0;
             if (env <= 0) return h;
             const a = abs(gnoise(vx * K + run, vz * K - run, s1)) * 1.9, b = abs(gnoise(vx * K * 2.7 - run, vz * K * 2.7 + run, s2)) * 1.9;
@@ -112,7 +112,7 @@ export const OPS = {
     },
     hollow(o) {
         return (h, c) => {
-            const d = hypot(c.x - o.x, c.z - o.z) - o.r;
+            const d = hypot(c.x + c.jx - o.x, c.z + c.jz - o.z) - o.r;
             if (d > 900) return h;
             const lim = d <= 0 ? o.floor : o.floor + d * o.wall * (o.wall > 3 ? 1 : smooth(0, 60, d));
             return h > lim ? (o.wall > 3 ? lim : lim + (h - lim) * smooth(200, 700, d)) : h;
@@ -237,8 +237,11 @@ export function compile(D) {
     // the ground before water and strips
     function relief(x, z) {
         c.x = x; c.z = z; c.inside = c.outside = undefined;
-        c.wx = x + 95 * gnoise(x / 760, z / 760, S0) + 26 * gnoise(x / 190, z / 190, S0 + 1);
-        c.wz = z + 95 * gnoise(x / 760 + 7.7, z / 760, S0 + 2) + 26 * gnoise(x / 190, z / 190 + 3.1, S0 + 3);
+        // (the finest push, 45 m apart, breaks the cliffs into buttresses and cracks: small, the walls of a canyon take it)
+        c.jx = 11 * gnoise(x / 47, z / 47, S0 + 6) + 5 * gnoise(x / 19, z / 19, S0 + 7);
+        c.jz = 11 * gnoise(x / 47 + 9.1, z / 47, S0 + 8) + 5 * gnoise(x / 19, z / 19 + 4.7, S0 + 9);
+        c.wx = x + 95 * gnoise(x / 760, z / 760, S0) + 26 * gnoise(x / 190, z / 190, S0 + 1) + c.jx;
+        c.wz = z + 95 * gnoise(x / 760 + 7.7, z / 760, S0 + 2) + 26 * gnoise(x / 190, z / 190 + 3.1, S0 + 3) + c.jz;
         let h = -26;
         for (let i = 0; i < ops.length; i++) { if (i && c.shore < -5 && !AT_SEA[D.relief[i].op]) continue; h = ops[i](h, c); }
         return h;
@@ -268,7 +271,8 @@ export function compile(D) {
             if (d > 400) continue;
             if (d < w) { const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (h < pt.level - r.depth) h = h; continue; }
             // the banks: just above the water, a flat strip, then the walls
-            const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s - r.bank) * r.wall;
+            const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, s2 = s + 13 * gnoise(x / 60, z / 60, S0 + 12) + 6 * gnoise(x / 23, z / 23, S0 + 13);
+            const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;
             if (h > lim) h = lim + (h - lim) * smooth(230, 400, d);
             else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
         }
@@ -304,7 +308,7 @@ export function compile(D) {
 //   chain   as it is
 //   vault   the roof of a passage through rock: arches side by side. at: its middle [x, z]; hdg: the way through; long, span,
 //           rise: how far through, how wide and how high the opening; thick: the arch's; top: how high the rock over it goes
-//   ledge   a shelf standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across, `thick`
+//   ledge   a tongue of rock standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across at its root, `thick`
 export function partsOf(s) {
     if (s.chain) return [{ chain: s.chain }];
     const out = [];
@@ -318,7 +322,7 @@ export function partsOf(s) {
     }
     if (s.ledge) {
         const l = s.ledge, [ax, ay, az] = l.from, [bx, by, bz] = l.to, L = hypot(bx - ax, bz - az), cx = -(bz - az) / L, cz = (bx - ax) / L, r = l.thick / 2, n = Math.round(l.wide / (r * 1.2));
-        for (let i = 0; i <= n; i++) { const o = (i / n - 0.5) * l.wide, k = 1 - 0.25 * (2 * i / n - 1) * (2 * i / n - 1); out.push({ chain: [[ax + cx * o, ay - r * 1.5, az + cz * o, r * 1.5], [(ax + bx) / 2 + cx * o, (ay + by) / 2 - r * 1.1, (az + bz) / 2 + cz * o, r * 1.1], [ax + (bx - ax) * k + cx * o, ay + (by - ay) * k - r * 0.7, az + (bz - az) * k + cz * o, r * 0.7]] }); }
+        for (let i = 0; i <= n; i++) { const o = (i / n - 0.5) * l.wide, q = 2 * i / n - 1, k = 1 - 0.8 * q * q; out.push({ chain: [[ax + cx * o, ay - r * 1.5, az + cz * o, r * 1.5], [ax + (bx - ax) * k * 0.55 + cx * o, ay + (by - ay) * k * 0.55 - r, az + (bz - az) * k * 0.55 + cz * o, r], [ax + (bx - ax) * k + cx * o, ay + (by - ay) * k - r * 0.36, az + (bz - az) * k + cz * o, r * 0.36]] }); }
     }
     return out;
 }
@@ -388,6 +392,8 @@ export function woodsAt(C, x, z, h, ny) {
     if (h < 1.4) return 0;
     let d = smooth(W.slope[1], W.slope[0], ny) * smooth(W.line[1], W.line[0], h + 60 * gnoise(x / 300, z / 300, S)) * smooth(1.4, 4, h);
     if (d <= 0) return 0;
+    // the rivers' banks are open
+    for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }
     // glades
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
     for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= smooth(0.85, 1.25, q); }

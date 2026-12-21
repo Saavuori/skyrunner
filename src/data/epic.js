@@ -69,7 +69,7 @@ export const ISLES = [
             { op: "horn", x: 1010, z: -1180, h: 560, r: 340, ribs: 4, turn: 10, pow: 1.15 },
             { op: "horn", x: -620, z: -990, h: 470, r: 260, ribs: 3, turn: 70, pow: 1.05 },
             { op: "horn", x: 1620, z: 420, h: 480, r: 270, ribs: 3, turn: 25, pow: 1.1 },
-            { op: "bands", step: 84, k: 0.42, above: 80 },
+            { op: "bands", step: 84, k: 0.3, above: 80 },
             { op: "rough", scale: 130, amp: 16 },
             // Blindwater's hanging valley, open to the sea only high on the north-east side
             { op: "hollow", x: 2350, z: -2780, r: 330, floor: 452, wall: 1.1 },
@@ -93,12 +93,12 @@ export const ISLES = [
         ],
         rivers: [
             { id: "cleft", name: "the Cleft", depth: 3, wall: 2.6, bank: 26, path: [[-560, 130, 290, 46], [-900, 230, 289.6, 40], [-1220, 340, 289, 34], [-1480, 398, 288, 30], [-1716, 478, 286, 26]] },
-            { id: "run", name: "Veil Run", depth: 2.2, wall: 1.9, bank: 60, path: [[-1796, 506, 61, 46], [-1880, 535, 61, 62], [-1990, 590, 60.4, 40], [-2110, 680, 59, 22], [-2290, 800, 50, 17], [-2520, 840, 40, 17], [-2760, 720, 30, 18], [-2990, 690, 19, 19], [-3230, 850, 10, 21], [-3480, 930, 4, 25], [-3760, 960, 1.2, 34], [-4060, 1010, 0.2, 60]] },
+            { id: "run", name: "Veil Run", depth: 2.2, wall: 1.9, bank: 60, path: [[-1796, 506, 61, 46], [-1880, 535, 61, 62], [-1990, 590, 60.4, 40], [-2110, 680, 59, 26], [-2290, 800, 50, 21], [-2520, 840, 40, 22], [-2760, 720, 30, 23], [-2990, 690, 19, 24], [-3230, 850, 10, 26], [-3480, 930, 4, 30], [-3760, 960, 1.2, 38], [-4060, 1010, 0.2, 60]] },
             { id: "blind", name: "Blindwater's spill", depth: 1.6, wall: 1.2, bank: 14, path: [[2440, -2890, 459.8, 10], [2490, -2950, 459, 8], [2528, -2990, 457.8, 7]] },
         ],
         falls: [
-            { id: "veil", name: "the Veil", lip: [-1772, 284, 497], foot: [-1812, 60, 511], width: 58, throwOut: 26 },
-            { id: "thread", name: "the Thread", lip: [2530, 457.6, -2993], foot: [2574, 0, -3045], width: 14, throwOut: 30 },
+            { id: "veil", name: "the Veil", lip: [-1772, 284, 497], foot: [-1815, 60, 512], width: 92 },
+            { id: "thread", name: "the Thread", lip: [2530, 457.6, -2993], foot: [2574, 0, -3045], width: 14 },
         ],
         lakes: [
             { id: "mere", name: "the Mere", x: 190, z: -80, level: 290, depth: 46, ring: [[0, 760], [25, 1020], [48, 930], [72, 780], [95, 760], [118, 900], [142, 860], [165, 640], [186, 700], [204, 960], [222, 1010], [243, 880], [262, 800], [284, 690], [306, 760], [326, 720], [344, 660]] },
@@ -118,7 +118,7 @@ export const ISLES = [
             { id: "eyelet", cell: 3, chain: [[-4262, 40, -2266, 34], [-4290, 80, -2281, 25], [-4333, 104, -2304, 18], [-4377, 92, -2327, 18], [-4412, 56, -2346, 21], [-4430, -12, -2356, 32]] },
             { id: "throat", cell: 3.5, vault: { at: [3900, 3330], hdg: 225, long: 150, span: 58, rise: 52, thick: 26, top: 112 } },
             // the rock the Veil leaps from, standing out over the hollow, so there is room behind the water
-            { id: "lip", cell: 3, rough: 0.35, ledge: { from: [-1655, 285, 459], to: [-1768, 282.4, 496], wide: 128, thick: 20 } },
+            { id: "lip", cell: 3.5, rough: 0.8, ledge: { from: [-1650, 284, 457], to: [-1766, 280.5, 495], wide: 170, thick: 52 } },
         ],
         // cards of mist (render/inland.js): n of them within r of (x, z) at height y, give or take h; size: each's; wide:
         // how much wider than high; kind 1 lies there from before dawn till the sun is up, 2 is steam, 3 cloud on the tops
@@ -130,11 +130,11 @@ export const ISLES = [
             { x: -3300, z: 800, y: 34, r: 600, h: 20, n: 26, size: 150, wide: 2.8, strength: 0.28, kind: 1 },
             { x: 2350, z: -2780, y: 470, r: 280, h: 14, n: 18, size: 110, wide: 2.4, strength: 0.4, kind: 1 },
             { x: 905, z: 2525, y: 186, r: 60, h: 5, n: 16, size: 26, wide: 1, strength: 0.4, kind: 2 },
-            { x: 2620, z: -900, y: 1050, r: 620, h: 130, n: 20, size: 330, wide: 2.2, strength: 0.42, kind: 3 },
-            { x: -1200, z: -1500, y: 850, r: 700, h: 120, n: 18, size: 300, wide: 2.2, strength: 0.36, kind: 3 },
-            { x: 1400, z: -2200, y: 960, r: 600, h: 110, n: 14, size: 300, wide: 2.2, strength: 0.36, kind: 3 },
+            { x: 2700, z: -860, y: 1010, r: 760, h: 90, n: 40, size: 300, wide: 2.8, strength: 0.2, kind: 3 },
+            { x: -1300, z: -1500, y: 820, r: 900, h: 80, n: 36, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
+            { x: 1400, z: -2350, y: 900, r: 800, h: 80, n: 30, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
         ],
-        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.05, palms: 130, glades: [[1475, -498, 150], [-60, 1080, 60], [905, 2525, 75], [-3500, 1100, 170]], groves: [[330, 1010, 330, 0.16], [-420, -1000, 300, 0.12], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
+        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[1475, -498, 150], [-60, 1080, 60], [905, 2525, 75], [-3500, 1100, 170]], groves: [[330, 1010, 330, 0.16], [-420, -1000, 300, 0.12], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
         finds: [], life: [],
     },
 ];
