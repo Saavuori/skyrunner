@@ -883,7 +883,8 @@ its normal from the same sum, each wave weighted by its length against the pixel
 swell reads as wave trains and the short waves average out instead of aliasing; the ripple map stands for the waves
 too short to simulate. Whitecaps appear where the wind sea's crests pinch (`uCap`, by wind), with streaks of foam
 down the wind above `foam.streak` m/s; all the foam goes through one lace (`lace`: solid where it is thick, holes and
-threads where it thins, just its cover far off). On Balanced the sea is the flat grid as before, shaded by eight of the waves.
+threads where it thins, just its cover far off). On Balanced the sea is the flat grid as before, shaded by six of the waves,
+without the lace, the streaks and one ripple layer.
 
 *Disturbances* are part of the same shader, with no textures: a trail of up to 12 points (the wake behind the floats:
 churned water, two arms, wavelets, all measured from the nearest place on the trail; or the streak a low pass's

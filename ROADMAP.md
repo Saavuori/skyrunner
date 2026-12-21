@@ -34,7 +34,7 @@ Much of the "next level" list is already in the game:
   waves, each fading out where the grid's cells grow past its length, flat beyond; the normal comes from the same
   waves, weighted by each one's length against the pixel, so from 1,500 ft the swell and the wind sea read as wave
   trains with no tiling. Whitecaps where the crests pinch in a wind, streaks of foam down the wind, sun glitter along
-  the waves' slopes. On Balanced the sea stays flat, shaded by eight of the waves.
+  the waves' slopes. On Balanced the sea stays flat, shaded by six of the waves.
 - **Shores.** Waves grow as the water shoals and die between the breaking depth and the waterline; the wind sea is
   cut in the lee of land (a second shore-map channel, looking upwind) and the swell less, so the lee side of an
   island is calm and its windward shore has the surf.
