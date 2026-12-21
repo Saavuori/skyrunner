@@ -2657,7 +2657,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             rt.texture.generateMipmaps = false;
             const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), O = s.sea.seaU.uOrigin.value.clone(), kw = 0.7, ks = 0.9, expo = 0.6;
             const p = N.uv().mul(N.vec2(1700, 900)).add(N.vec2(-650, 240)), depth = N.uv().x.mul(5.5).sub(0.6);
-            const wv = R.waveNodes(p, 0, S.n, () => N.float(1), N.float(kw), N.float(ks), true), sf = R.surfOf(p.add(s.sea.seaU.uOrigin), depth, N.float(expo));
+            const wv = R.waveNodes(p, R.ALL_WAVES, () => N.float(1), N.float(kw), N.float(ks), true), sf = R.surfOf(p.add(s.sea.seaU.uOrigin), depth, N.float(expo));
             const read = async v => {
                 const m = new T.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false }); m.fragmentNode = v; m.userData.flat = true;
                 const q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(); q.frustumCulled = false; sc.add(q);

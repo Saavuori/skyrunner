@@ -92,12 +92,13 @@ export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uni
 const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
 // GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
-// The waves i0..i1 at rest point p (relative to the texture origin), each weighted by wOf(its wavelength) and by what
+// The waves `list` (their numbers) at rest point p (relative to the texture origin), each weighted by wOf(its wavelength) and by what
 // the place does to it (kw the wind sea, ks the swell): world/waves.js waveAt, on the GPU.
 //   h the height, sl its slope, pin the crowding of the surface (all waves; pinW the wind sea's only), d the sideways shift
-export function waveNodes(p, i0, i1, wOf, kw, ks, disp = false) {
+export const ALL_WAVES = Array.from({ length: NWAVES }, (_, i) => i);
+export function waveNodes(p, list, wOf, kw, ks, disp = false) {
     let h = float(0), sl = vec2(0), pin = float(0), pinW = float(0), d = vec2(0);
-    for (let i = i0; i < i1; i++) {
+    for (const i of list) {
         const A = uWA.element(int(i)), B = uWB.element(int(i));
         const th = dot(A.xy, p).add(A.z), s = sin(th), c = cos(th), w = wOf(B.z).mul(i < NS ? ks : kw);
         h = h.add(A.w.mul(c).mul(w));
@@ -165,9 +166,9 @@ const effects = Fn(([p, dist]) => {
 // how fine the polar grid is: a cell is about CELL × its distance from the middle (seaPolar)
 const POLAR = { seg: 224, r0: 1.2, grow: 1.022, r1: 2000, grow2: 1.12, r2: 200000 }, CELL = Math.max(POLAR.grow - 1, 2 * Math.PI / POLAR.seg);
 let RIPPLES = null;
-// displace: the vertices ride the waves (the polar grid); nFrag: how many of the waves shade the surface (the rest are
-// left to the ripple map)
-const seaMaterial = ({ displace, nFrag }) => {
+// displace: the vertices ride the waves (the polar grid); waves: which of the waves shade the surface (the rest are left
+// to the ripple map)
+const seaMaterial = ({ displace, waves }) => {
     const S = seaU, W = positionWorld, normals = RIPPLES || (RIPPLES = makeWaterNormals());
     const mapAt = q => { const su = q.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5), edge = min(min(su.x, su.x.oneMinus()), min(su.y, su.y.oneMinus())).mul(S.uShoreSize); return { su, on: smoothstep(20, 400, edge) }; };
     let p, positionNode = null;
@@ -176,7 +177,7 @@ const seaMaterial = ({ displace, nFrag }) => {
         // 2.5 cells a wavelength apart (wholly from 5), so the coarse far rings stay still under the short waves
         const rest = positionGeometry.xz.add(S.uCenter).sub(S.uOrigin), cell = max(length(positionGeometry.xz), 3).mul(CELL);
         const { su, on } = mapAt(rest), L = localOf(texture(SHORE.map.texture, su).level(0), on);
-        const wv = waveNodes(rest, 0, NWAVES, len => sstep(cell.mul(2.5), cell.mul(5), len), L.kw, L.ks, true);
+        const wv = waveNodes(rest, ALL_WAVES, len => sstep(cell.mul(2.5), cell.mul(5), len), L.kw, L.ks, true);
         const sf = surfOf(rest.add(S.uOrigin), L.depth, L.expo);
         positionNode = positionGeometry.add(vec3(wv.d.x, wv.h.add(sf.h.mul(on).mul(sstep(cell.mul(1.5), cell.mul(4), 8))), wv.d.y));
         p = varying(rest);
@@ -200,7 +201,7 @@ const seaMaterial = ({ displace, nFrag }) => {
     const gd = vec2(tA.r.add(tC.r).sub(tB.r).sub(tD.r), tA.r.add(tB.r).sub(tC.r).sub(tD.r)).mul(-12 / 2 / (2 * so * SHORE.size));
     // the simulated waves: each shades the surface until it is about a third of a wavelength to the pixel
     const fw = max(length(dFdx(p)), length(dFdy(p))), wOf = len => sstep(0.2, 0.5, fw.div(len)).oneMinus();
-    const wv = waveNodes(p, 0, nFrag, wOf, L.kw, L.ks);
+    const wv = waveNodes(p, waves, wOf, L.kw, L.ks);
     // the breakers: their face's slope, down the bottom's
     const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
     const sfSl = gd.mul(brk(fract(sf.v.add(dv))).sub(brk(fract(sf.v.add(1 - dv)))).mul(sf.amp).mul(SEA.surf.k / (2 * dv))).mul(inside).mul(sstep(1500, 500, dist));
@@ -211,7 +212,7 @@ const seaMaterial = ({ displace, nFrag }) => {
     // the far swell: the ripple map turned and stretched, taking over where the simulated swell has faded out
     const swell = ripple(m2(3, 1, -1, 3, q).add(vec2(0.0011, 0.0007).mul(t)), true).mul(0.22).mul(smoothstep(4000, 16000, dist).oneMinus()).mul(wOf(uWB.element(int(1)).z).oneMinus());
     const g0 = ripple(m2(16, -16, 16, 16, q).add(vec2(0.003, -0.004).mul(t)), true).mul(0.3).mul(smoothstep(1500, 7000, dist).mul(0.75).oneMinus()).mul(wander(5, -3, 3, 5, "g"))
-        .add(ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()).mul(wander(7, 4, -4, 7, "r", 0.4)))
+        .add(displace ? ripple(m2(48, -16, 16, 48, q).add(vec2(0.012, 0.007).mul(t)), true).mul(0.22).mul(smoothstep(1200, 4000, dist).oneMinus()).mul(wander(7, 4, -4, 7, "r", 0.4)) : vec2(0))
         .add(ripple(m2(112, 176, -176, 112, q).add(vec2(-0.021, 0.016).mul(t)), true).mul(0.16).mul(smoothstep(250, 1200, dist).oneMinus()).mul(wander(13, -9, 9, 13, "g", 0.5)))
         .add(ripple(m2(368, -144, 144, 368, q).add(vec2(0.03, 0.02).mul(t)), false).mul(0.1).mul(smoothstep(100, 450, dist).oneMinus()))
         .add(swell);
@@ -240,9 +241,11 @@ const seaMaterial = ({ displace, nFrag }) => {
     const zone = sstep(4.5, 1.5, depth).mul(sstep(-SEA.surf.up, 0.1, depth)), fk = mix(0.4, 1, clamp(sf.amp.div(0.3), 0, 1));
     // foam is lace: a cover c (0..1) of it is solid where it is thick and breaks into holes and threads where it
     // thins, over two scales of the noise; far off, where the holes are too small to see, just its cover
-    const l1 = texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r, l2 = texture(noiseTex, p.div(1.9)).g, laceN = l1.mul(0.6).add(l2.mul(0.4));
-    const near = smoothstep(60, 260, dist).oneMinus();
-    const lace = c => mix(c, sstep(c.mul(-0.7).add(0.79), c.mul(-0.7).add(0.97), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
+    // (Balanced draws just the cover, and does without the streaks and one ripple layer: the simulated waves' own cost
+    // is paid for with those texture reads)
+    const l1 = displace ? texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r : brk1, laceN = displace ? l1.mul(0.6).add(texture(noiseTex, p.div(1.9)).g.mul(0.4)) : float(0.57);
+    const near = displace ? smoothstep(60, 260, dist).oneMinus() : float(0);
+    const lace = c => !displace ? c : mix(c, sstep(c.mul(-0.7).add(0.79), c.mul(-0.7).add(0.97), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
     const crest = max(sstep(0.78, 0.97, sf.v), sstep(0.42, 0.02, sf.v).mul(0.85)).mul(smoothstep(0.3, 0.6, brk2.add(brk1.mul(0.4))));
     const wash = sstep(0.9, 0.2, depth).mul(brk(sf.v).mul(0.6).add(0.4));
     const foam = clamp(zone.mul(crest.add(wash.mul(0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
@@ -251,10 +254,10 @@ const seaMaterial = ({ displace, nFrag }) => {
     const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.27), S.uCap);
     // (thick only along the crest's top and in patches: a crest is threads and holes, not a sheet)
     const capNear = sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(mix(float(0.95), float(0.62), near));
-    const far1 = texture(noiseTex, p.div(37)).r, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
+    const far1 = displace ? texture(noiseTex, p.div(37)).r : brk1, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
     const capFar = sstep(S.uCap.mul(-0.12).add(0.78), 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
     const along = vec2(dot(p, S.uWind).div(150), dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11));
-    const streak = sstep(0.6, 0.85, texture(noiseTex, along).r).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
+    const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
     const caps = max(max(capNear, capFar), streak).mul(sstep(0.3, 2, depth));
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
@@ -314,11 +317,11 @@ for (const m of [flat, moved]) { m.frustumCulled = false; m.renderOrder = -1; }
 export const sea = new THREE.Group();
 sea.add(flat, moved);
 // the water's detail for the graphics setting (render/quality.js): High moves the surface and shades it with every
-// wave; Balanced keeps it flat and shades it with the swell and the longer half of the wind sea
+// wave; Balanced keeps it flat and shades it with the two highest swells and the longer half of the wind sea
 export function setSeaDetail(hq) {
     moved.visible = !!hq; flat.visible = !hq;
-    if (hq) moved.material = MATS.high || (MATS.high = seaMaterial({ displace: true, nFrag: NWAVES }));
-    else flat.material = MATS.flat || (MATS.flat = seaMaterial({ displace: false, nFrag: NS + 4 }));
+    if (hq) moved.material = MATS.high || (MATS.high = seaMaterial({ displace: true, waves: ALL_WAVES }));
+    else flat.material = MATS.flat || (MATS.flat = seaMaterial({ displace: false, waves: [1, 2, NS, NS + 1, NS + 2, NS + 3] }));
 }
 setSeaDetail(false);
 export const seaDetail = () => ({ moved: moved.visible, triangles: (moved.visible ? moved : flat).geometry.index.count / 3 });
