@@ -16,11 +16,39 @@ Much of the "next level" list is already in the game:
 | Area | Already there |
 |---|---|
 | Rendering | Physically based materials, filmic tone mapping, image-based light from the sky, soft sun shadows |
-| Sea | Fresnel sky reflections, sun glint, layered ripples, calm and choppy patches, see-through shallows |
+| Sea | Waves simulated from the wind and weather (drawn, ridden on floats and heard from one model), Fresnel sky reflections, sun glitter, whitecaps, shoaling and lee, see-through shallows |
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The sea as a simulation: one wave model drawn, ridden and heard (21 December 2026)
+
+- **One wave model** (`src/data/sea.js`, `src/world/waves.js`, `src/world/seastate.js`). Twelve trochoidal waves, four
+  of swell and eight of wind sea, from the flight's wind and weather: the wind sea's height and period grow with the
+  wind and the weather's fetch (0.15 m of swell and ripple on a calm day, 0.4 m in a 10 kt breeze, 1.2 to 1.4 m under
+  showers at 20 kt), a slow swell arrives from another bearing, and the crests sharpen up to a set steepness.
+  Deterministic (the project's sine), on the flight clock, carried through moves of the floating origin. It gives
+  the height, slope and water velocity at a point; the shader is sent the same waves, and a test holds the two to
+  within 2 cm on a rough sea.
+- **Drawn from it** (shots 130 to 137, 102 to 104). On High the sea near the camera is a polar grid moved by the
+  waves, each fading out where the grid's cells grow past its length, flat beyond; the normal comes from the same
+  waves, weighted by each one's length against the pixel, so from 1,500 ft the swell and the wind sea read as wave
+  trains with no tiling. Whitecaps where the crests pinch in a wind, streaks of foam down the wind, sun glitter along
+  the waves' slopes. On Balanced the sea stays flat, shaded by eight of the waves.
+- **Shores.** Waves grow as the water shoals and die between the breaking depth and the waterline; the wind sea is
+  cut in the lee of land (a second shore-map channel, looking upwind) and the swell less, so the lee side of an
+  island is calm and its windward shore has the surf.
+- **Floats** (a new upgrade, 900 coins; `FLOATS` in `src/data/sea.js`; save version 11). Eight points along the two
+  floats ride the surface: buoyancy along the wave's normal, planing lift on the forebody, water drag, the water's
+  own motion. A calm take-off runs about 490 m; a calm landing is as gentle as a runway's; a rough sea pitches the
+  aircraft 7° at rest, doubles the take-off run or breaks a float, and a wingtip in the water capsizes it. The same
+  result at 30, 60 and 144 fps to the last bit. A wheeled aircraft ditches on the wave, not at height zero;
+  land-plane flights that don't touch the sea are bit-for-bit as before (the golden flights are unchanged).
+- **Effects from the same place.** A wake behind the floats with two arms and wavelets, spray from the bows, a ring
+  where the aircraft alights, the streak a low pass's propeller wash ruffles (written so a rotor's downwash can
+  drive it), rain rings under showers; surf and the water along the hulls are heard by the sea state.
+- **Not done:** lakes and rivers are still not drawn (the drainage model knows where they are; drawing them is a
+  step of its own); the sand does not stay dark after the swash; no refraction by the moved surface.
 ## Detail props and wildlife for the Quest build: things to find on foot (21 December 2026)
 
 Art only, for the native Quest 3 build, where the pilot can now get out and walk. Nothing in the web game, its

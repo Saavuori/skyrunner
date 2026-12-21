@@ -983,7 +983,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const m6 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), D = __sky.discovery, old = JSON.parse(text), sv = S.parse(text), out = {};
         // the load aboard is kept (where to, how much) and paid by the rules of version 8; every other field as it was
-        out.lost = Object.keys(old).filter(k => k !== "version" && (k === "job" ? !(sv.job && sv.job.to === old.job.to && sv.job.crates === old.job.crates && sv.job.pay > 0) : JSON.stringify(old[k]) !== JSON.stringify(sv[k])));
+        out.lost = Object.keys(old).filter(k => k !== "version" && (k === "job" ? !(sv.job && sv.job.to === old.job.to && sv.job.crates === old.job.crates && sv.job.pay > 0) : JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])));
         out.version = sv.version;
         out.lv = ["home.island.00", "home.island.04", "home.easy.01", "home.island.05", "home.island.06", "home.easy.02", "home.island.07"].map(id => D.level(sv, id)).join();
         out.leads = sv.leads.map(l => l.id).join(); out.tracks = sv.tracks.length; out.dest = sv.dest;
@@ -1115,7 +1115,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // the destination
     const m8 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), s = __sky, old = JSON.parse(text), sv = S.parse(text), out = {};
-        out.lost = Object.keys(old).filter(k => !["version", "savedAt", "contracts", "pilot", "job", "dest"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(sv[k]));
+        out.lost = Object.keys(old).filter(k => !["version", "savedAt", "contracts", "pilot", "job", "dest"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
         out.version = sv.version; out.gone = !("contracts" in sv) && !("pilot" in sv); out.job = sv.job; out.dest = sv.dest; out.problems = S.problems(sv);
         out.pay = s.delivery.payFor(s.island(2), s.island(3), 3).total;
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
@@ -2077,13 +2077,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const m = S.memoryStore({ [S.V1_KEY]: v1text }), first = S.saveStore(m).load();
         // the places became stable IDs in version 5 (checked below); every other field is as it was
         const PLACES = ["at", "max", "seen", "job"], g = first.save;
-        out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(first.save[k]) !== JSON.stringify(v1[k]));
+        out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(k === "up" ? Object.assign({}, first.save[k], { floats: undefined }) : first.save[k]) !== JSON.stringify(v1[k]));
         out.places = { at: g.at, visited: g.visited.join(), job: g.job && g.job.to, jobKept: g.job.crates === v1.job.crates && g.job.pay > 0 && !("contracts" in g), world: g.worldId, gen: g.generatorVersion, old: ["max", "seen"].filter(k => k in g) };
         out.kept = m.getItem(S.V1_KEY) === v1text;
         const rec = JSON.parse(m.getItem(S.slotKey(0)));
         out.version = rec.version; out.settingsInSlot = S.SETTINGS.filter(k => k in rec);
         const again = S.saveStore(m).load().save;
-        out.lostAgain = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(again[k]) !== JSON.stringify(v1[k]));
+        out.lostAgain = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(k === "up" ? Object.assign({}, again[k], { floats: undefined }) : again[k]) !== JSON.stringify(v1[k]));
         out.placesAgain = again.at === g.at && again.visited.join() === g.visited.join() && again.job.to === g.job.to;
         // damaged, with a backup: the backup comes back and the damaged text is kept aside
         const rescue = text => {
@@ -2110,7 +2110,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 11, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 12, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
@@ -2465,7 +2465,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // a version-8 save: everything kept, the settlements' version added
         const m9 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
-            return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
         check("a version-8 save loads with the settlements' version (save version 11)", m9.lost.length === 0 && m9.version === 11 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
@@ -2507,19 +2507,19 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // got wrong is put right
         const m10 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text), out = {};
-            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(sv[k]));
+            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
             Object.assign(out, { version: sv.version, bases: JSON.stringify(sv.bases), home: sv.home, moves: JSON.stringify(sv.moves), problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) });
             const odd = S.parse(JSON.stringify(Object.assign({}, sv, { bases: { "home.strip.01": ["depot", "depot", "spaceport", "hangar", "lights"], "Not An ID": [] }, home: "home.strip.07", moves: [{ from: "x" }, { from: "home.strip.00", to: "home.strip.01", km: 3, cost: 45, h: 0.5, hr: 9, ac: "runner" }] })));
             out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
             return out;
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
-        check("a version-9 save loads with Home Key owned (save version 11)", m10.lost.length === 0 && m11.version === 11 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+        check("a version-9 save loads with Home Key owned (save version 11)", m10.lost.length === 0 && m10.version === 11 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
             && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
             m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
         // a version-10 save: everything kept, and the Floats upgrade there, not fitted
         const m11 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
-            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
                 again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
         check("a version-10 save loads with its upgrades and no floats (save version 11)", m11.lost.length === 0 && m11.version === 11 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
@@ -2559,7 +2559,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 out.agree = { worst, slope, high };
             }
             // golden values: the same sea in every browser (integer hashes and the project's own sine)
-            { const o = {}; W.waveAt(SEAS, 1234.5, -987.25, 100, o); out.golden = [SEAS.hs, SEAS.len[0], SEAS.len[SEAS.n - 1], o.h, o.sx, o.vy]; }
+            { const o = {}, G = W.setSea(W.makeSea(), 0.6, 10, "showers", 0.7); W.waveAt(G, 1234.5, -987.25, 100, o); out.golden = [G.hs, G.len[0], G.len[G.n - 1], o.h, o.sx, o.vy]; }
             // --- the shore: shoaling, and the lee of an island
             { setup({ wx: "fair", wind: 8, from: 0.6, floats: 0 }); const is = s.island(0), ux = Math.sin(0.6), uz = -Math.cos(0.6); // (ux, uz): where the wind comes from
                 const edge = (sx, sz) => { let r = is.R * 0.2; while (r < is.R * 3 && s.groundAt(is.x + sx * r, is.z + sz * r) > -3) r += 5; return { x: is.x + sx * r, z: is.z + sz * r }; };
@@ -2601,7 +2601,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             out.ld = { calm: landing({}), breeze: landing({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => landing({ wind: 9, wx: "showers" }, y)) };
             // the same run on the water at 30, 60 and 144 fps: a planing run across a breeze's waves with fixed controls,
             // every change on a whole physics step
-            out.fps = [30, 60, 144].map(fps => { setup({ wind: 6, wx: "fair" }); onSea(1.35, 36 / KT, 1.1); st.airT = 0;
+            // (the waves' phases are set where the run starts, so the run is the same wherever the frame's origin has moved to)
+            out.fps = [30, 60, 144].map(fps => { setup({ wind: 6, wx: "fair" }); W.reframeSea(SEAS, Float64Array.from({ length: SEAS.n }, (_, i) => 0.7 * i), at.x, at.z); s.sea.forget(); onSea(1.35, 36 / KT, 1.1); st.airT = 0;
                 for (let i = 0; i < 10 * fps; i++) { const t = i / fps; st.thr = t < 4 ? 0.8 : t < 7 ? 0.2 : 0; s.stick.y = t < 5 ? 0.1 : 0.3; s.stick.x = t >= 2 && t < 3 ? 0.2 : 0; s.tick(1 / fps); if (s.state !== "fly") return { crashed: why() }; }
                 return { p: [st.pos.x - at.x, st.pos.y, st.pos.z - at.z], q: [st.q.x, st.q.y, st.q.z, st.q.w], v: [st.vel.x, st.vel.y, st.vel.z], afloat: st.afloat }; });
             // on its side on the water: over it goes
@@ -2621,7 +2622,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             sea.states.map(x => `${x.wx}: Hs ${f(x.hs)} m, steepness ${f(x.steep)}, whitecaps ${f(x.cap)}`).join("; "));
         check("physics rides the surface the shader is sent", sea.agree.worst < 0.02 && sea.agree.slope < 0.05 && sea.agree.high > 0.8,
             `400 points of a rough sea (to ±${f(sea.agree.high)} m): height within ${sea.agree.worst.toExponential(1)} m, slope within ${sea.agree.slope.toExponential(1)}`);
-        const GOLD = [1.3939183765080985, 109.12, 11.864545035924827, 0.21688973976471498, -0.06377113244886554, -0.5128703243307715];
+        const GOLD = [1.2167269475243014, 109.12, 10.550640632914675, 0.28455432155758714, -0.033249996787802036, -0.42552678450010184];
         check("the sea's golden values", sea.golden.every((v, i) => Math.abs(v - GOLD[i]) < 1e-9), sea.golden.map(v => v.toPrecision(12)).join(", "));
         const sh = sea.shore;
         check("waves shoal on a beach and die on it", sh.shoal[0] === 1 && sh.shoal[1] > 1 && sh.shoal[2] > sh.shoal[1] && sh.shoal[3] >= sh.shoal[2] && sh.shoal[4] < sh.shoal[3] && sh.shoal[5] === 0,
@@ -2642,7 +2643,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
         const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
         check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
-        const RUN = [-125.539301, 1.395246, -79.831751, 0.02472435, 0.41173179, -0.01424846, 0.91085818, -8.008978, -0.014174, -6.687403];
+        const RUN = [-126.984276, 1.598437, -75.791246, 0.03969698, 0.42432728, -0.00884822, 0.90459506, -8.449724, 0.288390, -6.506260];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
