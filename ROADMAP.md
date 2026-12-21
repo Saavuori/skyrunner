@@ -27,7 +27,7 @@ The home islands are a kilometre across and 50 to 160 m high, and no fresh water
 world works out its rivers and lakes (`world/drainage.js`), but only the developer's map shows them. This adds a set of
 big authored islands, designed in `docs/EPIC_ISLANDS.md` (six of them, each with a map and a skyline), and builds the first.
 
-- **Veilcrown**, 18 km east of Home Key: a drowned crater nine kilometres across with walls up to 1,480 m, a jungle and
+- **Veilcrown**, 18 km east of Home Key: a drowned crater nine kilometres across with walls up to 1,590 m, a jungle and
   a lake 290 m up inside, one gap in the rim, and a river that leaps 224 m through it into a canyon. Seen on the horizon
   from Home Key's runway; sighted from much further off than other islands, because it is so high.
 - **Three strips:** by the sea, inside the crater (one way in and out: new `oneWay` strips), and one on no chart.

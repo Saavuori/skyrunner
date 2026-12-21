@@ -1052,12 +1052,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const B = await import("/src/world/beacons.js");
         out.sense = [270, 90].map(d => { const w = { from: d * Math.PI / 180, spd: 6 }, tt = Object.assign(Object.create(mere), { wind: w }); return [B.landingSense(tt, 0, 0), B.takeoffSense(mere.rw, main, w)].join(); }).join("|");
         out.diff = s.delivery.difficulty(mere).level;
-        // the rock and the water: into the arch's leg, through its opening, into the lake
-        const fly = (x, y, z, hd, secs) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 45, 0, -Math.cos(a) * 45); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) s.gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
+        // the rock and the water: into the arch, through its opening, into the lake
+        const { gameTick } = await import("/src/tick.js"), fly = (x, y, z, hd, secs) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 45, 0, -Math.cos(a) * 45); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
         const eye = isle.D.finds.find(f => f.id === "eyelet"), nx = Math.sin(eye.hdg * Math.PI / 180), nz = -Math.cos(eye.hdg * Math.PI / 180);
         sv.finds = [];
         out.through = fly(eye.at[0] - nx * 90, 55, eye.at[1] - nz * 90, eye.hdg, 4) + " " + sv.finds.join();
-        out.leg = fly(-4430 - nx * 90, 30, -2356 - nz * 90, eye.hdg, 4);
+        out.leg = fly(eye.at[0] - nx * 90, 104, eye.at[1] - nz * 90, eye.hdg, 4);
         out.lake = fly(250, 291.5, 60, 0, 3);
         s.state = "fly"; Object.assign(sv, keep); s.refreshLand(); s.respawn();
         return out;
@@ -1065,7 +1065,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("Veilcrown is found like any island, only from further off", ep.home === "" && ep.climb === "epic.veilcrown:1" && /epic\.veilcrown:2/.test(ep.low) && /epic\.veilcrown\.mere:[12]/.test(ep.inside) && !ep.rumour0 && ep.rumour1, `at Home Key's strip ${ep.home || "nothing"}, climbing out ${ep.climb}, along its coast ${ep.low}, inside ${ep.inside}; talked of at Home Key ${ep.rumour0}, at Gull Rock ${ep.rumour1}`);
     check("landing on its strips: the first pays, the hidden one is a find", ep.main.state === "hangar" && ep.main.wheels && ep.main.lines.some(l => /First landing on Veilcrown/.test(l)) && ep.mere.lines.some(l => /Mere Strip/.test(l)) && ep.ledge.lines.some(l => /Found: Widow's Ledge/.test(l)) && ep.ledge.paid === 200 && ep.ledge2.paid === 0 && ep.finds.join() === "epic.veilcrown.find.ledge" && ep.sense === "1,-1|1,-1" && ep.diff >= 3,
         `${ep.main.lines.join(", ")} (+${ep.main.paid}); ${ep.mere.lines.join(", ")} (+${ep.mere.paid}); ${ep.ledge.lines.join(", ")} (+${ep.ledge.paid}), again +${ep.ledge2.paid}; Mere Strip one way in any wind (${ep.sense}), difficulty ${ep.diff}`);
-    check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its foot: ${ep.leg}; onto the Mere: ${ep.lake}`);
+    check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its arch: ${ep.leg}; onto the Mere: ${ep.lake}`);
     // a version-10 save (before the finds) keeps everything and starts with none found, and hears of the islands
     const m10 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
@@ -2192,7 +2192,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 11, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 12, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;

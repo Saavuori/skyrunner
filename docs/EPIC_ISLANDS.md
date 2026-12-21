@@ -4,7 +4,7 @@ Status: design for all six; the first, **Veilcrown**, is built. The other five h
 (`art/scripts/epic/drafts.mjs`), which is what the maps below are rendered from.
 
 The home archipelago teaches you to fly: islands a kilometre across, hills of 50 to 160 m. The Sleeping Isles are what
-that is for. They stand east of Home Key, 18 to 70 km out, nine to thirteen kilometres across and up to about 1,450 m high:
+that is for. They stand east of Home Key, 18 to 70 km out, nine to thirteen kilometres across and up to about 1,600 m high:
 lush, towering, very old, and never properly charted. On a clear morning you can see the nearest one from Home Key's
 runway, a broken crown on the horizon with something white hanging in the gap. Nobody tells you to go. You just look at it.
 
@@ -23,7 +23,7 @@ or game is referred to.
 
 | | Island | From Home Key | Across | Top | Silhouette | The flying |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Veilcrown** | 18 km E | 9 km | 1,480 m | a broken crown, a white thread in the gap, one fang behind | in through the Cleft over a 225 m waterfall, land by the crater lake |
+| 1 | **Veilcrown** | 18 km E | 9 km | 1,590 m | a broken crown, a white thread in the gap, one fang behind | in through the Cleft over a 225 m waterfall, land by the crater lake |
 | 2 | **The Stone Choir** | 32 km E | 8 km | 640 m | an organ: sixty pillars standing in the sea | weave the pillars, land on the biggest one |
 | 3 | **Emberhorn** | 39 km NE | 9 km | 1,490 m | a perfect cone, leaning smoke, a glow at night | up the lava valley in rotor and sulphur, a strip of black sand |
 | 4 | **Rainshelf** | 40 km E | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
@@ -41,7 +41,7 @@ the others are for.
 
 ![Map](art/epic/veilcrown-map.webp) ![From the west-south-west](art/epic/veilcrown-view.webp)
 
-A volcano that emptied itself and filled with rain. Its rim is a ring of fluted green walls 700 to 1,480 m high; inside
+A volcano that emptied itself and filled with rain. Its rim is a ring of fluted green walls 700 to 1,590 m high; inside
 is a jungle floor 300 m up, a lake (the Mere), and mist most mornings. The rim has one gap, the Cleft, facing Home. The
 lake runs out through it and falls 225 m (the Veil) into a hollow the shape of a theatre, then down a canyon to the sea.
 At the back of the crown, framed exactly in the gap as you come in, stands the Fang.
