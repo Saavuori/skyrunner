@@ -118,7 +118,7 @@ function material(kit, m) {
             if (/^flora\./.test(name)) { m.positionNode = plantSway(); m.userData.wind = true; }
         } else if (/^K_/.test(name)) {
             m.userData.lamp = m.emissiveIntensity || 1;
-        } else m.side = m.side === THREE.DoubleSide && !/sailing_yacht|windsock/.test(kit) ? THREE.FrontSide : m.side;
+        } else { m.side = m.side === THREE.DoubleSide && !/sailing_yacht|windsock/.test(kit) ? THREE.FrontSide : m.side; inLandLight(m); }
         m.userData.key = key;
         SHARED.set(key, m);
     }

@@ -19,6 +19,7 @@ import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
 import { scanned, stripMaterial } from "./scanground.js";
+import { inLandLight } from "../render/landlight.js";
 import { epicIsles } from "./epic.js";
 
 // the authored islands near enough to be built (world/epicland.js says which): refreshLand puts their strips up
@@ -30,6 +31,7 @@ let NUM_MAT = null;
 function numMat() {
     if (NUM_MAT) return NUM_MAT;
     NUM_MAT = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
+    inLandLight(NUM_MAT, null, true);
     NUM_MAT.map = designator(); NUM_MAT.needsUpdate = true;
     return NUM_MAT;
 }
@@ -103,6 +105,8 @@ const AF = {
     bulb: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), papi: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
 };
 AF.apron.map = AF.asphalt.map;
+// (all but the lamps go into the hills' shadow with the ground round them; what lies flat on the strip, pixel by pixel)
+for (const [k, m] of Object.entries(AF)) if (k !== "bulb" && k !== "papi") inLandLight(m, null, ["asphalt", "apron", "paint", "rubber", "worn"].includes(k));
 // The unpaved strips coloured per vertex (STRIP_LOOK): one material a surface for every such strip, its picture scaled
 // by the inverse of its own average so that the vertices' colour is the colour seen
 const meanOf = t => {

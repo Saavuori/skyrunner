@@ -58,6 +58,14 @@ export const BALANCED_SCALE = { rock: 7, sand: 2, wet: 2, other: 2.6 };
 // the trees' own bark pictures (their materials' names) and the scan that takes their place
 export const BARKS = { "veg.Bark": "bark_rough", "veg.PalmBark": "bark_palm" };
 
+// The grass and forest floor (linear, multipliers): in the hollows, and on the dry backs. The scans are of a lawn in a
+// northern summer; seen from the air a tropical island's grass is deeper and greener
+export const GRASS_TONES = [[0.44, 0.7, 0.42], [0.66, 0.79, 0.52]];
+export const GRASS_BALANCED = 0.78;   // (its one picture a slot, without occlusion from the scan's own, comes out paler)
+// The runway: tint, darker than the scan; contrast, its stones against its average; grain, how strongly the same scan at
+// `fine` of its size shows over it, within `near` metres
+export const ASPHALT = { tint: [0.6, 0.6, 0.62], contrast: 2, grain: 4.2, fine: 0.22, near: 90 };
+
 // The grass and flowers on the scanned ground, multiplied by this (linear): the models' own greens are brighter and
 // bluer than leaves are beside a calibrated ground
 export const COVER_TINT = [0.7, 0.62, 0.42];
@@ -75,6 +83,13 @@ export const IMPOSTOR_GAIN = {
     impFlat: { palm_a: [1.49, 1.32, 1.33], palm_b: [1.37, 1.27, 1.37], palm_c: [1.75, 1.55, 1.46], palm_d: [2.3, 2.03, 2.01], tree_rainforest: [0.8, 1.16, 0.67], tree_broadleaf: [1.16, 1.14, 0.97], tree_flowering: [1.62, 1.34, 0.8], shrub_round: [1.27, 1.25, 0.96], shrub_flowering: [1.52, 1.38, 0.9], mangrove: [1.21, 1.21, 0.83] },
 };
 
+// Light out of the sun (world/daytime.js): ground, how much of the sunlight on level ground comes back up off it onto
+// whatever faces it, and tint, that light's colour against the sun's; least, the sine of the sun's height it is worked out
+// with when the sun is lower (it then lights the slopes that face it); dusk, how much stronger the sky's light on the shade
+// is made as the sun sinks (the eye opens up), and lessBlue, how much of the blue sky's own light on it is taken off for that (the eye takes the
+// evening's light for white); goldSun, how much stronger the low sun's own
+export const SHADE = { ground: 0.4, tint: [1.0, 0.92, 0.55], least: 0.45, dusk: 8.5, lessBlue: 0.4, goldSun: 0.35 };
+
 // The camera's grade, as a table of colours (render/grade.js): display colours in, display colours out.
 //   shoulder: where the highlights begin to roll off (0 to 1, display), and top: what white becomes
 //   toe: how much the darkest tones are lifted (film and sensors never reach black in daylight haze)
@@ -82,4 +97,4 @@ export const IMPOSTOR_GAIN = {
 //   sat: the colours' strength; greens: how much of a strong green's own strength is taken off, and greenHue: how far
 //   it is turned towards yellow (leaves reflect far more yellow and red than a screen's green)
 //   warm, cool: what the lights and the shades are multiplied by
-export const GRADE = { size: 32, shoulder: 0.72, top: 0.985, toe: 0.022, contrast: 0.1, sat: 0.97, greens: 0.3, greenHue: 0.16, blues: 0.08, warm: [1.022, 1.0, 0.962], cool: [0.972, 0.996, 1.03] };
+export const GRADE = { size: 32, shoulder: 0.72, top: 0.985, toe: 0.022, contrast: 0.1, sat: 0.97, greens: 0.3, greenHue: 0.16, blues: 0.08, warm: [1.022, 1.0, 0.962], cool: [0.996, 1.0, 1.006] };

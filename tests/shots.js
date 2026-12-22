@@ -106,6 +106,16 @@ function helpers() {
             s.SCAN.wetTo = wet;
             this.frames(90); await s.sceneryReady(90000); this.frames(30);
         },
+        // the aircraft low over the forest's edge there, `up` m: 3 in the hill's evening shadow, 220 above it
+        async craftShade(up, hour = 17.6) {
+            await this.area("forest", 1.7, hour, "fair");
+            const s = window.__sky, c = s.freeCam, V = c.pos.constructor, f = new V().subVectors(c.at, c.pos).setY(0).normalize(), p = c.pos.clone().addScaledVector(f, 16);
+            const y = Math.max(0, s.groundAt(p.x, p.z)) + up;
+            const put = () => { s.st.pos.set(p.x, y, p.z); s.st.vel.set(0, 0, 0); s.st.w.set(0, 0, 0); s.st.q.set(0, Math.sin(0.9), 0, Math.cos(0.9)); };
+            c.pos.set(p.x - f.x * 13, y + 2.5, p.z - f.z * 13); c.at.set(p.x, y, p.z);
+            for (let i = 0; i < 40; i++) { put(); this.frames(1); }
+            put();
+        },
         key(code) { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); },
         air({ ahead = 600, alt = 150, kt = 75, yaw = 0, thr = 0.7 } = {}) {
             const st = window.__sky.st, V = st.pos.constructor, f = new V(0, 0, -1).applyQuaternion(st.q);
@@ -567,6 +577,8 @@ const SCENES = [
     { name: "area-field-1500ft-noon", area: true, run: () => SH.area("field", 457, 12, "fair") },
     { name: "area-field-1500ft-low", area: true, run: () => SH.area("field", 457, 17.6, "fair") },
     { name: "area-field-1500ft-cloud", area: true, run: () => SH.area("field", 457, 12, "showers", 0) },
+    { name: "area-craft-shade", area: true, run: () => SH.craftShade(3) },
+    { name: "area-craft-above", area: true, run: () => SH.craftShade(220) },
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
 ];
 

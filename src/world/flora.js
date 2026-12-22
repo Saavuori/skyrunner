@@ -108,7 +108,7 @@ function impostorMesh() {
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
     const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, tints: LOOK_NEW });
     const mesh = new THREE.Mesh(g, m);
-    mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
+    mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW;
     scene.add(mesh);
     const shadow = impostorShadowMesh(mesh, arr, { near: uShadowNear, density: uDensity });
     return { mesh, geo: g, size, shadow, arr, nArr };
@@ -187,10 +187,8 @@ export function impostorMaterial(arr, nArr, U) {
     // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
     m.colorNode = vec4(look.rgb.mul(uGain).mul(U.tints ? mix(vec3(...TREE_TINTS[0]), vec3(...TREE_TINTS[1]), clamp(vTint.mul(2), 0, 1)).add(vec3(...TREE_TINTS[2]).sub(vec3(...TREE_TINTS[1])).mul(clamp(vTint.mul(2).sub(1), 0, 1))) : mix(0.9, 1.15, vTint)), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
-    // (in the shadow of the hills it doesn't, and as the pictures take no shadow, all of it is darker there)
-    const landSun = inLandLight(m, C);
-    m.emissiveNode = leafGlow(0.3).mul(landSun);
-    if (LOOK_NEW) m.colorNode = vec4(m.colorNode.rgb.mul(landSun.mul(0.55).add(0.45)), 1);
+    // (in the shadow of the hills it doesn't)
+    m.emissiveNode = leafGlow(0.3).mul(inLandLight(m, C, false, true));
     m.opacityNode = look.a;
     const toCamN = vec3(v.x, 0, v.y);
     if (nArr) {

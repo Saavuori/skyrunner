@@ -18,6 +18,7 @@ import { scene } from "../render/graphics.js";
 import { seaU } from "../render/sea.js";
 import { wantAsset } from "../assets.js";
 import { inLandLight } from "../render/landlight.js";
+import { LOOK_NEW } from "../render/surfaces.js";
 import { uCover } from "./scanground.js";
 import { KINDS, TIERS } from "../data/groundcover.js";
 import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from "./cover.js";
@@ -147,7 +148,7 @@ function bladeMaterial() {
     const eyeCol = vs.lessThan(1.5).select(vec3(0.85, 0.55, 0.04), col.mul(0.18));
     const spikeLit = vs.greaterThan(2.5).select(vq.y.mul(0.2).add(0.95).mul(abs(sin(vq.y.mul(13))).mul(0.25).add(0.8)), float(1));
     m.colorNode = vec4(mix(col.mul(spikeLit), eyeCol, eye.mul(vq.z)).mul(uCover), 1);
-    m.emissiveNode = leafGlow(0.6).mul(inLandLight(m, P.xyz));
+    m.emissiveNode = leafGlow(0.6).mul(inLandLight(m, P.xyz, false, !GC.T.shadows));
     // lit as the ground is (the normal straight up, leaning a little with the blade), so a meadow and the ground under
     // it shade alike; the heads face the sky
     const nW = normalize(vec3(ln.x.mul(0.25).mul(t), 1, ln.y.mul(0.25).mul(t)));
@@ -179,7 +180,7 @@ function modelMaterial(src, modelH) {
     const foot = sqrt(clamp(sw, 0, 1)).mul(0.25).add(0.75);
     m.colorNode = vec4(tex.rgb.mul(uCover).mul(varying(vc.mul(M.xyz).mul(ground).mul(foot))), 1);
     // the sun through the blades, petals and fronds (the cover has no bark or stones)
-    m.emissiveNode = leafGlow(0.6).mul(inLandLight(m, P.xyz));
+    m.emissiveNode = leafGlow(0.6).mul(inLandLight(m, P.xyz, false, !GC.T.shadows));
     if (src.map) m.opacityNode = keepCover(src.map, 1);
     // lit as the ground is: the normal straight up
     m.normalNode = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
@@ -189,7 +190,7 @@ function modelMaterial(src, modelH) {
 // ---------- the meshes ----------
 function makeMesh(g, mat, name, shadows) {
     const me = new THREE.Mesh(g, mat);
-    me.frustumCulled = false; me.name = name; me.castShadow = false; me.receiveShadow = shadows;
+    me.frustumCulled = false; me.name = name; me.castShadow = false; me.receiveShadow = shadows || LOOK_NEW;
     // drawn in whatever frame the game is in, like the streamed tiles (main.js hides the authored world far from home)
     me.userData.groundCover = true;
     scene.add(me);

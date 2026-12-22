@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { hypot, smooth } from "./dmath.js";
 import { byId } from "./islands.js";
@@ -7,12 +7,14 @@ import { atHome } from "./origin.js";
 import { camera } from "../render/graphics.js";
 import { floor, noiseTex, seaU } from "../render/sea.js";
 import { sun } from "../render/sky.js";
-import { landLightOn, setLandLight, uSunA, uSunB, uSunSin } from "../render/landlight.js";
+import { inCraftLight, landLightHour, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
 import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, wetten } from "../render/surfaces.js";
-import { AREA, AREA_LAYERS, BARKS, COVER_TINT, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
+import { AREA, AREA_LAYERS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
+import { st } from "../flight/physics.js";
+import { PM } from "../plane/model.js";
 
 // ---------- the test area's ground: the scanned surfaces and the land's own shade ----------
 // docs/ARCHITECTURE.md ("Scanned surfaces", "Light on the land"). The islands in src/data/surfaces.js AREA (Home Key)
@@ -36,8 +38,7 @@ const names = () => [...new Set(Object.values(AREA_LAYERS).flatMap(l => TIERS[sa
 export function landLightNodes(treesShadeSun) {
     const a = attribute("hzA", "vec4"), b = attribute("hzB", "vec4"), under = varying(attribute("landShade", "vec4").x);
     const hz = varying(dot(a, uSunA).add(dot(b, uSunB))), open = varying(float(1).sub(dot(a, a).add(dot(b, b)).div(8)));
-    const soft = float(0.025);
-    let s = smoothstep(hz.sub(soft), hz.add(soft), uSunSin.add(0.004));
+    let s = pastHorizon(hz);
     if (treesShadeSun) s = s.mul(float(1).sub(under.mul(0.6)));
     return { sun: s, sky: open.mul(float(1).sub(under.mul(0.45))), under };
 }
@@ -55,12 +56,14 @@ function landMaterial(lib) {
         const slots = { sand: A.x, wet: A.y, grass: A.z, forest: A.w, rock: B.x, dirt: B.y };
         // the weights' own edges broken up, or the vertices' triangles would show between them
         const total = A.x.add(A.y).add(A.z).add(A.w).add(B.x).add(B.y), rag = n3.r.sub(0.5).mul(0.3).add(n2.g.sub(0.5).mul(0.2));
-        const list = [];
+        const fine = texture(noiseTex, P.xz.div(13)).toVar();
+        const list = [], grass = mix(vec3(...GRASS_TONES[0]), vec3(...GRASS_TONES[1]), smoothstep(0.3, 0.7, n1.g.mul(0.5).add(n2.g.mul(0.5)))).mul(hq ? 1 : GRASS_BALANCED).toVar();
         for (const [slot, ls] of Object.entries(AREA_LAYERS)) {
             let w = slots[slot].div(max(total, 0.001));
             w = clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))), 0, 1);
-            // (loose sand drifts over what grows at its edge)
-            if (slot === "sand") w = smoothstep(0.1, 0.5, w.add(rag.mul(w.mul(w.oneMinus()).mul(7)))).mul(2.4);
+            // (loose sand drifts over what grows at its edge: a thinning cover, in tongues tens of metres long, then
+            // patches, then handfuls)
+            if (slot === "sand") w = smoothstep(0.14, 0.82, w.add(n2.r.sub(0.5).mul(0.55).add(n3.r.sub(0.5).mul(0.75)).add(fine.r.sub(0.5).mul(0.6)).mul(w.mul(w.oneMinus()).mul(2.8)))).mul(1.35);
             if (ls.length === 1) { list.push([ls[0], w, slot]); continue; }
             const k = slot === "rock" ? smoothstep(0.55, 0.8, N.y.add(n2.r.sub(0.5).mul(0.5))) : smoothstep(0.4, 0.62, n2.r.mul(0.6).add(n1.g.mul(0.4)));
             // (Balanced samples one of the two, turned towards the other's colour)
@@ -69,23 +72,23 @@ function landMaterial(lib) {
         }
         const r = blendLayers(list.map(([name, w0, slot, tint]) => { const w = w0.toVar(); const s = lib.layer(name, { P, N, g, w, dist, cliff: slot === "rock", pick: n2.g, scale: hq ? 1 : BALANCED_SCALE[slot] || BALANCED_SCALE.other });
             if (tint) s.albedo.mulAssign(tint);
+            if (slot === "grass" || slot === "forest") s.albedo.mulAssign(grass);
             // the rock face's own large shapes: the same scan fourteen times its size (38 m) over itself, its light and dark
             // and its bump, so a cliff has ledges and clefts from afar; and dark streaks where water runs down it
             if (hq && name === "cliff_rock") {
                 const b = lib.layer(name, { P: P.add(vec3(7, 3, 11)), N, g, w, dist: dist.mul(0.35), cliff: true, scale: 14 });
                 const streak = q => texture(noiseTex, vec2(q.div(47), P.y.div(400))).r.mul(0.6).add(texture(noiseTex, vec2(q.div(173), P.y.div(900))).g.mul(0.4));
                 const nx = N.x.mul(N.x), run = mix(streak(P.x), streak(P.z.add(71)), nx.div(nx.add(N.z.mul(N.z)).add(0.001)));
-                s.albedo.mulAssign(clamp(b.albedo.div(vec3(...SURFACES[name].avg)), 0.45, 1.7).sub(1).mul(0.95).add(1)).mulAssign(smoothstep(0.35, 0.6, run).mul(0.3).add(0.76));
-                s.bump.mulAssign(0.7); s.bump.addAssign(b.bump.mul(0.8)); s.ao.mulAssign(smoothstep(0, 0.45, b.height).mul(0.45).add(0.55));
+                s.albedo.mulAssign(clamp(b.albedo.div(vec3(...SURFACES[name].avg)), 0.55, 1.6).sub(1).mul(0.85).add(1)).mulAssign(smoothstep(0.35, 0.6, run).mul(0.22).add(0.86));
+                s.bump.mulAssign(0.7); s.bump.addAssign(b.bump.mul(0.8)); s.ao.mulAssign(smoothstep(0, 0.45, b.height).mul(0.3).add(0.7));
             }
-            return { w, s }; }));
-        const albedo = r.albedo.toVar(), veg = clamp(A.z.add(A.w).div(max(total, 0.001)), 0, 1);
-        // tone: lighter and darker over tens and hundreds of metres; the grass also greener in its hollows, straw on its backs
+            return { w, s }; }), mix(float(0.3), float(0.8), smoothstep(10, 200, dist)));
+        const albedo = r.albedo.toVar();
+        // tone: lighter and darker over tens and hundreds of metres; (the grass's own two: GRASS_TONES, below its edges' blending, so sand and rock keep their colour)
         const tone = n1.r.sub(0.5).mul(0.5).add(n2.r.sub(0.5).mul(0.45)).add(n3.g.sub(0.5).mul(0.3));
         albedo.mulAssign(tone.add(1));
-        albedo.mulAssign(mix(vec3(1), mix(vec3(0.86, 0.98, 0.84), vec3(1.12, 1.03, 0.94), smoothstep(0.3, 0.7, n1.g.mul(0.5).add(n2.g.mul(0.5)))), veg));
         // the sea: the last wave's reach (wet, glossy), the drift line it left higher up, and the foam (as world/ground.js)
-        const hh = positionWorld.y, W = P.xz, brk = n3.r, brk2 = hq ? texture(noiseTex, W.div(13)).g : n3.g;
+        const hh = positionWorld.y, W = P.xz, brk = n3.r, brk2 = fine.g;
         const reach = brk.mul(0.5).add(n2.g.mul(0.5)).add(0.25), seaWet = smoothstep(reach.add(0.18), reach.sub(0.12), hh).mul(step(-3, hh));
         const drift = smoothstep(0.1, 0, hh.sub(reach.add(0.42)).sub(brk2.sub(0.5).mul(0.3)).abs()).mul(smoothstep(0.42, 0.6, n3.r.mul(0.5).add(brk2.mul(0.5)))).mul(clamp(A.x, 0, 1));
         albedo.assign(mix(albedo, vec3(0.055, 0.042, 0.026), drift.mul(0.75)));
@@ -122,6 +125,7 @@ export function dressLand(is, G) {
     g.setAttribute("hzA", new THREE.BufferAttribute(h.a, 4, true)); g.setAttribute("hzB", new THREE.BufferAttribute(h.b, 4, true));
     g.setAttribute("landShade", new THREE.BufferAttribute(new Uint8Array(G.n * G.n * 4), 4, true));
     setLandLight(h, G.n, G.step, G.x0, G.z0);
+    SCAN.grid = { h: Float32Array.from(G.h), n: G.n, step: G.step, x0: G.x0, z0: G.z0 };
     lib();
 }
 export function scanMaterial(is) {
@@ -162,6 +166,15 @@ function dressStrip(m, l, kind) {
         const q = uv().mul(12).toVar(), P = vec3(q.x, 0, q.y).toVar(), dist = length(cameraPosition.sub(positionWorld)).toVar();
         const s = l.layer(name, { P, N: vec3(0, 1, 0), g: l.grads(P), dist }), n = texture(noiseTex, q.div(57)).toVar(), n2 = texture(noiseTex, q.div(vec2(9, 90))).toVar(), fine = texture(noiseTex, q.div(5)).toVar();
         const albedo = s.albedo.toVar();
+        if (kind === "paved") {
+            // the scan is a smooth, sun-bleached road: darker, its stones standing out more, and close by the same scan at a
+            // third of its size over it, for the grain of the chippings
+            const avg = vec3(...SURFACES[name].avg), near = smoothstep(ASPHALT.near, ASPHALT.near * 0.3, dist);
+            const g2 = l.layer(name, { P: P.add(vec3(3.1, 0, 1.7)), N: vec3(0, 1, 0), g: l.grads(P), dist, w: near, scale: ASPHALT.fine });
+            albedo.assign(max(avg.add(albedo.sub(avg).mul(ASPHALT.contrast)).mul(max(g2.albedo.div(avg).sub(1).mul(ASPHALT.grain).mul(near).add(1), 0.15)), avg.mul(0.12)).mul(vec3(...ASPHALT.tint)));
+            albedo.assign(mix(albedo, vec3(luminance(albedo)), 0.65));   // (its stains are brown)
+            s.bump.addAssign(g2.bump.mul(near));
+        }
         albedo.mulAssign(n.r.sub(0.5).mul(0.5).add(n2.g.sub(0.5).mul(kind === "paved" ? 0.5 : 0.2)).add(1));
         // joints: the paver's lanes every 4.3 m, the slabs every 5 m both ways; dark, a few centimetres wide, broken up.
         // Finer than a pixel they fade out instead of flickering.
@@ -177,6 +190,8 @@ function dressStrip(m, l, kind) {
     })();
     m.roughnessNode = pRough; m.aoNode = pAO;
     if (hq) m.normalNode = normalize(transformNormalToView(pN));
+    // (in the hills' shadow with the ground beside it: a pixel at a time, the strip's own corners being too far apart)
+    m.contextNode = builtinShadowContext(sunAt(positionWorld), sun);
     if (kind === "paved") {
         // the edge: 26 m of tarmac (world/airfield.js), its last half metre broken away in bites
         const x = uv().x.mul(12), e = min(x, float(26).sub(x)), n = texture(noiseTex, uv().mul(12).div(7)).r.mul(0.6).add(texture(noiseTex, uv().mul(12).div(1.9)).g.mul(0.4));
@@ -198,6 +213,25 @@ export async function scanBark(mat) {
     mat.roughness = t.roughnessMap ? 1 : 0.92; mat.metalness = 0; mat.needsUpdate = true;
 }
 
+// ---------- the aircraft in the hills' shadow ----------
+// how much of the sun gets past the ground to a point in the air, 0 to 1: its horizon towards the sun, looked for over
+// the height grid out to 1.5 km. (The ground's own eight horizons hold only for what stands on it.)
+export function sunPast(p, d, G = SCAN.grid) {
+    if (!G || d.y <= 0) return 1;
+    const L = hypot(d.x, d.z);
+    if (L < 1e-3) return 1;
+    const dx = d.x / L, dz = d.z / L, at = (x, z) => {
+        const u = (x - G.x0) / G.step, v = (z - G.z0) / G.step, i = Math.floor(u), j = Math.floor(v);
+        if (i < 0 || j < 0 || i >= G.n - 1 || j >= G.n - 1) return 0;
+        const f = u - i, g = v - j, k = j * G.n + i;
+        return (G.h[k] * (1 - f) + G.h[k + 1] * f) * (1 - g) + (G.h[k + G.n] * (1 - f) + G.h[k + G.n + 1] * f) * g;
+    };
+    let hz = 0;
+    for (let s = 12; s < 1500; s += Math.max(6, s * 0.06)) { const up = at(p.x + dx * s, p.z + dz * s) - p.y; if (up > 0) hz = Math.max(hz, up / hypot(up, s)); }
+    return smooth(hz - 0.03, hz + 0.03, d.y + 0.004);
+}
+for (const m of Object.values(PM)) inCraftLight(m);
+
 // ---------- each frame ----------
 const AREA_AT = { is: null }, _d = new THREE.Vector3(), _w = new Float32Array(8);
 // dt: seconds; rain: how hard it rains at the camera (0 to 1); damp: how wet the weather leaves things anyway
@@ -206,7 +240,8 @@ export function scanFrame(dt, rain = 0, damp = 0) {
     _d.copy(sun.position).sub(sun.target.position).normalize();
     sunWeights(_d.x, _d.z, _w); uSunA.value.fromArray(_w, 0); uSunB.value.fromArray(_w, 4); uSunSin.value = _d.y;
     const is = AREA_AT.is || (AREA_AT.is = byId(AREA[0])), k = is && atHome() ? 1 - smooth(is.R * 1.3, is.R * 1.5, hypot(camera.position.x - is.x, camera.position.z - is.z)) : 0;
-    landLightOn(atHome());
+    landLightOn(atHome()); landLightHour(_d.y);
+    const c = atHome() ? 0.12 + 0.88 * sunPast(st.pos, _d) : 1; uCraftSun.value += (c - uCraftSun.value) * Math.min(1, dt * 6 + (dt ? 0 : 1));
     uCover.value.setRGB(...COVER_TINT.map(v => 1 + (v - 1) * k));
     // it wets within half a minute and dries in a few
     const to = SCAN.wetTo ?? Math.max(Math.min(1, rain * 1.5), damp);
