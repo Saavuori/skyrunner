@@ -97,6 +97,8 @@ Even wrong, nothing is lost: wheels up on a strip is a slide on the keel, and lo
 The main wheels bear close behind the centre of gravity (0.16 m; the model's stand at 0.34 m, which nobody sees), as on the
 other aircraft, so the nose comes up by 50 kt. A bumper under the tail takes a nose held too high, instead of a tail strike.
 
+Pictures from the game are in `docs/art/tide/`.
+
 ## Room for the pilot
 
 The cabin is built round a 180 cm person, as it is meant to be flown in VR too. Measured on the finished meshes by

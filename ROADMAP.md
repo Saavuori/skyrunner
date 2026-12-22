@@ -31,6 +31,8 @@ Much of the "next level" list is already in the game:
 - **Its own look:** a new Blender model (`art/blender/amphibian.blend`, `art/scripts/amphibian_*.py`), with a simpler one
   made in code until it loads (`src/plane/boat.js`); an angle-of-attack panel; spray from the chines; wings that fold in the
   hangar. `src/plane/frame.js` holds what differs by airframe (the pilot's eye, cameras, hangar views).
+- **Room in the cabin** for a 180 cm pilot, measured by script on the model and checked by the tests
+  (`docs/AMPHIBIAN.md`), since it will be flown in VR.
 - The three other aircraft fly exactly as before (their golden flights are unchanged), and saves need no change.
 
 ## Developer mode: the whole map, and teleport (22 December 2026)
