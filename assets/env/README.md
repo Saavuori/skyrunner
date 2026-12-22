@@ -2,7 +2,8 @@
 
 Scenery for Sky Runner's archipelago and the generated world's biomes: vegetation, rocks, the airfield set, villages, boats, landmarks, ground textures,
 tree impostors, a cumulus sprite sheet and two animated animals. Everything here was modelled and textured in this
-repository. The procedural Blender materials are baked to images, and nothing was downloaded. The sources are in
+repository. The procedural Blender materials are baked to images, and nothing was downloaded (but
+for `surfaces/`, made from Poly Haven's CC0 scans: `assets/CREDITS.md`). The sources are in
 `art/blender/environment.blend`, `art/scripts/env_*.py` and `art/textures/env/` (see "Rebuilding" below). The preview
 renders are in `docs/art/env/`.
 

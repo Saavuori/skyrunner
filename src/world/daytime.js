@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { V3, clamp, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
+import { LOOK_NEW } from "../render/surfaces.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
 import { CURVE } from "../data/terrain.js";
 import { MOON, SKYLIGHT, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
@@ -65,6 +66,8 @@ export function applySky(force) {
     // (as bright as the hemisphere light was tuned at, #cfe2f4: only its colour follows the sky)
     hemi.color.copy(SKYLIGHT.sky).lerp(_c3.setRGB(1, 1, 1), 0.7).multiplyScalar(0.74);
     hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk) * LIGHT_UNIT;
+    // as the sun sinks the sky keeps lighting the shade: it weighs more against the sun, and the eye opens up to it
+    if (LOOK_NEW) hemi.intensity *= 1 + 1.1 * smooth(28, 6, e) * smooth(-5, 2, e);
     renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);
     seaU.uSunI.value = W.sun * W.sun * smooth(-2, 6, e);
     seaU.uSunC.value.setRGB(...[tr[0] / mx, tr[1] / mx, tr[2] / mx].map(v => Math.pow(v, 1 / 2.2)));

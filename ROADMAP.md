@@ -21,6 +21,21 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Towards a photograph: scanned surfaces, the land's own shade, a camera's colours (22 December 2026)
+
+- **A surface library** (`src/data/surfaces.js`, `src/render/surfaces.js`, `art/scripts/surfaces/`): 25 surfaces from Poly
+  Haven's CC0 scans, the first files here not made for the game (surfaces only; `assets/CREDITS.md`). De-lit, calibrated and
+  packed by script; any shader takes a layer by its name. Height-blended, never repeating, projected from the sides on
+  cliffs, and read only where a pixel shows them.
+- **A test area:** Home Key's beach, forest edge and airfield, `?surfaces=old` against `?surfaces=new` from the same spots
+  (`tests/shots.js --only=area`).
+- **Light on the land** (`src/world/landshade.js`): the hills' shadows and the valleys' shade from eight horizon angles a point,
+  at any hour, with no shadow map; written to be ported to the VR build as it is.
+- **Trees:** scanned bark, a colour of its own for each tree, sun through the far side of a leaf.
+- **Colour:** the grade is a 32³ table (`src/render/grade.js`), the same one for the web and Unity.
+- **Next:** the other islands and the streamed ground; the leaf cards themselves (still cut-outs); a finer ground mesh, as the
+  hills are smooth between points 7.5 m apart.
+
 ## The sea as a simulation: one wave model drawn, ridden and heard (21 December 2026)
 
 - **One wave model** (`src/data/sea.js`, `src/world/waves.js`, `src/world/seastate.js`). Twelve trochoidal waves, four

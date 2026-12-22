@@ -21,8 +21,9 @@ import * as biomes from "./biomes.js";
 import * as settlements from "./settlements.js";
 import * as bases from "./bases.js";
 import * as groundcover from "./groundcover.js";
+import * as surfaces from "./surfaces.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, sea };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, sea, surfaces };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -643,6 +644,28 @@ export function validateContent(C = CONTENT) {
         }
         if (GT.balanced && GT.high && (GT.balanced.max > GT.high.max || GT.balanced.radius > GT.high.radius)) bad("groundcover.TIERS.balanced", "must draw no more than High");
         for (const k of ["amount", "strength", "calm", "gust", "plants"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);
+    }
+
+    // the scanned surfaces (render/surfaces.js) and where they are used
+    {
+        const { SURFACES: SF, TIERS: ST, AREA, AREA_LAYERS, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS } = C.surfaces;
+        for (const [n, s] of Object.entries(SF)) {
+            const w = `surfaces.SURFACES.${n}`;
+            num(`${w}.m`, s.m, 0.3, 40); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, 1); num(`${w}.heightMean`, s.heightMean, 0, 1);
+            // no ground on Earth is darker than charcoal or brighter than fresh snow
+            if (!Array.isArray(s.avg) || s.avg.length !== 3) bad(`${w}.avg`, "needs red, green and blue"); else s.avg.forEach((v, i) => num(`${w}.avg[${i}]`, v, 0.02, 0.9));
+        }
+        const known = (w, n) => { if (!SF[n]) bad(w, `${n} is not a surface`); };
+        for (const slot of C.scenery.SLOTS) { const l = AREA_LAYERS[slot]; if (!Array.isArray(l) || !l.length || l.length > 2) bad(`surfaces.AREA_LAYERS.${slot}`, "one or two surfaces"); else l.forEach(n => known(`surfaces.AREA_LAYERS.${slot}`, n)); }
+        for (const [k, n] of Object.entries(STRIP_LAYERS)) known(`surfaces.STRIP_LAYERS.${k}`, n);
+        for (const [k, n] of Object.entries(BARKS)) known(`surfaces.BARKS.${k}`, n);
+        AREA.forEach((id, i) => str(`surfaces.AREA[${i}]`, id));
+        for (const t of ["high", "balanced"]) { int(`surfaces.TIERS.${t}.size`, ST[t].size, 128, 2048); num(`surfaces.TIERS.${t}.far`, ST[t].far, 50, 10000); }
+        if (ST.balanced.size > 512 || ST.balanced.data) bad("surfaces.TIERS.balanced", "a phone fetches the 512² colour and height only");
+        int("surfaces.GRADE.size", GRADE.size, 8, 64); num("surfaces.GRADE.shoulder", GRADE.shoulder, 0.4, 0.95); num("surfaces.GRADE.top", GRADE.top, 0.9, 1); num("surfaces.GRADE.toe", GRADE.toe, 0, 0.1);
+        for (const k of ["contrast", "greens", "greenHue", "blues"]) num(`surfaces.GRADE.${k}`, GRADE[k], 0, 1);
+        num("surfaces.GRADE.sat", GRADE.sat, 0, 2);
+        for (const [w, l] of [["GRADE.warm", GRADE.warm], ["GRADE.cool", GRADE.cool], ["COVER_TINT", COVER_TINT], ...TREE_TINTS.map((l, i) => [`TREE_TINTS[${i}]`, l])]) l.forEach((v, i) => num(`surfaces.${w}[${i}]`, v, 0.2, 2));
     }
 
     return errs;

@@ -344,6 +344,9 @@ class SunShadowNode extends THREE.Node {
     setup() { return sun.shadow.shadowNode && sun.castShadow ? sun.shadow.shadowNode.x : float(1); }
 }
 const sunShadowNode = new SunShadowNode();
+// and the same for the sun on a leaf's far side, whichever way the camera looks: it comes through spread out, so the
+// shaded side of a crown is green and not black. n: the leaf's normal towards the camera (world)
+export const throughLeaf = (n, k) => lightU.uSunCol.mul(max(dot(n, lightU.uSunDir).negate(), 0)).mul(k).mul(sunShadowNode);
 export const translucency = Fn(([viewDir, thin]) => {
     const b = max(dot(viewDir, lightU.uSunDir), 0);
     return lightU.uSunCol.mul(pow(b, 4).mul(0.6).add(pow(b, 24).mul(0.8))).mul(thin).mul(smoothstep(-0.02, 0.08, lightU.uSunDir.y)).mul(sunShadowNode);

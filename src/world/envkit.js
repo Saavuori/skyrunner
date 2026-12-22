@@ -1,7 +1,10 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, length, log2, max, min, mix, normalViewGeometry, normalize, positionLocal, positionWorld, sin, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, length, log2, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionWorld, sin, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
-import { translucency } from "../render/sky.js";
+import { throughLeaf, translucency } from "../render/sky.js";
+import { inLandLight } from "../render/landlight.js";
+import { LOOK_NEW } from "../render/surfaces.js";
+import { LEAF_THROUGH } from "../data/surfaces.js";
 import { SWAY } from "../data/groundcover.js";
 
 // The sun through a leaf or blade (render/sky.js translucency): what a material adds to its emissive where the camera
@@ -104,9 +107,13 @@ function material(kit, m) {
                 // the flora set's bushes and saplings: each card's normal leaning halfway to the sky, so a bush is lit
                 // as one mass (and the side away from the sun isn't black: leaves let light through)
                 m.emissiveNode = leafGlow(0.55);
+                // (?surfaces=old: without it) the sun on the far side of a leaf comes through it
+                if (LOOK_NEW && /^veg\.(Leaf|Frond)$/.test(name)) m.emissiveNode = m.emissiveNode.add(throughLeaf(normalWorldGeometry.mul(faceDirection), LEAF_THROUGH).mul(diffuseColor.rgb));
                 if (/^flora\./.test(name)) { m.normalMap = null; m.normalNode = normalize(mix(normalViewGeometry.mul(faceDirection), cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz, 0.55)); }
             }
             else m.side = THREE.FrontSide;
+            // (and all of a plant is in the shadow of the hills when its ground is)
+            { const k = inLandLight(m); if (LOOK_NEW && m.emissiveNode) m.emissiveNode = m.emissiveNode.mul(k); }
             // the flora set's bushes and saplings (leaves, twigs and bark) sway in the wind by their second UV set
             if (/^flora\./.test(name)) { m.positionNode = plantSway(); m.userData.wind = true; }
         } else if (/^K_/.test(name)) {

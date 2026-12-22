@@ -7,6 +7,9 @@ import { PLANTS, TIERS } from "../data/scenery.js";
 import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
+import { LOOK_NEW } from "../render/surfaces.js";
+import { inLandLight } from "../render/landlight.js";
+import { IMPOSTOR_GAIN, TREE_TINTS } from "../data/surfaces.js";
 
 // ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
 // Every plant of every island built is in one list per island (world/scatter.js placed them). Near the camera they are
@@ -74,9 +77,10 @@ function makePools() {
 // impostors are lit by their normal pictures, impFlat where they aren't) in linear light, once here rather than per
 // pixel drawn; the normal pictures (env.imp.<plant>.normal: the crown's normals in each
 // view's own frame) are copied as they are
+const plantGain = (p, k) => { const g = PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp), m = LOOK_NEW && IMPOSTOR_GAIN[k] && IMPOSTOR_GAIN[k][p]; return g && m ? g.map((v, i) => v * m[i]) : g; };
 // (names: the plants, in layer order; gainOf(p, gain): a plant's gain, or null for none; world/biomeflora.js makes
 // its own for the streamed ground's plants)
-export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = (p, k) => PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp)) {
+export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
     const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -102,7 +106,7 @@ function impostorMesh() {
     const arr = impostorArray("", lit ? "imp" : "impFlat"), nArr = lit ? impostorArray(".normal", false) : null;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
-    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain });
+    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, tints: LOOK_NEW });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
     scene.add(mesh);
@@ -150,7 +154,7 @@ export function impostorGeometry() {
     return g;
 }
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
-// density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
+// density, gain } that say where they show (tints: each tree its own colour, TREE_TINTS). Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
 // aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`)
 export function impostorMaterial(arr, nArr, U) {
     const { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain } = U;
@@ -180,9 +184,12 @@ export function impostorMaterial(arr, nArr, U) {
     })();
     const look = pick(arr, false);
     // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
-    m.colorNode = vec4(look.rgb.mul(uGain).mul(mix(0.9, 1.15, vTint)), 1);
+    m.colorNode = vec4(look.rgb.mul(uGain).mul(U.tints ? mix(vec3(...TREE_TINTS[0]), vec3(...TREE_TINTS[1]), clamp(vTint.mul(2), 0, 1)).add(vec3(...TREE_TINTS[2]).sub(vec3(...TREE_TINTS[1])).mul(clamp(vTint.mul(2).sub(1), 0, 1))) : mix(0.9, 1.15, vTint)), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
-    m.emissiveNode = leafGlow(0.3);
+    // (in the shadow of the hills it doesn't, and as the pictures take no shadow, all of it is darker there)
+    const landSun = inLandLight(m, C);
+    m.emissiveNode = leafGlow(0.3).mul(landSun);
+    if (LOOK_NEW) m.colorNode = vec4(m.colorNode.rgb.mul(landSun.mul(0.55).add(0.45)), 1);
     m.opacityNode = look.a;
     const toCamN = vec3(v.x, 0, v.y);
     if (nArr) {
@@ -247,6 +254,8 @@ export function floraDrop(is) {
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
 const Y = new THREE.Vector3(0, 1, 0);
+// a tree's own colour (src/data/surfaces.js TREE_TINTS), the same for its model and its impostor
+const treeTint = (t, c) => { const u = t * 2, a = TREE_TINTS[u < 1 ? 0 : 1], b = TREE_TINTS[u < 1 ? 1 : 2], f = u < 1 ? u : u - 1; return c.setRGB(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f); };
 // move plant i of island F to band b (0 near, 1 middle, 2 not drawn as a model)
 function setBand(F, i, b) {
     const old = F.band[i];
@@ -262,7 +271,8 @@ function setBand(F, i, b) {
     _q.setFromAxisAngle(Y, F.yaw[i]); _q2.setFromEuler(_e.set(F.lx[i], 0, F.lz[i])); _q.premultiply(_q2);
     _m.compose(_p.set(F.x[i], F.y[i], F.z[i]), _q, _s.setScalar(F.s[i]));
     // a little colour per plant: yellower or darker, never two neighbours the same
-    const t = F.tint[i]; _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
+    const t = F.tint[i];
+    if (LOOK_NEW) treeTint(t, _c); else _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
     F.ids[i] = P[band].add(F.kind[i], _m, _c, F, i);
     F.active.add(i); FL.stats[band]++;
 }

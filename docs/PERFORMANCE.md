@@ -778,6 +778,39 @@ it now shades with six waves rather than twelve and does without the foam's lace
 which brought it to that. High also draws 171,000 triangles of sea instead of 18,000. On the CPU the sea adds a few
 wave sums a physics step only near the water. What the last bit costs a phone's GPU is not measured.
 
+## Scanned surfaces and the land's shade (22 December 2026)
+
+Other work kept this PC's CPU at 90 to 100%, so as for the sea the change was timed alone: 60 renders of only Home Key's
+ground, strip and apron into a 2560×1440 half-float target, then a wait for the GPU; the median of seven, in a page of
+its own, `?surfaces=old` and `?surfaces=new` in turn, two rounds. Milliseconds a draw, the two rounds.
+
+| Backend | Setting | View | old | new |
+| --- | --- | --- | --- | --- |
+| WebGPU | High | eye height | 1.54 / 1.42 | 1.38 / 1.53 |
+| WebGPU | High | 30 m up | 1.94 / 1.90 | 1.30 / 1.29 |
+| WebGPU | High | 460 m up | 1.20 / 1.18 | 1.44 / 1.32 |
+| WebGPU | Balanced | eye height | 0.76 / 0.70 | 0.83 / 0.86 |
+| WebGPU | Balanced | 30 m up | 0.92 / 0.98 | 0.92 / 0.64 |
+| WebGPU | Balanced | 460 m up | 0.82 / 0.83 | 1.02 / 0.68 |
+| WebGL2 | High | eye height | 1.86 / 1.81 | 1.70 / 1.67 |
+| WebGL2 | High | 30 m up | 2.26 / 2.26 | 1.63 / 1.59 |
+| WebGL2 | High | 460 m up | 1.49 / 1.43 | 1.84 / 1.76 |
+| WebGL2 | Balanced | eye height | 0.89 / 0.87 | 0.91 / 0.75 |
+| WebGL2 | Balanced | 30 m up | 0.99 / 1.04 | 0.91 / 0.77 |
+| WebGL2 | Balanced | 460 m up | 0.81 / 0.89 | 0.99 / 0.86 |
+
+High is 0.3 to 0.7 ms cheaper low down, where the branches skip the surfaces a pixel doesn't show, and 0.1 to 0.35 ms dearer from
+460 m, at 1440p (a quarter of that at 1280×720). Balanced is within its own noise (its first version, which sampled eight
+surfaces and blended three sides on cliffs, was a quarter to a half dearer). The plants' own additions (the land's shade
+per clump, light through leaves) and the grade are not in these numbers; whole frames (`tests/perf.js`, WebGPU, medians of
+three, before Balanced was trimmed) were 27.6 against 27.2 ms on High and 6.2 against 6.0 ms on Balanced in the climb-out, 37.5 against 35.3 ms on High
+and 9.5 against 7.5 ms on Balanced at the strip, where a later check (Balanced) found the same number of objects drawn and 5.9
+against 5.7 ms of the game's own time: the machine's noise is of that size.
+
+Working out the horizons takes 11 to 24 ms on High and 4 to 7 ms on Balanced, once, when Home Key is built. The scans add
+0.80 MB to what a phone fetches (ten colour and ten height pictures of 512²) and 8.95 MB on High, on demand, on top
+of the painted sets (2.6 and 16.5 MB), which the other islands still use.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

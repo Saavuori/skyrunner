@@ -2249,6 +2249,1081 @@
       "lazy": true,
       "version": 1,
       "size": 650828
+    },
+    {
+      "id": "env.surf.asphalt_a",
+      "path": "env/surfaces/asphalt_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 193020
+    },
+    {
+      "id": "env.surf.asphalt_a_512",
+      "path": "env/surfaces/asphalt_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 25338
+    },
+    {
+      "id": "env.surf.asphalt_m",
+      "path": "env/surfaces/asphalt_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 3,
+      "size": 4332
+    },
+    {
+      "id": "env.surf.asphalt_n",
+      "path": "env/surfaces/asphalt_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 347076
+    },
+    {
+      "id": "env.surf.bark_palm_a",
+      "path": "env/surfaces/bark_palm_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 171738
+    },
+    {
+      "id": "env.surf.bark_palm_a_512",
+      "path": "env/surfaces/bark_palm_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 29632
+    },
+    {
+      "id": "env.surf.bark_palm_m",
+      "path": "env/surfaces/bark_palm_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 29988
+    },
+    {
+      "id": "env.surf.bark_palm_n",
+      "path": "env/surfaces/bark_palm_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 617294
+    },
+    {
+      "id": "env.surf.bark_pine_a",
+      "path": "env/surfaces/bark_pine_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 147054
+    },
+    {
+      "id": "env.surf.bark_pine_a_512",
+      "path": "env/surfaces/bark_pine_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 34808
+    },
+    {
+      "id": "env.surf.bark_pine_m",
+      "path": "env/surfaces/bark_pine_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 46730
+    },
+    {
+      "id": "env.surf.bark_pine_n",
+      "path": "env/surfaces/bark_pine_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 441848
+    },
+    {
+      "id": "env.surf.bark_rough_a",
+      "path": "env/surfaces/bark_rough_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 219044
+    },
+    {
+      "id": "env.surf.bark_rough_a_512",
+      "path": "env/surfaces/bark_rough_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 46728
+    },
+    {
+      "id": "env.surf.bark_rough_m",
+      "path": "env/surfaces/bark_rough_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 59106
+    },
+    {
+      "id": "env.surf.bark_rough_n",
+      "path": "env/surfaces/bark_rough_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 681230
+    },
+    {
+      "id": "env.surf.bark_smooth_a",
+      "path": "env/surfaces/bark_smooth_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 229438
+    },
+    {
+      "id": "env.surf.bark_smooth_a_512",
+      "path": "env/surfaces/bark_smooth_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 45360
+    },
+    {
+      "id": "env.surf.bark_smooth_m",
+      "path": "env/surfaces/bark_smooth_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 60352
+    },
+    {
+      "id": "env.surf.bark_smooth_n",
+      "path": "env/surfaces/bark_smooth_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 563504
+    },
+    {
+      "id": "env.surf.basalt_a",
+      "path": "env/surfaces/basalt_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 61204
+    },
+    {
+      "id": "env.surf.basalt_a_512",
+      "path": "env/surfaces/basalt_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 13090
+    },
+    {
+      "id": "env.surf.basalt_m",
+      "path": "env/surfaces/basalt_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 30562
+    },
+    {
+      "id": "env.surf.basalt_n",
+      "path": "env/surfaces/basalt_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 293708
+    },
+    {
+      "id": "env.surf.cliff_rock_a",
+      "path": "env/surfaces/cliff_rock_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 182942
+    },
+    {
+      "id": "env.surf.cliff_rock_a_512",
+      "path": "env/surfaces/cliff_rock_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 37058
+    },
+    {
+      "id": "env.surf.cliff_rock_m",
+      "path": "env/surfaces/cliff_rock_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 38506
+    },
+    {
+      "id": "env.surf.cliff_rock_n",
+      "path": "env/surfaces/cliff_rock_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 406420
+    },
+    {
+      "id": "env.surf.concrete_a",
+      "path": "env/surfaces/concrete_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 78796
+    },
+    {
+      "id": "env.surf.concrete_a_512",
+      "path": "env/surfaces/concrete_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 14314
+    },
+    {
+      "id": "env.surf.concrete_m",
+      "path": "env/surfaces/concrete_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 15778
+    },
+    {
+      "id": "env.surf.concrete_n",
+      "path": "env/surfaces/concrete_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 33466
+    },
+    {
+      "id": "env.surf.coral_rubble_a",
+      "path": "env/surfaces/coral_rubble_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 310820
+    },
+    {
+      "id": "env.surf.coral_rubble_a_512",
+      "path": "env/surfaces/coral_rubble_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 77156
+    },
+    {
+      "id": "env.surf.coral_rubble_m",
+      "path": "env/surfaces/coral_rubble_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 113834
+    },
+    {
+      "id": "env.surf.coral_rubble_n",
+      "path": "env/surfaces/coral_rubble_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 510072
+    },
+    {
+      "id": "env.surf.forest_soil_a",
+      "path": "env/surfaces/forest_soil_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 287234
+    },
+    {
+      "id": "env.surf.forest_soil_a_512",
+      "path": "env/surfaces/forest_soil_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 58848
+    },
+    {
+      "id": "env.surf.forest_soil_m",
+      "path": "env/surfaces/forest_soil_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 58994
+    },
+    {
+      "id": "env.surf.forest_soil_n",
+      "path": "env/surfaces/forest_soil_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 608850
+    },
+    {
+      "id": "env.surf.granite_a",
+      "path": "env/surfaces/granite_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 158952
+    },
+    {
+      "id": "env.surf.granite_a_512",
+      "path": "env/surfaces/granite_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 36198
+    },
+    {
+      "id": "env.surf.granite_m",
+      "path": "env/surfaces/granite_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 32644
+    },
+    {
+      "id": "env.surf.granite_n",
+      "path": "env/surfaces/granite_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 139566
+    },
+    {
+      "id": "env.surf.grass_dry_a",
+      "path": "env/surfaces/grass_dry_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 294028
+    },
+    {
+      "id": "env.surf.grass_dry_a_512",
+      "path": "env/surfaces/grass_dry_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 61064
+    },
+    {
+      "id": "env.surf.grass_dry_m",
+      "path": "env/surfaces/grass_dry_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 90468
+    },
+    {
+      "id": "env.surf.grass_dry_n",
+      "path": "env/surfaces/grass_dry_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 810754
+    },
+    {
+      "id": "env.surf.grass_green_a",
+      "path": "env/surfaces/grass_green_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 3,
+      "size": 202126
+    },
+    {
+      "id": "env.surf.grass_green_a_512",
+      "path": "env/surfaces/grass_green_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 3,
+      "size": 40858
+    },
+    {
+      "id": "env.surf.grass_green_m",
+      "path": "env/surfaces/grass_green_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 66156
+    },
+    {
+      "id": "env.surf.grass_green_n",
+      "path": "env/surfaces/grass_green_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 770734
+    },
+    {
+      "id": "env.surf.jungle_floor_a",
+      "path": "env/surfaces/jungle_floor_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 242556
+    },
+    {
+      "id": "env.surf.jungle_floor_a_512",
+      "path": "env/surfaces/jungle_floor_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 74014
+    },
+    {
+      "id": "env.surf.jungle_floor_m",
+      "path": "env/surfaces/jungle_floor_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 135164
+    },
+    {
+      "id": "env.surf.jungle_floor_n",
+      "path": "env/surfaces/jungle_floor_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 629028
+    },
+    {
+      "id": "env.surf.leaf_litter_a",
+      "path": "env/surfaces/leaf_litter_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 256994
+    },
+    {
+      "id": "env.surf.leaf_litter_a_512",
+      "path": "env/surfaces/leaf_litter_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 66822
+    },
+    {
+      "id": "env.surf.leaf_litter_m",
+      "path": "env/surfaces/leaf_litter_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 75748
+    },
+    {
+      "id": "env.surf.leaf_litter_n",
+      "path": "env/surfaces/leaf_litter_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 605422
+    },
+    {
+      "id": "env.surf.meadow_a",
+      "path": "env/surfaces/meadow_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 4,
+      "size": 129022
+    },
+    {
+      "id": "env.surf.meadow_a_512",
+      "path": "env/surfaces/meadow_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 4,
+      "size": 18154
+    },
+    {
+      "id": "env.surf.meadow_m",
+      "path": "env/surfaces/meadow_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 40828
+    },
+    {
+      "id": "env.surf.meadow_n",
+      "path": "env/surfaces/meadow_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 711460
+    },
+    {
+      "id": "env.surf.moss_rock_a",
+      "path": "env/surfaces/moss_rock_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 284658
+    },
+    {
+      "id": "env.surf.moss_rock_a_512",
+      "path": "env/surfaces/moss_rock_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 64082
+    },
+    {
+      "id": "env.surf.moss_rock_m",
+      "path": "env/surfaces/moss_rock_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 42088
+    },
+    {
+      "id": "env.surf.moss_rock_n",
+      "path": "env/surfaces/moss_rock_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 277400
+    },
+    {
+      "id": "env.surf.pebbles_a",
+      "path": "env/surfaces/pebbles_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 158858
+    },
+    {
+      "id": "env.surf.pebbles_a_512",
+      "path": "env/surfaces/pebbles_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 42980
+    },
+    {
+      "id": "env.surf.pebbles_m",
+      "path": "env/surfaces/pebbles_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 65276
+    },
+    {
+      "id": "env.surf.pebbles_n",
+      "path": "env/surfaces/pebbles_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 425838
+    },
+    {
+      "id": "env.surf.sand_black_a",
+      "path": "env/surfaces/sand_black_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 201480
+    },
+    {
+      "id": "env.surf.sand_black_a_512",
+      "path": "env/surfaces/sand_black_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 36346
+    },
+    {
+      "id": "env.surf.sand_black_m",
+      "path": "env/surfaces/sand_black_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 50748
+    },
+    {
+      "id": "env.surf.sand_black_n",
+      "path": "env/surfaces/sand_black_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 627532
+    },
+    {
+      "id": "env.surf.sand_coarse_a",
+      "path": "env/surfaces/sand_coarse_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 344362
+    },
+    {
+      "id": "env.surf.sand_coarse_a_512",
+      "path": "env/surfaces/sand_coarse_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 83378
+    },
+    {
+      "id": "env.surf.sand_coarse_m",
+      "path": "env/surfaces/sand_coarse_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 114176
+    },
+    {
+      "id": "env.surf.sand_coarse_n",
+      "path": "env/surfaces/sand_coarse_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 743768
+    },
+    {
+      "id": "env.surf.sand_dry_a",
+      "path": "env/surfaces/sand_dry_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 117650
+    },
+    {
+      "id": "env.surf.sand_dry_a_512",
+      "path": "env/surfaces/sand_dry_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 24234
+    },
+    {
+      "id": "env.surf.sand_dry_m",
+      "path": "env/surfaces/sand_dry_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 24140
+    },
+    {
+      "id": "env.surf.sand_dry_n",
+      "path": "env/surfaces/sand_dry_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 283030
+    },
+    {
+      "id": "env.surf.sand_wet_a",
+      "path": "env/surfaces/sand_wet_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 104488
+    },
+    {
+      "id": "env.surf.sand_wet_a_512",
+      "path": "env/surfaces/sand_wet_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 7960
+    },
+    {
+      "id": "env.surf.sand_wet_m",
+      "path": "env/surfaces/sand_wet_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 18056
+    },
+    {
+      "id": "env.surf.sand_wet_n",
+      "path": "env/surfaces/sand_wet_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 57278
+    },
+    {
+      "id": "env.surf.scree_a",
+      "path": "env/surfaces/scree_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 269510
+    },
+    {
+      "id": "env.surf.scree_a_512",
+      "path": "env/surfaces/scree_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 56384
+    },
+    {
+      "id": "env.surf.scree_m",
+      "path": "env/surfaces/scree_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 46130
+    },
+    {
+      "id": "env.surf.scree_n",
+      "path": "env/surfaces/scree_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 511014
+    },
+    {
+      "id": "env.surf.soil_brown_a",
+      "path": "env/surfaces/soil_brown_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 371472
+    },
+    {
+      "id": "env.surf.soil_brown_a_512",
+      "path": "env/surfaces/soil_brown_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 81150
+    },
+    {
+      "id": "env.surf.soil_brown_m",
+      "path": "env/surfaces/soil_brown_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 95776
+    },
+    {
+      "id": "env.surf.soil_brown_n",
+      "path": "env/surfaces/soil_brown_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 763266
+    },
+    {
+      "id": "env.surf.soil_red_a",
+      "path": "env/surfaces/soil_red_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 186000
+    },
+    {
+      "id": "env.surf.soil_red_a_512",
+      "path": "env/surfaces/soil_red_a_512.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 38376
+    },
+    {
+      "id": "env.surf.soil_red_m",
+      "path": "env/surfaces/soil_red_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 108500
+    },
+    {
+      "id": "env.surf.soil_red_n",
+      "path": "env/surfaces/soil_red_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 787538
+    },
+    {
+      "id": "env.surf.asphalt_h",
+      "path": "env/surfaces/asphalt_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 31864
+    },
+    {
+      "id": "env.surf.bark_palm_h",
+      "path": "env/surfaces/bark_palm_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 44932
+    },
+    {
+      "id": "env.surf.bark_pine_h",
+      "path": "env/surfaces/bark_pine_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 38778
+    },
+    {
+      "id": "env.surf.bark_rough_h",
+      "path": "env/surfaces/bark_rough_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 19538
+    },
+    {
+      "id": "env.surf.bark_smooth_h",
+      "path": "env/surfaces/bark_smooth_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 71114
+    },
+    {
+      "id": "env.surf.basalt_h",
+      "path": "env/surfaces/basalt_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 8874
+    },
+    {
+      "id": "env.surf.cliff_rock_h",
+      "path": "env/surfaces/cliff_rock_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 13862
+    },
+    {
+      "id": "env.surf.concrete_h",
+      "path": "env/surfaces/concrete_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 63780
+    },
+    {
+      "id": "env.surf.coral_rubble_h",
+      "path": "env/surfaces/coral_rubble_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 31420
+    },
+    {
+      "id": "env.surf.forest_soil_h",
+      "path": "env/surfaces/forest_soil_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 18908
+    },
+    {
+      "id": "env.surf.granite_h",
+      "path": "env/surfaces/granite_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 10966
+    },
+    {
+      "id": "env.surf.grass_dry_h",
+      "path": "env/surfaces/grass_dry_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 84968
+    },
+    {
+      "id": "env.surf.grass_green_h",
+      "path": "env/surfaces/grass_green_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 81742
+    },
+    {
+      "id": "env.surf.jungle_floor_h",
+      "path": "env/surfaces/jungle_floor_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 31184
+    },
+    {
+      "id": "env.surf.leaf_litter_h",
+      "path": "env/surfaces/leaf_litter_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 52898
+    },
+    {
+      "id": "env.surf.meadow_h",
+      "path": "env/surfaces/meadow_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 77504
+    },
+    {
+      "id": "env.surf.moss_rock_h",
+      "path": "env/surfaces/moss_rock_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 6668
+    },
+    {
+      "id": "env.surf.pebbles_h",
+      "path": "env/surfaces/pebbles_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 27816
+    },
+    {
+      "id": "env.surf.sand_black_h",
+      "path": "env/surfaces/sand_black_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 21998
+    },
+    {
+      "id": "env.surf.sand_coarse_h",
+      "path": "env/surfaces/sand_coarse_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 47666
+    },
+    {
+      "id": "env.surf.sand_dry_h",
+      "path": "env/surfaces/sand_dry_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 39078
+    },
+    {
+      "id": "env.surf.sand_wet_h",
+      "path": "env/surfaces/sand_wet_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 69586
+    },
+    {
+      "id": "env.surf.scree_h",
+      "path": "env/surfaces/scree_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 30132
+    },
+    {
+      "id": "env.surf.soil_brown_h",
+      "path": "env/surfaces/soil_brown_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 24156
+    },
+    {
+      "id": "env.surf.soil_red_h",
+      "path": "env/surfaces/soil_red_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 79718
     }
   ]
 }

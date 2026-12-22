@@ -18,6 +18,7 @@ import { kit } from "./envkit.js";
 import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
+import { scanned, stripMaterial } from "./scanground.js";
 
 // the runway numbers: one material for every strip, its texture all 36 numbers in a 6 × 6 grid (a new material is a new
 // shader to prepare, tens of milliseconds on a phone, and the generated world builds strips as the aircraft flies)
@@ -207,9 +208,10 @@ export function buildRunway(is, opts = {}) {
         if (m.vertexColors) { geo.userData.w = w; geo.userData.segs = segs; lookColours(geo, lookCol, look); }
         const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me;
     };
-    const SM = paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
+    const scan = paved && !opts.ground && scanned(is);   // the scanned surfaces' test area
+    const SM = scan ? stripMaterial("paved", AF.asphalt) : paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
     flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
-    const AM = paved ? AF.apron : SM;
+    const AM = scan ? stripMaterial("apron", AF.apron) : paved ? AF.apron : SM;
     flat(16, 14, AM, rw.hw + 7, 0);
     flat(40, 76, AM, rw.hw + 30, 0);
     // paved: all white paint in one mesh (edge lines, centre line, threshold bars, aiming points) and tyre marks.
