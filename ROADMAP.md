@@ -1053,6 +1053,19 @@ the asset manifest and the service worker are not changed, and the web game does
 - **Renders** (`docs/art/helicopter/`): hovering over the strip, in flight along the coast, the pilot's view, the
   panel, the cabin through the left door, the rotor head, parked with the doors open, top and side.
 
+## The Blank, and the animals that live there
+
+The second authored island (`docs/EPIC_ISLANDS.md` has where everything is; the README deliberately does not).
+
+- **A living island:** nine prehistoric species in herds that graze, drink, walk worn trails between their haunts, look up at a low aircraft and run from a very low
+  one; a hunter that tracks them; pterosaurs that come out to fly off your wing; something in the lake that breathes and dives. Usable by any
+  authored island as plain data. Feet keep to the ground and never slide.
+- **The island:** a ring of walls in cloud that never lifts, one river mouth where it does for a few hours after dawn, a valley, a lake, a gravel bar to
+  land on by your own judgement, and twelve hidden things. On no chart until Veilcrown's last secret is found.
+- **Sound:** the animals' calls, footfalls and wingbeats, and the forest by day and night, on Veilcrown too. All synthesised.
+- **Veilcrown:** the longnecks at the Mere before sunrise, more variety among the crowns from above, rock without a weave in it from afar, steadier
+  reflections in the lake, a third fewer forest draws.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

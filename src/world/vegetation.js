@@ -77,7 +77,8 @@ export let papis = [], socks = [];
 function slopeY(is, x, z) { const dx = landH(is, x + 2, z) - landH(is, x - 2, z), dz = landH(is, x, z + 2) - landH(is, x, z - 2); return 4 / Math.hypot(dx, dz, 4); }
 export function buildLand(is) {
     // a strip on an authored island: its ground and forest are drawn by world/epicland.js
-    if (is.epic) { const grp = new THREE.Group(); grp.add(buildRunway(is, { groundColour: [86, 108, 58], sister: false, models: is.sub ? ["windsock"] : ["windsock", "fuel_tank"], lights: !is.sub })); scene.add(grp); is.mesh = grp; SHORE.dirty = true; return; }
+    // (nothing at all marks one that nobody made)
+    if (is.epic) { const grp = new THREE.Group(); if (!is.unmarked) grp.add(buildRunway(is, { groundColour: [86, 108, 58], sister: false, models: is.sub ? ["windsock"] : ["windsock", "fuel_tank"], lights: !is.sub })); scene.add(grp); is.mesh = grp; SHORE.dirty = true; return; }
     const hq = save.gfx === "high", size = is.R * 2.7, seg = Math.min(hq ? 200 : 140, Math.round(size / (hq ? 8.5 : 12)));
     const g = new THREE.PlaneGeometry(size, size, seg, seg);
     g.rotateX(-Math.PI / 2);

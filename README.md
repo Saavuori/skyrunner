@@ -119,7 +119,9 @@ On a clear day, look east from Home Key. The broken crown on the horizon, with s
 - **Hidden things:** Veilcrown has twelve: rocks to fly through, a lake behind a ridge, an aircraft the forest never let go of, a camp whose people left in a hurry, and lights in the trees that only come on after dark. Some are found by flying through them, some by passing close and low, one by landing. Each pays a few coins once and tells you something; finding all twelve pays a good deal more. The island's panel on the map says how many you have found, marks them, and gives hints for the next few.
 - **Mind the water and the rock:** on wheels the lake and rivers are no more a runway than the sea is; with *Floats* fitted, the crater lake is as calm a landing as you will find. Arches are as hard as they look.
 
-It is worth going at different hours: before eight for the mist, late in the afternoon when the sun shines straight in through the Cleft, and at night for the north shore.
+It is worth going at different hours: before eight for the mist, late in the afternoon when the sun shines straight in through the Cleft, and at night for the north shore. Turn the sound up, too: the forest has a good deal to say, and it is not the same by day as by night.
+
+Veilcrown is not the only one. Find everything it hides, and read what the last page says. Take a full tank, go early, and when you get there fly gently: whatever is quiet when you arrive may not have seen an aircraft before.
 
 ## Beyond the archipelago
 

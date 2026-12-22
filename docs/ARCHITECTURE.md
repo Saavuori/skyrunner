@@ -78,6 +78,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/epicland.js` | Drawing one: which tiles, the ground's material (three-sided rock, moss, canopy, shores), the haze over something tall (`tallHaze`), the forest's chunks, the light under the trees; `epicFrame` once a frame, `epicReady` for the tests. |
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
+| The great animals | `data/creatures.js`, `life/herds.js`, `life/creatures.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
@@ -342,6 +343,31 @@ strip's ground, every way in, every gate's opening), then `node tests/fixtures/m
 
 **For the VR port**: `world/epic.js` and `finds.js` line by line (the `epic` part of `determinism.json` holds 400 heights,
 the water, woods, solids, strips, and digests of a tile, a chunk of forest and a solid); `epicgen.js` as jobs.
+
+## The great animals
+
+An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become animals in three steps:
+
+- **`life/herds.js`, what they do.** `makeHerds(D, C, art, { share, seed })` places every animal (seeded) and returns `step(dt, P, eye)`, `agents`
+  and `herds`. P is the aircraft from the island's middle, or null. A herd rests at a haunt (each animal by itself: grazing, moving on a few
+  steps, drinking at the waterline), then walks a trail to another. `mind()` is what it makes of an aircraft or the hunter: heads up,
+  a call, then by its nerve it stays, or bolts along the clearest line. The hunter follows the trails to the nearest herd, circles it and charges. The
+  pterosaurs steer for a place off a slow aircraft's wingtip. **An animal only moves in a clip made for moving, at that clip's speed ±15%
+  with the clip's rate to match, and never turns on the spot**, so feet do not slide; keep that rule in anything added (a test measures it).
+  A herd over 1,200 m from the camera is stepped every fourth frame. About 0.1 ms a frame for The Blank's 150 on a desktop. What they do need not be
+  the same twice, so this may use `Math.*`; nothing in it shapes the world.
+- **`life/creatures.js`, how they look.** One material a species and level of detail, one instanced draw each. The vertex shader reads the pose
+  from the bone texture (two rows of the clip it is in, and of the one it is leaving, mixed). The nearest one (Balanced) or three (High) are the full model,
+  with its four bones a vertex read from the same texture, so there is no mixer and no change of pose when one takes over. A soft patch under each
+  sets its feet down; High casts real shadows from the nearer ones. Nothing is fetched until the island is within `TIERS.wake`; the full models only as
+  one comes close. `seenOn(view)` hands `finds.js` the species seen since last asked (`how: "see"`).
+- **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
+  the forest's insects, birds and night. All made here; loudness, dullness, side and delay from where each is.
+
+**An island on no chart** has `clue: "<island>"`: `discovery.js` (`clued`) leaves it out of rumours, sightings and charting until every find
+of that island is made (`followClue` then adds the lead at once). A place with `unmarked: true` is ground that happens to be level: no lights, windsock,
+markings or cleared approach, and only the fuel `data/services.js` STRIPS.wild gives it. `mists` with `ring` lie along a crown's crest; kind 5 lifts for a while after
+first light (`doorAt`).
 
 ## Inland water
 

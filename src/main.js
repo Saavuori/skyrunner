@@ -58,6 +58,8 @@ import "./world/terrain.js";
 import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
 import * as finds from "./finds.js";
+import { LIFE } from "./life/creatures.js";
+import { VOICES } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
 import { waterSound } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
@@ -379,7 +381,7 @@ window.__sky = {
     // the authored aircraft and the post-processing (step 4a)
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
-    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds,
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
     // the scanned surfaces and the land's shade (render/surfaces.js, world/scanground.js)

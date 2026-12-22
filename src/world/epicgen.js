@@ -3,7 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { clearOfStrips, epicIsle, onStrip, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { clearOfStrips, epicIsle, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { PLANTS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 
@@ -50,16 +50,27 @@ function wetness(C, x, z, h) {
     let w = 0;
     for (const l of C.lakes) { const dx = x - l.x, dz = z - l.z; if (dx > l.rmax + 30 || dx < -l.rmax - 30 || dz > l.rmax + 30 || dz < -l.rmax - 30) continue; const d = hypot(dx, dz) - ringAt(l.T, ringPos(dx, dz)); w = Math.max(w, smooth(14, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); w = Math.max(w, smooth(q.w + 13, q.w + 2, q.d) * smooth(q.level + 6, q.level + 1, h)); }
+    // (a strip nobody made is a bank of the river's own gravel)
+    for (const p of C.strips) if (p.unmarked) { const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = Math.abs(px * p.dz - pz * p.dx) + 7 * gnoise(x / 31, z / 31, 79); w = Math.max(w, smooth(46, 8, a) * smooth(p.hw + 24, p.hw + 6, c)); }
     return w;
 }
 // ground worn bare or mown: the strips' surroundings and the glades people use
 function worn(C, x, z) {
     let w = 0;
-    for (const p of C.strips) { const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; w = Math.max(w, smooth(50, 10, a) * smooth(p.hw + 40, p.hw + 8, c > 0 ? c - 60 : -c)); }
+    for (const p of C.strips) { if (p.unmarked) continue; const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; w = Math.max(w, smooth(50, 10, a) * smooth(p.hw + 40, p.hw + 8, c > 0 ? c - 60 : -c)); }
     return w;
 }
 
-export const trodden = (C, x, z) => { let w = 0; for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
+// (and the trails the herds have worn)
+const trails = new Map();
+function trailsOf(C) {
+    let L = trails.get(C.D.key);
+    if (!L) trails.set(C.D.key, L = (C.D.trails || []).map(t => { const P = smoothPath(t.map(p => typeof p === "string" ? C.D.haunts[p].at : p).map(p => [p[0], p[1], 0, 0])); return { P, B: P.box }; }));
+    return L;
+}
+const tp = {};
+function trail(C, x, z) { let w = 0; for (const { P, B } of trailsOf(C)) { if (x < B[0] - 14 || x > B[2] + 14 || z < B[1] - 14 || z > B[3] + 14) continue; const d = pathAt(P, x, z, tp).d + 3 * gnoise(x / 19, z / 19, 78); w = Math.max(w, 0.75 * smooth(8, 2.5, d)); } return w; }
+export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
 
 // ---------- the relief map ----------
 // Rows j0..j1 of an N × N picture of the whole island (2R across): height, the normal's x and z, canopy. The far ground's
@@ -127,16 +138,20 @@ export function buildWoods(key, x0, z0, size, under) {
             if (up < 0.76 || h > W.line[0] + 60 * b) { kind = a < 0.86 ? SR : SF; sc = 1.1 + b * 1.5; }
             else if (a < giants && up > 0.84 && h < 700) { kind = RF; sc = 1.75 + b * 0.75; }
             else if (a < 0.4) { kind = RF; sc = 0.6 + b * 0.8; }
-            else if (a < 0.7) { kind = BL; sc = 0.8 + b * 1.05; }
+            else if (a < 0.7 - (W.stars || 0)) { kind = BL; sc = 0.8 + b * 1.05; }
+            // palms standing through the canopy (stars: how many): stars among the domes from above
+            else if (a < 0.7) { kind = palm[b * 4 | 0]; sc = 1.15 + b * 0.55; }
             else if (a < 0.725) { kind = FT; sc = 0.9 + b * 0.5; }
             // the understorey: broad bushes filling in under the crowns
             else { kind = a < 0.95 ? SR : SF; sc = 1.7 + b * 1.7; }
-        } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < 0.8 ? SR : SF; sc = 0.8 + b * 1.1; }
-        if (kind < 0) continue;
+        } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
+        if (kind < 0 || (C.D.trails && C.D.trails.length && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
     }
+    // the elders: trees by themselves, never thinned out
+    for (const e of W.elders || []) if (e[0] >= x0 && e[0] < x0 + size && e[1] >= z0 && e[1] < z0 + size) list.push([RF, e[0], at(e[0], e[1]) - 1, e[1], e[2], 1, 0, 0.5, 0, 0]);
     list.sort((p, q) => p[6] - q[6]);
     const N = list.length, col = (k, T) => T.from(list, p => p[k]);
     const out = { n: N, kind: col(0, Uint8Array), x: col(1, Float32Array), y: col(2, Float32Array), z: col(3, Float32Array), s: col(4, Float32Array), yaw: col(5, Float32Array), keep: col(6, Float32Array), tint: col(7, Float32Array), lx: col(8, Float32Array), lz: col(9, Float32Array) };

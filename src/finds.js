@@ -1,7 +1,7 @@
 // ---------- finds: the hidden things of the authored islands ----------
 // The rules, apart from how they look (world/epicfinds.js) and how the map shows them (ui/atlas.js). Each island lists its
 // hidden things (src/data/epic.js finds); a save keeps the ones found, by their IDs (epic.<island>.find.<key>), in the
-// order they were found. A thing is found by flying through it, by coming near and low enough, or by landing there; it
+// order they were found. A thing is found by flying through it, by coming near and low enough, by seeing the animal, or by landing there; it
 // pays its coins once, and all of an island's finds pay a bonus once more. The atlas gives hints for the ones not found
 // yet, HINTS at first and one more for each find, in the island's own order.
 // Pure functions over a save (anything with finds and coins): no DOM, no three.js. tick.js calls look() in the fixed
@@ -22,7 +22,7 @@ export function hints(s, isle) {
     return left.slice(0, HINTS + Math.min(2, Math.floor(foundOf(s, isle).length / 3)));
 }
 // whether the flight from p to q (home frame, y over the sea) went through a gate, or passed near enough to a thing
-export function passes(isle, f, p, q, { night = false } = {}) {
+export function passes(isle, f, p, q, { night = false, seen = null } = {}) {
     const x = isle.X + f.at[0], z = isle.Z + f.at[1];
     if (f.how === "gate") {
         // its plane is square to its heading: the crossing point must lie in the opening
@@ -31,6 +31,8 @@ export function passes(isle, f, p, q, { night = false } = {}) {
         const t = a / (a - b), cx = p.x + (q.x - p.x) * t - x, cz = p.z + (q.z - p.z) * t - z, y = p.y + (q.y - p.y) * t, side = cx * -nz + cz * nx;
         return side >= -f.w && side <= f.w && y >= f.y[0] && y <= f.y[1];
     }
+    // seen by the pilot: the animals of that species near enough lately (src/life/creatures.js says which)
+    if (f.how === "see") return !!seen && seen.has(f.species);
     if (f.how !== "near" || (f.night && !night)) return false;
     if (hypot(q.x - x, q.z - z) > f.r) return false;
     if (f.below !== undefined && q.y > f.below) return false;

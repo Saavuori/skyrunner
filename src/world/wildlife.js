@@ -1,11 +1,10 @@
 import * as THREE from "three";
 import { attribute, cameraPosition, cos, cross, float, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
-import { getAsset, listedAsset, wantAsset } from "../assets.js";
+import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
 import { rng } from "../util.js";
 import { woodsAt } from "./epic.js";
 import { lightAt, tallHaze } from "./epicland.js";
-import { clock } from "./daytime.js";
 import { st } from "../flight/physics.js";
 
 // ---------- the authored islands' animals ----------
@@ -13,8 +12,7 @@ import { st } from "../flight/physics.js";
 // draw of a model from the pack (assets/epic/props.glb, made from art/export/quest/props by art/scripts/epic/pack.py); the
 // vertex shader moves them (round their rings, across the water, wings beating, necks down to graze), so hundreds of
 // birds cost the processor nothing. Those with `stir` scatter up and outwards as the aircraft comes near and settle again.
-// An entry with `creature` is a large animal made apart from the rest: its model is the asset "epic.creature.<name>" (a GLB
-// whose first clip is its walk, or its only one), looked for in the assets' manifest and left out while it isn't there.
+// The great animals are apart from these: src/life/.
 
 // ---------- the pack: every small model by name, each one geometry with its moving parts marked ----------
 // aPart: the part's hinge (x, y, z, in the model) and what it is: 0 body, 1 a left wing, 2 a right wing, 3 a neck, 4 a tail
@@ -109,14 +107,12 @@ function placeAll(V, L, seed) {
     return out;
 }
 export function makeLife(V) {
-    const life = { groups: [], creatures: [], on: false };
+    const life = { groups: [], on: false };
     wantPack().then(P => { if (P && !V.dead) life.ready = true; });
-    V.isle.D.life.forEach((L, i) => { if (L.creature) wantCreature(V, life, L, i); });
     return life;
 }
 function build(V, life) {
     V.isle.D.life.forEach((L, i) => {
-        if (L.creature) return;
         const src = pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
         const list = placeAll(V, L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
@@ -137,26 +133,4 @@ export function lifeFrame(V, cam, t, dt) {
         const D = Math.hypot(st.pos.x - g.x, st.pos.z - g.z) - g.L.r * 0.6, want = D < g.L.stir ? 1 - Math.max(0, D) / g.L.stir : 0, u = g.U.stir;
         u.value += (want - u.value) * Math.min(1, dt * (want > u.value ? 0.9 : 0.12));
     }
-    for (const c of life.creatures) creatureFrame(V, c, cam, t, dt);
-}
-
-// ---------- the large animals ----------
-async function wantCreature(V, life, L, i) {
-    const id = "epic.creature." + L.creature;
-    if (!await listedAsset(id)) return;
-    const g = await wantAsset(id);
-    if (!g || V.dead) return;
-    const { clone } = await import("three/addons/utils/SkeletonUtils.js"), list = placeCreatures(V, L, V.isle.D.seed + 900 + i);
-    for (const q of list) {
-        const o = clone(g.scene); o.position.set(q[0], q[1], q[2]); o.rotation.y = q[3]; o.scale.setScalar(q[7]); o.visible = false;
-        const mix = g.animations.length ? new THREE.AnimationMixer(o) : null; if (mix) { const a = mix.clipAction(g.animations[0]); a.time = q[5]; a.play(); }
-        V.group.add(o); life.creatures.push({ L, o, mix, q });
-    }
-}
-// wading: in shallow water by the shore; else as the small animals are placed
-const placeCreatures = (V, L, seed) => L.move !== "wade" ? placeAll(V, L, seed) : (() => { const C = V.isle.C, r = rng(seed), out = []; for (let k = 0; k < 4000 && out.length < L.n; k++) { const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, w = C.water(x, z), h = C.ground(x, z); if (w === null || w - h > 1.6 || w - h < 0.3 || out.some(q => Math.hypot(q[0] - x - V.isle.X, q[2] - z - V.isle.Z) < 25)) continue; out.push([x + V.isle.X, h, z + V.isle.Z, r() * 6.2832, 1, r() * 9, 1, (L.size || 1) * (0.9 + r() * 0.25)]); } return out; })();
-function creatureFrame(V, c, cam, t, dt) {
-    const H = c.L.hours, on = !H || (clock >= H[0] && clock <= H[1]), d = Math.hypot(cam.x - c.o.position.x, cam.y - c.o.position.y, cam.z - c.o.position.z);
-    c.o.visible = on && d < 2500;
-    if (c.o.visible && c.mix && d < 900) c.mix.update(dt);
 }
