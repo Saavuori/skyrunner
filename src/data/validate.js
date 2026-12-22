@@ -649,7 +649,7 @@ export function validateContent(C = CONTENT) {
 
     // the scanned surfaces (render/surfaces.js) and where they are used
     {
-        const { SURFACES: SF, TIERS: ST, AREA, AREA_LAYERS, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS } = C.surfaces;
+        const { SURFACES: SF, TIERS: ST, AREA, AREA_LAYERS, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
         for (const [n, s] of Object.entries(SF)) {
             const w = `surfaces.SURFACES.${n}`;
             num(`${w}.m`, s.m, 0.3, 40); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, 1); num(`${w}.heightMean`, s.heightMean, 0, 1);
@@ -665,8 +665,10 @@ export function validateContent(C = CONTENT) {
         if (ST.balanced.size > 512 || ST.balanced.data) bad("surfaces.TIERS.balanced", "a phone fetches the 512² colour and height only");
         int("surfaces.GRADE.size", GRADE.size, 8, 64); num("surfaces.GRADE.shoulder", GRADE.shoulder, 0.4, 0.95); num("surfaces.GRADE.top", GRADE.top, 0.9, 1); num("surfaces.GRADE.toe", GRADE.toe, 0, 0.1);
         for (const k of ["contrast", "greens", "greenHue", "blues"]) num(`surfaces.GRADE.${k}`, GRADE[k], 0, 1);
+        num("surfaces.ASPHALT.contrast", ASPHALT.contrast, 0, 5); num("surfaces.ASPHALT.grain", ASPHALT.grain, 0, 8); num("surfaces.ASPHALT.fine", ASPHALT.fine, 0.05, 1); num("surfaces.ASPHALT.near", ASPHALT.near, 5, 500);
+        for (const [k, hi] of [["ground", 1], ["least", 1], ["dusk", 20], ["lessBlue", 1], ["goldSun", 2]]) num(`surfaces.SHADE.${k}`, SHADE[k], 0, hi);
         num("surfaces.GRADE.sat", GRADE.sat, 0, 2);
-        for (const [w, l] of [["GRADE.warm", GRADE.warm], ["GRADE.cool", GRADE.cool], ["COVER_TINT", COVER_TINT], ...TREE_TINTS.map((l, i) => [`TREE_TINTS[${i}]`, l])]) l.forEach((v, i) => num(`surfaces.${w}[${i}]`, v, 0.2, 2));
+        for (const [w, l] of [["GRADE.warm", GRADE.warm], ["GRADE.cool", GRADE.cool], ["COVER_TINT", COVER_TINT], ["GRASS_BALANCED", GRASS_BALANCED], ["SOIL_TONE", SOIL_TONE], ["ASPHALT.tint", ASPHALT.tint], ["SHADE.tint", SHADE.tint], ...GRASS_TONES.map((l, i) => [`GRASS_TONES[${i}]`, l]), ...TREE_TINTS.map((l, i) => [`TREE_TINTS[${i}]`, l])]) l.forEach((v, i) => num(`surfaces.${w}[${i}]`, v, 0.2, 2));
     }
     // the authored islands
     {

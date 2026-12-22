@@ -10,6 +10,9 @@ import { sun } from "./sky.js";
 const N = 256;
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 const A = blank(), B = blank();
+// (three.js keeps a copy of these for each object drawn and writes it again when one has changed: some fifty writes a
+// frame on Balanced and two hundred on High if they followed the sun every frame. So they are set twice a second,
+// world/scanground.js scanFrame, in which the sun moves a fortieth of a degree)
 // the sun's direction as weights of the eight horizon directions, and its height (its sine)
 export const uSunA = uniform(new THREE.Vector4()), uSunB = uniform(new THREE.Vector4()), uSunSin = uniform(1);
 // how soft the edge of a hill's shadow is (in sines), and how much of the evening sun's warm glow (the bright sky round

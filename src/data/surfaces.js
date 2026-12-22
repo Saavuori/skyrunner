@@ -61,7 +61,8 @@ export const BARKS = { "veg.Bark": "bark_rough", "veg.PalmBark": "bark_palm" };
 // The grass and forest floor (linear, multipliers): in the hollows, and on the dry backs. The scans are of a lawn in a
 // northern summer; seen from the air a tropical island's grass is deeper and greener
 export const GRASS_TONES = [[0.44, 0.7, 0.42], [0.66, 0.79, 0.52]];
-export const GRASS_BALANCED = 0.78;   // (its one picture a slot, without occlusion from the scan's own, comes out paler)
+export const GRASS_BALANCED = [0.62, 0.78, 0.5];   // (its one picture a slot, without occlusion from the scan's own, comes out paler)
+export const SOIL_TONE = [0.8, 0.68, 0.55];   // bare soil between the grass: browner than the scan, which is of a dry, dusty one
 // The runway: tint, darker than the scan; contrast, its stones against its average; grain, how strongly the same scan at
 // `fine` of its size shows over it, within `near` metres
 export const ASPHALT = { tint: [0.6, 0.6, 0.62], contrast: 2, grain: 4.2, fine: 0.22, near: 90 };

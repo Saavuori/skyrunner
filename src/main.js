@@ -63,7 +63,7 @@ import { waterSound } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
-import { SCAN, scanFrame } from "./world/scanground.js";
+import { SCAN, scanFrame, sunPast } from "./world/scanground.js";
 import { SURF as SCANS } from "./render/surfaces.js";
 import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCover } from "./world/groundcover.js";
 import { BF, biomeFloraHomeItems } from "./world/biomeflora.js";
@@ -383,7 +383,7 @@ window.__sky = {
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
     // the scanned surfaces and the land's shade (render/surfaces.js, world/scanground.js)
-    SCAN, SCANS,
+    SCAN, SCANS, sunPast,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself
     discovery, tracks, legText, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn

@@ -9,7 +9,7 @@ import { floor, noiseTex, seaU } from "../render/sea.js";
 import { sun } from "../render/sky.js";
 import { inCraftLight, landLightHour, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
 import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, wetten } from "../render/surfaces.js";
-import { AREA, AREA_LAYERS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
+import { AREA, AREA_LAYERS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
@@ -57,13 +57,13 @@ function landMaterial(lib) {
         // the weights' own edges broken up, or the vertices' triangles would show between them
         const total = A.x.add(A.y).add(A.z).add(A.w).add(B.x).add(B.y), rag = n3.r.sub(0.5).mul(0.3).add(n2.g.sub(0.5).mul(0.2));
         const fine = texture(noiseTex, P.xz.div(13)).toVar();
-        const list = [], grass = mix(vec3(...GRASS_TONES[0]), vec3(...GRASS_TONES[1]), smoothstep(0.3, 0.7, n1.g.mul(0.5).add(n2.g.mul(0.5)))).mul(hq ? 1 : GRASS_BALANCED).toVar();
+        const list = [], grass = mix(vec3(...GRASS_TONES[0]), vec3(...GRASS_TONES[1]), smoothstep(0.3, 0.7, n1.g.mul(0.5).add(n2.g.mul(0.5)))).mul(hq ? vec3(1) : vec3(...GRASS_BALANCED)).toVar();
         for (const [slot, ls] of Object.entries(AREA_LAYERS)) {
             let w = slots[slot].div(max(total, 0.001));
             w = clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))), 0, 1);
             // (loose sand drifts over what grows at its edge: a thinning cover, in tongues tens of metres long, then
-            // patches, then handfuls)
-            if (slot === "sand") w = smoothstep(0.14, 0.82, w.add(n2.r.sub(0.5).mul(0.55).add(n3.r.sub(0.5).mul(0.75)).add(fine.r.sub(0.5).mul(0.6)).mul(w.mul(w.oneMinus()).mul(2.8)))).mul(1.35);
+            // patches, then handfuls; not on the beach itself, where the waves keep it bare)
+            if (slot === "sand") w = clamp(w.mul(smoothstep(7, 3, positionWorld.y).add(1)), 0, 1), w = smoothstep(0.14, 0.82, w.add(n2.r.sub(0.5).mul(0.55).add(n3.r.sub(0.5).mul(0.75)).add(fine.r.sub(0.5).mul(0.6)).mul(w.mul(w.oneMinus()).mul(2.8)))).mul(1.35);
             if (ls.length === 1) { list.push([ls[0], w, slot]); continue; }
             const k = slot === "rock" ? smoothstep(0.55, 0.8, N.y.add(n2.r.sub(0.5).mul(0.5))) : smoothstep(0.4, 0.62, n2.r.mul(0.6).add(n1.g.mul(0.4)));
             // (Balanced samples one of the two, turned towards the other's colour)
@@ -73,6 +73,7 @@ function landMaterial(lib) {
         const r = blendLayers(list.map(([name, w0, slot, tint]) => { const w = w0.toVar(); const s = lib.layer(name, { P, N, g, w, dist, cliff: slot === "rock", pick: n2.g, scale: hq ? 1 : BALANCED_SCALE[slot] || BALANCED_SCALE.other });
             if (tint) s.albedo.mulAssign(tint);
             if (slot === "grass" || slot === "forest") s.albedo.mulAssign(grass);
+            if (slot === "dirt") s.albedo.mulAssign(vec3(...SOIL_TONE));
             // the rock face's own large shapes: the same scan fourteen times its size (38 m) over itself, its light and dark
             // and its bump, so a cliff has ledges and clefts from afar; and dark streaks where water runs down it
             if (hq && name === "cliff_rock") {
@@ -233,18 +234,19 @@ export function sunPast(p, d, G = SCAN.grid) {
 for (const m of Object.values(PM)) inCraftLight(m);
 
 // ---------- each frame ----------
-const AREA_AT = { is: null }, _d = new THREE.Vector3(), _w = new Float32Array(8);
+const AREA_AT = { is: null, t: 1, craft: 1 }, _d = new THREE.Vector3(), _w = new Float32Array(8);
 // dt: seconds; rain: how hard it rains at the camera (0 to 1); damp: how wet the weather leaves things anyway
 export function scanFrame(dt, rain = 0, damp = 0) {
     if (!SCAN.on) return;
     _d.copy(sun.position).sub(sun.target.position).normalize();
-    sunWeights(_d.x, _d.z, _w); uSunA.value.fromArray(_w, 0); uSunB.value.fromArray(_w, 4); uSunSin.value = _d.y;
+    // (the uniforms only as often as it shows: render/landlight.js says why)
+    if ((AREA_AT.t += dt) > 0.5 || Math.abs(_d.y - uSunSin.value) > 0.002) { AREA_AT.t = 0; sunWeights(_d.x, _d.z, _w); uSunA.value.fromArray(_w, 0); uSunB.value.fromArray(_w, 4); uSunSin.value = _d.y; landLightHour(_d.y); }
     const is = AREA_AT.is || (AREA_AT.is = byId(AREA[0])), k = is && atHome() ? 1 - smooth(is.R * 1.3, is.R * 1.5, hypot(camera.position.x - is.x, camera.position.z - is.z)) : 0;
-    landLightOn(atHome()); landLightHour(_d.y);
-    const c = atHome() ? 0.12 + 0.88 * sunPast(st.pos, _d) : 1; uCraftSun.value += (c - uCraftSun.value) * Math.min(1, dt * 6 + (dt ? 0 : 1));
+    landLightOn(atHome());
+    const c = atHome() ? 0.12 + 0.88 * sunPast(st.pos, _d) : 1; AREA_AT.craft += (c - AREA_AT.craft) * Math.min(1, dt * 6 + (dt ? 0 : 1)); uCraftSun.value = Math.round(AREA_AT.craft * 50) / 50;
     uCover.value.setRGB(...COVER_TINT.map(v => 1 + (v - 1) * k));
     // it wets within half a minute and dries in a few
     const to = SCAN.wetTo ?? Math.max(Math.min(1, rain * 1.5), damp);
     SCAN.wet += (to - SCAN.wet) * Math.min(1, dt / (to > SCAN.wet ? 12 : 90));
-    uWet.value = SCAN.wetTo ?? SCAN.wet;
+    uWet.value = SCAN.wetTo ?? Math.round(SCAN.wet * 100) / 100;
 }

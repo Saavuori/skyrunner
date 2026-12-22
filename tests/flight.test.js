@@ -2868,6 +2868,15 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const t = G.gradeTable(), s = G.gradeStrip(), N = 32, same = [[3, 9, 20], [31, 0, 5]].every(([r, g, b]) => [0, 1, 2].every(k => t[((b * N + g) * N + r) * 4 + k] === s[((N - 1 - g) * N * N + b * N + r) * 4 + k]));
         check("the grade keeps greys in order and whites white, and calms screen greens", rising && tint < 0.06 && Math.max(...white) - Math.min(...white) < 0.005 && white[0] > 0.95 && leaf[1] - leaf[0] < 0.45 && same, `greys tinted by at most ${tint.toFixed(3)}, white ${white.map(v => v.toFixed(3)).join(" ")}, a screen green ${leaf.map(v => v.toFixed(2)).join(" ")}; the strip for Unity is the same table`);
     }
+    // the aircraft in a hill's shadow (world/scanground.js sunPast): a ridge 100 m high along z, the sun low in the east
+    {
+        const o = await page.evaluate(() => {
+            const n = 101, G = { h: new Float32Array(n * n), n, step: 10, x0: 0, z0: 0 }, d = { x: Math.cos(0.1), y: Math.sin(0.1), z: 0 }, at = (x, y) => window.__sky.sunPast({ x, y, z: 500 }, d, G);
+            for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) G.h[z * n + x] = Math.max(0, 100 - Math.abs(x - 60) * 10);
+            return { low: at(300, 5), over: at(300, 140), east: at(800, 5), noon: window.__sky.sunPast({ x: 300, y: 5, z: 500 }, { x: 0.2, y: 0.98, z: 0 }, G) };
+        });
+        check("a hill's shadow falls on the aircraft behind it, not on one above it", o.low < 0.01 && o.over > 0.99 && o.east > 0.99 && o.noon > 0.99, `of the sun, ${o.low.toFixed(2)} low behind the ridge, ${o.over.toFixed(2)} 140 m up, ${o.east.toFixed(2)} on its sunny side, ${o.noon.toFixed(2)} at noon`);
+    }
     // the plants' heights in the data (the approaches keep clear of them) are those assets/env/README.md gives, and
     // never under the models' own tops (impostors.json measures them)
     {
