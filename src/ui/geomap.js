@@ -5,13 +5,16 @@
 // layers; three views: the whole planet (equirectangular, the coarse rivers), the region round the home archipelago
 // (azimuthal equidistant, thousands of km, the fine rivers), and a river system close up. The work runs in a pool of
 // module workers (world/geoworker.js); this module only draws.
-import { RADIUS, homeFrame, tileToUnit, unitToTile, decodeTile } from "../world/planet.js";
+import { RADIUS, homeFrame, latLon, tileToUnit, unitToTile, decodeTile } from "../world/planet.js";
 import { grid } from "../world/grid.js";
 import { project } from "../world/geoworker.js";
 import { CLIMATE, DRAINAGE } from "../data/geo.js";
 import { FAMILIES } from "../data/biomes.js";
 import { evaporation, latOf, windAt } from "../world/climate.js";
 import { island } from "../world/islands.js";
+import { devMode } from "../progress.js";
+import { teleportAir } from "../game.js";
+import { groundOver } from "../devmode.js";
 
 const RKM = RADIUS / 1000, FL = DRAINAGE.fine, CL = DRAINAGE.coarse;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -127,6 +130,7 @@ function build() {
     el.id = "geomap";
     el.style.cssText = "position:fixed;inset:0;z-index:1000;background:#071226;color:#dfe8f2;font:13px/1.3 Barlow,system-ui,sans-serif;user-select:none";
     canvas = document.createElement("canvas");
+    canvas.onclick = e => pickSpot(e.clientX, e.clientY);
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
     bar = document.createElement("div");
     bar.style.cssText = "position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:rgba(5,14,30,.78);padding:6px 8px;border-radius:6px;max-width:calc(100% - 20px)";
@@ -140,10 +144,34 @@ function build() {
     btn("Rivers", () => render({ rivers: !state.rivers })).dataset.rivers = "1";
     btn("Close", closeGeoMap);
     status = document.createElement("span"); status.style.cssText = "margin-left:8px;opacity:.8"; bar.appendChild(status);
-    el.append(canvas, bar);
+    // developer mode: the point tapped, with a button to teleport there
+    spotEl = document.createElement("div");
+    spotEl.style.cssText = "position:absolute;display:none;transform:translate(-50%,14px);background:rgba(5,14,30,.92);border:1px solid #3a5a80;border-radius:10px;padding:8px 10px;text-align:center;white-space:nowrap";
+    dotEl = document.createElement("div");
+    dotEl.style.cssText = "position:absolute;display:none;width:14px;height:14px;margin:-9px 0 0 -9px;border:3px solid #ff8a6a;border-radius:50%;box-shadow:0 0 0 2px #071226;pointer-events:none";
+    el.append(canvas, bar, dotEl, spotEl);
     document.body.appendChild(el);
     ctx = canvas.getContext("2d");
     window.addEventListener("keydown", keys);
+}
+// What a tap picked: { u, text }, or null (off the planet, not drawn yet, or not in developer mode).
+let shown = null, spotEl = null, dotEl = null, onTeleport = null;
+export function pickSpot(px, py) {
+    spotEl.style.display = dotEl.style.display = "none";
+    if (!devMode() || !shown) return null;
+    const { P, IW, IH, ox, oy } = shown, i = px - ox - 0.5, j = py - oy - 0.5;
+    if (i < 0 || j < 0 || i >= IW || j >= IH) return null;
+    const u = project(P, i, j, IW, IH, [0, 0, 0]).slice(), h = groundOver(u), { lat, lon } = latLon(u);
+    const text = `${h > 0 ? `Land, ${Math.round(h)} m high` : "Open sea"} · ${Math.abs(lat).toFixed(1)}° ${lat < 0 ? "S" : "N"}, ${Math.abs(lon).toFixed(1)}° ${lon < 0 ? "W" : "E"}`;
+    spotEl.innerHTML = `<div style="margin-bottom:6px">${text}</div><button id="geoTp" style="font:700 16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 18px;color:#0b2236;background:#ffc935;border:0;border-radius:10px;cursor:pointer">Teleport here</button>`;
+    spotEl.firstElementChild.nextElementSibling.onclick = () => { closeGeoMap(); (onTeleport || teleportAir)(u); };
+    dotEl.style.left = px + "px"; dotEl.style.top = py + "px";
+    spotEl.style.display = dotEl.style.display = "";
+    // (kept on the screen: beside the edges, and over the point rather than under it near the bottom)
+    const w = spotEl.offsetWidth / 2 + 6;
+    spotEl.style.left = clamp(px, w, Math.max(w, window.innerWidth - w)) + "px";
+    spotEl.style.top = (py > window.innerHeight - 110 ? py - spotEl.offsetHeight - 30 : py) + "px";
+    return { u, text };
 }
 function keys(e) {
     if (!el || el.style.display === "none") return;
@@ -163,7 +191,10 @@ function mark() {
 export function openGeoMap(opts = {}) {
     if (!el) build();
     el.style.display = "";
-    return render(opts);
+    // (what a teleport from here does first: the map it was opened from closes)
+    onTeleport = opts.onTeleport || null;
+    const { onTeleport: _, ...view } = opts;
+    return render(view);
 }
 export function closeGeoMap() { if (el) el.style.display = "none"; }
 
@@ -172,6 +203,7 @@ async function render(opts = {}) {
     Object.assign(state, opts);
     mark();
     const mine = busy = {};
+    shown = null; spotEl.style.display = dotEl.style.display = "none";
     const t0 = performance.now();
     const W = Math.max(320, window.innerWidth), H = Math.max(200, window.innerHeight);
     canvas.width = W; canvas.height = H;
@@ -282,6 +314,7 @@ async function render(opts = {}) {
     homeMark(P, IW, IH);
     ctx.restore();
     legend(W, H, P, IW);
+    shown = { P, IW, IH, ox, oy };
     const ms = Math.round(performance.now() - t0);
     say(`${IW}×${IH}, ${regions.length} macro-regions, ${riverCount} river segments, ${(landPx / (IW * IH) * 100).toFixed(0)}% land in view, ${ms} ms`);
     busy = null;
