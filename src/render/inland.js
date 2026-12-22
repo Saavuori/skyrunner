@@ -56,10 +56,11 @@ function waterMaterial(V) {
     // what the reflected ray meets: the mountains on the relief map, else the sky
     let mirror = skyColor(R);
     if (V.T.mirror) {
-        const n = V.T.mirror; let hitT = float(-1), prev = float(0), tt = 26;
+        const n = V.T.mirror; let hitT = float(-1), prev = float(0), gap = float(-26), tt = 26;
         for (let i = 0; i < n; i++) {
-            const d = float(tt), p = W.add(R.mul(d)), h = U.relief.sample(reliefUv(U, p.xz)).r, in_ = h.greaterThan(p.y).and(hitT.lessThan(0));
-            hitT = select(in_, prev.add(d).mul(0.5), hitT); prev = d; tt *= n > 10 ? 1.32 : 1.95;
+            const d = float(tt), p = W.add(R.mul(d)), g1 = U.relief.sample(reliefUv(U, p.xz)).r.sub(p.y).toVar(), in_ = g1.greaterThan(0).and(hitT.lessThan(0));
+            // (where between the two steps it went in, by how far under and over the ground they were: else the far shore comes in slices)
+            hitT = select(in_, mix(prev, d, gap.negate().div(g1.sub(gap).max(0.01)).clamp(0, 1)), hitT).toVar(); prev = d; gap = g1.min(-0.01); tt *= n > 10 ? 1.32 : 1.95;
         }
         const p = W.add(R.mul(hitT.max(0))), s = U.relief.sample(reliefUv(U, p.xz)), l = U.light.sample(reliefUv(U, p.xz));
         const nn = vec3(s.g, sqrt(max(float(1).sub(s.g.mul(s.g)).sub(s.b.mul(s.b)), 0.01)), s.b), ndl = max(dot(nn, U.sun), 0).mul(l.r);

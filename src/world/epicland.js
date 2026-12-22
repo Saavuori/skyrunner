@@ -33,7 +33,7 @@ import { LIGHT } from "./daytime.js";
 // The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
 export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "" };
 // a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
-const TOP = 2816, CHUNK = 704;
+const TOP = 2816, CHUNK = 1056;
 export const tierOf = () => TIERS[save.gfx] || TIERS.balanced;
 
 // ---------- jobs ----------
