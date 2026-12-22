@@ -342,6 +342,12 @@ empties at take-off), `near` (a radius and a height; `night`, or `hours: [from, 
 **Adding an island**: write its record, look at it with `art/scripts/epic/map.mjs`, run the tests (they check every
 strip's ground, every way in, every gate's opening), then `node tests/fixtures/make-determinism.mjs`.
 
+**The plains.** `woods.plains` are circles of open grassland: `epicgen.js buildWoods` puts thickets and lone trees there from streams of chance of
+their own, after the forest, so the forest is as it was. The ground's material gives every meadow dry, wet and thin patches.
+
+**Light.** `dimFrame` lays the forest's light over the sky's. In the evening `daytime.js` has already opened the shade, so it adds
+little then, and turns the last sun gold rather than red. `dull()` takes the grazing-angle sheen off crowns and grass.
+
 **For the VR port**: `world/epic.js` and `finds.js` line by line (the `epic` part of `determinism.json` holds 400 heights,
 the water, woods, solids, strips, and digests of a tile, a chunk of forest and a solid); `epicgen.js` as jobs.
 
@@ -362,8 +368,14 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   with its four bones a vertex read from the same texture, so there is no mixer and no change of pose when one takes over. A soft patch under each
   sets its feet down; High casts real shadows from the nearer ones. Nothing is fetched until the island is within `TIERS.wake`; the full models only as
   one comes close. `seenOn(view)` hands `finds.js` the species seen since last asked (`how: "see"`).
+- **Where they stand.** `spot()` takes only ground a herd can stand on and clear of the others (`HERD.room`, a share of their lengths); if it
+  finds none, `nearest()` searches outwards ring by ring from the haunt's middle, so in a lake they line the nearest shore. `around` and `apart`
+  keep walkers off each other.
+- **Heads.** `gaze()` turns `a.gaze` (radians, left or right of the way it faces) to what an animal looks up at, within its kind's `neck`
+  ([reach, rate]); the shader turns each vertex by its place along the neck (`aNeck`, worked out from the model) about the neck's root.
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
-  the forest's insects, birds and night. All made here; loudness, dullness, side and delay from where each is.
+  the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
+  heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
 
 **The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
 
@@ -895,7 +907,7 @@ frame (`skyFrame`, about 0.4 ms) and uploaded when done.
 read them). `SKYLIGHT` holds the sun's colour and strength through the air from the camera's height (also put straight
 into `sun.color`, `sun.intensity` and the sea's glint by `applySky`), and the sky's mean colour above, which tints the
 hemisphere light and the clouds' shadowed sides. The image-based light (`bakeEnv`, a PMREM of the same sky dome)
-follows as before. `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf: `world/envkit.js`
+follows as before, always into the same texture: a new one has every lit material built again (a second or more on a phone). `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf: `world/envkit.js`
 `leafGlow(thin)` adds it, in the material's own colour, to the emissive of the plant models' leaf cards (0.55; not
 bark, wood or stones), the impostors' crowns (0.3) and the ground cover's blades and clumps (0.6).
 

@@ -2,9 +2,9 @@ import * as THREE from "three";
 import { attribute, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { save } from "../progress.js";
-import { camera } from "../render/graphics.js";
+import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
-import { TIERS } from "../data/creatures.js";
+import { SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { makeHerds } from "./herds.js";
@@ -21,6 +21,21 @@ export const LIFE = { on: true, drawn: 0, draws: 0, triangles: 0, loaded: new Se
 const tier = () => TIERS[save.gfx] || TIERS.balanced;
 
 // ---------- what a species is made of ----------
+// a picture ready to use: decoded by the browser in the background (handing the GPU a picture not yet decoded holds the
+// frame up for a tenth of a second or more on a phone), at the tier's size (TIERS pictures),
+// and sent to the GPU in a frame of its own
+const pictures = new Map(); let turnOf = Promise.resolve();
+function picture(x) {
+    if (!pictures.has(x)) pictures.set(x, turnOf = turnOf.then(async () => {
+        const im = x.image, w = tier().pictures;
+        try { x.image = await createImageBitmap(im, { resizeWidth: Math.round(im.width * w), resizeHeight: Math.round(im.height * w), resizeQuality: "high", premultiplyAlpha: "none", colorSpaceConversion: "none" }); } catch (e) { /* the picture as it came */ }
+        x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.needsUpdate = true;
+        // (one that will not go up now goes up with its first draw, and those after it still have their turn)
+        try { renderer.initTexture(x); } catch (e) { console.warn("a creature's picture was not sent ahead:", e); }
+        await new Promise(ok => setTimeout(ok, 60));
+    }));
+    return pictures.get(x);
+}
 const kits = new Map();
 async function kitOf(c, mats) {
     if (kits.has(c.id)) return kits.get(c.id);
@@ -28,23 +43,38 @@ async function kitOf(c, mats) {
         const t = mats[c.material], names = ["color", "normal", "orm"].map(k => "creature.tex." + t[k].replace(/\.[a-z0-9]+$/, ""));
         const [herd, bin, ...tex] = await Promise.all([wantAsset(`creature.${c.id}.herd`), wantAsset(`creature.${c.id}.bones`), ...names.map(n => wantAsset(n))]);
         if (!herd || !bin || !tex[0]) return null;
-        for (const x of tex) if (x && x.flipY) { x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.needsUpdate = true; }
+        for (const x of tex) if (x) await picture(x);
         const b = c.bone_texture, bones = new THREE.DataTexture(new Float32Array(bin), b.width, b.height, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
-        const lods = [null, null, null, null];
+        const lods = [null, null, null, null]; let neck = null;
         herd.scene.traverse(o => {
             if (!o.isMesh) return;
             const m = /LOD(\d)$/.exec(o.name) || /LOD(\d)$/.exec(o.parent && o.parent.name || ""); if (!m) return;
             const A = o.geometry.attributes, n = A.position.count, bone = new Float32Array(n * 4);
             for (let i = 0; i < n; i++) { bone[i * 4] = A.uv1.getX(i); bone[i * 4 + 1] = A.uv1.getY(i); bone[i * 4 + 2] = A.uv2.getX(i); bone[i * 4 + 3] = A.uv2.getY(i); }
-            lods[+m[1]] = { position: A.position, normal: A.normal, uv: A.uv, aBone: new THREE.BufferAttribute(bone, 4), index: o.geometry.index };
+            const lod = +m[1], N = neckOf(c, (i, k) => Math.round(bone[i * 4 + k]), i => lod === 3 ? [[0, 1]] : [[0, bone[i * 4 + 2]], [1, 1 - bone[i * 4 + 2]]], n, A.position);
+            if (N.at && (!neck || lod === 1)) neck = N.at;
+            lods[lod] = { position: A.position, normal: A.normal, uv: A.uv, aBone: new THREE.BufferAttribute(bone, 4), aNeck: N.aNeck, index: o.geometry.index };
         });
         LIFE.loaded.add(c.id);
-        return { c, bones, tex, lods, whole: 0 };
+        return { c, bones, tex, lods, neck, whole: 0 };
     })();
     kits.set(c.id, p);
     return p;
 }
 // the full model, asked for as one comes close: its four bones a vertex, by the bone texture's numbers
+// how far each vertex goes with a turn of the head: by its bones, 0 up to the chest, 1 at the head; most of the turn is in
+// the lower neck, so the neck leads into the head without a kink. And where the neck starts: the middle of the
+// vertices that hang from both it and the chest
+function neckOf(c, bone, weight, n, position) {
+    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw)/.test(b) ? 1 : 0; return t * (2 - t); });
+    const out = new Float32Array(n), root = B.indexOf("neck1"), at = [0, 0, 0, 0];
+    for (let i = 0; i < n; i++) {
+        let on = 0, rest = 0;
+        for (const [k, w] of weight(i)) { const b = bone(i, k); out[i] += of[b] * w; if (b === root) on += w; else if (!of[b]) rest += w; }
+        const w = on * rest; at[0] += position.getX(i) * w; at[1] += position.getY(i) * w; at[2] += position.getZ(i) * w; at[3] += w;
+    }
+    return { aNeck: new THREE.BufferAttribute(out, 1), at: at[3] > 0 ? at.slice(0, 3).map(v => v / at[3]) : null };
+}
 function wantWhole(K) {
     if (K.whole) return;
     K.whole = 1;
@@ -55,15 +85,16 @@ function wantWhole(K) {
         if (!me) return;
         const A = me.geometry.attributes, n = A.position.count, I = new Float32Array(n * 4), W = new Float32Array(n * 4), num = me.skeleton.bones.map(b => Math.max(0, K.c.bone_names.indexOf(b.name)));
         for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < 4; k++) { I[i * 4 + k] = num[A.skinIndex.getComponent(i, k)] || 0; s += W[i * 4 + k] = A.skinWeight.getComponent(i, k); } for (let k = 0; k < 4; k++) W[i * 4 + k] /= s || 1; }
-        K.lods[0] = { position: A.position, normal: A.normal, uv: A.uv, aBone: new THREE.BufferAttribute(I, 4), aWeight: new THREE.BufferAttribute(W, 4), index: me.geometry.index };
+        K.lods[0] = { position: A.position, normal: A.normal, uv: A.uv, aBone: new THREE.BufferAttribute(I, 4), aWeight: new THREE.BufferAttribute(W, 4), aNeck: neckOf(K.c, (i, k) => I[i * 4 + k], i => [0, 1, 2, 3].map(k => [k, W[i * 4 + k]]), n, A.position).aNeck, index: me.geometry.index };
         K.whole = 2;
     });
 }
 
 // ---------- the shader ----------
 // iA: where (from the island's middle) and heading; iB: the two rows of the bone texture, how far from the second to the
-// first, size; iC: pitch, roll, tone
+// first, size; iC: pitch, roll, tone, how far the head and neck are turned (herds.js gaze)
 const turnBy = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
+const TURNS = id => SPECIES[id].neck[0] > 0;
 function creatureMaterial(V, K, lod) {
     const iA = attribute("iA", "vec4"), iB = attribute("iB", "vec4"), iC = attribute("iC", "vec4"), pos = attribute("position", "vec3"), nrm = attribute("normal", "vec3"), bone = attribute("aBone", "vec4");
     const at = (x, y) => textureLoad(K.bones, ivec2(x, y)), fade = iB.z, blend = lod < 3;
@@ -82,6 +113,11 @@ function creatureMaterial(V, K, lod) {
     if (lod === 0) { const w = attribute("aWeight", "vec4"); add(bone.x, w.x); add(bone.y, w.y); add(bone.z, w.z); add(bone.w, w.w); }
     else if (lod === 3) add(bone.x, float(1));
     else { add(bone.x, bone.z); add(bone.y, float(1).sub(bone.z)); }
+    // the head and neck turned towards what it watches: about the upright through the neck's root
+    if (K.neck && TURNS(K.c.id)) {
+        const g = iC.w.mul(attribute("aNeck", "float")).toVar(), c = g.cos().toVar(), s = g.sin().toVar(), at = vec3(...K.neck), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
+        P = turn(P.toVar().sub(at)).add(at); N = turn(N.toVar());
+    }
     // leaning with the ground (or banking), then facing its way
     const place = v => {
         const cr = iC.y.cos(), sr = iC.y.sin(), a = vec3(v.x.mul(cr).sub(v.y.mul(sr)), v.x.mul(sr).add(v.y.mul(cr)), v.z), cp = iC.x.cos(), sp = iC.x.sin(), b = vec3(a.x, a.y.mul(cp).sub(a.z.mul(sp)), a.y.mul(sp).add(a.z.mul(cp))), c = iA.w.cos(), s = iA.w.sin();
@@ -104,7 +140,7 @@ const STRIDE = 12;
 function instanced(V, src, cap, mat, name) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
     buf.setUsage(THREE.DynamicDrawUsage);
-    for (const k of ["position", "normal", "uv", "aBone", "aWeight"]) if (src[k]) g.setAttribute(k, src[k]);
+    for (const k of ["position", "normal", "uv", "aBone", "aWeight", "aNeck"]) if (src[k]) g.setAttribute(k, src[k]);
     g.setIndex(src.index);
     ["iA", "iB", "iC"].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
     g.instanceCount = 0;
@@ -190,7 +226,7 @@ export function creaturesFrame(V, cam, dt) {
         const s = setOf(V, a.k3, a.lod); if (s.n >= s.cap) continue;
         const o = s.n++ * STRIDE, B = s.buf.array, row = a.clip.texture_row + a.frame, last = a.last ? a.last.clip.texture_row + a.last.frame : row;
         B[o] = a.x; B[o + 1] = a.y; B[o + 2] = a.z; B[o + 3] = a.hd; B[o + 4] = row; B[o + 5] = last; B[o + 6] = a.last ? a.fade * a.fade * (3 - 2 * a.fade) : 1; B[o + 7] = a.size * a.show;
-        B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = a.tone; LIFE.drawn++;
+        B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = a.tone; B[o + 11] = a.gaze; LIFE.drawn++;
         if (a.foot && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
             const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
         }
