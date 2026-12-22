@@ -9,9 +9,11 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `runner.glb` | 1.39 MB | 51,701 | 57,124 | 16 WebP |
 | `bush.glb` | 1.46 MB | 53,449 | 57,444 | 16 WebP |
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
+| `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
+| `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -81,11 +83,11 @@ it); the tyre bottoms are at y -1.30. The common names mean the same things, wit
 | `WaterRudder` | 0, -0.33, 2.80 | Turns about Y to steer; `extras.fold` lifts it. |
 | `StickL` / `StickR` | ±0.28, -0.49, -1.42 | Children of `Cockpit`, as all below. Pivot at the boot: X pitch, Z roll. |
 | `Throttle` | 0, -0.32, -1.33 | Turns about X, forward for power. |
-| `WheelLever` | 0.43, -0.12, -1.675 | The wheels' lever: turns about X. |
+| `WheelLever` | 0, -0.29, -1.475 | The wheels' lever, at the head of the console: turns about X. |
 | `TrimWheel` | 0, -0.305, -1.13 | Turns about X. |
 | `PedalLL` `PedalLR` `PedalRL` `PedalRR` | | Seat, then pedal. Turn about X. |
-| `StartButton` | -0.12, -0.112, -1.675 | Pushes along Z. |
-| `PanelFace` | 0, 0.085, -1.70 | 0.90 × 0.264, tilted 0.30 rad. The raised ring round its middle fits the angle-of-attack dial (`ui/panel.js`). |
+| `StartButton` | -0.12, -0.137, -1.595 | Pushes along Z. |
+| `PanelFace` | 0, 0.045, -1.62 | 0.90 × 0.264, tilted 0.30 rad. The raised ring round its middle fits the angle-of-attack dial (`ui/panel.js`). |
 
 `extras.fold` is `[x, y, z]`: folded, the part has turned about that axis by its length in radians.
 
