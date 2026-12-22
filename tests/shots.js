@@ -561,6 +561,25 @@ const SCENES = [
     { name: "248-blank-stampede", run: async () => { await SH.beside("duckbill", 0, [70, 24, 60], { clock: 16.4, aim: 0.3 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W, H = W.herds.find(h => h.id === "duckbill"), E = s.epic.epicIsle("blank"); W.scare(H, H.x + 200, H.z + 200, "test");
         for (let i = 0; i < 260; i++) { SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } const m = H.all.reduce((o, a) => ({ x: o.x + a.x / H.all.length, z: o.z + a.z / H.all.length }), { x: 0, z: 0 }), q = H.hd + 0.7; s.freeCam.pos.set(E.X + m.x + Math.sin(q) * 40, 0, E.Z + m.z + Math.cos(q) * 40); s.freeCam.pos.y = E.C.ground(s.freeCam.pos.x - E.X, s.freeCam.pos.z - E.Z) + 5; s.freeCam.at.set(E.X + m.x, E.C.ground(m.x, m.z) + 1.5, E.Z + m.z); for (let i = 0; i < 12; i++) SH.step(); SH.quiet(); } },
     { name: "246-blank-bar", run: () => SH.isle([2905, -42, -55], [2640, -1, 230], { key: "blank", clock: 9 }) },
+    // the Stone Choir (src/data/epic.js)
+    { name: "260-choir-from-the-sea", run: () => SH.isle([6300, 420, 5300], [500, 190, 500], { key: "choir", clock: 16.4, fov: 46 }) },
+    { name: "261-choir-from-home", run: () => SH.isle([-8600, 520, -3300], [-900, 230, -500], { key: "choir", clock: 10, fov: 42 }) },
+    { name: "262-choir-door", run: () => SH.isle([-1330, 85, -1165], [-420, 80, -420], { key: "choir", clock: 10.5, plane: 24 }) },
+    { name: "263-choir-nave", run: () => SH.isle([-330, 58, -285], [1014, 62, 844], { key: "choir", clock: 9, plane: 24 }) },
+    { name: "264-choir-lectern", run: () => SH.isle([2330, 300, 600], [1313, 200, 51], { key: "choir", clock: 16, plane: 26 }) },
+    { name: "265-choir-heart", run: () => SH.isle([960, 330, 1990], [668, 60, 1599], { key: "choir", clock: 11.5 }) },
+    { name: "266-choir-organist", run: () => SH.isle([2230, 150, 1130], [1810, 150, 782], { key: "choir", clock: 16.5 }) },
+    { name: "267-choir-triplet", run: () => SH.isle([-330, 38, 1160], [80, 38, 1050], { key: "choir", clock: 9.5 }) },
+    { name: "268-choir-bridge", run: () => SH.isle([250, 118, -620], [400, 138, -505], { key: "choir", clock: 9.5 }) },
+    { name: "269-choir-garden", run: () => SH.isle([1090, 165, 290], [1230, 140, 130], { key: "choir", clock: 15.5 }) },
+    { name: "270-choir-well", run: () => SH.isle([1330, 250, -900], [1750, 90, -1250], { key: "choir", clock: 18 }) },
+    { name: "271-choir-junk", run: () => SH.isle([985, 95, 1662], [985, 0, 1660], { key: "choir", clock: 12 }) },
+    { name: "272-choir-embers", run: () => SH.isle([560, 60, 330], [880, 5, -20], { key: "choir", clock: 22 }) },
+    { name: "273-choir-village", run: () => SH.isle([250, 110, -2990], [900, 10, -2620], { key: "choir", clock: 9 }) },
+    { name: "274-choir-long-sand", run: () => SH.isle([2260, 90, 2360], [2640, 0, 1820], { key: "choir", clock: 14 }) },
+    { name: "275-choir-stair", run: () => SH.isle([395, 62, 640], [575, 40, 690], { key: "choir", clock: 15 }) },
+    { name: "276-choir-shrine", run: () => SH.isle([-560, 34, 1722], [-868, 14, 1866], { key: "choir", clock: 9 }) },
+    { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats
     { name: "130-sea-calm", run: () => { const s = __sky; SH.afloat({ wind: 0, wx: "calm", secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.8, pitch: 0.05, dist: 15 }); SH.frames(40); SH.quiet(); } },

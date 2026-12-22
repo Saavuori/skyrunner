@@ -10,7 +10,7 @@ import { SPECIES } from "../data/creatures.js";
 // filter that opens and closes), their footfalls and wingbeats, timed by the very clips that move them, and the forest:
 // insects that swell and fade, birds by day, frogs and crickets by night. As loud as they are near, dulled by distance,
 // from the side they are on. Sounds never stop the game: without an AudioContext there are none.
-export const VOICES = { calls: 0, steps: 0, beats: 0, birds: 0, forest: 0 };
+export const VOICES = { calls: 0, steps: 0, beats: 0, birds: 0, forest: 0, choir: 0 };
 const live = () => ac && (state === "fly" || state === "crashed" || state === "replay");
 const pan = (x, z) => { const e = camera.matrixWorld.elements, d = Math.hypot(x, z) || 1; return Math.max(-0.8, Math.min(0.8, (x * e[0] + z * e[2]) / d * 0.8)); };
 // out: a gain into a filter (the air takes the high notes first) and a side
@@ -75,6 +75,29 @@ export function voicesFrame(V, W, eye, events, dt) {
     }
 }
 
+// ---------- the stones that hum ----------
+// An island's `tones` (src/data/epic.js): what the wind draws from its rock. Each is a low note and the ones that go with it, swelling and
+// fading by itself, as loud as it is near; so what you hear is a chord, and a different one on each side of the bay
+let choir = null;
+export function choirFrame(V, cam) {
+    const T = V.isle.D.tones; if (!T || !ac) return;
+    const on = live() && V.near < 1500;
+    if (!choir && on) choir = { key: V.isle.key, at: -1, list: T.map((q, i) => {
+        const g = ac.createGain(), p = ac.createStereoPanner(), f = ac.createBiquadFilter(), sw = ac.createOscillator(), sg = ac.createGain(), body = ac.createGain(); g.gain.value = 0; f.type = "lowpass"; f.frequency.value = q.hz * 7; body.gain.value = 0.7; sw.frequency.value = 0.05 + 0.013 * i; sg.gain.value = 0.3;
+        sw.connect(sg).connect(body.gain); sw.start();
+        // two of each note, not quite together, so they beat slowly like breath; and the air going past
+        [q.hz, ...q.with].forEach((hz, k) => { for (const [d, w] of [[1, 1], [1.0035, 0.7]]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = k ? "sine" : "triangle"; o.frequency.value = hz * d; og.gain.value = w * (k ? 0.22 / k : 0.4); o.connect(og).connect(f); o.start(); } });
+        const n = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(); n.buffer = noise(); n.loop = true; nf.type = "bandpass"; nf.frequency.value = q.hz * 4; nf.Q.value = 9; ng.gain.value = 0.9; n.connect(nf).connect(ng).connect(f); n.start(0, i * 0.2);
+        f.connect(body).connect(g).connect(p).connect(ac.destination); return { q, g, p };
+    }) };
+    if (!choir || choir.key !== V.isle.key || Math.abs(ac.currentTime - choir.at) < 0.1) return;
+    choir.at = ac.currentTime; let sum = 0;
+    for (const { q, g, p } of choir.list) { const dx = V.isle.X + q.at[0] - cam.x, dy = q.at[1] - cam.y, dz = V.isle.Z + q.at[2] - cam.z, d = Math.hypot(dx, dy, dz), k = on ? toneAt(q, d) : 0; sum += k; g.gain.setTargetAtTime(k * 0.3, ac.currentTime, 0.3); p.pan.setTargetAtTime(pan(dx, dz), ac.currentTime, 0.3); }
+    VOICES.choir = sum;
+}
+// how loud a tone is d metres off (0 to its `loud`)
+export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
+
 // ---------- the forest ----------
 let bed = null, birdT = 2, look = 0, green = 0;
 function forest() {
@@ -105,4 +128,4 @@ export function forestFrame(V, cam, dt) {
     set(b.day, 0.05 * on * (1 - night)); set(b.shrill, 0.028 * on * (1 - night)); set(b.night, 0.075 * on * night); set(b.leaves, 0.05 * on);
     if (on > 0.03 && (birdT -= 0.2) <= 0) { const dawn = clock > 4.8 && clock < 8 ? 0.4 : 1; birdT = (0.5 + Math.random() * 3.5) * dawn * (1 + night * 4); bird(); }
 }
-export function hushVoices() { if (bed && ac) for (const g of Object.values(bed)) g.gain.setTargetAtTime(0, ac.currentTime, 0.2); }
+export function hushVoices() { if (choir && ac) for (const q of choir.list) q.g.gain.setTargetAtTime(0, ac.currentTime, 0.2); if (bed && ac) for (const g of Object.values(bed)) g.gain.setTargetAtTime(0, ac.currentTime, 0.2); }

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, exp, float, fract, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, select, smoothstep, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, dot, exp, float, fract, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { save } from "../progress.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi } from "../render/sky.js";
@@ -17,8 +17,10 @@ import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
 import { atHome } from "./origin.js";
 import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.js";
-import { forestFrame } from "../life/voices.js";
+import { choirFrame, forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
+import { LOOK_NEW, surfaceLibrary } from "../render/surfaces.js";
+import { BALANCED_SCALE, STONES, SURFACES } from "../data/surfaces.js";
 
 // ---------- the authored islands, drawn ----------
 // docs/ARCHITECTURE.md ("The Sleeping Isles"). An island (world/epic.js) is far bigger than the chain's, so it has its own
@@ -104,8 +106,10 @@ export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade.mul(0.5).add(0.5), float(1), l.r).mul(mix(float(0.62), float(1), l.g)); };
 const PAL = Object.fromEntries(Object.entries({ grass: "#5d7a35", grass2: "#43602a", fern: "#38561f", moss: "#5a6b2f", canopy: "#2f4c1d", canopy2: "#4c6d2b", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
 const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
-export function groundMat(U, tier, solid = false) {
-    const A = GROUND_STATE.state === "ready" ? GROUND_STATE : null, two = !!A && tier.triplanar;
+// lib, stone: the scanned surfaces (render/surfaces.js) and which of them (src/data/surfaces.js STONES), for an island that has them.
+// They give the ground near by its grain, laid over the same broad colours, so near and far agree
+export function groundMat(U, tier, solid = false, { lib = null, stone = null } = {}) {
+    const A = !lib && GROUND_STATE.state === "ready" ? GROUND_STATE : null, ST = stone && Object.fromEntries(Object.entries(stone.colours).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; })), two = !!A && tier.triplanar;
     const W = positionWorld, P = W.xz.sub(U.at), dist = length(cameraPosition.sub(W)), y = W.y;
     const n2 = (k, ch, o = 0) => texture(noiseTex, P.div(k).add(o))[ch];
     const hm = U.relief.sample(reliefUv(U, W.xz)), NF = vec3(hm.g, sqrt(max(float(1).sub(hm.g.mul(hm.g)).sub(hm.b.mul(hm.b)), 0.01)), hm.b);
@@ -130,6 +134,13 @@ export function groundMat(U, tier, solid = false) {
         rock = mix(rock, mix(PAL.rock2, PAL.rock, crack.mul(0.7).add(crack2.mul(0.5)).clamp(0, 1.15)).mul(1.05), off.mul(0.7));
     }
     rock = rock.mul(mix(vec3(0.86, 0.84, 0.82), vec3(1.2, 1.13, 1.02), smoothstep(0.35, 0.65, bed))).mul(mix(float(0.62), float(1.06), smoothstep(0.28, 0.55, streak)));
+    if (ST) {
+        // old reef limestone: pale, stained black where water runs and rusty beside it, and eaten away dark along the tide's line
+        const run = smoothstep(0.52, 0.3, streak), rust = smoothstep(0.5, 0.72, sideNoise(211, 640, "g", 0.04, 1.2));
+        rock = mix(ST.dark, ST.light, crack.mul(0.75).add(crack2.mul(0.45)).sub(0.05).clamp(0, 1.1)).mul(mix(vec3(0.9, 0.89, 0.87), vec3(1.12, 1.09, 1.03), smoothstep(0.35, 0.65, bed)));
+        rock = mix(mix(rock, ST.rust, rust.mul(0.38)), ST.stain, run.mul(0.62));
+        rock = mix(rock, ST.tide, smoothstep(3.4, 1.2, y.add(mid.sub(0.5).mul(2))).mul(0.85));
+    }
     // ----- what clings to it: moss and fern on all but the sheerest, in tongues down the gullies
     const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25).mul(smoothstep(0.84, 0.55, up)));
     let fern = mix(PAL.fern, PAL.moss, smoothstep(0.35, 0.7, mid)).mul(fine.mul(0.7).add(0.62));
@@ -163,6 +174,23 @@ export function groundMat(U, tier, solid = false) {
     c = mix(c, PAL.silt.mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92));
     const under = smoothstep(-0.2, -1.4, y);
     c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
+    // ----- the scans: each surface's own light and dark, its stones and blades, over the colours above
+    const pBump = lib ? property("vec3", "epicBump") : null;
+    if (lib) {
+        const hq = !!lib.data, scale = s => hq ? 1 : BALANCED_SCALE[s] || BALANCED_SCALE.other;
+        const w = { rock: bare, sand: sand.mul(bare.oneMinus()), floor: solid ? null : wood.mul(far.oneMinus()).mul(bare.oneMinus()).mul(sand.oneMinus()) };
+        const grain = Fn(() => {
+            const P3 = vec3(P.x, y, P.y).toVar(), g = lib.grads(P3), out = vec3(0).toVar(), b = vec3(0).toVar(), left = float(1).toVar();
+            const put = (slot, k, o = {}) => { const s = lib.layer(stone[slot], { P: P3, N, g, w: k, dist, scale: scale(slot), pick: mid, ...o }), avg = vec3(...SURFACES[stone[slot]].avg); out.addAssign(s.albedo.div(avg).clamp(0.25, 2.2).mul(s.ao).mul(k)); b.addAssign(s.bump.mul(k)); left.subAssign(k); };
+            put("rock", w.rock.toVar(), { cliff: true });
+            if (!solid) { put("sand", w.sand.toVar()); put("floor", w.floor.toVar()); put("grass", w.rock.oneMinus().sub(w.sand).sub(w.floor).max(0).mul(leafy.oneMinus()).toVar()); }
+            out.addAssign(left.max(0));
+            if (hq) { const s = lib.layer(stone.rock, { P: P3.add(vec3(7, 3, 11)), N, g, w: w.rock, dist: dist.mul(0.35), cliff: true, scale: stone.big, pick: mid }); out.mulAssign(mix(vec3(1), s.albedo.div(vec3(...SURFACES[stone.rock].avg)).clamp(0.5, 1.7), w.rock.mul(0.8))); b.addAssign(s.bump.mul(w.rock)); }
+            pBump.assign(b.mul(mix(float(1), float(0.3), smoothstep(60, 500, dist))));
+            return out;
+        })();
+        c = c.mul(mix(vec3(1), grain, smoothstep(0.3, -0.8, y).oneMinus()));
+    }
     // light: the mountains' shadows and the open sky; the night glow of what grows in some places (epicfinds) is its own
     // (read a little way out from a wall's face: a texel is wide, and a cliff's top is sunlit when its face isn't)
     const l = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, up)).mul(26))));
@@ -180,6 +208,7 @@ export function groundMat(U, tier, solid = false) {
             const nS = uv => texture(A.normal, uv).depth(L("volcanic_rock")).rgb.mul(2).sub(1), a = nS(vec2(P.x.div(6.5), y.div(6.5))), b = nS(vec2(P.y.div(6.5), y.div(6.5)));
             fineN = mix(vec3(a.x, a.y, 0), vec3(0, b.y, b.x), wx).mul(1.1).mul(bare).mul(smoothstep(420, 60, dist));
         }
+        if (lib && lib.data) fineN = pBump;
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags).add(fineN)), 0)).xyz);
     }
     m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
@@ -191,16 +220,19 @@ export function groundMat(U, tier, solid = false) {
 // ---------- a view of one island ----------
 function makeView(isle) {
     const group = new THREE.Group(); group.name = "epic " + isle.key;
-    const U = islandUniforms(isle), T = tierOf();
+    // (detail: an island of slender things is drawn finer from further off: src/data/epic.js)
+    const U = islandUniforms(isle), k = isle.D.detail || 1, T = k === 1 ? tierOf() : { ...tierOf(), split: tierOf().split * k, farCells: Math.min(256, tierOf().farCells * 2), far: tierOf().far * k };
     const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, top: Math.max(4, Math.ceil(2 * isle.D.R / TOP)), dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
     V.ground = groundMat(U, T); V.rock = groundMat(U, T, true); V.withSets = GROUND_STATE.state === "ready";
+    const stone = LOOK_NEW && STONES[isle.D.stone];
+    if (stone) surfaceLibrary([stone.rock, stone.grass, stone.floor, stone.sand]).then(lib => EL.ready.push(() => { if (V.dead) return; if (lib) { V.withSets = true; V.look = { lib, stone }; dress(V); } }));
     group.userData.epicView = V;
     // the far mesh first, then the relief map in strips, then the solids
     const ROOT = V.top * TOP; V.root = -ROOT / 2;
     job({ what: "tile", key: isle.key, x0: -ROOT / 2, z0: -ROOT / 2, size: ROOT, n: T.farCells }, -3e6).then(r => EL.ready.push(() => { if (V.dead || !r) return; V.far = tileMesh(V, r, -ROOT / 2, -ROOT / 2, ROOT); V.far.name = "epic far"; }));
     const strips = 8, N = T.relief, out = new Float32Array(N * N * 4); let left = strips;
     for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, -2e6 + k).then(r => { if (r) out.set(r.out, k * N / strips * N * 4); if (!--left) EL.ready.push(() => reliefIn(V, out, N)); });
-    isle.D.solids.forEach((s, i) => job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
+    isle.D.solids.forEach((s, i) => s.unseen || job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
@@ -208,6 +240,12 @@ function makeView(isle) {
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
+}
+// the ground's and the rock's materials made again, with what has come in since
+function dress(V) {
+    const g = groundMat(V.U, V.T, false, V.look), r = groundMat(V.U, V.T, true, V.look);
+    V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; });
+    V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r;
 }
 function geometry(r, box) {
     const g = new THREE.BufferGeometry();
@@ -418,7 +456,7 @@ export function epicFrame(cam, t, dt) {
         else if (V && d > BUILD.drop) { dropView(V); continue; }
         if (!V) continue;
         V.near = d; V.at.copy(cam); V.tick = tick;
-        if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; const g = groundMat(V.U, V.T), r = groundMat(V.U, V.T, true); V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; }); V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r; }
+        if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
         // the sun as the light map and the water see it
         V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
         V.U.shade.value = 0.46 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
@@ -427,7 +465,7 @@ export function epicFrame(cam, t, dt) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt);
+        watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles = V.drawn.size;
     }
     pumpHere(); pump();
