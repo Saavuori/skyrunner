@@ -2250,6 +2250,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         for (let k = 0; k < 60; k++) {
             W.teleport(W.along(500 + k * 6, 165 + (k % 10) * 0.5), 1200, 165 * Math.PI / 180, 0);
             await step(6); await wait(10);
+            // (a busy PC's workers get their time: the hop is over once its nearest tiles are in, or after a second)
+            for (let i = 0, m = W.info().made; i < 60 && !W.idle() && W.info().made < m + 4; i++) { await step(); await wait(15); }
             const I = W.info(); most = Math.max(most, I.cached); mb = Math.max(mb, I.mb); slots = Math.max(slots, I.slots);
             meshes = Math.max(meshes, [...ST.cache.values()].filter(r => r.slot != null).length);
         }

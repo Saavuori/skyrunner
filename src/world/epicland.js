@@ -399,7 +399,7 @@ function chunksFrame(V, cam) {
         if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
         if (nearD < 170) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 320 && c.under) { biomeFloraHome(c, null); c.under = false; }
     }
-    EL.stats.chunks = n; EL.stats.impostors = imps;
+    EL.stats.chunks += n; EL.stats.impostors += imps;
 }
 function nearOut(c) { if (c.flora) floraDrop(c); if (c.under) { biomeFloraHome(c, null); c.under = false; } }
 function chunkIn(V, c, r) {
@@ -466,7 +466,8 @@ let tick = 0;
 export function epicFrame(cam, t, dt) {
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || /[?&](noenv|noepic)\b/.test(location.search)) return;
-    tick++;
+    // (added up over the islands in range: more than one can be)
+    tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== save.gfx) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = save.gfx; }
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
@@ -484,7 +485,7 @@ export function epicFrame(cam, t, dt) {
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
         watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
-        EL.stats.tiles = V.drawn.size;
+        EL.stats.tiles += V.drawn.size;
     }
     pumpHere(); pump();
     for (let k = tierOf().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
