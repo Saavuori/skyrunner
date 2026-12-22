@@ -25,7 +25,7 @@ function make() {
     const out = U.v.x.mul(v.mul(0.85).add(0.15)).mul(t), up = U.v.y.mul(v.mul(0.75).add(0.25)).mul(t).sub(t.mul(t).mul(4.9)), back = U.v.z.mul(t).add(v.mul(0.25));
     const at = U.pos.add(U.r.mul(q.z.mul(U.from.x.add(out)))).add(vec3(0, up.add(U.from.y), 0)).sub(U.f.mul(U.from.z.add(back)));
     const m = new THREE.MeshLambertNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    m.positionNode = at; m.normalNode = transformNormalToView(vec3(0, 1, 0)); m.colorNode = vec4(0.93, 0.96, 0.98, 1);
+    m.positionNode = at; m.normalNode = transformNormalToView(vec3(0, 1, 0)); m.colorNode = vec4(1.45, 1.6, 1.7, 1);
     const n = texture(tex, vec2(U.now.sub(t).mul(1.9).add(q.z.mul(0.37)), v.mul(1.3).add(q.z.mul(0.21)))).r, n2 = texture(tex, vec2(U.now.sub(t).mul(4.3), v.mul(3.1).add(q.z))).r;
     const age = q.x, body = n.mul(0.65).add(n2.mul(0.35)), torn = smoothstep(age.mul(0.4).add(0.08), age.mul(0.42).add(0.42), body);
     m.opacityNode = torn.mul(smoothstep(0, 0.06, age)).mul(float(1).sub(smoothstep(0.55, 1, age))).mul(float(1).sub(smoothstep(0.7, 1, v).mul(0.8))).mul(U.k);
@@ -36,7 +36,7 @@ const _f = new V3(), _r = new V3();
 // in it (0 to 1), h the water's level at the hull, now the flight's time. V under a walk, or a dry hull, draws nothing
 let thick = 0;
 export function hullSpray(dt, pos, quat, Y, V, wet, h, now) {
-    const want = clamp(wet, 0, 1) * smooth(Y.v[0], Y.v[0] + 4, V);
+    const want = clamp(wet, 0, 1) * smooth(Y.v[0], Y.v[0] + 2.5, V);
     thick += (want - thick) * Math.min(1, dt * (want > thick ? 12 : 4));
     if (thick < 0.02) { if (sheet) sheet.visible = false; return; }
     if (!sheet) make();
@@ -44,8 +44,8 @@ export function hullSpray(dt, pos, quat, Y, V, wet, h, now) {
     _f.set(0, 0, -1).applyQuaternion(quat); _f.y = 0; _f.normalize(); _r.set(-_f.z, 0, _f.x);
     U.pos.value.set(pos.x, h, pos.z); U.f.value.copy(_f); U.r.value.copy(_r); U.from.value.set(mix(0), 0.02, mix(2));
     // ploughing it curls up at the bow; planing it goes out flat and fast
-    const vy = 1.7 + 0.13 * V, vx = 1.1 + 0.26 * V;
-    U.v.value.set(vx, vy, V * 0.86); U.T.value = Math.min(0.95, 2 * vy / 9.8 + 0.06); U.k.value = thick * (0.6 + 0.35 * k); U.now.value = now;
+    const vy = 2.1 + 0.1 * V, vx = 1.1 + 0.26 * V;
+    U.v.value.set(vx, vy, V * 0.86); U.T.value = Math.min(0.95, 2 * vy / 9.8 + 0.06); U.k.value = thick * (0.9 + 0.1 * k); U.now.value = now;
     sheet.visible = true;
 }
 export function noSpray() { thick = 0; if (sheet) sheet.visible = false; }

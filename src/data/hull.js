@@ -59,6 +59,6 @@ export const HULLS = {
         hard: [["Tail strike", 0, -0.62, 3.9], ["Wingtip strike", 5.2, 0.8, 0.3], ["Wingtip strike", -5.2, 0.8, 0.3], ["Flipped over", 0, 1.4, 3.8], ["Flipped over", 0, 0.62, -0.7], ["Nosed in", 0, -0.2, -3.05]],
         // where the spray leaves the chines: [x, y] at the bow while it ploughs and by the step once it planes, between
         // these speeds (m/s)
-        spray: { plough: [0.45, -0.55, -2.1], plane: [0.6, -0.8, -0.3], v: [2.5, 14] },
+        spray: { plough: [0.45, -0.55, -2.1], plane: [0.6, -0.8, -0.3], v: [1.2, 14] },
     },
 };
