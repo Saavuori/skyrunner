@@ -7,7 +7,7 @@ import { SURF, approachKt, land } from "./world/jobs.js";
 import { appr, landingSense, rwyNum, slopeRules, stripText } from "./world/beacons.js";
 import { visKm, wx } from "./world/weather.js";
 import { airAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
-import { CHARTED, SIGHTED, bearing, compass, level, newSurvey, survey } from "./discovery.js";
+import { CHARTED, SIGHTED, bearing, compass, followClue, level, newSurvey, survey } from "./discovery.js";
 import { trackFound, trackPoint } from "./tracks.js";
 import { atHome, toHome } from "./world/origin.js";
 import { live } from "./world/fields.js";
@@ -15,6 +15,8 @@ import { CADENCE, CHART } from "./data/discovery.js";
 import { emit } from "./render/effects.js";
 import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
+import { EL } from "./world/epicland.js";
+import { seenOn } from "./life/creatures.js";
 import { epicAt, epicSolid, epicWater } from "./world/epic.js";
 import { seaRing } from "./render/sea.js";
 import { syncSea } from "./world/seastate.js";
@@ -69,6 +71,7 @@ let exploreN = 0, surveying = newSurvey();
 export function exploreReset() { exploreN = 0; surveying = newSurvey(); lookFrom = null; }
 // where the aircraft was at the last look for hidden things (src/finds.js)
 let lookFrom = null;
+const seenHere = p => { const e = epicAt(p.x, p.z); return e ? seenOn(EL.views.get(e.key)) : null; };
 // the aircraft in the home frame, where the places, the tracks and the map are (world/origin.js); null too far round
 const homeP = new V3();
 function homePos() { const h = toHome(st.pos.x, st.pos.z); return h && homeP.set(h.x, st.pos.y, h.z); }
@@ -77,8 +80,9 @@ function explore() {
     if (!hp) return;
     trackPoint(hp.x, hp.y, hp.z, st.t, st.wheels === 0);
     // the authored islands' hidden things, along the way flown since the last look
-    const here = { x: hp.x, y: hp.y, z: hp.z }, hidden = lookFrom ? look(save, lookFrom, here, { night: isNight() }) : [];
+    const here = { x: hp.x, y: hp.y, z: hp.z }, hidden = lookFrom ? look(save, lookFrom, here, { night: isNight(), seen: seenHere(here) }) : [];
     lookFrom = here;
+    for (const h of hidden) if (h.all) followClue(save, h.isle.key);
     if (hidden.length) { persist(); foundMsg(hidden[hidden.length - 1]); }
     const found = survey(save, surveying, hp, { visKm: visKm(wx.vis), night: isNight() }, CADENCE);
     if (!found.length) return;

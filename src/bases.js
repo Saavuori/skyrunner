@@ -28,9 +28,9 @@ export const newBases = () => ({ bases: { [HOME_STRIP]: [] }, home: HOME_STRIP, 
 // the kind of a strip (a key of KINDS): its settlement's tier, an island's own strip, or a practice strip
 export const kindOf = is => is.gen ? is.tier : is.easy ? "practice" : "island";
 // the facilities a strip has of its own (src/data/services.js; a generated settlement's from its tier)
-export const ownFacilities = is => is.gen ? is.facilities || [] : STRIPS[is.easy ? "easy" : "main"] || [];
+export const ownFacilities = is => is.gen ? is.facilities || [] : STRIPS[is.unmarked ? "wild" : is.easy ? "easy" : "main"] || [];
 // whether a strip has edge lights of its own: every island's; a generated one's from a town up
-export const litOf = is => !is.gen || LIT.includes(is.tier);
+export const litOf = is => is.gen ? LIT.includes(is.tier) : !is.unmarked;
 // whether the save owns strip `id`, and its upgrades
 export const owns = (s, id) => !!(s && s.bases && Array.isArray(s.bases[id]));
 export const fixesOf = (s, id) => owns(s, id) ? s.bases[id] : [];
@@ -48,7 +48,7 @@ const roundTo = (v, r) => Math.round(v / r) * r;
 // what strip `is` costs to buy (null if it isn't for sale)
 export function priceOf(is) {
     const K = KINDS[kindOf(is)];
-    if (!K || K.sale === false) return null;
+    if (!K || K.sale === false || is.unmarked) return null;
     const fac = ownFacilities(is).reduce((a, f) => a + (PRICE.facility[f] || 0), 0);
     return roundTo((PRICE.base + PRICE.perM * is.rw.len + fac) * K.price, PRICE.round);
 }

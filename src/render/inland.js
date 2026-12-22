@@ -41,7 +41,7 @@ const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
 function waterMaterial(V) {
     const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
-    const depth = a.x, broken = a.y, hot = a.z, speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
+    const depth = a.x, broken = a.y, hot = a.z.max(0), tar = a.z.negate().max(0), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
     const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k);
     // still water: two slow ripple layers, catspaws of wind between glassy patches; running water: ripples carried along
     const paws = smoothstep(0.42, 0.7, texture(noiseTex, f.div(610).add(t.mul(0.004))).r), run = smoothstep(0.02, 0.5, speed);
@@ -71,7 +71,7 @@ function waterMaterial(V) {
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     const body = mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.035, 0.19, 0.175), smoothstep(0.3, 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
-    const own = body.mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     let c = mix(own, mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
@@ -79,10 +79,10 @@ function waterMaterial(V) {
     // white water: streaks running with the flow, foam along the banks and round the fall's foot
     const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(127))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
     const white = smoothstep(broken.oneMinus().mul(0.62).add(0.16), broken.oneMinus().mul(0.62).add(0.46), s1.mul(0.55).add(s2.mul(0.6)));
-    const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(hot.oneMinus());
+    const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(max(hot, tar).oneMinus());
     const foam = clamp(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), 0, 0.96);
     c = mix(c, vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6))), foam);
-    const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), hot);
+    const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
     const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c.min(mix(float(1.15), float(0.86), hot))), opacityNode: clamp(max(see, max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
@@ -102,7 +102,7 @@ function lakeMesh(V, l) {
     for (let r = 0; r <= R; r++) for (let a = 0; a < A; a++) {
         const b = a / A * 720, T = l.T[Math.round(b)] * 1.012, k = r / R, q = 1 - (1 - k) ** 1.7, th = b / 720 * Math.PI * 2, x = l.x + Math.sin(th) * T * q, z = l.z - Math.cos(th) * T * q;
         let br = 0; for (const f of falls) if (Math.abs(f.foot[1] - l.level) < 6) br = Math.max(br, gauss(Math.hypot(x - f.foot[0], z - f.foot[2]), f.width));
-        pos.push(x, l.level, z); wat.push(r === R ? -0.05 : l.level - C.ground(x, z), br, l.hot ? 1 : 0, 0); flow.push(x + X, z + Z);
+        pos.push(x, l.level, z); wat.push(r === R ? -0.05 : l.level - C.ground(x, z), br, l.tar ? -1 : l.hot ? 1 : 0, 0); flow.push(x + X, z + Z);
     }
     for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const n = (a + 1) % A, p = r * A + a, q = r * A + n, s = p + A, t = q + A; idx.push(p, q, s, q, t, s); }
     const m = waterMesh(V, pos, wat, flow, idx); m.name = "lake " + l.id; return m;
@@ -161,11 +161,14 @@ function fallMesh(V, f) {
     return m;
 }
 
+const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // ---------- mist, spray and steam ----------
 // Each card: aC (its middle, and its size), aK (phase, kind, strength, how wide against high). Kinds: 0 spray at a fall's
 // foot; 1 the mist that lies over water and in hollows from before dawn until the sun is up; 2 steam; 3 cloud that hangs
-// on the heights
-export const mistU = { dawn: uniform(0), steam: uniform(1), cap: uniform(0.6) };
+// on the heights; 4 cloud that never leaves; 5 a bank before a way in, which lifts at first light
+export const mistU = { dawn: uniform(0), steam: uniform(1), cap: uniform(0.6), door: uniform(1) };
+// how thick the bank before a hidden way in lies at hour h: gone for a while after first light
+export const doorAt = h => 1 - ramp(4.9, 5.7, h) * (1 - ramp(8.2, 9.4, h));
 function mistMesh(V) {
     const D = V.isle.D, L = [], r = rng(D.seed + 5), k = V.T.mist, X = V.isle.X, Z = V.isle.Z;
     const add = (x, y, z, s, kind, str, wide) => L.push([x + X, y, z + Z, s, r(), kind, str, wide]);
@@ -173,7 +176,10 @@ function mistMesh(V) {
         const H = f.lip[1] - f.foot[1], n = Math.round((f.width > 30 ? 34 : 14) * k);
         for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * f.width * 1.1, up = r() ** 1.6 * H * 0.42; add(f.foot[0] + Math.cos(a) * d, f.foot[1] + 6 + up, f.foot[2] + Math.sin(a) * d, f.width * (0.9 + r() * 0.9) + up * 0.4, 0, 0.42 * (1 - up / H), 1.15); }
     }
-    for (const m of D.mists || []) for (let i = 0, n = Math.round(m.n * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * m.r, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; add(x, m.y + (r() - 0.3) * m.h, z, m.size * (0.7 + r() * 0.7), m.kind, m.strength, m.wide); }
+    // cloud along a crown's crest: `ring` m out from it, but not between the bearings of its gap
+    const crest = (D.relief.find(o => o.op === "crown") || {}).ring, crestAt = b => { let i = crest.length - 1; for (let j = 0; j < crest.length; j++) if (crest[j][0] <= b) i = j; const p = crest[i], q = crest[(i + 1) % crest.length], w = (q[0] - p[0] + 360) % 360 || 360; return p[1] + (q[1] - p[1]) * ((b - p[0] + 360) % 360) / w; };
+    for (const m of D.mists || []) if (m.ring !== undefined) for (let i = 0, n = Math.round(m.n * Math.max(k, 0.6)); i < n; i++) { const b = m.gap[1] + (i + r()) / n * (360 - m.gap[1] + m.gap[0]), a = b * Math.PI / 180, d = crestAt(b % 360) + m.ring + (r() - 0.5) * 520; add(Math.sin(a) * d, m.y + (r() - 0.5) * m.h, -Math.cos(a) * d, m.size * (0.75 + r() * 0.6), m.kind, m.strength, m.wide); }
+    for (const m of D.mists || []) if (m.ring === undefined) for (let i = 0, n = Math.round(m.n * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * m.r, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; add(x, m.y + (r() - 0.3) * m.h, z, m.size * (0.7 + r() * 0.7), m.kind, m.strength, m.wide); }
     const n = L.length, C = new Float32Array(n * 4), K = new Float32Array(n * 4);
     L.forEach((q, i) => { C.set(q.slice(0, 4), i * 4); K.set(q.slice(4, 8), i * 4); });
     const g = new THREE.InstancedBufferGeometry();
@@ -194,7 +200,7 @@ function mistMesh(V) {
     const n1 = texture(noiseTex, u2.mul(0.3).add(vK.x.mul(7.3)).add(vec2(t.mul(0.0035), 0))).g, n2 = texture(noiseTex, u2.mul(0.85).add(vK.x.mul(3.1)).sub(vec2(0, t.mul(0.006)))).r;
     const round = smoothstep(0.5, 0.05, length(q)), shape = smoothstep(0.18, 0.95, round.mul(n1.mul(0.9).add(n2.mul(0.6)).add(0.12))).mul(round);
     const kOf = v => float(1).sub(clamp(vK.y.sub(v).abs(), 0, 1)), mv = max(kOf(0), kOf(2));
-    const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap));
+    const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap)).add(kOf(4)).add(kOf(5).mul(mistU.door));
     // soft where it meets the ground, and thin right in front of the eye
     // (the ground a little to each side and behind too: a card must be gone before it reaches a wall)
     const hAt = d => U.relief.sample(reliefUv(U, W.xz.add(d))).r, vR = varying(right.xz.mul(aC.w.mul(0.16))), vF = varying(fwd.xz.mul(aC.w.mul(-0.12)));
@@ -233,11 +239,10 @@ function hush() { if (VOICE.on) for (const v of Object.values(VOICE.on)) v.g.gai
 export const waterSound = { roar: 0, rush: 0 };
 let soundT = 0;
 // how thick the morning's mist lies at hour h: from before dawn, thickest at sunrise, gone by mid-morning; a little at dusk
-const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const dawnAt = h => Math.max(ramp(3.5, 5.6, h) * (1 - ramp(7.6, 9.8, h)), 0.45 * ramp(18.2, 20, h) * (1 - ramp(22, 24, h)));
 export function watersFrame(V, cam, t, dt) {
     const near = V.near < 9000;
-    V.waters.mist.visible = near;
+    V.waters.mist.visible = V.near < (V.isle.D.clue ? 24000 : 9000);
     // the light as shown: the sun's and the sky's colours by the sun's height
     const s = V.U.sun.value.y, day = Math.min(1, Math.max(0, (s + 0.02) / 0.16)), night = V.U.night.value;
     dayK.value = night > 0.5 ? 0.06 : day;
@@ -245,7 +250,7 @@ export function watersFrame(V, cam, t, dt) {
     sunShown.value.setRGB(Math.min(1.1, D.r) * day * k, Math.min(1.1, D.g) * day * k, Math.min(1.1, D.b) * day * k);
     skyShown.value.setRGB(Y.r, Y.g, Y.b).multiplyScalar(night > 0.5 ? 0.12 : 0.35 + 0.65 * day);
     V.waters.meshes.forEach(m => { m.visible = near; });
-    mistU.dawn.value = dawnAt(clock);
+    mistU.dawn.value = dawnAt(clock); mistU.door.value = doorAt(clock);
     soundT -= dt;
     if (soundT > 0) return;
     soundT = 0.1;

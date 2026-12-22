@@ -13,7 +13,8 @@
 import { CHART, LEADS, SIGHT, STATES } from "./data/discovery.js";
 import { LEGACY_EASY, genPlaceId, genStripId, islandId, parseGen, parseHome, reachOf, stripId } from "./world/ids.js";
 import { byId, island } from "./world/islands.js";
-import { epicById, epicPlaces } from "./world/epic.js";
+import { epicById, epicIsle, epicPlaces } from "./world/epic.js";
+import { complete } from "./finds.js";
 import { TAU, clamp, datan2, dcos, dsin, hashStr, hypot, rng } from "./world/dmath.js";
 
 export const UNKNOWN = 0, SIGHTED = 1, CHARTED = 2, VISITED = 3;
@@ -90,7 +91,12 @@ export function visit(s, strip) {
     return { first, leads };
 }
 
-function epicRumour(s, from) { if (s.visited.length > 1) for (const p of epicPlaces()) if (!p.sub) addLead(s, p.id, from); }
+function epicRumour(s, from) { if (s.visited.length > 1) for (const p of epicPlaces()) if (!p.sub && clued(s, p)) addLead(s, p.id, from); }
+// An island on no chart (src/data/epic.js clue) is never talked of, nor marked when it is flown past, until every hidden
+// thing on the island that holds its clue is found. Anyone who comes on it by themselves and lands has found it all the same.
+export const clued = (s, pl) => !pl.clue || level(s, pl.id) > UNKNOWN || isLead(s, pl.id) || (!!epicIsle(pl.clue) && complete(s, epicIsle(pl.clue)));
+// the last hidden thing of an island found: the leads its clue gives, at once
+export function followClue(s, key) { const out = []; for (const p of epicPlaces()) if (p.clue === key && !p.sub && addLead(s, p.id, null)) out.push(p.id); return out; }
 
 // a new game: Home Key visited, and the locals' leads from its strip
 export function newDiscovery(home) {
@@ -178,7 +184,7 @@ export function survey(s, live, p, cond = {}, dt = 0) {
     // (heights for a place up on an island are from its own ground)
     for (const pl of gen.length ? candidates(s).concat(gen) : candidates(s)) {
         const d = coastDist(pl, p.x, p.z), lv = level(s, pl.id);
-        if (lv >= CHARTED) { delete live[pl.id]; continue; }
+        if (lv >= CHARTED || (pl.clue && !clued(s, pl))) { delete live[pl.id]; continue; }
         if (lv < SIGHTED && (pl.epic ? epicSeen(pl, d, p.y, cond) : d <= sightRange(pl.R, p.y, cond)) && raise(s, pl.id, SIGHTED)) out.push({ id: pl.id, lv: SIGHTED });
         if (d <= CHART.near && p.y <= CHART.maxAlt + (pl.sub ? pl.rw.elev : 0)) {
             live[pl.id] = (live[pl.id] || 0) + dt;

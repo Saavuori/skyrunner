@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, float, length, max, mix, normalize, sin, smoothstep, uniform, varying, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cameraViewMatrix, dot, float, length, max, mix, modelViewMatrix, normalize, positionWorld, sin, smoothstep, uniform, varying, vec3, vec4 } from "three/tsl";
 import { UP } from "../render/graphics.js";
 import { srgbOut } from "../render/sky.js";
 import { rng } from "../util.js";
@@ -14,7 +14,7 @@ import { packColour, packReady, wantPack } from "./wildlife.js";
 // come on after dark. Finding them is src/finds.js.
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), RAD = Math.PI / 180;
 export function makeFinds(V) {
-    const I = V.isle, F = { owners: [], glow: null, camp: null };
+    const I = V.isle, F = { owners: [], glow: null, camp: null, relics: relicMesh(V), amber: amberMesh(V) };
     for (const p of I.D.props) {
         if (p.pack) continue;
         const [x, z] = p.at, y = (p.sea ? 0 : I.C.ground(x, z)) + (p.y || 0), t = p.tilt || [0, 0];
@@ -43,6 +43,58 @@ function campMesh(V) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.4 }), c = packColour();
     m.colorNode = c;
     const me = new THREE.Mesh(g, m); me.position.set(I.X, 0, I.Z); me.castShadow = me.receiveShadow = true; me.name = "epic camp"; V.group.add(me);
+    return me;
+}
+
+// ---------- what a script makes: nests, prints, amber ----------
+// nests: a ring of mud with eggs in it; prints: three toes and a heel pressed into the ground, one after another along a
+// path, the water standing in them dark. One mesh, its colours in its corners
+function relicMesh(V) {
+    const I = V.isle, C = I.C, pos = [], nrm = [], col = [], idx = [], ink = [], v = new THREE.Vector3(), n = new THREE.Vector3(), L = I.D.relics || [];
+    const put = (g, m, c, k = 0) => { const A = g.attributes, b = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); n.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z); col.push(...c); ink.push(k); } for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + b); };
+    const egg = new THREE.SphereGeometry(1, 9, 7), bowl = new THREE.TorusGeometry(1, 0.34, 7, 18).rotateX(Math.PI / 2), floor = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+    // the lie of the land at a place
+    const lie = (x, z, h) => { const N = new THREE.Vector3(C.ground(x - 1.5, z) - C.ground(x + 1.5, z), 3, C.ground(x, z - 1.5) - C.ground(x, z + 1.5)).normalize(); return new THREE.Quaternion().setFromUnitVectors(UP, N).multiply(new THREE.Quaternion().setFromAxisAngle(UP, h)); };
+    for (const R of L) {
+        const r = rng(I.D.seed + 1700 + L.indexOf(R));
+        if (R.what === "nests") for (let i = 0, k = 0; i < R.n && k < 600; k++) {
+            const a = i * 2.4 + r() * 0.5, d = Math.sqrt((i + 0.6) / R.n) * R.r, x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, s = 1.7 + r() * 0.5, y = C.ground(x, z), q = lie(x, z, r() * 6); i++;
+            const at = (dx, dy, dz, sx, sy, sz, h = 0) => new THREE.Matrix4().compose(new THREE.Vector3(dx, dy, dz).applyQuaternion(q).add(new THREE.Vector3(x, y, z)), q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(h, h * 2, 0))), new THREE.Vector3(sx, sy, sz));
+            put(bowl, at(0, 0.12, 0, s, s * 0.9, s), [0.2, 0.135, 0.08]); put(floor, at(0, 0.2, 0, s, 1, s), [0.13, 0.1, 0.05]);
+            const m = 7 + (r() * 6 | 0); for (let e = 0; e < m; e++) { const b = e * 2.4, o = Math.sqrt((e + 0.4) / m) * s * 0.62, t = r() * 0.12; put(egg, at(Math.cos(b) * o, 0.42, Math.sin(b) * o, 0.24, 0.3, 0.24, 0.6 + r()), [0.72 + t, 0.68 + t, 0.54 + t]); }
+        }
+        if (R.what === "prints") {
+            let side = 1, left = 0;
+            for (let i = 0; i + 1 < R.path.length; i++) {
+                const [ax, az] = R.path[i], [bx, bz] = R.path[i + 1], len = Math.hypot(bx - ax, bz - az), h = Math.atan2(bx - ax, bz - az), fx = (bx - ax) / len, fz = (bz - az) / len;
+                for (let d = left; d < len; d += R.stride) {
+                    side = -side; const x = ax + fx * d + fz * side * 2.6, z = az + fz * d - fx * side * 2.6, q = lie(x, z, h), k = R.long / 4.6;
+                    const at = (dx, dz, sx, sz, t = 0) => new THREE.Matrix4().compose(new THREE.Vector3(dx * k, 0.1, dz * k).applyQuaternion(q).add(new THREE.Vector3(x, C.ground(x, z), z)), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, t)), new THREE.Vector3(sx * k, 1, sz * k)), c = [0.035, 0.03, 0.022], e = [0.16, 0.115, 0.07];
+                    for (const [w, y, tone] of [[1.28, 0, e], [1, 0.02, c]]) for (const [dx, dz, sx, sz, t] of [[0, -0.9, 1.05, 1.25, 0], [0, 1.25, 0.5, 1.2, 0], [-1.05, 0.75, 0.46, 1.15, -0.42], [1.05, 0.75, 0.46, 1.15, 0.42]]) { const m = at(dx, dz, sx * w, sz * (1 + (w - 1) * 0.7), t); m.elements[13] += y; put(floor, m, tone, w === 1 ? 1 : 0.5); }
+                }
+                left = (left + R.stride * Math.ceil((len - left) / R.stride)) - len;
+            }
+        }
+    }
+    if (!idx.length) return null;
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3)); g.setAttribute("aInk", new THREE.Float32BufferAttribute(ink, 1)); g.setIndex(idx); g.computeBoundingSphere();
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.colorNode = vec4(attribute("aCol", "vec3").mul(varying(lightAt(V.U, attribute("position", "vec3").xz.add(V.U.at)))), 1); m.roughnessNode = mix(float(0.9), float(0.18), varying(attribute("aInk", "float"))); m.hazeNode = tallHaze;
+    // (what lies on the ground a little nearer the eye, so a coarser tile doesn't swallow it)
+    m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(mix(float(1), float(0.996), attribute("aInk", "float").sign()));
+    const me = new THREE.Mesh(g, m); me.position.set(I.X, 0, I.Z); me.receiveShadow = true; me.name = "epic relics"; V.group.add(me);
+    return me;
+}
+// amber: lumps of it in the steep rock round a place, lit through by a low sun
+function amberMesh(V) {
+    const R = (V.isle.D.relics || []).find(q => q.what === "amber"); if (!R) return null;
+    const I = V.isle, C = I.C, r = rng(I.D.seed + 1800), list = [], q = new THREE.Quaternion(), N = new THREE.Vector3(), g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position;
+    // (a little out of round)
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + 0.16 * Math.sin(x * 5 + y * 3) * Math.cos(z * 4 - y * 2); P.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals();
+    for (let t = 0; t < R.n * 40 && list.length < R.n; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * R.r, x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, gx = (C.ground(x + 3, z) - C.ground(x - 3, z)) / 6, gz = (C.ground(x, z + 3) - C.ground(x, z - 3)) / 6; if (gx * gx + gz * gz < 1.2) continue; N.set(-gx, 1, -gz).normalize(); const s = 0.8 + r() ** 3 * 5; list.push(new THREE.Matrix4().compose(new THREE.Vector3(x, C.ground(x, z), z).addScaledVector(N, s * 0.1), q.setFromUnitVectors(UP, N).clone(), new THREE.Vector3(s, s * 0.55, s * (1 + r())))); }
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 0.16, color: 0xb4590f }), see = normalize(cameraPosition.sub(positionWorld)), low = smoothstep(0.5, 0.08, V.U.sun.y), l = lightAt(V.U, positionWorld.xz);
+    // light comes in at the back and out at the edges, most of all when the sun is low
+    m.emissiveNode = vec3(1, 0.36, 0.045).mul(max(dot(see, V.U.sun.negate()), 0).mul(0.6).add(0.18)).mul(low.mul(1.5).add(0.25)).mul(l).mul(V.U.night.oneMinus()); m.hazeNode = tallHaze;
+    const me = new THREE.InstancedMesh(g, m, list.length); list.forEach((x, i) => me.setMatrixAt(i, x)); me.position.set(I.X, 0, I.Z); me.computeBoundingSphere(); me.name = "epic amber"; V.group.add(me);
     return me;
 }
 
@@ -102,6 +154,7 @@ export function finderFrame(V, cam, t, dt) {
     const F = V.finds;
     if (F.ready && !F.camp && V.near < 0) { F.camp = campMesh(V) || {}; }
     if (F.camp && F.camp.isMesh) F.camp.visible = F.camp.geometry.boundingSphere.center.distanceTo(new THREE.Vector3(cam.x - V.isle.X, cam.y, cam.z - V.isle.Z)) < 1500;
+    for (const [me, far] of [[F.relics, 2600], [F.amber, 7000]]) if (me) me.visible = me.geometry.boundingSphere && Math.hypot(cam.x - V.isle.X - (me.boundingSphere || me.geometry.boundingSphere).center.x, cam.z - V.isle.Z - (me.boundingSphere || me.geometry.boundingSphere).center.z) < far;
     if (F.glow) {
         const night = V.U.night.value; uGlow.on.value = night; uGlow.t.value = t % 3600; uGlow.at.value.copy(cam);
         F.glow.visible = Math.hypot(cam.x - F.glow.userData.x, cam.z - F.glow.userData.z) < (night > 0.01 ? 4200 : 500);

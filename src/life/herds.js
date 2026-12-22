@@ -186,7 +186,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         H.t += dt;
         let x = 0, z = 0; for (const a of H.all) { x += a.x; z += a.z; } H.x = x / H.all.length; H.z = z / H.all.length;
         for (const a of H.all) {
-            if (a.mother) continue;
+            if (a.mother || startled(a, dt)) continue;
             if (a.goal) { if (go(a, a.goal.x, a.goal.z, dt)) { const hd = a.goal.hd; a.goal = null; a.v = 0; if (hd !== null && hd !== undefined && Math.abs(wrap(hd - a.hd)) > 0.6 && !a.turned) { a.turned = true; a.goal = { x: a.x + Math.sin(hd) * 3, z: a.z + Math.cos(hd) * 3, hd: null }; } else { a.turned = false; a.wait = lerp(a.k.ways.still, R()); setClip(a, hd != null || R() < 0.6 ? "graze" : "idle"); } } }
             else linger(a, dt);
         }
@@ -363,27 +363,34 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     // ---------- all together ----------
     for (const q of herds) { const k = kinds.get(q.species); if (!k) continue; if (k.air) makeFlight(q); else if (k.water) makeDeep(q); else makeHerd(q); }
     // one step of dt seconds. P: the aircraft from the island's middle, { x, y, z, vx, vy, vz, speed, power (0 to 1), bank (radians,
-    // + to the right), parked }, or null with none near
-    W.step = (dt, P) => {
-        W.t += dt; W.events.length = 0;
-        for (const H of W.herds) {
-            if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
-            else {
-                mind(H, P, dt);
-                if (H.id === "hunter") hunt(H, P, dt);
-                else if (H.state === "travel") travel(H, dt); else if (H.state === "flee") flee(H, dt); else if (H.state === "visit") visit(H, P, dt);
-                else { const up = H.all.filter(a => !a.mother && startled(a, dt)); if (up.length) { const S = new Set(up), all = H.all; H.all = all.filter(a => !S.has(a)); if (H.all.length) restHerd(H, dt); H.all = all; } else restHerd(H, dt); }
-                for (const a of H.all) if (a.mother) { if (!startled(a, dt)) follow(a, dt); }
-                for (const a of H.all) stand(a, dt);
-            }
+    // + to the right), parked }, or null with none near. eye: where it is watched from: a herd more than 1200 m from it is moved
+    // only every fourth step, four steps' worth at once
+    let turn = 0;
+    W.step = (dt, P, eye = null) => {
+        W.t += dt; W.events.length = 0; turn++;
+        W.herds.forEach((H, i) => {
+            H.owed = (H.owed || 0) + dt;
+            if (eye && (turn + i) % 4 && D2(H.all[0], eye) > 1200) return;
+            const h = H.owed; H.owed = 0; stepHerd(H, h, P);
+        });
+        return W.events;
+    };
+    function stepHerd(H, dt, P) {
+        if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
+        else {
+            mind(H, P, dt);
+            if (H.id === "hunter") hunt(H, P, dt);
+            else if (H.state === "travel") travel(H, dt); else if (H.state === "flee") flee(H, dt); else if (H.state === "visit") visit(H, P, dt);
+            else restHerd(H, dt);
+            for (const a of H.all) if (a.mother && !startled(a, dt)) follow(a, dt);
+            for (const a of H.all) stand(a, dt);
         }
-        for (const a of W.agents) {
+        for (const a of H.all) {
             const c = a.clip; a.frame += dt * c.fps * a.rate;
             if (c.loop) { if (a.frame >= c.frames) a.frame %= c.frames; } else if (a.frame >= c.frames - 1) { a.frame = c.frames - 1.001; a.done = true; }
             if (a.fade < 1) { a.fade = Math.min(1, a.fade + dt / a.fadeS); if (a.last) { a.last.frame += dt * a.last.clip.fps * a.last.rate; if (a.last.clip.loop) a.last.frame %= a.last.clip.frames; else a.last.frame = Math.min(a.last.frame, a.last.clip.frames - 1.001); } if (a.fade >= 1) a.last = null; }
         }
-        return W.events;
-    };
+    }
     // the kinds an aircraft at p has now seen: near enough, and for the wings only once one flies beside you, for the
     // marine reptile only while it is up
     W.seen = p => { const out = new Set(); for (const a of W.agents) { if (out.has(a.id)) continue; if (a.herd.state === "air" ? a.formed > 2.5 : a.herd.state === "water" ? a.up && !a.phase && Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see : Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see) out.add(a.id); } return out; };

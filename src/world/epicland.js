@@ -16,6 +16,8 @@ import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
 import { atHome } from "./origin.js";
+import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.js";
+import { forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
 
 // ---------- the authored islands, drawn ----------
@@ -30,7 +32,8 @@ import { LIGHT } from "./daytime.js";
 // Everything is made in Web Workers (world/epicgen.js) and put into the scene a piece or a few a frame.
 // The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
 export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "" };
-const ROOT = 11264, CHUNK = 704;
+// a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
+const TOP = 2816, CHUNK = 704;
 export const tierOf = () => TIERS[save.gfx] || TIERS.balanced;
 
 // ---------- jobs ----------
@@ -186,18 +189,19 @@ export function groundMat(U, tier, solid = false) {
 function makeView(isle) {
     const group = new THREE.Group(); group.name = "epic " + isle.key;
     const U = islandUniforms(isle), T = tierOf();
-    const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, mats: [], dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
+    const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, top: Math.max(4, Math.ceil(2 * isle.D.R / TOP)), dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
     V.ground = groundMat(U, T); V.rock = groundMat(U, T, true); V.withSets = GROUND_STATE.state === "ready";
     group.userData.epicView = V;
     // the far mesh first, then the relief map in strips, then the solids
-    job({ what: "tile", key: isle.key, x0: -ROOT / 2, z0: -ROOT / 2, size: ROOT, n: T.farCells }, -3e6).then(r => EL.ready.push(() => { if (V.dead || !r) return; V.far = tileMesh(V, r, -ROOT / 2, -ROOT / 2); V.far.name = "epic far"; }));
+    const ROOT = V.top * TOP; V.root = -ROOT / 2;
+    job({ what: "tile", key: isle.key, x0: -ROOT / 2, z0: -ROOT / 2, size: ROOT, n: T.farCells }, -3e6).then(r => EL.ready.push(() => { if (V.dead || !r) return; V.far = tileMesh(V, r, -ROOT / 2, -ROOT / 2, ROOT); V.far.name = "epic far"; }));
     const strips = 8, N = T.relief, out = new Float32Array(N * N * 4); let left = strips;
     for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, -2e6 + k).then(r => { if (r) out.set(r.out, k * N / strips * N * 4); if (!--left) EL.ready.push(() => reliefIn(V, out, N)); });
     isle.D.solids.forEach((s, i) => job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V); V.life = makeLife(V); V.finds = makeFinds(V);
+    V.waters = makeWaters(V); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V);
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
@@ -210,7 +214,7 @@ function geometry(r, box) {
     if (box) { g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); } else g.computeBoundingSphere();
     return g;
 }
-function tileMesh(V, r, x0, z0, size = ROOT) {
+function tileMesh(V, r, x0, z0, size) {
     const g = geometry(r, new THREE.Box3(new THREE.Vector3(0, r.lo, 0), new THREE.Vector3(size, r.hi, size))), me = new THREE.Mesh(g, V.ground);
     me.position.set(V.isle.X + x0, 0, V.isle.Z + z0); me.receiveShadow = true; me.visible = false;
     // into the shore map (render/sea.js: the shallows and the surf)
@@ -280,10 +284,10 @@ function selectTiles(V, cam) {
         }
         if (t.mesh) want.add(t);
     };
-    const top = ROOT / 4;
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) walk(-ROOT / 2 + i * top, -ROOT / 2 + j * top, top);
+    const n = V.top, at = i => V.root + i * TOP;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) walk(at(i), at(j), TOP);
     // until the coarse ones are in, the far mesh stays
-    const whole = [...Array(16).keys()].every(i => ok(V.tiles.get(`${-ROOT / 2 + (i % 4) * top},${-ROOT / 2 + (i >> 2) * top},${top}`)));
+    const whole = [...Array(n * n).keys()].every(i => ok(V.tiles.get(`${at(i % n)},${at(i / n | 0)},${TOP}`)));
     return whole ? want : null;
 }
 function tilesFrame(V, cam) {
@@ -390,7 +394,7 @@ function dimFrame(V, cam, dt) {
 export function dropView(V) {
     V.dead = true;
     for (const c of V.chunks.values()) dropChunk(V, c);
-    dropWaters(V); dropLife(V); dropFinds(V);
+    dropWaters(V); dropLife(V); dropCreatures(V); dropFinds(V);
     V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
     for (const m of [V.ground, V.rock, V.woods]) if (m) m.dispose();
     V.U.relief.value.dispose(); V.U.light.value.dispose();
@@ -418,7 +422,7 @@ export function epicFrame(cam, t, dt) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt);
+        watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt);
         EL.stats.tiles = V.drawn.size;
     }
     pumpHere(); pump();
