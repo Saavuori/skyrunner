@@ -5,5 +5,6 @@ tests
 vendor/make-addons.mjs
 *.log
 CLAUDE.md
+AGENTS.md
 ROADMAP.md
 .github
