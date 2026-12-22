@@ -928,3 +928,31 @@ times are upper bounds: compare the scenes with each other. Frame, ms (average /
   machine, and High's 2.16 M triangles there the first thing to trim.
 - **For the Quest 3**: not measured. From the counts, Balanced's 475k triangles and 120 draws for one eye are about 1 M triangles
   and the same draws with single-pass instanced stereo, inside the 1.5 M and 350, before the cockpit.
+
+### The tuning round (22 December 2026)
+
+`node tests/perf.js --secs=6 --scenes=isle-crater,blank-mouth,blank-herds`, WebGPU, old (1404914) and new taking turns, twice each, on a quiet PC
+(2 to 22% busy at the start of a run). Frame, ms (average / p95), and triangles; both runs where they differ:
+
+| Scene | High, old | High, new | Phone set-up, old | Phone set-up, new |
+| --- | --- | --- | --- | --- |
+| isle-crater | 9.6 / 15.7, 8.9 / 21.4, 1.29 M | 8.2 / 15.3, 7.9 / 16.1, 1.21 M | 20.2 / 34.0, 515k | 20.1 / 34.0, 19.8 / 33.9, 516k |
+| blank-mouth | 6.8 / 9.1, 6.6 / 8.3, 722k | 6.6 / 8.3, 6.5 / 8.0, 722k | 17.6 / 33.5, 361k | 15.2 / 31.5, 15.9 / 32.1, 361k |
+| blank-herds | 15.8 / 32.8, 14.5 / 19.1, 2.19 M | 8.8 / 13.0, 9.8 / 13.6, 1.32 M | 18.2 / 33.2, 18.1 / 32.9, 499k | 19.0 / 33.2, 19.4 / 33.4, 511k |
+
+- **The table above this one was taken on a loaded PC.** Its phone p95 of 114 to 134 ms was the load: the same build gives 33 ms on a quiet one.
+- **High's triangles** were ground cover: the cells to draw were chosen by distance over the ground, but the shader fades by true distance, so
+  from 100 m up tens of thousands of clumps were sent to be drawn at no size. Now chosen by true distance.
+- **What did stall a phone** shows only in flight. Forty-eight seconds round The Blank at 230 m/s, CPU slowed 4×, in-game time a frame:
+
+| | median | p95 | worst | sum over 33 ms |
+| --- | --- | --- | --- | --- |
+| old | 17.8 | 33.4 | 1,556 | 4,407 |
+| new | 18.0 | 33.7 | 216 | 1,835 |
+| new, without the plains' thickets | 17.4 | 32.7 | 179 | 1,819 |
+
+  The baked sky light was a new texture every 1.5° of sun, which rebuilt every lit material; the animals' 2048² pictures were decoded in the
+  frame that first drew them. What is left (100 to 220 ms, about ten times in the flight) is a shader built when its thing is first seen.
+- **Building those ahead was tried and taken out.** `renderer.compileAsync` with the scene pass's target, while the game goes on drawing, gave
+  invalid pipelines on WebGPU, which stay in the cache: whole islands were not drawn, with only a console error. Do not try it again without
+  checking for "pipeline creation failed" (`tests/perf.js` now counts console errors).

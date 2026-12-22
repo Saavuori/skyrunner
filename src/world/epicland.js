@@ -144,7 +144,7 @@ export function groundMat(U, tier, solid = false) {
     // no meadow is one green: straw where it is dry, deep where the wet lies, earth showing through where it is thin
     {
         const lie = n2(271, "g", 0.63).mul(0.55).add(n2(97, "r", 0.18).mul(0.3)).add(fine.mul(0.15)), thin = n2(139, "r", 0.44).mul(0.6).add(n2(23, "g", 0.27).mul(0.4));
-        grass = mix(grass, PAL.straw.mul(fine.mul(0.6).add(0.62)), smoothstep(0.5, 0.66, lie).mul(0.62));
+        grass = mix(grass, PAL.straw.mul(fine.mul(0.6).add(0.62)), smoothstep(0.5, 0.68, lie).mul(0.42));
         grass = mix(grass, PAL.fern.mul(fine.mul(0.5).add(0.5)), smoothstep(0.47, 0.33, lie).mul(0.7));
         grass = mix(grass, PAL.earth.mul(fine.mul(0.7).add(0.6)), smoothstep(0.58, 0.7, thin).mul(0.5)).mul(vec3(1.42, 1.32, 0.95));
     }
@@ -408,10 +408,10 @@ function dimFrame(V, cam, dt) {
     dim += (want - dim) * Math.min(1, dt * 1.6 + (dt ? 0 : 0.2));
     // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
     if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
-    const low = hemi.userData.low || 0, over = Math.min(1, dim / 0.3);
+    const low = hemi.userData.low || 0, over = Math.min(1, Math.max(0, (200 - V.near) / 1000)), up = Math.min(1, 3 * (1 - V.U.night.value));
     hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 5.5 * dim / (1 + SHADE.dusk * low));
-    hemi.color.copy(hemi.userData.col).lerp(EVENING, 0.7 * low * over).lerp(LEAF, 0.75 * dim * (1 - 0.7 * low)); hemi.groundColor.copy(hemi.userData.gnd).lerp(EVENING, 0.35 * low * over).lerp(EARTH, 0.6 * dim * (1 - 0.5 * low));
-    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 - 0.45 * over * (1 - low)); sun.color.copy(sun.userData.col).lerp(GOLD, 0.7 * low * over * (1 - V.U.night.value)); }
+    hemi.color.copy(hemi.userData.col).lerp(EVENING, 0.42 * low * over).lerp(LEAF, 0.75 * dim * (1 - 0.7 * low)); hemi.groundColor.copy(hemi.userData.gnd).lerp(EVENING, 0.35 * low * over).lerp(EARTH, 0.6 * dim * (1 - 0.5 * low));
+    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 - 0.45 * over * (1 - low)); sun.color.copy(sun.userData.col).lerp(GOLD, 0.45 * low * over * up); }
 }
 
 // ---------- frames ----------
