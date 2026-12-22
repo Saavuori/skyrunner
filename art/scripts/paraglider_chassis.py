@@ -140,9 +140,9 @@ def frame(q, mb):
         tube(mb, [V(-0.47, 0.31 * s, 0.52), V(-0.63, 0.15 * s, 0.52)], 0.016, sml)
         tube(mb, [V(-0.48, 0.33 * s, 1.12), V(-0.63, 0.15 * s, 1.12)], 0.016, sml)
         # the seat frame: side rails, front legs
-        rail = fillet([V(0.36, 0.24 * s, 0.42), V(-0.12, 0.24 * s, 0.44), V(-0.34, 0.24 * s, 1.15)], 0.08, seg(q, 6, 3, 2))
+        rail = fillet([V(0.36, 0.255 * s, 0.42), V(-0.12, 0.255 * s, 0.44), V(-0.34, 0.255 * s, 1.15)], 0.08, seg(q, 6, 3, 2))
         tube(mb, rail, R3, sml)
-        tube(mb, [V(0.36, 0.24 * s, 0.42), V(0.40, 0.02 * s, 0.335)], R3, sml)
+        tube(mb, [V(0.36, 0.255 * s, 0.42), V(0.40, 0.02 * s, 0.335)], R3, sml)
         tube(mb, [V(-0.12, 0.24 * s, 0.44), V(-0.44, 0.27 * s, 0.32)], R3, sml)
         # the main gear: a curved leaf spring from the cross-beam's end to the axle stub
         lp = [V(-0.46, 0.33 * s, 0.30), V(-0.40, 0.45 * s, 0.285), V(-0.30, 0.58 * s, 0.25), V(-0.19, 0.68 * s, 0.215), V(-0.15, 0.71 * s, 0.205)]
@@ -160,8 +160,8 @@ def frame(q, mb):
             bolt(mb, V(-0.43, 0.38 * s, 0.30), Vector((0, 0, 1)), d=0.007)
             bolt(mb, V(-0.49, 0.38 * s, 0.30), Vector((0, 0, 1)), d=0.007)
     # cross bars: seat front, seat top, the bar behind the head
-    tube(mb, [V(0.36, -0.24, 0.42), V(0.36, 0.24, 0.42)], R3, sml)
-    tube(mb, [V(-0.34, -0.24, 1.15), V(-0.34, 0.24, 1.15)], R3, sml)
+    tube(mb, [V(0.36, -0.255, 0.42), V(0.36, 0.255, 0.42)], R3, sml)
+    tube(mb, [V(-0.34, -0.255, 1.15), V(-0.34, 0.255, 1.15)], R3, sml)
     tube(mb, fillet([V(-0.41, -0.36, 1.62), V(-0.44, 0.0, 1.66), V(-0.41, 0.36, 1.62)], 0.2, seg(q, 6, 3, 2)), 0.016, sml)
     # the engine mount plate
     rbox(mb, V(-0.64, 0, 0.82), (0.26, 0.010, 0.66), rr=0.03, n=seg(q, 3, 2, 1), src='alu_dark', smooth=False)
