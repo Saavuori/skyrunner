@@ -2251,6 +2251,22 @@
       "size": 650828
     },
     {
+      "id": "epic.props",
+      "path": "epic/props.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 435856
+    },
+    {
+      "id": "epic.props.color",
+      "path": "epic/props_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 271170
+    },
+    {
       "id": "creature.data",
       "path": "creatures/creatures.json",
       "kind": "json",

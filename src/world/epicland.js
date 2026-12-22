@@ -1,0 +1,433 @@
+import * as THREE from "three";
+import { attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, select, smoothstep, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { save } from "../progress.js";
+import { SUN, lin, scene } from "../render/graphics.js";
+import { fogDensity, hemi } from "../render/sky.js";
+import { noiseTex, floor, SHORE } from "../render/sea.js";
+import { GROUND_STATE } from "./ground.js";
+import { FL, floraAdd, floraDrop, impostorGeometry, impostorMaterial } from "./flora.js";
+import { biomeFloraHome } from "./biomeflora.js";
+import { PLANTS } from "../data/scenery.js";
+import { PLANT_NAMES } from "./scatter.js";
+import { epicIsles, woodsAt } from "./epic.js";
+import { runJob } from "./epicgen.js";
+import { BUILD, TIERS } from "../data/epic.js";
+import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
+import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
+import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
+import { atHome } from "./origin.js";
+import { LIGHT } from "./daytime.js";
+
+// ---------- the authored islands, drawn ----------
+// docs/ARCHITECTURE.md ("The Sleeping Isles"). An island (world/epic.js) is far bigger than the chain's, so it has its own
+// drawing. From beyond the tier's `far` it is one coarse mesh; nearer, a quadtree of ground tiles, finer the nearer, each
+// with skirts. Over both lies the relief map, one picture of the whole island (height, normal, canopy) that lights the
+// far ground in more detail than its mesh has, and a light map: which slopes the mountains keep the sun from, worked out
+// again as the sun moves. The ground is one material: the Blender texture sets by height and slope, the rock projected
+// from three sides (so a cliff is rock and not stretched grass) in beds and streaks, moss and fern on all but the
+// sheerest of it, and beyond the plants' reach the forest's canopy. The trees come in chunks of CHUNK m: far off as
+// impostors, near the camera as models with every other island's (world/flora.js).
+// Everything is made in Web Workers (world/epicgen.js) and put into the scene a piece or a few a frame.
+// The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
+export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "" };
+const ROOT = 11264, CHUNK = 704;
+export const tierOf = () => TIERS[save.gfx] || TIERS.balanced;
+
+// ---------- jobs ----------
+const J = EL.jobs;
+function workers() {
+    if (J.workers || J.failed) return J.workers;
+    if (typeof Worker === "undefined" || /[?&]noworkers\b/.test(location.search)) { J.failed = true; return null; }
+    try {
+        J.workers = Array.from({ length: tierOf().workers }, () => {
+            const w = new Worker(new URL("./epicworker.js", import.meta.url), { type: "module" });
+            w.busy = false;
+            w.onmessage = e => { w.busy = false; const p = J.wait.get(e.data.id); J.wait.delete(e.data.id); if (p) { if (e.data.error) console.warn("epic island worker:", e.data.error); p.done(e.data.r || null); } pump(); };
+            w.onerror = e => { e.preventDefault && e.preventDefault(); console.warn("epic islands: a worker failed; making them here", e.message || ""); J.failed = true; for (const q of J.wait.values()) J.queue.push(q); J.wait.clear(); J.workers = null; };
+            return w;
+        });
+    } catch (e) { J.failed = true; J.workers = null; }
+    return J.workers;
+}
+// ask for a piece: pri, the lower the sooner (a number or a function, asked again each time); at: a worker by number, for
+// jobs that lean on what it keeps
+const mainState = {};
+export function job(m, pri, at = -1) { return new Promise(done => { J.queue.push({ m, pri, done, at }); }); }
+const priOf = q => typeof q.pri === "function" ? q.pri() : q.pri;
+function pump() {
+    const W = workers();
+    if (!J.queue.length) return;
+    J.queue.sort((a, b) => priOf(a) - priOf(b));
+    if (W) {
+        for (let k = 0; k < W.length; k++) {
+            const w = W[k]; if (w.busy) continue;
+            const i = J.queue.findIndex(q => q.at < 0 || q.at === k);
+            if (i < 0) continue;
+            const q = J.queue.splice(i, 1)[0], id = J.id++;
+            w.busy = true; J.wait.set(id, q); w.postMessage(Object.assign({ id }, q.m));
+        }
+    }
+}
+// without workers: a job a frame here
+function pumpHere() {
+    if (workers() || !J.queue.length) return;
+    J.queue.sort((a, b) => priOf(a) - priOf(b));
+    const q = J.queue.shift();
+    let r = null; try { r = runJob(q.m, mainState); } catch (e) { console.warn("epic islands:", e); }
+    q.done(r);
+}
+
+// ---------- the haze over something tall ----------
+// The haze lies low, so a mountain's top stands out of it: the haze between the eye and a point is thinned by how much of
+// the way is above it (the mean, up the line of sight, of the thinning the weather gives a camera that high)
+const HZ0 = 120, HZ = 420;
+export const tallHaze = (() => {
+    const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
+    const lo = min(yc, yp), hi = max(yc, yp), here = float(1).div(max(yc.sub(300), 0).div(700).add(1));
+    const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), float(1)).div(here).min(1);
+    const d = positionView.z.mul(fogDensity).mul(m);
+    return exp(d.mul(d).negate()).oneMinus();
+})();
+
+// ---------- the ground's material ----------
+// U: the island's uniforms and pictures: at (its middle), size (the pictures' width), relief, light, shade
+export function islandUniforms(isle) {
+    const blank = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); blank.needsUpdate = true;
+    const lit = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); lit.needsUpdate = true;
+    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, relief: texture(blank), light: texture(lit), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
+}
+export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
+// how much of its light a point keeps: the mountains' shadow and how open its sky is
+export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade.mul(0.5).add(0.5), float(1), l.r).mul(mix(float(0.62), float(1), l.g)); };
+const PAL = Object.fromEntries(Object.entries({ grass: "#5d7a35", grass2: "#43602a", fern: "#38561f", moss: "#5a6b2f", canopy: "#2f4c1d", canopy2: "#4c6d2b", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
+const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
+export function groundMat(U, tier, solid = false) {
+    const A = GROUND_STATE.state === "ready" ? GROUND_STATE : null, two = !!A && tier.triplanar;
+    const W = positionWorld, P = W.xz.sub(U.at), dist = length(cameraPosition.sub(W)), y = W.y;
+    const n2 = (k, ch, o = 0) => texture(noiseTex, P.div(k).add(o))[ch];
+    const hm = U.relief.sample(reliefUv(U, W.xz)), NF = vec3(hm.g, sqrt(max(float(1).sub(hm.g.mul(hm.g)).sub(hm.b.mul(hm.b)), 0.01)), hm.b);
+    let N = normalize(normalWorld);
+    if (!solid) N = normalize(mix(N, NF, smoothstep(500, 1800, dist).mul(U.has)));
+    const mixA = solid ? vec4(0, 0, 0, 1) : attribute("aMix", "vec4");
+    const big = n2(410, "r"), mid = n2(83, "g"), fine = n2(17, "r"), up = N.y;
+    // ----- rock: seen from its two sides, near and (six times larger) far, in faint beds, darker where water runs down it
+    const bw = pow(max(N.xz.abs(), 0.001), vec2(3)), wx = bw.x.div(bw.x.add(bw.y));
+    // (each reading pushed about by a slower one and turned, so no repeat of the picture lines up into a weave)
+    const push = vec2(n2(233, "r", 0.7).sub(0.5), n2(187, "g", 0.2).sub(0.5));
+    const sideNoise = (k, ky, ch, tilt = 0.31, w = 1.1) => { const at = (u, o) => vec2(u.div(k).add(y.mul(tilt).div(ky)).add(o), y.div(ky).sub(u.mul(tilt).div(k))).add(push.mul(w)); return mix(texture(noiseTex, at(P.x, 0))[ch], texture(noiseTex, at(P.y, 0.37))[ch], wx); };
+    const bed = sideNoise(1400, 95, "g", 0.05, 0.4), streak = sideNoise(140, 900, "r", 0.03, 0.8), crack = sideNoise(97, 121, "g", 0.4), crack2 = sideNoise(29, 33, "r", -0.55);
+    const L = name => int(A.sets.indexOf(name)), tex = (name, uv) => texture(A.color, uv).depth(L(name));
+    let rock = mix(PAL.rock2, PAL.rock, crack.mul(0.8).add(crack2.mul(0.45)).sub(0.12).clamp(0, 1.2));
+    if (A) {
+        const S = (n, k, o) => { const sw = push.mul(k > 20 ? 0.9 : 0.3); return mix(tex(n, vec2(P.x.div(k).add(o), y.div(k)).add(sw)).rgb, tex(n, vec2(P.y.div(k).add(o), y.div(k)).add(sw)).rgb, wx); };
+        const near = S("volcanic_rock", 6.5, 0).mul(vec3(1.75, 1.64, 1.5)), farA = S("volcanic_rock", 37, 0.31).mul(vec3(1.78, 1.66, 1.5)), farB = S("mossy_rock", 131, 0.13).mul(vec3(1.0, 0.86, 0.72));
+        rock = mix(near, mix(farA, farB, smoothstep(0.3, 0.7, mid).mul(0.7).add(0.15)), smoothstep(40, 700, dist).mul(0.65).add(0.25)).mul(crack.mul(0.9).add(0.55)).mul(crack2.mul(0.5).add(0.75));
+    }
+    rock = rock.mul(mix(vec3(0.86, 0.84, 0.82), vec3(1.2, 1.13, 1.02), smoothstep(0.35, 0.65, bed))).mul(mix(float(0.62), float(1.06), smoothstep(0.28, 0.55, streak)));
+    // ----- what clings to it: moss and fern on all but the sheerest, in tongues down the gullies
+    const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25));
+    let fern = mix(PAL.fern, PAL.moss, smoothstep(0.35, 0.7, mid)).mul(fine.mul(0.7).add(0.62));
+    // ----- open ground: grass, drier and paler up high; the forest's floor under the trees
+    let grass = mix(PAL.grass2, PAL.grass, smoothstep(0.3, 0.7, mid)).mul(fine.mul(0.5).add(0.75));
+    grass = mix(grass, PAL.moss.mul(1.15), smoothstep(700, 1050, y).mul(0.7));
+    let soil = PAL.earth.mul(0.55);
+    if (A) {
+        const g = tex("tropical_grass", P.div(3.4)), g2 = tex("tropical_grass", vec2(P.x.mul(0.8).sub(P.y.mul(0.6)), P.x.mul(0.6).add(P.y.mul(0.8))).div(23)), gl = luminance(mix(g, g2, smoothstep(20, 160, dist).mul(0.7)).rgb).mul(7).clamp(0.3, 1.9);
+        grass = grass.mul(gl.mul(0.8).add(0.25)); fern = fern.mul(gl.mul(0.7).add(0.35));
+        soil = tex("forest_floor", P.div(4)).rgb.mul(vec3(0.8, 0.82, 0.62));
+    }
+    const wood = solid ? float(0) : mix(mixA.x, hm.a, smoothstep(700, 1600, dist).mul(U.has));
+    // ----- beyond the models the forest is seen from above: crowns, darker between them, no two quite the same green
+    const crown = n2(31, "g", 0.21), crown2 = n2(12, "r", 0.6), far = smoothstep(90, 380, dist);
+    let canopy = mix(PAL.canopy, PAL.canopy2, smoothstep(0.32, 0.7, crown.mul(0.6).add(big.mul(0.5)))).mul(crown2.mul(0.9).add(crown.mul(0.7)).add(0.18));
+    const leafy = wood.mul(far);
+    let c = mix(grass, soil, wood.mul(far.oneMinus()).mul(0.9));
+    c = mix(c, fern, smoothstep(0.86, 0.7, up));
+    c = mix(c, canopy, smoothstep(0.12, 0.55, leafy.add(crown.sub(0.5).mul(0.3))));
+    c = mix(c, PAL.mown.mul(fine.mul(0.4).add(0.8)), mixA.z.mul(0.7));
+    // trodden earth, where people have been
+    c = mix(c, PAL.earth.mul(fine.mul(0.9).add(0.55)), mixA.w.oneMinus().mul(0.9));
+    const bare = smoothstep(0.52, 0.36, hold).toVar();
+    c = mix(c, rock, bare);
+    // ----- the shore: sand, wet sand; the lakes' and rivers' silt and stones; the sea's floor
+    const beachTop = mid.mul(2.4).add(1.2), sand = smoothstep(beachTop.add(1.1), beachTop, y).mul(smoothstep(0.7, 0.86, up)), wetSand = smoothstep(0.75, 0.1, y);
+    let sandC = mix(PAL.sand, PAL.wet, wetSand).mul(fine.mul(0.35).add(0.82));
+    if (A) sandC = sandC.mul(luminance(tex("beach_sand", P.div(4)).rgb).mul(2.2).clamp(0.5, 1.5));
+    c = mix(c, sandC, sand);
+    c = mix(c, PAL.silt.mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92));
+    const under = smoothstep(-0.2, -1.4, y);
+    c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
+    // light: the mountains' shadows and the open sky; the night glow of what grows in some places (epicfinds) is its own
+    // (read a little way out from a wall's face: a texel is wide, and a cliff's top is sunlit when its face isn't)
+    const l = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, up)).mul(26))));
+    const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
+    m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
+    m.roughnessNode = mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand)));
+    // ----- relief finer than the mesh: the crowns' roundness, the crags
+    {
+        const lump = vec3(n2(26, "r", 0.1).sub(0.5), 0, n2(26, "g", 0.45).sub(0.5)).mul(1.7).mul(leafy).mul(smoothstep(6000, 1500, dist));
+        const crags = vec3(crack.sub(0.5), crack2.sub(0.5).mul(0.9), crack2.sub(crack)).mul(1.5).mul(bare).mul(smoothstep(7000, 600, dist));
+        let fineN = vec3(0);
+        if (A && A.normal && two) {
+            // the rock's own normals, close by
+            const nS = uv => texture(A.normal, uv).depth(L("volcanic_rock")).rgb.mul(2).sub(1), a = nS(vec2(P.x.div(6.5), y.div(6.5))), b = nS(vec2(P.y.div(6.5), y.div(6.5)));
+            fineN = mix(vec3(a.x, a.y, 0), vec3(0, b.y, b.x), wx).mul(1.1).mul(bare).mul(smoothstep(420, 60, dist));
+        }
+        m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags).add(fineN)), 0)).xyz);
+    }
+    m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
+    m.hazeNode = tallHaze;
+    m.userData.epic = true;
+    return m;
+}
+
+// ---------- a view of one island ----------
+function makeView(isle) {
+    const group = new THREE.Group(); group.name = "epic " + isle.key;
+    const U = islandUniforms(isle), T = tierOf();
+    const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, mats: [], dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
+    V.ground = groundMat(U, T); V.rock = groundMat(U, T, true); V.withSets = GROUND_STATE.state === "ready";
+    group.userData.epicView = V;
+    // the far mesh first, then the relief map in strips, then the solids
+    job({ what: "tile", key: isle.key, x0: -ROOT / 2, z0: -ROOT / 2, size: ROOT, n: T.farCells }, -3e6).then(r => EL.ready.push(() => { if (V.dead || !r) return; V.far = tileMesh(V, r, -ROOT / 2, -ROOT / 2); V.far.name = "epic far"; }));
+    const strips = 8, N = T.relief, out = new Float32Array(N * N * 4); let left = strips;
+    for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, -2e6 + k).then(r => { if (r) out.set(r.out, k * N / strips * N * 4); if (!--left) EL.ready.push(() => reliefIn(V, out, N)); });
+    isle.D.solids.forEach((s, i) => job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
+        if (V.dead || !r || !r.idx.length) return;
+        const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
+    })));
+    V.waters = makeWaters(V); V.life = makeLife(V); V.finds = makeFinds(V);
+    scene.add(group);
+    EL.views.set(isle.key, V);
+    return V;
+}
+function geometry(r, box) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(r.nrm, 3));
+    if (r.mix) g.setAttribute("aMix", new THREE.BufferAttribute(r.mix, 4, true));
+    g.setIndex(new THREE.BufferAttribute(r.idx, 1));
+    if (box) { g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); } else g.computeBoundingSphere();
+    return g;
+}
+function tileMesh(V, r, x0, z0, size = ROOT) {
+    const g = geometry(r, new THREE.Box3(new THREE.Vector3(0, r.lo, 0), new THREE.Vector3(size, r.hi, size))), me = new THREE.Mesh(g, V.ground);
+    me.position.set(V.isle.X + x0, 0, V.isle.Z + z0); me.receiveShadow = true; me.visible = false;
+    // into the shore map (render/sea.js: the shallows and the surf)
+    me.layers.enable(1);
+    V.group.add(me);
+    return me;
+}
+const half = THREE.DataUtils.toHalfFloat;
+function reliefIn(V, out, N) {
+    if (V.dead) return;
+    const d = new Uint16Array(out.length), H = new Float32Array(N * N);
+    for (let i = 0; i < out.length; i++) d[i] = half(out[i]);
+    for (let i = 0; i < H.length; i++) H[i] = out[i * 4];
+    const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    const old = V.U.relief.value; V.U.relief.value = t; old.dispose(); V.U.has.value = 1;
+    V.H = H; V.N = N;
+    // the light's worker keeps the heights
+    job({ what: "heights", key: V.isle.key, H: H.slice() }, -1e6, 0).then(() => { V.light.ready = true; });
+}
+// the height the relief map has at a place (m, from the island's middle): for the drawing, where a guess is enough
+export function reliefH(V, x, z) { if (!V.H) return V.isle.C.ground(x, z); const N = V.N, i = Math.min(N - 1, Math.max(0, ((x / V.size + 0.5) * N) | 0)), j = Math.min(N - 1, Math.max(0, ((z / V.size + 0.5) * N) | 0)); return V.H[j * N + i]; }
+
+// ---------- the light map ----------
+function lightFrame(V) {
+    const L = V.light;
+    if (!L.ready || L.busy || (L.at.distanceToSquared(LIGHT) < 0.00016 && L.sky)) return;
+    L.busy = true; L.at.copy(LIGHT);
+    const M = V.T.light, sky = !L.sky;
+    job({ what: "light", key: V.isle.key, N: V.N, size: V.size, M, sun: [LIGHT.x, LIGHT.y, LIGHT.z], sky }, -5e5, 0).then(r => EL.ready.push(() => {
+        L.busy = false; if (V.dead || !r) return;
+        if (sky) L.sky = r.out.slice(M * M);
+        const d = new Uint8Array(M * M * 4); for (let i = 0; i < M * M; i++) { d[i * 4] = r.out[i]; d[i * 4 + 1] = L.sky[i]; d[i * 4 + 3] = 255; }
+        L.sun = r.out;
+        const t = V.U.light.value;
+        if (t.image.width === M) { t.image.data.set(d); t.needsUpdate = true; }
+        else { const n = new THREE.DataTexture(d, M, M); n.magFilter = n.minFilter = THREE.LinearFilter; n.needsUpdate = true; V.U.light.value = n; t.dispose(); }
+    }));
+}
+
+// ---------- which tiles ----------
+const _box = new THREE.Vector3();
+function selectTiles(V, cam) {
+    const T = V.T, want = new Set(), isle = V.isle, cx = cam.x - isle.X, cz = cam.z - isle.Z;
+    const get = (x0, z0, size) => {
+        const id = `${x0},${z0},${size}`; let t = V.tiles.get(id);
+        if (!t) {
+            t = { id, x0, z0, size, mesh: null, state: "asked", used: 0 }; V.tiles.set(id, t);
+            const mid = size / 2;
+            job({ what: "tile", key: isle.key, x0, z0, size, n: T.cells }, () => t.used < V.tick - 30 ? 1e7 : Math.hypot(V.at.x - isle.X - x0 - mid, V.at.z - isle.Z - z0 - mid) - size * 2).then(r => EL.ready.push(() => {
+                if (V.dead) return;
+                if (!r || r.empty) { t.state = "empty"; return; }
+                t.mesh = tileMesh(V, r, x0, z0, size); t.hi = r.hi; t.lo = r.lo; t.state = "ready"; EL.stats.made++; V.fresh = true;
+            }));
+        }
+        t.used = V.tick;
+        return t;
+    };
+    const ok = t => t.state !== "asked";
+    // a tile is shown when it is near enough for its size, or stands in for finer ones still being made
+    const walk = (x0, z0, size) => {
+        const t = get(x0, z0, size);
+        const dx = Math.max(x0 - cx, 0, cx - x0 - size), dz = Math.max(z0 - cz, 0, cz - z0 - size), dy = Math.max(0, cam.y - (t.hi ?? 1500)), d = Math.sqrt(dx * dx + dz * dz + dy * dy);
+        if (size > T.leaf && d < size * T.split * (1 + d / T.ease) && t.state !== "empty") {
+            const h = size / 2, k = [[x0, z0], [x0 + h, z0], [x0, z0 + h], [x0 + h, z0 + h]], kids = k.map(p => get(p[0], p[1], h));
+            if (kids.every(ok)) { k.forEach(p => walk(p[0], p[1], h)); return; }
+        }
+        if (t.mesh) want.add(t);
+    };
+    const top = ROOT / 4;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) walk(-ROOT / 2 + i * top, -ROOT / 2 + j * top, top);
+    // until the coarse ones are in, the far mesh stays
+    const whole = [...Array(16).keys()].every(i => ok(V.tiles.get(`${-ROOT / 2 + (i % 4) * top},${-ROOT / 2 + (i >> 2) * top},${top}`)));
+    return whole ? want : null;
+}
+function tilesFrame(V, cam) {
+    const far = V.near > V.T.far;
+    let want = null;
+    if (!far) want = selectTiles(V, cam);
+    if (V.far) V.far.visible = !want;
+    for (const t of V.drawn) if (!want || !want.has(t)) { if (t.mesh) t.mesh.visible = false; }
+    if (want) for (const t of want) t.mesh.visible = true;
+    const next = want || new Set();
+    if (next.size !== V.drawn.size || V.fresh) { SHORE.dirty = SHORE.dirty || V.near < 3500; V.fresh = false; }
+    V.drawn = next;
+    // let go of what hasn't been drawn for a while
+    if (V.tiles.size > 700 || far) for (const t of V.tiles.values()) if (t.used < V.tick - (far ? 2000 : 900) && t.state !== "asked") { if (t.mesh) { V.group.remove(t.mesh); t.mesh.geometry.dispose(); } V.tiles.delete(t.id); if (V.tiles.size < 500) break; }
+}
+
+// ---------- the forest ----------
+// A chunk's impostors are one instanced draw, its thinnest-last order making the first k of them an even thinning
+function woodsMaterial(V) {
+    if (V.woods || !FL.on) return V.woods;
+    const T = V.T, tr = T.trees, U = V.U;
+    V.wu = { mesh: uniform(tr.mesh), whole: uniform(tr.mesh), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1.2, 1.22, 0.95)) };
+    V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)).mul(smoothstep(tr.imp, tr.imp * 0.72, d)).mul(V.wu.density);
+    const m = impostorMaterial(FL.imp.arr, FL.imp.nArr, V.wu), C = attribute("aP", "vec4");
+    // no two hillsides the same green: some stands yellower and paler, some deep and blue
+    const T1 = texture(noiseTex, C.xz.sub(U.at).div(560)).r, T2 = texture(noiseTex, C.xz.sub(U.at).div(97)).g, green = mix(vec3(0.74, 0.86, 0.78), vec3(1.42, 1.28, 0.8), smoothstep(0.3, 0.72, T1.mul(0.5).add(T2.mul(0.5)).add(attribute("aQ", "vec4").z.sub(0.5).mul(0.3))));
+    m.colorNode = m.colorNode.mul(vec4(varying(green.mul(lightAt(U, C.xz))), 1));
+    m.hazeNode = tallHaze;
+    V.woods = m;
+    return m;
+}
+const COUNT = (tr, d) => { const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return (1 + (tr.thin - 1) * s(tr.full, tr.imp * 0.6, d)) * (1 - s(tr.imp * 0.72, tr.imp, d)) * tr.density; };
+function chunksFrame(V, cam) {
+    if (!FL.on || !woodsMaterial(V)) return;
+    const isle = V.isle, tr = V.T.trees, cx = cam.x - isle.X, cz = cam.z - isle.Z, reach = tr.imp;
+    let imps = 0, n = 0;
+    const lim = Math.ceil(isle.D.R / CHUNK), i0 = Math.max(-lim, Math.floor((cx - reach) / CHUNK)), i1 = Math.min(lim - 1, Math.floor((cx + reach) / CHUNK)), j0 = Math.max(-lim, Math.floor((cz - reach) / CHUNK)), j1 = Math.min(lim - 1, Math.floor((cz + reach) / CHUNK));
+    if (V.near < reach) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x0 = i * CHUNK, z0 = j * CHUNK, d = Math.hypot(Math.max(x0 - cx, 0, cx - x0 - CHUNK), Math.max(z0 - cz, 0, cz - z0 - CHUNK));
+        if (d > reach) continue;
+        const id = `${i},${j}`; let c = V.chunks.get(id);
+        if (!c) {
+            c = { id, x0, z0, state: "asked", used: V.tick, x: isle.X + x0 + CHUNK / 2, z: isle.Z + z0 + CHUNK / 2, R: CHUNK * 0.75, ownImpostors: true }; V.chunks.set(id, c);
+            job({ what: "woods", key: isle.key, x0, z0, size: CHUNK, under: true }, () => 2500 + Math.hypot(V.at.x - c.x, V.at.z - c.z)).then(r => EL.ready.push(() => chunkIn(V, c, r)));
+        }
+        c.used = V.tick; c.d = d;
+    }
+    for (const c of V.chunks.values()) {
+        if (c.used !== V.tick) { if (c.mesh) c.mesh.visible = false; if (c.flora) nearOut(c); if (c.used < V.tick - 600 && c.state === "ready") { dropChunk(V, c); V.chunks.delete(c.id); } continue; }
+        if (!c.mesh) continue;
+        const k = Math.ceil(c.n * COUNT(tr, Math.max(c.d, Math.abs(cam.y - c.midY) - 260)));
+        c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; imps += k; n++;
+        const nearD = Math.hypot(c.d, Math.max(0, Math.abs(cam.y - c.midY) - c.halfY));
+        if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
+        if (nearD < 170) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 320 && c.under) { biomeFloraHome(c, null); c.under = false; }
+    }
+    EL.stats.chunks = n; EL.stats.impostors = imps;
+}
+function nearOut(c) { if (c.flora) floraDrop(c); if (c.under) { biomeFloraHome(c, null); c.under = false; } }
+function chunkIn(V, c, r) {
+    if (V.dead) return;
+    c.state = "ready";
+    if (!r || !r.n || !FL.on) { c.n = 0; if (r && r.n && !FL.on) { V.chunks.delete(c.id); } return; }
+    const n = c.n = r.n, X = V.isle.X, Z = V.isle.Z, P = new Float32Array(n * 4), Q = new Float32Array(n * 4), K = new Float32Array(n), size = FL.imp.size;
+    let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < n; i++) {
+        r.x[i] += X; r.z[i] += Z;
+        P[i * 4] = r.x[i]; P[i * 4 + 1] = r.y[i]; P[i * 4 + 2] = r.z[i]; P[i * 4 + 3] = size[r.kind[i]] * r.s[i];
+        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i];
+        if (r.y[i] < lo) lo = r.y[i]; if (r.y[i] > hi) hi = r.y[i];
+    }
+    if (r.under) for (let i = 0; i < r.under.x.length; i++) { r.under.x[i] += X; r.under.z[i] += Z; }
+    c.midY = (lo + hi) / 2 + 8; c.halfY = (hi - lo) / 2 + 12; c.L = r; c.U = r.under;
+    const g = impostorGeometry();
+    g.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute("aQ", new THREE.InstancedBufferAttribute(Q, 4)); g.setAttribute("aN", new THREE.InstancedBufferAttribute(K, 1));
+    g.instanceCount = 0;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.midY, c.z), Math.hypot(CHUNK * 0.71, c.halfY + 40));
+    const me = new THREE.Mesh(g, V.woods); me.name = "epic woods"; me.frustumCulled = true; me.visible = false; me.receiveShadow = false;
+    V.group.add(me); c.mesh = me;
+}
+function dropChunk(V, c) { nearOut(c); if (c.mesh) { V.group.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } }
+
+// ---------- under the trees ----------
+// The sky's light alone makes a forest floor blue and nearly black. Under the canopy the light is what comes down through
+// and off a million leaves, and the eye opens to it: the hemisphere light rises there and turns the leaves' green
+let dim = 0, asked = 0;
+const LEAF = new THREE.Color(0.86, 1, 0.52), EARTH = new THREE.Color(0.42, 0.36, 0.2);
+function dimFrame(V, cam, dt) {
+    if (V.near > 200) { if (dim) dim = 0; return; }
+    if ((asked = (asked + 1) % 12) === 0) {
+        const x = cam.x - V.isle.X, z = cam.z - V.isle.Z, h = V.isle.C.ground(x, z), up = cam.y - h;
+        V.under = up < 22 ? woodsAt(V.isle.C, x, z, h, 0.95) * Math.min(1, (22 - up) / 10) : 0;
+    }
+    // (over the island at all, a little of it: the light off all that green)
+    const want = Math.max(V.under || 0, 0.3 * Math.min(1, Math.max(0, -V.near / 800))) * (1 - 0.85 * V.U.night.value);
+    dim += (want - dim) * Math.min(1, dt * 1.6 + (dt ? 0 : 0.2));
+    // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
+    if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
+    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 5.5 * dim);
+    hemi.color.copy(hemi.userData.col).lerp(LEAF, 0.75 * dim); hemi.groundColor.copy(hemi.userData.gnd).lerp(EARTH, 0.6 * dim);
+}
+
+// ---------- frames ----------
+export function dropView(V) {
+    V.dead = true;
+    for (const c of V.chunks.values()) dropChunk(V, c);
+    dropWaters(V); dropLife(V); dropFinds(V);
+    V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
+    for (const m of [V.ground, V.rock, V.woods]) if (m) m.dispose();
+    V.U.relief.value.dispose(); V.U.light.value.dispose();
+    scene.remove(V.group); EL.views.delete(V.isle.key);
+}
+let tick = 0;
+// once a frame (main.js): cam, the camera's place in the home frame; t: seconds; dt: since the last frame
+export function epicFrame(cam, t, dt) {
+    // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
+    if (!atHome() || /[?&](noenv|noepic)\b/.test(location.search)) return;
+    tick++;
+    if (EL.tier !== save.gfx) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = save.gfx; }
+    for (const isle of epicIsles) {
+        const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
+        if (!V && d < BUILD.near) V = makeView(isle);
+        else if (V && d > BUILD.drop) { dropView(V); continue; }
+        if (!V) continue;
+        V.near = d; V.at.copy(cam); V.tick = tick;
+        if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; const g = groundMat(V.U, V.T), r = groundMat(V.U, V.T, true); V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; }); V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r; }
+        // the sun as the light map and the water see it
+        V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
+        V.U.shade.value = 0.46 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
+        for (const s of V.solids) s.visible = d < 9000;
+        lightFrame(V);
+        tilesFrame(V, cam);
+        chunksFrame(V, cam);
+        dimFrame(V, cam, dt);
+        watersFrame(V, cam, t, dt); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt);
+        EL.stats.tiles = V.drawn.size;
+    }
+    pumpHere(); pump();
+    for (let k = tierOf().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
+}
+// for the tests and screenshots: resolves once everything asked for is in; step() draws a frame
+export async function epicReady(step, ms = 60000) {
+    const t0 = performance.now(); let quiet = 0;
+    while (performance.now() - t0 < ms && quiet < 4) { step(); await new Promise(ok => setTimeout(ok, 15)); quiet = J.queue.length || J.wait.size || EL.ready.length ? 0 : quiet + 1; }
+    return epicInfo();
+}
+export const epicInfo = () => ({ ...EL.stats, queue: J.queue.length + J.wait.size, ready: EL.ready.length, views: [...EL.views.values()].map(V => ({ key: V.isle.key, tiles: V.drawn.size, held: V.tiles.size, relief: V.N, lit: !!V.light.sun, solids: V.solids.length })), workers: J.workers ? J.workers.length : 0 });

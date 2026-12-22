@@ -60,6 +60,11 @@ const SCENES = {
     "coast-low": () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(s.world.coast(500, 900, 165) - 1.5, 165, 150, 175, 150); },
     "land-high": () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(2100, 120, 2500, 100, 250); },
     "hills-low": () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(4100, 300, 250, 300, 150); },
+    // Veilcrown (src/data/epic.js): towards it from the sea at 1,500 ft; low up the canyon; over the crater's lake and
+    // forest. The first builds the island
+    "isle-sea": async () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-6900, 457, 1500, 77); },
+    "isle-canyon": async () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-3600, 130, 900, 80); },
+    "isle-crater": async () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-900, 430, 200, 100); },
     // a generated settlement (step 5a-5): the mainland's gateway port, its strip, buildings and houses, flown over low
     // from 1.2 km out along its runway
     "gen-field": async () => { const s = __sky, gw = await s.world.fields.gateway(); s.clock = 10.5; Object.assign(s.save, { at: gw.rw.id, dest: null, job: null }); s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(-1200, 90, 75, 0, 0.55); },
@@ -74,6 +79,18 @@ function placeFn() {
         st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2));
         st.vel.set(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(kt / 1.944);
         st.w.set(0, 0, 0); st.thr = st.rpm = thr; st.parked = false; st.wheels = 0; st.airT = 10; st.ias = kt / 1.944;
+    };
+    // over Veilcrown: metres from its middle (y over the sea), heading hd degrees at 85 kt
+    window.isle = (x, y, z, hd) => {
+        const s = window.__sky, E = s.epic.epicIsle("veilcrown"), st = s.st, a = -hd * Math.PI / 180;
+        st.pos.set(E.X + x, y, E.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(85 / 1.944);
+        st.w.set(0, 0, 0); st.thr = st.rpm = 0.62; st.parked = false; st.wheels = 0; st.airT = 10; st.ias = 85 / 1.944;
+    };
+    // the same once everything the island wants there is made
+    window.isleIn = async (x, y, z, hd) => {
+        const s = window.__sky, t = setInterval(() => isle(x, y, z, hd), 16);
+        for (let i = 0; i < 240; i++) { await new Promise(ok => setTimeout(ok, 100)); const I = s.epic.info(); if (i > 15 && !I.queue && !I.ready && I.views.length) break; }
+        clearInterval(t); isle(x, y, z, hd);
     };
     // km along the great circle from Home Key on a bearing of deg degrees, agl metres over the generated ground, heading
     // hd degrees at 85 kt, carried on at `fast` m/s more (a timer moves it every 16 ms; it stops at the next scene)

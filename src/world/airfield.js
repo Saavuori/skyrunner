@@ -18,6 +18,10 @@ import { kit } from "./envkit.js";
 import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
+import { epicIsles } from "./epic.js";
+
+// the authored islands near enough to be built (world/epicland.js says which): refreshLand puts their strips up
+export const epicNear = new Set();
 
 // the runway numbers: one material for every strip, its texture all 36 numbers in a 6 × 6 grid (a new material is a new
 // shader to prepare, tens of milliseconds on a phone, and the generated world builds strips as the aircraft flies)
@@ -372,7 +376,9 @@ export function refreshLand(rebuild) {
     const dest = [];
     if (save.job) dest.push(save.job.to);
     if (save.dest) dest.push(save.dest);
-    for (const id of dest) { const is = islandOf(id); if (is.gen) continue; want.add(is); is.islets.forEach(t => want.add(t)); }
+    // the authored islands' strips (world/epicland.js draws the ground they stand on): all of an island's once it is near
+    for (const e of epicIsles) if (epicNear.has(e.key) || at.epic === e || dest.some(id => islandOf(id).epic === e)) { want.add(e.main); e.places.forEach(p => want.add(p)); }
+    for (const id of dest) { const is = islandOf(id); if (is.gen || is.epic) continue; want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     setLand([...want]);
     for (const is of land) if (!is.mesh) buildLand(is);

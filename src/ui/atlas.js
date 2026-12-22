@@ -14,6 +14,7 @@ import { st } from "../flight/physics.js";
 import { facilitiesAt, suggestLoad } from "../ops.js";
 import { difficulty, payFor } from "../world/delivery.js";
 import { atHome, toHome } from "../world/origin.js";
+import { foundOf, hints } from "../finds.js";
 import { canMove, owns, yieldOf, fixesOf } from "../bases.js";
 
 // ---------- the map: the player's atlas ----------
@@ -63,7 +64,7 @@ const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "
 const genSide = () => (A.opts || {}).mode === "flight" ? !atHome() : !!islandOf(save.at).gen;
 function buildModel() {
     const s = save, seen = new Set(), places = [], gen = genSide(), o = origin();
-    const known = Object.keys(s.places || {}).filter(id => id.startsWith("gen."));
+    const known = Object.keys(s.places || {}).filter(id => id.startsWith("gen.") || id.startsWith("epic."));
     const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id), ...known].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
     for (const pl of [...(gen ? [] : candidates(s)), ...extra]) {
         // (of the mainland's places, those this side of it: the map is a region's, as the fog is)
@@ -172,7 +173,7 @@ function buildFog() {
     for (const t of save.tracks) for (const p of points(t)) add(p.x, p.z, FOG.reveal);
     if (liveTrack) for (const p of points(liveTrack)) add(p.x, p.z, FOG.reveal);
     add(o.x, o.z, FOG.reveal);
-    for (const p of A.model.places) if (p.lv >= CHARTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.place); else if (p.lv === SIGHTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.sighted);
+    for (const p of A.model.places) if (p.pl.sub) continue; else if (p.lv >= CHARTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.place); else if (p.lv === SIGHTED) add(p.pl.x, p.pl.z, p.pl.R + FOG.sighted);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z, r] of pts) { x0 = Math.min(x0, x - r); z0 = Math.min(z0, z - r); x1 = Math.max(x1, x + r); z1 = Math.max(z1, z + r); }
     const m = Math.max((x1 - x0) / 640, (z1 - z0) / 640, 40), c = document.createElement("canvas");
@@ -215,6 +216,7 @@ function glyph(kind, x, y, s = 1) {
     if (kind === "volcano") { g.fillStyle = "#ff9b54"; g.beginPath(); g.moveTo(-8, 6); g.lineTo(0, -7); g.lineTo(8, 6); g.closePath(); g.fill(); g.fillStyle = "#3e3632"; g.fillRect(-2, -7, 4, 3); }
     else if (kind === "cliff") { g.strokeStyle = "#ffd28a"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, 5); g.lineTo(-3, -5); g.lineTo(3, -5); g.lineTo(8, 5); g.stroke(); }
     else if (kind === "slope") { g.fillStyle = GOLD; g.beginPath(); g.moveTo(-8, 6); g.lineTo(8, 6); g.lineTo(8, -6); g.closePath(); g.fill(); }
+    else if (kind === "star") { g.fillStyle = GOLD; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 3.6 : 8.5; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } g.closePath(); g.stroke(); g.fill(); }
     else if (kind === "rain") { g.fillStyle = "rgba(190,205,220,0.9)"; g.beginPath(); g.arc(-4, -2, 5, 0, 7); g.arc(3, -4, 6, 0, 7); g.arc(7, 0, 4, 0, 7); g.fill(); g.strokeStyle = "#9fd0ff"; g.lineWidth = 1.6; for (const i of [-5, 0, 5]) { g.beginPath(); g.moveTo(i, 4); g.lineTo(i - 2, 9); g.stroke(); } }
     else if (kind === "base") { g.strokeStyle = "#0b2236"; g.lineWidth = 4.5; g.beginPath(); g.moveTo(-5, 9); g.lineTo(-5, -9); g.stroke(); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(-5, -9); g.lineTo(8, -5); g.lineTo(-5, -1); g.closePath(); g.fillStyle = GOLD; g.strokeStyle = "#0b2236"; g.lineWidth = 1.5; g.fill(); g.stroke(); }
     else if (kind === "home") { g.fillStyle = GOLD; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -9); g.lineTo(8, -1); g.lineTo(6, -1); g.lineTo(6, 8); g.lineTo(-6, 8); g.lineTo(-6, -1); g.closePath(); g.stroke(); g.fill(); }
@@ -228,15 +230,43 @@ function arrow(x, y, from, len, col) {
     const hx = x + dx * len / 2, hy = y + dy * len / 2;
     g.beginPath(); g.moveTo(hx + dx * 3, hy + dy * 3); g.lineTo(hx - dx * 6 - dy * 5, hy - dy * 6 + dx * 5); g.lineTo(hx - dx * 6 + dy * 5, hy - dy * 6 - dx * 5); g.closePath(); g.fill();
 }
+// ---------- the authored islands (src/data/epic.js) ----------
+// charted, one is drawn as a shaded relief with its lakes and rivers, worked out once from its ground
+const reliefs = new Map();
+function relief(isle) {
+    let c = reliefs.get(isle.key);
+    if (c) return c;
+    const N = 230, R = isle.D.R, s = 2 * R / N, H = new Float32Array((N + 1) * (N + 1)), im = new ImageData(N, N);
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) H[j * (N + 1) + i] = isle.C.ground(i * s - R, j * s - R);
+    const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1));
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const q = j * (N + 1) + i, h = H[q], gx = (H[q + 1] - h) / s, gz = (H[q + N + 1] - h) / s, l = Math.hypot(gx, gz, 1), w = isle.C.water((i + 0.5) * s - R, (j + 0.5) * s - R), wet = w !== null && w > h - 0.3, o = (j * N + i) * 4;
+        if (h < -7 && !wet) continue;
+        let k = h < 0 ? [96, 196, 204] : h < 3 ? [239, 226, 184] : mix(mix([104, 158, 92], [66, 116, 62], h / 350), [150, 158, 116], (h - 700) / 450);
+        if (h >= 3) k = mix(k, [142, 130, 116], (0.78 - 1 / l) / 0.2);
+        const sh = wet || h < 0 ? 1 : 0.5 + 0.8 * Math.max(0, (gx * 0.55 + gz * 0.45 + 0.62) / l); if (wet) k = [78, 178, 196];
+        for (let c2 = 0; c2 < 3; c2++) im.data[o + c2] = Math.min(255, k[c2] * sh); im.data[o + 3] = h < 0 && !wet ? 110 : 255;
+    }
+    c = document.createElement("canvas"); c.width = c.height = N; c.getContext("2d").putImageData(im, 0, 0);
+    reliefs.set(isle.key, c);
+    return c;
+}
+function drawIsle(isle, k) {
+    const R = isle.D.R; g.imageSmoothingEnabled = true; g.drawImage(relief(isle), sx(isle.X - R), sy(isle.Z - R), 2 * R * k, 2 * R * k);
+    // what has been found on it: a gold star each, named once there is room
+    for (const f of foundOf(save, isle)) { if (f.how === "land") continue; const x = sx(isle.X + f.at[0]), y = sy(isle.Z + f.at[1]); glyph("star", x, y, clamp(k * 28, 0.6, 1)); if (k > 0.045) label(f.name, x, y + 9, { size: 11, col: GOLD, below: true }); }
+}
 function drawPlace(p, o) {
     const pl = p.pl, k = A.view.k, X = sx(pl.x), Y = sy(pl.z), sel = A.sel === p.id;
     if (p.lv >= CHARTED) {
-        const ol = outline(pl), C = landOf(pl);
+        const ol = pl.epic ? null : outline(pl), C = landOf(pl);
+        if (pl.epic) { if (!pl.sub) drawIsle(pl.epic, k); } else {
         // the shallows, the beach and the land in three tiers
         path(ol[0]); g.strokeStyle = "rgba(110,205,215,0.28)"; g.lineWidth = clamp(180 * k, 3, 22); g.lineJoin = "round"; g.stroke();
         g.fillStyle = C[0]; g.fill(); g.strokeStyle = "#efe2b8"; g.lineWidth = 1.4; g.stroke();
         if (ol[1].some(q => q[0] !== pl.x)) { path(ol[1]); g.fillStyle = C[1]; g.fill(); }
         if (ol[2].some(q => q[0] !== pl.x)) { path(ol[2]); g.fillStyle = C[2]; g.fill(); }
+        }
         if (pl.lagoon) { g.fillStyle = "#58c3cf"; g.beginPath(); g.arc(sx(pl.lagoon.x), sy(pl.lagoon.z), pl.lagoon.R * k * 0.9, 0, 7); g.fill(); }
         if (pl.cone) { g.strokeStyle = "rgba(255,255,255,0.25)"; g.lineWidth = 1; for (const f of [0.75, 0.45, 0.18]) { g.beginPath(); g.arc(sx(pl.cone.x), sy(pl.cone.z), pl.cone.R * f * k, 0, 7); g.stroke(); } }
         if (pl.rw && layer("strips")) {
@@ -251,6 +281,8 @@ function drawPlace(p, o) {
             }
         }
         if (pl.cone && layer("hazards")) glyph("volcano", sx(pl.cone.x), sy(pl.cone.z), 1);
+    } else if (p.lv === SIGHTED && pl.sub) {
+        g.font = "700 14px Barlow, Arial, sans-serif"; g.fillStyle = GOLD; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("strip?", X, Y);
     } else if (p.lv === SIGHTED) {
         // a rough shape, dotted: seen from afar, not charted
         path(rough(pl)); g.fillStyle = "rgba(150,175,160,0.5)"; g.fill();
@@ -259,7 +291,8 @@ function drawPlace(p, o) {
     }
     if (p.lv === VISITED && layer("strips")) { g.fillStyle = "#fff"; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.arc(X + pl.R * k * 0.75 + 4, Y - pl.R * k * 0.75 - 4, 5, 0, 7); g.fill(); g.stroke(); }
     if (sel) { g.strokeStyle = GOLD; g.lineWidth = 3; g.setLineDash([]); g.beginPath(); g.arc(X, Y, Math.max(18, pl.R * k + 8), 0, 7); g.stroke(); }
-    A.picks.push({ id: p.id, x: X, y: Y, r: Math.max(24, pl.R * k) });
+    // (a strip on an island is picked before the island under it)
+    A.picks.push({ id: p.id, x: X, y: Y, r: Math.max(24, pl.R * k), sub: pl.sub });
 }
 function drawLead(p) {
     const a = p.area, X = sx(a.x), Y = sy(a.z), r = Math.max(16, a.r * A.view.k), sel = A.sel === p.id;
@@ -399,20 +432,22 @@ export function sheetHtml(id) {
         notes.push(`Seen from afar. Fly within ${km(CHART.near)} km of its coast, below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft, for ${CHART.hold} s to chart it.`);
     } else {
         title = pl.name || "Islet";
-        sub = pl.gen ? `${pl.tierName.toLowerCase()}, ${pl.family} land` : pl.rw ? (pl.easy ? "practice strip" : TYPE_NAMES[pl.type] ? `${TYPE_NAMES[pl.type]} island` : "island") : "islet";
+        sub = pl.sub ? `a strip on ${pl.epic.main.name}` : pl.epic ? pl.epic.D.blurb : pl.gen ? `${pl.tierName.toLowerCase()}, ${pl.family} land` : pl.rw ? (pl.easy ? "practice strip" : TYPE_NAMES[pl.type] ? `${TYPE_NAMES[pl.type]} island` : "island") : "islet";
         // a few rows: how far (and how long), the runway in one line, the wind, the approach, the services
         if (!here && pl.rw) facts.push(fact("Distance", `${km(d)} km on ${head(brg)} · about ${Math.max(1, Math.round(d / 46 / 60))} min`));
         else if (!here) facts.push(where);
         if (pl.rw) {
             const rw = pl.rw, s = landingSense(pl, o.x, o.z);
             facts.push(fact("Runway", `${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name} · ${rwyNum(pl, 1)}/${rwyNum(pl, -1)} · ${Math.abs(rw.slope || 0) >= 0.005 ? `${Math.abs(rw.slope * 100).toFixed(1)}% slope` : "level"}`), fact("Wind", `usually ${windWords(pl.wind0)}`));
-            const hz = [Math.abs(rw.slope || 0) >= 0.01 && "sloping strip: land uphill", pl.plateau && "clifftop strip: no undershoot", pl.cone && "volcano beside the strip", rw.surf !== "paved" && `${rw.surf} surface: longer runs`].filter(Boolean);
+            const hz = [Math.abs(rw.slope || 0) >= 0.01 && "sloping strip: land uphill", pl.plateau && "clifftop strip: no undershoot", pl.cone && "volcano beside the strip", rw.oneWay && "one way in, one way out", rw.surf !== "paved" && `${rw.surf} surface: longer runs`].filter(Boolean);
             facts.push(fact("Approach", hz.length ? hz.join("; ") : "no hazards known"));
             if (p.lv === VISITED) {
                 const f = facilitiesAt(pl).map(x => FACILITIES[x].name), n = save.tracks.filter(t => t.to === rw.id).length;
                 facts.push(fact("Services", f.length ? f.join(", ") : "none"), fact("Flights here", n ? `${n} in the log` : "none yet"));
             } else facts.push(fact("Services", "unknown until you land"));
             if (owns(save, rw.id)) { const y = yieldOf(pl, fixesOf(save, rw.id)); facts.push(fact("Yours", `${save.home === rw.id ? "home base · " : ""}${y.net < 0 ? "−" : "+"}${Math.abs(y.net)} a delivery`)); }
+            // an authored island's hidden things: how many, those found, and hints of the next (src/finds.js)
+            if (pl.epic && !pl.sub) facts.push(...secrets(pl.epic));
             if (!here) notes.push(`Landing on runway ${rwyNum(pl, s)} from here.`);
         }
     }
@@ -436,6 +471,11 @@ export function sheetHtml(id) {
     }
     return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
         <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;
+}
+function secrets(isle) {
+    const F = isle.D.finds, got = foundOf(save, isle), H = hints(save, isle);
+    if (!F.length) return [];
+    return [fact("Hidden things", `${got.length} of ${F.length} found`), ...got.map(f => `<div class="find"><span>★ ${f.name}</span><b>${f.text}</b></div>`), ...H.map(f => `<div class="find hint"><span>?</span><b><i>${f.hint}</i></b></div>`)];
 }
 // a flight from the log: where it went, in what, in what weather, how it ended, what it found
 export function trackHtml(no) {
@@ -528,7 +568,7 @@ function refresh() { buildModel(); buildFog(); counts(); sheet(); draw(); }
 // the nearest place (or track) to a point on the screen, within reach of a finger
 function pick(px, py) {
     let best = null, bd = Infinity;
-    for (const q of A.picks) { const d = Math.hypot(q.x - px, q.y - py); if (d <= q.r && d / q.r < bd) { bd = d / q.r; best = q.id; } }
+    for (const q of A.picks) { const d = Math.hypot(q.x - px, q.y - py); if (d <= q.r && (q.sub && d < 30 ? 0 : d / q.r) < bd) { bd = q.sub && d < 30 ? 0 : d / q.r; best = q.id; } }
     if (best) return select(best);
     if (layer("tracks")) {
         let tb = null, td = 16;
