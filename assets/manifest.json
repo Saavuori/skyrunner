@@ -2271,8 +2271,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 2,
-      "size": 47890
+      "version": 3,
+      "size": 47889
     },
     {
       "id": "creature.duckbill",
@@ -2559,8 +2559,8 @@
       "path": "creatures/runner_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 75240
+      "version": 3,
+      "size": 73780
     },
     {
       "id": "creature.runner.bones",

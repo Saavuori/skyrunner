@@ -26,7 +26,8 @@ Much of the "next level" list is already in the game:
 - The furthest model of the horned animal was a head and shoulders with no body, legs or tail
   (`docs/art/creatures/horned_far.jpg`: the next model, the old furthest one, the new one). Blender's decimation cannot
   collapse the sheets of the frill and took everything else instead. `far()` in `art/scripts/creature_mesh.py` now makes
-  that one model from the next finer one: 156 triangles (it was 230) and the whole animal. Nothing else in the art changed.
+  that one model from the next finer one: 156 triangles (it was 230) and the whole animal. The small runner's furthest
+  model had lost the end of its tail the same way, and has it back (72 triangles; it was 74). Nothing else in the art changed.
 - A test measures every animal's models against its finest one.
 
 ## Developer mode: the whole map, and teleport (22 December 2026)
