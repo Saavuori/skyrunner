@@ -39,7 +39,8 @@
 //                partsOf: chain, vault, ledge), and the mesh and the collision are both made from those
 //   woods        what grows: slope [full, none]: the ground's normal (its up part) at which the forest is whole and gone;
 //                line [full, none]: the same by height (m); glades [x, z, r]: open ground; giants: the share of trees that
-//                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants]
+//                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants];
+//                plains [x, z, r]: open grassland where thickets and lone trees stand, clear of the haunts and the trails
 //   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
@@ -279,7 +280,7 @@ export const ISLES = [
             { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 12, size: 24, wide: 1.2, strength: 0.1, kind: 2 },
         ],
         // elders: trees by themselves, far bigger than the rest: [x, z, how many times its kind's size]
-        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, glades: [[-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },

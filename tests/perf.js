@@ -121,6 +121,8 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         const ctx = await browser.newContext({ viewport: S.viewport, deviceScaleFactor: S.dpr });
         const page = await ctx.newPage();
         page.on("pageerror", e => errors.push(`${S.name}: ${e.message}`));
+        // (a pipeline that failed is only said on the console, and what is not drawn costs nothing: such a run measures nothing)
+        page.on("console", m => { if (m.type() === "error") errors.push(`${S.name}: console: ${m.text().split("\n")[0]}`); });
         // the graphics setting as the player would have picked it, before the game starts
         await page.addInitScript(([gfx, fx]) => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx, fx })), [S.gfx, FXSET]);
         await page.goto(`http://localhost:${srv.address().port}/index.html?${[WEBGL && "webgl", NOENV && "noenv", NOCOVER && "nocover", QUERY].filter(Boolean).join("&")}`, { waitUntil: "domcontentloaded" });

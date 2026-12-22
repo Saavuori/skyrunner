@@ -8,7 +8,6 @@ import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
-import { warmUp } from "../render/post.js";
 import { inLandLight } from "../render/landlight.js";
 import { IMPOSTOR_GAIN, TREE_TINTS } from "../data/surfaces.js";
 
@@ -325,12 +324,6 @@ export function floraStart() {
     FL.pools = makePools();
     FL.imp = impostorMesh();
     FL.on = true;
-    // (their shaders before the first tree comes near: with one of each kind put in and taken out, as a batch that has held
-    // nothing has no colours yet, and so another shader)
-    for (const b of ["mid", "near"]) {
-        const P = FL.pools[b]; for (const k of PLANT_NAMES.keys()) P.drop(k, P.add(k, _m.makeScale(0, 0, 0), _c.setRGB(1, 1, 1)));
-        for (const me of P.meshes) warmUp(me);
-    }
     rebuildImpostors();
     FL.at.set(1e9, 0, 0);
     return true;

@@ -7,7 +7,6 @@ import { st } from "../flight/physics.js";
 import { SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
-import { warmUp } from "../render/post.js";
 import { makeHerds } from "./herds.js";
 import { voicesFrame, hushVoices } from "./voices.js";
 
@@ -174,13 +173,7 @@ async function wake(V, L) {
     for (const c of art.creatures) {
         const n = W.agents.filter(a => a.id === c.id).length; if (!n) continue;
         const k = { c, n, kit: null, sets: [] }; L.kinds.set(c.id, k);
-        kitOf(c, art.materials).then(async K => {
-            if (!K || V.dead) return;
-            // (its shaders first: k.kit, once set, has it drawn)
-            const was = k.kit; k.kit = K; const sets = [1, 2, 3].filter(l => K.lods[l]).map(l => setOf(V, k, l)); k.kit = was;
-            for (const s of sets) if (!V.dead) await warmUp(s.me);
-            if (!V.dead) k.kit = K;
-        });
+        kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; });
     }
     L.W = W; L.state = "on";
 }

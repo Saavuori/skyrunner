@@ -678,6 +678,8 @@ export function validateContent(C = CONTENT) {
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const I of ISLES) {
             const w = `epic.${I.key}`, pt = (k, a, n = 2) => { if (!Array.isArray(a) || a.length < n) return bad(k, `needs ${n} numbers`); a.forEach((v, i) => num(`${k}[${i}]`, v, i < 2 || a.length > 3 ? -I.R : -1e4, 1e4)); };
+            // (the open plains' thickets, src/world/epicgen.js)
+            for (const [k, g] of ((I.woods || {}).plains || []).entries()) { pt(`${w}.woods.plains[${k}]`, g, 3); num(`${w}.woods.plains[${k}].r`, g[2], 20, 2000); }
             const ring = (k, r, cols, lo, hi) => { if (!Array.isArray(r) || r.length < 3) return bad(k, "a ring needs three points or more"); r.forEach((p, i) => { num(`${k}[${i}].bearing`, p[0], i ? r[i - 1][0] + 1 : 0, 359); for (let c = 1; c <= cols; c++) num(`${k}[${i}][${c}]`, p[c], c === 1 ? lo : -50, c === 1 ? hi : 2500); }); };
             const path = (k, P, n) => { if (!Array.isArray(P) || P.length < 2) return bad(k, "a path needs two points or more"); P.forEach((p, i) => { if (p.length !== n) bad(`${k}[${i}]`, `needs ${n} numbers`); p.forEach((v, c) => num(`${k}[${i}][${c}]`, v, c < 2 ? -I.R : -60, c < 2 ? I.R : 3000)); }); };
             if (!/^[a-z][a-z0-9]*$/.test(I.key)) bad(w, "keys are lower-case letters and digits (saves store them)");

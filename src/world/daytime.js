@@ -79,6 +79,7 @@ export function applySky(force) {
         sun.intensity *= 1 + SHADE.goldSun * low;
         const back = day > 0.02 ? sun.intensity * Math.max(Math.sin(e * Math.PI / 180), SHADE.least * smooth(-2, 4, e)) * SHADE.ground : 0;
         hemi.groundColor.copy(GROUND0).multiplyScalar(was).add(_c3.copy(sun.color).multiply(_c1.setRGB(...SHADE.tint)).multiplyScalar(back)).multiplyScalar(1 / Math.max(hemi.intensity, 1e-3));
+        hemi.userData.low = low; hemi.userData.env = scene.environmentIntensity; (sun.userData.col = sun.userData.col || new THREE.Color()).copy(sun.color);
         hemi.userData.dim = NaN;   // (world/epicland.js lays its own over these: it reads them again)
     }
     renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);

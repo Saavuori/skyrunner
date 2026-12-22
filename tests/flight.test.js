@@ -1077,6 +1077,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 const at0 = w.herds.map(h => [h.x, h.z]); for (let i = 0; i < 20 * 600; i++) w.step(dt, null, { x: 0, y: 0, z: 0 });
                 wet += A.filter(a => depth(I, a) > 2.8).length; press += pairs(A, 0.18); left += w.herds.filter((h, i) => Math.hypot(h.x - at0[i][0], h.z - at0[i][1]) > 250 && !h.stay && h.id !== "hunter" && h.state !== "air" && h.state !== "water").length;
             }
+            // the plains: thickets and lone trees, none in the water, on a trail or over a herd's head, and the forest's own trees where they were
+            {
+                const G = await import(url.pathToFileURL(path.join(ROOT, "src/world/epicgen.js")).href), P = B.D.woods.plains, keep = B.D.woods, bad = []; let added = 0, tall = 0;
+                for (const [x0, z0] of [[1056, -1056], [2112, 0], [0, 2112]]) {
+                    const now = G.buildWoods("blank", x0, z0, 1056, false); B.D.woods = Object.assign({}, keep, { plains: [] }); const was = G.buildWoods("blank", x0, z0, 1056, false); B.D.woods = keep;
+                    const at = new Set(Array.from(was.x, (x, i) => x + "," + was.z[i])), now_ = new Set(Array.from(now.x, (x, i) => x + "," + now.z[i]));
+                    if ([...at].some(k => !now_.has(k))) bad.push("a tree of the forest has gone");
+                    for (let i = 0; i < now.n; i++) if (!at.has(now.x[i] + "," + now.z[i])) {
+                        added++; const x = now.x[i], z = now.z[i]; if (now.s[i] > 0.7) tall++;
+                        if (!P.some(p => Math.hypot(x - p[0], z - p[1]) <= p[2] + 0.1)) bad.push("one outside the plains");
+                        const w = B.C.water(x, z); if (w !== null && B.C.ground(x, z) < w) bad.push("one in the water"); if (G.trodden(B.C, x, z) > 0.06) bad.push("one on a trail");
+                        if (now.s[i] > 0.7 && Object.values(B.D.haunts).some(h => Math.hypot(x - h.at[0], z - h.at[1]) < h.r - 0.1)) bad.push("a tall one where a herd stands");
+                    }
+                }
+                check("the plains have thickets and lone trees, off the trails and out of the herds' way", !bad.length && added > 150 && tall > 40, `${added} plants added on three square kilometres, ${tall} of them tall; ${[...new Set(bad)].join(", ") || "nothing wrong"}`);
+            }
             check("no great animal is put in deep water or on top of another, on any island", !deep && !shut && !far && !wet && press < all * 0.01 && left >= 5, `${all} placed: ${deep} in deep water, ${shut} too close, ${far} far from their haunt${out.length ? " (" + out.join(", ") + ")" : ""}; ten minutes on ${wet} out of their depth, ${press} pairs brushing past, ${left} herds well on their way`);
         }
         // a head comes up and turns to the aircraft, no further than the neck goes, and back when it has gone
