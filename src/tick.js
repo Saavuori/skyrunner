@@ -20,7 +20,7 @@ import { seenOn } from "./life/creatures.js";
 import { epicAt, epicSolid, epicWater } from "./world/epic.js";
 import { seaRing } from "./render/sea.js";
 import { syncSea } from "./world/seastate.js";
-import { WHEELS, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
+import { WHEELS, wheelAt, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
@@ -142,6 +142,8 @@ function overIsle() {
     const w = epicWater(e, st.pos.x, st.pos.z);
     if (w === null || st.pos.y > w + 6 || st.pos.y < w - 6) return;
     // on floats the lake is as good as a calm sea (flight/physics.js freshLevel), so long as the wings stay out of it
+    // (a flying boat minds its own wing tips: flight/hull.js)
+    if (SP.hull) return;
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
     if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. Fit floats and you could land here; on wheels only the airstrips are safe.");
 }
@@ -182,7 +184,7 @@ export function gameTick(dt) {
             Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
             // a puff of tyre smoke from each main wheel
             const sm = sk + st.drift;
-            for (const wh of WHEELS) if (wh.main) emit(_wp.copy(wh.p).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+            for (let i = 0; i < 2; i++) emit(_wp.copy(wheelAt(i)).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
         }
         st.airT = 0;
     } else if (st.afloat) {
@@ -194,8 +196,13 @@ export function gameTick(dt) {
             buzzTouchdown(sk);
             seaRing(st.pos.x, st.pos.z, 0.5 + 0.2 * sk);
             Object.assign(meas, { kind: "water", td: st.pos.clone(), strip: null, past: null });
-            flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the water. Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off.`, 5);
+            flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the water. ${SP.hull ? "Throttle idle and it comes off the step and settles by itself; steer with the rudder. To leave: full power, and once it skims, ease back at 45 kt." : "Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off."}`, 5);
         }
+        st.airT = 0;
+    } else if (st.keel) {
+        // a flying boat on its keel on the land, its wheels up: no harm done, and the wheels lift it again
+        if (st.airT > 1.5) { st.impact = Math.max(st.impact, 0.5); noiseBurst(0.6, 0.25, 500); jolt.a = 0.12; jolt.t = 0; buzzTouchdown(2); }
+        if (st.gearMode === 2 && st.vel.length() < 2 && msgT <= 0) flash("On its keel", "No harm done. Lower the wheels (G, or the wheels button) and they lift it up.", 4);
         st.airT = 0;
     } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }
     if (st.tdT > 0) {

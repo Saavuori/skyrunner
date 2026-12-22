@@ -1,4 +1,5 @@
 import { AIRCRAFT, BASE, START } from "./data/aircraft.js";
+import { HULLS } from "./data/hull.js";
 import { UPGRADES } from "./data/upgrades.js";
 import { DEF, memoryStore, saveStore, withAssist } from "./save.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
@@ -28,9 +29,12 @@ export const price = c => devMode() ? 0 : c;
 export const UPS = UPGRADES, AC = AIRCRAFT;
 export let SP, MASS = 1000;
 // a number of the plane: the Sky Runner's own (BASE, or 1 for span), with every upgrade's per-level scale and add
+// (an upgrade the aircraft has no use for does nothing to it: aircraft.js without)
+export const fits = (upg, id = save.plane) => !((AC[id] || AC[START]).without || []).includes(upg);
 function upgraded(key, u) {
     let v = BASE[key] ?? 1;
     for (const g of UPS) {
+        if (!fits(g.id)) continue;
         if (g.scale && g.scale[key] !== undefined) v *= 1 + g.scale[key] * u[g.id];
         if (g.add && g.add[key] !== undefined) v += g.add[key] * u[g.id];
     }
@@ -43,7 +47,9 @@ export function spec() {
     MASS = A.mass;
     SP = { thrust: upgraded("thrust", u) * A.thrust, cap: upgraded("cap", u) * A.cap, burn: upgraded("burn", u) * A.burn, S: upgraded("S", u) * A.S, span: spanOf(u), sink: upgraded("sink", u) + A.sink, brake: upgraded("brake", u), crates: upgraded("crates", u) + A.crates,
         cd0: upgraded("cd0", u) * A.drag, k: upgraded("k", u), propV: upgraded("propV", u), prop: upgraded("prop", u) * A.prop, fuse: upgraded("fuse", u), rudder: upgraded("rudder", u),
-        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u) };
+        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u),
+        // how gently it stalls (aircraft.js): the wing drop, the lift's fall past the stall and the elevator's reach; and its hull
+        drop: A.drop ?? 1, brk: A.stall ?? 1, pull: A.pull ?? 0.35, settle: A.settle ?? 0, hull: A.hull ? HULLS[A.hull] : null };
 }
 spec();
 

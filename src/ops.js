@@ -1,4 +1,4 @@
-import { AC, MASS, SP, UPS, persist, price, save, spec } from "./progress.js";
+import { AC, MASS, SP, UPS, fits, persist, price, save, spec } from "./progress.js";
 import { CRATE, SURF, liftCrates, rangeEst, runEstimate } from "./world/jobs.js";
 import { FACILITIES, SERVICES } from "./data/services.js";
 import { facilities } from "./bases.js";
@@ -25,7 +25,7 @@ export function service(is, id) {
 
 // ---------- purchases and the fleet ----------
 // what the next level of an upgrade costs (null when it is maxed)
-export const upgradeCost = id => { const u = UPS.find(x => x.id === id), lv = save.up[id]; return u && lv < u.cost.length ? price(u.cost[lv]) : null; };
+export const upgradeCost = id => { const u = UPS.find(x => x.id === id), lv = save.up[id]; return u && fits(id) && lv < u.cost.length ? price(u.cost[lv]) : null; };
 // buy the next level of an upgrade: false (and nothing changes) if it is maxed, unaffordable or not sold here
 export function buyUpgrade(is, id) {
     const cost = upgradeCost(id);
