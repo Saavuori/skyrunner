@@ -1,0 +1,282 @@
+{
+ "id": "duckbill",
+ "name": "Combcrown",
+ "kind": "duck-billed dinosaur (hadrosaurid)",
+ "what": "the great herds of the river flats",
+ "length_m": 8.4,
+ "height_m": 3.1,
+ "hip_height_m": 2.6,
+ "mass_kg": 3300,
+ "speeds": {
+  "walk": 1.55,
+  "run": 7.8
+ },
+ "herd": {
+  "min": 12,
+  "max": 60,
+  "young": 0,
+  "spacing_m": 6
+ },
+ "habitat": [
+  "river flats",
+  "lake shore",
+  "meadow",
+  "open woodland"
+ ],
+ "diet": "crops low plants, browses",
+ "senses": {
+  "notice_m": 400,
+  "look_m": 280,
+  "wake_m": 230,
+  "flee_m": 120,
+  "foot_notice_m": 55,
+  "foot_flee_m": 22
+ },
+ "group_speed_variation": 0.15,
+ "turn_radius_m": 5,
+ "behaviour": "The nervous one: heads come up one after another, a horn note, and the whole herd runs, wheeling like birds. Follow the herds from the air to find water.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "footfalls; the herd at a run is a long drumming",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 250
+  },
+  {
+   "id": "call",
+   "what": "a hollow, rising horn note; several overlap",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 2000
+  },
+  {
+   "id": "chatter",
+   "what": "low honks within the herd",
+   "clips": [
+    "idle",
+    "graze",
+    "walk"
+   ],
+   "hear_m": 120
+  },
+  {
+   "id": "crop",
+   "what": "cropping and chewing",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 25
+  }
+ ],
+ "material": "creatures.Giants",
+ "atlas": "giants",
+ "bones": 34,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "tail5",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "duckbill.glb",
+  "herd": "duckbill_herd.glb",
+  "bones": "duckbill_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "duckbill_LOD0",
+   "herd_node": null,
+   "triangles": 9376,
+   "vertices": 5534,
+   "to_m": 28
+  },
+  {
+   "lod": 1,
+   "node": "duckbill_LOD1",
+   "herd_node": "duckbill_herd_LOD1",
+   "triangles": 2350,
+   "vertices": 1591,
+   "to_m": 85
+  },
+  {
+   "lod": 2,
+   "node": "duckbill_LOD2",
+   "herd_node": "duckbill_herd_LOD2",
+   "triangles": 592,
+   "vertices": 521,
+   "to_m": 260
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "duckbill_herd_LOD3",
+   "triangles": 138,
+   "vertices": 158,
+   "to_m": 1600
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 5.46,
+   "fps": 15.018,
+   "frames": 82,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 83
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 5.07,
+   "fps": 14.99,
+   "frames": 76,
+   "speed_mps": 0.0,
+   "fade_s": 0.78,
+   "texture_row": 83,
+   "texture_rows": 77,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.55,
+   "fps": 29.677,
+   "frames": 46,
+   "speed_mps": 1.55,
+   "stride_m": 2.403,
+   "fade_s": 0.27,
+   "texture_row": 160,
+   "texture_rows": 47,
+   "foot_slide_mps": {
+    "worst": 0.0031,
+    "mean": 0.0001,
+    "lowest": -0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.62,
+   "fps": 30.645,
+   "frames": 19,
+   "speed_mps": 7.8,
+   "stride_m": 4.836,
+   "fade_s": 0.27,
+   "texture_row": 207,
+   "texture_rows": 20,
+   "foot_slide_mps": {
+    "worst": 0.0247,
+    "mean": 0.0009,
+    "lowest": -0.0
+   },
+   "note": "a long trot, all feet clear of the ground twice a stride"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 4.29,
+   "fps": 14.918,
+   "frames": 64,
+   "speed_mps": 0.0,
+   "fade_s": 0.55,
+   "texture_row": 227,
+   "texture_rows": 65,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 4.2,
+   "fps": 24.048,
+   "frames": 101,
+   "speed_mps": 0.0,
+   "fade_s": 0.31,
+   "texture_row": 292,
+   "texture_rows": 101,
+   "note": "starts and ends in the idle pose; a hollow horn note, rising, from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 68,
+  "height": 393,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 427584
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.628,
+   0.0,
+   -5.218
+  ],
+  "max": [
+   0.628,
+   3.037,
+   3.618
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.127,
+   2.715,
+   2.931
+  ],
+  "eye_R": [
+   -0.127,
+   2.715,
+   2.931
+  ],
+  "mouth": [
+   0.0,
+   2.205,
+   3.49
+  ],
+  "chest": [
+   0.0,
+   2.0,
+   1.05
+  ],
+  "tail_tip": [
+   0.0,
+   1.86,
+   -5.2
+  ]
+ }
+}

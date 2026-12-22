@@ -21,6 +21,32 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Prehistoric animals for the epic islands (22 December 2026)
+
+Art, for the web game and the native Quest 3 build: the residents of the Blank (`docs/EPIC_ISLANDS.md`, "Creatures").
+Nothing in the game draws them yet; that comes with the island. The designs are original, from published skeletons,
+skin impressions and trackways.
+
+- **Nine animals:** the giant long-neck (22.6 m, 32 tonnes) and its young, a horned grazer with a painted frill, an
+  armoured one with a tail club, a duck-billed herd animal, a large hunter, a feathered pack hunter with real wing
+  feathers, a pterosaur 9.6 m across that can fly beside an aircraft, and a long-necked marine reptile that comes up to
+  breathe. Each has 28 to 38 bones, four levels of detail (about 11,000 triangles down to about 150; the small one
+  4,000) and six to seven clips: standing, feeding, walking, running, looking up at an aircraft, calling; gliding,
+  flapping, soaring and stooping; surfacing and diving.
+- **Feet that stay put:** the legs are placed foot first and the ground moves back at exactly the clip's speed, so a planted
+  foot does not slide; the speed is recorded per clip and the slide is measured on the finished model.
+- **Skin worked out in 3D:** polygonal scales, larger studs, folds that sit at the joints, feathers that overlap, and
+  colours, baked with the sculpture's own normals into four shared 2048 atlases. No seams, no stretching.
+- **Herds on the graphics chip:** every clip is also baked to a small bone texture, so a whole herd is one instanced draw call
+  with every animal at its own moment. The format and a shader are in `art/export/quest/creatures/README.md`; the web
+  form (TSL) is in `tests/creatures.html`.
+- **Files:** `assets/creatures/` (Draco and WebP, listed in the manifest as `creature.*`, all lazy: nobody downloads
+  them until an island asks) and `art/export/quest/creatures/`; `creatures.json` in both has sizes, masses, speeds, herd sizes,
+  habitats, how near they let you come, the sounds they need, the clips and the levels of detail.
+- **Checks:** `python art/scripts/creature_check.py` reads the files back and compares the skinned form with the bone
+  texture; `node tests/creatures.js <outDir> [--webgl]` draws them in three.js on both backends. Pictures:
+  `docs/art/creatures/`.
+
 ## The Sleeping Isles: Veilcrown, the first epic island (22 December 2026)
 
 The home islands are a kilometre across and 50 to 160 m high, and no fresh water was drawn anywhere: the generated
