@@ -369,6 +369,14 @@ const SCENES = [
     { name: "48-map-charted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.03" }); SH.frames(2); } },
     { name: "49-map-sighted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.04" }); SH.frames(2); } },
     { name: "50-map-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.easy.03" }); SH.frames(2); } },
+    // developer mode: the whole map, a hidden island's panel, a point picked, and the world map's teleport
+    { name: "51a-map-dev", run: () => { const s = __sky; s.clock = 12; SH.explore(false); s.save.dev = true; s.respawn(); s.arrive(); s.map.hub(); SH.frames(2); } },
+    { name: "51b-map-dev-blank", run: () => { const s = __sky; s.map.hub({ sel: "epic.blank" }); SH.frames(2); } },
+    { name: "51c-map-dev-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.map.close(); s.map.hub(); s.map.tap(200, 420); SH.frames(2); } },
+    { name: "51d-map-dev-world", run: async () => { const s = __sky; s.map.close(); await s.geoMap({ view: "planet" }); s.geoPick(900, 300); } },
+    { name: "51e-teleport-air", run: async () => { const s = __sky; s.closeGeoMap(); const e = s.epic.epicIsle("blank"); s.teleportAir(s.devmode.unitOf(e.X, e.Z + 2500)); SH.frames(3); await s.epic.ready(() => SH.frames(1), 60000); await s.sceneryReady(60000); SH.frames(90); } },
+    { name: "51f-teleport-strip", run: () => { const s = __sky; s.teleportStrip(s.island(11)); SH.frames(60); } },
+    { name: "51g-teleport-off", run: () => { const s = __sky; s.save.dev = false; SH.explore(true); s.refreshLand(); s.respawn(); s.arrive(); s.map.hub(); SH.frames(2); } },
     { name: "51-map-flight", run: () => { const s = __sky; s.clock = 17.5; SH.explore(true); s.respawn(); SH.air({ ahead: 1500, alt: 300 }); SH.fly(4); s.map.flight(); SH.frames(2); } },
     // deliveries: Fly to on a new game and some way in (nearest first, then best pay first, with a destination picked);
     // the cargo stepper with the live pay; the arrival receipt with its breakdown; the map's Fly here; the HUD line

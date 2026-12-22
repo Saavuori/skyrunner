@@ -1,5 +1,9 @@
 import { $, clamp } from "../util.js";
-import { AC, save } from "../progress.js";
+import { AC, devMode, save } from "../progress.js";
+import { groundOver, homePlaces } from "../devmode.js";
+import { teleportAir, teleportStrip } from "../game.js";
+import { homeFrame, latLon } from "../world/planet.js";
+import { nearPlaces } from "../world/fields.js";
 import { TYPE_NAMES, byId, islandOf, landH } from "../world/islands.js";
 import { CHARTED, SIGHTED, UNKNOWN, VISITED, STATES, aim, bearing, candidates, compass, isLead, leadArea, leadOf, level, placeId, tally } from "../discovery.js";
 import { REGION } from "../data/settlements.js";
@@ -13,7 +17,7 @@ import { isNight } from "../world/daytime.js";
 import { st } from "../flight/physics.js";
 import { facilitiesAt, suggestLoad } from "../ops.js";
 import { difficulty, payFor } from "../world/delivery.js";
-import { atHome, toHome } from "../world/origin.js";
+import { atHome, frame as wframe, toHome } from "../world/origin.js";
 import { foundOf, hints } from "../finds.js";
 import { canMove, owns, yieldOf, fixesOf } from "../bases.js";
 
@@ -24,6 +28,8 @@ import { canMove, owns, yieldOf, fixesOf } from "../bases.js";
 // rumoured ones as a dashed area with a question mark; unknown ones not at all, under a hatched fog that only flying
 // clears. Layers switch on and off: airstrips, missions, services, weather, hazards, ownership, flight tracks and the
 // aircraft's range. Tapping a place opens its panel, which shows only what is known of it.
+// In developer mode it shows every place as charted, with no fog, and any point of it can be teleported to (devmode.js,
+// game.js); what the save knows does not change, and a place's panel still says whether it has been found.
 // It opens from the hub (where a destination can be picked: Fly here) and from the pause menu in flight
 // (read only, with the flight so far). It renders state and asks: the rules are in discovery.js and ops.js.
 // Pan with a drag (mouse or one finger), zoom with the wheel, a pinch or the buttons; every target is at least 44 px.
@@ -33,7 +39,7 @@ const pMap = $("pMap"), cv = $("mapc");
 let cvNow = cv, g = cv.getContext("2d");
 // the map's own state: open or not, how it was opened (opts), the view (the world point in the middle, x and z in
 // metres, and k pixels a metre), the place or track picked, the layers, and what it draws (model)
-export const A = { open: false, opts: null, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
+export const A = { open: false, opts: null, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, spot: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
 export const LAYERS = [
     { id: "strips", label: "Airstrips", on: true, note: "Places by what you know of them" },
     { id: "missions", label: "Deliveries", on: true, note: "Where the load aboard goes" },
@@ -63,18 +69,23 @@ const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "
 // mainland's settlements (world/fields.js) are an ocean apart: the map shows the one it is seen from.
 const genSide = () => (A.opts || {}).mode === "flight" ? !atHome() : !!islandOf(save.at).gen;
 function buildModel() {
-    const s = save, seen = new Set(), places = [], gen = genSide(), o = origin();
+    const s = save, seen = new Set(), places = [], gen = genSide(), o = origin(), dev = devMode();
     const known = Object.keys(s.places || {}).filter(id => id.startsWith("gen.") || id.startsWith("epic."));
     const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id), ...known].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
-    for (const pl of [...(gen ? [] : candidates(s)), ...extra]) {
+    for (const pl of [...(gen ? dev ? nearPlaces() : [] : dev ? homePlaces() : candidates(s)), ...extra]) {
         // (of the mainland's places, those this side of it: the map is a region's, as the fog is)
         if (seen.has(pl.id) || !!pl.gen !== gen || !Number.isFinite(pl.x) || (gen && Math.hypot(pl.x - o.x, pl.z - o.z) > REGION.km * 1000)) continue;
         seen.add(pl.id);
-        const lv = level(s, pl.id), lead = isLead(s, pl.id);
-        if (lv === UNKNOWN && !lead) continue;
-        places.push({ pl, id: pl.id, lv, lead, area: lead ? leadArea(pl.id) : null });
+        const p = entry(pl);
+        if (p.lv !== UNKNOWN || p.lead) places.push(p);
     }
     A.model = { places, fog: null };
+}
+// a place as the map shows it: lv its discovery state, known what the save says of it (the same, but in developer mode
+// every place is shown as charted at least)
+function entry(pl) {
+    const known = level(save, pl.id), lv = devMode() ? Math.max(known, CHARTED) : known, lead = isLead(save, pl.id) && lv === UNKNOWN;
+    return { pl, id: pl.id, lv, known, lead, area: lead ? leadArea(pl.id) : null };
 }
 const placeById = id => A.model.places.find(p => p.id === id);
 // where the map is seen from: the strip in the hub, the aircraft in flight
@@ -124,7 +135,7 @@ const wx = px => A.view.cx + (px - A.W / 2) / A.view.k, wz = py => A.view.cz + (
 // the room the controls leave for the map (CSS px): the top bar, and the panel when it is open
 function room() {
     if (cvNow !== cv) return { x0: 0, y0: 0, x1: A.W, y1: A.H };
-    const top = 70, side = A.sel || A.track ? sheetBox() : null;
+    const top = devMode() ? 116 : 70, side = A.sel || A.track || A.spot ? sheetBox() : null;
     if (side && side.portrait) return { x0: 0, y0: top, x1: A.W, y1: A.H - side.h };
     if (side) return { x0: 0, y0: top, x1: A.W - side.w - 20, y1: A.H };
     return { x0: 0, y0: top, x1: A.W, y1: A.H - 50 };
@@ -168,6 +179,7 @@ function makeHatch() {
     return c;
 }
 function buildFog() {
+    if (devMode()) return;
     // (only what is near enough to be on this side of the ocean)
     const o = origin(), pts = [], add = (x, z, r) => { if (Math.hypot(x - o.x, z - o.z) < REGION.km * 1000) pts.push([x, z, r]); };
     for (const t of save.tracks) for (const p of points(t)) add(p.x, p.z, FOG.reveal);
@@ -254,7 +266,10 @@ function relief(isle) {
 function drawIsle(isle, k) {
     const R = isle.D.R; g.imageSmoothingEnabled = true; g.drawImage(relief(isle), sx(isle.X - R), sy(isle.Z - R), 2 * R * k, 2 * R * k);
     // what has been found on it: a gold star each, named once there is room
-    for (const f of foundOf(save, isle)) { if (f.how === "land") continue; const x = sx(isle.X + f.at[0]), y = sy(isle.Z + f.at[1]); glyph("star", x, y, clamp(k * 28, 0.6, 1)); if (k > 0.045) label(f.name, x, y + 9, { size: 11, col: GOLD, below: true }); }
+    // (in developer mode the rest too, faint)
+    const got = foundOf(save, isle);
+    for (const f of devMode() && k > 0.01 ? isle.D.finds : got) { if (f.how === "land") continue; g.globalAlpha = got.includes(f) ? 1 : 0.6; const x = sx(isle.X + f.at[0]), y = sy(isle.Z + f.at[1]); glyph("star", x, y, clamp(k * 28, 0.6, 1)); if (k > 0.045) label(f.name, x, y + 9, { size: 11, col: GOLD, below: true }); }
+    g.globalAlpha = 1;
 }
 function drawPlace(p, o) {
     const pl = p.pl, k = A.view.k, X = sx(pl.x), Y = sy(pl.z), sel = A.sel === p.id;
@@ -379,18 +394,25 @@ function draw() {
     }
     // the aircraft (or the strip the hub is on) keeps its room: no name is put over it
     labels.push([sx(o.x) - 15, sy(o.z) - 15, sx(o.x) + 15, sy(o.z) + 15]);
+    if (A.spot) labels.push([sx(A.spot.x) - 14, sy(A.spot.z) - 14, sx(A.spot.x) + 14, sy(A.spot.z) + 14]);
     if (o.plane) label("You", sx(o.x), sy(o.z) + 14, { size: 12, col: HERE, below: true, force: true });
     // names: the picked one, here, the target, then the rest as room allows
     const order = places.slice().sort((a, b) => (b.id === A.sel) - (a.id === A.sel) || (b.pl === (o.here || null)) - (a.pl === (o.here || null)) || b.lv - a.lv);
     for (const p of order) {
         const pl = p.pl, y = p.area ? sy(p.area.z) - Math.max(16, p.area.r * A.view.k) - 2 : sy(pl.z) - Math.max(10, pl.R * A.view.k) - 4, x = p.area ? sx(p.area.x) : sx(pl.x);
-        if (p.lv >= CHARTED && layer("strips")) label(pl.name, x, y, { force: p.id === A.sel, col: p.lv === VISITED ? "#fff" : "#e8f2ff" });
+        if (p.lv >= CHARTED && !pl.name && p.id !== A.sel && A.view.k < 0.02) continue;   // (the islets, once there is room)
+        else if (p.lv >= CHARTED && layer("strips")) label(pl.name || "Islet", x, y, { force: p.id === A.sel, col: p.lv === VISITED ? "#fff" : "#e8f2ff" });
         else if (p.lv === SIGHTED) label(pl.rw ? "Uncharted" : "Islet", x, y, { size: 12, col: "rgba(255,255,255,0.75)" });
         else if (p.lead) label(pl.gen ? "Rumoured settlement" : "Rumoured island", x, y, { size: 12, col: GOLD, force: p.id === A.sel });
     }
     // where the map is seen from: the aircraft, or the strip the hub is on
     if (o.plane) { const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); plane(sx(o.x), sy(o.z), Math.atan2(f.x, -f.z), "#fff"); }
     else { g.strokeStyle = HERE; g.lineWidth = 3; g.beginPath(); g.arc(sx(o.x), sy(o.z), 11, 0, 7); g.stroke(); g.fillStyle = HERE; g.beginPath(); g.arc(sx(o.x), sy(o.z), 4, 0, 7); g.fill(); }
+    // developer mode: the point picked to teleport to
+    if (A.spot && cvNow === cv) {
+        const x = sx(A.spot.x), y = sy(A.spot.z);
+        for (const [col, w] of [["#0b2236", 6], [CORAL, 3]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, 9, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * 5, y + b * 5); g.lineTo(x + a * 15, y + b * 15); } g.stroke(); }
+    }
     if (cvNow === cv) scaleBar();
 }
 function scaleBar() {
@@ -410,13 +432,13 @@ const windWords = w => `from ${head(((w.from * 180 / Math.PI) % 360 + 360) % 360
 // no name, no runway and no services; a sighted one its rough size and where it lies; a charted one its name, runway,
 // approach and prevailing wind; a visited one its services and visits too.
 export function sheetHtml(id) {
-    const p = placeById(id) || (() => { const pl = byId(placeId(id)); return pl && { pl, id: pl.id, lv: level(save, pl.id), lead: isLead(save, pl.id), area: isLead(save, pl.id) ? leadArea(pl.id) : null }; })();
+    const p = placeById(id) || (() => { const pl = byId(placeId(id)); return pl && entry(pl); })();
     // a place the player knows nothing of has no panel
     if (!p || (p.lv === UNKNOWN && !p.lead)) return "";
     const pl = p.pl, o = origin(), opts = A.opts || {}, here = o.here && o.here.id === pl.id;
     const at = p.area || (p.lv >= CHARTED && pl.rw ? pl.rw : pl), d = Math.hypot(at.x - o.x, at.z - o.z), brg = bearing(o.x, o.z, at.x, at.z);
-    const state = here ? "here" : p.lead ? "lead" : STATES[p.lv];
-    const BADGE = { here: "You are here", lead: "Rumour", sighted: "Sighted", charted: "Charted", visited: "Visited" };
+    const state = here ? "here" : p.lead ? "lead" : p.known === UNKNOWN ? "unknown" : STATES[p.known];
+    const BADGE = { here: "You are here", lead: "Rumour", sighted: "Sighted", charted: "Charted", visited: "Visited", unknown: "Not found yet" };
     const unknown = "<i>unknown</i>";
     let title, sub = "", facts = [], notes = [];
     const where = here ? "" : fact("Distance", p.lead ? `about ${Math.max(1, Math.round(d / 1000))} km ${compass(brg)}` : p.lv === SIGHTED ? `${km(d)} km ${compass(brg)}` : `${km(d)} km on ${head(brg)}`);
@@ -454,14 +476,14 @@ export function sheetHtml(id) {
     // the actions: in the hub, fly there next (a charted strip with what a load pays there; an uncharted one to explore,
     // for no pay); in flight the map is read only
     const acts = [], t = opts.target && opts.target(), isNext = t && t.id === pl.id;
-    if (opts.mode === "hub" && pl.rw && !here) {
-        if (p.lv >= CHARTED) {
+    if (opts.mode === "hub" && pl.rw && !here && (p.known !== UNKNOWN || isLead(save, pl.id))) {
+        if (p.known >= CHARTED) {
             const D = difficulty(pl), n = save.job && save.dest === pl.rw.id ? save.job.crates : suggestLoad(o.here), q = payFor(o.here, pl, n);
             facts.push(fact("Landing", `${D.level} of 5 · ${D.name}${D.why.length ? ": " + D.why.join(", ") : ""}`), fact("Pays", n ? `${q.total} coins for ${n * CRATE} kg` : "nothing without a load"));
         }
         if (save.dest === pl.rw.id) { notes.push(save.job ? `Your destination: ${save.job.crates * CRATE} kg aboard for it.` : "Your destination."); acts.push(`<button class="alt" data-act="clear">Clear destination</button>`); }
-        else acts.push(`<button class="main" data-act="dest">${p.lv >= CHARTED ? "Fly here" : "Explore here"}</button>`);
-        if (p.lv < CHARTED) notes.push("Not charted yet: no cargo goes there, so the flight pays nothing but what you find.");
+        else acts.push(`<button class="main" data-act="dest">${p.known >= CHARTED ? "Fly here" : "Explore here"}</button>`);
+        if (p.known < CHARTED) notes.push("Not charted yet: no cargo goes there, so the flight pays nothing but what you find.");
     } else if (opts.mode === "flight" && isNext) notes.push("Your destination on this flight.");
     // a strip you own: reposition there, from the hub of another of yours (src/bases.js)
     if (pl.rw && !here && owns(save, pl.rw.id)) {
@@ -469,12 +491,28 @@ export function sheetHtml(id) {
         if (c && c.ok) acts.push(`<button class="alt" data-act="move">Reposition · ${c.q.cost}</button>`);
         else notes.push(opts.mode === "hub" && c ? `Reposition: ${c.why}` : "Yours: reposition here from the hub of another strip you own.");
     }
-    return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
+    // developer mode: the teleports, above the rest (an authored island's list of hidden things is long)
+    const tp = [];
+    if (devMode()) {
+        if (pl.rw && !here) tp.push(`<button class="alt" data-act="tpstrip">Teleport to the strip</button>`);
+        tp.push(`<button class="alt" data-act="tpair">${A.spot ? "Teleport to the spot tapped" : "Teleport above it"}</button>`);
+    }
+    return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>${tp.length ? `<div class="row">${tp.join("")}</div>` : ""}
         <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;
+}
+// ---------- developer mode: a point of the map to teleport to ----------
+// a point (x, z) of the map on the planet: the map is in the home frame, or far round the planet in the aircraft's own
+const unitAt = (x, z) => (A.opts || {}).mode === "flight" && !toHome(st.pos.x, st.pos.z) ? wframe.toUnit(x, z) : homeFrame.toUnit(x, z);
+export function spotHtml({ x, z }) {
+    const o = origin(), u = unitAt(x, z), h = groundOver(u), ll = latLon(u), deg = (v, a, b) => `${Math.abs(v).toFixed(2)}° ${v < 0 ? b : a}`;
+    return `<div class="dest map"><div class="mhead"><h3>${h > 0 ? "Land" : "Open sea"}<small>${deg(ll.lat, "N", "S")}, ${deg(ll.lon, "E", "W")}</small></h3><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
+        <div class="facts">${fact("Distance", `${km(Math.hypot(x - o.x, z - o.z))} km on ${head(bearing(o.x, o.z, x, z))}`)}${h > 0 ? fact("Ground", `${Math.round(h)} m high`) : ""}</div>
+        <p class="note">You arrive in the air, flying level, clear of the hills.</p><div class="row"><button class="main" data-act="tpair">Teleport here</button></div></div>`;
 }
 function secrets(isle) {
     const F = isle.D.finds, got = foundOf(save, isle), H = hints(save, isle);
     if (!F.length) return [];
+    if (devMode()) return [fact("Hidden things", `${got.length} of ${F.length} found`), ...F.map(f => `<div class="find${got.includes(f) ? "" : " hint"}"><span>${got.includes(f) ? "★" : "☆"} ${f.name}</span><b>${f.text}</b></div>`)];
     return [fact("Hidden things", `${got.length} of ${F.length} found`), ...got.map(f => `<div class="find"><span>★ ${f.name}</span><b>${f.text}</b></div>`), ...H.map(f => `<div class="find hint"><span>?</span><b><i>${f.hint}</i></b></div>`)];
 }
 // a flight from the log: where it went, in what, in what weather, how it ended, what it found
@@ -490,21 +528,21 @@ function sheetBox() {
     return { portrait, w: portrait ? A.W : Math.min(380, A.W * 0.44), h: portrait ? Math.min(A.H * 0.55, el.offsetHeight || A.H * 0.4) : A.H };
 }
 function sheet() {
-    const el = $("mapSheet"), html = A.track ? trackHtml(A.track) : A.sel ? sheetHtml(A.sel) : "";
+    const el = $("mapSheet"), html = A.track ? trackHtml(A.track) : A.sel ? sheetHtml(A.sel) : A.spot ? spotHtml(A.spot) : "";
     el.innerHTML = html;
     el.hidden = !html;
     pMap.classList.toggle("sheet", !!html);
     pMap.style.setProperty("--sheetH", (html ? el.offsetHeight : 0) + "px");
 }
-export function select(id, { center = false } = {}) {
-    A.sel = id; A.track = null;
+export function select(id, { center = false, spot = null } = {}) {
+    A.sel = id; A.track = null; A.spot = spot;
     sheet();
     const p = id && placeById(id);
     if (p && center) { const a = p.area || p.pl; focusOn(a.x, a.z, Math.max(3000, (a.r || a.R) * 2.5)); }
     draw();
 }
 export function selectTrack(no) {
-    A.track = no; A.sel = null;
+    A.track = no; A.sel = null; A.spot = null;
     sheet();
     const t = save.tracks.find(x => x.no === no);
     if (t) { const P = points(t); let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of P) b = [Math.min(b[0], p.x), Math.min(b[1], p.z), Math.max(b[2], p.x), Math.max(b[3], p.z)]; frame(b[0] - 1500, b[1] - 1500, b[2] + 1500, b[3] + 1500); }
@@ -518,9 +556,11 @@ function size() {
     cv.width = Math.round(A.W * dpr); cv.height = Math.round(A.H * dpr);
 }
 function counts() {
-    const n = tally(save);
-    $("mapCount").textContent = `${n.visited} visited · ${n.charted} charted · ${n.sighted} sighted · ${n.leads} ${n.leads === 1 ? "lead" : "leads"}`;
+    const n = tally(save), dev = devMode();
+    $("mapWorld").hidden = !dev; $("mapLegend").hidden = dev;
+    $("mapCount").textContent = `${dev ? "Developer mode: everything shown · " : ""}${n.visited} visited · ${n.charted} charted · ${n.sighted} sighted · ${n.leads} ${n.leads === 1 ? "lead" : "leads"}`;
     const o = A.opts || {}, notes = [];
+    if (dev && !A.spot && !A.sel) notes.push("Tap anywhere to teleport there. The globe opens the whole planet.");
     if (isNight()) notes.push("Night: islands are harder to see, so sighting ranges are shorter. The strips are lit.");
     const t = o.target && o.target();
     if (t && o.mode === "hub" && layer("weather")) { const fc = forecast(t); notes.push(`Forecast for the next leg: ${WEATHER[fc.kind].name}, wind ${windWords(fc.wind)}.`); }
@@ -541,7 +581,7 @@ export function zoomBy(f, px = A.W / 2, py = A.H / 2) {
 // flight from the log to show; onDest(id) / onClearDest() / onClose(): what the hub does about the panel's buttons and
 // the map closing.
 export function openAtlas(opts = {}) {
-    A.opts = opts; A.open = true; A.sel = null; A.track = null;
+    A.opts = opts; A.open = true; A.sel = null; A.track = null; A.spot = null;
     // the key press that opened the map (M in flight) must not also close it, whichever listener hears it first
     A.openedBy = window.event || null;
     pMap.classList.add("on"); pMap.setAttribute("aria-hidden", "false");
@@ -551,6 +591,7 @@ export function openAtlas(opts = {}) {
     buildModel(); buildFog();
     counts(); sheet();
     fitAll();
+    if (opts.track || opts.sel) $("mapNote").textContent = "";
     if (opts.track) selectTrack(opts.track);
     else if (opts.sel) select(placeId(opts.sel) || opts.sel, { center: true });
     else draw();
@@ -566,10 +607,11 @@ export function closeAtlas() {
 function refresh() { buildModel(); buildFog(); counts(); sheet(); draw(); }
 
 // the nearest place (or track) to a point on the screen, within reach of a finger
-function pick(px, py) {
+export function pick(px, py) {
     let best = null, bd = Infinity;
     for (const q of A.picks) { const d = Math.hypot(q.x - px, q.y - py); if (d <= q.r && (q.sub && d < 30 ? 0 : d / q.r) < bd) { bd = q.sub && d < 30 ? 0 : d / q.r; best = q.id; } }
-    if (best) return select(best);
+    const spot = devMode() ? { x: wx(px), z: wz(py) } : null;
+    if (best) { select(best, { spot }); return counts(); }
     if (layer("tracks")) {
         let tb = null, td = 16;
         for (const t of save.tracks) {
@@ -582,7 +624,7 @@ function pick(px, py) {
         }
         if (tb) return selectTrack(tb);
     }
-    if (A.sel || A.track) { A.sel = null; A.track = null; sheet(); draw(); }
+    if (spot || A.sel || A.track) { A.sel = null; A.track = null; A.spot = spot; sheet(); counts(); draw(); }
 }
 // pointers: one drags the map, two pinch it (and drag it by their middle); a short press that hardly moves is a tap
 const ptr = new Map();
@@ -637,13 +679,21 @@ $("mapLayers").addEventListener("change", e => { const id = e.target.dataset.lay
 $("mapSheet").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"), act = b && b.dataset.act, o = A.opts || {}, pl = A.sel && byId(A.sel);
     if (!act) return;
-    if (act === "unsel") { A.sel = null; A.track = null; sheet(); return draw(); }
+    if (act === "unsel") { A.sel = null; A.track = null; A.spot = null; sheet(); counts(); return draw(); }
+    if (act === "tpstrip" && pl) return leave(() => teleportStrip(pl));
+    if (act === "tpair" && (A.spot || pl)) { const p = A.spot || pl, u = pl && pl.gen && !A.spot ? pl.u : unitAt(p.x, p.z); return leave(() => teleportAir(u)); }
     if (act === "dest" && pl && o.onDest) { o.onDest(pl.rw.id); return refresh(); }
     if (act === "clear" && o.onClearDest) { o.onClearDest(); return refresh(); }
     if (act === "move" && pl && o.onMove) { o.onMove(pl.rw.id); return closeAtlas(); }
 });
+// close the map for good, without going back to the hub it was opened from, and do go
+function leave(go) { if (A.opts) A.opts.onClose = null; closeAtlas(); go(); }
+// the whole planet (ui/geomap.js), where any point can be teleported to as well
+$("mapWorld").onclick = () => import("./geomap.js").then(m => m.openGeoMap({ view: "planet", onTeleport: u => leave(() => teleportAir(u)) }));
 addEventListener("keydown", e => {
-    if (!A.open || e === A.openedBy) return;
+    // (the whole planet over it has its own keys)
+    const world = $("geomap");
+    if (!A.open || e === A.openedBy || (world && world.style.display !== "none")) return;
     if (e.code === "Escape" || e.code === "KeyM") { e.stopImmediatePropagation(); closeAtlas(); }
     else if (e.code === "Equal" || e.code === "NumpadAdd") zoomBy(1.6);
     else if (e.code === "Minus" || e.code === "NumpadSubtract") zoomBy(1 / 1.6);
@@ -653,10 +703,10 @@ addEventListener("resize", () => { if (A.open) { size(); sheet(); draw(); } });
 // ---------- a small copy for the hub ----------
 // the whole known map, fitted into another canvas (the hub's Map area), with no controls: tapping it opens the map
 export function drawPreview(c, opts) {
-    const keep = { opts: A.opts, view: { ...A.view }, W: A.W, H: A.H, dpr: A.dpr, sel: A.sel, track: A.track, model: A.model, picks: A.picks };
+    const keep = { opts: A.opts, view: { ...A.view }, W: A.W, H: A.H, dpr: A.dpr, sel: A.sel, track: A.track, spot: A.spot, model: A.model, picks: A.picks };
     const W = c.clientWidth || 300, H = Math.round(Math.min(260, Math.max(160, W * 0.56))), dpr = Math.min(2, devicePixelRatio || 1);
     c.style.height = H + "px"; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    Object.assign(A, { opts, W, H, dpr, sel: null, track: null });
+    Object.assign(A, { opts, W, H, dpr, sel: null, track: null, spot: null });
     cvNow = c; g = c.getContext("2d");
     try { buildModel(); buildFog(); fitAll(); draw(); }
     finally { cvNow = cv; g = cv.getContext("2d"); Object.assign(A, keep); }

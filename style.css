@@ -312,6 +312,7 @@ body.editing #trim{display:flex}
 #mapTitle b{font:17px "Russo One",sans-serif;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mapTitle span{font-size:13px;font-weight:700;color:rgba(255,255,255,.8)}
 .mbtn{pointer-events:auto;flex:none;width:48px;height:48px;min-height:48px;padding:0;display:grid;place-items:center;background:rgba(11,34,54,.86);border:2px solid rgba(255,255,255,.18);border-radius:14px;font-size:22px;line-height:1}
+.mbtn[hidden],#mapLegend[hidden]{display:none}
 .mbtn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mbtn[aria-expanded="true"]{background:var(--gold);border-color:var(--gold)}.mbtn[aria-expanded="true"] svg{stroke:var(--navy)}
 #mapLayers{position:absolute;z-index:2;top:calc(max(10px,env(safe-area-inset-top)) + 58px);right:max(10px,env(safe-area-inset-right));width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 90px);overflow:auto;background:#14324c;border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px;touch-action:pan-y}

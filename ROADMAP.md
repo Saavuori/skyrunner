@@ -21,6 +21,16 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Developer mode: the whole map, and teleport (22 December 2026)
+
+- With developer mode on, the map shows every place as charted, found or not: the named chain, the practice strips and
+  islets, the authored islands with their hidden strips and things, and no fog. The save's discoveries are not touched; a
+  place's panel still says *Not found yet*.
+- **Teleport** (`src/game.js` `teleportStrip`, `teleportAir`; `src/devmode.js`): onto any strip, or into the air over any
+  point tapped, 200 m clear of the ground and rock within 1.5 km. A globe button opens the world map (`src/ui/geomap.js`),
+  where any point of the planet can be picked.
+- The home islands near the aircraft are built however far the player has got, one at a time as it flies on.
+
 ## Towards a photograph: scanned surfaces, the land's own shade, a camera's colours (22 December 2026)
 
 - **A surface library** (`src/data/surfaces.js`, `src/render/surfaces.js`, `art/scripts/surfaces/`): 25 surfaces from Poly

@@ -948,6 +948,66 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
         return out;
     });
+    // developer mode's map: every place shown, found or not, with nothing written to the save; and teleporting from it:
+    // to an island's strip far down the chain, over the hidden island's hills, over the sea, and round the planet
+    const dmap = await page.evaluate(async () => {
+        const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), st = s.st, out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest, finds: sv.finds || [], dev: !!sv.dev }));
+        const blank = s.epic.epicIsle("blank"), far = s.island(12), what = () => JSON.stringify([sv.places, sv.leads, sv.visited, sv.finds, sv.at]);
+        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], dev: false });
+        s.refreshLand(); s.respawn(); s.arrive();
+        const ids = () => s.atlas.model.places.map(p => p.id), act = a => $("mapSheet").querySelector(`[data-act="${a}"]`);
+        s.map.hub();
+        out.off = { n: ids().length, far: ids().includes(far.id), blank: ids().includes(blank.main.id), fog: !!s.atlas.model.fog, world: !$("mapWorld").hidden, sheet: s.map.sheetHtml(blank.main.id) };
+        s.map.tap(5, 300); out.off.spot = s.atlas.spot; out.off.refuses = !s.teleportStrip(far) && !s.teleportAir(blank.main.u || s.devmode.unitOf(0, 9000)) && s.state === "hangar";
+        s.map.close(); sv.dev = true;
+        const before = what();
+        s.map.hub();
+        const all = ids(), want = s.devmode.homePlaces().map(p => p.id);
+        out.on = { n: all.length, missing: want.filter(id => !all.includes(id)), hidden: s.epic.epicPlaces().filter(p => p.hidden && all.includes(p.id)).length, fog: !!s.atlas.model.fog, world: !$("mapWorld").hidden };
+        s.map.select(blank.main.id);
+        out.on.sheet = [/Not found yet/.test($("mapSheet").textContent), $("mapSheet").textContent.includes(blank.main.name), !!act("tpair"), !act("dest")];
+        s.map.select(far.id); out.on.same = what() === before;
+        const pose = () => ({ state: s.state, atlas: s.atlas.open, x: st.pos.x, y: st.pos.y, z: st.pos.z, g: s.groundAt(st.pos.x, st.pos.z), v: st.vel.length(), at: sv.at, same: what() === before });
+        const settle = secs => { for (let i = 0; i < secs * 60; i++) s.tick(1 / 60); };
+        // to the strip: parked there, on an island built for it, and still there after the wheels have settled
+        act("tpstrip").click(); settle(2);
+        out.strip = Object.assign(pose(), { on: (s.parkedOn ? s.parkedOn() : s.hub.parkedOn()) === far, up: st.pos.y - s.groundAt(st.pos.x, st.pos.z) });
+        // over the hidden island's highest ground, from a tapped point, in flight
+        let top = [0, 0, -1]; for (let x = -4000; x <= 4000; x += 400) for (let z = -4000; z <= 4000; z += 400) { const h = blank.C.ground(x, z); if (h > top[2]) top = [x, z, h]; }
+        s.map.flight(); s.map.select(null, { spot: { x: blank.X + top[0], z: blank.Z + top[1] } });
+        out.spotText = $("mapSheet").textContent; act("tpair").click();
+        out.hill = Object.assign(pose(), { top: top[2], off: Math.hypot(st.pos.x - blank.X - top[0], st.pos.z - blank.Z - top[1]) });
+        settle(3); out.hill.later = { state: s.state, clear: st.pos.y - s.groundAt(st.pos.x, st.pos.z), v: st.vel.length() };
+        // the Stone Choir: on the map with its strips, and over its stones, clear of everything within 1.5 km, wherever it is asked for
+        const ch = s.epic.epicIsle("choir"), cp = s.epic.epicPlaces().filter(p => ch.D.places.some(q => q.name === p.name)); let least = 1e9, slow = 0, tried = 0;
+        const G = []; for (let x = -4500; x <= 4500; x += 50) for (let z = -4500; z <= 4500; z += 50) { const g = ch.C.ground(x, z); if (g > 40) G.push([x, z, g]); }
+        for (let x = -4000; x <= 4000; x += 800) for (let z = -4000; z <= 4000; z += 800) {
+            const t0 = performance.now(), y = s.devmode.safeHeight(s.homeFrame, ch.X + x, ch.Z + z); slow = Math.max(slow, performance.now() - t0); tried++;
+            for (const q of G) if (Math.hypot(q[0] - x, q[1] - z) < 1400) least = Math.min(least, y - q[2]);
+        }
+        const org = ch.D.finds.find(f => f.id === "organist"); s.teleportAir(s.devmode.unitOf(ch.X + org.at[0], ch.Z + org.at[1]));
+        out.choir = Object.assign(pose(), { mapped: cp.length > 0 && cp.every(p => all.includes(p.id)), places: cp.length, least, slow, tried }); settle(3); out.choir.later = { state: s.state, clear: st.pos.y - s.groundAt(st.pos.x, st.pos.z) };
+        // open sea, then the far side of the planet and back to the last airstrip
+        s.teleportAir(s.devmode.unitOf(-30000, 30000)); out.sea = pose();
+        const a = s.devmode.unitOf(0, 0), anti = [-a[0], -a[1], -a[2]];
+        s.teleportAir(anti); out.anti = pose(); settle(1); s.frame && 0;
+        out.anti.fine = [st.pos.x, st.pos.y, st.pos.z, st.vel.x].every(Number.isFinite) && s.state === "fly";
+        s.map.flight(); out.anti.map = s.atlas.open; s.map.tap(200, 200); out.anti.spot = $("mapSheet").textContent; s.map.close(); $("bRespawn").click();
+        out.back = pose();
+        sv.dev = false; Object.assign(sv, keep); s.refreshLand(); s.respawn(); s.saves.persist(sv);
+        out.dropped = !s.land.includes(far);
+        return out;
+    });
+    check("developer mode's map shows every place and changes nothing", !dmap.off.far && !dmap.off.blank && dmap.off.fog && !dmap.off.world && dmap.off.sheet === "" && !dmap.off.spot && dmap.off.refuses
+        && dmap.on.n > dmap.off.n && !dmap.on.missing.length && dmap.on.hidden > 0 && !dmap.on.fog && dmap.on.world && dmap.on.sheet.every(Boolean) && dmap.on.same,
+        `${dmap.off.n} places without it, ${dmap.on.n} with it (${dmap.on.hidden} hidden strips), missing ${dmap.on.missing.join() || "none"}; the save the same ${dmap.on.same}; ${JSON.stringify(dmap.off.spot)} ${dmap.on.sheet}`);
+    const aloft = p => p.state === "fly" && !p.atlas && p.v > 40 && p.y >= Math.max(0, p.g) + 190;
+    check("developer mode teleports to a strip and into the air anywhere", dmap.strip.state === "fly" && dmap.strip.on && dmap.strip.up > 0 && dmap.strip.up < 4 && dmap.strip.at === "home.strip.00" && dmap.strip.same
+        && aloft(dmap.hill) && dmap.hill.off < 5 && dmap.hill.later.state === "fly" && dmap.hill.later.clear > 100 && aloft(dmap.sea) && aloft(dmap.anti) && dmap.anti.fine && dmap.anti.map && /Teleport here/.test(dmap.anti.spot) && dmap.back.at === "home.strip.00" && Math.abs(dmap.back.x) < 1500 && dmap.dropped,
+        JSON.stringify({ strip: dmap.strip, hill: dmap.hill, sea: dmap.sea, anti: dmap.anti, back: dmap.back, dropped: dmap.dropped }));
+    check("developer mode shows the Stone Choir and teleports over it clear of the stones", dmap.choir.mapped && aloft(dmap.choir) && dmap.choir.later.state === "fly" && dmap.choir.later.clear > 100 && dmap.choir.least > 150,
+        `${dmap.choir.places} places on the map ${dmap.choir.mapped}; from ${dmap.choir.tried} spots at least ${Math.round(dmap.choir.least)} m over everything within 1.4 km (${dmap.choir.slow.toFixed(0)} ms at most); ${JSON.stringify(dmap.choir.later)}`);
     check("the map opens from the hub and from the pause menu", amap.area.canvas && amap.button && amap.closed && amap.preview && amap.escape && amap.listSel && amap.pauseOffers && amap.flight.open && amap.flight.state === "paused" && amap.flight.mode === "flight" && amap.flight.after === "paused" && amap.keyM,
         `hub: the button ${amap.button}, ✕ back to the hub ${amap.closed}, the small copy ${amap.preview}, Escape ${amap.escape}, a place in the list ${amap.listSel}; in flight: the pause menu's Map ${amap.flight.open} (${amap.flight.state}), M ${amap.keyM}`);
     check("the destination panel hides what isn't known", amap.panel.lead.length === 0 && amap.panel.sighted.length === 0 && amap.panel.charted === 2 && amap.panel.leadSays && amap.panel.sightedSays && amap.flight.acts === 0
