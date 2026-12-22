@@ -2,7 +2,7 @@ import { ac } from "../audio.js";
 import { camera } from "../render/graphics.js";
 import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
-import { woodsAt } from "../world/epic.js";
+import { toneAt, woodsAt } from "../world/epic.js";
 import { SPECIES } from "../data/creatures.js";
 
 // ---------- what an authored island sounds like ----------
@@ -95,8 +95,6 @@ export function choirFrame(V, cam) {
     for (const { q, g, p } of choir.list) { const dx = V.isle.X + q.at[0] - cam.x, dy = q.at[1] - cam.y, dz = V.isle.Z + q.at[2] - cam.z, d = Math.hypot(dx, dy, dz), k = on ? toneAt(q, d) : 0; sum += k; g.gain.setTargetAtTime(k * 0.3, ac.currentTime, 0.3); p.pan.setTargetAtTime(pan(dx, dz), ac.currentTime, 0.3); }
     VOICES.choir = sum;
 }
-// how loud a tone is d metres off (0 to its `loud`)
-export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
 
 // ---------- the forest ----------
 let bed = null, birdT = 2, look = 0, green = 0;

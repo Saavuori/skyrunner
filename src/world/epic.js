@@ -384,6 +384,8 @@ for (const D of ISLES) {
     epicIsles.push(isle);
 }
 export const epicById = id => made.get(id) || null;
+// how loud one of an island's `tones` is d metres off (0 to its `loud`)
+export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
 export const epicPlaces = () => epicIsles.flatMap(e => e.places);
 export const epicIsle = key => epicIsles.find(e => e.key === key) || null;
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null

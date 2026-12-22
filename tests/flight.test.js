@@ -1012,7 +1012,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                     if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
                 }
             }
-            for (const f of D.finds) if (f.how === "gate") {
+            for (const f of D.finds.flatMap(q => q.how === "gate" ? [q] : (q.gates || []).map((g, i) => ({ ...g, id: q.id + " " + (i + 1) })))) {
                 gates++;
                 const nx = Math.sin(f.hdg * RAD), nz = -Math.cos(f.hdg * RAD);
                 // flown straight through the middle, 60 m either side of it, with 8 m to spare all round
@@ -1035,6 +1035,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const sum = isle.D.finds.reduce((n, f) => n + f.coins, 0) + isle.D.complete.coins;
         check("hidden things are found by flying through, near or at night, and pay once", steps.join() === "1,1,1" && back && !beside && !over && day === 0 && night === "lanterns" && again === 0 && paid === lan.coins && last.all && s.coins === sum && FI.complete(s, isle) && h0 === 2 && h1 === 4,
             `the arch counted once at every cadence and both ways, not beside or over it; the grove by day ${day}, by night ${night}, again ${again}; all ${isle.D.finds.length} pay ${s.coins} coins; ${h0} hints at first, ${h1} half way`);
+        // the Stone Choir: a row of arches counts when flown one after another, either way, at any cadence, and in time; what is
+        // there only at an hour of the day is found only then; and its notes make a chord that differs from place to place
+        const ch = E.epicIsle("choir"), row = ch.D.finds.find(f => f.id === "nave"), hour = (id, h) => { const f = ch.D.finds.find(q => q.id === id), p = { x: ch.X + f.at[0] + 20, y: 90, z: ch.Z + f.at[1] }; return FI.passes(ch, f, p, p, { clock: h }); };
+        // along the row's gates in the order given, v m/s, a look every `step` s
+        const fly = (order, v, step) => { const runs = {}, way = order.map(i => row.gates[i].at); let n = 0, t = 0; const a = way[0], b = way[1], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), pts = [[a[0] - (b[0] - a[0]) / L0 * 80, a[1] - (b[1] - a[1]) / L0 * 80], ...way]; const y = way[way.length - 1], x = way[way.length - 2], L1 = Math.hypot(y[0] - x[0], y[1] - x[1]); pts.push([y[0] + (y[0] - x[0]) / L1 * 80, y[1] + (y[1] - x[1]) / L1 * 80]);
+            let last = null; for (let k = 0; k + 1 < pts.length; k++) { const [p, q] = [pts[k], pts[k + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(L / (v * step)); for (let i = 0; i < m; i++) { const w = { x: ch.X + p[0] + (q[0] - p[0]) * i / m, y: 50, z: ch.Z + p[1] + (q[1] - p[1]) * i / m }; if (last && FI.passes(ch, row, last, w, { runs, t })) n++; last = w; t += step; } } return n; };
+        const flown = [fly([0, 1, 2, 3], 45, 0.05), fly([0, 1, 2, 3], 45, 0.5), fly([3, 2, 1, 0], 45, 0.1), fly([0, 1, 2, 3], 12, 0.5), fly([1, 2, 3], 45, 0.1)], stateless = FI.passes(ch, row, spot, spot, {});
+        const noon = [hour("junk", 9), hour("junk", 12), hour("junk", 14), hour("well", 12), hour("well", 18)].map(Number).join("");
+        const heard = (x, z) => ch.D.tones.filter(q => E.toneAt(q, Math.hypot(q.at[0] - x, q.at[1] - 60, q.at[2] - z)) > 0.02).map(q => Math.round(q.hz)).join("+");
+        const chords = [heard(-300, -300), heard(1800, 700), heard(600, 2600), heard(9000, 0)];
+        check("the Stone Choir's rows, hours and notes", flown.join() === "1,1,1,0,0" && !stateless && noon === "01001" && new Set(chords).size === 4 && chords[0] && chords[1].includes("49") && !chords[3],
+            `the Nave end to end, at two cadences and backwards ${flown.slice(0, 3).join()}, too slowly ${flown[3]}, joined half way ${flown[4]}; the junk at 9, 12 and 14 h and the swifts at 12 and 18 h: ${noon}; chords ${chords.map(c => c || "silence").join(" / ")} Hz`);
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
@@ -1062,14 +1074,20 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const beside = Math.max(...wing.w.agents.map(a => a.formed || 0)), seenW = wing.w.seen(craft(2900 - 36 * 45, 330, -1350, -36, 0)), look = Math.min(...stop.w.agents.filter(a => a.id === "runner").map(a => Math.hypot(a.x - 2672, a.z - 196)));
         check("the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited", JSON.stringify(again.agents.slice(0, 40).map(a => [a.x, a.z])) === start && few.agents.length < again.agents.length * 0.75 && low.ev.includes("stampede:duckbill") && !high.ev.some(e => /^stampede/.test(e)) && beside > 5 && seenW.has("skysail") && look < 45,
             `the same start each time, ${few.agents.length} on Balanced for ${again.agents.length}; at 100 ft ${[...new Set(low.ev.filter(e => /^stampede/.test(e)))].join()}, at 2,300 ft none; a pterosaur ${beside.toFixed(0)} s off the wing; the curious ones came within ${look.toFixed(0)} m`);
-        // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret
-        const V = E.epicIsle("veilcrown"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
-        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
-        for (const f of V.D.finds) FI.record(s, V, f); const led = D.followClue(s, "veilcrown").join(), twice = D.followClue(s, "veilcrown").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        // its finds: seen or flown to; and the clues: Veilcrown's last secret points to the Stone Choir, which is there for all to see but
+        // is talked of nowhere before; the Stone Choir's to The Blank, which nobody sights until then
+        const V = E.epicIsle("veilcrown"), K = E.epicIsle("choir"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
+        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank" || l.id === "epic.choir"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
+        for (const f of V.D.finds) FI.record(s, V, f); const first = D.followClue(s, "veilcrown").join(), sees = D.survey({ places: {}, leads: [], visited: [], finds: [] }, D.newSurvey(), { x: K.X + 12000, y: 300, z: K.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        for (const f of K.D.finds) FI.record(s, K, f); const led = D.followClue(s, "choir").join(), twice = D.followClue(s, "choir").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
         const here = { x: B.X + 1400, y: 120, z: B.Z - 200 }, saw = FI.look(s, here, here, { seen: new Set(["sauropod"]) }).map(r => r.f.id).join(), none = FI.look(s, here, here, { seen: null }).length;
         // someone who lands there unled has found it
         const u = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0 }; D.visit(u, "epic.blank.strip.bar");
-        check("The Blank is on no chart until Veilcrown's last secret points to it", !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, seen in passing ${past}; the clue leads to ${led}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
+        // a save from before the Stone Choir: Veilcrown done and The Blank led to: The Blank stays known, and word of the Choir comes
+        // with the next landing
+        const w = { places: {}, leads: [{ id: "epic.blank", from: null }], visited: ["home.strip.00", "home.strip.01"], finds: V.D.finds.map(f => FI.findId(V, f)), coins: 0, at: "home.strip.01" }; D.visit(w, "home.strip.02");
+        const kept = D.clued(w, E.epicPlaces().find(p => p.id === "epic.blank")) && w.leads.some(l => l.id === "epic.choir");
+        check("Veilcrown's last secret points to the Stone Choir, and the Stone Choir's to The Blank, which is on no chart before", first === "epic.choir" && /epic\.choir/.test(sees) && kept && !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, The Blank seen in passing ${past}; the first clue leads to ${first}, the second to ${led}; an older save keeps its way ${kept}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
     }
     // in the game: sighted from far off for its height, charted, landed on; the hidden strip a find; one way in and out; the
     // rock and the lake are solid
