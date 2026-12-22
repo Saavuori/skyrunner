@@ -12,8 +12,8 @@ V = C.V
 UP = Vector((0, 0, 1)); LEFT = V(0, -1, 0); FWD = V(1, 0, 0); RIGHT = -LEFT
 FLOOR = 0.63
 SEAT_R = 0.36
-EYE = (0.40, SEAT_R, 1.68)            # the pilot (right seat), eyes level, 0.78 m above the cushion
-EYE_PAX = (0.40, -SEAT_R, 1.68)
+EYE = (0.40, SEAT_R, 1.72)            # the pilot (right seat), eyes level, 0.82 m above the cushion (a man of 180 cm)
+EYE_PAX = (0.40, -SEAT_R, 1.72)
 TILT = math.radians(25)
 PC = V(1.24, 0.06, 1.20)              # the panel's face, its middle
 N = V(-math.cos(TILT), 0, math.sin(TILT))        # out of the panel, towards the pilot
@@ -22,8 +22,8 @@ YD = V(math.sin(TILT), 0, math.cos(TILT))         # up the dials
 PW, PH = 0.40, 0.305
 M3 = Matrix((XD, -N, YD)).transposed()            # columns: local X, Y, Z
 
-CYCLIC_PIVOT = (0.86, SEAT_R, 0.66)
-CYCLIC_GRIP = (0.735, SEAT_R, 1.085)
+CYCLIC_PIVOT = (0.925, SEAT_R, 0.66)
+CYCLIC_GRIP = (0.80, SEAT_R, 1.085)     # 40 cm ahead of the eye
 COLL_PIVOT = (0.30, 0.105, 0.80)
 COLL_DIR = V(math.cos(math.radians(14)), 0, math.sin(math.radians(14)))   # along the lever, down position
 COLL_GRIP_AT = 0.47                    # the twist grip's middle, along the lever from the pivot

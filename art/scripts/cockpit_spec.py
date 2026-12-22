@@ -14,9 +14,10 @@ VERSION = 1
 
 # ---------------------------------------------------------------- the panel plane (all three aircraft)
 PANEL_TILT = 0.12                       # rad; the top leans forward (src/plane/model.js face.rotation.x = -0.12)
-PANEL_O = (0.0, 1.913, 0.20)            # Blender coords of the panel origin (u = v = 0)
+PANEL_O = (0.0, 1.913, 0.15)            # Blender coords of the panel origin (u = v = 0); 5 cm under the web game's, to see over
 PANEL_V = (-0.255, 0.245)               # v range of the panel face (bottom, top)
-EYE = {'pilot': (-0.29, 1.15, 0.58), 'copilot': (0.29, 1.15, 0.58)}   # Blender; game (∓0.29, 0.58, -1.15)
+EYE = {'pilot': (-0.28, 1.14, 0.63), 'copilot': (0.28, 1.14, 0.63)}   # Blender; game (∓0.28, 0.63, -1.14): 82 cm over the
+# seat, as a 180 cm man's (docs/CABIN.md of skyrunnerVR has the sources)
 
 # ---------------------------------------------------------------- gauges
 # kind -> dict(size mm of the dial face, parts: animated sub-objects {suffix: channel})

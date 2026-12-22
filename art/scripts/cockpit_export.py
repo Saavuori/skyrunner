@@ -123,6 +123,15 @@ def build_export_tree(ac):
             mw = o.matrix_world.copy()
             o.parent = None
             o.matrix_world = mw
+        # the seats slide in the game: nodes of their own, one mesh per material
+        for nd in sorted({o['node'] for o in objs if 'node' in o}):
+            own = [o for o in objs if o.get('node') == nd]
+            objs = [o for o in objs if o.get('node') != nd]
+            e = C.join(own, f'{ac}.{nd}' if slot == 'Seats' else f'{ac}.{nd}_{slot}')
+            C.set_parent(e, root)
+            e['slot'] = slot
+        if not objs:
+            continue
         j = C.join(objs, f'{ac}.Static_{slot}')
         C.set_parent(j, root)
         j['slot'] = slot
