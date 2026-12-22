@@ -263,8 +263,8 @@ export const ISLES = [
         ],
         isletsInLake: [],
         places: [
-            // the island's own place is the only strip it has, and nobody made it: a gravel bar in the river's bend
-            { key: "bar", main: true, unmarked: true, name: "The Blank", x: 2700, z: 340, hdg: 128, len: 420, surf: "gravel", slope: 0, elev: 46.5 },
+            // the island's own place is the only strip it has, and nobody made it: a gravel bar along the river's bend
+            { key: "bar", main: true, unmarked: true, name: "The Blank", x: 2672, z: 196, hdg: 45, len: 420, surf: "gravel", slope: -0.012, elev: 47 },
         ],
         wind: { from: 80, spd: 2.6 },
         solids: [], 
@@ -279,7 +279,7 @@ export const ISLES = [
             { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 12, size: 24, wide: 1.2, strength: 0.1, kind: 2 },
         ],
         // elders: trees by themselves, far bigger than the rest: [x, z, how many times its kind's size]
-        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, glades: [[-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2700, 340, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, glades: [[-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
@@ -329,7 +329,7 @@ export const ISLES = [
         props: [
             { model: "aircraft_wreck", at: [880, -2760], y: 0.2, hdg: 120, tilt: [3, 5], s: 1 }, { pack: "crates_stack", at: [889, -2752], hdg: 40, s: 1.2 }, { pack: "tent", at: [894, -2768], hdg: 250, s: 1.7 }, { pack: "campfire_ring", at: [887, -2771], hdg: 0, s: 1.2 },
             // the drums somebody left at the end of the bar: the only fuel here
-            { model: "drums_cluster", at: [2545, 195], hdg: 30, s: 1 },
+            { model: "drums_cluster", at: [2545, 372], hdg: 30, s: 1 },
         ],
         // made by script (world/epicfinds.js): nests with eggs, prints pressed in the mud (a path, the length of each and the stride), and
         // lumps of amber in the steep rock round a place

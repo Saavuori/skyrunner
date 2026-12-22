@@ -1006,9 +1006,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 const rw = pl.rw; strips++;
                 for (let f = -0.5; f <= 0.5; f += 0.05) for (const c of [-10, 0, 10]) { const x = rw.x + rw.dx * rw.len * f + rw.dz * c, z = rw.z + rw.dz * rw.len * f - rw.dx * c; if (Math.abs(I.landH(pl, x, z) - (rw.elev + rw.slope * rw.len * f)) > 0.02) bad.push(`${pl.id} isn't level at ${f.toFixed(2)}`); }
                 // a 3° approach to each end that is landed over, 15 m up at the threshold, 25 m either side (a strip nobody made:
-                // one way in, and steeper)
-                for (const s of pl.unmarked ? [1] : rw.oneWay ? [rw.oneWay] : [1, -1]) for (let d = 0; d <= 1500; d += 25) for (const c of [-25, 0, 25]) {
-                    const a = -s * (rw.len / 2 + d), x = rw.x + rw.dx * a + rw.dz * c, z = rw.z + rw.dz * a - rw.dx * c, y = rw.elev - s * rw.slope * rw.len / 2 + 12 + d * Math.tan((pl.unmarked ? 4 : 3) * RAD);
+                // up the river from its mouth)
+                for (const s of pl.unmarked ? [-1] : rw.oneWay ? [rw.oneWay] : [1, -1]) for (let d = 0; d <= 1500; d += 25) for (const c of [-25, 0, 25]) {
+                    const a = -s * (rw.len / 2 + d), x = rw.x + rw.dx * a + rw.dz * c, z = rw.z + rw.dz * a - rw.dx * c, y = rw.elev - s * rw.slope * rw.len / 2 + 12 + d * Math.tan(3 * RAD);
                     if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
                 }
             }
@@ -1058,8 +1058,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const again = makeHerds(B.D, B.C, art, { seed: 5 }), few = makeHerds(B.D, B.C, art, { seed: 5, share: 0.55 });
         const run = (o, secs, at) => { const w = makeHerds(B.D, B.C, art, { seed: 5 }), ev = []; for (let i = 0; i < secs * 20; i++) for (const e of w.step(dt, at(i / 20))) ev.push(e.kind + ":" + (e.herd ? e.herd.id : e.a.id)); return { w, ev }; };
         const craft = (x, y, z, vx, vz, parked = false) => ({ x, y, z, vx, vy: 0, vz, speed: Math.hypot(vx, vz), power: parked ? 0 : 0.7, bank: 0, parked });
-        const q = again.herds.find(h => h.id === "duckbill"), low = run(0, 25, t => craft(q.x - 600 + 45 * t, 90, q.z, 45, 0)), high = run(0, 25, t => craft(q.x - 600 + 45 * t, 700, q.z, 45, 0)), wing = run(0, 45, t => craft(2900 - 36 * t, 330, -1350, -36, 0)), stop = run(0, 150, () => craft(2560, 47, 230, 0, 0, true));
-        const beside = Math.max(...wing.w.agents.map(a => a.formed || 0)), seenW = wing.w.seen(craft(2900 - 36 * 45, 330, -1350, -36, 0)), look = Math.min(...stop.w.agents.filter(a => a.id === "runner").map(a => Math.hypot(a.x - 2560, a.z - 230)));
+        const q = again.herds.find(h => h.id === "duckbill"), low = run(0, 25, t => craft(q.x - 600 + 45 * t, 90, q.z, 45, 0)), high = run(0, 25, t => craft(q.x - 600 + 45 * t, 700, q.z, 45, 0)), wing = run(0, 45, t => craft(2900 - 36 * t, 330, -1350, -36, 0)), stop = run(0, 150, () => craft(2672, 48, 196, 0, 0, true));
+        const beside = Math.max(...wing.w.agents.map(a => a.formed || 0)), seenW = wing.w.seen(craft(2900 - 36 * 45, 330, -1350, -36, 0)), look = Math.min(...stop.w.agents.filter(a => a.id === "runner").map(a => Math.hypot(a.x - 2672, a.z - 196)));
         check("the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited", JSON.stringify(again.agents.slice(0, 40).map(a => [a.x, a.z])) === start && few.agents.length < again.agents.length * 0.75 && low.ev.includes("stampede:duckbill") && !high.ev.some(e => /^stampede/.test(e)) && beside > 5 && seenW.has("skysail") && look < 45,
             `the same start each time, ${few.agents.length} on Balanced for ${again.agents.length}; at 100 ft ${[...new Set(low.ev.filter(e => /^stampede/.test(e)))].join()}, at 2,300 ft none; a pterosaur ${beside.toFixed(0)} s off the wing; the curious ones came within ${look.toFixed(0)} m`);
         // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret

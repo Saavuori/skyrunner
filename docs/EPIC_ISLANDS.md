@@ -1,7 +1,7 @@
 # The Sleeping Isles: six islands worth flying to
 
-Status: design for all six; the first, **Veilcrown**, is built. The other five have draft ground
-(`art/scripts/epic/drafts.mjs`), which is what the maps below are rendered from.
+Status: design for all six; **Veilcrown** and **The Blank** are built. The other four have draft ground
+(`art/scripts/epic/drafts.mjs`), which is what their maps below are rendered from.
 
 The home archipelago teaches you to fly: islands a kilometre across, hills of 50 to 160 m. The Sleeping Isles are what
 that is for. They stand east of Home Key, 18 to 70 km out, nine to thirteen kilometres across and up to about 1,600 m high:
@@ -28,7 +28,7 @@ or game is referred to.
 | 3 | **Emberhorn** | 39 km NE | 9 km | 1,490 m | a perfect cone, leaning smoke, a glow at night | up the lava valley in rotor and sulphur, a strip of black sand |
 | 4 | **Rainshelf** | 40 km E | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
 | 5 | **Longsorrow** | 56 km NE | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
-| 6 | **The Blank** | 67 km E | 11 km | 1,170 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
+| 6 | **The Blank** (built) | 60 km E | 12 km | 1,290 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
 
 Distances are from Home Key's runway. All are inside the empty home sea (the generated world starts 200 km out), east of
 the archipelago's chain, which runs north-west; nothing that exists moves. Reach: a stock Sky Runner's full tank reaches
@@ -132,22 +132,32 @@ that doesn't look like one until you are past it.
   other half of the clue**.
 - **On foot:** the drowned village at low water.
 
-### 6. The Blank: the island that isn't there
+### 6. The Blank: the island that isn't there (built)
 
-![Map](art/epic/blank-map.webp) ![From the west-south-west](art/epic/blank-view.webp)
+![Map](art/epic/blank-map.webp) ![In through the river's mouth at first light](art/epic/blank-mouth.webp) ![The valley](art/epic/blank-valley.webp)
 
 Every chart has the same white space and the same note: *no soundings*. A ring of cliffs with its head always in cloud, one
 river mouth on the far side, and inside it a valley that never got the news that the world had changed.
 
+![At the lake](art/epic/blank-lake.webp) ![Off your wing](art/epic/blank-wing.webp) ![The hunter](art/epic/blank-hunter.webp) ![The callers run](art/epic/blank-run.webp)
+
 - **Mood:** awe, then quiet, then the ground shaking a little.
-- **The flying:** nothing marks it. Both halves of the clue give a bearing and a time of day when the cloud lifts off the
-  river mouth. Inside, there is room to circle; the residents can reach higher than you think.
-- **Strips:** none. A gravel bar in the river, 400 m, that you have to judge for yourself. Yours to name.
-- **Animals:** prehistoric. Long-necked herds in the lake, armoured grazers, flocks of small runners, wide-winged
-  fliers off the inner walls that will formate on you, and one large hunter that you hear before you see. Original
-  designs based on the fossil record.
-- **Twelve hidden things:** each species seen for the first time; the nesting ground; the great footprints; a wrecked
-  survey aircraft with the last name on the chart; the amber cliff; the tar pools; the tree that is older than the island.
+- **The ground:** walls 560 to 1,290 m high in a ring eight kilometres across, open only at the river (bearing 078 from the
+  middle, on the side away from every other island). Inside: the Long Water, a plain north of it and a meadow south of it, trails the
+  herds have worn between them, the Elder (a mountain of five horns), a forest on a terrace behind its own cliff, and three
+  long falls.
+- **The flying:** nothing marks it. The clue gives a direction and a time: the cloud before the river's mouth lifts between about
+  5:30 and 9. At any other hour it is there, and you may fly through it if you trust your heading. Inside there is room to
+  circle; the residents can reach higher than you think.
+- **Landing:** no strip. *The bar* is 420 m of gravel along the river's bend, 150 ft up: no lights, no windsock, no markings, and rising ground
+  beyond its far end, so there is one sensible way in (up the river from its mouth, heading 225) and it is yours to find. Someone
+  left fuel drums there; nothing else.
+- **The animals:** nine species, about 150 in thirteen herds; see "Creatures".
+- **How it is found.** It is on no chart: no rumour, no sighting, no mark on the map, until the last of Veilcrown's twelve is found.
+  **For the time being** that last line of Camp Nine's log leads straight here. When the Stone Choir and the others are built it goes
+  back to pointing at the Stone Choir ("east-south-east, and one word: 'Singing.'"), and The Blank's clue goes in two halves on the
+  last two islands: change `complete.text` on Veilcrown and `clue` on The Blank in `src/data/epic.js`. Anyone who comes on it
+  unled and lands has found it all the same.
 - **On foot:** walk quietly. It should be the best ten minutes in VR.
 
 ---
@@ -172,7 +182,28 @@ and a reward.
 | 11 | **The Rookery** | nesting cliffs on the north coast: the birds go up | fly past, low | 50 |
 | 12 | **Widow's Ledge** | a strip on the outside of the eastern rim | land on it | 200 |
 
-All twelve: 600 coins more, and the last page of the camp's notebook, which has the Stone Choir's bearing on it.
+All twelve: 600 coins more, and the last page of the camp's notebook, which leads on (for now, to The Blank).
+
+## The Blank's twelve
+
+Positions are metres east and south of the island's middle. *See* means coming near enough to an animal of the kind.
+
+| # | Find | Where | How | Coins |
+| --- | --- | --- | --- | --- |
+| 1 | **The Longnecks** | the lake's shores and the plain | see (within 420 m) | 80 |
+| 2 | **The Callers** | the northern plain (1520, -780) and the south shore | see (330 m) | 60 |
+| 3 | **The Ringfrills** | the meadow (820, 2020) and the west of the plain | see (280 m) | 60 |
+| 4 | **Off Your Wing** | along the walls by the river mouth | one flies beside you for 2.5 s: under 85 kt, straight | 120 |
+| 5 | **The Nesting Shelf** | the northern terrace (-330, -2420) | fly over, low | 80 |
+| 6 | **What Lives in the Lake** | the Long Water | see it at the surface (260 m): it dives from a low pass | 100 |
+| 7 | **The Black Pools** | behind the south-east ridge (2150, 1750) | fly over, low | 60 |
+| 8 | **The Great Prints** | open ground west of the pools (1700, 2420) | fly over, low | 90 |
+| 9 | **The Cinderjaw** | its lair (-1760, 1960), or wherever the herds are looking | see (340 m) | 120 |
+| 10 | **The Amber Wall** | the south-east wall (2750, 2690); it burns at sunset | fly past | 80 |
+| 11 | **The Last Survey** | a glade in the terrace's forest (880, -2760) | fly over, low | 110 |
+| 12 | **The Elder Tree** | west of the mountain (-2850, -1550), 170 m high; lights under it by night | fly over, low | 110 |
+
+All twelve: 1,000 coins more. The prints are three metres longer than anything in the valley could make. Nobody explains them.
 
 ## How discovery works
 
@@ -224,19 +255,27 @@ little over its budget of 200.
   Strip, Camp Nine, the Lantern Grove, the ledge at the Kettles, the end of Widow's Ledge.
 - Overdraw: the falls and mist are layered cards. In VR keep three mist cards deep at most, and fade them out within 40 m.
 - Water is one surface with a cheap reflection of the baked height map, no second view: it costs the same in stereo.
-- To port: `src/world/epic.js` (heights, water, solids), `src/finds.js` (the rules), the data, then the drawing. The heights and the
+- To port: `src/world/epic.js` (heights, water, solids), `src/finds.js` (the rules), `src/life/herds.js` (the animals' behaviour: no drawing in it), the data, then the drawing. The heights and the
   finds have fixtures.
 
 ## Creatures
 
-The large animals are being made on their own branch and exported to `art/export/quest/creatures` and to the web's assets.
-An island's `life` list is ready for them: a record with `creature: "<model>"`, a count, an area and a way of moving. A
-record whose model isn't in the manifest is skipped, so data can land before art. Veilcrown has one such record: something
-large that comes down to the Mere to drink before sunrise.
+The animals' models, clips and numbers are made by `art/scripts/creature_*.py` (`art/export/quest/creatures/README.md`). Any
+authored island can have them, as plain data in `src/data/epic.js`:
+
+- `haunts`: places they go, `{ at: [x, z], r, do: "graze" | "drink" | "rest" | "swim" }`; `trails`: the ways between two of them, which
+  are also drawn on the ground as worn earth.
+- `herds`: `{ species, n, young, haunts: [...] }`, with `stay: true` for one that never leaves and `hours: [from, to]` for one that is
+  only there then. Those that fly have `rings` to circle, those that swim a place and a radius.
+
+How each kind takes things (its nerve, how long it rests, how near is seen) is in `src/data/creatures.js`. On The Blank: two families of
+longnecks with young, two big herds of callers and one at the nests, two of ringfrills, stonebows at the tar, two flocks of
+dawnrunners, one cinderjaw, nine skysails, three merenecks. A Balanced phone draws 55% of each. Veilcrown has one family of
+longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word of what it is.
 
 ## Order of building
 
-1. Veilcrown (this change): the data model, tools, inland water, finds, atlas.
+1. Veilcrown (built): the data model, tools, inland water, finds, atlas.
 2. The Stone Choir: pillars and arches are almost all solids and `pillars`; cheapest next.
-3. The Blank, once the creatures exist; it can be hidden behind the clues even if 4 and 5 are not built.
+3. The Blank (built, before the Stone Choir): the herds, the sound of the forest, an island on no chart.
 4. Emberhorn (needs smoke, glow, ash), Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).

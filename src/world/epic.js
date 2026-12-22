@@ -296,8 +296,8 @@ export function compile(D) {
                 const w = p.hw + 42 + da * 0.14, k = smooth(w + 70 + da * 0.25, w, abs(cc)) * smooth(p.main ? 2200 : 900, p.main ? 1300 : 500, da), cap = p.elev + end * p.slope * half + da * 0.03 - 3;
                 if (h > cap && k > 0) h -= k * (h - cap);
             }
-            const e = p.elev + p.slope * clamp(a, -half - 40, half + 40), side = cc > 0 ? cc - p.hw - 78 : -cc - p.hw - 18;
-            const b = smooth(0, 60, hypot(Math.max(0, da - 24), Math.max(0, side)));
+            const e = p.elev + p.slope * clamp(a, -half - 40, half + 40), side = cc > 0 && !p.unmarked ? cc - p.hw - 78 : abs(cc) - p.hw - 18;
+            const b = smooth(0, p.unmarked ? 34 : 60, hypot(Math.max(0, da - 24), Math.max(0, side)));
             if (b < 1) h = e + (h - e) * b;
         }
         return h;
