@@ -125,7 +125,7 @@ Veilcrown is not the only one. Find everything it hides, and read what the last 
 
 ### The Stone Choir
 
-Thirty-two kilometres from Home Key (bearing 107°) lies a crescent of cliffs round a bay, and in the bay stand the stones: some seventy limestone pillars, the tallest over a thousand feet, trees on their heads. When the wind blows they hum, and it is not the same chord on both sides of the bay.
+Thirty-two kilometres from Home Key (bearing 107°) lies a crescent of cliffs round a bay, and in the bay stand the stones: some sixty limestone pillars, the tallest over a thousand feet, trees on their heads. When the wind blows they hum, and it is not the same chord on both sides of the bay.
 
 - **Getting in:** from Home's side the island is a wall with one notch in it. The notch goes all the way through, at sea level. Or go round, and see the bay from the open side first.
 - **Two strips on the chart:** the *Stone Choir*, paved, by the village on the north shore, is the easy one. The *Lectern* is 380 metres of grass on top of the biggest pillar, 690 feet above the water. There is nothing past either end.
