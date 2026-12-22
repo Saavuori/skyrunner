@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { $, Q, V3, clamp, smooth } from "./util.js";
-import { AC, SP, reach, save, saves, spec } from "./progress.js";
+import { AC, SP, devMode, reach, save, saves, spec } from "./progress.js";
 import { EASY, island, islandOf, landH, rwElevAt } from "./world/islands.js";
 import { SURF, approachKt, groundAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
 import * as delivery from "./world/delivery.js";
@@ -11,6 +11,7 @@ import { SHADOWS, SKYLIGHT, cascadeFrame, fogDensity, placeSunShadow, sky, skyLU
 import { CF } from "./render/cloudfield.js";
 import { VC } from "./render/vclouds.js";
 const _sv = new THREE.Vector3();
+import * as devmode from "./devmode.js";
 import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
@@ -42,7 +43,7 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrival, arrive, ferry, reposition, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrival, arrive, ferry, reposition, teleportAir, teleportStrip, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { STEP, drawnPose, gameTick, remapPose, snapPose, stepAcc } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -53,7 +54,7 @@ import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
 import * as discovery from "./discovery.js";
 import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
-import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
+import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, pick as mapTap, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
 import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
@@ -204,6 +205,7 @@ function frame0(now) {
     if (atlasOn()) return;
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state !== "hangar") followOrigin();
+    if (state === "fly" && devMode()) devmode.landFrame(toHome(st.pos.x, st.pos.z), dt);
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(islandOf(save.at)); dressPlane(); }
@@ -389,9 +391,9 @@ window.__sky = {
     // the scanned surfaces and the land's shade (render/surfaces.js, world/scanground.js)
     SCAN, SCANS, sunPast,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself
-    discovery, tracks, legText, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, sheetHtml, zoom: mapZoom, layers: mapLayers },
+    discovery, tracks, legText, teleportAir, teleportStrip, devmode, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, tap: mapTap, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn
-    geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
+    geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), geoPick: (x, y) => import("./ui/geomap.js").then(m => m.pickSpot(x, y)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
 // the streamed terrain and the floating origin (step 5a-3)
 window.__sky.world = {
     get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,

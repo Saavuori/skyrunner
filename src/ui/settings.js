@@ -38,7 +38,7 @@ function render() {
             <div class="row">${btn("sMotion", `Camera motion: ${motionName(save.camera.motion)}`)}${btn("sInv", `Invert pitch: ${onOff(save.invert)}`)}</div>
             <p class="note">Camera motion: how much the views sway under g, shake in rough air and jolt on touchdown.</p>
             <h3 class="sec">Developer</h3><div class="row">${btn("sDev", `Developer mode: ${onOff(devMode())}`)}</div>
-            <p class="note">Upgrades and aircraft cost nothing, to try them out; your coins stay as they are. Adding <b>?dev</b> to the address turns it on too.</p>`;
+            <p class="note">Upgrades and aircraft cost nothing, to try them out; your coins stay as they are. The map shows every place, found or not, and you can teleport anywhere on it. Adding <b>?dev</b> to the address turns it on too.</p>`;
     } else if (tab === "controls") {
         body = `<div class="curvebox"><canvas id="sCurve" width="240" height="240" aria-label="The stick's response curve"></canvas><div class="sliders">
             ${slider("sSens", "Sensitivity", I.sens, CURVE.sens.min, CURVE.sens.max, 0.05, FMT.sens)}
