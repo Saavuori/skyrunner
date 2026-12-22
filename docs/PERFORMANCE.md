@@ -802,10 +802,21 @@ its own, `?surfaces=old` and `?surfaces=new` in turn, two rounds. Milliseconds a
 High is 0.3 to 0.7 ms cheaper low down, where the branches skip the surfaces a pixel doesn't show, and 0.1 to 0.35 ms dearer from
 460 m, at 1440p (a quarter of that at 1280×720). Balanced is within its own noise (its first version, which sampled eight
 surfaces and blended three sides on cliffs, was a quarter to a half dearer). The plants' own additions (the land's shade
-per clump, light through leaves) and the grade are not in these numbers; whole frames (`tests/perf.js`, WebGPU, medians of
-three, before Balanced was trimmed) were 27.6 against 27.2 ms on High and 6.2 against 6.0 ms on Balanced in the climb-out, 37.5 against 35.3 ms on High
-and 9.5 against 7.5 ms on Balanced at the strip, where a later check (Balanced) found the same number of objects drawn and 5.9
-against 5.7 ms of the game's own time: the machine's noise is of that size.
+per clump, light through leaves) and the grade are not in these numbers.
+
+Whole frames, old → new, on the merged build. `tests/perf.js` (WebGPU, real time, medians of three rounds):
+
+| Setting | Strip | Climb-out |
+| --- | --- | --- |
+| High | 38.5 → 36.4 ms | 30.9 → 29.7 ms |
+| Balanced | 8.45 → 10.22 ms | 7.34 → 8.19 ms |
+| Balanced, the calmest round | 5.6 → 6.8 ms | 4.9 → 5.5 ms |
+
+So the live run has Balanced 0.6 to 1.8 ms slower. Frames stepped by hand at 1280×720 with a wait for the GPU, old and
+new in turn, don't show it (medians): Balanced 4.40 → 4.41 ms on WebGPU (11 rounds) and 3.49 → 3.64 ms on WebGL2 (9),
+High 27.2 → 25.5 ms on WebGPU (9) and 21.7 → 19.8 ms on WebGL2 (7). Rounds of the same build differ by more than these gaps (2.0 to 8.1 ms on
+Balanced), and the cause of the live gap isn't found; warm-up after loading is a guess. **Whether Balanced is slower
+in play is open: run `tests/perf.js` again on an idle machine.** `perf.js --webgl` has not been run for this change.
 
 Working out the horizons takes 11 to 24 ms on High and 4 to 7 ms on Balanced, once, when Home Key is built. The scans add
 0.80 MB to what a phone fetches (ten colour and ten height pictures of 512²) and 8.95 MB on High, on demand, on top
