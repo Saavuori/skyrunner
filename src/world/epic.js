@@ -100,6 +100,10 @@ export const OPS = {
             return h + o.amp * (e * (ridge * 0.6 - 0.2) + (0.12 + 0.5 * e) * m * (0.5 + 0.5 * ridge));
         };
     },
+    rolls(o, isl) {
+        const S = isl.seed + 151;
+        return (h, c) => { const n = gnoise(c.x / o.scale, c.z / o.scale, S), m = gnoise(c.x / o.scale * 2.3 + 1.7, c.z / o.scale * 2.3, S + 1); return h + o.amp * (0.5 + n + 0.35 * m) * smooth(3, 40, h) * (c.inside !== undefined ? 1 : 0); };
+    },
     bands(o, isl) {
         const S = isl.seed + 211;
         return (h, c) => {
@@ -287,7 +291,8 @@ export function compile(D) {
             // the way in (and out): under a gentle slope up from the end, in a widening corridor. A one-way strip has
             // only the one, at its low end
             const end = a < 0 ? -1 : 1;
-            if (da > 0 && da < (p.main ? 2200 : 900) && !(p.oneWay && end === p.oneWay)) {
+            // (an unmarked strip is only ground that happens to be level)
+            if (!p.unmarked && da > 0 && da < (p.main ? 2200 : 900) && !(p.oneWay && end === p.oneWay)) {
                 const w = p.hw + 42 + da * 0.14, k = smooth(w + 70 + da * 0.25, w, abs(cc)) * smooth(p.main ? 2200 : 900, p.main ? 1300 : 500, da), cap = p.elev + end * p.slope * half + da * 0.03 - 3;
                 if (h > cap && k > 0) h -= k * (h - cap);
             }
@@ -370,6 +375,7 @@ for (const D of ISLES) {
         const s = C.strips[i], pl = {
             epic: isle, sub: !p.main, hidden: !!p.hidden, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, top: p.main ? D.top : 0,
             x: X + (p.main ? 0 : p.x), z: Z + (p.main ? 0 : p.z), R: p.main ? D.R * 0.86 : p.R || 300, wind, wind0: wind,
+            unmarked: !!p.unmarked, quiet: !!D.quiet,
             rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
         };
         isle.places.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
@@ -422,7 +428,7 @@ export function onStrip(C, x, z) {
 export function clearOfStrips(C, x, z, top) {
     for (const p of C.strips) {
         const px = x - p.x, pz = z - p.z, a = px * p.dx + pz * p.dz, c = abs(px * p.dz - pz * p.dx), d = abs(a) - p.len / 2;
-        if (d > 0 && d < 1500 && c < p.hw + 26 + d * 0.12 && !(p.oneWay && (a < 0 ? -1 : 1) === p.oneWay) && top > p.elev + d * 0.05 - 1) return false;
+        if (!p.unmarked && d > 0 && d < 1500 && c < p.hw + 26 + d * 0.12 && !(p.oneWay && (a < 0 ? -1 : 1) === p.oneWay) && top > p.elev + d * 0.05 - 1) return false;
     }
     return true;
 }

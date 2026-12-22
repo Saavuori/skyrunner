@@ -18,6 +18,7 @@
 //                on at `foot` of its height (0.3 unless given)
 //     flutes     gullies running down from (x, z), about n round the circle, `amp` m deep
 //     rough      crests and hollows `scale` m apart, `amp` m high, more of them the higher the ground
+//     rolls      low hills `scale` m apart and about `amp` m high, inside a crown
 //     bands      level beds of hard rock, a cliff every `step` m of height, `k` of the way to true steps
 //     hollow     a hanging valley or bowl: the ground cut down to `floor` within r m of (x, z), walls rising `wall`
 //                m a metre beyond
@@ -193,6 +194,90 @@ export const ISLES = [
             { creature: "longneck", n: 5, at: [820, 420], r: 190, move: "wade", hours: [4.5, 7.5], size: 1 },
         ],
 
+    },
+    {
+        key: "blank", name: "The Blank", n: 910, type: "tropical", quiet: true, cloudy: 3600,
+        blurb: "every chart leaves it white, with one note: no soundings",
+        at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
+        relief: [
+            { op: "coast", cap: 30, ring: [[0, 4950, 300], [22, 5350, 340], [46, 4800, 280], [64, 4350, 120], [78, 4120, 0], [91, 4400, 110], [110, 5050, 310], [135, 5450, 340], [165, 5250, 300], [195, 4850, 310], [225, 5350, 340], [255, 5650, 310], [282, 5250, 270], [310, 4750, 310], [335, 5250, 340]] },
+            { op: "crown", x: 0, z: 0, floor: 60, inner: 820,
+                ring: [[0, 4050, 640], [28, 4150, 780], [50, 3950, 560], [66, 3750, 360], [78, 3620, 74], [90, 3750, 330], [106, 4000, 600], [130, 4200, 840], [160, 4050, 690], [190, 4200, 900], [220, 4250, 740], [250, 4150, 960], [280, 4050, 740], [310, 4250, 880], [335, 4150, 620]] },
+            { op: "flutes", x: 0, z: 0, n: 62, amp: 190, fine: 80 },
+            // the Elder, the mountain in the middle of the valley's western half, and the hills at its feet
+            { op: "horn", x: -1500, z: -500, h: 1240, r: 1350, foot: 0.12, ribs: 3, turn: 30, pow: 1.35 },
+            { op: "horn", x: -900, z: -1700, h: 720, r: 760, foot: 0.1, ribs: 4, turn: 50, pow: 1.2 },
+            { op: "horn", x: -2250, z: 900, h: 830, r: 860, foot: 0.1, ribs: 3, turn: 10, pow: 1.25 },
+            { op: "horn", x: 1250, z: -2350, h: 430, r: 520, foot: 0.12, ribs: 5, turn: 15, pow: 1.1 },
+            { op: "horn", x: 500, z: 2900, h: 390, r: 430, foot: 0.12, ribs: 3, turn: 70, pow: 1.1 },
+            // the northern terrace, a forest a hundred metres up behind its own cliff, and the ridge that hides the tar
+            { op: "table", x: 250, z: -2950, wall: 2.6, ring: [[0, 900, 168], [50, 1400, 165], [85, 1750, 160], [112, 1500, 158], [140, 1080, 160], [170, 830, 162], [200, 960, 160], [232, 1250, 164], [262, 1900, 172], [300, 1500, 170], [332, 1000, 168]] },
+            { op: "ridge", path: [[900, 2250, 150, 330], [1500, 1900, 210, 360], [1950, 1350, 190, 330], [2350, 1000, 120, 260]], pow: 1.3 },
+            { op: "rough", scale: 640, amp: 95 },
+            { op: "bands", step: 92, k: 0.32, above: 150 },
+            { op: "rough", scale: 140, amp: 12 },
+            { op: "rolls", scale: 620, amp: 34 },
+            // teeth of rock standing in the northern forest
+            { op: "pillars", x: 900, z: -2500, r: 1150, cell: 520, chance: 0.55, h: [130, 330], w: [46, 95], clear: [[250, -1500, 520], [1500, -900, 700]] },
+            { op: "pillars", x: -700, z: 2500, r: 900, cell: 480, chance: 0.5, h: [120, 290], w: [42, 90] },
+            // the hollows the three long falls drop into
+            { op: "hollow", x: 753, z: -3497, r: 130, floor: 168, wall: 7 },
+            { op: "hollow", x: -2773, z: 2432, r: 130, floor: 96, wall: 7 },
+            { op: "hollow", x: -3298, z: -1841, r: 125, floor: 104, wall: 7 },
+            { op: "hollow", x: 835, z: -1960, r: 78, floor: 65, wall: 7 },
+            // the flats round the lake, where the herds are: kept gentle
+            { op: "plate", x: 1500, z: -650, r: 620, h: 62, ease: 420 },
+            { op: "plate", x: 700, z: 1900, r: 380, h: 64, ease: 420 },
+            { op: "plate", x: -350, z: 650, r: 260, h: 66, ease: 380 },
+            // the nesting ground, a shelf above the plain, and the narrow valley behind the Elder
+            { op: "plate", x: -330, z: -2420, r: 170, h: 172, ease: 200 },
+            { op: "cut", path: [[-650, 1250, 78, 60], [-1250, 1500, 96, 55], [-1750, 1950, 124, 60], [-1950, 2500, 160, 90]], wall: 2.2 },
+            { op: "plate", x: 2150, z: 1750, r: 170, h: 60, ease: 260 },
+        ],
+        rivers: [
+            { id: "out", name: "the way in", depth: 2, wall: 0.9, bank: 190, path: [[1980, 420, 52, 30], [2450, 250, 44, 34], [2850, -150, 34, 34], [3180, -560, 23, 36], [3540, -745, 12, 42], [3850, -800, 3.2, 52], [4300, -900, 0.2, 80]] },
+            { id: "elder", name: "the Elder's stream", depth: 1.2, wall: 1.1, bank: 40, path: [[-640, 60, 78, 10], [-380, 330, 66, 12], [-60, 480, 57, 14], [240, 560, 52.2, 18]] },
+            { id: "terrace", name: "the terrace stream", depth: 1.4, wall: 1.3, bank: 26, path: [[745, -3400, 168.8, 12], [690, -3100, 168, 12], [770, -2750, 167.3, 12], [730, -2400, 166.6, 13], [825, -2075, 165.4, 12]] },
+            { id: "plain", name: "the plain stream", depth: 1.1, wall: 0.8, bank: 60, path: [[838, -1925, 64.4, 11], [760, -1650, 62.5, 11], [980, -1250, 60, 12], [1010, -850, 57.6, 13], [1200, -520, 55, 14], [1290, -180, 52.4, 20], [1300, -60, 52.1, 24]] },
+            { id: "south", name: "the south stream", depth: 1.1, wall: 0.35, bank: 40, path: [[-2680, 2350, 96.8, 10], [-2200, 2260, 92, 11], [-1500, 2080, 84, 12], [-820, 1680, 70, 13], [-260, 1130, 57.5, 14], [40, 800, 52.2, 20]] },
+        ],
+        falls: [
+            { id: "north", name: "the Long Fall", lip: [793, 517, -3680], foot: [773, 169, -3590], width: 26 },
+            { id: "west", name: "the West Fall", lip: [-3478, 623, -1941], foot: [-3383, 105, -1888], width: 18 },
+            { id: "south", name: "the South Fall", lip: [-2918, 452, 2559], foot: [-2846, 97, 2496], width: 16 },
+            { id: "step", name: "the Step", lip: [828, 165.3, -2070], foot: [831, 64.6, -2022], width: 24 },
+        ],
+        lakes: [
+            { id: "long", name: "the Long Water", x: 1050, z: 560, level: 52, depth: 26, ring: [[0, 380], [20, 560], [40, 830], [58, 760], [78, 1010], [96, 1090], [116, 820], [134, 470], [152, 610], [172, 800], [190, 640], [212, 470], [236, 640], [256, 1050], [274, 1160], [292, 760], [315, 470], [338, 520]] },
+            { id: "high", name: "the High Pool", x: 750, z: -3500, level: 169, depth: 9, ring: [[0, 112], [50, 104], [100, 122], [150, 108], [200, 124], [260, 106], [310, 118]] },
+            { id: "west", name: "the West Pool", x: -3298, z: -1841, level: 105, depth: 7, ring: [[0, 98], [70, 112], [150, 100], [230, 114], [300, 104]] },
+            { id: "south", name: "the South Pool", x: -2773, z: 2432, level: 97, depth: 7, ring: [[0, 104], [70, 114], [150, 100], [230, 112], [300, 106]] },
+            { id: "step", name: "the Step Pool", x: 835, z: -1960, level: 64.6, depth: 5, ring: [[0, 66], [80, 58], [160, 62], [240, 56], [310, 64]] },
+            { id: "tar1", name: "the tar", x: 2120, z: 1700, level: 60, depth: 1.5, hot: true, tar: true, ring: [[0, 34], [80, 26], [150, 38], [230, 29], [300, 36]] },
+            { id: "tar2", name: "the tar", x: 2200, z: 1800, level: 60, depth: 1.2, hot: true, tar: true, ring: [[0, 19], [90, 25], [190, 17], [280, 23]] },
+        ],
+        isletsInLake: [],
+        places: [
+            // the island's own place is the only strip it has, and nobody made it: a gravel bar in the river's bend
+            { key: "bar", main: true, unmarked: true, name: "The Blank", x: 2700, z: 340, hdg: 128, len: 420, surf: "gravel", slope: 0, elev: 46.5 },
+        ],
+        wind: { from: 80, spd: 2.6 },
+        solids: [], mists: [], woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, glades: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 330], [-330, -2420, 210], [2700, 340, 330], [2140, 1720, 300], [1000, 1480, 200], [2210, 330, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
+        haunts: {
+            northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2210, 330], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
+            plain: { at: [1520, -780], r: 330, do: "graze" }, plainwest: { at: [560, -880], r: 220, do: "graze" }, meadow: { at: [820, 2020], r: 230, do: "graze" }, mid: { at: [-380, 640], r: 170, do: "graze" },
+            northfoot: { at: [640, -1560], r: 130, do: "graze" }, tar: { at: [2010, 1880], r: 110, do: "graze" }, lair: { at: [-1760, 1960], r: 50, do: "rest" }, nests: { at: [-330, -2420], r: 120, do: "rest" }, lake: { at: [1050, 520], r: 330, do: "swim" },
+        },
+        trails: [
+            ["northshore", [1450, -480], "plain"], ["plain", [1180, -980], [860, -920], "plainwest"], ["plainwest", [520, -1220], "northfoot"], ["northshore", [1800, -230], [2060, 20], "eastshore"],
+            ["eastshore", [2440, 560], [2620, 960], [2480, 1380], [2300, 1980], "tar"], ["tar", [1800, 2330], [1400, 2560], [1080, 2330], "meadow"], ["meadow", [960, 1720], "southshore"], ["meadow", [380, 1790], [60, 1380], [-190, 960], "mid"],
+            ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
+        ],
+        // ground trodden bare: [x, z, r]
+        bare: [[2560, 230, 44], [2610, 270, 46], [2660, 310, 48], [2700, 340, 48], [2745, 375, 48], [2790, 410, 46], [2840, 450, 42], [-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60]],
+        props: [], glow: [], finds: [], life: [],
+        complete: { coins: 1000, text: "Nobody will believe you." },
     },
 ];
 

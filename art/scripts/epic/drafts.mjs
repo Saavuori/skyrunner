@@ -1,4 +1,4 @@
-// The other five of the Sleeping Isles as first drafts: their ground only, in the terms of src/data/epic.js, to see
+// The other four of the Sleeping Isles as first drafts: their ground only, in the terms of src/data/epic.js, to see
 // their shapes (art/scripts/epic/map.mjs) before they are built. They are not in the game. docs/EPIC_ISLANDS.md.
 const base = { rivers: [], falls: [], lakes: [], places: [], wind: { from: 250, spd: 4 }, solids: [], woods: {}, finds: [], life: [] };
 export const DRAFTS = [
@@ -32,12 +32,4 @@ export const DRAFTS = [
         { op: "cut", path: [[-900, 5900, -30, 420], [-500, 3800, -30, 300], [300, 2100, -30, 230], [100, 300, -28, 200], [-500, -1500, -22, 190], [-300, -3100, -10, 170], [200, -3900, 20, 120]], wall: 2.9 },
         { op: "cut", path: [[300, 2100, -30, 160], [1700, 1500, -24, 140], [2800, 1900, -8, 110], [3500, 1700, 60, 60]], wall: 2.7 },
         { op: "bands", step: 110, k: 0.35, above: 120 }, { op: "rough", scale: 140, amp: 18 } ] },
-    { ...base, key: "blank", name: "The Blank", at: [66000, -14000], R: 6400, seed: 5603, relief: [
-        { op: "coast", cap: 34, ring: [[0, 4700, 280], [25, 5300, 330], [50, 4600, 300], [78, 5200, 240], [105, 5500, 260], [135, 4700, 300], [165, 5200, 330], [195, 5400, 300], [222, 4500, 240], [250, 4300, 0], [262, 4100, 0], [280, 4600, 260], [310, 5300, 320], [338, 5000, 300]] },
-        { op: "crown", x: 0, z: 0, floor: 60, inner: 900, ring: [[0, 3900, 620], [30, 4200, 760], [60, 3900, 690], [90, 4100, 880], [120, 4200, 700], [150, 3900, 640], [180, 4200, 720], [210, 4100, 560], [240, 3700, 320], [256, 3600, 60], [272, 3700, 360], [300, 4100, 660], [330, 4100, 740]] },
-        { op: "flutes", x: 0, z: 0, n: 52, amp: 130, fine: 60 },
-        { op: "horn", x: 700, z: -900, h: 1180, r: 1100, ribs: 3, turn: 0, pow: 1.5 }, { op: "horn", x: -500, z: -1500, h: 760, r: 700, ribs: 3, turn: 50, pow: 1.3 }, { op: "horn", x: 1500, z: 600, h: 640, r: 620, ribs: 4, turn: 20, pow: 1.2 },
-        { op: "rough", scale: 620, amp: 90 }, { op: "bands", step: 70, k: 0.4, above: 120 }, { op: "rough", scale: 130, amp: 14 } ],
-        lakes: [{ id: "long", name: "", x: -1300, z: 1500, level: 52, depth: 20, ring: [[0, 420], [45, 800], [90, 1300], [135, 700], [180, 380], [225, 700], [270, 900], [315, 520]] }],
-        rivers: [{ id: "out", name: "", depth: 2, wall: 1.2, bank: 120, path: [[-2100, 1500, 52, 22], [-2900, 1300, 30, 24], [-3600, 900, 12, 28], [-4400, 1150, 0.2, 60]] }] },
 ];
