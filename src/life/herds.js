@@ -37,7 +37,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     function shoreOf(id) {
         if (shores.has(id)) return shores.get(id);
         const H = haunt(id), out = [];
-        for (let i = 0; i < 700 && out.length < 60; i++) {
+        for (let i = 0; i < 500 && out.length < 26; i++) {
             const a = R() * TAU, d = Math.sqrt(R()) * H.r * 1.5, x = H.at[0] + Math.cos(a) * d, z = H.at[1] + Math.sin(a) * d;
             if (C.water(x, z) !== null) continue;
             for (let k = 0; k < 12; k++) { const hd = k / 12 * TAU, w = C.water(x + Math.sin(hd) * 5, z + Math.cos(hd) * 5); if (w === null) continue; if (standable(x, z) && w - C.ground(x + Math.sin(hd) * 5, z + Math.cos(hd) * 5) < 2.5 && out.every(o => Math.hypot(o.x - x, o.z - z) > 6)) out.push({ x, z, hd }); break; }

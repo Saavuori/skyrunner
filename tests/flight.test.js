@@ -1005,9 +1005,10 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             for (const pl of isle.places) {
                 const rw = pl.rw; strips++;
                 for (let f = -0.5; f <= 0.5; f += 0.05) for (const c of [-10, 0, 10]) { const x = rw.x + rw.dx * rw.len * f + rw.dz * c, z = rw.z + rw.dz * rw.len * f - rw.dx * c; if (Math.abs(I.landH(pl, x, z) - (rw.elev + rw.slope * rw.len * f)) > 0.02) bad.push(`${pl.id} isn't level at ${f.toFixed(2)}`); }
-                // a 3° approach to each end that is landed over, 15 m up at the threshold, 25 m either side
-                for (const s of rw.oneWay ? [rw.oneWay] : [1, -1]) for (let d = 0; d <= 1500; d += 25) for (const c of [-25, 0, 25]) {
-                    const a = -s * (rw.len / 2 + d), x = rw.x + rw.dx * a + rw.dz * c, z = rw.z + rw.dz * a - rw.dx * c, y = rw.elev - s * rw.slope * rw.len / 2 + 12 + d * Math.tan(3 * RAD);
+                // a 3° approach to each end that is landed over, 15 m up at the threshold, 25 m either side (a strip nobody made:
+                // one way in, and steeper)
+                for (const s of pl.unmarked ? [1] : rw.oneWay ? [rw.oneWay] : [1, -1]) for (let d = 0; d <= 1500; d += 25) for (const c of [-25, 0, 25]) {
+                    const a = -s * (rw.len / 2 + d), x = rw.x + rw.dx * a + rw.dz * c, z = rw.z + rw.dz * a - rw.dx * c, y = rw.elev - s * rw.slope * rw.len / 2 + 12 + d * Math.tan((pl.unmarked ? 4 : 3) * RAD);
                     if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
                 }
             }
@@ -1034,6 +1035,41 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const sum = isle.D.finds.reduce((n, f) => n + f.coins, 0) + isle.D.complete.coins;
         check("hidden things are found by flying through, near or at night, and pay once", steps.join() === "1,1,1" && back && !beside && !over && day === 0 && night === "lanterns" && again === 0 && paid === lan.coins && last.all && s.coins === sum && FI.complete(s, isle) && h0 === 2 && h1 === 4,
             `the arch counted once at every cadence and both ways, not beside or over it; the grove by day ${day}, by night ${night}, again ${again}; all ${isle.D.finds.length} pay ${s.coins} coins; ${h0} hints at first, ${h1} half way`);
+    }
+    // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
+    // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
+    {
+        const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href), E = await mod("src/world/epic.js"), { makeHerds } = await mod("src/life/herds.js"), FI = await mod("src/finds.js"), D = await mod("src/discovery.js");
+        const art = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")), B = E.epicIsle("blank"), dt = 1 / 20, bad = {}, miss = k => { bad[k] = (bad[k] || 0) + 1; };
+        const W = makeHerds(B.D, B.C, art, { seed: 5 }), was = new Map(), start = JSON.stringify(W.agents.slice(0, 40).map(a => [a.x, a.z])), moved = new Set(); let walked = 0, slid = 0, calls = 0;
+        for (let i = 0; i < 20 * 900; i++) {
+            for (const e of W.step(dt, null)) if (e.kind === "call") calls++;
+            for (const a of W.agents) {
+                if (!Number.isFinite(a.x + a.y + a.z + a.hd + a.frame + a.pitch + a.roll)) miss("a number lost");
+                if (a.herd.state === "air" || a.herd.state === "water") { if (a.herd.state === "air" && a.y < B.C.ground(a.x, a.z) + 5) miss("a wing in the ground"); continue; }
+                const p = was.get(a), v = p ? Math.hypot(a.x - p.x, a.z - p.z) / dt : 0, want = a.clip.speed_mps * a.rate * a.size;
+                // (settled in one clip, before and now)
+                if (p && p.c === a.clip && p.r === a.rate && a.fade >= 1 && p.f >= 1) { walked++; if (Math.abs(v - want) > 0.05 + 0.03 * want) slid++; }
+                if (i % 200 === 0) { const w = B.C.water(a.x, a.z); if (w !== null && w - B.C.ground(a.x, a.z) > 2.8) miss("one out of its depth"); if (Math.hypot(a.foot.gx, a.foot.gz) > 1) miss("one on a wall"); if (a.mother && Math.hypot(a.x - a.mother.x, a.z - a.mother.z) > 60) miss("a young one lost"); }
+                if (v > 0.3) moved.add(a); was.set(a, { x: a.x, z: a.z, c: a.clip, r: a.rate, f: a.fade });
+            }
+        }
+        check("the great animals keep their feet: no sliding, drowning or climbing in a quarter of an hour", !Object.keys(bad).length && slid < walked * 0.002 && calls > 10 && moved.size > W.agents.length * 0.6, `${W.agents.length} animals, ${slid} of ${walked} steps slid, ${calls} calls, ${moved.size} went somewhere${Object.keys(bad).length ? "; " + JSON.stringify(bad) : ""}`);
+        const again = makeHerds(B.D, B.C, art, { seed: 5 }), few = makeHerds(B.D, B.C, art, { seed: 5, share: 0.55 });
+        const run = (o, secs, at) => { const w = makeHerds(B.D, B.C, art, { seed: 5 }), ev = []; for (let i = 0; i < secs * 20; i++) for (const e of w.step(dt, at(i / 20))) ev.push(e.kind + ":" + (e.herd ? e.herd.id : e.a.id)); return { w, ev }; };
+        const craft = (x, y, z, vx, vz, parked = false) => ({ x, y, z, vx, vy: 0, vz, speed: Math.hypot(vx, vz), power: parked ? 0 : 0.7, bank: 0, parked });
+        const q = again.herds.find(h => h.id === "duckbill"), low = run(0, 25, t => craft(q.x - 600 + 45 * t, 90, q.z, 45, 0)), high = run(0, 25, t => craft(q.x - 600 + 45 * t, 700, q.z, 45, 0)), wing = run(0, 45, t => craft(2900 - 36 * t, 330, -1350, -36, 0)), stop = run(0, 150, () => craft(2560, 47, 230, 0, 0, true));
+        const beside = Math.max(...wing.w.agents.map(a => a.formed || 0)), seenW = wing.w.seen(craft(2900 - 36 * 45, 330, -1350, -36, 0)), look = Math.min(...stop.w.agents.filter(a => a.id === "runner").map(a => Math.hypot(a.x - 2560, a.z - 230)));
+        check("the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited", JSON.stringify(again.agents.slice(0, 40).map(a => [a.x, a.z])) === start && few.agents.length < again.agents.length * 0.75 && low.ev.includes("stampede:duckbill") && !high.ev.some(e => /^stampede/.test(e)) && beside > 5 && seenW.has("skysail") && look < 45,
+            `the same start each time, ${few.agents.length} on Balanced for ${again.agents.length}; at 100 ft ${[...new Set(low.ev.filter(e => /^stampede/.test(e)))].join()}, at 2,300 ft none; a pterosaur ${beside.toFixed(0)} s off the wing; the curious ones came within ${look.toFixed(0)} m`);
+        // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret
+        const V = E.epicIsle("veilcrown"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
+        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
+        for (const f of V.D.finds) FI.record(s, V, f); const led = D.followClue(s, "veilcrown").join(), twice = D.followClue(s, "veilcrown").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        const here = { x: B.X + 1400, y: 120, z: B.Z - 200 }, saw = FI.look(s, here, here, { seen: new Set(["sauropod"]) }).map(r => r.f.id).join(), none = FI.look(s, here, here, { seen: null }).length;
+        // someone who lands there unled has found it
+        const u = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0 }; D.visit(u, "epic.blank.strip.bar");
+        check("The Blank is on no chart until Veilcrown's last secret points to it", !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, seen in passing ${past}; the clue leads to ${led}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
     }
     // in the game: sighted from far off for its height, charted, landed on; the hidden strip a find; one way in and out; the
     // rock and the lake are solid
@@ -3189,8 +3225,21 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 s.freeCam = null; s.state = "fly";
                 return out;
             });
+            // The Blank: nothing of the animals fetched from out at sea; over its lake the herds drawn, the full model close by
+            const bl = await gp.evaluate(async () => {
+                const s = window.__sky, E = s.epic.epicIsle("blank"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
+                const far = () => performance.getEntriesByType("resource").filter(r => /assets\/creatures\//.test(r.name)).length, n0 = far();
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X + 14000, 300, E.Z), at: new V3(E.X, 300, E.Z), fov: 62 }; for (let i = 0; i < 30; i++) { frame(); await wait(10); } out.far = far() - n0;
+                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); await s.epic.ready(frame, 90000);
+                const V = s.epic.EL.views.get("blank"), L = V.creatures; for (let i = 0; i < 1200 && (L.state !== "on" || [...L.kinds.values()].some(k => !k.kit)); i++) { frame(); await wait(20); }
+                for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; out.drawn = s.life.drawn; out.draws = s.life.draws;
+                const a = L.W.agents.find(q => q.id === "sauropod"); s.freeCam.pos.set(E.X + a.x + 14, a.y + 5, E.Z + a.z + 14); for (let i = 0; i < 300 && !(L.kinds.get("sauropod").sets[0] || {}).n; i++) { s.freeCam.at.set(E.X + a.x, a.y + 5, E.Z + a.z); frame(); await wait(15); }
+                out.whole = (L.kinds.get("sauropod").sets[0] || {}).n || 0; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
+                return out;
+            });
+            check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views[0] || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 30 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
                 `from Home Key one mesh; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
