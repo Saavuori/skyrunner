@@ -91,12 +91,14 @@ export function visit(s, strip) {
     return { first, leads };
 }
 
-function epicRumour(s, from) { if (s.visited.length > 1) for (const p of epicPlaces()) if (!p.sub && clued(s, p)) addLead(s, p.id, from); }
+function epicRumour(s, from) { if (s.visited.length > 1) for (const p of epicPlaces()) if (!p.sub && clued(s, p) && (!p.word || done(s, p.word))) addLead(s, p.id, from); }
+const done = (s, key) => !!epicIsle(key) && complete(s, epicIsle(key));
 // An island on no chart (src/data/epic.js clue) is never talked of, nor marked when it is flown past, until every hidden
 // thing on the island that holds its clue is found. Anyone who comes on it by themselves and lands has found it all the same.
-export const clued = (s, pl) => !pl.clue || level(s, pl.id) > UNKNOWN || isLead(s, pl.id) || (!!epicIsle(pl.clue) && complete(s, epicIsle(pl.clue)));
+export const clued = (s, pl) => !pl.clue || level(s, pl.id) > UNKNOWN || isLead(s, pl.id) || done(s, pl.clue);
+// (word: the island that points to one that is there for all to see, but that nobody talks of before)
 // the last hidden thing of an island found: the leads its clue gives, at once
-export function followClue(s, key) { const out = []; for (const p of epicPlaces()) if (p.clue === key && !p.sub && addLead(s, p.id, null)) out.push(p.id); return out; }
+export function followClue(s, key) { const out = []; for (const p of epicPlaces()) if ((p.clue === key || p.word === key) && !p.sub && addLead(s, p.id, null)) out.push(p.id); return out; }
 
 // a new game: Home Key visited, and the locals' leads from its strip
 export function newDiscovery(home) {

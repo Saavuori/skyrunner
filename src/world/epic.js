@@ -375,7 +375,7 @@ for (const D of ISLES) {
         const s = C.strips[i], pl = {
             epic: isle, sub: !p.main, hidden: !!p.hidden, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, top: p.main ? D.top : 0,
             x: X + (p.main ? 0 : p.x), z: Z + (p.main ? 0 : p.z), R: p.main ? D.R * 0.86 : p.R || 300, wind, wind0: wind,
-            unmarked: !!p.unmarked, clue: D.clue || null,
+            unmarked: !!p.unmarked, clue: D.clue || null, word: D.word || null,
             rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
         };
         isle.places.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
@@ -384,6 +384,8 @@ for (const D of ISLES) {
     epicIsles.push(isle);
 }
 export const epicById = id => made.get(id) || null;
+// how loud one of an island's `tones` is d metres off (0 to its `loud`)
+export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
 export const epicPlaces = () => epicIsles.flatMap(e => e.places);
 export const epicIsle = key => epicIsles.find(e => e.key === key) || null;
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null

@@ -24,7 +24,7 @@ or game is referred to.
 | | Island | From Home Key | Across | Top | Silhouette | The flying |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Veilcrown** | 18 km E | 9 km | 1,590 m | a broken crown, a white thread in the gap, one fang behind | in through the Cleft over a 225 m waterfall, land by the crater lake |
-| 2 | **The Stone Choir** | 32 km E | 8 km | 640 m | an organ: sixty pillars standing in the sea | weave the pillars, land on the biggest one |
+| 2 | **The Stone Choir** (built) | 32 km E | 8 km | 670 m | an organ: sixty pillars standing in the sea | weave the pillars, land on the biggest one |
 | 3 | **Emberhorn** | 39 km NE | 9 km | 1,490 m | a perfect cone, leaning smoke, a glow at night | up the lava valley in rotor and sulphur, a strip of black sand |
 | 4 | **Rainshelf** | 40 km E | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
 | 5 | **Longsorrow** | 56 km NE | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
@@ -61,23 +61,27 @@ In the game: ![The crater lake](art/epic/floatplane.webp) ![Blindwater and the T
 - **Hidden things:** twelve; see "Veilcrown's twelve" below.
 - **On foot:** from Mere Strip, the abandoned camp is a five-minute walk along the shore; from there the Lantern Grove.
 
-### 2. The Stone Choir: the pillar bay
+### 2. The Stone Choir: the pillar bay (built)
 
 ![Map](art/epic/choir-map.webp) ![From the south-east](art/epic/choir-view.webp)
 
-A crescent island holding a bay full of karst pillars, 70 to 330 m high, undercut at the waterline and hung with
-trees. Wind across the hollows in them makes a chord you can hear from the water, a different one each side of the bay.
+A crescent of old reef limestone holding a bay full of pillars, 80 to 330 m high, hung with trees. Wind across the hollows in
+them makes a chord you can hear from the water, a different one each side of the bay.
+
+![The bay late in the day](art/epic/choir-evening.webp) ![The Nave](art/epic/choir-nave.webp) ![The hollow pillar](art/epic/choir-heart.webp) ![The junk](art/epic/choir-junk.webp)
 
 - **Mood:** jade water, long shadows, a hum. Late afternoon.
-- **The flying:** slalom. Pillars stand 300 to 500 m apart; a marked "nave" runs straight through at 60 m. Nine of the
-  gaps are arches.
-- **Strips:** the Lectern (a 380 m strip on the flat top of the largest pillar, 210 m up: a deck landing); a tidal
-  sandbar, 600 m, dry only for part of the day; a paved village strip on the crescent's north shore.
-- **Animals:** swifts and tropicbirds (thousands, spiralling at dusk), monkeys on the pillars, dolphins and turtles.
-- **Ten hidden things:** the Nave flown end to end below the tops; the Triplet (three arches in line); a pillar with a hollow
-  heart, open to the sky (fly down into it); a sea cave with a fishing fleet's old shrine; the Organist (the pillar the
-  loudest note comes from); a junk on the sea bed, seen only from straight above at noon; a rope bridge between two tops;
-  the swift roost at dusk; a hermit's garden on a ledge; a chart case in the shrine: **clue to Rainshelf**.
+- **The ground:** the ridge stands up to 670 m at the back of the crescent, its outer side sheer. The bay opens south-east, away from Home;
+  from there it is an organ. From Home's side there is one notch in the wall.
+- **The way in:** *the Door*, that notch: a gorge the sea runs through, 100 m wide at the water, that opens on the bay with the Nave dead
+  ahead, two rows of seven pillars. Or round the end of either arm, or over the top.
+- **The flying:** slalom. Pillars stand about 400 m apart. Nine rock arches: four over the Nave, the Triplet, and two over the slots of the
+  hollow pillar.
+- **Strips:** *the Lectern* (grass, 380 m, on the flat top of the largest pillar, 690 ft up: a deck landing); *the Stone Choir* (paved, 640 m,
+  by the village on the north shore); *the Long Sand* (600 m of sand, on no chart). The tide of the first design is not in the game: the sand is always dry.
+- **Animals:** swifts over the bay by day and 900 of them at one place at dusk; tropicbirds; monkeys on the pillar tops; two schools of
+  dolphins; turtles in the shallows; crabs and gulls.
+- **Hidden things:** twelve; see "The Stone Choir's twelve" below.
 - **On foot:** the Lectern's top, the cliff stair down to the hermit's garden.
 
 ### 3. Emberhorn: the one that is awake
@@ -153,10 +157,11 @@ river mouth on the far side, and inside it a valley that never got the news that
   beyond its far end, so there is one sensible way in (up the river from its mouth, heading 225) and it is yours to find. Someone
   left fuel drums there; nothing else.
 - **The animals:** nine species, about 150 in thirteen herds; see "Creatures".
-- **How it is found.** It is on no chart: no rumour, no sighting, no mark on the map, until the last of Veilcrown's twelve is found.
-  **For the time being** that last line of Camp Nine's log leads straight here. When the Stone Choir and the others are built it goes
-  back to pointing at the Stone Choir ("east-south-east, and one word: 'Singing.'"), and The Blank's clue goes in two halves on the
-  last two islands: change `complete.text` on Veilcrown and `clue` on The Blank in `src/data/epic.js`. Anyone who comes on it
+- **How it is found.** It is on no chart: no rumour, no sighting, no mark on the map, until the last of the Stone Choir's twelve is found.
+  **For the time being** the chart in the shrine's case leads straight here. When Rainshelf and the others are built that chart points to
+  Rainshelf, and The Blank's clue goes in two halves on the last two islands: change `complete.text` on the Stone Choir and `clue` on The
+  Blank in `src/data/epic.js` (`word` on an island that anybody may sight, `clue` on one that is on no chart). A save that was led here by
+  Veilcrown, as the game first had it, keeps its way. Anyone who comes on it
   unled and lands has found it all the same.
 - **On foot:** walk quietly. It should be the best ten minutes in VR.
 
@@ -183,6 +188,25 @@ and a reward.
 | 12 | **Widow's Ledge** | a strip on the outside of the eastern rim | land on it | 200 |
 
 All twelve: 600 coins more, and the last page of the camp's notebook, which leads on (for now, to The Blank).
+
+## The Stone Choir's twelve
+
+| # | Find | Where (m from the island's middle, east and south) | How | Coins |
+| --- | --- | --- | --- | --- |
+| 1 | **The Nave** | from the Door's mouth, heading 130, for 2.5 km | through its four arches one after another, either way, within 150 s | 150 |
+| 2 | **The Organist** | (1810, 782), five pipes, the tallest 330 m | close by, below its top | 60 |
+| 3 | **The Hollow Heart** | (668, 1599), the widest pillar: a hole from its top, a slot to the sea on two sides | inside, below 460 ft | 130 |
+| 4 | **The Rope Bridge** | (396, -503), between two tops at the head of the bay | fly under it | 80 |
+| 5 | **The Hermit's Garden** | (1222, 156), a ledge half way down the Lectern's south-west side | close by | 80 |
+| 6 | **The Long Sand** | (2600, 1860), beyond the last pillars | land on it | 150 |
+| 7 | **The Triplet** | (80, 1050), three arches in line, heading 075 | all three, either way, within 25 s | 120 |
+| 8 | **The Fishers' Shrine** | (-868, 1866), a roofed cove on the south arm's inner shore | close by, low | 90 |
+| 9 | **The Well** | (1750, -1250), a round hole in the northern arm with the sea in it | over it from 17:18 to 19:24, when the swifts go down | 90 |
+| 10 | **The Ship Under the Glass** | (963, 1650), a junk's ribs in 2.5 m of water | right over it between 11:00 and 13:12 | 110 |
+| 11 | **The Water That Burns** | (820, 60), between the Lectern and the Nave | low over it at night; the water lights up round you | 100 |
+| 12 | **The Drowned Stair** | (540, 690), steps cut in the Nave's tallest pillar, that go on down under the water | close by, low | 90 |
+
+All twelve: 800 coins, and the chart in the shrine's case.
 
 ## The Blank's twelve
 
@@ -276,6 +300,6 @@ longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word
 ## Order of building
 
 1. Veilcrown (built): the data model, tools, inland water, finds, atlas.
-2. The Stone Choir: pillars and arches are almost all solids and `pillars`; cheapest next.
+2. The Stone Choir (built, after The Blank): rows of gates, things that are there at an hour, stones that hum, scanned rock.
 3. The Blank (built, before the Stone Choir): the herds, the sound of the forest, an island on no chart.
 4. Emberhorn (needs smoke, glow, ash), Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).

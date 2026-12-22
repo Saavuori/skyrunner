@@ -160,7 +160,7 @@ export const ISLES = [
             { id: "throat", name: "The Whale's Throat", at: [3900, 3330], how: "gate", hdg: 225, w: 30, y: [1, 60], coins: 120, hint: "A long rock like a whale lies off the south-east head. It swallows the tide and gives it back.", text: "In at its side and out at the other, a hundred and fifty metres of dark." },
             { id: "ledge", name: "Widow's Ledge", at: [3560, 260], how: "land", place: "ledge", coins: 200, hint: "Camp Nine had its stores flown in. Not to the lake: to 'the ledge, on the sunrise side, where nobody looks'.", text: "Two hundred and eighty-five metres of gravel with nothing at the end. Someone kept it swept." },
         ],
-        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has one line on it: 'Out to the east, a day past the last chart, where we drew nothing. Go round to the sunrise side. At first light the cloud lifts off the river.'" },
+        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has a bearing on it, east-south-east, and one word: 'Singing.'" },
         // what stands about (world/epicfinds.js): [model, x, z, heading, more]; y is up from the ground; pack: a model of
         // the pack (assets/epic/props.glb), else one of assets/env
         props: [
@@ -198,7 +198,7 @@ export const ISLES = [
 
     },
     {
-        key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "veilcrown",
+        key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir",
         blurb: "every chart leaves it white, with one note: no soundings",
         at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
         relief: [
@@ -345,6 +345,136 @@ export const ISLES = [
             { model: "gull_flying", n: 60, at: [4300, -900], r: 420, y: [20, 160], abs: true, move: "circle", ring: [25, 110], speed: 11, stir: 420, size: 2, tint: "#f4f4f0" },
             { model: "songbird", n: 60, at: [420, 1500], r: 700, y: [30, 70], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#f0d050" }, { model: "songbird", n: 50, at: [-300, -2700], r: 600, y: [34, 80], move: "circle", ring: [10, 50], speed: 9, stir: 220, size: 2.6, tint: "#58a8e0" },
             { model: "heron", n: 16, at: [1050, 520], r: 1100, move: "stand", where: "shore", size: 1.15 }, { model: "butterfly_a", n: 60, at: [-2850, -1550], r: 80, y: [0.5, 4], move: "flutter", size: 1.8 }, { model: "butterfly_b", n: 40, at: [2750, 370], r: 110, y: [0.5, 3], move: "flutter", size: 1.6 },
+        ],
+    },
+    {
+        key: "choir", name: "The Stone Choir", n: 920, type: "tropical", word: "veilcrown",
+        blurb: "a crescent of cliffs round a bay of standing stones, and the stones hum",
+        at: [31000, 9500], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
+        relief: [
+            { op: "coast", cap: 18, ring: [[0, 2900, 150], [18, 3050, 24], [35, 3150, 16], [48, 3500, 60], [58, 2950, 60], [68, 1700, 40], [80, 950, 20], [95, 560, 0], [115, 400, 0], [140, 400, 0], [165, 480, 0], [185, 800, 30], [198, 1500, 120], [208, 2950, 130], [218, 3250, 120], [230, 3150, 170], [255, 2800, 240], [280, 2900, 260], [300, 3100, 240], [318, 2900, 200], [338, 3000, 180]] },
+            { op: "ridge", path: [[-1500, 2150, 260, 650], [-2050, 1200, 430, 850], [-2000, 100, 600, 950], [-1450, -1100, 640, 980], [-300, -1500, 560, 820], [700, -1500, 380, 640], [1700, -1750, 230, 560]], pow: 1.5 },
+            { op: "rough", scale: 430, amp: 90 },
+            // the Door: a gorge the sea runs through, from the outer coast to the bay
+            { op: "cut", path: [[-3300, -2150, -14, 150], [-2500, -1900, -12, 80], [-1900, -1350, -10, 56], [-1250, -1150, -10, 52], [-700, -650, -12, 70], [-150, -150, -14, 120], [330, 270, -14, 170]], wall: 3.2 },
+            // the fishers' cove, and the Well, where the sea comes in from below
+            { op: "cut", path: [[-540, 1716, -12, 80], [-690, 1784, -7, 44], [-800, 1835, -5, 32], [-885, 1874, 2.4, 30]], wall: 5 },
+            { op: "hollow", x: 1750, z: -1250, r: 84, floor: -6, wall: 8 },
+            { op: "bands", step: 48, k: 0.4, above: 40 },
+            { op: "rough", scale: 110, amp: 14 },
+            // the fourteen pillars of the Nave, in pairs
+            { op: "stack", x: -139, z: -318, h: 172, r: 62 },
+            { op: "stack", x: -342, z: -95, h: 190, r: 70 },
+            { op: "stack", x: 175, z: -55, h: 205, r: 66 },
+            { op: "stack", x: -8, z: 185, h: 232, r: 72 },
+            { op: "stack", x: 482, z: 202, h: 150, r: 58 },
+            { op: "stack", x: 279, z: 426, h: 186, r: 64 },
+            { op: "stack", x: 788, z: 459, h: 244, r: 74 },
+            { op: "stack", x: 605, z: 700, h: 262, r: 78 },
+            { op: "stack", x: 1110, z: 729, h: 176, r: 64 },
+            { op: "stack", x: 907, z: 953, h: 150, r: 60 },
+            { op: "stack", x: 1424, z: 993, h: 216, r: 68 },
+            { op: "stack", x: 1241, z: 1233, h: 238, r: 72 },
+            { op: "stack", x: 1738, z: 1256, h: 140, r: 58 },
+            { op: "stack", x: 1535, z: 1480, h: 168, r: 62 },
+            // and all the others
+            { op: "pillars", x: 900, z: 900, r: 2500, cell: 400, chance: 0.85, h: [80, 330], w: [42, 96], clear: [[3020, 1362, 210], [3270, 1070, 230], [-650, 1750, 330], [1750, -1250, 260], [-427, -364, 265], [-250, -216, 265], [-74, -69, 265], [102, 79, 265], [278, 227, 265], [454, 375, 265], [631, 523, 265], [807, 671, 265], [983, 818, 265], [1159, 966, 265], [1335, 1114, 265], [1511, 1262, 265], [1688, 1410, 265], [1864, 1558, 265], [2040, 1705, 265], [1313, 51, 470], [2350, -500, 300], [300, 570, 300], [80, 1050, 430], [668, 1599, 400], [1810, 782, 330], [2650, 1850, 620], [394, -486, 260], [2100, 2050, 300]] },
+            // the Lectern; the pillar with the hollow heart, open to the sky and to the sea on two sides; the Long Sand
+            { op: "fin", path: [[1085, -105, 214, 140], [1300, 8, 214, 146], [1530, 132, 214, 140]] },
+            { op: "stack", x: 668, z: 1599, h: 246, r: 196 },
+            { op: "cut", path: [[500, 1800, -9, 34], [590, 1692, -9, 34], [628, 1647, -9, 58], [668, 1599, -9, 66], [708, 1551, -9, 58], [746, 1506, -9, 34], [836, 1398, -9, 34]], wall: 9 },
+            { op: "fin", path: [[2350, 2150, 3, 70], [2600, 1870, 3, 85], [2830, 1560, 3, 70]] },
+            // the Organist: five pipes; the garden's ledge under the Lectern; the two tops the bridge joins
+            { op: "stack", x: 1706, z: 850, h: 118, r: 27 },
+            { op: "stack", x: 1758, z: 816, h: 168, r: 29 },
+            { op: "stack", x: 1810, z: 782, h: 330, r: 34 },
+            { op: "stack", x: 1862, z: 748, h: 246, r: 31 },
+            { op: "stack", x: 1914, z: 714, h: 196, r: 29 },
+            { op: "stack", x: 1222, z: 156, h: 122, r: 66 },
+            { op: "stack", x: 330, z: -440, h: 158, r: 58 },
+            { op: "stack", x: 460, z: -560, h: 150, r: 60 },
+        ],
+        rivers: [], falls: [], lakes: [], isletsInLake: [],
+        places: [
+            { key: "quay", main: true, name: "The Stone Choir", x: 1150, z: -2560, hdg: 104, len: 640, surf: "paved", slope: 0, elev: 8 },
+            { key: "lectern", name: "The Lectern", x: 1313, z: 51, hdg: 118, len: 380, surf: "grass", slope: 0, elev: 210 },
+            { key: "longsand", name: "The Long Sand", x: 2600, z: 1860, hdg: 40, len: 600, surf: "dirt", slope: 0, elev: 1.7, unmarked: true, hidden: true },
+        ],
+        wind: { from: 240, spd: 4 },
+        solids: [
+            { id: "nave1", cell: 4, chain: [[-139, 93, -318, 28.4], [-187, 126, -261, 21], [-235, 136, -204, 17.8], [-284, 126, -145, 21], [-333, 93, -87, 28.4]] },
+            { id: "nave2", cell: 4, chain: [[482, 79, 202, 27], [434, 112, 260, 20], [385, 122, 317, 17], [337, 112, 375, 20], [288, 79, 434, 27]] },
+            { id: "nave3", cell: 4, chain: [[1110, 81, 729, 27], [1062, 114, 787, 20], [1014, 124, 844, 17], [965, 114, 902, 20], [916, 81, 961, 27]] },
+            { id: "nave4", cell: 4, chain: [[1738, 73, 1256, 27], [1690, 106, 1314, 20], [1642, 116, 1371, 17], [1593, 106, 1429, 20], [1544, 73, 1488, 27]] },
+            { id: "triplet1", cell: 4, chain: [[-101, -14, 1033, 21], [-98, 30, 1043, 17], [-92, 62, 1066, 14], [-84, 75, 1094, 13], [-77, 62, 1122, 14], [-70, 30, 1145, 17], [-68, -14, 1155, 21]] },
+            { id: "triplet2", cell: 4, chain: [[64, -14, 989, 21], [66, 30, 999, 17], [72, 74, 1022, 14], [80, 90, 1050, 13], [88, 74, 1078, 14], [94, 30, 1101, 17], [96, -14, 1111, 21]] },
+            { id: "triplet3", cell: 4, chain: [[228, -14, 945, 21], [230, 30, 955, 17], [237, 66, 978, 14], [244, 80, 1006, 13], [252, 66, 1034, 14], [258, 30, 1057, 17], [261, -14, 1067, 21]] },
+            { id: "heart1", cell: 4, chain: [[541, 146, 1651, 25], [567, 160, 1673, 20], [590, 165, 1692, 18], [613, 160, 1711, 20], [639, 146, 1733, 25]] },
+            { id: "heart2", cell: 4, chain: [[697, 146, 1465, 25], [723, 160, 1487, 20], [746, 165, 1506, 18], [769, 160, 1525, 20], [795, 146, 1547, 25]] },
+            { id: "cove", cell: 4, vault: { at: [-800, 1835], hdg: 245, long: 120, span: 64, rise: 40, thick: 24, top: 88 }},
+            { id: "bridge", cell: 4, unseen: true, chain: [[365, 157, -463, 0.8], [381, 149.5, -483, 0.8], [396.5, 145.6, -503, 0.8], [412, 145.5, -523, 0.8], [428, 149, -543, 0.8]] },
+        ],
+        // the notes the wind draws from the stones: where, how high (hz, and quieter the ones that go with it), how far they carry (m)
+        tones: [
+            { at: [1810, 170, 782], hz: 49, with: [98, 147], hear: 2600, loud: 1 },
+            { at: [-240, 110, -200], hz: 98, with: [147], hear: 1300, loud: 0.6 }, { at: [700, 120, 580], hz: 110, with: [165], hear: 1300, loud: 0.6 }, { at: [1640, 100, 1370], hz: 130.67, with: [196], hear: 1300, loud: 0.6 },
+            { at: [668, 90, 1599], hz: 73.5, with: [110], hear: 1100, loud: 0.8 }, { at: [80, 60, 1050], hz: 196, with: [294], hear: 800, loud: 0.4 }, { at: [2500, 130, 400], hz: 165.33, with: [247], hear: 1500, loud: 0.5 }, { at: [600, 130, 2500], hz: 87.1, with: [130.67], hear: 1500, loud: 0.5 },
+        ],
+        mists: [
+            { x: 900, z: 800, y: 5, r: 1700, h: 7, n: 70, size: 190, wide: 3, strength: 0.3, kind: 1 }, { x: -1400, z: -1200, y: 60, r: 700, h: 50, n: 20, size: 180, wide: 2.4, strength: 0.3, kind: 1 },
+            { x: -1500, z: -900, y: 600, r: 1000, h: 60, n: 30, size: 280, wide: 2.8, strength: 0.15, kind: 3 },
+        ],
+        woods: { slope: [0.78, 0.52], line: [820, 1120], giants: 0.05, palms: 130, bloom: 0.85, stars: 0.06, glades: [[1222, 156, 60], [330, -440, 34], [460, -560, 34], [-880, 1880, 40], [2600, 1860, 400], [700, -2720, 330, 0.7], [1700, -2350, 300, 0.7]], groves: [[1900, -900, 500, 0.12]] },
+        // the hidden things. run: flown through all of its gates one after another, either way, within so many seconds; hours: only
+        // between these; the clue to The Blank is in the shrine's case, and is read when all twelve are found
+        finds: [
+            { id: "nave", name: "The Nave", at: [-235, -204], how: "run", within: 150, coins: 150, gates: [{ at: [-235, -204], hdg: 130, w: 70, y: [2, 95] }, { at: [385, 317], hdg: 130, w: 70, y: [2, 95] }, { at: [1014, 844], hdg: 130, w: 70, y: [2, 95] }, { at: [1642, 1371], hdg: 130, w: 70, y: [2, 95] }], hint: "Fourteen of the pillars stand in two straight rows. Fly between them from one end to the other, under every arch.", text: "End to end, under all four arches. For a moment the engine and the stone were on the same note." },
+            { id: "organist", name: "The Organist", at: [1810, 782], how: "near", r: 230, below: 330, coins: 60, hint: "Every pillar in the bay hums. One is louder than the rest, and lower.", text: "Five pipes, the tallest a hundred and ten yards higher than it has any right to be. Everything else is in tune with it." },
+            { id: "heart", name: "The Hollow Heart", at: [668, 1599], how: "near", r: 60, below: 140, coins: 130, hint: "South-west of the Nave stands a pillar wider than any other. From above there is a hole in it.", text: "A room with no roof, green water for a floor, and a door on either side." },
+            { id: "bridge", name: "The Rope Bridge", at: [396, -503], how: "gate", hdg: 128, w: 46, y: [55, 140], coins: 80, hint: "Near the head of the bay two tops are joined by something too thin to be rock.", text: "Somebody still mends it. The new knots are a different colour." },
+            { id: "garden", name: "The Hermit's Garden", at: [1222, 156], how: "near", r: 150, agl: 100, coins: 80, hint: "Under the south rim of the Lectern, half way down, something grows in rows.", text: "Beans, a hut, a chair turned to the sunset. The kettle was warm." },
+            { id: "longsand", name: "The Long Sand", at: [2600, 1860], how: "land", place: "longsand", coins: 150, hint: "Out beyond the last pillars there is a white line on the water that does not break.", text: "Six hundred metres of sand and one set of wheel tracks: ours." },
+            { id: "triplet", name: "The Triplet", at: [80, 1050], how: "run", within: 25, coins: 120, gates: [{ at: [-84, 1094], hdg: 75, w: 34, y: [2, 58] }, { at: [80, 1050], hdg: 75, w: 34, y: [2, 58] }, { at: [244, 1006], hdg: 75, w: 34, y: [2, 58] }], hint: "West of the Nave three arches stand one behind another. From the right place they are one arch.", text: "One, two, three, and breathe." },
+            { id: "shrine", name: "The Fishers' Shrine", at: [-868, 1866], how: "near", r: 170, below: 80, coins: 90, hint: "The boats that never came home are remembered somewhere on the south arm's inner shore, out of the rain.", text: "Glass floats, a lamp somebody fills, and a long flat case with a brass lock. It isn't locked." },
+            { id: "well", name: "The Well", at: [1750, -1250], how: "near", r: 340, agl: 330, hours: [17.3, 19.4], coins: 90, hint: "At dusk the swifts all go to one place in the northern arm, and then they are gone.", text: "They came down the sky like smoke going the wrong way, thousands of them, and the ground swallowed every one." },
+            { id: "junk", name: "The Ship Under the Glass", at: [963, 1650], how: "near", r: 75, agl: 260, hours: [11, 13.2], coins: 110, hint: "Off the hollow pillar, at noon, when the sun goes straight down into the water, look straight down after it.", text: "Every rib of her, and her mast beside her, as if she had only lain down." },
+            { id: "embers", name: "The Water That Burns", at: [820, 60], how: "near", r: 360, below: 150, night: true, coins: 100, hint: "The fishermen will not row between the Lectern and the Nave after dark. They say the water looks back.", text: "Blue fire, wherever the wind of our wings touched the sea." },
+            { id: "stair", name: "The Drowned Stair", at: [540, 690], how: "near", r: 130, below: 110, coins: 90, hint: "Look at the feet of the Nave's tallest pillar. Somebody has cut steps there.", text: "The steps are worn in the middle. They don't begin at the water. They come up out of it." },
+        ],
+        complete: { coins: 800, text: "All twelve. The case in the shrine holds one chart. It has every island on it that we know, and far out to the east a white space, with two words: 'No soundings.' On the back, in another hand: 'Go round to the sunrise side. At first light the cloud lifts off the river.'" },
+        props: [
+            // the village by the quay, its boats and the houses on the beach
+            { model: "house_tin_cottage", at: [905, -2692], hdg: 190, s: 1 }, { model: "house_tin_cottage_b", at: [940, -2686], hdg: 175, s: 1 }, { model: "shop", at: [982, -2670], hdg: 186, s: 1 }, { model: "house_tin_cottage", at: [1024, -2662], hdg: 200, s: 1 }, { model: "house_tin_cottage_b", at: [866, -2704], hdg: 160, s: 1 }, { model: "chapel", at: [1072, -2668], hdg: 192, s: 1 },
+            { model: "house_stilt", at: [1478, -2726], hdg: 80, s: 1 }, { model: "house_stilt", at: [1492, -2698], hdg: 95, s: 1 }, { model: "house_stilt", at: [1510, -2662], hdg: 88, s: 1 }, { model: "house_stilt", at: [1542, -2634], hdg: 70, s: 1 }, { model: "jetty", at: [1532, -2684], y: 0, sea: true, hdg: 75, s: 1 }, { model: "net_rack", at: [1500, -2680], hdg: 20, s: 1 },
+            { model: "canoe_outrigger", at: [1522, -2712], hdg: 100, s: 1 }, { model: "canoe_outrigger", at: [1520, -2654], hdg: 60, s: 1 }, { model: "fishing_boat", at: [1622, -2700], y: 0, sea: true, hdg: 30, s: 1 }, { model: "fishing_boat", at: [1660, -2790], y: 0, sea: true, hdg: 200, s: 1 }, { model: "drums_cluster", at: [1120, -2652], hdg: 10, s: 1 },
+            { model: "canoe_outrigger", at: [1130, 520], y: 0, sea: true, hdg: 130, s: 1 }, { model: "canoe_outrigger", at: [1330, 1330], y: 0, sea: true, hdg: 310, s: 1 },
+            // the hermit's hut
+            { model: "house_log_cabin", at: [1236, 142], hdg: 235, s: 0.8 }, { pack: "firewood_stack", at: [1246, 152], hdg: 60, s: 1.1 }, { pack: "campfire_ring", at: [1226, 154], hdg: 0, s: 1 }, { pack: "picnic_table", at: [1212, 150], hdg: 240, s: 0.9 }, { pack: "jerry_can", at: [1243, 134], hdg: 30 },
+            { pack: "rowboat", at: [-884, 1868], hdg: 65, s: 1.1 }, { pack: "rowboat", at: [-890, 1890], hdg: 80, s: 1.1 }, { pack: "crate_wood", at: [-900, 1886], hdg: 20 },
+        ],
+        // garden: beds in rows; shrine: a stone house for a lamp, glass floats round it, and a long case; junk: a ship's ribs on the sea bed;
+        // bridge: planks on two ropes, hanging `sag` m; stair: steps cut along a path [x, y, z], `wide` m across
+        relics: [
+            { what: "bridge", from: [365, 157.6, -463], to: [428, 149.6, -543], sag: 8, wide: 2.2 },
+            { what: "garden", at: [1206, 174], hdg: 205, rows: 7, long: 26, apart: 3.2 },
+            { what: "shrine", at: [-906, 1876], hdg: 65 },
+            { what: "junk", at: [963, 1650], hdg: 6, long: 27, wide: 7.5 },
+            { what: "stair", path: [[1268, 210, 98], [1263.6, 206, 106.6], [1255.7, 200.6, 102.2], [1246.9, 195.2, 99.6], [1237.4, 189.8, 97.7], [1229.8, 184.4, 92.8], [1221.7, 179, 88.3], [1210.2, 173.6, 86.6], [1213.6, 168.2, 87.4], [1222.7, 162.8, 91], [1229.1, 157.4, 97.5], [1233.1, 152, 107.3], [1242.6, 146.6, 108.9], [1252.1, 141.2, 110], [1254.5, 135.8, 112.2], [1245.1, 130.4, 110.8], [1233.1, 125, 113.2], [1224.2, 120, 110.3]], wide: 2.6 },
+            { what: "stair", path: [[619.8, 96, 770.4], [610.4, 92.2, 770.3], [601.8, 88.4, 773.5], [592.8, 84.7, 775], [584.3, 80.9, 770], [576, 77.1, 765.2], [566.5, 73.3, 765.3], [557.5, 69.5, 763.5], [551.8, 65.8, 755.7], [548, 62, 745.7], [541.5, 58.2, 739.5], [534.2, 54.4, 733.7], [535.1, 50.6, 722.9], [533.5, 46.9, 713.7], [529.5, 43.1, 705.4], [525.8, 39.3, 696.8], [525, 35.5, 687.9], [530.3, 31.7, 679.6], [535.6, 28, 671.6], [536.6, 24.2, 662.3], [541.9, 20.4, 655], [547.8, 16.6, 648.2], [555.1, 12.8, 642.9], [564.3, 9.1, 640.6], [572.9, 5.3, 637.6], [580.2, 1.5, 630], [583, -4, 618], [586, -9, 606]], wide: 3 },
+        ],
+        // sea: lights in the water, that brighten round a low aircraft
+        glow: [{ x: 820, z: 60, r: 420, n: 420, sea: true }],
+        life: [
+            // the swifts: over the bay by day; at dusk all of them over the Well, and down
+            { model: "songbird", n: 140, at: [900, 800], r: 1100, y: [90, 330], abs: true, move: "circle", ring: [30, 160], speed: 19, stir: 260, size: 3.4, tint: "#2c2a2e", hours: [5.5, 17.3] },
+            { model: "songbird", n: 900, at: [1750, -1250], r: 46, y: [30, 330], abs: true, move: "circle", ring: [12, 130], speed: 17, stir: 200, size: 5.5, tint: "#242226", hours: [17.3, 19.4] },
+            { model: "tropicbird", n: 60, at: [700, 600], r: 900, y: [70, 260], abs: true, move: "circle", ring: [30, 120], speed: 12, stir: 300, size: 1.7 }, { model: "tropicbird", n: 26, at: [1810, 782], r: 60, y: [90, 350], abs: true, move: "circle", ring: [45, 130], speed: 12, stir: 260, size: 1.7 },
+            { model: "gull_flying", n: 40, at: [1560, -2700], r: 200, y: [12, 80], abs: true, move: "circle", ring: [20, 80], speed: 10, stir: 300, size: 1.4 }, { model: "gull_flying", n: 30, at: [2600, 1870], r: 300, y: [10, 70], abs: true, move: "circle", ring: [20, 80], speed: 10, stir: 300, size: 1.4 },
+            { model: "monkey_sitting", n: 16, at: [1300, 60], r: 190, move: "stand", where: "open", size: 1.35 }, { model: "monkey_sitting", n: 6, at: [330, -440], r: 44, move: "stand", where: "open", size: 1.35 }, { model: "monkey_sitting", n: 6, at: [462, -566], r: 44, move: "stand", where: "open", size: 1.35 }, { model: "monkey_sitting", n: 5, at: [1212, 160], r: 40, move: "stand", where: "open", size: 1.35 },
+            // schools go round together
+            { model: "dolphin", n: 11, at: [380, 1150], r: 1, move: "leap", sea: -5, ring: [60, 72], speed: 6.5, size: 1.1 }, { model: "dolphin", n: 7, at: [1900, 1700], r: 1, move: "leap", sea: -5, ring: [70, 82], speed: 6, size: 1.1 },
+            { model: "turtle_swimming", n: 14, at: [2560, 1900], r: 330, move: "swim", sea: -1.3, floor: -3, ring: [2, 5], speed: 0.5, size: 1.2 }, { model: "turtle_swimming", n: 8, at: [960, 1640], r: 160, move: "swim", sea: -1.3, floor: -3, ring: [2, 5], speed: 0.5, size: 1.2 },
+            { model: "crab", n: 30, at: [2600, 1870], r: 280, move: "crawl", where: "beach", size: 1.4 }, { model: "butterfly_a", n: 40, at: [1210, 170], r: 34, y: [0.4, 2.5], move: "flutter", size: 1.6 },
         ],
     },
 ];
