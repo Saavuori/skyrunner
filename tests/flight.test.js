@@ -1819,6 +1819,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             out.seat[id] = o;
             // the Tide Runner's cabin holds a 180 cm pilot (it is flown in VR too): rays from the eye to everything drawn, glass and all
             if (id === "tide") {
+                s.unbake(R.root);   // (the separate parts: rays against the merged, skinned ones take minutes)
                 const all = [], side = new Map(); R.root.updateWorldMatrix(true, true);
                 R.root.traverse(m => { if (m.isMesh && shown(m)) { all.push(m); if (!side.has(m.material)) { side.set(m.material, m.material.side); m.material.side = T.DoubleSide; } } });
                 const E = R.root.worldToLocal(e.clone()), Q = R.root.getWorldQuaternion(new T.Quaternion());
@@ -1829,6 +1830,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 for (; down < 40; down += 0.5) { rc.set(R.root.localToWorld(E.clone()), new V(0, -Math.tan(down / 57.3), -1).normalize().applyQuaternion(Q)); rc.far = 30; if (rc.intersectObjects(solid, false).length) break; }
                 out.cabin = { roof: gap([E.x, E.y, E.z], [0, 1, 0]), side: gap([E.x, E.y, E.z], [-1, 0, 0]), elbow: gap([0, -0.05, -1], [1, 0, 0]) + gap([0, -0.05, -1], [-1, 0, 0]), upright: room(0, 0), left: room(-0.15, 0), right: room(0.15, 0), ahead: room(0, -0.15), down, stick: E.z - R.root.worldToLocal(new T.Box3().setFromObject(R.root.getObjectByName("StickL"), true).getCenter(new V())).z };
                 side.forEach((v, m) => { m.side = v; });
+                s.dress(s.save.up);
             }
         }
         s.setCam("chase", true);
