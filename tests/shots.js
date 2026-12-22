@@ -603,7 +603,7 @@ const SCENES = [
     { name: "278-choir-dolphins", run: () => SH.isle([345, 9, 1262], [384, 0, 1180], { key: "choir", clock: 9.5, fov: 45, secs: 4 }) },
     { name: "279-choir-beach", run: () => SH.isle([1610, 22, -2600], [1500, 6, -2700], { key: "choir", clock: 9 }) },
     { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
-    { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 0, [6, 13, 9], { key: "choir", clock: 10 }) },
+    { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats

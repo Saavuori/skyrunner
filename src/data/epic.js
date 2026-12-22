@@ -473,7 +473,7 @@ export const ISLES = [
             { model: "monkey_sitting", n: 16, at: [1300, 60], r: 190, move: "stand", where: "open", size: 1.35 }, { model: "monkey_sitting", n: 6, at: [330, -440], r: 44, move: "stand", where: "open", size: 1.35 }, { model: "monkey_sitting", n: 6, at: [462, -566], r: 44, move: "stand", where: "open", size: 1.35 }, { model: "monkey_sitting", n: 5, at: [1212, 160], r: 40, move: "stand", where: "open", size: 1.35 },
             // schools go round together
             { model: "dolphin", n: 11, at: [380, 1150], r: 1, move: "leap", sea: -5, ring: [60, 72], speed: 6.5, size: 1.1 }, { model: "dolphin", n: 7, at: [1900, 1700], r: 1, move: "leap", sea: -5, ring: [70, 82], speed: 6, size: 1.1 },
-            { model: "turtle_swimming", n: 14, at: [2560, 1900], r: 330, move: "swim", sea: -1.4, ring: [5, 12], speed: 0.5, size: 1.2 }, { model: "turtle_swimming", n: 8, at: [960, 1640], r: 160, move: "swim", sea: -1.4, ring: [5, 12], speed: 0.5, size: 1.2 },
+            { model: "turtle_swimming", n: 14, at: [2560, 1900], r: 330, move: "swim", sea: -1.3, floor: -3, ring: [2, 5], speed: 0.5, size: 1.2 }, { model: "turtle_swimming", n: 8, at: [960, 1640], r: 160, move: "swim", sea: -1.3, floor: -3, ring: [2, 5], speed: 0.5, size: 1.2 },
             { model: "crab", n: 30, at: [2600, 1870], r: 280, move: "crawl", where: "beach", size: 1.4 }, { model: "butterfly_a", n: 40, at: [1210, 170], r: 34, y: [0.4, 2.5], move: "flutter", size: 1.6 },
         ],
     },

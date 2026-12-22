@@ -98,7 +98,7 @@ function placeAll(V, L, seed) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
         if (L.move === "circle") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
-        else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5) || (L.move === "swim" && h < -7)) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
+        else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5) || (L.move === "swim" && h < (L.floor || -7))) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
         else if (L.move === "swim") { if (wl === null || wl - C.ground(x, z) < 1) continue; y = wl; reach = 3 + r() * 9; }
         else if (L.move === "flutter") { if (wl !== null) continue; y += L.y[0] + r() * (L.y[1] - L.y[0]); reach = 1 + r() * 4; }
         else {
