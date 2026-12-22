@@ -98,8 +98,7 @@ def synth_ext(ac, D, ctx):
     for sd in (1, -1):
         r = (0, 0, -1) if sd > 0 else (0, 0, 1); sel = hull & (np.sign(x) == sd) & (np.abs(N[:, 0]) > 0.3)
         mark(sel, 'SR-505', (0, -0.335, 1.12), 0.185, (r, (0, 1, 0)), INK, slant=0.12)
-        s2 = nac & (np.sign(x) == sd) & (np.abs(N[:, 0]) > 0.4); mark(s2, 'Tide Runner', (0, 1.085, 0.50), 0.205, (r, (0, 1, 0)), CREAM, font=SCRIPT)
-        mark(sel, 'NO PUSH', (0, 0.10, 2.35), 0.022, (r, (0, 1, 0)), CREAM, px=96)
+        s2 = nac & (np.sign(x) == sd) & (np.abs(N[:, 0]) > 0.4); mark(s2, 'Tide Runner', (0, 1.075, 0.71), 0.150, (r, (0, 1, 0)), CREAM, font=SCRIPT)
         fl = wing & (cls == 4) & top & (np.sign(x) == sd) & (ax < 2.84); mark(fl, 'NO STEP', (sd * 1.42, 0.8, float(A.wle(1.4)) + 1.13), 0.042, ((1, 0, 0), (0, 0, -1)), INK, px=96, k=0.9)
         s3 = paint & (cls == 2) & top & (np.sign(x) == sd); mark(s3, 'FOLD', (sd * 1.085, 0.8, 0.10), 0.03, ((1, 0, 0), (0, 0, -1)), CORAL, px=96)
     mark(paint & (cls == 2) & top & (x > 0), 'SR-505', (3.35, 0.9, 0.16), 0.46, ((1, 0, 0), (0, 0, -1)), TEAL, px=220)
@@ -150,7 +149,6 @@ def synth_parts(ac, D, ctx):
     b = pr & np.isin(zone, (Z['blade'], Z['alu'])) & (y > 0.05)
     for a0, a1, c in ((A.PROP_R - 0.075, 9, CORAL), (A.PROP_R - 0.12, A.PROP_R - 0.095, CREAM)):
         s = b & (r > a0) & (r < a1); col[s] = lin(c); rough[s] = 0.35; metal[s] = 0
-    s = b & (edge > 0.12) & (r < A.PROP_R - 0.13) & (r > 0.35); col[s] = lin((0.72, 0.73, 0.74)); rough[s] = 0.32; metal[s] = 1
     sp = pr & (zone == Z['paint_white']); s = sp & (np.abs(z - 1.44) < 0.012); col[s] = lin(CORAL)
     ty = zone == Z['tyre']
     for tag in ('L', 'R', 'N'):
@@ -164,7 +162,20 @@ def synth_parts(ac, D, ctx):
     return finish(D, col, rough, metal, h, ao_gain=0.9, depth=0.0015)
 
 
-T.SYNTH.update(ext=synth_ext, parts=synth_parts)
+def synth_int(ac, D, ctx):
+    """the cabin: tan leather in broad quilted channels with a quiet stitch, fabrics, a crinkle finish on the panel"""
+    P, N, zone = D['P'], D['N'], D['zone']; x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    col, rough, metal = base_tables(D, ac, (0.3, 0.3, 0.3)); h = np.zeros(len(P), np.float32)
+    le = zone == Z['int_leather']; c = np.where(np.abs(N[:, 2]) > np.abs(N[:, 1]), y, z); ph = np.mod(c, 0.095) - 0.0475
+    h[le] -= 1.2 * line(ph[le], 0.007); st = le & (np.abs(np.abs(ph) - 0.010) < 0.0016); col[st] = lin((0.40, 0.27, 0.17)); h[st] += 0.2
+    big = fbm(P, 9, 3, 51); h[le] += 0.22 * fbm(P[le], 60, 2, 52); col[le] *= (0.88 + 0.24 * big[le])[:, None]; rough[le] += 0.12 * big[le]
+    fa = np.isin(zone, (Z['int_carpet'], Z['int_fabric'], Z['int_headliner'])); n1 = vnoise(P[fa], 160, 61); h[fa] += 0.5 * n1; col[fa] *= (0.88 + 0.24 * n1)[:, None]
+    pn = np.isin(zone, (Z['int_panel'], Z['int_glare'])); h[pn] += 0.3 * vnoise(P[pn], 260, 71)
+    weather_common(D, col, rough, metal, seed=7, dirt=0.6)
+    return finish(D, col, rough, metal, h, ao_gain=0.75, depth=0.0008)
+
+
+T.SYNTH.update(ext=synth_ext, parts=synth_parts, int=synth_int)
 KEYS = {}
 
 

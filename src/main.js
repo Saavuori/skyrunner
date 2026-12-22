@@ -36,6 +36,7 @@ import { HULLS } from "./data/hull.js";
 import { fits } from "./progress.js";
 import { foldWings, folding } from "./ui/hangar.js";
 import { boat } from "./plane/boat.js";
+import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
@@ -178,19 +179,21 @@ function waterFrame(dt) {
     if (state !== "fly" || (lake === null && (st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0))) return;
     const { pos, vel, q } = st, V = Math.hypot(vel.x, vel.z);
     _sf.set(0, 0, -1).applyQuaternion(q);
+    if (SP.hull && st.wheels === 0) hullSpray(dt, pos, q, SP.hull.spray, V, st.afloat ? 0.6 + 0.1 * st.afloat : 0, lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT), seaT); else noSpray();
     if (st.afloat && SP.hull) {
         // the hull: a wake that narrows as it climbs onto the step; the bow throws water aside while it ploughs, and
         // planing it leaves two flat sheets from the chines at the step
         const Y = SP.hull.spray, k = smooth(Y.v[0], Y.v[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V));
+        // a few drops torn off the sheets (plane/spray.js), thrown further
         _sr.set(1, 0, 0).applyQuaternion(q);
-        sprayAcc += dt * (V > 2 && st.wheels === 0 ? 10 + 60 * k : 0) * (0.35 + 0.65 * Math.min(1, st.afloat / 6));
+        sprayAcc += dt * (V > 4 && st.wheels === 0 ? 4 + 9 * k : 0);
         while (sprayAcc >= 1) {
             sprayAcc -= 1;
             const s = Math.random() < 0.5 ? -1 : 1, a = Y.plough, b = Y.plane, r = Math.random();
-            _sp.set(s * (a[0] + (b[0] - a[0]) * k), 0, a[2] + (b[2] - a[2]) * k + r * (0.7 + 1.2 * k)).applyQuaternion(q).add(pos); _sp.y = h + 0.04 + 0.1 * r;
-            _sv2.copy(_sr).multiplyScalar(s * (1.2 + 0.20 * V) * (0.6 + 0.8 * r)); _sv2.x += vel.x * 0.35; _sv2.z += vel.z * 0.35; _sv2.y = (0.9 + 0.09 * V) * (0.5 + 0.8 * Math.random());
-            emit(_sp, { n: 1, color: "#ffffff", vel: _sv2, size: 0.16 + 0.26 * k, grow: 1.0 + 1.6 * k, life: 0.35 + 0.35 * k, spread: 0.25, up: 0, speed: 0.5 + 0.03 * V, opacity: 0.35 + 0.3 * k });
+            _sp.set(s * (a[0] + (b[0] - a[0]) * k + 0.4), 0, a[2] + (b[2] - a[2]) * k + 0.8 + r).applyQuaternion(q).add(pos); _sp.y = h + 0.2;
+            _sv2.copy(_sr).multiplyScalar(s * (0.8 + 0.2 * V) * (0.6 + 0.6 * r)); _sv2.x += vel.x * 0.3; _sv2.z += vel.z * 0.3; _sv2.y = 0.8 + 0.06 * V;
+            emit(_sp, { n: 1, color: "#ffffff", vel: _sv2, size: 0.12 + 0.2 * k, grow: 0.9 + 0.9 * k, life: 0.4, spread: 0.2, up: 0, speed: 0.5, opacity: 0.22 });
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
@@ -401,7 +404,7 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, wheelAt,
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, spraying, wheelAt,
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,
