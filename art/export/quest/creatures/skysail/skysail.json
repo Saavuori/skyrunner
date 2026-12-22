@@ -141,7 +141,7 @@
    "node": "skysail_LOD2",
    "herd_node": "skysail_herd_LOD2",
    "triangles": 474,
-   "vertices": 342,
+   "vertices": 435,
    "to_m": 350
   },
   {
@@ -149,7 +149,7 @@
    "node": null,
    "herd_node": "skysail_herd_LOD3",
    "triangles": 228,
-   "vertices": 152,
+   "vertices": 221,
    "to_m": 3000
   }
  ],

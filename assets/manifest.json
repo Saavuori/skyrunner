@@ -2255,24 +2255,24 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 1,
-      "size": 47883
+      "version": 2,
+      "size": 47890
     },
     {
       "id": "creature.duckbill",
       "path": "creatures/duckbill.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 275204
+      "version": 3,
+      "size": 276644
     },
     {
       "id": "creature.duckbill.herd",
       "path": "creatures/duckbill_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 124152
+      "version": 2,
+      "size": 131216
     },
     {
       "id": "creature.duckbill.bones",
@@ -2391,16 +2391,16 @@
       "path": "creatures/sauropod.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 397952
+      "version": 3,
+      "size": 398860
     },
     {
       "id": "creature.sauropod.herd",
       "path": "creatures/sauropod_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 144552
+      "version": 2,
+      "size": 150176
     },
     {
       "id": "creature.sauropod.bones",
@@ -2415,16 +2415,16 @@
       "path": "creatures/sauropod_young.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 322276
+      "version": 3,
+      "size": 323188
     },
     {
       "id": "creature.sauropod_young.herd",
       "path": "creatures/sauropod_young_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 144620
+      "version": 2,
+      "size": 150244
     },
     {
       "id": "creature.sauropod_young.bones",
@@ -2439,16 +2439,16 @@
       "path": "creatures/skysail.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 227400
+      "version": 3,
+      "size": 229124
     },
     {
       "id": "creature.skysail.herd",
       "path": "creatures/skysail_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 100896
+      "version": 2,
+      "size": 108672
     },
     {
       "id": "creature.skysail.bones",
@@ -2463,16 +2463,16 @@
       "path": "creatures/horned.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 276576
+      "version": 3,
+      "size": 277856
     },
     {
       "id": "creature.horned.herd",
       "path": "creatures/horned_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 147464
+      "version": 2,
+      "size": 153416
     },
     {
       "id": "creature.horned.bones",
@@ -2487,16 +2487,16 @@
       "path": "creatures/hunter.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 261232
+      "version": 3,
+      "size": 262472
     },
     {
       "id": "creature.hunter.herd",
       "path": "creatures/hunter_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 142864
+      "version": 2,
+      "size": 149976
     },
     {
       "id": "creature.hunter.bones",
@@ -2511,16 +2511,16 @@
       "path": "creatures/armoured.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 279104
+      "version": 3,
+      "size": 280432
     },
     {
       "id": "creature.armoured.herd",
       "path": "creatures/armoured_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 157432
+      "version": 2,
+      "size": 164880
     },
     {
       "id": "creature.armoured.bones",
@@ -2535,16 +2535,16 @@
       "path": "creatures/runner.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 165592
+      "version": 3,
+      "size": 166740
     },
     {
       "id": "creature.runner.herd",
       "path": "creatures/runner_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 69280
+      "version": 2,
+      "size": 75240
     },
     {
       "id": "creature.runner.bones",
@@ -2559,16 +2559,16 @@
       "path": "creatures/marine.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 300544
+      "version": 3,
+      "size": 301280
     },
     {
       "id": "creature.marine.herd",
       "path": "creatures/marine_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 107080
+      "version": 2,
+      "size": 111700
     },
     {
       "id": "creature.marine.bones",

@@ -134,7 +134,7 @@
    "node": "horned_LOD2",
    "herd_node": "horned_herd_LOD2",
    "triangles": 672,
-   "vertices": 498,
+   "vertices": 570,
    "to_m": 260
   },
   {
@@ -142,7 +142,7 @@
    "node": null,
    "herd_node": "horned_herd_LOD3",
    "triangles": 230,
-   "vertices": 158,
+   "vertices": 210,
    "to_m": 1600
   }
  ],

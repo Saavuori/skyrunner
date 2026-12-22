@@ -147,6 +147,8 @@ def model(id_, D):
             W = np.zeros((len(V), len(names)), 'f4'); d, i = tree.query(np.hstack([V, N * .03 * D.SIZE]), k=4); w = 1 / (d + 1e-4) ** 2; w /= w.sum(1, keepdims=True)
             W[:] = (Ws0[i] * w[..., None]).sum(1)
             for b in set(z['bone']) - {'', '*'}: W[z['bone'] == b] = 0; W[z['bone'] == b, names.index(b)] = 1
+            if lod >= 2:      # so coarse that a face can cover a whole chart: take the chart of the finest model's nearest face
+                sk = np.flatnonzero(H[0]['mat'] == 'skin'); fn = lambda v, f: np.hstack([v[f].mean(1), normalize(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])) * .06 * D.SIZE]); _, q = cKDTree(fn(V0, F0[sk])).query(fn(V, F)); ch = [nm0[ch0[sk[a]]] if m == 'skin' else c for a, m, c in zip(q, z['mat'], ch)]
             W = sheets(z, W, names); uv = np.zeros((len(F), 3, 2), 'f4')
             for c in set(ch):
                 k = np.array([x == c for x in ch]); src = np.flatnonzero(ch0 == nm0.index(c)) if c in nm0 else np.arange(len(F0))

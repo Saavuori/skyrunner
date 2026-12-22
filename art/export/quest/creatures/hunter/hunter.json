@@ -141,7 +141,7 @@
    "node": "hunter_LOD2",
    "herd_node": "hunter_herd_LOD2",
    "triangles": 676,
-   "vertices": 507,
+   "vertices": 569,
    "to_m": 300
   },
   {
@@ -149,7 +149,7 @@
    "node": null,
    "herd_node": "hunter_herd_LOD3",
    "triangles": 150,
-   "vertices": 94,
+   "vertices": 180,
    "to_m": 2000
   }
  ],

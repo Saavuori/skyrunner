@@ -128,7 +128,7 @@
    "node": "marine_LOD2",
    "herd_node": "marine_herd_LOD2",
    "triangles": 510,
-   "vertices": 389,
+   "vertices": 430,
    "to_m": 320
   },
   {
@@ -136,7 +136,7 @@
    "node": null,
    "herd_node": "marine_herd_LOD3",
    "triangles": 118,
-   "vertices": 70,
+   "vertices": 125,
    "to_m": 1800
   }
  ],

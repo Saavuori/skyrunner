@@ -125,7 +125,7 @@
    "node": "armoured_LOD2",
    "herd_node": "armoured_herd_LOD2",
    "triangles": 628,
-   "vertices": 520,
+   "vertices": 587,
    "to_m": 210
   },
   {
@@ -133,7 +133,7 @@
    "node": null,
    "herd_node": "armoured_herd_LOD3",
    "triangles": 136,
-   "vertices": 84,
+   "vertices": 172,
    "to_m": 1200
   }
  ],

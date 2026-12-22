@@ -98,7 +98,7 @@ def frame_of(b): i = b.info['bounds_gltf']; return Vector((i['max'][0], i['max']
 
 
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--') + 1:]; mode, id_, out = a[0], a[1], a[-1]; tmp = lambda i: os.path.join(BUILD, f'r_{mode}_{i}.png')
+    a = sys.argv[sys.argv.index('--') + 1:]; mode, id_, out = a[0], a[1], a[-1]; tmp = lambda i: os.path.join(BUILD, f'r_{id_}_{mode}_{i}.png')
     if mode == 'side':
         s = setup(1500, 900); ground(); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; H = hi.z; mid = -(hi.y + lo.y) / 2; air = b.info.get('air'); z0 = 3.2 if air else 2.0 if b.info.get('water') else 0; small = L < 8 and not air; b.place(0, 0, z=z0)
         clip = 'idle' if 'idle' in b.acts else list(b.acts)[0]; b.play(clip, .1); person(*((hi.x + 1.0 + .03 * L, -hi.y * .55) if not small else (.1, -hi.y - .75, 20))); span = max(L * 1.12, H * 1.9, hi.x * 2.4) if not small else max(L + 2.2, 3.4); mid -= .6 if small else 0; ims = []

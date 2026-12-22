@@ -140,7 +140,7 @@
    "node": "sauropod_LOD2",
    "herd_node": "sauropod_herd_LOD2",
    "triangles": 760,
-   "vertices": 550,
+   "vertices": 600,
    "to_m": 380
   },
   {
@@ -148,7 +148,7 @@
    "node": null,
    "herd_node": "sauropod_herd_LOD3",
    "triangles": 150,
-   "vertices": 98,
+   "vertices": 165,
    "to_m": 2500
   }
  ],

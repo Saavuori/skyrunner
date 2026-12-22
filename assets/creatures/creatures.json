@@ -183,7 +183,7 @@
      "node": "sauropod_LOD2",
      "herd_node": "sauropod_herd_LOD2",
      "triangles": 760,
-     "vertices": 550,
+     "vertices": 600,
      "to_m": 380
     },
     {
@@ -191,7 +191,7 @@
      "node": null,
      "herd_node": "sauropod_herd_LOD3",
      "triangles": 150,
-     "vertices": 98,
+     "vertices": 165,
      "to_m": 2500
     }
    ],
@@ -468,7 +468,7 @@
      "node": "sauropod_young_LOD2",
      "herd_node": "sauropod_young_herd_LOD2",
      "triangles": 760,
-     "vertices": 550,
+     "vertices": 600,
      "to_m": 180
     },
     {
@@ -476,7 +476,7 @@
      "node": null,
      "herd_node": "sauropod_young_herd_LOD3",
      "triangles": 150,
-     "vertices": 98,
+     "vertices": 165,
      "to_m": 1100
     }
    ],
@@ -746,7 +746,7 @@
      "node": "horned_LOD2",
      "herd_node": "horned_herd_LOD2",
      "triangles": 672,
-     "vertices": 498,
+     "vertices": 570,
      "to_m": 260
     },
     {
@@ -754,7 +754,7 @@
      "node": null,
      "herd_node": "horned_herd_LOD3",
      "triangles": 230,
-     "vertices": 158,
+     "vertices": 210,
      "to_m": 1600
     }
    ],
@@ -1015,7 +1015,7 @@
      "node": "armoured_LOD2",
      "herd_node": "armoured_herd_LOD2",
      "triangles": 628,
-     "vertices": 520,
+     "vertices": 587,
      "to_m": 210
     },
     {
@@ -1023,7 +1023,7 @@
      "node": null,
      "herd_node": "armoured_herd_LOD3",
      "triangles": 136,
-     "vertices": 84,
+     "vertices": 172,
      "to_m": 1200
     }
    ],
@@ -1297,7 +1297,7 @@
      "node": "duckbill_LOD2",
      "herd_node": "duckbill_herd_LOD2",
      "triangles": 592,
-     "vertices": 444,
+     "vertices": 521,
      "to_m": 260
     },
     {
@@ -1305,7 +1305,7 @@
      "node": null,
      "herd_node": "duckbill_herd_LOD3",
      "triangles": 138,
-     "vertices": 88,
+     "vertices": 158,
      "to_m": 1600
     }
    ],
@@ -1582,7 +1582,7 @@
      "node": "hunter_LOD2",
      "herd_node": "hunter_herd_LOD2",
      "triangles": 676,
-     "vertices": 507,
+     "vertices": 569,
      "to_m": 300
     },
     {
@@ -1590,7 +1590,7 @@
      "node": null,
      "herd_node": "hunter_herd_LOD3",
      "triangles": 150,
-     "vertices": 94,
+     "vertices": 180,
      "to_m": 2000
     }
    ],
@@ -1858,7 +1858,7 @@
      "node": "runner_LOD2",
      "herd_node": "runner_herd_LOD2",
      "triangles": 256,
-     "vertices": 249,
+     "vertices": 305,
      "to_m": 110
     },
     {
@@ -1866,7 +1866,7 @@
      "node": null,
      "herd_node": "runner_herd_LOD3",
      "triangles": 74,
-     "vertices": 44,
+     "vertices": 112,
      "to_m": 420
     }
    ],
@@ -2143,7 +2143,7 @@
      "node": "skysail_LOD2",
      "herd_node": "skysail_herd_LOD2",
      "triangles": 474,
-     "vertices": 342,
+     "vertices": 435,
      "to_m": 350
     },
     {
@@ -2151,7 +2151,7 @@
      "node": null,
      "herd_node": "skysail_herd_LOD3",
      "triangles": 228,
-     "vertices": 152,
+     "vertices": 221,
      "to_m": 3000
     }
    ],
@@ -2412,7 +2412,7 @@
      "node": "marine_LOD2",
      "herd_node": "marine_herd_LOD2",
      "triangles": 510,
-     "vertices": 389,
+     "vertices": 430,
      "to_m": 320
     },
     {
@@ -2420,7 +2420,7 @@
      "node": null,
      "herd_node": "marine_herd_LOD3",
      "triangles": 118,
-     "vertices": 70,
+     "vertices": 125,
      "to_m": 1800
     }
    ],

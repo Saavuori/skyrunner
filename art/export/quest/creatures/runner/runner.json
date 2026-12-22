@@ -132,7 +132,7 @@
    "node": "runner_LOD2",
    "herd_node": "runner_herd_LOD2",
    "triangles": 256,
-   "vertices": 249,
+   "vertices": 305,
    "to_m": 110
   },
   {
@@ -140,7 +140,7 @@
    "node": null,
    "herd_node": "runner_herd_LOD3",
    "triangles": 74,
-   "vertices": 44,
+   "vertices": 112,
    "to_m": 420
   }
  ],
