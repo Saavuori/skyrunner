@@ -39,10 +39,20 @@ heights, placement or the determinism fixtures.
 o.hz   = dot(v.hzA, _SunA) + dot(v.hzB, _SunB);
 o.open = 1 - (dot(v.hzA, v.hzA) + dot(v.hzB, v.hzB)) * 0.125;
 // fragment
-half sun = smoothstep(i.hz - 0.025, i.hz + 0.025, _SunSin + 0.004) * (1 - i.canopy * 0.6);
+// _Soft 0.025 at a high sun to 0.06 at a low one, _Glow 0 to 0.5 (landLightHour in src/render/landlight.js)
+half past = max(smoothstep(i.hz - _Soft, i.hz + _Soft, _SunSin + 0.004), smoothstep(i.hz - 0.4, i.hz + 0.02, _SunSin) * _Glow);
+half sun = past * (1 - i.canopy * 0.6);
 half sky = i.open * (1 - i.canopy * 0.45);
 half3 lit = albedo * (_SunColor * saturate(dot(n, _SunDir)) * sun + Ambient(n) * sky);
 ```
+
+The shade is only believable with light in it: `Ambient(n)` needs the sunlight the ground sends back up as well as the sky
+(`SHADE` in `src/data/surfaces.js`, used in `src/world/daytime.js`). Without it, cliffs facing away from the sun come out black
+or blue. Set the globals a few times a second, not every frame. Props read the same horizons at their place; the aircraft takes one
+number a frame, a walk over the heights towards the sun (`sunPast` in `src/world/scanground.js`).
+
+Colours to multiply the scans by: `GRASS_TONES` (and `GRASS_BALANCED` where only colour and height are read), `SOIL_TONE`, and
+for the runway `ASPHALT` (tint, contrast, and the same scan again at 0.22 of its size for grain, within 90 m).
 
 ### Blending two surfaces
 

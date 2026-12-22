@@ -812,11 +812,39 @@ Whole frames, old → new, on the merged build. `tests/perf.js` (WebGPU, real ti
 | Balanced | 8.45 → 10.22 ms | 7.34 → 8.19 ms |
 | Balanced, the calmest round | 5.6 → 6.8 ms | 4.9 → 5.5 ms |
 
-So the live run has Balanced 0.6 to 1.8 ms slower. Frames stepped by hand at 1280×720 with a wait for the GPU, old and
-new in turn, don't show it (medians): Balanced 4.40 → 4.41 ms on WebGPU (11 rounds) and 3.49 → 3.64 ms on WebGL2 (9),
-High 27.2 → 25.5 ms on WebGPU (9) and 21.7 → 19.8 ms on WebGL2 (7). Rounds of the same build differ by more than these gaps (2.0 to 8.1 ms on
-Balanced), and the cause of the live gap isn't found; warm-up after loading is a guess. **Whether Balanced is slower
-in play is open: run `tests/perf.js` again on an idle machine.** `perf.js --webgl` has not been run for this change.
+So those rounds had Balanced 0.6 to 1.8 ms slower. It was looked into again in the fix round (the tables above are from before it):
+
+- **One cause found and removed.** Balanced's frame made some 50 more uniform writes with the new look (582 → 633 `writeBuffer`
+  calls at the strip; High 1,972 → 2,203): the sun's place among the horizons changed every frame, and three.js writes it again for
+  each material that uses it. Set twice a second instead, it is 592 on Balanced and 2,079 on High. Draws, pipelines, bind groups and
+  triangles are all but equal between the looks.
+- **Parts switched off one at a time** (ground, land shade, bark and leaves, grade; before that change; Balanced, WebGPU, pages stepped in turn, PC
+  36% busy): render() 1.40 ms old and new, and within 0.1 ms with any part off. None of them stands out.
+- **Stepped in turn after it**, CPU time in render(), median difference new − old of 24 pairs (High: 12):
+
+| | PC busy | render() old | new | difference |
+| --- | --- | --- | --- | --- |
+| Balanced, strip, WebGPU | 50% | 1.65 ms | 1.70 ms | +0.05 ms |
+| Balanced, climb-out, WebGPU | 43% | 0.79 ms | 0.76 ms | +0.02 ms |
+| Balanced, strip, WebGL2 | 36% | 2.37 ms | 2.52 ms | +0.17 ms |
+| Balanced, climb-out, WebGL2 | 42% | 0.98 ms | 1.09 ms | +0.13 ms |
+| High, strip, WebGPU | 52% | 8.54 ms | 8.88 ms | +0.55 ms |
+| High, strip, WebGL2 | 41% | 8.89 ms | 8.50 ms | −0.27 ms |
+
+- **`tests/perf.js` on the finished build**, Balanced, order old new new old old new new old, 8 s scenes, whole frame in ms. The PC was never idle:
+  Unity test runs by another job came and went, so its load (all cores, this run included) is beside each run.
+
+| | old (PC busy) | median | new (PC busy) | median |
+| --- | --- | --- | --- | --- |
+| WebGPU, strip | 2.10 (48%), 3.90 (61%), 2.94 (54%), 3.94 (68%) | 3.42 | 3.60 (66%), 2.65 (54%), 1.99 (38%), 3.00 (56%) | 2.83 |
+| WebGPU, climb-out | 2.07, 2.11, 1.87, 3.30 | 2.09 | 2.65, 1.65, 1.82, 2.20 | 2.01 |
+| WebGL2, strip | 3.16 (51%), 3.62 (55%), 4.69 (68%), 6.96 (94%) | 4.16 | 3.17 (63%), 2.49 (46%), 4.15 (42%), 2.92 (48%) | 3.04 |
+| WebGL2, climb-out | 1.76, 3.54, 3.54, 8.30 | 3.54 | 2.96, 3.10, 3.13, 2.94 | 3.03 |
+
+The frame time follows the PC's load more than the look, and the old look had the busier runs, so this does not show the new
+one to be faster; it shows no slowdown on WebGPU. On WebGL2 the stepped pairs have it 0.1 to 0.2 ms slower. The writes removed
+are too few to explain all of the first gap, which did not come back. Not measured: an idle PC, a phone, and the ground's own draw time (first table)
+after the fix round, which added one noise lookup to it.
 
 Working out the horizons takes 11 to 24 ms on High and 4 to 7 ms on Balanced, once, when Home Key is built. The scans add
 0.80 MB to what a phone fetches (ten colour and ten height pictures of 512²) and 8.95 MB on High, on demand, on top

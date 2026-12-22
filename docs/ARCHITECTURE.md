@@ -1030,7 +1030,8 @@ draws it, the trees and the grade as before; `?surfaces=new` as now; `DEFAULT_LO
 - **The ground** (`world/scanground.js`): the same weights per vertex as the painted ground (`splatWeights`), so what
   grows and stands where is unchanged. Over the layers: tone over 9 to 160 m, the rock's own large shapes (the same scan at
   fourteen times its size), sand wet as far as the last wave and a line of drift above it, the rain's wetness, foam. The
-  strip and apron (`stripMaterial`) have paving joints and a broken edge.
+  strip and apron (`stripMaterial`) have paving joints and a broken edge. Sand thins out over the grass in tongues and patches, but
+  stays whole on the beach (below 3 m). `GRASS_TONES`, `GRASS_BALANCED`, `SOIL_TONE` and `ASPHALT` set the scans' colours and the runway's grain.
 
 ## Light on the land
 
@@ -1042,6 +1043,17 @@ scene) and the share of open sky (one less the mean of the squares), which darke
 adds the shade under the trees. All of it is per vertex but one `smoothstep`; it scales the sun's light alone
 (`builtinShadowContext`) and the ambient occlusion. On High the shadow cascades draw the trees' shadows as before; on Balanced
 the canopy stands in for them. It reads heights and writes none.
+
+A hill's shadow has a soft edge that widens as the sun sinks, with some of the glow round the sun still reaching ground from
+which the sun itself is just hidden (`pastHorizon`, `landLightHour` in `render/landlight.js`). The light in the shade is
+`SHADE` in `src/data/surfaces.js`, set by `world/daytime.js`: sunlight sent back up by the ground (the hemisphere light's lower half),
+and at a low sun a stronger, less blue sky and a stronger sun. This part is for the whole game, not only the test area.
+
+What stands on the land takes the same shade: `inLandLight(material)` for plants, props and the airfield's things (each looks its place
+up in the horizons), `inCraftLight` for the aircraft (one number a frame, `sunPast`, a walk over the height grid towards the
+sun). three.js leaves the shade out of any mesh with `receiveShadow` off, so a mesh without shadows needs it on and the
+material's `alone` option, or it glows in the shade. The uniforms behind the shade are in nearly every material and three.js writes each
+material's copy when one changes, so `scanFrame` sets them twice a second, not every frame.
 
 ## Colour
 

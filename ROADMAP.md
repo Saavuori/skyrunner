@@ -33,6 +33,9 @@ Much of the "next level" list is already in the game:
   at any hour, with no shadow map; written to be ported to the VR build as it is.
 - **Trees:** scanned bark, a colour of its own for each tree, sun through the far side of a leaf.
 - **Colour:** the grade is a 32³ table (`src/render/grade.js`), the same one for the web and Unity.
+- **A fix round:** evening light and bounced sunlight in the shade, neutral grey cliffs in place of black and blue ones, a darker
+  and grainier runway, sand that thins out into the grass, greener grass and browner soil, and the hills' shadow on props,
+  buildings and the aircraft. Fewer uniform writes a frame.
 - **Next:** the other islands and the streamed ground; the leaf cards themselves (still cut-outs); a finer ground mesh, as the
   hills are smooth between points 7.5 m apart.
 ## Prehistoric animals for the epic islands (22 December 2026)
