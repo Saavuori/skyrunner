@@ -454,3 +454,77 @@ def seal_on_rock(b):
         if b.hi():
             b.blob((0, -0.865, z0 + 0.535), 0.016, 'plain_dark', n=4, m=1, noise=0.0)
     b.pivot('neck', (0, -0.45, 0.65)); b.pivot('flippers', (0, 0.8, 0.5))
+
+
+# ---------------------------------------------------------------- the Stone Choir's (docs/EPIC_ISLANDS.md)
+@asset('tropicbird', 'wildlife', 'a white tropicbird in flight, wings spread 1 m, two long tail streamers (each wing its own node)', ['air'], ['tropical'], per100=0.0, spacing=8, cluster=(1, 4, 30),
+       shade=False, lod0_to=25, cull=400, near=['cliff', 'shore', 'water'], align='upright',
+       anim='the child nodes wing_L and wing_R turn about their origins (the shoulders) on the body\'s long axis: quick shallow beats, +-20 degrees',
+       note='the origin is the body\'s centre: place it in the air before a cliff')
+def tropicbird(b):
+    b.ao = None
+    sp = [(0.17, 0.0, 0.016, 0.013), (0.09, 0.0, 0.045, 0.037), (0.0, 0.0, 0.06, 0.05, 0.055), (-0.1, 0.005, 0.056, 0.048, 0.05), (-0.16, 0.012, 0.038, 0.036), (-0.2, 0.016, 0.03, 0.028)]
+    _flyer(b, sp, '#fbfaf4', (-0.225, 0.018), 0.034, (0.07, 0.013, '#e0582a', 0.006), 0.47, [-0.02, -0.07, -0.09, -0.02, 0.12], [0.13, 0.14, 0.12, 0.08, 0.02],
+           [0.0, 0.03, 0.05, 0.045, 0.02], '#f6f5ee', (0.08, 0.016, 0.03, '#fbfaf4', 0.0), (0.036, -0.09, 0.025))
+    for s in (-1, 1):
+        # the streamers, as long again as the bird
+        b.tube([(s * 0.008, 0.2, 0.0), (s * 0.02, 0.45, 0.012), (s * 0.035, 0.72, -0.012)], [0.008, 0.006, 0.003], 'plain_white', n=3, tint='#fbfaf4', tip=True, sw=0.8)
+
+
+@asset('dolphin', 'wildlife', 'a slim grey dolphin, 2.3 m (the origin is the middle of its body; the tail is its own node)', ['water'], ['temperate', 'tropical'], per100=0.0, spacing=4,
+       cluster=(3, 9, 12), shade=False, lod0_to=60, cull=700, near=['shore', 'reef', 'boat'], align='upright',
+       anim='the whole animal goes over an arc out of the water and in again, its nose along the arc; the child node tail beats up and down +-25 degrees',
+       note='in water deeper than 4 m, in schools')
+def dolphin(b):
+    b.ao = None
+    skin = grad('#e4e6e2', '#4d5a66', -0.12, 0.06)
+    sp = [(0.62, 0.02, 0.07, 0.1), (0.36, 0.01, 0.15, 0.17, 0.17), (0.05, 0.0, 0.2, 0.2, 0.21), (-0.3, 0.0, 0.205, 0.2, 0.2), (-0.6, 0.0, 0.17, 0.18, 0.165), (-0.8, -0.01, 0.12, 0.13, 0.12),
+          (-0.88, -0.035, 0.055, 0.05, 0.05), (-1.03, -0.05, 0.038, 0.03, 0.03)]
+    body(b, sp, 'seal', n=10, tint=skin, tip1=0.03)
+    # the back fin, swept, and the two in front
+    b._add([(0, -0.12, 0.18), (0, 0.2, 0.14), (0, 0.24, 0.36), (0, 0.13, 0.39)], [([0, 1, 2, 3], [(0.1, 0.1), (0.1, 0.8), (0.9, 0.8), (0.9, 0.4)])], 'seal', tint='#46525e', ds=True)
+    for s in (-1, 1):
+        b._add([(s * 0.16, -0.5, -0.1), (s * 0.17, -0.28, -0.12), (s * 0.42, -0.1, -0.24), (s * 0.4, -0.22, -0.22)],
+               [([0, 1, 2, 3][::s], [(0.1, 0.1), (0.1, 0.6), (0.9, 0.6), (0.9, 0.2)][::s])], 'seal', tint='#46525e', ds=True)
+        eye(b, (s * 0.115, -0.79, 0.0), 0.014)
+    with b.node('tail', (0, 0.6, 0.02)):
+        body(b, [(1.06, 0.02, 0.03, 0.035), (0.85, 0.02, 0.045, 0.065), (0.6, 0.02, 0.072, 0.102)], 'seal', n=8, tint=skin, sw=0.6)
+        for s in (-1, 1):
+            b._add([(0, 0.98, 0.02), (s * 0.3, 1.18, 0.02), (s * 0.27, 1.24, 0.02), (0, 1.12, 0.02)],
+                   [([0, 1, 2, 3][::s], [(0.1, 0.1), (0.9, 0.3), (0.9, 0.6), (0.1, 0.8)][::s])], 'seal', tint='#46525e', ds=True, sw=1.0)
+
+
+@asset('turtle_swimming', 'wildlife', 'a green sea turtle swimming, 1.1 m long (each front flipper its own node: wing_L, wing_R)', ['water'], ['tropical'], per100=0.0, spacing=10, cluster=(1, 3, 15),
+       shade=False, lod0_to=30, cull=300, near=['reef', 'beach'], align='upright',
+       anim='the child nodes wing_L and wing_R turn about their origins on the body\'s long axis: slow beats, +-30 degrees', note='0.3 m under the surface of clear water 1.5 to 6 m deep')
+def turtle_swimming(b):
+    b.ao = None
+    b.blob((0, 0.02, -0.06), (0.37, 0.47, 0.2), 'seal', n=10, m=4, noise=0.02, bottom=-0.08, seed=3, tint=grad('#c9bd8a', '#5d6236', -0.1, 0.03))
+    body(b, [(-0.4, 0.0, 0.085, 0.07), (-0.52, 0.015, 0.075, 0.065), (-0.63, 0.015, 0.07, 0.06), (-0.71, 0.0, 0.04, 0.035)], 'seal', n=7, tint='#8f8a55', tip1=0.02)
+    for s, name in ((1, 'wing_L'), (-1, 'wing_R')):
+        eye(b, (s * 0.062, -0.65, 0.03), 0.01)
+        with b.node(name, (s * 0.26, -0.27, -0.02)):
+            b._add([(s * 0.24, -0.36, -0.02), (s * 0.27, -0.2, -0.02), (s * 0.55, -0.12, 0.0), (s * 0.78, 0.1, 0.0), (s * 0.6, -0.3, 0.0)],
+                   [([0, 1, 2, 3, 4][::s], [(0.1, 0.1), (0.1, 0.6), (0.5, 0.7), (0.9, 0.6), (0.5, 0.1)][::s])], 'seal', tint='#7c7a48', ds=True, sw=0.8)
+        b._add([(s * 0.2, 0.32, -0.04), (s * 0.12, 0.42, -0.04), (s * 0.24, 0.64, -0.04), (s * 0.36, 0.55, -0.04)],
+               [([0, 1, 2, 3][::-s], [(0.1, 0.1), (0.1, 0.6), (0.9, 0.6), (0.9, 0.2)][::-s])], 'seal', tint='#7c7a48', ds=True, sw=0.5)
+
+
+@asset('monkey_sitting', 'wildlife', 'a long-tailed grey monkey sitting, 0.55 m tall (the head is its own node, neck; the tail hangs down behind)', ['forest_floor', 'shore_rocks', 'settlement'], ['tropical'],
+       per100=0.02, spacing=3, cluster=(2, 9, 8), lod0_to=25, cull=250, near=['cliff', 'big_tree', 'fence_section'], align='upright',
+       anim='the child node neck nods and turns +-40 degrees about its origin; the tail swings by UV2 x', note='at the edges of cliffs and on walls, looking out')
+def monkey_sitting(b):
+    b.ao = (0.06, 0.75)
+    coat = grad('#b8b2a4', '#6a655c', 0.1, 0.4)
+    body(b, [(0.1, 0.06, 0.09, 0.07), (0.07, 0.15, 0.115, 0.1, 0.1), (0.02, 0.28, 0.1, 0.085, 0.09), (-0.02, 0.38, 0.085, 0.07, 0.075), (-0.035, 0.44, 0.045, 0.045)], 'fur', n=8, tint=coat, tip0=0.02)
+    for s in (-1, 1):
+        # the knees up, the hands on them
+        b.tube([(s * 0.07, 0.05, 0.08), (s * 0.13, -0.13, 0.22), (s * 0.1, -0.12, 0.03), (s * 0.1, -0.2, 0.015)], [0.055, 0.036, 0.022, 0.016], 'fur', n=5, tint=coat, cap=(True, True))
+        b.tube([(s * 0.085, -0.02, 0.39), (s * 0.15, -0.05, 0.27), (s * 0.12, -0.17, 0.23)], [0.032, 0.024, 0.016], 'fur', n=5, tint=coat, cap=(True, True))
+    b.tube([(0, 0.13, 0.05), (0, 0.24, 0.03), (0.03, 0.33, -0.1), (0.02, 0.31, -0.32), (0.05, 0.36, -0.46)], [0.022, 0.018, 0.016, 0.014, 0.012], 'fur', n=5, tint='#6a655c', cap=(True, True), sw=0.8)
+    with b.node('neck', (0, -0.03, 0.43)):
+        b.blob((0, -0.045, 0.485), (0.07, 0.075, 0.072), 'fur', n=8, m=3, noise=0.0, tint=grad('#8f897c', '#5c574e', 0.44, 0.53), sw=0.6)
+        b.blob((0, -0.105, 0.47), (0.04, 0.035, 0.035), 'fur', n=6, m=2, noise=0.0, tint='#3a332e', sw=0.7)
+        for s in (-1, 1):
+            b.blob((s * 0.07, -0.03, 0.49), (0.012, 0.022, 0.026), 'fur', n=5, m=1, noise=0.0, tint='#4a433c', sw=0.7)
+            eye(b, (s * 0.024, -0.118, 0.495), 0.008)

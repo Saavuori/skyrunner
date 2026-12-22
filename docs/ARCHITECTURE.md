@@ -336,8 +336,9 @@ the crater lies in shadow until the sun clears the rim. Trees: chunks of 704 m, 
 horizon from Home Key.
 
 **Finds** (`finds.js`): `look(save, p, q, cond)` tests the path flown between two looks (every `CADENCE`, in the physics
-steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `near` (a radius and a height),
-`land` (from `game.js arrive`). `save.finds` keeps their IDs in order.
+steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `run` (a row of `gates` crossed one after
+another, either way, `within` so many seconds; how far along it a flight is, is kept in the plain object `runs` that `tick.js` owns and
+empties at take-off), `near` (a radius and a height; `night`, or `hours: [from, to]` of the day), `land` (from `game.js arrive`). `save.finds` keeps their IDs in order.
 
 **Animals** (`life`): one instanced draw an entry, moved in the vertex shader. A record with `creature` looks for the asset
 `epic.creature.<name>` in the manifest (a GLB; its first clip plays) and is left out while it isn't listed.
@@ -379,6 +380,22 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
+
+**The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
+
+- `stone: "lime"` dresses the island in the scanned surfaces (`data/surfaces.js` STONES: which scan for rock, grass, forest floor and sand,
+  and the rock's colours). `groundMat` keeps the broad colours as they were and lays each scan over them as its share of its own average, so
+  the far mesh, the tiles and the solids agree; near rock takes a second, larger copy on High so it never repeats, and the scans' normals.
+  The library is fetched when the island's view is made and the materials are made again with it (`dress`). `?surfaces=old` leaves it out.
+- `detail` multiplies how far off tiles split and how fine the far mesh is: slender pillars turn to tents on a 44 m grid.
+- A solid with `unseen: true` is hit but not drawn (the rope bridge, which `relics` draws).
+- `relics` also makes `bridge`, `stair` (steps along a path of [x, y, z]), `garden`, `shrine` and `junk`. `glow` with `sea: true` is light in the
+  water that brightens round the camera.
+- `life`: `leap` (a school goes round a ring together, in and out of the water), `swim` with `sea: -1.4` (in the sea, in water at least that deep
+  and under 3 m, where it can be seen), and `hours`.
+- `tones` are the notes its stones hum: each two detuned oscillators a partial, a breath of filtered noise and a slow swell, as loud as
+  `toneAt` (`world/epic.js`) says from how far it is. At most eight, so about 40 oscillators, silent (gain 0) away from the island.
+- `word: "<island>"`: anybody may sight and chart it, but it is only talked of once that island's finds are complete (`clue` hides it altogether).
 
 **An island on no chart** has `clue: "<island>"`: `discovery.js` (`clued`) leaves it out of rumours, sightings and charting until every find
 of that island is made (`followClue` then adds the lead at once). A place with `unmarked: true` is ground that happens to be level: no lights, windsock,

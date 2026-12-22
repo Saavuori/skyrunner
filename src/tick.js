@@ -68,9 +68,9 @@ export function remapPose(mp, turn) { mp(prev.pos); prev.q.premultiply(turn); }
 // and the count start again with every leg.
 const EXPLORE_STEPS = Math.round(CADENCE / STEP);
 let exploreN = 0, surveying = newSurvey();
-export function exploreReset() { exploreN = 0; surveying = newSurvey(); lookFrom = null; }
+export function exploreReset() { exploreN = 0; surveying = newSurvey(); lookFrom = null; runs = {}; }
 // where the aircraft was at the last look for hidden things (src/finds.js)
-let lookFrom = null;
+let lookFrom = null, runs = {};
 const seenHere = p => { const e = epicAt(p.x, p.z); return e ? seenOn(EL.views.get(e.key)) : null; };
 // the aircraft in the home frame, where the places, the tracks and the map are (world/origin.js); null too far round
 const homeP = new V3();
@@ -80,7 +80,7 @@ function explore() {
     if (!hp) return;
     trackPoint(hp.x, hp.y, hp.z, st.t, st.wheels === 0);
     // the authored islands' hidden things, along the way flown since the last look
-    const here = { x: hp.x, y: hp.y, z: hp.z }, hidden = lookFrom ? look(save, lookFrom, here, { night: isNight(), seen: seenHere(here) }) : [];
+    const here = { x: hp.x, y: hp.y, z: hp.z }, hidden = lookFrom ? look(save, lookFrom, here, { night: isNight(), seen: seenHere(here), clock, runs, t: st.t }) : [];
     lookFrom = here;
     for (const h of hidden) if (h.all) followClue(save, h.isle.key);
     if (hidden.length) { persist(); foundMsg(hidden[hidden.length - 1]); }

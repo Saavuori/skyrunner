@@ -981,6 +981,15 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.spotText = $("mapSheet").textContent; act("tpair").click();
         out.hill = Object.assign(pose(), { top: top[2], off: Math.hypot(st.pos.x - blank.X - top[0], st.pos.z - blank.Z - top[1]) });
         settle(3); out.hill.later = { state: s.state, clear: st.pos.y - s.groundAt(st.pos.x, st.pos.z), v: st.vel.length() };
+        // the Stone Choir: on the map with its strips, and over its stones, clear of everything within 1.5 km, wherever it is asked for
+        const ch = s.epic.epicIsle("choir"), cp = s.epic.epicPlaces().filter(p => ch.D.places.some(q => q.name === p.name)); let least = 1e9, slow = 0, tried = 0;
+        const G = []; for (let x = -4500; x <= 4500; x += 50) for (let z = -4500; z <= 4500; z += 50) { const g = ch.C.ground(x, z); if (g > 40) G.push([x, z, g]); }
+        for (let x = -4000; x <= 4000; x += 800) for (let z = -4000; z <= 4000; z += 800) {
+            const t0 = performance.now(), y = s.devmode.safeHeight(s.world.homeFrame, ch.X + x, ch.Z + z); slow = Math.max(slow, performance.now() - t0); tried++;
+            for (const q of G) if (Math.hypot(q[0] - x, q[1] - z) < 1400) least = Math.min(least, y - q[2]);
+        }
+        const org = ch.D.finds.find(f => f.id === "organist"); s.teleportAir(s.devmode.unitOf(ch.X + org.at[0], ch.Z + org.at[1]));
+        out.choir = Object.assign(pose(), { mapped: cp.length > 0 && cp.every(p => all.includes(p.id)), places: cp.length, least, slow, tried }); settle(3); out.choir.later = { state: s.state, clear: st.pos.y - s.groundAt(st.pos.x, st.pos.z) };
         // open sea, then the far side of the planet and back to the last airstrip
         s.teleportAir(s.devmode.unitOf(-30000, 30000)); out.sea = pose();
         const a = s.devmode.unitOf(0, 0), anti = [-a[0], -a[1], -a[2]];
@@ -999,6 +1008,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("developer mode teleports to a strip and into the air anywhere", dmap.strip.state === "fly" && dmap.strip.on && dmap.strip.up > 0 && dmap.strip.up < 4 && dmap.strip.at === "home.strip.00" && dmap.strip.same
         && aloft(dmap.hill) && dmap.hill.off < 5 && dmap.hill.later.state === "fly" && dmap.hill.later.clear > 100 && aloft(dmap.sea) && aloft(dmap.anti) && dmap.anti.fine && dmap.anti.map && /Teleport here/.test(dmap.anti.spot) && dmap.back.at === "home.strip.00" && Math.abs(dmap.back.x) < 1500 && dmap.dropped,
         JSON.stringify({ strip: dmap.strip, hill: dmap.hill, sea: dmap.sea, anti: dmap.anti, back: dmap.back, dropped: dmap.dropped }));
+    check("developer mode shows the Stone Choir and teleports over it clear of the stones", dmap.choir.mapped && aloft(dmap.choir) && dmap.choir.later.state === "fly" && dmap.choir.later.clear > 100 && dmap.choir.least > 150,
+        `${dmap.choir.places} places on the map ${dmap.choir.mapped}; from ${dmap.choir.tried} spots at least ${Math.round(dmap.choir.least)} m over everything within 1.4 km (${dmap.choir.slow.toFixed(0)} ms at most); ${JSON.stringify(dmap.choir.later)}`);
     check("the map opens from the hub and from the pause menu", amap.area.canvas && amap.button && amap.closed && amap.preview && amap.escape && amap.listSel && amap.pauseOffers && amap.flight.open && amap.flight.state === "paused" && amap.flight.mode === "flight" && amap.flight.after === "paused" && amap.keyM,
         `hub: the button ${amap.button}, ✕ back to the hub ${amap.closed}, the small copy ${amap.preview}, Escape ${amap.escape}, a place in the list ${amap.listSel}; in flight: the pause menu's Map ${amap.flight.open} (${amap.flight.state}), M ${amap.keyM}`);
     check("the destination panel hides what isn't known", amap.panel.lead.length === 0 && amap.panel.sighted.length === 0 && amap.panel.charted === 2 && amap.panel.leadSays && amap.panel.sightedSays && amap.flight.acts === 0
@@ -1063,7 +1074,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                     if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
                 }
             }
-            for (const f of D.finds) if (f.how === "gate") {
+            for (const f of D.finds.flatMap(q => q.how === "gate" ? [q] : (q.gates || []).map((g, i) => ({ ...g, id: q.id + " " + (i + 1) })))) {
                 gates++;
                 const nx = Math.sin(f.hdg * RAD), nz = -Math.cos(f.hdg * RAD);
                 // flown straight through the middle, 60 m either side of it, with 8 m to spare all round
@@ -1086,6 +1097,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const sum = isle.D.finds.reduce((n, f) => n + f.coins, 0) + isle.D.complete.coins;
         check("hidden things are found by flying through, near or at night, and pay once", steps.join() === "1,1,1" && back && !beside && !over && day === 0 && night === "lanterns" && again === 0 && paid === lan.coins && last.all && s.coins === sum && FI.complete(s, isle) && h0 === 2 && h1 === 4,
             `the arch counted once at every cadence and both ways, not beside or over it; the grove by day ${day}, by night ${night}, again ${again}; all ${isle.D.finds.length} pay ${s.coins} coins; ${h0} hints at first, ${h1} half way`);
+        // the Stone Choir: a row of arches counts when flown one after another, either way, at any cadence, and in time; what is
+        // there only at an hour of the day is found only then; and its notes make a chord that differs from place to place
+        const ch = E.epicIsle("choir"), row = ch.D.finds.find(f => f.id === "nave"), hour = (id, h) => { const f = ch.D.finds.find(q => q.id === id), p = { x: ch.X + f.at[0] + 20, y: 90, z: ch.Z + f.at[1] }; return FI.passes(ch, f, p, p, { clock: h }); };
+        // along the row's gates in the order given, v m/s, a look every `step` s
+        const fly = (order, v, step) => { const runs = {}, way = order.map(i => row.gates[i].at); let n = 0, t = 0; const a = way[0], b = way[1], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), pts = [[a[0] - (b[0] - a[0]) / L0 * 80, a[1] - (b[1] - a[1]) / L0 * 80], ...way]; const y = way[way.length - 1], x = way[way.length - 2], L1 = Math.hypot(y[0] - x[0], y[1] - x[1]); pts.push([y[0] + (y[0] - x[0]) / L1 * 80, y[1] + (y[1] - x[1]) / L1 * 80]);
+            let last = null; for (let k = 0; k + 1 < pts.length; k++) { const [p, q] = [pts[k], pts[k + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(L / (v * step)); for (let i = 0; i < m; i++) { const w = { x: ch.X + p[0] + (q[0] - p[0]) * i / m, y: 50, z: ch.Z + p[1] + (q[1] - p[1]) * i / m }; if (last && FI.passes(ch, row, last, w, { runs, t })) n++; last = w; t += step; } } return n; };
+        const flown = [fly([0, 1, 2, 3], 45, 0.05), fly([0, 1, 2, 3], 45, 0.5), fly([3, 2, 1, 0], 45, 0.1), fly([0, 1, 2, 3], 12, 0.5), fly([1, 2, 3], 45, 0.1)], stateless = FI.passes(ch, row, spot, spot, {});
+        const noon = [hour("junk", 9), hour("junk", 12), hour("junk", 14), hour("well", 12), hour("well", 18)].map(Number).join("");
+        const heard = (x, z) => ch.D.tones.filter(q => E.toneAt(q, Math.hypot(q.at[0] - x, q.at[1] - 60, q.at[2] - z)) > 0.02).map(q => Math.round(q.hz)).join("+");
+        const chords = [heard(-300, -300), heard(1800, 700), heard(600, 2600), heard(9000, 0)];
+        check("the Stone Choir's rows, hours and notes", flown.join() === "1,1,1,0,0" && !stateless && noon === "01001" && new Set(chords).size === 4 && chords[0] && chords[1].includes("49") && !chords[3],
+            `the Nave end to end, at two cadences and backwards ${flown.slice(0, 3).join()}, too slowly ${flown[3]}, joined half way ${flown[4]}; the junk at 9, 12 and 14 h and the swifts at 12 and 18 h: ${noon}; chords ${chords.map(c => c || "silence").join(" / ")} Hz`);
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
@@ -1155,14 +1178,20 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             for (let i = 0; i < 20 * 40; i++) w.step(dt, null);
             check("animals that look up turn their heads towards the aircraft, and back", L.length > 3 && on === L.length && turned > 0 && most <= 1.001 && quick <= 1.001 && h.all.every(a => Math.abs(a.gaze) < 0.02), `${on} of ${L.length} that looked were turned to it, ${turned} well round; at most ${(most * 100).toFixed(0)}% of the neck's reach and ${(quick * 100).toFixed(0)}% of its speed; all straight again`);
         }
-        // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret
-        const V = E.epicIsle("veilcrown"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
-        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
-        for (const f of V.D.finds) FI.record(s, V, f); const led = D.followClue(s, "veilcrown").join(), twice = D.followClue(s, "veilcrown").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        // its finds: seen or flown to; and the clues: Veilcrown's last secret points to the Stone Choir, which is there for all to see but
+        // is talked of nowhere before; the Stone Choir's to The Blank, which nobody sights until then
+        const V = E.epicIsle("veilcrown"), K = E.epicIsle("choir"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
+        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank" || l.id === "epic.choir"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
+        for (const f of V.D.finds) FI.record(s, V, f); const first = D.followClue(s, "veilcrown").join(), sees = D.survey({ places: {}, leads: [], visited: [], finds: [] }, D.newSurvey(), { x: K.X + 12000, y: 300, z: K.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        for (const f of K.D.finds) FI.record(s, K, f); const led = D.followClue(s, "choir").join(), twice = D.followClue(s, "choir").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
         const here = { x: B.X + 1400, y: 120, z: B.Z - 200 }, saw = FI.look(s, here, here, { seen: new Set(["sauropod"]) }).map(r => r.f.id).join(), none = FI.look(s, here, here, { seen: null }).length;
         // someone who lands there unled has found it
         const u = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0 }; D.visit(u, "epic.blank.strip.bar");
-        check("The Blank is on no chart until Veilcrown's last secret points to it", !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, seen in passing ${past}; the clue leads to ${led}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
+        // a save from before the Stone Choir: Veilcrown done and The Blank led to: The Blank stays known, and word of the Choir comes
+        // with the next landing
+        const w = { places: {}, leads: [{ id: "epic.blank", from: null }], visited: ["home.strip.00", "home.strip.01"], finds: V.D.finds.map(f => FI.findId(V, f)), coins: 0, at: "home.strip.01" }; D.visit(w, "home.strip.02");
+        const kept = D.clued(w, E.epicPlaces().find(p => p.id === "epic.blank")) && w.leads.some(l => l.id === "epic.choir");
+        check("Veilcrown's last secret points to the Stone Choir, and the Stone Choir's to The Blank, which is on no chart before", first === "epic.choir" && /epic\.choir/.test(sees) && kept && !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, The Blank seen in passing ${past}; the first clue leads to ${first}, the second to ${led}; an older save keeps its way ${kept}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
     }
     // in the game: sighted from far off for its height, charted, landed on; the hidden strip a find; one way in and out; the
     // rock and the lake are solid
@@ -2240,6 +2269,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         for (let k = 0; k < 60; k++) {
             W.teleport(W.along(500 + k * 6, 165 + (k % 10) * 0.5), 1200, 165 * Math.PI / 180, 0);
             await step(6); await wait(10);
+            // (a busy PC's workers get their time: the hop is over once its nearest tiles are in, or after a second)
+            for (let i = 0, m = W.info().made; i < 60 && !W.idle() && W.info().made < m + 4; i++) { await step(); await wait(15); }
             const I = W.info(); most = Math.max(most, I.cached); mb = Math.max(mb, I.mb); slots = Math.max(slots, I.slots);
             meshes = Math.max(meshes, [...ST.cache.values()].filter(r => r.slot != null).length);
         }
@@ -3375,13 +3406,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
             check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
-            // Veilcrown drawn, on the GPU: from Home Key one mesh; over its lake the tiles, the relief and light maps, the
+            // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
             const isle = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("veilcrown"), V3 = s.st.pos.constructor, out = {}; let now = performance.now();
                 const frame = () => window.__raf(now += 16);
                 await s.sceneryReady(60000);
-                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = [...s.epic.EL.views.values()][0]; out.farShown = !!(V.far && V.far.visible); out.strips = s.land.filter(l => l.epic).length;
+                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
                 out.in = await s.epic.ready(frame, 90000); frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
@@ -3401,9 +3432,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 return out;
             });
             check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
-            const iv = isle.in.views[0] || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
-                `from Home Key one mesh; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
+            const cho = await gp.evaluate(async () => {
+                const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 }; out.in = await s.epic.ready(frame, 90000);
+                const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
+                out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; out.queue = out.in.queue; delete out.in; s.freeCam = null; s.state = "fly";
+                return out;
+            });
+            check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

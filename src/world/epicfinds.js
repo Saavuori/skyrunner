@@ -46,13 +46,13 @@ function campMesh(V) {
     return me;
 }
 
-// ---------- what a script makes: nests, prints, amber ----------
+// ---------- what a script makes: nests, prints, amber, a rope bridge, steps in the rock ----------
 // nests: a ring of mud with eggs in it; prints: three toes and a heel pressed into the ground, one after another along a
 // path, the water standing in them dark. One mesh, its colours in its corners
 function relicMesh(V) {
     const I = V.isle, C = I.C, pos = [], nrm = [], col = [], idx = [], ink = [], v = new THREE.Vector3(), n = new THREE.Vector3(), L = I.D.relics || [];
     const put = (g, m, c, k = 0) => { const A = g.attributes, b = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); n.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z); col.push(...c); ink.push(k); } for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + b); };
-    const egg = new THREE.SphereGeometry(1, 7, 5), bowl = new THREE.TorusGeometry(1, 0.34, 6, 14).rotateX(Math.PI / 2), floor = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+    const egg = new THREE.SphereGeometry(1, 7, 5), bowl = new THREE.TorusGeometry(1, 0.34, 6, 14).rotateX(Math.PI / 2), floor = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1);
     // the lie of the land at a place
     const lie = (x, z, h) => { const N = new THREE.Vector3(C.ground(x - 1.5, z) - C.ground(x + 1.5, z), 3, C.ground(x, z - 1.5) - C.ground(x, z + 1.5)).normalize(); return new THREE.Quaternion().setFromUnitVectors(UP, N).multiply(new THREE.Quaternion().setFromAxisAngle(UP, h)); };
     for (const R of L) {
@@ -62,6 +62,51 @@ function relicMesh(V) {
             const at = (dx, dy, dz, sx, sy, sz, h = 0) => new THREE.Matrix4().compose(new THREE.Vector3(dx, dy, dz).applyQuaternion(q).add(new THREE.Vector3(x, y, z)), q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(h, h * 2, 0))), new THREE.Vector3(sx, sy, sz));
             put(bowl, at(0, 0.12, 0, s, s * 0.9, s), [0.2, 0.135, 0.08]); put(floor, at(0, 0.2, 0, s, 1, s), [0.13, 0.1, 0.05]);
             const m = 7 + (r() * 6 | 0); for (let e = 0; e < m; e++) { const b = e * 2.4, o = Math.sqrt((e + 0.4) / m) * s * 0.62, t = r() * 0.12; put(egg, at(Math.cos(b) * o, 0.42, Math.sin(b) * o, 0.24, 0.3, 0.24, 0.6 + r()), [0.72 + t, 0.68 + t, 0.54 + t]); }
+        }
+        // a box from a to b, `w` wide and `t` thick, turned level across
+        const beam = (a, b, w, t, c, over = 0) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), h = Math.atan2(d.x, d.z), e = Math.asin(d.y / L); put(box, new THREE.Matrix4().compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), new THREE.Quaternion().setFromEuler(new THREE.Euler(-e, h, 0, "YXZ")), new THREE.Vector3(w, t, L + over)), c); };
+        if (R.what === "bridge") {
+            const A = new THREE.Vector3(...R.from), B = new THREE.Vector3(...R.to), L = A.distanceTo(B), n = Math.round(L / 1.1), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, rope = [0.23, 0.17, 0.09];
+            const at = (k, side, up) => new THREE.Vector3().lerpVectors(A, B, k).add(new THREE.Vector3(-dz * side * R.wide / 2, up - 4 * R.sag * k * (1 - k), dx * side * R.wide / 2));
+            for (let i = 0; i < n; i++) { if (r() < 0.05) continue; const k = (i + 0.5) / n, t = 0.75 + r() * 0.5; beam(at(k, -1, 0), at(k, 1, 0), 0.8, 0.09, [0.3 * t, 0.22 * t, 0.13 * t]); }
+            const m = Math.round(L / 6);
+            for (let i = 0; i < m; i++) for (const s of [-1, 1]) { beam(at(i / m, s, 0), at((i + 1) / m, s, 0), 0.12, 0.12, rope, 0.1); beam(at(i / m, s, 1.2), at((i + 1) / m, s, 1.2), 0.1, 0.1, rope, 0.1); beam(at((i + 0.5) / m, s, 0), at((i + 0.502) / m, s, 1.2), 0.07, 0.07, rope); }
+            for (const k of [0, 1]) for (const s of [-1, 1]) beam(at(k, s, -2), at(k + (k ? 0.001 : -0.001), s, 2.4), 0.32, 0.32, [0.16, 0.11, 0.07]);
+        }
+        // a frame set down at a place: x across, z along its heading (forward is -z), y up from `y0`
+        const set = (x, z, y0, hdg) => { const q = new THREE.Quaternion().setFromAxisAngle(UP, -hdg * RAD), o = new THREE.Vector3(x, y0, z); return (px, py, pz) => new THREE.Vector3(px, py, pz).applyQuaternion(q).add(o); };
+        const ball = (p, a, b, c, h, col) => put(egg, new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(UP, h), new THREE.Vector3(a, b, c)), col);
+        if (R.what === "garden") for (let i = 0; i < R.rows; i++) {
+            const f = set(R.at[0], R.at[1], 0, R.hdg), x = (i - (R.rows - 1) / 2) * R.apart, on = p => { p.y = C.ground(p.x, p.z); return p; }, n = Math.round(R.long / 2), green = [[0.1, 0.24, 0.05], [0.2, 0.33, 0.07], [0.13, 0.3, 0.14]][i % 3];
+            for (let j = 0; j < n; j++) {
+                const a = on(f(x, 0, (j / n - 0.5) * R.long)), b = on(f(x, 0, ((j + 1) / n - 0.5) * R.long)); beam(a, b, 1.5, 0.5, [0.16, 0.1, 0.06], 0.1);
+                for (let k = 0; k < 3; k++) { const p = a.clone().lerp(b, (k + r()) / 3), s = 0.3 + r() * 0.28; p.y += 0.4; ball(p, s, s * (i % 3 === 1 ? 1.9 : 0.9), s, 0, green.map(v => v * (0.75 + r() * 0.5))); }
+            }
+        }
+        if (R.what === "shrine") {
+            const y0 = C.ground(R.at[0], R.at[1]), f = set(R.at[0], R.at[1], y0, R.hdg), rock = [0.42, 0.4, 0.35], red = [0.36, 0.06, 0.04], slab = (x0, y, x1, w, t, z, c) => beam(f(x0, y, z), f(x1, y, z), w, t, c);
+            // three steps, two posts and a stone roof over a lamp; a long case across its foot
+            for (let i = 0; i < 3; i++) slab(-3 + i * 0.5, 0.2 + i * 0.4, 3 - i * 0.5, 5 - i, 0.42, 0, rock);
+            for (const s of [-1, 1]) { beam(f(s * 1.5, 1, 0.3), f(s * 1.5 + 0.01, 4, 0.3), 0.36, 0.36, red); beam(f(s * 0.02, 4.9, 0.3), f(s * 2.4, 4.1, 0.3), 2.8, 0.24, red); }
+            slab(-0.7, 1.9, 0.7, 1.1, 1.2, 0.5, rock); ball(f(0, 2.9, 0.4), 0.3, 0.42, 0.3, 0, [2.6, 1.7, 0.7]); slab(-1.1, 1.5, 1.1, 0.5, 0.36, -0.9, [0.2, 0.11, 0.05]); slab(-0.12, 1.55, 0.12, 0.54, 0.2, -0.9, [0.75, 0.55, 0.15]);
+            for (let i = 0; i < 26; i++) { const a = r() * 3.1416, d = 3.4 + r() * 2.6, s = 0.16 + r() * 0.2, p = f(Math.cos(a) * d, 0, 1 - Math.sin(a) * d * 0.7); p.y = Math.max(y0 - 0.3, C.ground(p.x, p.z)) + s * 0.9; ball(p, s, s, s, 0, [[0.05, 0.42, 0.36], [0.08, 0.3, 0.55], [0.35, 0.5, 0.2]][i % 3]); }
+        }
+        if (R.what === "junk") {
+            // her keel, and the ribs of one side still standing, the other fallen flat; the mast beside her
+            const [x, z] = R.at, f = set(x, z, 0, R.hdg), on = (px, up, pz) => { const p = f(px, 0, pz); p.y = Math.min(-0.45, C.ground(p.x, p.z) + up); return p; }, H = R.wide / 2, wood = () => { const t = 0.7 + r() * 0.5; return [0.13 * t, 0.1 * t, 0.065 * t]; }, n = 17;
+            for (let i = 0; i < 9; i++) beam(on(0, 0.3, (i / 9 - 0.5) * R.long), on(0, 0.3, ((i + 1) / 9 - 0.5) * R.long), 0.7, 0.6, wood(), 0.2);
+            for (let i = 0; i < n; i++) {
+                const k = i / (n - 1) * 2 - 1, w = H * Math.sqrt(1 - k * k * 0.86), pz = k * R.long * 0.48;
+                for (const s of [-1, 1]) { if (r() < 0.1) continue; const lean = s < 0 ? 0.35 : 1, a = on(0, 0.4, pz), b = on(s * w * 0.62, 0.55 * lean + 0.15, pz), c = on(s * w, 1.9 * lean * (0.6 + r() * 0.4), pz + r() * 0.4); beam(a, b, 0.42, 0.34, wood(), 0.15); beam(b, c, 0.38, 0.3, wood(), 0.1); }
+            }
+            // planks along her side, and what was in the hold
+            for (let i = 0; i < 12; i++) { const s = r() < 0.7 ? 1 : -1, q = (r() - 0.5) * R.long * 0.6; beam(on(s * H * (0.5 + r() * 0.4), 0.7 + r() * 0.5, q), on(s * H * (0.5 + r() * 0.4), 0.7 + r() * 0.5, q + 3 + r() * 4), 0.5, 0.12, wood()); }
+            beam(on(H + 3, 0.35, -R.long * 0.42), on(H + 5.5, 0.35, R.long * 0.36), 0.6, 0.6, wood()); beam(on(H + 1.5, 0.5, -3), on(H + 7.5, 0.4, -1), 0.3, 0.3, wood());
+            for (let i = 0; i < 22; i++) { const s = 0.3 + r() * 0.3, p = on((r() - 0.5) * 5, 0, (r() - 0.5) * R.long * 0.7); p.y += s * 0.6; ball(p, s, s * 1.2, s, 0, i % 3 ? [0.3, 0.27, 0.2] : [0.14, 0.3, 0.42]); }
+        }
+        if (R.what === "stair") for (let i = 0; i + 1 < R.path.length; i++) {
+            const a = new THREE.Vector3(...R.path[i]), b = new THREE.Vector3(...R.path[i + 1]), n = Math.max(2, Math.round(Math.abs(b.y - a.y) / 0.45)), h = Math.atan2(b.x - a.x, b.z - a.z), run = Math.hypot(b.x - a.x, b.z - a.z) / n;
+            for (let j = 0; j < n; j++) { const p = new THREE.Vector3().lerpVectors(a, b, (j + 0.5) / n), t = 0.85 + r() * 0.3; put(box, new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(UP, h), new THREE.Vector3(R.wide, 0.9, run * 1.15)), [0.33 * t, 0.3 * t, 0.245 * t]); }
         }
         if (R.what === "prints") {
             let side = 1, left = 0;
@@ -116,12 +161,12 @@ function lampPlant() {
 const uGlow = { on: uniform(0), at: uniform(new THREE.Vector3()), t: uniform(0) };
 function glowMesh(V) {
     const I = V.isle, r = rng(I.D.seed + 1300), list = [], high = [];
-    for (const g of I.D.glow) for (let i = 0, k = 0; i < g.n && k < g.n * 8; k++) { const a = r() * 6.2832, d = Math.sqrt(r()) * g.r, x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d; if (I.C.water(x, z) !== null) continue; const up = g.trees ? 15 + r() * 24 : 0; (g.trees ? high : list).push([I.X + x, I.C.ground(x, z) + up, I.Z + z, r() * 6.2832, g.trees ? 0.2 : 0.7 + r() * 1.5, r()]); i++; }
+    for (const g of I.D.glow) for (let i = 0, k = 0; i < g.n && k < g.n * 8; k++) { const a = r() * 6.2832, d = Math.sqrt(r()) * g.r, x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d; if (I.C.water(x, z) !== null || (g.sea && I.C.ground(x, z) > -2)) continue; const up = g.trees ? 15 + r() * 24 : 0; (g.trees || g.sea ? high : list).push([I.X + x, g.sea ? 0.35 : I.C.ground(x, z) + up, I.Z + z, r() * 6.2832, g.trees ? 0.2 : 0.7 + r() * 1.5, g.sea ? 0.8 + r() * 0.2 : r()]); i++; }
     const nLow = list.length; list.push(...high);
     const n = list.length, A = new Float32Array(n * 4), B = new Float32Array(n * 2); list.forEach((q, i) => { A.set(q.slice(0, 4), i * 4); B.set(q.slice(4), i * 2); });
     const pI = attribute("aI", "vec4"), pS = attribute("aS", "vec2");
     // how brightly each burns: slowly up and down, brighter in a ring that follows the aircraft over
-    const wave = length(uGlow.at.sub(pI.xyz)), lit = uGlow.on.mul(sin(uGlow.t.mul(0.7).add(pS.y.mul(40))).mul(0.25).add(0.6).add(smoothstep(150, 20, wave).mul(1.5)));
+    const inSea = float(1).sub(pI.y.step(0.5)), wave = length(uGlow.at.sub(pI.xyz)), lit = uGlow.on.mul(sin(uGlow.t.mul(0.7).add(pS.y.mul(40))).mul(0.25).add(0.6).add(smoothstep(150, 20, wave).mul(1.5)).mul(mix(float(1), smoothstep(260, 40, wave).mul(3.6).add(1.1), inSea)));
     const hue = mix(vec3(0.12, 1, 0.72), vec3(0.3, 0.62, 1), smoothstep(0.55, 0.8, pS.y)), out = new THREE.Group();
     {
         const g = lampPlant(); g.setAttribute("aI", new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute("aS", new THREE.InstancedBufferAttribute(B, 2)); g.instanceCount = nLow;
@@ -140,7 +185,7 @@ function glowMesh(V) {
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute("aS", new THREE.InstancedBufferAttribute(B, 2)); g.instanceCount = n;
         const p = attribute("position", "vec3"), up = attribute("aUp", "float"), to = cameraPosition.sub(pI.xyz), rt = normalize(vec3(to.z, 0, to.x.negate())), q = varying(mix(p.xz, p.xy, up));
         const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, fog: false });
-        m.positionNode = mix(pI.xyz.add(vec3(p.x.mul(7), 0.6, p.z.mul(7))), pI.xyz.add(vec3(0, pS.x.mul(1.6), 0)).add(rt.mul(p.x.mul(4.6))).add(vec3(0, p.y.mul(4.6), 0)), up);
+        const wide = inSea.mul(8).add(7); m.positionNode = mix(pI.xyz.add(vec3(p.x.mul(wide), 0.6, p.z.mul(wide))), pI.xyz.add(vec3(0, pS.x.mul(1.6), 0)).add(rt.mul(p.x.mul(inSea.oneMinus().mul(4.6)))).add(vec3(0, p.y.mul(inSea.oneMinus().mul(4.6)), 0)), up);
         const fall = smoothstep(1, 0, length(q)), k = varying(hue.mul(lit).mul(mix(float(0.3), float(0.5), up)).mul(smoothstep(4200, 1500, length(to))));
         m.colorNode = srgbOut(k.mul(fall).mul(fall)); m.opacityNode = float(1);
         const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 5; out.add(me);

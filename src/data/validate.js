@@ -736,10 +736,15 @@ export function validateContent(C = CONTENT) {
                 else if (f.how === "near") { num(`${k}.r`, f.r, 25, 3000); if (f.agl === undefined && f.below === undefined) bad(k, "needs a height: agl or below"); }
                 else if (f.how === "land") { if (!I.places.some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
                 else if (f.how === "see") { if (!I.herds || !I.herds.some(h => h.species === f.species)) bad(`${k}.species`, `no ${f.species} lives here`); }
-                else bad(`${k}.how`, "gate, near, land or see");
+                else if (f.how === "run") { num(`${k}.within`, f.within, 5, 600); if (!Array.isArray(f.gates) || f.gates.length < 2) bad(`${k}.gates`, "a row of two gates or more"); else f.gates.forEach((g, i) => { pt(`${k}.gates[${i}]`, g.at); num(`${k}.gates[${i}].hdg`, g.hdg, 0, 360); num(`${k}.gates[${i}].w`, g.w, 8, 300); num(`${k}.gates[${i}].y[1]`, g.y[1], g.y[0] + 15, 2500); }); }
+                else bad(`${k}.how`, "gate, run, near, land or see");
+                if (f.hours) { num(`${k}.hours[0]`, f.hours[0], 0, 24); num(`${k}.hours[1]`, f.hours[1], f.hours[0] + 0.5, 24); }
             }
             if (I.finds.length) { int(`${w}.complete.coins`, I.complete.coins, 0, 5000); str(`${w}.complete.text`, I.complete.text); }
-            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if (L.move === "circle" && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); }
+            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "leap"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if (L.move === "circle" && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); }
+            if (I.word && !ISLES.some(o => o.key === I.word && o !== I && o.finds.length)) bad(`${w}.word`, `${I.word} has nothing to find`);
+            if (I.stone && !C.surfaces.STONES[I.stone]) bad(`${w}.stone`, `${I.stone} is not a stone`); num(`${w}.detail`, I.detail || 1, 0.5, 3);
+            for (const [i, q] of (I.tones || []).entries()) { const k = `${w}.tones[${i}]`; pt(k, [q.at[0], q.at[2]]); num(`${k}.hz`, q.hz, 30, 800); q.with.forEach((h, j) => num(`${k}.with[${j}]`, h, q.hz, 1600)); num(`${k}.hear`, q.hear, 50, 6000); num(`${k}.loud`, q.loud, 0, 1); }
             if (I.clue && !ISLES.some(o => o.key === I.clue && o !== I && o.finds.length)) bad(`${w}.clue`, `${I.clue} has nothing to find`);
             // the great animals: their haunts, the trails between them, and the herds
             const haunts = I.haunts || {}, K = C.creatures;
@@ -750,7 +755,7 @@ export function validateContent(C = CONTENT) {
                 int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 10);
                 if (h.haunts) { if (!h.haunts.length) bad(k, "needs a haunt"); for (const q of h.haunts) if (!haunts[q]) bad(k, `${q} is not a haunt`); } else { pt(`${k}.at`, h.at); if (h.rings) h.rings.forEach((q, j) => { pt(`${k}.rings[${j}]`, q); num(`${k}.rings[${j}].r`, q[3], 60, 1500); }); else num(`${k}.r`, h.r, 50, 3000); }
             }
-            for (const [i, q] of (I.relics || []).entries()) if (!["nests", "prints", "amber"].includes(q.what)) bad(`${w}.relics[${i}]`, `${q.what} is not made`);
+            for (const [i, q] of (I.relics || []).entries()) if (!["nests", "prints", "amber", "bridge", "stair", "garden", "shrine", "junk"].includes(q.what)) bad(`${w}.relics[${i}]`, `${q.what} is not made`); else if (q.what === "bridge") { pt(`${w}.relics[${i}].from`, q.from, 3); pt(`${w}.relics[${i}].to`, q.to, 3); num(`${w}.relics[${i}].sag`, q.sag, 0, 40); num(`${w}.relics[${i}].wide`, q.wide, 0.5, 6); } else if (q.what === "stair") { q.path.forEach((p, j) => pt(`${w}.relics[${i}].path[${j}]`, p, 3)); num(`${w}.relics[${i}].wide`, q.wide, 0.5, 8); }
             for (const [i, p] of I.props.entries()) { const k = `${w}.props[${i}]`; pt(k, p.at); if (!p.pack && !Object.values(C.scenery.MODELS).some(m => m.includes(p.model))) bad(k, `${p.model} is not a model`); }
         }
         for (const t of ["high", "balanced"]) { const T = ET[t], w = `epic.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.far`, T.far, 1000, 30000); int(`${w}.cells`, T.cells, 8, 64); num(`${w}.split`, T.split, 0.3, 5); int(`${w}.relief`, T.relief, 128, 2048); int(`${w}.light`, T.light, 64, 1024); int(`${w}.workers`, T.workers, 1, 6); num(`${w}.trees.imp`, T.trees.imp, 200, 20000); num(`${w}.trees.mesh`, T.trees.mesh, 20, T.trees.imp); num(`${w}.trees.density`, T.trees.density, 0, 1); int(`${w}.mirror`, T.mirror, 0, 40); }
