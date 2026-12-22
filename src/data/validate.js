@@ -114,7 +114,7 @@ export function validateContent(C = CONTENT) {
     if (C.hull) for (const [id, H] of Object.entries(C.hull.HULLS)) {
         const w = `hull.${id}`, G = H.gear, users = Object.values(AIRCRAFT).filter(a => a.hull === id);
         num(`${w}.ride`, H.ride, 0.3, 4); num(`${w}.float`, H.float, 0, 3);
-        if (!Array.isArray(G.at) || G.at.length !== 3) bad(`${w}.gear.at`, "three wheels: right main, left main, nose");
+        if (!Array.isArray(G.at) || G.at.length < 3 || G.at.length > 4) bad(`${w}.gear.at`, "three wheels: right main, left main, nose; and perhaps a tail bumper");
         else {
             G.at.forEach((p, i) => p.forEach((v, k) => num(`${w}.gear.at[${i}][${k}]`, v, -6, 6)));
             if (!(G.at[0][0] > 0 && G.at[1][0] === -G.at[0][0] && G.at[2][2] < 0 && G.at[0][2] > 0)) bad(`${w}.gear.at`, "the mains left and right behind the centre of gravity, the nose wheel ahead of it");
