@@ -3185,12 +3185,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = [...s.epic.EL.views.values()][0]; out.farShown = !!(V.far && V.far.visible); out.strips = s.land.filter(l => l.epic).length;
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
                 out.in = await s.epic.ready(frame, 90000); frame();
-                out.water = V.waters.meshes.length + V.waters.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
+                out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
                 s.freeCam = null; s.state = "fly";
                 return out;
             });
             const iv = isle.in.views[0] || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === 9 && isle.life > 12 && isle.trees > 30 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 30 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
                 `from Home Key one mesh; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
