@@ -1,0 +1,121 @@
+{
+ "name": "dolphin",
+ "version": 1,
+ "family": "wildlife",
+ "what": "a slim grey dolphin, 2.3 m (the origin is the middle of its body; the tail is its own node)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.39,
+ "size_m": [
+  0.84,
+  0.63,
+  2.3
+ ],
+ "bounding_radius_m": 1.182,
+ "bounding_centre_gltf": [
+  0.0,
+  0.075,
+  -0.0901
+ ],
+ "footprint_radius_m": 1.269,
+ "bounds_gltf": {
+  "min": [
+   -0.42,
+   -0.24,
+   -1.24
+  ],
+  "max": [
+   0.42,
+   0.39,
+   1.0599
+  ]
+ },
+ "lods": [
+  {
+   "file": "dolphin_lod0.glb",
+   "node": "dolphin_LOD0",
+   "triangles": 238,
+   "vertices": 217,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "tail"
+   ]
+  },
+  {
+   "file": "dolphin_lod1.glb",
+   "node": "dolphin_LOD1",
+   "triangles": 104,
+   "vertices": 115,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "tail"
+   ],
+   "share_of_lod0": 0.44
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 60,
+  "cull_m": 700,
+  "lod1_to_m": 700,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "water"
+  ],
+  "biomes": [
+   "temperate",
+   "tropical"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 4,
+  "align": "upright",
+  "contact_shade": false,
+  "cluster": {
+   "count": [
+    3,
+    9
+   ],
+   "radius_m": 12
+  },
+  "near": [
+   "shore",
+   "reef",
+   "boat"
+  ],
+  "note": "in water deeper than 4 m, in schools"
+ },
+ "animation": "the whole animal goes over an arc out of the water and in again, its nose along the arc; the child node tail beats up and down +-25 degrees",
+ "pivots_gltf": {
+  "tail": [
+   0.0,
+   0.02,
+   -0.6
+  ]
+ }
+}

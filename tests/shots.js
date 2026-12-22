@@ -241,6 +241,14 @@ function helpers() {
         // Veilcrown (src/data/epic.js), everything wanted there made and loaded: a camera of its own at (x, y, z) from the
         // island's middle, y over the sea, looking at (tx, ty, tz), with the aircraft out of sight below it unless
         // `plane`: how far ahead of the camera it flies
+        // one of an island's small animals, from `off` (m)
+        async critter(model, i, off, o) {
+            const V = () => __sky.epic.EL.views.get(o.key), E = __sky.epic.epicIsle(o.key), L = E.D.life.find(l => l.model === model);
+            await this.isle([L.at[0] + 60, E.C.ground(...L.at) + 60, L.at[1] + 60], [L.at[0], Math.max(0, E.C.ground(...L.at)), L.at[1]], o);
+            const g = V().life.groups.find(q => q.L.model === model), A = g.me.geometry.attributes.aI, x = A.getX(i) - E.X, y = A.getY(i), z = A.getZ(i) - E.Z;
+            console.log(V().life.groups.map(q => q.L.model + " " + q.n + "/" + q.L.n).join(", "));
+            await this.isle([x + off[0], y + off[1], z + off[2]], [x, y + 0.3, z], o);
+        },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
             const s = window.__sky, st = s.st, E = s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
@@ -569,16 +577,20 @@ const SCENES = [
     { name: "264-choir-lectern", run: () => SH.isle([2330, 300, 600], [1313, 200, 51], { key: "choir", clock: 16, plane: 26 }) },
     { name: "265-choir-heart", run: () => SH.isle([960, 330, 1990], [668, 60, 1599], { key: "choir", clock: 11.5 }) },
     { name: "266-choir-organist", run: () => SH.isle([2230, 150, 1130], [1810, 150, 782], { key: "choir", clock: 16.5 }) },
-    { name: "267-choir-triplet", run: () => SH.isle([-330, 38, 1160], [80, 38, 1050], { key: "choir", clock: 9.5 }) },
-    { name: "268-choir-bridge", run: () => SH.isle([250, 118, -620], [400, 138, -505], { key: "choir", clock: 9.5 }) },
-    { name: "269-choir-garden", run: () => SH.isle([1090, 165, 290], [1230, 140, 130], { key: "choir", clock: 15.5 }) },
-    { name: "270-choir-well", run: () => SH.isle([1330, 250, -900], [1750, 90, -1250], { key: "choir", clock: 18 }) },
-    { name: "271-choir-junk", run: () => SH.isle([985, 95, 1662], [985, 0, 1660], { key: "choir", clock: 12 }) },
+    { name: "267-choir-triplet", run: () => SH.isle([-235, 38, 1134], [80, 38, 1050], { key: "choir", clock: 9.5 }) },
+    { name: "268-choir-bridge", run: () => SH.isle([340, 140, -560], [400, 146, -503], { key: "choir", clock: 9.5 }) },
+    { name: "269-choir-garden", run: () => SH.isle([1130, 152, 225], [1222, 124, 150], { key: "choir", clock: 15.5 }) },
+    { name: "270-choir-well", run: () => SH.isle([1560, 150, -1010], [1750, 170, -1250], { key: "choir", clock: 18 }) },
+    { name: "271-choir-junk", run: () => SH.isle([1000, 52, 1618], [964, -3, 1650], { key: "choir", clock: 12 }) },
     { name: "272-choir-embers", run: () => SH.isle([560, 60, 330], [880, 5, -20], { key: "choir", clock: 22 }) },
-    { name: "273-choir-village", run: () => SH.isle([250, 110, -2990], [900, 10, -2620], { key: "choir", clock: 9 }) },
+    { name: "273-choir-village", run: () => SH.isle([800, 60, -2760], [1060, 8, -2640], { key: "choir", clock: 9 }) },
     { name: "274-choir-long-sand", run: () => SH.isle([2260, 90, 2360], [2640, 0, 1820], { key: "choir", clock: 14 }) },
     { name: "275-choir-stair", run: () => SH.isle([395, 62, 640], [575, 40, 690], { key: "choir", clock: 15 }) },
     { name: "276-choir-shrine", run: () => SH.isle([-560, 34, 1722], [-868, 14, 1866], { key: "choir", clock: 9 }) },
+    { name: "278-choir-dolphins", run: () => SH.isle([345, 9, 1262], [384, 0, 1180], { key: "choir", clock: 9.5, fov: 45, secs: 4 }) },
+    { name: "279-choir-beach", run: () => SH.isle([1610, 22, -2600], [1500, 6, -2700], { key: "choir", clock: 9 }) },
+    { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
+    { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 0, [6, 13, 9], { key: "choir", clock: 10 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats

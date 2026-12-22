@@ -57,7 +57,7 @@ function lifeMaterial(V, L, U) {
     // the moving parts, about their hinges
     let p = p0, n = n0;
     const turnZ = (v, a) => vec3(v.x.mul(cos(a)).sub(v.y.mul(sin(a))), v.x.mul(sin(a)).add(v.y.mul(cos(a))), v.z), turnX = (v, a) => vec3(v.x, v.y.mul(cos(a)).sub(v.z.mul(sin(a))), v.y.mul(sin(a)).add(v.z.mul(cos(a))));
-    const beat = L.move === "flutter" ? 21 : L.model === "songbird" ? 17 : L.model === "eagle_soaring" ? 1.1 : 6.5, amp = L.move === "flutter" ? 1.1 : L.model === "eagle_soaring" ? 0.1 : 0.55;
+    const beat = L.move === "flutter" ? 21 : L.model === "songbird" ? 17 : L.model === "eagle_soaring" ? 1.1 : L.model === "turtle_swimming" ? 1.5 : 6.5, amp = L.move === "flutter" ? 1.1 : L.model === "eagle_soaring" ? 0.1 : 0.55;
     // (gulls glide between a few beats)
     const beats = L.model === "gull_flying" ? smoothstep(-0.2, 0.5, sin(t.mul(0.7).add(ph.mul(2)))) : float(1);
     const flap = sin(t.mul(beat).add(ph.mul(9))).mul(amp).mul(beats).add(0.12).mul(wing);
@@ -70,8 +70,8 @@ function lifeMaterial(V, L, U) {
         const k = U.stir, r = ring.mul(k.mul(1.6).add(1)), a = ph.add(t.mul(Jn.z).div(ring)), wob = sin(t.mul(0.31).add(ph.mul(5)));
         at = at.add(vec3(cos(a).mul(r), wob.mul(4).add(k.mul(26).mul(sin(ph.mul(17)).mul(0.5).add(1))), sin(a).mul(r))); hd = a.negate(); bank = float(-0.3);
     } else if (L.move === "leap") {
-        // a school round its ring, each out of the water and in again: up over a third of the way, nose along the arc
-        const a = ph.add(t.mul(Jn.z).div(ring)), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();
+        // a school round its ring together, each out of the water and in again: up over a third of the way, nose along the arc
+        const a = ph.mul(0.1).add(t.mul(L.speed / L.ring[1])), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();
         p = turnX(p, cos(t.mul(1.15).add(ph.mul(11))).mul(0.75)); n = turnX(n, cos(t.mul(1.15).add(ph.mul(11))).mul(0.75));
     } else if (L.move === "swim") { const a = ph.add(t.mul(Jn.z).div(ring)); at = at.add(vec3(cos(a).mul(ring), sin(t.mul(1.3).add(ph)).mul(0.02), sin(a).mul(ring))); hd = a.negate(); }
     else if (L.move === "flutter") { at = at.add(vec3(sin(t.mul(0.5).add(ph)).mul(ring).add(sin(t.mul(2.3).add(ph.mul(4))).mul(0.4)), sin(t.mul(1.7).add(ph.mul(3))).mul(0.5), cos(t.mul(0.43).add(ph.mul(2))).mul(ring))); hd = t.mul(0.5).add(ph.mul(3)); }
@@ -98,7 +98,7 @@ function placeAll(V, L, seed) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
         if (L.move === "circle") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
-        else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5)) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
+        else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5) || (L.move === "swim" && h < -7)) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
         else if (L.move === "swim") { if (wl === null || wl - C.ground(x, z) < 1) continue; y = wl; reach = 3 + r() * 9; }
         else if (L.move === "flutter") { if (wl !== null) continue; y += L.y[0] + r() * (L.y[1] - L.y[0]); reach = 1 + r() * 4; }
         else {
