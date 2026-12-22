@@ -1,0 +1,31 @@
+# The game's own tests (tests/flight.test.js) on GitHub's computers: drawn by the processor, the same everywhere.
+# This repository is public: the job may only read, holds no secrets, and must never run on somebody's own computer.
+name: Game tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  flight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Playwright, outside the game's folder
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm install --no-save --no-audit --no-fund playwright@1.66
+          npx playwright install --with-deps chromium chromium-headless-shell
+      - name: The flight model, the game's rules, saves and assets
+        run: node tests/flight.test.js
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
