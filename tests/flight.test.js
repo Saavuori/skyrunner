@@ -2510,7 +2510,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     // the aircraft models fail to download: the game starts with the procedural plane, which flies and is dressed
     {
-        const fp = await browser.newPage({ viewport: { width: 640, height: 360 } }), ferr = [];
+        // no service worker here: on a busy PC it had the page before the models were asked for, and its own fetches get past
+        // the page's route
+        const fctx = await browser.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" }), fp = await fctx.newPage(), ferr = [];
         fp.on("pageerror", e => ferr.push(e.message));
         await fp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await fp.route(/\/assets\/aircraft\/.*\.glb(\?|$)/, r => r.abort());
@@ -2544,7 +2546,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }
-        await fp.close();
+        await fctx.close();
     }
 
     // ---------- step 5a-5: settlements and airfields on generated land (world/sites.js, world/fields.js) ----------
