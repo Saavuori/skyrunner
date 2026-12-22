@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { canvas, canvasTex } from "./graphics.js";
 import { skyColor, skyUniforms, srgbOut } from "./sky.js";
 import { noiseTex } from "./sea.js";
@@ -194,25 +194,35 @@ function mistMesh(V) {
     const size = aC.w.mul(mix(float(1), life.mul(0.9).add(0.55), moving)), toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), up = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     m.positionNode = mid.add(right.mul(corner.x.mul(size).mul(aK.w))).add(up.mul(corner.y.mul(size)));
+    // the ground under a cloud's middle: one height for the whole card, so a crag doesn't cut a cloud to shreds
+    const vY = varying(U.relief.sample(reliefUv(U, aC.xz)).level(0).r);
     const vK = varying(aK), vLife = varying(life), vD = varying(dc), vS = varying(aC.w), W = positionWorld, q = uv().sub(0.5), sp = vK.x.mul(6.283).add(t.mul(0.012));
     const u2 = vec2(q.x.mul(sp.cos()).sub(q.y.mul(sp.sin())), q.x.mul(sp.sin()).add(q.y.mul(sp.cos())));
     // torn at the edges: noise eats into a soft round
     const n1 = texture(noiseTex, u2.mul(0.3).add(vK.x.mul(7.3)).add(vec2(t.mul(0.0035), 0))).g, n2 = texture(noiseTex, u2.mul(0.85).add(vK.x.mul(3.1)).sub(vec2(0, t.mul(0.006)))).r;
-    const round = smoothstep(0.5, 0.05, length(q)), shape = smoothstep(0.18, 0.95, round.mul(n1.mul(0.9).add(n2.mul(0.6)).add(0.12))).mul(round);
+    const round = smoothstep(0.5, 0.05, length(q)), torn = smoothstep(0.18, 0.95, round.mul(n1.mul(0.9).add(n2.mul(0.6)).add(0.12))).mul(round);
+    // (a cloud's billows: as wide as they are high, whatever the card's shape)
+    const cq = vec2(q.x.mul(vK.w), q.y).mul(0.62).add(vec2(vK.x.mul(5.1), vK.x.mul(8.7))), b1 = texture(noiseTex, cq.add(vec2(t.mul(0.0016), 0))).g, b2 = texture(noiseTex, cq.mul(2.7).sub(vec2(t.mul(0.003), 0.3))).r, puff = smoothstep(0.24, 0.8, round.mul(b1.mul(0.75).add(b2.mul(0.45)).add(0.3)));
+    const shape = mix(torn, puff, max(float(1).sub(clamp(vK.y.sub(4).abs(), 0, 1)), float(1).sub(clamp(vK.y.sub(5).abs(), 0, 1))));
     const kOf = v => float(1).sub(clamp(vK.y.sub(v).abs(), 0, 1)), mv = max(kOf(0), kOf(2));
+    const cloud = max(kOf(4), kOf(5));
     const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap)).add(kOf(4)).add(kOf(5).mul(mistU.door));
     // soft where it meets the ground, and thin right in front of the eye
     // (the ground a little to each side and behind too: a card must be gone before it reaches a wall)
     const hAt = d => U.relief.sample(reliefUv(U, W.xz.add(d))).r, vR = varying(right.xz.mul(aC.w.mul(0.16))), vF = varying(fwd.xz.mul(aC.w.mul(-0.12)));
-    const h = max(max(hAt(vR), hAt(vR.negate())), max(hAt(vF), hAt(vec2(0)))), soft = mix(float(1), smoothstep(-2, vS.mul(0.22).add(4), W.y.sub(h)), U.has);
-    const l = U.light.sample(reliefUv(U, W.xz)), seen = W.sub(cameraPosition).normalize(), into = max(dot(seen, U.sun), 0);
+    const h = max(max(hAt(vR), hAt(vR.negate())), max(hAt(vF), hAt(vec2(0)))), soft = mix(float(1), mix(smoothstep(-2, vS.mul(0.22).add(4), W.y.sub(h)), smoothstep(-190, 150, W.y.sub(vY)), cloud), U.has);
+    // (the clouds are above the mountains' shadows)
+    const l = mix(U.light.sample(reliefUv(U, W.xz)), vec4(1), cloud), seen = W.sub(cameraPosition).normalize(), into = max(dot(seen, U.sun), 0);
     let c = skyShown.mul(l.g.mul(0.35).add(0.6)).add(sunShown.mul(l.r.mul(mix(float(0.3), float(0.12), kOf(1))).add(0.06).add(pow(into, 6).mul(0.4))));
     // a bow in the falls' spray, where the sun is behind you
     const bow = dot(seen, U.sun.negate()), band = v => { const d = bow.sub(v).div(0.0085); return d.mul(d).negate().exp(); };
     c = c.add(vec3(band(0.741), band(0.752), band(0.764)).mul(kOf(0)).mul(l.r).mul(0.5).mul(dayK));
-    m.colorNode = srgbOut(c.min(kOf(3).add(kOf(1)).mul(-0.22).add(1.12)));
+    c = c.mul(mix(float(1), mix(float(0.7), float(0.93), smoothstep(0.3, 0.72, b1.mul(0.6).add(uv().y.mul(0.5)))), cloud));
+    m.colorNode = srgbOut(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
     m.opacityNode = shape.mul(vK.z).mul(amount).mul(soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;
+    // (the clouds a little nearer the eye than they are, so a wall inside one is veiled by it and not cut through it)
+    m.setupPositionView = () => modelViewMatrix.mul(vec4(positionLocal, 1)).xyz.mul(mix(float(1), float(0.96), smoothstep(3.4, 3.6, kind)));
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 4; me.name = "mist"; V.group.add(me);
     return me;
 }

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, select, smoothstep, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { attribute, cameraPosition, clamp, dot, exp, float, fract, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, select, smoothstep, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { save } from "../progress.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi } from "../render/sky.js";
@@ -118,17 +118,20 @@ export function groundMat(U, tier, solid = false) {
     // (each reading pushed about by a slower one and turned, so no repeat of the picture lines up into a weave)
     const push = vec2(n2(233, "r", 0.7).sub(0.5), n2(187, "g", 0.2).sub(0.5));
     const sideNoise = (k, ky, ch, tilt = 0.31, w = 1.1) => { const at = (u, o) => vec2(u.div(k).add(y.mul(tilt).div(ky)).add(o), y.div(ky).sub(u.mul(tilt).div(k))).add(push.mul(w)); return mix(texture(noiseTex, at(P.x, 0))[ch], texture(noiseTex, at(P.y, 0.37))[ch], wx); };
-    const bed = sideNoise(1400, 95, "g", 0.05, 0.4), streak = sideNoise(140, 900, "r", 0.03, 0.8), crack = sideNoise(97, 121, "g", 0.4), crack2 = sideNoise(29, 33, "r", -0.55);
+    const bed = sideNoise(1400, 95, "g", 0.05, 0.4), streak = sideNoise(173, 900, "r", 0.03, 1.3).add(sideNoise(391, 1500, "g", 0.05, 1.6)).mul(0.5), off = smoothstep(700, 3200, dist),
+        // (far off, the fine noise would show its own repeat as a weave over the whole face: broader noise takes its place)
+        crack = mix(sideNoise(97, 121, "g", 0.4), sideNoise(613, 780, "g", 0.4, 2), off.mul(0.9)), crack2 = two ? mix(sideNoise(29, 33, "r", -0.55), sideNoise(271, 330, "r", -0.55, 1.6), off.mul(0.9)) : sideNoise(29, 33, "r", -0.55);
     const L = name => int(A.sets.indexOf(name)), tex = (name, uv) => texture(A.color, uv).depth(L(name));
     let rock = mix(PAL.rock2, PAL.rock, crack.mul(0.8).add(crack2.mul(0.45)).sub(0.12).clamp(0, 1.2));
     if (A) {
         const S = (n, k, o) => { const sw = push.mul(k > 20 ? 0.9 : 0.3); return mix(tex(n, vec2(P.x.div(k).add(o), y.div(k)).add(sw)).rgb, tex(n, vec2(P.y.div(k).add(o), y.div(k)).add(sw)).rgb, wx); };
         const near = S("volcanic_rock", 6.5, 0).mul(vec3(1.75, 1.64, 1.5)), farA = S("volcanic_rock", 37, 0.31).mul(vec3(1.78, 1.66, 1.5)), farB = S("mossy_rock", 131, 0.13).mul(vec3(1.0, 0.86, 0.72));
         rock = mix(near, mix(farA, farB, smoothstep(0.3, 0.7, mid).mul(0.7).add(0.15)), smoothstep(40, 700, dist).mul(0.65).add(0.25)).mul(crack.mul(0.9).add(0.55)).mul(crack2.mul(0.5).add(0.75));
+        rock = mix(rock, mix(PAL.rock2, PAL.rock, crack.mul(0.7).add(crack2.mul(0.5)).clamp(0, 1.15)).mul(1.05), off.mul(0.7));
     }
     rock = rock.mul(mix(vec3(0.86, 0.84, 0.82), vec3(1.2, 1.13, 1.02), smoothstep(0.35, 0.65, bed))).mul(mix(float(0.62), float(1.06), smoothstep(0.28, 0.55, streak)));
     // ----- what clings to it: moss and fern on all but the sheerest, in tongues down the gullies
-    const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25));
+    const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25).mul(smoothstep(0.84, 0.55, up)));
     let fern = mix(PAL.fern, PAL.moss, smoothstep(0.35, 0.7, mid)).mul(fine.mul(0.7).add(0.62));
     // ----- open ground: grass, drier and paler up high; the forest's floor under the trees
     let grass = mix(PAL.grass2, PAL.grass, smoothstep(0.3, 0.7, mid)).mul(fine.mul(0.5).add(0.75));
@@ -313,7 +316,9 @@ function woodsMaterial(V) {
     V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)).mul(smoothstep(tr.imp, tr.imp * 0.72, d)).mul(V.wu.density);
     const m = impostorMaterial(FL.imp.arr, FL.imp.nArr, V.wu), C = attribute("aP", "vec4");
     // no two hillsides the same green: some stands yellower and paler, some deep and blue
-    const T1 = texture(noiseTex, C.xz.sub(U.at).div(560)).r, T2 = texture(noiseTex, C.xz.sub(U.at).div(97)).g, green = mix(vec3(0.74, 0.86, 0.78), vec3(1.42, 1.28, 0.8), smoothstep(0.3, 0.72, T1.mul(0.5).add(T2.mul(0.5)).add(attribute("aQ", "vec4").z.sub(0.5).mul(0.3))));
+    const T1 = texture(noiseTex, C.xz.sub(U.at).div(560)).r, T2 = texture(noiseTex, C.xz.sub(U.at).div(97)).g, one = attribute("aQ", "vec4").z, stand = mix(vec3(0.74, 0.86, 0.78), vec3(1.42, 1.28, 0.8), smoothstep(0.3, 0.72, T1.mul(0.5).add(T2.mul(0.5)).add(one.sub(0.5).mul(0.3)))),
+        // and crown by crown: here a dark one, there one in new leaf, gold or copper
+        green = stand.mul(one.mul(0.5).add(0.76)).mul(mix(vec3(1), vec3(1.5, 1.22, 0.62), smoothstep(0.9, 0.96, fract(one.mul(17.3))))).mul(mix(vec3(1), vec3(1.55, 0.86, 0.6), smoothstep(0.975, 0.985, fract(one.mul(31.7)))));
     m.colorNode = m.colorNode.mul(vec4(varying(green.mul(lightAt(U, C.xz))), 1));
     m.hazeNode = tallHaze;
     V.woods = m;

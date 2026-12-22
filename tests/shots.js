@@ -202,12 +202,12 @@ function helpers() {
         // Veilcrown (src/data/epic.js), everything wanted there made and loaded: a camera of its own at (x, y, z) from the
         // island's middle, y over the sea, looking at (tx, ty, tz), with the aircraft out of sight below it unless
         // `plane`: how far ahead of the camera it flies
-        async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false } = {}) {
-            const s = window.__sky, st = s.st, E = s.epic.epicIsle("veilcrown"), C = st.pos.constructor;
+        async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
+            const s = window.__sky, st = s.st, E = s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
             const eye = new C(E.X + p[0], p[1], E.Z + p[2]), at = new C(E.X + t[0], t[1], E.Z + t[2]), d = at.clone().sub(eye).normalize();
             // (heights under 0: that far over the ground there)
-            for (const v of [eye, at]) if (v.y < 0) v.y = s.groundAt(v.x, v.z) - v.y;
+            for (const v of [eye, at]) if (v.y < 0) v.y = E.C.ground(v.x - E.X, v.z - E.Z) - v.y;
             d.copy(at).sub(eye).normalize();
             const pin = () => {
                 st.pos.copy(eye).addScaledVector(d, plane || -12); if (!plane) st.pos.y -= 1000;
@@ -218,8 +218,21 @@ function helpers() {
             step(); await s.sceneryReady(60000);
             for (let i = 0; i < 400; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
             await s.epic.ready(step, 90000); await s.sceneryReady(60000); await s.epic.ready(step, 60000);
-            for (let i = 0; i < 40; i++) { step(); await new Promise(r => setTimeout(r, 5)); }
-            this.quiet();
+            // (the great animals' files, where some live here: src/life/creatures.js)
+            const V = s.epic.EL.views.get(key), L = V && V.creatures;
+            for (let i = 0; i < 600 && L && (L.state === "asked" || (L.state === "on" && [...L.kinds.values()].some(k => !k.kit))); i++) { step(); await new Promise(r => setTimeout(r, 25)); }
+            for (let i = 0; i < 40 + secs * 60; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 5)); }
+            this.quiet(); this.step = step;
+        },
+        // beside an animal of The Blank: the camera `off` [m to its left, up, ahead] from the one `pick` picks (the nth of its
+        // species), looking at it, once the island there is made; aim: how high on it (× its height)
+        async beside(species, nth, off, o = {}) {
+            const s = window.__sky, key = "blank"; o = { key, ...o };
+            if (!s.epic.EL.views.get(key) || !s.epic.EL.views.get(key).creatures.W) await this.isle([1500, 160, -100], [1050, 60, 400], o);
+            const W = s.epic.EL.views.get(key).creatures.W, L0 = W.agents.filter(x => x.id === species), a = typeof nth === "function" ? L0.find(nth) || L0[0] : L0[nth], S = Math.sin(a.hd), C = Math.cos(a.hd), at = () => [a.x, a.y + a.k.height_m * (o.aim ?? 0.5), a.z];
+            const p = [a.x + C * off[0] + S * off[2], a.y + off[1], a.z - S * off[0] + C * off[2]], g = W.haunt ? s.epic.epicIsle(key).C.ground(p[0], p[2]) : 0; if (p[1] < g + 1.5) p[1] = g + 1.5;
+            await this.isle(p, at(), { ...o, hold: true }); if (o.track !== false) { const E = s.epic.epicIsle(key); for (let i = 0; i < 6; i++) { const q = at(); s.freeCam.at.set(E.X + q[0], q[1], E.Z + q[2]); this.step(); } }
+            for (let i = 0; i < 80; i++) { this.step(); await new Promise(r => setTimeout(r, 10)); } this.quiet();
         },
         // the sea's scenes: on floats (the Floats upgrade) on the open sea 2.5 km south of Home Key, heading yaw, moving at
         // kt knots with the throttle at thr for secs seconds (the flight model runs: the floats ride the waves drawn)
@@ -485,6 +498,30 @@ const SCENES = [
     { name: "223-isle-floatplane", run: async () => { const s = __sky, up = s.save.up; up.floats = 1; s.spec(); s.dress(); await SH.isle([300, 291.9, 330], [420, 293.5, 262], { clock: 16.6, fov: 48 }); const st = s.st, C = s.freeCam.pos; s.freeCam.at.set(C.x + 500, 356, C.z - 330);
         s.state = "fly"; st.pos.set(C.x + 24, 291.6, C.z - 17); st.q.set(0, Math.sin(0.9), 0, Math.cos(0.9)); st.vel.set(0, 0, 0); st.thr = st.rpm = 0; SH.fly(4); SH.quiet(); } },
     { name: "222-isle-chart", run: () => { const s = __sky, sv = s.save, D = s.discovery; SH.career("mid"); for (const id of ["epic.veilcrown", "epic.veilcrown.mere"]) D.raise(sv, id, D.CHARTED); sv.finds = ["veil", "thread", "blindwater", "eyelet", "camp"].map(k => "epic.veilcrown.find." + k); s.map.hub(); s.map.select("epic.veilcrown"); const A = s.atlas; A.view.k = 0.058; A.view.cx = 19500; A.view.cz = -5200; s.map.zoom(1.0001); } },
+    // ---------- The Blank (src/data/epic.js) and the great animals (src/life/) ----------
+    { name: "230-blank-in-its-cloud", run: () => SH.isle([9500, 260, -2900], [0, 500, 0], { key: "blank", clock: 11, fov: 50 }) },
+    { name: "231-blank-river-mouth", run: () => SH.isle([5700, 210, -1250], [1500, 240, 0], { key: "blank", clock: 6.9, plane: 24 }) },
+    { name: "232-blank-valley", run: () => SH.isle([3050, 240, -420], [300, 190, 350], { key: "blank", clock: 7.6 }) },
+    { name: "233-blank-herd-air", run: () => SH.beside("sauropod", 4, [95, 46, 70], { clock: 8.6, aim: 0.2 }) },
+    { name: "234-blank-longnecks", run: () => SH.beside("sauropod", 0, [16, 2.4, 24], { clock: 9.2, aim: 0.62 }) },
+    { name: "235-blank-callers", run: () => SH.beside("duckbill", 3, [9, 2.2, 13], { clock: 10 }) },
+    { name: "236-blank-ringfrills", run: () => SH.beside("horned", 2, [10, 2.6, 16], { clock: 16 }) },
+    { name: "237-blank-hunter", run: () => SH.beside("hunter", 0, [6, 1.6, 11], { clock: 17.2, aim: 0.6 }) },
+    { name: "238-blank-nests", run: () => SH.isle([-318, -4, -2402], [-338, -1, -2430], { key: "blank", clock: 9.5 }) },
+    { name: "239-blank-tar", run: () => SH.isle([2235, -26, 1690], [2130, -1, 1730], { key: "blank", clock: 15 }) },
+    { name: "240-blank-prints", run: () => SH.isle([1950, -38, 2215], [1790, -1, 2395], { key: "blank", clock: 16 }) },
+    { name: "241-blank-amber", run: () => SH.isle([2500, 230, 2350], [2760, 280, 2700], { key: "blank", clock: 17.9 }) },
+    { name: "242-blank-elder", run: () => SH.isle([-2520, 170, -1200], [-2850, 180, -1550], { key: "blank", clock: 10 }) },
+    { name: "243-blank-survey", run: () => SH.isle([905, -9, -2735], [880, -2, -2762], { key: "blank", clock: 11 }) },
+    { name: "244-blank-dusk", run: () => SH.isle([1560, 76, -300], [700, 160, 560], { key: "blank", clock: 17.7 }) },
+    { name: "245-blank-deep", run: () => SH.beside("marine", a => a.up && !a.phase, [14, 3.4, 8], { clock: 9.5, aim: 0.4 }) },
+    { name: "247-blank-off-your-wing", run: async () => { await SH.isle([2700, 330, -1250], [1500, 330, -1650], { key: "blank", clock: 9.5, plane: 17 }); const s = __sky, d = s.freeCam.at.clone().sub(s.freeCam.pos).normalize(), W = s.epic.EL.views.get("blank").creatures.W;
+        // round in a wide circle until one has taken its place
+        for (let i = 0; i < 2400 && !W.agents.some(a => a.formed > 3); i++) { d.applyAxisAngle(new d.constructor(0, 1, 0), 0.0009); s.freeCam.pos.addScaledVector(d, 0.6); s.freeCam.at.copy(s.freeCam.pos).addScaledVector(d, 100); s.st.vel.copy(d).multiplyScalar(36); SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); }
+        const a = W.agents.filter(q => q.beside).sort((p, q) => q.formed - p.formed)[0]; if (a) { const E = s.epic.epicIsle("blank"), r = new d.constructor(-d.z, 0, d.x); s.freeCam.pos.addScaledVector(r, -13 * a.wing).addScaledVector(d, -9); s.freeCam.at.set(E.X + a.x, a.y - 1, E.Z + a.z); s.freeCam.fov = 66; s.state = "pinned2"; } SH.frames(1); SH.quiet(); } },
+    { name: "248-blank-stampede", run: async () => { await SH.beside("duckbill", 0, [70, 24, 60], { clock: 16.4, aim: 0.3 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W, H = W.herds.find(h => h.id === "duckbill"), E = s.epic.epicIsle("blank"); W.scare(H, H.x + 200, H.z + 200, "test");
+        for (let i = 0; i < 260; i++) { SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } const q = H.hd + 0.5; s.freeCam.pos.set(E.X + H.x + Math.sin(q) * 85, 0, E.Z + H.z + Math.cos(q) * 85); s.freeCam.pos.y = E.C.ground(s.freeCam.pos.x - E.X, s.freeCam.pos.z - E.Z) + 9; s.freeCam.at.set(E.X + H.x, E.C.ground(H.x, H.z) + 2, E.Z + H.z); for (let i = 0; i < 12; i++) SH.step(); SH.quiet(); } },
+    { name: "246-blank-bar", run: () => SH.isle([2545, -26, 175], [2760, -1, 395], { key: "blank", clock: 9 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats
     { name: "130-sea-calm", run: () => { const s = __sky; SH.afloat({ wind: 0, wx: "calm", secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.8, pitch: 0.05, dist: 15 }); SH.frames(40); SH.quiet(); } },

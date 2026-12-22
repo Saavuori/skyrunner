@@ -199,7 +199,7 @@ export const OPS = {
 
 // ---------- paths: the nearest point of a river's line ----------
 // how far (x, z) is from the path, and the water's level and half width there; out = { d, level, w, t: metres along }
-function pathAt(P, x, z, out) {
+export function pathAt(P, x, z, out) {
     let best = 1e18;
     for (let i = 0; i + 1 < P.n; i++) {
         const o = i * 5, ax = P.a[o], az = P.a[o + 1], dx = P.a[o + 5] - ax, dz = P.a[o + 6] - az, L2 = dx * dx + dz * dz;
@@ -414,9 +414,9 @@ export function woodsAt(C, x, z, h, ny) {
     if (d <= 0) return 0;
     // the rivers' banks are open
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }
-    // glades
+    // glades (a fourth number: how thick the clumps of trees left standing in one are)
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
-    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= smooth(0.85, 1.25, q); }
+    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
     return onStrip(C, x, z) ? 0 : d;
 }
 // on a strip's cleared ground: the runway, its sides and ends and its apron

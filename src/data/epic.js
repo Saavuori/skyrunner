@@ -206,7 +206,11 @@ export const ISLES = [
                 ring: [[0, 4050, 640], [28, 4150, 780], [50, 3950, 560], [66, 3750, 360], [78, 3620, 74], [90, 3750, 330], [106, 4000, 600], [130, 4200, 840], [160, 4050, 690], [190, 4200, 900], [220, 4250, 740], [250, 4150, 960], [280, 4050, 740], [310, 4250, 880], [335, 4150, 620]] },
             { op: "flutes", x: 0, z: 0, n: 62, amp: 190, fine: 80 },
             // the Elder, the mountain in the middle of the valley's western half, and the hills at its feet
-            { op: "horn", x: -1500, z: -500, h: 1240, r: 1350, foot: 0.12, ribs: 3, turn: 30, pow: 1.35 },
+            { op: "horn", x: -1500, z: -500, h: 1240, r: 980, foot: 0.1, ribs: 3, turn: 30, pow: 1.6 },
+            { op: "horn", x: -2020, z: -160, h: 930, r: 720, foot: 0.1, ribs: 4, turn: 5, pow: 1.5 },
+            { op: "horn", x: -1080, z: -960, h: 900, r: 640, foot: 0.1, ribs: 3, turn: 70, pow: 1.5 },
+            { op: "horn", x: -1960, z: -1010, h: 820, r: 640, foot: 0.1, ribs: 4, turn: 40, pow: 1.4 },
+            { op: "horn", x: -1130, z: 40, h: 640, r: 560, foot: 0.1, ribs: 3, turn: 15, pow: 1.4 },
             { op: "horn", x: -900, z: -1700, h: 720, r: 760, foot: 0.1, ribs: 4, turn: 50, pow: 1.2 },
             { op: "horn", x: -2250, z: 900, h: 830, r: 860, foot: 0.1, ribs: 3, turn: 10, pow: 1.25 },
             { op: "horn", x: 1250, z: -2350, h: 430, r: 520, foot: 0.12, ribs: 5, turn: 15, pow: 1.1 },
@@ -267,15 +271,15 @@ export const ISLES = [
         mists: [
             // the cloud that never leaves the walls (ring: how far out from the walls' crest, and the bearings it leaves open),
             // and the bank across the river's mouth, which lifts for an hour or three after first light
-            { ring: 330, gap: [60, 96], y: 470, h: 460, n: 150, size: 760, wide: 1.9, strength: 0.8, kind: 4 },
-            { ring: -40, gap: [64, 92], y: 900, h: 260, n: 84, size: 700, wide: 2.1, strength: 0.62, kind: 4 },
+            { ring: 330, gap: [60, 96], y: 470, h: 460, n: 190, size: 800, wide: 1.9, strength: 0.8, kind: 4 },
+            { ring: -40, gap: [64, 92], y: 900, h: 260, n: 120, size: 640, wide: 2.1, strength: 0.62, kind: 4 },
             { x: 4550, z: -960, y: 190, r: 900, h: 330, n: 46, size: 620, wide: 1.8, strength: 0.8, kind: 5 },
             { x: 1050, z: 520, y: 60, r: 950, h: 16, n: 60, size: 160, wide: 2.8, strength: 0.36, kind: 1 }, { x: 2900, z: 100, y: 52, r: 700, h: 18, n: 24, size: 140, wide: 2.6, strength: 0.3, kind: 1 },
             { x: 1500, z: -800, y: 72, r: 800, h: 12, n: 30, size: 150, wide: 3, strength: 0.26, kind: 1 }, { x: 0, z: -2900, y: 190, r: 1100, h: 30, n: 36, size: 170, wide: 2.6, strength: 0.32, kind: 1 },
-            { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 14, size: 30, wide: 1.2, strength: 0.3, kind: 2 },
+            { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 12, size: 24, wide: 1.2, strength: 0.1, kind: 2 },
         ],
         // elders: trees by themselves, far bigger than the rest: [x, z, how many times its kind's size]
-        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 4.3]], glades: [[-2850, -1550, 74], [880, -2760, 26], [1700, 2380, 230], [1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 330], [-330, -2420, 210], [2700, 340, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, glades: [[-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2700, 340, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
@@ -288,13 +292,13 @@ export const ISLES = [
             ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
         ],
         // ground trodden bare: [x, z, r]
-        bare: [[2560, 230, 44], [2610, 270, 46], [2660, 310, 48], [2700, 340, 48], [2745, 375, 48], [2790, 410, 46], [2840, 450, 42], [-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60]],
+        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60]],
         // the great animals (src/life/herds.js): how many of which, and the haunts each herd goes between. young: that many of their
         // young with them; stay: they never leave; rings: the circles flown, [x, z, height, radius, way round]
         herds: [
-            { species: "sauropod", n: 7, young: 2, haunts: ["northshore", "plain", "eastshore"] },
-            { species: "sauropod", n: 4, young: 1, haunts: ["mid", "westshore", "meadow"] },
-            { species: "duckbill", n: 34, haunts: ["plain", "northshore", "plainwest", "northfoot"] },
+            { species: "sauropod", n: 10, young: 3, haunts: ["northshore", "plain", "eastshore"] },
+            { species: "sauropod", n: 6, young: 2, haunts: ["mid", "westshore", "meadow"] },
+            { species: "duckbill", n: 40, haunts: ["plain", "northshore", "plainwest", "northfoot"] },
             { species: "duckbill", n: 18, haunts: ["southshore", "meadow", "mid"] },
             { species: "duckbill", n: 7, haunts: ["nests"], stay: true },
             { species: "horned", n: 13, haunts: ["meadow", "mid", "westshore"] },

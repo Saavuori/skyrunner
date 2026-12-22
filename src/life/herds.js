@@ -275,18 +275,32 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         if (H.state === "rest") {
             if (startled(a, dt)) return;
             if (a.goal) { if (go(a, a.goal.x, a.goal.z, dt)) { a.goal = null; a.wait = 4; setClip(a, "idle"); } } else linger(a, dt);
-            if (H.t > H.rest) { const prey = W.herds.filter(o => ["duckbill", "horned", "sauropod"].includes(o.id) && !o.stay && o.state === "rest" && D2(o, a) < 2600).sort((p, q) => D2(p, a) - D2(q, a))[0]; if (prey) Object.assign(H, { state: "stalk", prey, t: 0, side: R() < 0.5 ? 1 : -1, next: lerp(S.charge, R()), via: way(H.at || H.q.haunts[0], prey.at || H.q.haunts[0]).slice(), leg: 0 }); else { H.t = 0; H.rest = 20; } }
+            if (H.t > H.rest && !track(H)) { H.t = 0; H.rest = 20; }
         } else if (H.state === "stalk") {
+            // whichever herd is nearest now: it has a nose, and they move on
+            if (D2(H.prey, a) > 420 && H.t - H.nose > 25) track(H);
             const p = H.prey, d = D2(p, a);
             // along the trails until it is near, then round the herd at a distance, stopping to look
-            if (d > 420 && H.leg < H.via.length) { const v = H.via[H.leg]; go(a, v.x, v.z, dt, { through: true }); if (D2(v, a) < 25) H.leg++; }
+            if (d > 420 && H.leg < H.via.length) { const v = H.via[H.leg]; go(a, v.x, v.z, dt, { through: true, pace: 2.3 }); if (D2(v, a) < 25) H.leg++; }
             else if (a.wait > 0) { a.wait -= dt; a.v = 0; }
             else { const q = Math.atan2(a.x - p.x, a.z - p.z) + H.side * 0.5, r = S.near + 14 * Math.sqrt(p.all.length) * 0.5; if (go(a, p.x + Math.sin(q) * r, p.z + Math.cos(q) * r, dt, { near: 6 }) || R() < dt * 0.08) { a.wait = 3 + R() * 6; setClip(a, R() < 0.5 ? "look" : "idle"); } }
-            if (d < 330 && H.t > H.next) { H.state = "charge"; H.t = 0; H.burst = lerp(S.secs, R()); W.events.push({ kind: "call", a }); }
-            if (p.state !== "rest" && d > 500) home(H);
-        } else if (H.state === "charge") { const p = H.prey; go(a, p.x, p.z, dt, { hurry: 1, through: true }); if (H.t > H.burst) { H.state = "spent"; H.t = 0; a.wait = 8; setClip(a, "idle"); } }
+            if (d < 330) H.close = (H.close || 0) + dt;
+            if (d < 330 && H.close > H.next && a.wait <= 0) { H.state = "charge"; H.t = 0; H.burst = lerp(S.secs, R()); W.events.push({ kind: "call", a }); }
+            if (H.t > 1500) home(H);
+        } else if (H.state === "charge") { const p = H.prey; go(a, p.x, p.z, dt, { hurry: 1, through: true }); if (H.t > H.burst || (p.state === "flee" && H.t > 4)) { H.state = "spent"; H.t = 0; a.wait = 8; setClip(a, "idle"); } }
         else if (H.state === "spent") { a.v = 0; if (H.t > 9) home(H); }
         else if (H.state === "travel") { const v = H.route[H.leg]; if (!v) { H.at = H.next; H.here = place(H.at); H.state = "rest"; H.t = 0; H.rest = lerp(a.k.ways.rest, R()); a.goal = null; a.wait = 5; setClip(a, "idle"); } else { go(a, v.x, v.z, dt, { through: true }); if (D2(v, a) < 22) H.leg++; } }
+    }
+    // take up the trail of the nearest herd worth it
+    function track(H) {
+        const a = H.all[0], prey = W.herds.filter(o => ["duckbill", "horned", "sauropod"].includes(o.id) && !o.stay && D2(o, a) < 3000).sort((p, q) => D2(p, a) - D2(q, a))[0];
+        if (!prey) return false;
+        if (H.state !== "stalk") Object.assign(H, { state: "stalk", t: 0, close: 0, side: R() < 0.5 ? 1 : -1, next: lerp(HERD.stalk.charge, R()) });
+        const from = Object.keys(D.haunts).filter(id => links.has(id)).sort((p, q) => D2(hx(p), a) - D2(hx(q), a))[0], via = D2(hx(from), prey) < D2(a, prey) || D2(a, prey) > 700 ? way(from, prey.at || from) : [];
+        // (from where it is along the way, not back to its start)
+        let k = 0; via.forEach((p, i) => { if (D2(p, a) < D2(via[k], a)) k = i; });
+        Object.assign(H, { prey, via: via.slice(k + 1), leg: 0, nose: H.t });
+        return true;
     }
     function home(H) { const to = pick(H.q.haunts), a = H.all[0], from = Object.keys(D.haunts).filter(id => links.has(id)).sort((p, q) => D2(hx(p), a) - D2(hx(q), a))[0]; Object.assign(H, { state: "travel", next: to, route: way(from, to), leg: 0, t: 0 }); }
     // the young one keeps beside its mother, and trots to catch up

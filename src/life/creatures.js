@@ -151,7 +151,7 @@ const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Spher
 // the aircraft as the animals know it
 function craft(V) {
     const p = st.pos, x = p.x - V.isle.X, z = p.z - V.isle.Z;
-    if (Math.abs(x) > V.isle.D.R + 2000 || Math.abs(z) > V.isle.D.R + 2000) return null;
+    if (p.y < -50 || Math.abs(x) > V.isle.D.R + 2000 || Math.abs(z) > V.isle.D.R + 2000) return null;
     const v = st.vel, speed = Math.hypot(v.x, v.y, v.z); up.set(1, 0, 0).applyQuaternion(st.q);
     return { x, y: p.y, z, vx: v.x, vy: v.y, vz: v.z, speed, power: Math.min(1, Math.max(0, st.rpm || 0)), bank: -Math.asin(Math.max(-1, Math.min(1, up.y))), parked: st.wheels > 0 && speed < 1.5 };
 }

@@ -52,7 +52,7 @@ function campMesh(V) {
 function relicMesh(V) {
     const I = V.isle, C = I.C, pos = [], nrm = [], col = [], idx = [], ink = [], v = new THREE.Vector3(), n = new THREE.Vector3(), L = I.D.relics || [];
     const put = (g, m, c, k = 0) => { const A = g.attributes, b = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); n.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z); col.push(...c); ink.push(k); } for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + b); };
-    const egg = new THREE.SphereGeometry(1, 9, 7), bowl = new THREE.TorusGeometry(1, 0.34, 7, 18).rotateX(Math.PI / 2), floor = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+    const egg = new THREE.SphereGeometry(1, 7, 5), bowl = new THREE.TorusGeometry(1, 0.34, 6, 14).rotateX(Math.PI / 2), floor = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
     // the lie of the land at a place
     const lie = (x, z, h) => { const N = new THREE.Vector3(C.ground(x - 1.5, z) - C.ground(x + 1.5, z), 3, C.ground(x, z - 1.5) - C.ground(x, z + 1.5)).normalize(); return new THREE.Quaternion().setFromUnitVectors(UP, N).multiply(new THREE.Quaternion().setFromAxisAngle(UP, h)); };
     for (const R of L) {
@@ -154,7 +154,8 @@ export function finderFrame(V, cam, t, dt) {
     const F = V.finds;
     if (F.ready && !F.camp && V.near < 0) { F.camp = campMesh(V) || {}; }
     if (F.camp && F.camp.isMesh) F.camp.visible = F.camp.geometry.boundingSphere.center.distanceTo(new THREE.Vector3(cam.x - V.isle.X, cam.y, cam.z - V.isle.Z)) < 1500;
-    for (const [me, far] of [[F.relics, 2600], [F.amber, 7000]]) if (me) me.visible = me.geometry.boundingSphere && Math.hypot(cam.x - V.isle.X - (me.boundingSphere || me.geometry.boundingSphere).center.x, cam.z - V.isle.Z - (me.boundingSphere || me.geometry.boundingSphere).center.z) < far;
+    if (F.relics) F.relics.visible = V.near < -1200;
+    if (F.amber) F.amber.visible = V.near < 1500;
     if (F.glow) {
         const night = V.U.night.value; uGlow.on.value = night; uGlow.t.value = t % 3600; uGlow.at.value.copy(cam);
         F.glow.visible = Math.hypot(cam.x - F.glow.userData.x, cam.z - F.glow.userData.z) < (night > 0.01 ? 4200 : 500);

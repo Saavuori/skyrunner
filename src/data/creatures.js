@@ -34,7 +34,7 @@ export const SPECIES = {
 //   loud            an aircraft at `loud` m/s counts as near as it is; slower and throttled back, up to `quiet` × further off
 export const HERD = {
     walkOf: [0.85, 1.15], runOf: [0.85, 1.15], spread: 1, shuffle: [0.6, 1.8],
-    flee: { run: [9, 18], calm: 14 }, stalk: { look: 190, run: 85, near: 120, charge: [55, 120], secs: [5, 8] },
+    flee: { run: [9, 18], calm: 14 }, stalk: { look: 190, run: 95, near: 105, charge: [55, 120], secs: [12, 18] },
     loud: 50, quiet: 1.5,
 };
 // The pterosaurs off the walls: they circle, and one or two leave to fly beside an aircraft that comes within `wake` m and
