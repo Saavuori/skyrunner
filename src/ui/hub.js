@@ -1,12 +1,12 @@
 import { $ } from "../util.js";
-import { AC, MASS, SP, UPS, devMode, persist, price, reach, save } from "../progress.js";
+import { AC, MASS, SP, UPS, fits, devMode, persist, price, reach, save } from "../progress.js";
 import { TYPE_NAMES, islandOf } from "../world/islands.js";
 import { CRATE, SURF, approachKt, rangeEst, rotateKt } from "../world/jobs.js";
 import { landingSense, rwyNum, stripText, takeoffSense } from "../world/beacons.js";
 import { WEATHER, planFlight, visKm } from "../world/weather.js";
 import { clock, clockText, isNight } from "../world/daytime.js";
 import { LOOKS, dressPlane } from "../plane/upgrades.js";
-import { boughtT, focus, hintT, orbit, preview, setBoughtT, setCrates, setFocus, setPreview, sparkle } from "./hangar.js";
+import { boughtT, focus, foldWings, folding, hintT, orbit, preview, setBoughtT, setCrates, setFocus, setPreview, sparkle } from "./hangar.js";
 import { windOn, st } from "../flight/physics.js";
 import { windText } from "../tick.js";
 import { REC, startReplay } from "../replay.js";
@@ -190,7 +190,7 @@ function fleetArea(is) {
     const gear = arrival.at === is.rw.id && arrival.lines.some(l => /Gear repairs/.test(l[0])) ? "repaired after the heavy landing" : "sound";
     const facts = `<div class="facts"><div><span>Empty mass</span><b>${cur.mass} kg</b></div><div><span>Tank</span><b>${Math.round(cur.cap)} L</b></div><div><span>Hold</span><b>${Math.round(cur.crates)} crates</b></div>
         <div><span>Lifts</span><b>${cur.lift} crates</b></div><div><span>Range</span><b>${(cur.range / 1000).toFixed(1)} km</b></div><div><span>Gear</span><b>${gear}</b></div></div>`;
-    const cmp = (n, k, unit, f = v => Math.round(v)) => { const d = f(n[k]) - f(cur[k]); return d ? ` <em class="${d > 0 ? "plus" : "minus"}">${d > 0 ? "+" : "−"}${Math.abs(d)}${unit}</em>` : ""; };
+    const cmp = (n, k, unit, f = v => Math.round(v)) => { const d = f(n[k]) - f(cur[k]); return d ? ` <em class="${d > 0 ? "plus" : "minus"}">${d > 0 ? "+" : "−"}${Math.abs(+d.toFixed(1))}${unit}</em>` : ""; };
     const planes = Object.entries(AC).map(([id, p]) => {
         const own = save.owned.includes(id), flying = save.plane === id, cost = price(p.cost), n = aircraftNumbers(id), canBuy = own || service(is, "aircraft").ok;
         const vs = flying ? "" : `<p class="vs">Against yours: lifts ${n.lift}${cmp(n, "lift", "")} · range ${(n.range / 1000).toFixed(1)} km${cmp(n, "range", " km", v => Math.round(v / 100) / 10)} · tank ${Math.round(n.cap)} L${cmp(n, "cap", " L")}</p>`;
@@ -198,13 +198,14 @@ function fleetArea(is) {
             ${confirmBtn("ac:" + id, `data-ac="${id}"`, flying ? "Flying" : own ? "Fly this one" : save.coins < cost ? `Needs ${cost} coins` : `Buy · ${cost || "free"}`, own ? 0 : cost, flying || !canBuy || (!own && save.coins < cost))}</div>`;
     }).join("");
     return `${devMode() ? `<p class="note dev">Developer mode is on: upgrades and aircraft cost nothing. Switch it off under Settings, Flying.</p>` : ""}
-        <div class="up sel current"><h3>${a.name}<small>flying</small></h3>${facts}</div>${off}
-        <h4>Your fleet and aircraft for sale</h4><div class="ups">${planes}</div><p class="note">Upgrades fit every aircraft. Switching aircraft keeps the load aboard: lighten it under Cargo if the new one lifts less.</p>`;
+        <div class="up sel current"><h3>${a.name}<small>flying</small></h3>${facts}${a.hull ? `<button class="alt small" data-fold="1">${folding() ? "Spread the wings" : "Fold the wings"}</button>` : ""}</div>${off}
+        <h4>Your fleet and aircraft for sale</h4><div class="ups">${planes}</div><p class="note">Upgrades fit every aircraft (floats, only the ones that need them). Switching aircraft keeps the load aboard: lighten it under Cargo if the new one lifts less.</p>`;
 }
 function upArea(is) {
     const off = offNote(is, "upgrades"), ok = !off;
     return `${devMode() ? `<p class="note dev">Developer mode is on: upgrades and aircraft cost nothing. Switch it off under Settings, Flying.</p>` : ""}${off}<p class="note">Tap an upgrade to see it on the plane before you buy it. Drag the picture to look around.</p><div class="ups">${UPS.map(u => {
         const lv = save.up[u.id], max = u.cost.length, cost = price(u.cost[lv]);
+        if (!fits(u.id)) return `<div class="up"><h3>${u.name}<small>not needed</small></h3><p>The ${AC[save.plane].name} is a boat already: it lands on the water as it is.${lv ? " Yours stay in the hangar for your other aircraft." : ""}</p></div>`;
         return `<div class="up${focus === u.id ? " sel" : ""}" data-focus="${u.id}"><h3>${u.name}<small>level ${lv} of ${max}</small></h3><div class="pips">${u.cost.map((_, i) => `<i class="${i < lv ? "f" : ""}"></i>`).join("")}</div><p>${u.desc}</p>
             <p class="look">${lv < max ? `Next look: ${LOOKS[u.id][lv]}` : `Fully upgraded: ${LOOKS[u.id][max - 1].replace(/^A /, "a ")}`}</p>
             ${confirmBtn("up:" + u.id, `data-up="${u.id}"`, lv >= max ? "Maxed" : save.coins < cost ? `Needs ${cost} coins` : `Upgrade · ${cost || "free"}`, lv >= max ? 0 : cost, !ok || lv >= max || save.coins < cost)}</div>`;
@@ -363,6 +364,7 @@ $("hangarCard").addEventListener("click", e => {
     if (b && b.id === "bPark") return parkFromHub(is);
     if (ds.wait) return restUntilMorning(is);
     if (ds.replay) return startReplay("hangar");
+    if (ds.fold) { foldWings(!folding()); setFocus(null); return hub(is); }
     if (ds.more) { more = !more; return hub(is); }
     if (ds.foot) { footOpen = !footOpen; return hub(is); }
     if (ds.tab) { setHtab(ds.tab); setFocus(null); setPreview(false); setBoughtT(0); orbit.seek = true; return hub(is); }

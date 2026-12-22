@@ -1,7 +1,7 @@
 # Sky Runner aircraft models
 
-Three original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
-No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend`. Textures are kept as
+Four original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
+No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`). Textures are kept as
 files under `art/textures/` and are not packed into the .blend. Preview renders are in `docs/art/`.
 
 | file | size | visible tris | hidden-by-default tris | textures |
@@ -9,9 +9,11 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `runner.glb` | 1.39 MB | 51,701 | 57,124 | 16 WebP |
 | `bush.glb` | 1.46 MB | 53,449 | 57,444 | 16 WebP |
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
+| `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
+| `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -68,6 +70,26 @@ mirrored, so it turns the other way (model.js `twinProps[1].rotation.z -= …`).
 `AileronL/R` are at ±3.925, 0.794, 0.50 and `FlapL/R` at ±1.80, 0.738, 0.55; each flap has two pieces, inboard
 and outboard of the nacelle. `SpoilerL/R` are at ±2.18, 0.94, -0.65. Wingtips are at ±5.30. The twin has no
 `Floats`.
+
+**Tide (the flying boat).** Its own layout, in the same frame (`src/plane/frame.js` holds what the game needs to know of
+it); the tyre bottoms are at y -1.30. The common names mean the same things, with these differences and additions:
+
+| node | position | notes |
+|---|---|---|
+| `WingL` / `WingR` | ±0.97, 0.80, 0.80 | Empties at the fold. Children: `WingPanelL/R`, the flap, aileron, spoiler, nav and strobe light of that side. `extras.fold`. |
+| `Prop`, `Spinner` | 0, 1.02, 1.46 | A pusher: three blades (and the upgrade's sets) behind the pod. |
+| `GearL` / `GearR`, `GearN` | ±0.68, -0.56, 0.34; 0, -0.45, -1.72 | The legs turn about these to fold; `extras.fold`, and the main wheels' own on `WheelL/R`. |
+| `WellL` / `WellR` / `WellN` | | The dark openings the wheels fold into. The game shrinks them away once the wheels are up. |
+| `WaterRudder` | 0, -0.33, 2.80 | Turns about Y to steer; `extras.fold` lifts it. |
+| `StickL` / `StickR` | ±0.28, -0.49, -1.42 | Children of `Cockpit`, as all below. Pivot at the boot: X pitch, Z roll. |
+| `Throttle` | 0, -0.32, -1.33 | Turns about X, forward for power. |
+| `WheelLever` | 0, -0.29, -1.475 | The wheels' lever, at the head of the console: turns about X. |
+| `TrimWheel` | 0, -0.305, -1.13 | Turns about X. |
+| `PedalLL` `PedalLR` `PedalRL` `PedalRR` | | Seat, then pedal. Turn about X. |
+| `StartButton` | -0.12, -0.137, -1.595 | Pushes along Z. |
+| `PanelFace` | 0, 0.045, -1.62 | 0.90 × 0.264, tilted 0.30 rad. The raised ring round its middle fits the angle-of-attack dial (`ui/panel.js`). |
+
+`extras.fold` is `[x, y, z]`: folded, the part has turned about that axis by its length in radians.
 
 ### Hidden-by-default parts
 

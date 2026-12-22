@@ -3,6 +3,8 @@ import { abs, dot, float, frontFacing, mix, normalView, positionViewDirection, p
 import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
 import { inCraftLight } from "../render/landlight.js";
+import { foldTurn } from "./boat.js";
+import { frameOf } from "./frame.js";
 
 // ---------- the authored aircraft: a glTF model made in Blender (assets/aircraft/, its README is the contract) ----------
 // rigFrom(gltf) gets a loaded model ready to fly once (materials, shadows, the instrument panel, the glass, light
@@ -77,6 +79,7 @@ function rigOf(root, gltf, lod, id) {
     const n = {};
     root.updateMatrixWorld(true);
     root.traverse(o => { const k = o.userData.src || o.name; if (k && !(k in n)) n[k] = o; });
+    const TYRE = frameOf(id).tyre ?? TYRE_BOTTOM;
     const R = { id, root, lod, n, gltf, bladeMats: gltf.userData.bladeMats, surf: {}, props: [], gear: [], ups: [], lights: {}, missing: [] };
     for (const [k, name] of Object.entries(SURFACES)) { R.surf[k] = n[name]; if (!n[name]) R.missing.push(name); else n[name].userData.moves = true; }
     // propellers: one in the nose, or two on the twin turning opposite ways (its right one is mirrored)
@@ -98,8 +101,19 @@ function rigOf(root, gltf, lod, id) {
         if (!node || !wheel) { R.missing.push(node ? w : g); continue; }
         node.userData.moves = true; wheel.userData.moves = true;
         // the tyre's radius: from its axle down to where the tyres touch
-        R.gear.push({ node, wheel, leg: n[l], side, y0: node.position.y, wy0: wheel.position.y, r: node.position.y + wheel.position.y - TYRE_BOTTOM, spin: 0 });
+        R.gear.push({ node, wheel, leg: n[l], side, y0: node.position.y, wy0: wheel.position.y, r: node.position.y + wheel.position.y - TYRE, spin: 0 });
+        if (node.userData.fold) wheel.rotation.order = "ZYX";   // folded flat, it still turns about its own axle
     }
+    // a flying boat's own moving parts: the openings its wheels fold into (shut by shrinking away), the rudder in the
+    // water, and wings that fold in the hangar
+    R.wells = ["WellR", "WellL", "WellN"].map(k => n[k]).filter(Boolean);
+    R.wrud = n.WaterRudder && n.WaterRudder.userData.fold ? n.WaterRudder : null;
+    R.wings = [n.WingR, n.WingL].filter(o => o && o.userData.fold);
+    // the cockpit's controls, where they are nodes of their own: they move as the pilot's hands and feet would move them
+    R.sticks = [n.StickL, n.StickR].filter(Boolean); R.pedals = ["PedalLL", "PedalRL", "PedalLR", "PedalRR"].map(k => n[k]).filter(Boolean);
+    R.lever = n.Throttle || null; R.wlever = n.WheelLever || null;
+    for (const o of [...R.wells, ...R.wings, ...R.sticks, ...R.pedals, ...[R.wrud, R.lever, R.wlever].filter(Boolean)]) o.userData.moves = true;
+    if (R.wrud) R.wrud.rotation.order = "YXZ";
     for (const name of LIGHTS) { R.lights[name] = n[name]; if (!n[name]) R.missing.push(name); }
     if (!n.Body) R.missing.push("Body");
     if (lod === 0) for (const name of ["Cockpit", "PanelFace", "Glass"]) if (!n[name]) R.missing.push(name);
@@ -175,7 +189,9 @@ export function dressRig(R, lv) {
 
 // move the parts for this frame. p: { flap, ailL, ailR, elev, rud, spoil (radians), comp: [r, l, n] (how far each
 // leg is pushed up, m), roll (ground speed along the nose, m/s), spin (propeller, rad/s), blur (0..1), strobe, beacon,
-// lamps (landing and taxi light glow, 0..1) }
+// lamps (landing and taxi light glow, 0..1) }; a flying boat's gear (1 down, 0 folded), wrud (the water rudder, 1 down) and
+// fold (the wings, 1 folded)
+const _fq = new THREE.Quaternion();
 export function poseRig(R, p, dt) {
     const S = R.surf;
     if (S.flapL) S.flapL.rotation.x = p.flap; if (S.flapR) S.flapR.rotation.x = p.flap;
@@ -184,13 +200,25 @@ export function poseRig(R, p, dt) {
     if (S.elev) S.elev.rotation.x = p.elev;
     if (S.rud) S.rud.rotation.y = p.rud;
     R.gear.forEach((g, i) => {
-        const c = p.comp[i] || 0;
+        const F = g.node.userData.fold, up = F ? 1 - (p.gear ?? 1) : 0, c = up > 0 ? 0 : p.comp[i] || 0;
         g.node.position.y = g.y0 + c;
+        if (F) {
+            const e = up * up * (3 - 2 * up);
+            g.node.quaternion.copy(foldTurn(_fq, F, e));
+            g.wheel.rotation.z = (g.wheel.userData.fold ? g.wheel.userData.fold[2] : 0) * e;
+        }
         // wheels roll with the ground under them and keep turning, slowing, once off it
         const r = g.r * (g.wheel.scale.x || 1);
         if (c > 0.002) g.spin = p.roll / r; else g.spin *= Math.exp(-dt * 0.6);
         g.wheel.rotation.x -= g.spin * dt;
     });
+    for (const w of R.wells) w.scale.setScalar((p.gear ?? 1) > 0.03 ? 1 : 1e-3);
+    if (R.wrud) { const d = p.wrud || 0; R.wrud.rotation.x = R.wrud.userData.fold[0] * (1 - d); R.wrud.rotation.y = p.rud * 1.2 * d; }
+    for (const w of R.wings) w.quaternion.copy(foldTurn(_fq, w.userData.fold, p.fold || 0));
+    for (const s of R.sticks) s.rotation.set(-0.5 * p.elev, 0, -0.45 * (p.ailL - p.ailR) / 2);
+    R.pedals.forEach((s, i) => { s.rotation.x = (i < 2 ? 1 : -1) * 0.35 * p.rud; });
+    if (R.lever) R.lever.rotation.x = 0.35 - 0.8 * (p.thr || 0);
+    if (R.wlever) R.wlever.rotation.x = 0.7 * (1 - (p.gear ?? 1));
     for (const q of R.props) q.node.rotation.z += q.dir * p.spin * dt;
     const op = 1 - p.blur * 0.88;
     for (const m of R.bladeMats) m.opacity = op;

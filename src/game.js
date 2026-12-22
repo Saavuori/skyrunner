@@ -21,6 +21,7 @@ import { hub, resetPick, setHtab } from "./ui/hub.js";
 import { openAtlas } from "./ui/atlas.js";
 import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
+import { hullReset } from "./flight/hull.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn, rideHeight } from "./flight/physics.js";
 import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
 import { exploreReset, setBrakeHinted, setRunT, snapPose } from "./tick.js";
@@ -146,7 +147,7 @@ function freshAircraft() {
 // a new flight from strip id: the view and the systems with the aircraft where it is now, and the flight log
 function newLeg(id) {
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
-    systemsReset();
+    systemsReset(); hullReset();
     plane.visible = true;
     snapPose();
     // the flight log: a flight that flew and didn't land or crash was given up; this leg starts a new one

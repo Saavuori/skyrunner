@@ -30,6 +30,20 @@ Much of the "next level" list is already in the game:
   model had lost the end of its tail the same way, and has it back (72 triangles; it was 74). Nothing else in the art changed.
 - A test measures every animal's models against its finest one.
 
+## The Tide Runner: a flying boat (22 December 2026)
+
+- A fourth aircraft, original, in the spirit of the modern two-seat amphibians (`docs/AMPHIBIAN.md`: the research, its
+  sources, the numbers it was matched to, and notes for the VR port). 1900 coins, two crates fewer, a gentle stall.
+- **A hull on the water** (`src/flight/hull.js`, `src/data/hull.js`): it floats, climbs its bow wave, planes on its step,
+  leans on its sponsons and steers with a rudder in the water, on the same waves as the floats. Automatic wheels, with
+  **G** to set them by hand.
+- **Its own look:** a new Blender model (`art/blender/amphibian.blend`, `art/scripts/amphibian_*.py`), with a simpler one
+  made in code until it loads (`src/plane/boat.js`); an angle-of-attack panel; spray from the chines; wings that fold in the
+  hangar. `src/plane/frame.js` holds what differs by airframe (the pilot's eye, cameras, hangar views).
+- **Room in the cabin** for a 180 cm pilot, measured by script on the model and checked by the tests
+  (`docs/AMPHIBIAN.md`), since it will be flown in VR.
+- The three other aircraft fly exactly as before (their golden flights are unchanged), and saves need no change.
+
 ## Developer mode: the whole map, and teleport (22 December 2026)
 
 - With developer mode on, the map shows every place as charted, found or not: the named chain, the practice strips and
