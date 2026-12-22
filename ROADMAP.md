@@ -1069,6 +1069,18 @@ The second authored island (`docs/EPIC_ISLANDS.md` has where everything is; the 
 - **Veilcrown:** the longnecks at the Mere before sunrise, more variety among the crowns from above, rock without a weave in it from afar, steadier
   reflections in the lake, a third fewer forest draws.
 
+A round of tuning after it (22 December 2026):
+
+- **The herds** start on dry ground, apart from each other, on every island: a haunt whose middle is in a lake has them along its nearest shore. Herds
+  that used to stop halfway along a trail for good now reach the other end. An animal that looks up turns its head and neck towards you.
+- **The light:** evenings over the islands are gold and not orange-yellow, the lake at dusk is no longer black, shade under trees is green
+  and not teal, and far crowns and grass seen against the sun have lost their pale sheen.
+- **The plains:** thickets and lone trees, and dry, wet and thin patches in the grass.
+- **Frame times:** on High the herds' plain draws 1.3 M triangles for 2.2 M. The half-second and longer stalls in flight (all lit materials
+  built again whenever the sun had moved a little, the animals' pictures decoded in the frame) are gone, everywhere in the game.
+- **Sound:** `node tests/listen.js` writes the calls, herds, forest, river and falls to WAV files with a table of their levels. Heard that way, the beds
+  of noise repeated every two seconds and heavy footfalls could hardly be heard; both are mended.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

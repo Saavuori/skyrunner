@@ -244,10 +244,13 @@ scene.add(sky);
 // image-based light from the same sky, so paint, glass and metal reflect it; baked again when the weather changes the sky
 const envScene = new THREE.Scene();
 envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial(true)));
+// (into the same picture every time, by the same generator: a new one would have every lit material in the world built
+// again, a frame of a second or more on a phone each time the sun had moved a little)
+let pmrem = null, baked = null;
 export function bakeEnv() {
-    const pmrem = new THREE.PMREMGenerator(renderer), old = scene.environment;
-    scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-    pmrem.dispose(); if (old) old.dispose();
+    pmrem ||= new THREE.PMREMGenerator(renderer);
+    baked = pmrem.fromScene(envScene, 0.02, 0.1, 100, { renderTarget: baked });
+    scene.environment = baked.texture;
 }
 // a first sky (fair, the start's sun) so the dome and the baked light have one before world/daytime.js sets the clock's
 bakeSky({ sunEl: Math.asin(SUN.y), camH: 300, turb: 1, grey: 0, greyCols: { zenith: SKY.zenith.clone(), horizon: SKY.horizon.clone(), ground: SKY.ground.clone() }, greyK: 1, night: 0 }, true);

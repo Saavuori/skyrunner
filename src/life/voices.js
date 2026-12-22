@@ -1,4 +1,4 @@
-import { ac } from "../audio.js";
+import { ac, noiseBed } from "../audio.js";
 import { camera } from "../render/graphics.js";
 import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
@@ -46,22 +46,25 @@ export function call(kind, hz, secs, dx, dy, dz, hear, loud = 0.5) {
     if (S.rough) { const n = ac.createBufferSource(), ng = ac.createGain(); n.buffer = noise(); n.loop = true; n.playbackRate.value = 0.5; ng.gain.value = S.rough; n.connect(ng).connect(f); n.start(t); n.stop(t + secs + 0.1); }
     f.connect(env).connect(o.g); VOICES.calls++;
 }
-// a dull thud, or the whoosh of a wing: noise through a low filter, quickly up and slowly away
+// a dull thud, or the whoosh of a wing: noise through a low filter, quickly up and slowly away. The filter lets only a sliver
+// of the noise through, the less the lower it is: made up for, so a heavy tread is heard and not only sent
 function thump(dx, dy, dz, hear, loud, hz, secs) {
     if (!live()) return false;
     const o = mouth(dx, dy, dz, hear, loud); if (!o) return false;
     const t = ac.currentTime + 0.005, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    n.buffer = noise(); f.type = "lowpass"; f.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + secs * 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + secs);
+    n.buffer = noise(); f.type = "lowpass"; f.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.min(5, Math.sqrt(3000 / hz)), t + secs * 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + secs);
     n.connect(f).connect(g).connect(o.g); n.start(t, Math.random()); n.stop(t + secs + 0.05);
     return true;
 }
+// how loud each kind calls (the hunter's roar fills the room the engine leaves, no more)
+export const LOUD = id => id === "hunter" ? 0.6 : 0.5;
 let budget = 0;
 export function voicesFrame(V, W, eye, events, dt) {
     if (!live()) return;
     for (const e of events) {
         const a = e.a; if (!a || (a.herd.q.hours && (clock < a.herd.q.hours[0] || clock > a.herd.q.hours[1]))) continue;
         const dx = a.x - eye.x, dy = a.y - eye.y, dz = a.z - eye.z, s = SPECIES[a.id].voice, hear = a.k.sounds.find(q => q.id === "call");
-        if (e.kind === "call") call(s.kind, s.hz, s.secs, dx, dy, dz, hear ? hear.hear_m : 1000, a.id === "hunter" ? 0.75 : 0.5);
+        if (e.kind === "call") call(s.kind, s.hz, s.secs, dx, dy, dz, hear ? hear.hear_m : 1000, LOUD(a.id));
         else if (e.kind === "splash" || e.kind === "blow") thump(dx, dy, dz, 260, 0.5, e.kind === "blow" ? 2600 : 1200, e.kind === "blow" ? 0.7 : 1.1);
     }
     // the feet and the wings, by the clip's own time; no more than a dozen a second
@@ -71,7 +74,7 @@ export function voicesFrame(V, W, eye, events, dt) {
         const n = air ? 1 : F, ph = Math.floor(a.frame / a.clip.frames * n); if (ph === a.ph) continue; a.ph = ph;
         if (budget < 1 || (air && a.clip.name !== "flap" && a.clip.name !== "climb")) continue;
         const dx = a.x - eye.x, dy = a.y - eye.y, dz = a.z - eye.z, m = a.k.mass_kg, hear = air ? 90 : Math.min(320, 20 + Math.sqrt(m) * 1.7); if (dx * dx + dy * dy + dz * dz > hear * hear) continue;
-        if (air ? thump(dx, dy, dz, hear, 0.5, 620, 0.5) : thump(dx, dy, dz, hear, Math.min(0.9, 0.12 + Math.sqrt(m) / 200) * (a.clip.name === "run" ? 1.2 : 0.8), m > 1000 ? 120 : 900, m > 1000 ? 0.32 : 0.06)) { budget -= 1; VOICES[air ? "beats" : "steps"]++; }
+        if (air ? thump(dx, dy, dz, hear, 0.8, 620, 0.5) : thump(dx, dy, dz, hear, Math.min(0.9, 0.12 + Math.sqrt(m) / 200) * (a.clip.name === "run" ? 1.2 : 0.8), m > 1000 ? 120 : 900, m > 1000 ? 0.32 : 0.06)) { budget -= 1; VOICES[air ? "beats" : "steps"]++; }
     }
 }
 
@@ -80,7 +83,8 @@ let bed = null, birdT = 2, look = 0, green = 0;
 function forest() {
     if (bed || !ac) return bed;
     // insects: a thin high shimmer that comes and goes in waves; and by night the crickets' pulse
-    const mk = (hz, q, lfo, depth) => { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), am = ac.createGain(), g = ac.createGain(), o = ac.createOscillator(), og = ac.createGain(); n.buffer = noise(); n.loop = true; f.type = "bandpass"; f.frequency.value = hz; f.Q.value = q; am.gain.value = 1 - depth; o.frequency.value = lfo; og.gain.value = depth; o.connect(og).connect(am.gain); g.gain.value = 0; n.connect(f).connect(am).connect(g).connect(ac.destination); n.start(); o.start(); return g; };
+    const sr = ac.sampleRate, long = ac.createBuffer(1, sr * 7, sr), d = long.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const mk = (hz, q, lfo, depth) => { const f = ac.createBiquadFilter(), am = ac.createGain(), g = ac.createGain(), o = ac.createOscillator(), og = ac.createGain(); f.type = "bandpass"; f.frequency.value = hz; f.Q.value = q; am.gain.value = 1 - depth; o.frequency.value = lfo; og.gain.value = depth; o.connect(og).connect(am.gain); g.gain.value = 0; noiseBed(long, 0.9 + hz % 7 * 0.03).connect(f).connect(am).connect(g).connect(ac.destination); o.start(); return g; };
     return bed = { day: mk(5200, 6, 0.13, 0.5), shrill: mk(7400, 18, 11, 0.45), night: mk(4300, 26, 17, 0.5), leaves: mk(700, 0.6, 0.21, 0.4) };
 }
 function bird() {
@@ -102,7 +106,9 @@ export function forestFrame(V, cam, dt) {
     green += (want - green) * 0.25; VOICES.forest = green;
     if (!ac || (green < 0.004 && !bed)) return;
     const b = forest(), on = live() ? green : 0, night = clock > 19.5 || clock < 5 ? 1 : clock > 18.5 ? clock - 18.5 : clock < 6 ? 6 - clock : 0, set = (g, v) => g.gain.setTargetAtTime(v, ac.currentTime, 0.5);
-    set(b.day, 0.05 * on * (1 - night)); set(b.shrill, 0.028 * on * (1 - night)); set(b.night, 0.075 * on * night); set(b.leaves, 0.05 * on);
+    set(b.day, 0.075 * on * (1 - night)); set(b.shrill, 0.042 * on * (1 - night)); set(b.night, 0.11 * on * night); set(b.leaves, 0.09 * on);
     if (on > 0.03 && (birdT -= 0.2) <= 0) { const dawn = clock > 4.8 && clock < 8 ? 0.4 : 1; birdT = (0.5 + Math.random() * 3.5) * dawn * (1 + night * 4); bird(); }
 }
+// the noise and the forest belong to the context they were made in (src/audio.js useContext)
+export function freshVoices() { hiss = bed = null; look = birdT = green = 0; }
 export function hushVoices() { if (bed && ac) for (const g of Object.values(bed)) g.gain.setTargetAtTime(0, ac.currentTime, 0.2); }

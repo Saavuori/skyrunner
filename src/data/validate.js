@@ -678,6 +678,8 @@ export function validateContent(C = CONTENT) {
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const I of ISLES) {
             const w = `epic.${I.key}`, pt = (k, a, n = 2) => { if (!Array.isArray(a) || a.length < n) return bad(k, `needs ${n} numbers`); a.forEach((v, i) => num(`${k}[${i}]`, v, i < 2 || a.length > 3 ? -I.R : -1e4, 1e4)); };
+            // (the open plains' thickets, src/world/epicgen.js)
+            for (const [k, g] of ((I.woods || {}).plains || []).entries()) { pt(`${w}.woods.plains[${k}]`, g, 3); num(`${w}.woods.plains[${k}].r`, g[2], 20, 2000); }
             const ring = (k, r, cols, lo, hi) => { if (!Array.isArray(r) || r.length < 3) return bad(k, "a ring needs three points or more"); r.forEach((p, i) => { num(`${k}[${i}].bearing`, p[0], i ? r[i - 1][0] + 1 : 0, 359); for (let c = 1; c <= cols; c++) num(`${k}[${i}][${c}]`, p[c], c === 1 ? lo : -50, c === 1 ? hi : 2500); }); };
             const path = (k, P, n) => { if (!Array.isArray(P) || P.length < 2) return bad(k, "a path needs two points or more"); P.forEach((p, i) => { if (p.length !== n) bad(`${k}[${i}]`, `needs ${n} numbers`); p.forEach((v, c) => num(`${k}[${i}][${c}]`, v, c < 2 ? -I.R : -60, c < 2 ? I.R : 3000)); }); };
             if (!/^[a-z][a-z0-9]*$/.test(I.key)) bad(w, "keys are lower-case letters and digits (saves store them)");
@@ -723,10 +725,11 @@ export function validateContent(C = CONTENT) {
     // how the great animals behave and what is drawn of them
     {
         const K = C.creatures, HOW = ["calm", "stand", "bolt", "hunker", "none", "curious", "dive"];
-        for (const [id, S] of Object.entries(K.SPECIES)) { const w = `creatures.${id}`; if (!HOW.includes(S.nerve)) bad(`${w}.nerve`, `${S.nerve} is not a nerve`); for (const k of ["rest", "still"]) { num(`${w}.${k}[0]`, S[k][0], 1, 1000); num(`${w}.${k}[1]`, S[k][1], S[k][0], 1000); } num(`${w}.tilt`, S.tilt, 0, 1); num(`${w}.see`, S.see, 50, 2000); int(`${w}.feet`, S.feet, 0, 4); str(`${w}.voice.kind`, S.voice.kind); num(`${w}.voice.hz`, S.voice.hz, 20, 4000); num(`${w}.voice.secs`, S.voice.secs, 0.1, 10); }
+        for (const [id, S] of Object.entries(K.SPECIES)) { const w = `creatures.${id}`; if (!HOW.includes(S.nerve)) bad(`${w}.nerve`, `${S.nerve} is not a nerve`); for (const k of ["rest", "still"]) { num(`${w}.${k}[0]`, S[k][0], 1, 1000); num(`${w}.${k}[1]`, S[k][1], S[k][0], 1000); } num(`${w}.tilt`, S.tilt, 0, 1); num(`${w}.see`, S.see, 50, 2000); int(`${w}.feet`, S.feet, 0, 4); num(`${w}.neck[0]`, S.neck[0], 0, 1.6); num(`${w}.neck[1]`, S.neck[1], 0, 4); str(`${w}.voice.kind`, S.voice.kind); num(`${w}.voice.hz`, S.voice.hz, 20, 4000); num(`${w}.voice.secs`, S.voice.secs, 0.1, 10); }
         for (const k of ["walkOf", "runOf"]) { num(`creatures.HERD.${k}[0]`, K.HERD[k][0], 0.7, 1); num(`creatures.HERD.${k}[1]`, K.HERD[k][1], 1, 1.3); }
+        num("creatures.HERD.room", K.HERD.room, 0.1, 0.5);
         num("creatures.ESCORT.wake", K.ESCORT.wake, 100, 3000); num("creatures.ESCORT.most", K.ESCORT.most, 20, K.ESCORT.leave);
-        for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); }
+        for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); num(`${w}.pictures`, T.pictures, 0.25, 1); }
         if (K.TIERS.balanced && K.TIERS.high && (K.TIERS.balanced.share > K.TIERS.high.share || K.TIERS.balanced.skinned > K.TIERS.high.skinned)) bad("creatures.TIERS.balanced", "must draw no more than High");
     }
 

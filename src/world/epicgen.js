@@ -112,7 +112,7 @@ export function buildLight(H, N, size, M, sx, sy, sz, sky) {
 // ---------- plants ----------
 // Everything that grows on the square (x0, z0, size): the trees (kind: src/data/scenery.js PLANTS, in order) as flat arrays,
 // thinnest first to go last (sorted by keep), and the undergrowth (src/data/biomes.js KINDS). One candidate every STEP m.
-const STEP = 10.4, UNDER_STEP = 6.6;
+const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7;
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
     let top = -1e9;
@@ -149,6 +149,25 @@ export function buildWoods(key, x0, z0, size, under) {
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
+    }
+    // the open plains: thickets a tree or two high here and there, and lone trees between them, but none where the herds
+    // stand (their own streams of chance, after all the rest: no tree that was there before has moved)
+    for (const g of W.plains || []) {
+        if (x0 > g[0] + g[2] || x0 + size < g[0] - g[2] || z0 > g[1] + g[2] || z0 + size < g[1] - g[2]) continue;
+        for (let J = Math.floor(z0 / PLAIN_STEP); J * PLAIN_STEP < z0 + size; J++) for (let I = Math.floor(x0 / PLAIN_STEP); I * PLAIN_STEP < x0 + size; I++) {
+            const x = (I + u01(hash2(I, J, S + 40))) * PLAIN_STEP, z = (J + u01(hash2(I, J, S + 41))) * PLAIN_STEP;
+            if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size || hypot(x - g[0], z - g[1]) > g[2]) continue;
+            if (W.plains.some(q => q !== g && W.plains.indexOf(q) < W.plains.indexOf(g) && hypot(x - q[0], z - q[1]) <= q[2])) continue;
+            const thick = smooth(0.1, 0.34, gnoise(x / 74, z / 74, S + 42) + 0.4 * gnoise(x / 21, z / 21, S + 43)), r = u01(hash2(I, J, S + 44)), lone = r > 0.994;
+            if (!lone && r > 0.55 * thick) continue;
+            const h = at(x, z), up = ny(x, z), wl = C.water(x, z);
+            if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
+            const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
+            if (herd && (lone || a > 0.3)) continue;
+            const kind = lone ? (a < 0.55 ? BL : a < 0.8 ? RF : palm[b * 4 | 0]) : a < 0.93 ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
+            if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+            list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
+        }
     }
     // the elders: trees by themselves, never thinned out
     for (const e of W.elders || []) if (e[0] >= x0 && e[0] < x0 + size && e[1] >= z0 && e[1] < z0 + size) list.push([RF, e[0], at(e[0], e[1]) - 1, e[1], e[2], 1, 0, 0.5, 0, 0]);
