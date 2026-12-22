@@ -119,7 +119,7 @@ export function validateContent(C = CONTENT) {
             G.at.forEach((p, i) => p.forEach((v, k) => num(`${w}.gear.at[${i}][${k}]`, v, -6, 6)));
             if (!(G.at[0][0] > 0 && G.at[1][0] === -G.at[0][0] && G.at[2][2] < 0 && G.at[0][2] > 0)) bad(`${w}.gear.at`, "the mains left and right behind the centre of gravity, the nose wheel ahead of it");
             const keel = Math.min(...H.points.map(p => p.y));
-            if (!(G.at.every(p => p[1] < keel - 0.1) && G.at.every(p => p[1] + G.fold > keel))) bad(`${w}.gear`, "down, the wheels stand at least 0.1 m below the keel; folded, above it");
+            if (!(G.at.slice(0, 3).every(p => p[1] < keel - 0.1) && G.at.every(p => p[1] + G.fold > keel))) bad(`${w}.gear`, "down, the wheels stand at least 0.1 m below the keel; folded, above it");
             if (!(H.ride < -G.at[0][1] && H.ride > -G.at[0][1] - 0.32)) bad(`${w}.ride`, "the legs must be a little compressed at rest");
         }
         num(`${w}.gear.fold`, G.fold, 0.1, 2); num(`${w}.gear.time`, G.time, 0.2, 10); num(`${w}.gear.cd`, G.cd, 0, 0.1);

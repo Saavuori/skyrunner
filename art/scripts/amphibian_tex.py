@@ -194,7 +194,10 @@ def run(ctx, only=None):
         t = time.time(); T.atlas(objs)
         hide = ('Glass', 'Blades', 'Leg', 'Wheel', 'WaterRudder') if key == 'ext' else ('Glass', 'Blades', 'Leg', 'Wheel')
         cache = os.path.join(bpy.app.tempdir, key)
-        D = T.unpack(T.bake('tide', key, objs, T.RES[key], local_ao=key in ('parts', 'up'), hide=hide))
+        # each object's padding is written over its neighbours' islands when several share an atlas: bake once with the
+        # padding and once without, and keep what each texel's own object says
+        B0, B1 = (T.bake('tide', key, objs, T.RES[key], local_ao=key in ('parts', 'up'), hide=hide, margin=m) for m in (10, 0))
+        own = B1['D'][..., 3:4] > 0.5; D = T.unpack({p: np.where(own, B1[p], B0[p]) for p in B0})
         for kind, a, cs in zip(('base', 'orm', 'nrm'), T.SYNTH[key]('tide', D, ctx), ('sRGB', 'Non-Color', 'Non-Color')):
             T.save_image(f'tide_{key}_{kind}', a, cs)
         print('SET', key, len(objs), 'objects, coverage', round(float(D['mask'].mean()), 3), round(time.time() - t, 1), 's')

@@ -139,8 +139,9 @@ export function physics(dt, c) {
     // rough air rocks the wings and bobs the nose
     const tb = st.turb * qn, tX = tb ? tb * (noise(st.t * 1.3, 73) - 0.5) * 1.2 : 0, tZ = tb ? tb * (noise(st.t * 1.7, 61) - 0.5) * 2.5 : 0;
     // the elevator pushes the nose down less far than it pulls it up (its travel is about 28° up and 21° down): holding
-    // a wing upside down at a negative angle of attack takes most of the forward stick
-    const aX = tX + 12 * qn * (0.07 + (E > 0 ? SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
+    // a wing upside down at a negative angle of attack takes most of the forward stick. An aircraft that only settles in
+    // the stall (`settle`) has a short pull, most of it in the first half of the stick
+    const aX = tX + 12 * qn * (0.07 + (E > 0 ? SP.settle ? SP.pull * (1.75 - 0.75 * E) : SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
     const aY = -6 * qy * beta - SP.rudder * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
     const aZ = tZ - 5 * qn * c.a + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z - 9 * qn * asym * wd;
 
@@ -150,8 +151,8 @@ export function physics(dt, c) {
     const floats = SP.floats > 0, top = SEAS.top;
     for (let wi = 0; wi < WHEELS.length; wi++) {
         const wh = WHEELS[wi];
-        // (a flying boat has no tail skid, and its wheels carry it only when they are down)
-        if (H && (wh.skid || st.gear < 0.7)) { wh.comp = 0; wh.on = wh.first = false; continue; }
+        // (a flying boat has the wheels and the tail bumper its hull data gives, and they carry it only when they are down)
+        if (H && (!H.gear.at[wi] || st.gear < 0.7)) { wh.comp = 0; wh.on = wh.first = false; continue; }
         _rp.copy(H ? wheelAt(wi) : wh.p);
         // with floats fitted the wheels stand out below their keels
         if (floats) _rp.y -= FLOATS.drop;

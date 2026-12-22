@@ -61,13 +61,14 @@ a wave along the side.
 | | Tide Runner in the game | ICON A5 |
 |---|---|---|
 | Weight flown | 640 kg and the load | 685 kg |
-| Stall | about 43 kt clean, 38 kt flaps 30 | 45, 39 kt |
+| Stall | 41 kt clean, 36 kt flaps 30 (the slowest it will fly, stick hard back) | 45, 39 kt |
 | Top speed, three-quarter power | 99 kt, 87 kt | 95, 84–85 kt |
 | Climb | about 3.7 m/s (730 ft/min) | 630–800 ft/min |
 | Glide | 9.1 to 1 | 9 to 1 |
-| Take-off, water | off after 221 m on a calm sea | 256 m |
-| Landing, water | stops 257 m after touching | 213–256 m |
-| Landing, strip | stops in about 60 m (the game's brakes are strong) | 162–180 m |
+| Take-off, strip | 214 m clean, 162 m with flaps and the stick hard back | 195 m |
+| Take-off, water | off after 229 m on a calm sea | 256 m |
+| Landing, water | stops 256 m after touching | 213–256 m |
+| Landing, strip | stops in 52 m (the game's brakes are strong) | 162–180 m |
 
 The game's other aircraft stop as shortly, so the strip landing follows the game and not the A5.
 
@@ -93,6 +94,30 @@ lowers them when a beach is just ahead, so it can taxi ashore. **G** (the *Wheel
 down, up, back to automatic. A chip always shows where they are, and it warns when they are set against what lies below.
 Even wrong, nothing is lost: wheels up on a strip is a slide on the keel, and lowering them lifts the aircraft up again.
 
+The main wheels bear close behind the centre of gravity (0.16 m; the model's stand at 0.34 m, which nobody sees), as on the
+other aircraft, so the nose comes up by 50 kt. A bumper under the tail takes a nose held too high, instead of a tail strike.
+
+## Room for the pilot
+
+The cabin is built round a 180 cm person, as it is meant to be flown in VR too. Measured on the finished meshes by
+`blender -b art/blender/amphibian.blend --python art/scripts/amphibian_main.py -- fit`, from the eye in the left seat at
+(-0.28, 0.50, -0.80):
+
+| | Wanted | Built |
+|---|---|---|
+| Clear above the eye | 17 cm | 32 cm |
+| Eye to the side window | | 31 cm |
+| Between the sides, at the elbows | 110 cm | 127 cm (115 cm between the armrests) |
+| Between the windows, at the shoulders | | 131 cm |
+| Eye to the seat cushion | about 78 cm | 80 cm |
+| Eye to the stick, throttle and wheel lever, ahead | 50 to 60 cm | 50, 56 and 64 cm |
+| Eye to the panel, ahead | | 86 cm |
+| View down over the nose | 12 to 15° | 15° ahead of the pilot, 14° over the middle |
+
+Round the head (12 cm from eye to crown, 16 cm wide, 10 cm ahead of the eye to 17 cm behind it) this is still clear:
+10 cm upright (to the headrest), 6 cm leaning 15 cm to the left, 12 cm to the right, 17 cm ahead. Leaning back, the
+headrest stops the head after 10 cm, as it should; the bulkhead is 14 cm behind that. `tests/flight.test.js` checks the fit on the shipped model.
+
 ## For the VR port
 
 The native build (Saavuori/skyrunnerVR) shares `src/data/` and has its own C# flight core.
@@ -104,9 +129,12 @@ The native build (Saavuori/skyrunnerVR) shares `src/data/` and has its own C# fl
   machine (`gearStep`, which looks ahead every 24th step) and 15 remembered flags (which points were wet). It reads only the
   ground's height, the lake level and `waveAt`, which the floats already use. No random numbers, no time but the step's.
   Port `gearWanted`, `gearStep`, `hullForces`, `hullReset`, and the small changes in `physics.js`: `wheelAt` (wheels where
-  the legs are), the drag of the lowered wheels, and `SP.stall`, `SP.drop`, `SP.pull`, `SP.settle`. They are neutral for the
+  the legs are, and the tail bumper), the drag of the lowered wheels, and `SP.stall`, `SP.drop`, `SP.pull`, `SP.settle`. An aircraft with `settle` also has a short pull with most of it
+  in the first half of the stick (the `SP.pull * (1.75 - 0.75 * E)` line). They are neutral for the
   other three aircraft, whose golden flights are unchanged.
 - **Check it against** `tests/tide.js`: take-off, landing, turning, stall, and the exact run at 30, 60 and 144 fps.
+- **Seat:** put the player's eye at the point above by default, and let them slide it from there: 10 cm back to the
+  headrest, and ahead and up as far as they like within the clearances listed. The other cabins' offsets don't apply.
 - **Model:** node names, folds and pivots are in `assets/aircraft/README.md`. The parts a hand would hold are named nodes
   of their own (see there).
 - **View:** the eye is in the left seat, `plane/frame.js` `FRAMES.tide.eye`; the panel is drawn by `drawBoat` in `ui/panel.js`.

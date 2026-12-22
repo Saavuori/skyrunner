@@ -12,9 +12,10 @@ export const HULLS = {
         // how high the origin stands over the ground at rest on the wheels, and over still water at rest
         ride: 1.24, float: 0.6,
         // the wheels in the physics' order (right main, left main, nose), where each tyre meets the ground with its leg
-        // at full reach; fold: how far up they are when folded away; time: seconds to fold or lower them;
+        // at full reach (the main ones close behind the centre of gravity, so the nose comes up for the take-off), then
+        // the bumper under the tail that takes a nose held too high; fold: how far up they are when folded away; time: seconds to fold or lower them;
         // cd: the drag of the lowered wheels (added to the lift-free drag coefficient)
-        gear: { at: [[0.98, -1.3, 0.34], [-0.98, -1.3, 0.34], [0, -1.3, -1.95]], fold: 0.62, time: 1.6, cd: 0.012 },
+        gear: { at: [[0.98, -1.3, 0.16], [-0.98, -1.3, 0.16], [0, -1.3, -1.95], [0, -0.78, 3.9]], fold: 0.62, time: 1.6, cd: 0.012 },
         // The wheels look after themselves: down for land, up for water. They look where the aircraft will touch, up to
         // `look` seconds ahead along its path, once lower than `below` m; and on the water, `reach` m ahead of the bow
         // for ground shallower than `shoal` m (a beach to climb), when slower than `slow` m/s.

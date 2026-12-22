@@ -7,7 +7,7 @@ export const FRAMES = {
         // the tyres' bottoms with the legs at full reach (src/data/hull.js gear.at)
         tyre: -1.3,
         // the pilot's eye, in the left seat
-        eye: { eye: [-0.27, 0.46, -0.98], at: [-0.27, -0.95, -10.98] },
+        eye: { eye: [-0.28, 0.5, -0.8], at: [-0.28, -0.91, -10.8] },
         // the cameras fixed to the airframe (render/cameras.js MOUNTS)
         mounts: {
             wing: { eye: [-5.7, 1.35, 2.5], at: [-0.6, 0.15, -1.6], span: true },

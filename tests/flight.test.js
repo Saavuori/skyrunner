@@ -719,8 +719,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const glideOf = p => p.glide ? p.glide.ratio : 0, topOf = p => p.top ? p.top.kt : 0;
     check("every aircraft glides like a light plane, the bush plane slowest in the cruise", ["runner", "bush", "twin"].every(id => glideOf(P[id]) > 8 && glideOf(P[id]) < 11) && topOf(P.bush) < topOf(P.runner) - 5 && topOf(P.twin) > topOf(P.runner),
         ["runner", "bush", "twin"].map(id => `${id}: ${glideOf(P[id]).toFixed(1)} to 1 idling, ${topOf(P[id]).toFixed(0)} kt flat out`).join("; "));
-    check("the flying boat is short and slow, and carries less", P.tide.paved && m(P.tide.paved) < m(P.runner.paved) * 1.1 && P.tide.vs < P.runner.vs - 3 && topOf(P.tide) < topOf(P.runner) && topOf(P.tide) > 85 && glideOf(P.tide) > 8 && glideOf(P.tide) < 11 && P.tide.crates === P.runner.crates - 2,
-        `paved take-off ${m(P.tide.paved)} m, stall ${P.tide.vs.toFixed(0)} kt, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
+    check("the flying boat is slow, carries less, and mushes where the others stall", P.tide.paved && m(P.tide.paved) < m(P.runner.paved) * 1.1 && P.tide.vs === null && topOf(P.tide) < topOf(P.runner) && topOf(P.tide) > 85 && glideOf(P.tide) > 8 && glideOf(P.tide) < 11 && P.tide.crates === P.runner.crates - 2,
+        `paved take-off ${m(P.tide.paved)} m, held up at idle it never reaches the angle where the others let go, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
@@ -1752,15 +1752,15 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const box = new (await import("three")).Box3();
         out.tyres = {};
         for (const id of ["runner", "bush", "twin", "tide"]) {
-            s.save.plane = id; s.dress(s.save.up);
+            s.save.plane = id; s.spec(); s.dress(s.save.up);
             const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
             P.position.set(0, 0, 0); P.quaternion.identity();
             const comp = s.WHEELS.slice(0, 3).map(w => w.comp);
             s.poseAircraft({ ...s.REST, comp }, 0); P.updateMatrixWorld(true);
-            out.tyres[id] = R.gear.map((x, i) => { box.setFromObject(x.wheel, true); return +(box.min.y - (s.WHEELS[i].p.y + comp[i])).toFixed(3); });
+            out.tyres[id] = R.gear.map((x, i) => { box.setFromObject(x.wheel, true); return +(box.min.y - (s.wheelAt(i).y + comp[i])).toFixed(3); });
             P.position.copy(keepP); P.quaternion.copy(keepQ);
         }
-        s.save.plane = "runner"; s.dress(s.save.up); s.respawn(); s.setCam("chase", true);
+        s.save.plane = "runner"; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("chase", true);
         run(2);
         const R = s.AIR.rig;
         s.setCam("cockpit", true); run(3);
@@ -1774,7 +1774,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const T = await import("three"), rc = new T.Raycaster();
         const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
         for (const id of ["runner", "bush", "twin", "tide"]) {
-            s.save.plane = id; s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
+            s.save.plane = id; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
             const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
             const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
             if (R.props[0].side === "") {
@@ -1788,9 +1788,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 }
             }
             out.seat[id] = o;
+            // the Tide Runner's cabin holds a 180 cm pilot (it is flown in VR too): rays from the eye to everything drawn, glass and all
+            if (id === "tide") {
+                const all = [], side = new Map(); R.root.updateWorldMatrix(true, true);
+                R.root.traverse(m => { if (m.isMesh && shown(m)) { all.push(m); if (!side.has(m.material)) { side.set(m.material, m.material.side); m.material.side = T.DoubleSide; } } });
+                const E = R.root.worldToLocal(e.clone()), Q = R.root.getWorldQuaternion(new T.Quaternion());
+                const gap = (p, d) => { rc.set(R.root.localToWorld(new V(...p)), new V(...d).normalize().applyQuaternion(Q)); rc.far = 30; const h = rc.intersectObjects(all, false)[0]; return h ? h.distance : 99; };
+                const room = (dx, dz) => { let g = 9; for (let a = 0; a < 6.28; a += 0.4) for (let b = 0; b < 2; b += 0.25) { const d = [0.08 * Math.cos(a) * Math.sin(b), 0.12 * Math.cos(b), 0.125 * Math.sin(a) * Math.sin(b)]; g = Math.min(g, gap([E.x + dx, E.y, E.z + 0.045 + dz], d) - Math.hypot(...d)); } return g; };
+                // (past the windscreen's glass: from the eye the first thing met that isn't glass)
+                const solid = all.filter(m => !m.material.transparent); let down = 0;
+                for (; down < 40; down += 0.5) { rc.set(R.root.localToWorld(E.clone()), new V(0, -Math.tan(down / 57.3), -1).normalize().applyQuaternion(Q)); rc.far = 30; if (rc.intersectObjects(solid, false).length) break; }
+                out.cabin = { roof: gap([E.x, E.y, E.z], [0, 1, 0]), side: gap([E.x, E.y, E.z], [-1, 0, 0]), elbow: gap([0, -0.05, -1], [1, 0, 0]) + gap([0, -0.05, -1], [-1, 0, 0]), upright: room(0, 0), left: room(-0.15, 0), right: room(0.15, 0), ahead: room(0, -0.15), down, stick: E.z - R.root.worldToLocal(new T.Box3().setFromObject(R.root.getObjectByName("StickL"), true).getCenter(new V())).z };
+                side.forEach((v, m) => { m.side = v; });
+            }
         }
         s.setCam("chase", true);
-        s.save.plane = keep; s.dress(s.save.up);
+        s.save.plane = keep; s.spec(); s.dress(s.save.up);
         return out;
     });
     for (const id of ["runner", "bush", "twin", "tide"]) {
@@ -1803,6 +1816,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
     }
     check("the models' tyres sit on the ground at rest", Object.values(ac.tyres).every(t => t.length === 3 && t.every(d => Math.abs(d) < 0.06)), Object.entries(ac.tyres).map(([k, t]) => `${k} ${t.join(", ")}`).join("; ") + " m from the physics' wheel contacts (right, left, nose)");
+    { const c = ac.cabin, cm = v => (v * 100).toFixed(0);
+        check("a 180 cm pilot fits the Tide Runner's cabin", c && c.roof > 0.17 && c.side > 0.25 && c.elbow > 1.1 && c.down >= 13 && c.stick > 0.45 && c.stick < 0.65 && [c.upright, c.left, c.right, c.ahead].every(g => g > 0.02),
+            c && `over the eye ${cm(c.roof)} cm, beside it ${cm(c.side)}, ${cm(c.elbow)} between the sides at the elbows, stick ${cm(c.stick)} ahead; round the head ${cm(c.upright)} upright, ${cm(c.left)}, ${cm(c.right)} and ${cm(c.ahead)} leaning 15 cm left, right and ahead; clear view to ${c.down}° below the horizon`); }
     check("from the seat the spinner is hidden and no propeller disc hangs in the windscreen", Object.values(ac.seat).every(o => o.seen.length === 0 && o.discs && o.proc),
         Object.entries(ac.seat).map(([k, o]) => `${k}: ${o.seen.length ? "spinner seen" : o.first ? `spinner behind ${o.first}` : "propellers on the wings"}, disc ${o.discs ? "hidden" : "drawn"}, procedural cockpit ${o.proc ? "hidden" : "drawn"}`).join("; "));
     check("the cockpit camera sits behind the panel", ac.eye.behindPanel && ac.eye.abovePanel, `eye at y ${ac.eye.y}, z ${ac.eye.z} in the model; the panel at z ${ac.eye.panelZ}`);
@@ -2513,9 +2529,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 s.setCam("cockpit", true); run(2); const cockpit = s.cockpit.visible; s.setCam("chase", true);
                 for (let i = 0; i < 60; i++) s.tick(1 / 60);
                 run(2);
-                return { rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+                // the flying boat has a likeness of its own: shown, batched, flown, with its wheels, wings and water rudder moving
+                const keepP = s.save.plane; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); run(3);
+                const B = s.boat, q = () => { const o = []; B.traverse(x => { if (x.userData.fold) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); }; let draws = 0;
+                B.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; draws++; } });
+                s.poseAircraft(s.REST, 0); const q0 = q(); s.poseAircraft({ ...s.REST, gear: 0, fold: 1 }, 0); const q1 = q(); s.poseAircraft(s.REST, 0);
+                s.setCam("cockpit", true); run(2); const seat = B.visible && !s.cockpit.visible; s.setCam("chase", true); run(2);
+                const tide = { shown: s.modelRoot() === B && B.visible, moves: q0 !== q1, draws, seat, state: s.state };
+                s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible;
+                return { tide, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
             });
             check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
+            check("without its model the flying boat has a likeness made in code", fb.tide.shown && fb.tide.moves && fb.tide.seat && fb.tide.gone && fb.tide.draws < 60 && fb.tide.state === "fly", JSON.stringify(fb.tide));
             check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }

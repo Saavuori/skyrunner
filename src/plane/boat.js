@@ -4,6 +4,7 @@ import { lin, phys, std } from "../render/graphics.js";
 import { HULLS } from "../data/hull.js";
 import { PM, discMat, hinge, mesh, panelTex, plane } from "./model.js";
 import { frameOf } from "./frame.js";
+import { bake } from "../render/batch.js";
 
 // ---------- the flying boat, made here: the fallback until its authored model has loaded, or if it can't ----------
 // A plain likeness of assets/aircraft/tide.glb: the hull with its step and chines, sponsons, a glass canopy, the high
@@ -16,7 +17,7 @@ const B = { teal: phys("#0e8a8f"), cream: phys("#efece2"), coral: phys("#ec5a38"
 const at = (T, z) => { let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const [a, va] = T[i], [b, vb] = T[i + 1], t = Math.min(1, Math.max(0, (z - a) / (b - a))), s = t * t * (3 - 2 * t); return va + (vb - va) * (T.length > 2 ? 0.5 * t + 0.5 * s : t); };
 const KEEL = [[-3.18, -0.27], [-2.75, -0.6], [-1.7, -0.87], [-0.9, -0.94], [0.14, -0.95]], KEEL2 = [[0.14, -0.85], [1.5, -0.68], [2.62, -0.46], [3.95, 0.06]];
 const CHINE = [[-3.18, -0.215], [-2, -0.475], [0.14, -0.6], [1.5, -0.49], [2.62, -0.33], [3.95, 0.1]], HALF = [[-3.18, 0.04], [-2.8, 0.31], [-1.8, 0.585], [-1.1, 0.635], [0.14, 0.62], [1.5, 0.33], [2.62, 0.155], [3.95, 0.04]];
-const SHEER = [[-3.18, -0.15], [-1.95, 0.09], [-0.9, -0.03], [0.2, 0.08], [2.6, 0.04], [3.95, 0.16]], TOP = [[-3.18, -0.1], [-2.35, 0.185], [-1.75, 0.55], [-1, 0.845], [-0.3, 0.84], [0.55, 0.56], [1.5, 0.215], [3.95, 0.27]];
+const SHEER = [[-3.18, -0.16], [-1.95, 0.02], [-0.9, -0.03], [0.2, 0.08], [2.6, 0.04], [3.95, 0.16]], TOP = [[-3.18, -0.1], [-2.35, 0.07], [-1.75, 0.5], [-1, 0.845], [-0.3, 0.84], [0.55, 0.56], [1.5, 0.215], [3.95, 0.27]];
 function strip(rows, m, parent = boat, closed = false) {
     const pos = [], idx = [], n = rows[0].length;
     for (const r of rows) for (const p of r) pos.push(...p);
@@ -36,7 +37,7 @@ const both = (zz, keel, i0, i1, m) => { for (const sd of [1, -1]) strip(zz.map(z
     for (const sd of [1, -1]) {
         const sp = mesh(new THREE.BoxGeometry(1.0, 0.22, 1.7), B.cream, boat); sp.position.set(sd * 1.02, -0.62, 0.1);
         const tip = mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.6, 10).rotateX(Math.PI / 2), B.coral, boat); tip.position.set(sd * 1.52, -0.62, 0.12);
-        const seat = mesh(new THREE.BoxGeometry(0.4, 0.62, 0.1), B.seat, boat); seat.position.set(sd * 0.27, -0.04, -0.62); seat.rotation.x = -0.3;
+        const seat = mesh(new THREE.BoxGeometry(0.4, 0.62, 0.1), B.seat, boat); seat.position.set(sd * 0.28, 0.02, -0.585); seat.rotation.x = 0.22;
         const cush = mesh(new THREE.BoxGeometry(0.4, 0.12, 0.5), B.seat, boat); cush.position.set(sd * 0.27, -0.36, -0.95);
     }
     const back = mesh(new THREE.PlaneGeometry(1.1, 1.1), B.dark, boat); back.position.set(0, 0.1, -0.31);
@@ -75,7 +76,7 @@ for (const sd of [-1, 1]) {
 {
     const tyre = new THREE.TorusGeometry(0.125, 0.055, 10, 20).rotateY(Math.PI / 2), hub = new THREE.CylinderGeometry(0.08, 0.08, 0.09, 12).rotateZ(Math.PI / 2);
     const foldOf = [[0, 0, 1.03], [0, 0, -1.03], [1.31, 0, 0]], from = [[0.68, -0.56, 0.34], [-0.68, -0.56, 0.34], [0, -0.45, -1.72]];
-    HULLS.tide.gear.at.forEach((p, i) => {
+    HULLS.tide.gear.at.slice(0, 3).forEach((p, i) => {
         const g = hinge(boat, ...from[i]), d = new THREE.Vector3(p[0] - from[i][0], p[1] + 0.18 - from[i][1], p[2] - from[i][2]);
         const leg = mesh(new THREE.CylinderGeometry(0.022, 0.03, d.length(), 8), PM.metal, g); leg.position.copy(d).multiplyScalar(0.5); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
         for (const [geo, m] of [[tyre, PM.tyre], [hub, B.cream]]) mesh(geo, m, g).position.copy(d);
@@ -83,6 +84,12 @@ for (const sd of [-1, 1]) {
     });
 }
 for (const o of [BOAT.flapL, BOAT.flapR, BOAT.ailL, BOAT.ailR, BOAT.spL, BOAT.spR, BOAT.elev, BOAT.rud, BOAT.wr, BOAT.prop, ...BOAT.gear, ...BOAT.wings]) o.userData.moves = true;
+// one kind of geometry throughout, so that the fixed parts merge
+boat.traverse(o => {
+    if (!o.isMesh || o.userData.live) return;
+    if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
+    if (!o.geometry.attributes.uv) o.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 2), 2));
+});
 const _q = new THREE.Quaternion(), _a = new THREE.Vector3();
 // turned by f (0 to 1) of a fold: [x, y, z], a turn about that axis by its length in radians
 export function foldTurn(out, fold, f) { _a.set(fold[0], fold[1], fold[2]); const a = _a.length(); return a > 0 ? out.setFromAxisAngle(_a.divideScalar(a), a * f) : out.identity(); }
@@ -97,4 +104,8 @@ export function poseBoat(p, dt) {
     S.wings.forEach(w => w.quaternion.copy(foldTurn(_q, w.userData.fold, p.fold || 0)));
     S.prop.rotation.z += p.spin * dt;
 }
+// its fixed parts merged, once (it wears no upgrade parts)
+let baked = false; const movers = [];
+export function bakeBoat() { if (baked) return; baked = true; bake(boat); boat.traverse(o => { if (o.userData.moves) movers.push(o); }); movers.forEach(o => bake(o)); }
+
 export const isBoat = id => !!(AC[id] && AC[id].hull && frameOf(id).tyre);

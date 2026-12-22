@@ -22,7 +22,7 @@ HUB = np.array([0.0, 1.02, 1.46])  # the propeller
 PROP_R = 0.85
 SPAN = 5.2
 FOLD_X = 0.97                      # the wing's fold
-EYE = np.array([-0.26, 0.42, -1.02])
+EYE = np.array([-0.28, 0.50, -0.80])  # a 180 cm pilot's, head by the headrest (cabin_fit measures the room round it)
 
 
 class Ctx:
@@ -61,9 +61,11 @@ KEEL_A = cr([(0.13, -0.855), (0.8, -0.79), (1.5, -0.68), (2.2, -0.555), (2.62, -
 CHINE_F = cr([(-3.18, -0.215), (-3.0, -0.27), (-2.6, -0.36), (-2.0, -0.475), (-1.2, -0.56), (0.14, -0.60)])
 CHINE_A = cr([(0.13, -0.60), (0.8, -0.565), (1.5, -0.49), (2.2, -0.40), (2.62, -0.33), (2.85, -0.2), (3.2, -0.04), (3.95, 0.10)])
 CHW = cr([(-3.18, 0.035), (-3.05, 0.15), (-2.8, 0.31), (-2.4, 0.46), (-1.8, 0.585), (-1.1, 0.635), (0.14, 0.62), (0.8, 0.50), (1.5, 0.33), (2.2, 0.205), (2.62, 0.155), (3.2, 0.105), (3.95, 0.04)])
-SHEER = cr([(-3.18, -0.15), (-2.8, -0.04), (-2.35, 0.07), (-1.95, 0.09), (-1.4, 0.0), (-0.9, -0.03), (-0.35, 0.02), (0.2, 0.08), (1.0, 0.0), (1.8, -0.02), (2.6, 0.04), (3.95, 0.16)])
-SHW = cr([(-3.18, 0.03), (-3.05, 0.13), (-2.8, 0.28), (-2.4, 0.42), (-1.8, 0.545), (-1.1, 0.605), (-0.3, 0.59), (0.4, 0.47), (1.0, 0.31), (1.8, 0.205), (2.6, 0.15), (3.95, 0.05)])
-TOP = cr([(-3.18, -0.10), (-3.0, 0.0), (-2.7, 0.10), (-2.35, 0.185), (-2.1, 0.27), (-1.75, 0.55), (-1.4, 0.745), (-1.0, 0.845), (-0.6, 0.86), (-0.3, 0.84), (0.1, 0.76), (0.55, 0.56), (1.0, 0.34), (1.5, 0.215), (2.2, 0.20), (3.0, 0.235), (3.95, 0.27)])
+SHEER = cr([(-3.18, -0.16), (-2.8, -0.07), (-2.35, 0.0), (-1.95, 0.02), (-1.4, -0.02), (-0.9, -0.03), (-0.35, 0.02), (0.2, 0.08), (1.0, 0.0), (1.8, -0.02), (2.6, 0.04), (3.95, 0.16)])
+SHW = cr([(-3.18, 0.03), (-3.05, 0.13), (-2.8, 0.28), (-2.4, 0.42), (-1.8, 0.575), (-1.1, 0.665), (-0.3, 0.645), (0.4, 0.49), (1.0, 0.31), (1.8, 0.205), (2.6, 0.15), (3.95, 0.05)])
+TOP = cr([(-3.18, -0.10), (-3.0, -0.045), (-2.7, 0.02), (-2.35, 0.07), (-2.1, 0.15), (-1.75, 0.50), (-1.4, 0.745), (-1.0, 0.845), (-0.6, 0.86), (-0.3, 0.84), (0.1, 0.76), (0.55, 0.56), (1.0, 0.34), (1.5, 0.215), (2.2, 0.20), (3.0, 0.235), (3.95, 0.27)])
+# how square the section's top is: fuller over the cabin, for the heads in it
+FULL = cr([(-3.18, 2.25), (-2.3, 2.3), (-1.4, 2.65), (-0.3, 2.65), (0.4, 2.25), (3.95, 2.25)])
 NB, NR, NS, NU = 8, 3, 6, 13        # points across the bottom, the spray rail, the side, the top
 ROW_CHINE, ROW_SIDE, ROW_SHEER = NB - 1, NB + NR - 1, NB + NR + NS - 1
 NROW = NB + NR + NS + NU - 1
@@ -86,7 +88,7 @@ def half_ring(z, aft, inset=0.0):
     S, WS = float(SHEER(z)), float(SHW(z))
     for t in np.linspace(0, 1, NS + 1)[1:]:
         P.append((W + 0.003 + (WS - W) * t + 0.022 * math.sin(math.pi * t) * min(1, W / 0.4), Cc + 0.03 + (S - Cc - 0.03) * t, z))
-    n = 2.25
+    n = float(FULL(z))
     for a in np.linspace(0, math.pi / 2, NU)[1:]:
         s, c = math.sin(a), max(0.0, math.cos(a))
         zz = z + warp(z, s)
@@ -177,7 +179,7 @@ def build_hull(ctx):
     zz = np.linspace(-2.75, STEP - 0.01, 26)
     sweep(ctx.n('body.keelstrip'), np.array([(0, float(KEEL_F(z)) - 0.004, z) for z in zz]), ctx.c, rad_fn=lambda t: (0.02, 0.009), section=flat(), up=(1, 0, 0), zone=Z['alu'], mats=[M['Trim']], parent=body)
     # deck fittings: a mooring cleat on the bow and on each side of the stern, an anchor locker, the fuel filler
-    for p, a in (((0, float(TOP(-2.85)) + 0.012, -2.85), 0), ((0.12, float(TOP(1.75)) - 0.004, 1.75), 0), ((-0.12, float(TOP(1.75)) - 0.004, 1.75), 0)):
+    for p, a in (((0, float(TOP(-3.0)) - 0.004, -3.0), 0), ((0.12, float(TOP(1.75)) - 0.004, 1.75), 0), ((-0.12, float(TOP(1.75)) - 0.004, 1.75), 0)):
         p = np.array(p, float)
         cylinder(ctx.n('body.cleat_p'), ctx.c, p + [0, -0.02, -0.02], p + [0, 0.028, -0.02], 0.006, seg=8, zone=Z['chrome'], mats=[M['Trim']], parent=body)
         cylinder(ctx.n('body.cleat_q'), ctx.c, p + [0, -0.02, 0.02], p + [0, 0.028, 0.02], 0.006, seg=8, zone=Z['chrome'], mats=[M['Trim']], parent=body)
@@ -556,7 +558,7 @@ def build_lights(ctx):
         p = nodes['WingPanel' + tag]; nm = p.name; j = C.join([p, a, b], nm); nodes['WingPanel' + tag] = j
         nodes['Nav' + tag] = empty(ctx.n('Nav' + tag), ctx.c, at=at, parent=w, size=0.05); nodes['Strobe' + tag] = empty(ctx.n('Strobe' + tag), ctx.c, at=st + [0, 0.03, 0], parent=w, size=0.05)
     body = nodes['Body']
-    for nm, at, r, z, f in (('Beacon', (0, 1.75, 3.42), 0.026, 'lens_red', (0, 1, 0)), ('TailLight', (0, 0.16, 4.0), 0.022, 'lens_clear', (0, 0, 1)), ('LandingLight', (-0.13, 0.055, -2.86), 0.05, 'landing_lens', (0, 0.12, -1)), ('TaxiLight', (0.13, 0.055, -2.86), 0.05, 'landing_lens', (0, 0.12, -1))):
+    for nm, at, r, z, f in (('Beacon', (0, 1.75, 3.42), 0.026, 'lens_red', (0, 1, 0)), ('TailLight', (0, 0.16, 4.0), 0.022, 'lens_clear', (0, 0, 1)), ('LandingLight', (-0.13, -0.05, -2.93), 0.05, 'landing_lens', (0, 0.12, -1)), ('TaxiLight', (0.13, -0.05, -2.93), 0.05, 'landing_lens', (0, 0.12, -1))):
         o = lamp('l_' + nm, at, body, r, Z[z], f); o.name = ctx.n('body.l_' + nm); o.parent = body
         if 'L' in nm and 'Tail' not in nm:
             b = lathe(ctx.n('body.b_' + nm), [(r * 1.0, 0.10), (r * 1.25, 0.05), (r * 1.25, -0.004), (r * 1.05, -0.010), (r * 1.02, 0.0)], ctx.c, seg=18, axis_o=at, axis_d=(0, 0, 1), zone=Z['chrome'], mats=[M['Trim']], parent=body)
@@ -565,7 +567,7 @@ def build_lights(ctx):
 
 # ---------------------------------------------------------------- the cabin
 PANEL_W, PANEL_H = 0.90, 0.90 * 300 / 1024
-PANEL_C = np.array([0, 0.085, -1.70]); TILT = -0.30
+PANEL_C = np.array([0, 0.045, -1.62]); TILT = -0.30
 FLOOR = -0.52
 
 
@@ -596,7 +598,7 @@ def build_cockpit(ctx):
         # the sill's padded top, an armrest and a map pocket
         q = np.array([(sd * (float(SHW(z)) - 0.024), float(SHEER(z)) + 0.006, z) for z in ZZ])
         sweep(n(f'sill{sd}'), q, ctx.c, rad_fn=lambda t: (0.030, 0.014), section=flat(), up=(0, 1, 0), zone=Z['int_glare'], mats=I, parent=ck)
-        ib(f'arm{sd}', (0.055, 0.045, 0.46), (sd * 0.535, -0.13, -0.98), Z['int_leather'], 0.018, 3)
+        ib(f'arm{sd}', (0.045, 0.045, 0.46), (sd * 0.606, -0.13, -0.90), Z['int_leather'], 0.018, 3)
         ib(f'pocket{sd}', (0.02, 0.15, 0.34), (sd * 0.548, -0.32, -1.42), Z['int_fabric'], 0.006, 1)
         lathe(n(f'spk{sd}'), [(0, 0.0), (0.045, 0.0), (0.048, 0.006), (0.0, 0.008)], ctx.c, seg=18, axis_o=(sd * 0.558, -0.17, -1.55), axis_d=(-sd, 0, 0), zone=Z['int_metal'], mats=I, parent=ck)
     # the floor, the bulkhead ahead of the feet and the one behind the seats
@@ -611,7 +613,7 @@ def build_cockpit(ctx):
             y = FLOOR + (min(top, float(SHEER(zz))) - FLOOR) * t; R.append((np.interp(y, h[ROW_CHINE:ROW_SHEER + 1, 1], h[ROW_CHINE:ROW_SHEER + 1, 0]) - 0.028, y, zz))
         if nm == 'back':
             for a in np.linspace(0, math.pi / 2, 10)[1:]:
-                c, s = max(0, math.cos(a)), math.sin(a); y0 = float(SHEER(zz)); R.append(((float(SHW(zz)) - 0.03) * c ** 0.89, y0 + (top - y0) * s ** 0.89, zz - 0.21 * s))
+                c, s = max(0, math.cos(a)), math.sin(a); y0 = float(SHEER(zz)); R.append(((float(SHW(zz)) - 0.03) * c ** (2 / float(FULL(zz))), y0 + (top - y0) * s ** (2 / float(FULL(zz))), zz - 0.21 * s))
         R = np.array(R); L = R[::-1].copy(); L[:, 0] *= -1; ring = np.concatenate([R, L]); m = ring.mean(0)
         V = np.concatenate([ring, [m]]); k = len(ring)
         o = make_mesh(n('bulk_' + nm), V, [(i, (i + 1) % k, k) for i in range(k)], ctx.c, uv=V[:, :2], zone=Z[zn], mats=I, parent=ck, weld=1e-5); face_to(o, (0, 0.0, -1.1))
@@ -624,32 +626,32 @@ def build_cockpit(ctx):
     # the dashboard: one padded cowl from an arch over the panel forward to the windscreen's foot
     h0 = half_ring(CAN0, False)[ROW_SHEER:]; front = np.array([np.array([np.interp(t, np.linspace(0, 1, len(h0)), h0[:, k]) for k in range(3)]) for t in np.linspace(0, 1, 15)])
     front[:, 0] = np.maximum(0, front[:, 0] - 0.016); front[:, 1] -= 0.014; front[:, 2] += 0.012
-    topy, botz = float((PANEL_C + R @ [0, PANEL_H / 2, 0])[1]) + 0.050, -1.668; y0 = float(SHEER(botz)) + 0.004
+    topy, botz = float((PANEL_C + R @ [0, PANEL_H / 2, 0])[1]) + 0.044, -1.588; y0 = float(SHEER(botz)) + 0.004
     back = []
     for t in np.linspace(0, 1, 15):
         c, q = max(0, math.cos(t * math.pi / 2)), math.sin(t * math.pi / 2)
-        back.append((0.535 * c ** 0.42, y0 + (topy - y0) * q ** 0.5, botz + 0.004 * q))
+        back.append((0.553 * c ** 0.28, y0 + (topy - y0) * q ** 0.4, botz + 0.004 * q))
     back = np.array(back); rows = []
     mid = (np.array(back) + 0) * 1.0
-    for u, up in ((0.0, -0.030), (0.0, -0.012), (0.035, 0.0), (0.12, 0.007), (0.35, 0.012), (0.65, 0.010), (0.86, 0.006), (1.0, 0.0)):
+    for u, up in ((0.0, -0.030), (0.0, -0.012), (0.035, 0.0), (0.12, 0.004), (0.35, 0.0), (0.65, 0.0), (0.86, 0.0), (1.0, 0.0)):
         r = mid * (1 - u) + front * u; e = np.linspace(0, 1, 15) ** 0.5; r[:, 1] += up * e; r[:, 2] += (0.012 if up == -0.012 else 0.004 if up == -0.030 else 0)
         L = r[::-1][1:].copy(); L[:, 0] *= -1; rows.append(np.concatenate([r, L]))
     o = grid_mesh(n('hood'), np.array(rows), ctx.c, zone=Z['int_glare'], mats=I, parent=ck); up_facing(o); o.data.set_sharp_from_angle(angle=math.radians(50))
-    q = np.array(rows[0]); q2 = q.copy(); q2[:, 2] -= 0.10; o = grid_mesh(n('hoodin'), np.array([q, q2]), ctx.c, zone=Z['int_glare'], mats=I, parent=ck); face_to(o, (0, -0.1, -1.66))
+    q = np.array(rows[0]); q2 = q.copy(); q2[:, 2] -= 0.10; o = grid_mesh(n('hoodin'), np.array([q, q2]), ctx.c, zone=Z['int_glare'], mats=I, parent=ck); face_to(o, (0, -0.1, -1.58))
     # below it: a shelf with the switches, the start button, the water-rudder and wheel selectors, like a car's
-    ib('shelf', (0.98, 0.10, 0.05), (0, -0.115, -1.70), Z['int_panel'], 0.016, 2)
+    ib('shelf', (0.98, 0.072, 0.05), (0, -0.138, -1.62), Z['int_panel'], 0.016, 2)
     for k in range(6):
-        ib(f'sw{k}', (0.022, 0.034, 0.014), (-0.42 + k * 0.042, -0.112, -1.671), Z['int_knob'], 0.004, 1)
-        ib(f'swl{k}', (0.010, 0.004, 0.004), (-0.42 + k * 0.042, -0.088, -1.673), Z['lens_green'], 0.001, 1)
-    lathe(n('start'), [(0, 0.0), (0.021, 0.0), (0.021, 0.012), (0.017, 0.016), (0.0, 0.016)], ctx.c, seg=20, axis_o=(-0.12, -0.112, -1.675), axis_d=(0, 0, 1), zone=Z['lens_red'], mats=I, parent=ck)
+        ib(f'sw{k}', (0.022, 0.034, 0.014), (-0.42 + k * 0.042, -0.137, -1.591), Z['int_knob'], 0.004, 1)
+        ib(f'swl{k}', (0.010, 0.004, 0.004), (-0.42 + k * 0.042, -0.113, -1.593), Z['lens_green'], 0.001, 1)
+    lathe(n('start'), [(0, 0.0), (0.021, 0.0), (0.021, 0.012), (0.017, 0.016), (0.0, 0.016)], ctx.c, seg=20, axis_o=(-0.12, -0.137, -1.595), axis_d=(0, 0, 1), zone=Z['lens_red'], mats=I, parent=ck)
     for k, x in enumerate((0.14, 0.24, 0.34)):
-        lathe(n(f'knob{k}'), [(0, 0.0), (0.020, 0.0), (0.017, 0.024), (0.0, 0.026)], ctx.c, seg=18, axis_o=(x, -0.112, -1.675), axis_d=(0, 0, 1), zone=Z['int_knob'], mats=I, parent=ck)
-    # the wheel lever: a little wheel on a stalk, as the light beside it says up or down
-    cylinder(n('glev'), ctx.c, (0.43, -0.12, -1.675), (0.43, -0.075, -1.62), 0.006, seg=8, zone=Z['int_metal'], mats=I, parent=ck)
-    lathe(n('gknob'), [(0.0, -0.008), (0.020, -0.008), (0.023, 0.0), (0.020, 0.008), (0.0, 0.008)], ctx.c, seg=18, axis_o=(0.43, -0.068, -1.612), axis_d=(1, 0, 0), zone=Z['tyre'], mats=I, parent=ck)
+        lathe(n(f'knob{k}'), [(0, 0.0), (0.020, 0.0), (0.017, 0.024), (0.0, 0.026)], ctx.c, seg=18, axis_o=(x, -0.137, -1.595), axis_d=(0, 0, 1), zone=Z['int_knob'], mats=I, parent=ck)
+    # the wheel lever: a little wheel on a stalk at the head of the console, in reach of both seats
+    cylinder(n('glev'), ctx.c, (0, FLOOR + 0.225, -1.475), (0, FLOOR + 0.325, -1.44), 0.006, seg=8, zone=Z['int_metal'], mats=I, parent=ck)
+    lathe(n('gknob'), [(0.0, -0.008), (0.020, -0.008), (0.023, 0.0), (0.020, 0.008), (0.0, 0.008)], ctx.c, seg=18, axis_o=(0, FLOOR + 0.335, -1.436), axis_d=(1, 0, 0), zone=Z['tyre'], mats=I, parent=ck)
     # the middle console with the throttle, the trim wheel, a cup holder
-    ib('console', (0.15, 0.23, 0.96), (0, FLOOR + 0.115, -1.20), Z['int_plastic'], 0.028, 3)
-    ib('consoletop', (0.12, 0.010, 0.62), (0, FLOOR + 0.235, -1.26), Z['int_panel'], 0.004, 1)
+    ib('console', (0.15, 0.23, 1.06), (0, FLOOR + 0.115, -1.13), Z['int_plastic'], 0.028, 3)
+    ib('consoletop', (0.12, 0.010, 0.76), (0, FLOOR + 0.235, -1.22), Z['int_panel'], 0.004, 1)
     sweep(n('thr'), [(0, FLOOR + 0.23, -1.33), (0, FLOOR + 0.31, -1.35), (0, FLOOR + 0.36, -1.35)], ctx.c, radius=0.009, seg=10, zone=Z['int_metal'], mats=I, parent=ck)
     ib('thrk', (0.07, 0.036, 0.05), (0, FLOOR + 0.385, -1.35), Z['int_knob'], 0.014, 3)
     lathe(n('trim'), [(0.0, -0.011), (0.05, -0.011), (0.055, 0.0), (0.05, 0.011), (0.0, 0.011)], ctx.c, seg=26, axis_o=(0, FLOOR + 0.215, -1.13), axis_d=(1, 0, 0), zone=Z['int_metal'], mats=I, parent=ck)
@@ -664,15 +666,17 @@ def build_cockpit(ctx):
             ib(f'pedal{sd}{p}', (0.075, 0.12, 0.016), (x + p * 0.085, -0.36, -1.90), Z['int_metal'], 0.005, 1, rx(-0.5))
             cylinder(n(f'parm{sd}{p}'), ctx.c, (x + p * 0.085, FLOOR + 0.01, -1.97), (x + p * 0.085, -0.37, -1.91), 0.008, seg=8, zone=Z['int_metal'], mats=I, parent=ck)
         # the seat: a moulded shell with cushions and a four-point belt
-        rb = rx(-0.36); b0 = np.array([x, -0.06, -0.66])
-        ib(f'cush{sd}', (0.42, 0.09, 0.48), (x, -0.335, -0.98), Z['int_leather'], 0.036, 4, rx(0.13))
-        ib(f'shell{sd}', (0.46, 0.05, 0.52), (x, -0.39, -0.97), Z['int_plastic'], 0.02, 2, rx(0.13))
-        ib(f'back{sd}', (0.40, 0.60, 0.085), b0, Z['int_leather'], 0.036, 4, rb); ib(f'bshell{sd}', (0.43, 0.57, 0.05), b0 + rb @ [0, -0.02, 0.05], Z['int_plastic'], 0.02, 2, rb)
+        rb = rx(0.22); b0 = np.array([x, 0.02, -0.585])   # reclined 13 degrees, the headrest behind a tall pilot's head
+        ib(f'cush{sd}', (0.42, 0.09, 0.50), (x, -0.335, -0.93), Z['int_leather'], 0.036, 4, rx(0.13))
+        ib(f'shell{sd}', (0.46, 0.05, 0.54), (x, -0.39, -0.92), Z['int_plastic'], 0.02, 2, rx(0.13))
+        ib(f'back{sd}', (0.40, 0.66, 0.085), b0, Z['int_leather'], 0.036, 4, rb); ib(f'bshell{sd}', (0.43, 0.63, 0.05), b0 + rb @ [0, -0.02, 0.05], Z['int_plastic'], 0.02, 2, rb)
         for g in (1, -1):
             ib(f'bol{sd}{g}', (0.055, 0.44, 0.075), b0 + rb @ [g * 0.19, -0.05, -0.035], Z['int_leather'], 0.026, 3, rb)
-            ib(f'sbol{sd}{g}', (0.055, 0.055, 0.40), (x + g * 0.19, -0.295, -0.99), Z['int_leather'], 0.024, 3, rx(0.13))
-            sweep(n(f'belt{sd}{g}'), np.array([b0 + rb @ [g * 0.075, 0.28, -0.052], b0 + rb @ [g * 0.07, 0.05, -0.054], b0 + rb @ [g * 0.04, -0.18, -0.052], (x, -0.268, -0.90)]), ctx.c, rad_fn=lambda t: (0.021, 0.0025), up=(0, 0, 1), section=flat(), zone=Z['int_belt'], mats=I, parent=ck)
-        ib(f'head{sd}', (0.24, 0.15, 0.075), b0 + rb @ [0, 0.385, 0.0], Z['int_leather'], 0.032, 4, rb)
+            ib(f'sbol{sd}{g}', (0.055, 0.055, 0.42), (x + g * 0.19, -0.295, -0.94), Z['int_leather'], 0.024, 3, rx(0.13))
+            sweep(n(f'belt{sd}{g}'), np.array([b0 + rb @ [g * 0.075, 0.33, -0.052], b0 + rb @ [g * 0.07, 0.05, -0.054], b0 + rb @ [g * 0.04, -0.18, -0.052], (x, -0.268, -0.90)]), ctx.c, rad_fn=lambda t: (0.021, 0.0025), up=(0, 0, 1), section=flat(), zone=Z['int_belt'], mats=I, parent=ck)
+        for g in (1, -1):
+            cylinder(n(f'post{sd}{g}'), ctx.c, b0 + rb @ [g * 0.06, 0.30, 0.0], b0 + rb @ [g * 0.06, 0.42, 0.0], 0.006, seg=8, zone=Z['int_metal'], mats=I, parent=ck)
+        ib(f'head{sd}', (0.24, 0.15, 0.075), b0 + rb @ [0, 0.455, -0.005], Z['int_leather'], 0.032, 4, rb)
         ib(f'lap{sd}', (0.36, 0.006, 0.045), (x, -0.283, -0.92), Z['int_belt'], 0.002, 1, rx(0.13)); ib(f'buckle{sd}', (0.05, 0.012, 0.05), (x, -0.272, -0.90), Z['int_metal'], 0.005, 1, rx(0.13))
         ib(f'rail{sd}', (0.30, 0.05, 0.50), (x, FLOOR + 0.03, -0.96), Z['int_metal'], 0.008, 1)
     # a fire extinguisher and a paddle: it is a boat
@@ -692,8 +696,55 @@ def build_cockpit(ctx):
             control('Pedal' + t + u, [f'pedal{sd}{p}', f'parm{sd}{p}'], (sd * 0.28 + p * 0.085, FLOOR + 0.01, -1.97))
     control('Throttle', ['thrk', 'thr'], (0, FLOOR + 0.20, -1.33))
     control('TrimWheel', ['trim'], (0, FLOOR + 0.215, -1.13))
-    control('WheelLever', ['gknob', 'glev'], (0.43, -0.12, -1.675))
-    control('StartButton', ['start'], (-0.12, -0.112, -1.675))
+    control('WheelLever', ['gknob', 'glev'], (0, FLOOR + 0.23, -1.475))
+    control('StartButton', ['start'], (-0.12, -0.137, -1.595))
+
+
+def cabin_fit():
+    """the room round the pilot, in cm and degrees, off the finished meshes: roof, sides, a leaning head, the view down"""
+    from mathutils.bvhtree import BVHTree
+    V = []; T = []; own = []
+    bpy.context.view_layer.update()
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not o.name.startswith(ID + '.') or any(k in o.name for k in ('Prop', 'Blade', 'Spinner', 'Disc')) or o.get('default_hidden') or any(p.get('default_hidden') for p in _up(o)):
+            continue
+        k = len(V); V += [o.matrix_world @ v.co for v in o.data.vertices]
+        for f in o.data.polygons:
+            T.append([k + i for i in f.vertices]); own.append(o.name)
+    B = BVHTree.FromPolygons(V, T); W = lambda p: C.gv(*p)
+    def ray(e, d):
+        h = B.ray_cast(W(e), (W(np.array(e) + d) - W(e)).normalized()); return (h[3] * 100, own[h[2]]) if h[0] is not None else (999, '')
+    out = {'eye': EYE.tolist()}
+    for nm, d in (('roof', (0, 1, 0)), ('left', (-1, 0, 0)), ('seat', (0, -1, 0)), ('back', (0, 0, 1))):
+        out[nm] = ray(EYE, np.array(d, float))
+    for nm, y in (('elbow', -0.10), ('shoulder', 0.22)):
+        a, b = ray((0, y, -1.0), np.array([1., 0, 0])), ray((0, y, -1.0), np.array([-1., 0, 0])); out[nm] = (a[0] + b[0], a[1])
+    # a head: 12 cm up to the crown, 8 to each side, 10 ahead of the eye and 17 behind it: the least gap to anything
+    dirs = [np.array([math.cos(a) * math.sin(b), math.cos(b), math.sin(a) * math.sin(b)]) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False) for b in np.linspace(0, math.pi * 0.62, 10)]
+    for nm, l in (('upright', (0, 0, 0)), ('lean left', (-.15, 0, 0)), ('lean right', (.15, 0, 0)), ('lean ahead', (0, 0, -.15)), ('seat back 10', (0, 0, .10))):
+        g = []
+        for d in dirs:
+            p = EYE + l; c0 = p + [0, 0, 0.045]; e = np.array([.08 * d[0], .12 * d[1], .125 * d[2]]); L = float(np.linalg.norm(e)); h = ray(c0, e / L); g.append((h[0] - L * 100, h[1]))
+        out[nm] = min(g)
+    view = {}
+    for x in (EYE[0], 0.0):
+        for a in np.arange(3, 45, 0.25):
+            t = math.radians(a); d = np.array([(x - EYE[0]) / 2.0, -math.tan(t), -1.0]); e = EYE.copy(); far = True
+            for _ in range(8):
+                h = B.ray_cast(W(e), (W(e + d) - W(e)).normalized())
+                if h[0] is None: break
+                if own[h[2]].endswith('Glass'): e = e + d / np.linalg.norm(d) * (h[3] + 0.002); continue
+                far = False; view[round(float(x), 2)] = (float(a), own[h[2]]); break
+            if not far: break
+    out['view down'] = view
+    for nm, k in (('stick', 'StickL'), ('throttle', 'Throttle'), ('wheel lever', 'WheelLever'), ('start', 'StartButton'), ('panel', 'PanelFace')):
+        o = bpy.data.objects[f'{ID}.{k}']; q = max((o.matrix_world @ v.co for v in o.data.vertices), key=lambda v: v.z)
+        out[nm] = (round((q.y - W(EYE).y) * 100), round((q - W(EYE)).length * 100))
+    for k, v in out.items(): print('FIT', k, v)
+
+
+def _up(o):
+    while o.parent: o = o.parent; yield o
 
 
 CONTROLS_IN = ('StickR', 'StickL', 'PedalRR', 'PedalRL', 'PedalLR', 'PedalLL', 'Throttle', 'TrimWheel', 'WheelLever', 'StartButton')

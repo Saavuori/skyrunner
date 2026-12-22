@@ -4,7 +4,7 @@ import { lin, phys, std } from "../render/graphics.js";
 import { bake, bakeSkinned, unbake } from "../render/batch.js";
 import { FLOATS } from "../data/sea.js";
 import { FUS, PM, plane, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, proc, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
-import { isBoat } from "./boat.js";
+import { bakeBoat, isBoat } from "./boat.js";
 import { AIR, useModel, wantModels, whenModel } from "./aircraft.js";
 import { dressRig } from "./rig.js";
 
@@ -91,7 +91,7 @@ export function dressPlane(lv = save.up) {
     if (AIR.rig) unbake(AIR.rig.root);
     const R = useModel(planeId());
     floatGear.visible = (lv.floats || 0) >= 1 && fits("floats", planeId());
-    if (!R) { wantModels(planeId()); if (!isBoat(planeId())) dressProc(lv); return; }
+    if (!R) { wantModels(planeId()); if (isBoat(planeId())) bakeBoat(); else dressProc(lv); return; }
     for (const w of R.wells) w.scale.setScalar(1);
     dressRig(R, lv);
     // on floats the wheels are in them: the legs and wheels of the land gear come off

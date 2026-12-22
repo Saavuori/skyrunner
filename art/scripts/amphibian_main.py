@@ -1,7 +1,7 @@
 # Sky Runner aircraft: the Tide Runner's pipeline (its geometry is in amphibian_build.py, its textures in amphibian_tex.py).
 #   blender -b [art/blender/amphibian.blend] --python art/scripts/amphibian_main.py -- <stage> ...
 # stages: build (a new file), tex (atlases, bakes, materials), export (assets/aircraft/tide.glb and tide_lod1.glb),
-# view:<dir> (quick pictures), render:<dir> (Cycles pictures). Runs in a background Blender of its own.
+# fit (the room round the pilot, measured), view:<dir> (quick pictures), render:<dir> (Cycles pictures). Runs in a background Blender of its own.
 import os, sys, time
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -27,6 +27,8 @@ for a in args:
     elif st == 'tex':
         import amphibian_tex as T
         T.run(ctx or A.build(), arg.split(',') if arg else None)
+    elif st == 'fit':
+        A.cabin_fit()
     elif st == 'export':
         import amphibian_tex as T
         T.export()
