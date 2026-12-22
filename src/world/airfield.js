@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
 import { landH } from "./islands.js";
-import { DEF, reach, save } from "../progress.js";
+import { DEF, devMode, reach, save } from "../progress.js";
 import { EASY, island, islandOf } from "./islands.js";
 import { land, setLand } from "./jobs.js";
 import { canvas, canvasTex, lightSprites, lin, scene, std, tileNoise } from "../render/graphics.js";
@@ -371,7 +371,10 @@ onAirfieldModels(() => {
         is.mesh.add(buildRunway(is));
     }
 });
+// developer mode: the home islands near the aircraft, built however far the player has got (devmode.js)
+export const extraLand = new Set();
 export function refreshLand(rebuild) {
+    if (!devMode()) extraLand.clear();
     const want = new Set();
     const max = reach();
     for (let k = Math.max(0, max - 1); k <= max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= max + 1) want.add(island(EASY + k)); }
@@ -383,7 +386,8 @@ export function refreshLand(rebuild) {
     if (save.job) dest.push(save.job.to);
     if (save.dest) dest.push(save.dest);
     // the authored islands' strips (world/epicland.js draws the ground they stand on): all of an island's once it is near
-    for (const e of epicIsles) if (epicNear.has(e.key) || at.epic === e || dest.some(id => islandOf(id).epic === e)) { want.add(e.main); e.places.forEach(p => want.add(p)); }
+    for (const e of epicIsles) if (epicNear.has(e.key) || at.epic === e || extraLand.has(e.main) || dest.some(id => islandOf(id).epic === e)) { want.add(e.main); e.places.forEach(p => want.add(p)); }
+    for (const is of extraLand) if (!is.epic) { want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const id of dest) { const is = islandOf(id); if (is.gen || is.epic) continue; want.add(is); is.islets.forEach(t => want.add(t)); }
     for (const is of land) if ((rebuild || !want.has(is)) && is.mesh) dropLand(is);
     setLand([...want]);

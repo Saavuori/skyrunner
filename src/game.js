@@ -10,6 +10,7 @@ import { CRATE, land, rotateKt } from "./world/jobs.js";
 import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
+import { homeOf, landNear, safeHeight } from "./devmode.js";
 import { appr, landingSense, rwyNum, setAppr, takeoffSense } from "./world/beacons.js";
 import { planFlight, setWeather, wx } from "./world/weather.js";
 import { clock, setClock } from "./world/daytime.js";
@@ -124,24 +125,33 @@ export function prepareLeg(is) {
     const rw = live(is).rw, t = live(target()), fc = planFlight(t);
     setWind(t.wind);
     setWeather(fc.kind, fc.seed, rw, t.rw);
-    st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
-    st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
-    st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
-    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
+    freshAircraft();
     // the load aboard: its pay quoted from this strip (src/ops.js)
     if (save.job) quote(is);
     st.cargo = save.job ? save.job.crates * CRATE : 0;
     recReset();
-    mis.t = 0; st.engineOut = false;
+    mis.t = 0;
     setAppr({ n: t.n, s: landingSense(t, rw.x, rw.z) });
     Object.assign(meas, { kind: "takeoff", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
+    newLeg(rw.id);
+}
+// the aircraft standing, its tank full, its engine idling and every control at rest
+function freshAircraft() {
+    st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
+    st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
+    st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
+    st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
+    st.engineOut = false;
+}
+// a new flight from strip id: the view and the systems with the aircraft where it is now, and the flight log
+function newLeg(id) {
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
     systemsReset();
     plane.visible = true;
     snapPose();
     // the flight log: a flight that flew and didn't land or crash was given up; this leg starts a new one
     if (endTrack(save, "abandoned")) persist();
-    startTrack(rw.id, { ac: save.plane, wx: wx.kind, hr: clock, job: save.job ? "cargo" : null });
+    startTrack(id, { ac: save.plane, wx: wx.kind, hr: clock, job: save.job ? "cargo" : null });
     exploreReset();
 }
 export function play() {
@@ -299,6 +309,47 @@ export function reposition(is, to) {
 // an owned strip's upgrades changed: its buildings and lights built again (a generated one; an island's has them all)
 export function rebuildBase(id) { rebuildField(id); }
 export function restUntilMorning(is) { save.clock = setClock(6.2); persist(); hub(is); }
+// ---------- teleport: developer mode ----------
+// Out of the hub or the pause menu and straight to somewhere else, from the map (ui/atlas.js) or the world map
+// (ui/geomap.js). Nothing is found, paid or visited by it, and the last airstrip stays the one to go back to; what the
+// flight then passes and lands on counts as on any flight.
+// onto strip `is`, parked, brakes on
+export function teleportStrip(is) {
+    if (!devMode() || !is || !is.rw) return false;
+    if (state === "hangar") leaveHangar();
+    landNear(is.gen ? null : is, true);
+    spawnOn(is);
+    setBrakeOn(true);
+    state = "fly"; show(null);
+    flash(`Teleported to ${is.name}`, "Parked, brakes on.", 4);
+    return true;
+}
+// into the air over unit vector u of the planet, flying level the way the aircraft was pointing
+export function teleportAir(u) {
+    if (!devMode() || !u || !u.every(Number.isFinite)) return false;
+    if (state === "hangar") leaveHangar();
+    const h = homeOf(u), F = h ? homeFrame : localFrame(u), x = h ? h.x : 0, z = h ? h.z : 0, y = safeHeight(F, x, z), v = 50;
+    _f.set(0, 0, -1).applyQuaternion(st.q);
+    const hd = Math.atan2(_f.x, -_f.z);
+    if (F !== homeFrame || !atHome()) setFrame(F);
+    st.pos.set(x, y, z);
+    landNear(h, true);
+    if (!h) fieldsAt(st.pos);
+    freshAircraft();
+    st.q.setFromAxisAngle(UP, -hd); st.vel.set(Math.sin(hd) * v, 0, -Math.cos(hd) * v);
+    st.thr = st.rpm = 0.7; st.ias = v; st.airT = 10; st.wheels = 0; st.parked = false; setBrakeOn(false);
+    st.cargo = save.job ? save.job.crates * CRATE : 0;
+    // the same weather, its clouds and showers round the aircraft
+    setWeather(wx.kind, 1 + Math.floor(Math.random() * 1e6));
+    recReset(); mis.t = 0;
+    const t = live(target());
+    setAppr({ n: t.n, s: landingSense(t, x, z) });
+    Object.assign(meas, { kind: "air", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
+    newLeg(save.at);
+    state = "fly"; show(null);
+    flash("Teleported", `${Math.round(y * 3.28 / 100) * 100} ft up, flying level.`, 4);
+    return true;
+}
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
 // the pause menu offers the ground operations hub while the plane is parked on a strip
@@ -333,7 +384,7 @@ export function syncToggles() {
     document.body.classList.toggle("manual", !profile().autoTrim);
     applyLayout();
     restRing();
-    $("progress").textContent = [reach() ? `${reach() + 1} islands reached · ${save.coins} coins` : "", devMode() ? "developer mode: upgrades free" : ""].filter(Boolean).join(" · ");
+    $("progress").textContent = [reach() ? `${reach() + 1} islands reached · ${save.coins} coins` : "", devMode() ? "developer mode: upgrades free, whole map" : ""].filter(Boolean).join(" · ");
     $("bPlay").textContent = reach() ? "Continue" : "Fly";
 }
 $("bSet1").onclick = () => openSettings("pMenu");
