@@ -338,7 +338,7 @@ def build_wing(ctx):
         piv = np.array([sd * FOLD_X, 0.80, 0.80])
         w = empty(ctx.n('Wing' + tag), ctx.c, at=piv, parent=ctx.root, size=0.3)
         k = 2 * math.pi / 3 / math.sqrt(3)
-        w['fold'] = [k, sd * k, sd * k]
+        w['fold'] = [-k, -sd * k, -sd * k]
         ctx.nodes['Wing' + tag] = w
         # the main panel ahead of the hinge line, whole where nothing moves: the stub at the fold, and outside the ailerons
         parts = []

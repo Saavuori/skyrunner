@@ -11,6 +11,7 @@ import { rwGlowMat } from "./daytime.js";
 import { PM, proc, wingMesh } from "../plane/model.js";
 import { dressProc, dressed } from "../plane/upgrades.js";
 import { parkedCopy, whenModel } from "../plane/aircraft.js";
+import { frameOf } from "../plane/frame.js";
 import { AC } from "../progress.js";
 import { bake, cloneBaked } from "../render/batch.js";
 import { AIRFIELD, STRIP_LOOK } from "../data/scenery.js";
@@ -331,7 +332,7 @@ export function buildRunway(is, opts = {}) {
         }
         // nothing on it moves, so all of it is merged with the airfield's detail (the copies are the airfield's own)
         pp.traverse(o => { o.userData.plane = true; delete o.userData.moves; if (o.userData.live) o.visible = false; if (o.material === PM.blade) o.material = PM.bladeSolid; if (o.geometry === wingMesh.geometry) { o.geometry = o.geometry.clone(); o.userData.plane = false; } });
-        pp.position.set(rw.hw + 24, 1.53, 16); pp.rotation.set(0, Math.PI * 0.62, 0);
+        pp.position.set(rw.hw + 24, is.sister !== "model" || !frameOf(id).tyre ? 1.53 : -frameOf(id).tyre - 0.02, 16); pp.rotation.set(0, Math.PI * 0.62, 0);
         near.add(pp);
     }
     bake(near); bake(g);

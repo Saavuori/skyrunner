@@ -10,6 +10,7 @@ import { jolt, state, target } from "../game.js";
 import { live as liveOf } from "../world/fields.js";
 import { AIR } from "../plane/aircraft.js";
 import { EYE } from "../plane/rig.js";
+import { frameOf } from "../plane/frame.js";
 
 // ---------- cameras ----------
 // Every view of the plane: the chase camera behind it, the cockpit, cameras fixed to the airframe (wing, tail,
@@ -28,6 +29,8 @@ const MOUNTS = {
     tail: { eye: [0, 2.15, 5.3], at: [0, 0.8, -7] },
     nose: { eye: [0.32, 0.78, -3.25], at: [0, 0.45, 3] },
 };
+// (an aircraft of another shape has its own: plane/frame.js)
+const mountOf = mode => { const F = frameOf(save.plane); return mode === "cockpit" ? F.eye || (AIR.rig ? EYE : MOUNTS.cockpit) : F.mounts && F.mounts[mode] || MOUNTS[mode]; };
 export const cam = { mode: "chase", g: 1, look: { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, held: false, padX: 0, padY: 0 }, orbit: { yaw: 0.7, pitch: 0.22, dist: 20 }, base: 62, landing: false };
 export const camF = new V3(0, 0, -1);
 const _c = new V3(), _l = new V3(), _b = new V3(), _f = new V3(), _u = new V3(), _r = new V3(), _v = new V3(), _q = new Q(), _q2 = new Q(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, "YXZ");
@@ -213,7 +216,7 @@ export function flightCamera(dt, now, pos, q) {
     const inside = !!MOUNTS[mode];
     if (inside) {
         const k = motion(), L = cam.look;
-        mounted(pos, q, mode === "cockpit" && AIR.rig ? EYE : MOUNTS[mode], L.yaw, L.pitch);
+        mounted(pos, q, mountOf(mode), L.yaw, L.pitch);
         // the head sags a little under g (cockpit only; the other mounts are bolted on)
         if (mode === "cockpit") { _u.set(0, 1, 0).applyQuaternion(q); camera.position.addScaledVector(_u, -clamp((cam.g - 1) * 0.022, -0.03, 0.06) * k); }
         setLens(cam.base, 0.15);
@@ -286,7 +289,7 @@ export function directorFrame(dt, t, ghost) {
         case "tower": longLens(D.tower, pos, 16); break;
         case "flyby": camera.position.copy(D.from); camera.up.set(0, 1, 0); camera.lookAt(pos); setLens(clamp(2 * Math.atan(9 / Math.max(1, D.from.distanceTo(pos))) * 57.3, 18, cam.base), 1); break;
         case "orbit": D.orbit.yaw = D.spin + (t - D.shots[D.i].t) * 0.35; orbit(pos, q, D.orbit); setLens(cam.base, 0.5); break;
-        case "wing": case "tail": case "nose": mounted(pos, q, MOUNTS[D.kind]); setLens(cam.base, 0.15); break;
+        case "wing": case "tail": case "nose": mounted(pos, q, mountOf(D.kind)); setLens(cam.base, 0.15); break;
         default: chase(dt, pos, q); setLens(cam.base, 1);
     }
 }

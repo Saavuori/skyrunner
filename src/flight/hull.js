@@ -62,7 +62,7 @@ export function cycleGear() { if (SP.hull) { st.gearMode = (st.gearMode + 1) % 3
 export function hullForces(H, c, F, T, fresh, sinkMax) {
     const { pos, vel, q, w } = st, L = nearSea(groundAt, pos.x, pos.z), top = SEAS.top;
     _u.set(0, 1, 0).applyQuaternion(q);
-    _d.set(0, 0, -1).applyQuaternion(q); const nose = _d.y; _d.y = 0;
+    _d.set(0, 0, -1).applyQuaternion(q); _d.y = 0;
     if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1);
     _d.normalize(); _lat.crossVectors(_d, UP);
     _ww.copy(w).applyQuaternion(q);
@@ -130,6 +130,5 @@ export function hullForces(H, c, F, T, fresh, sinkMax) {
             _Fc.copy(_lat).multiplyScalar(-c.r * R.push * st.wrud * ve * ve * (v < -0.5 ? -1 : 1)); add();
         }
     }
-    st.nose = nose;
     return afloat;
 }

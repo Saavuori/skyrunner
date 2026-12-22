@@ -6,7 +6,8 @@ import { REST, poseAircraft, showCockpit } from "../plane/aircraft.js";
 import { drawFrame } from "../render/post.js";
 import { OUT } from "../render/sky.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
-import { spanOf } from "../progress.js";
+import { save, spanOf } from "../progress.js";
+import { frameOf } from "../plane/frame.js";
 import { rideHeight } from "../flight/physics.js";
 import { state } from "../game.js";
 import { htab, lookChip } from "./hub.js";
@@ -159,18 +160,24 @@ export const FOCUS = {
 export const orbit = { az: 0, el: 0.3, dist: 14, tgt: new V3(), seek: true, drag: null, idle: 0 };
 export let focus = null, preview = false, boughtT = 0, hintT = 0, projKey = "";
 const shot = () => focus || (htab === "cargo" ? "cargo" : "all");
-const focusPoint = (id, out) => { const f = FOCUS[id || "all"], span = spanOf(dressed); return f.world ? out.set(...f.world) : out.set(f.at[0] * (f.span ? span : 1), f.at[1], f.at[2]).applyMatrix4(plane.matrixWorld); };
+// (an aircraft of another shape has its own: plane/frame.js)
+const focusOf = id => { const F = frameOf(save.plane).focus; return F && F[id] || FOCUS[id]; };
+const focusPoint = (id, out) => { const f = focusOf(id || "all"), span = spanOf(dressed); return f.world ? out.set(...f.world) : out.set(f.at[0] * (f.span ? span : 1), f.at[1], f.at[2]).applyMatrix4(plane.matrixWorld); };
+// the flying boat's wings folded back along its tail, or spread, over a few seconds (only here)
+let wantFold = 0, foldT = 0;
+export const folding = () => wantFold > 0.5;
+export function foldWings(on) { wantFold = on ? 1 : 0; }
 export function enterHangar() {
     hs.add(plane);
     plane.position.set(0, 1.45, 0); plane.rotation.set(0, HG.yaw, 0); plane.updateMatrixWorld(true);
     // the parts at rest, the propeller still
-    discMat.opacity = 0; poseAircraft(REST, 0); showCockpit(false);
+    discMat.opacity = 0; wantFold = foldT = REST.fold = 0; poseAircraft(REST, 0); showCockpit(false);
     focus = null; preview = false; boughtT = 0; hintT = 7;
     Object.assign(orbit, { az: HG.yaw + Math.PI + FOCUS.all.az + 0.9, el: 0.42, dist: 19, seek: true, drag: null, idle: 0 });
     focusPoint(null, orbit.tgt);
 }
 export function leaveHangar() {
-    scene.add(plane);
+    scene.add(plane); wantFold = foldT = REST.fold = 0;
     focus = null; preview = false; dressPlane();
     camera.clearViewOffset(); projKey = ""; setViewW(0); fitView();
 }
@@ -193,8 +200,10 @@ export function hangarFrame(dt) {
     const fw = port ? W : Math.max(160, W - card.offsetWidth), fh = port ? Math.max(140, H - card.offsetHeight) : H, key = [W, H, fw, fh].join();
     if (key !== projKey) { projKey = key; camera.fov = port ? 50 : 46; camera.aspect = fw / fh; camera.setViewOffset(fw, fh, 0, 0, W, H); }
     // (it stands higher with floats fitted, or looked at)
-    plane.position.y = rideHeight(dressed.floats || 0); plane.updateMatrixWorld(true);
-    const id = shot(), f = FOCUS[id], k = 1 - Math.exp(-dt * 3.2);
+    plane.position.y = rideHeight(dressed.floats || 0);
+    if (frameOf(save.plane).tyre) { const s = clamp(wantFold - foldT, -dt / 3.2, dt / 3.2); foldT = clamp(foldT + s, 0, 1); REST.fold = foldT * foldT * (3 - 2 * foldT); poseAircraft(REST, 0); }
+    plane.updateMatrixWorld(true);
+    const id = shot(), f = focusOf(id), k = 1 - Math.exp(-dt * 3.2);
     orbit.tgt.lerp(focusPoint(id, _l), k);
     orbit.dist += ((f.d || (port ? 15.5 : 14.5)) - orbit.dist) * k;
     if (orbit.seek) {

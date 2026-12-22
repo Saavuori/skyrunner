@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { AC, UPS, save, spanOf } from "../progress.js";
+import { AC, UPS, fits, save, spanOf } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
 import { bake, bakeSkinned, unbake } from "../render/batch.js";
 import { FLOATS } from "../data/sea.js";
 import { FUS, PM, plane, disc, flapSlabs, gearParts, hinge, loft, mesh, paintWing, proc, prop, setProp, spinner, tankGeo, tipTanks, twinParts, wing, wingChord, wingLE, wingTop } from "./model.js";
+import { isBoat } from "./boat.js";
 import { AIR, useModel, wantModels, whenModel } from "./aircraft.js";
 import { dressRig } from "./rig.js";
 
@@ -89,8 +90,9 @@ export function dressPlane(lv = save.up) {
     // back to the separate parts first: dressing switches them on and off (bake() at the end merges again)
     if (AIR.rig) unbake(AIR.rig.root);
     const R = useModel(planeId());
-    floatGear.visible = (lv.floats || 0) >= 1;
-    if (!R) { wantModels(planeId()); dressProc(lv); return; }
+    floatGear.visible = (lv.floats || 0) >= 1 && fits("floats", planeId());
+    if (!R) { wantModels(planeId()); if (!isBoat(planeId())) dressProc(lv); return; }
+    for (const w of R.wells) w.scale.setScalar(1);
     dressRig(R, lv);
     // on floats the wheels are in them: the legs and wheels of the land gear come off
     if (floatGear.visible) { for (const u of R.ups) if (u.upg === "gear") u.node.visible = false; for (const g of R.gear) { if (g.leg) g.leg.visible = false; g.wheel.visible = false; } }

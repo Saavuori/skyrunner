@@ -6,7 +6,7 @@ import { landingSense, rwyNum, stripText, takeoffSense } from "../world/beacons.
 import { WEATHER, planFlight, visKm } from "../world/weather.js";
 import { clock, clockText, isNight } from "../world/daytime.js";
 import { LOOKS, dressPlane } from "../plane/upgrades.js";
-import { boughtT, focus, hintT, orbit, preview, setBoughtT, setCrates, setFocus, setPreview, sparkle } from "./hangar.js";
+import { boughtT, focus, foldWings, folding, hintT, orbit, preview, setBoughtT, setCrates, setFocus, setPreview, sparkle } from "./hangar.js";
 import { windOn, st } from "../flight/physics.js";
 import { windText } from "../tick.js";
 import { REC, startReplay } from "../replay.js";
