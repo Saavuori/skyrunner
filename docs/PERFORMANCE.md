@@ -749,6 +749,35 @@ draws are that round's undergrowth.
 1280×720 (climbout 5.14 → 5.57, low-sea 4.47 → 4.80, coast-low 3.80 → 4.09, land-high 3.77 → 4.41, hills-low 4.04
 → 4.40; the means of two runs, without and with). Gen-field and the strip vary more between runs than that.
 
+## The sea as a simulation (22 December 2026)
+
+The PC was saturated by other work (Unity builds, all cores at 100%), so whole-frame times from `tests/perf.js` swung
+two- to sixfold between runs of the same code, before and after alike, and say nothing about this change. (They are in
+the pull request.) What the change costs is the sea's own draw, so that was timed alone: 100 renders of only the sea
+into a 2560×1440 half-float target, then a wait for the GPU; the median of seven, in a page of its own. Fresh wind
+(16 kt) under scattered cloud; `main` (26dfea6) and this branch in turn, two rounds. Milliseconds a draw, the two rounds.
+
+| Backend | Setting | View | main | this |
+| --- | --- | --- | --- | --- |
+| WebGPU | High | 20 m up | 0.31 / 0.44 | 0.83 / 0.83 |
+| WebGPU | High | 460 m up | 0.56 / 0.66 | 1.20 / 1.16 |
+| WebGPU | High | by a beach | 0.35 / 0.36 | 0.87 / 0.85 |
+| WebGPU | Balanced | 20 m up | 0.38 / 0.48 | 0.42 / 0.41 |
+| WebGPU | Balanced | 460 m up | 0.70 / 0.61 | 0.68 / 0.77 |
+| WebGPU | Balanced | by a beach | 0.36 / 0.38 | 0.43 / 0.43 |
+| WebGL2 | High | 20 m up | 0.32 / 0.37 | 0.77 / 0.75 |
+| WebGL2 | High | 460 m up | 0.62 / 0.64 | 1.10 / 1.21 |
+| WebGL2 | High | by a beach | 0.32 / 0.34 | 0.74 / 0.86 |
+| WebGL2 | Balanced | 20 m up | 0.32 / 0.35 | 0.38 / 0.41 |
+| WebGL2 | Balanced | 460 m up | 0.60 / 0.62 | 0.61 / 0.64 |
+| WebGL2 | Balanced | by a beach | 0.33 / 0.34 | 0.38 / 0.42 |
+
+So High's sea costs about 0.4 to 0.6 ms more at 1440p on this desktop (a quarter of that at the tables' 1280×720), and
+Balanced's up to 0.1 ms more at 1440p, about 0.02 ms at 1280×720. Balanced first came out half as dear again as before;
+it now shades with six waves rather than twelve and does without the foam's lace, the wind streaks and one ripple layer,
+which brought it to that. High also draws 171,000 triangles of sea instead of 18,000. On the CPU the sea adds a few
+wave sums a physics step only near the water. What the last bit costs a phone's GPU is not measured.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.

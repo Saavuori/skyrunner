@@ -4,6 +4,7 @@ import { setCascades, sun } from "./sky.js";
 import { clouds } from "../world/weather.js";
 import { setViewW } from "../main.js";
 import { applyPost } from "./post.js";
+import { setSeaDetail } from "./sea.js";
 
 // ---------- graphics quality ----------
 // The graphics setting: pixel ratio, shadow detail and how many clouds
@@ -16,6 +17,8 @@ export function applyGfx() {
     if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     // the sun's shadow: four cascades out to 2.5 km on High, one box round the aircraft on Balanced (render/sky.js)
     setCascades(hq);
+    // the sea's waves move its surface on High and shade a flat one on Balanced (render/sea.js)
+    setSeaDetail(hq);
     clouds.forEach((c, i) => c.visible = hq || i % 3 !== 0);
     // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
     applyPost();
