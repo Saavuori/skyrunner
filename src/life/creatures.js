@@ -2,11 +2,12 @@ import * as THREE from "three";
 import { attribute, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { save } from "../progress.js";
-import { camera } from "../render/graphics.js";
+import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
+import { warmUp } from "../render/post.js";
 import { makeHerds } from "./herds.js";
 import { voicesFrame, hushVoices } from "./voices.js";
 
@@ -21,6 +22,20 @@ export const LIFE = { on: true, drawn: 0, draws: 0, triangles: 0, loaded: new Se
 const tier = () => TIERS[save.gfx] || TIERS.balanced;
 
 // ---------- what a species is made of ----------
+// a picture ready to use: decoded by the browser in the background (handing the GPU a picture not yet decoded holds the
+// frame up for a tenth of a second or more on a phone), at the tier's size (TIERS pictures),
+// and sent to the GPU in a frame of its own
+const pictures = new Map(); let turnOf = Promise.resolve();
+function picture(x) {
+    if (!pictures.has(x)) pictures.set(x, turnOf = turnOf.then(async () => {
+        const im = x.image, w = tier().pictures;
+        try { x.image = await createImageBitmap(im, { resizeWidth: Math.round(im.width * w), resizeHeight: Math.round(im.height * w), resizeQuality: "high", premultiplyAlpha: "none", colorSpaceConversion: "none" }); } catch (e) { /* the picture as it came */ }
+        x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.needsUpdate = true;
+        renderer.initTexture(x);
+        await new Promise(ok => setTimeout(ok, 60));
+    }));
+    return pictures.get(x);
+}
 const kits = new Map();
 async function kitOf(c, mats) {
     if (kits.has(c.id)) return kits.get(c.id);
@@ -28,7 +43,7 @@ async function kitOf(c, mats) {
         const t = mats[c.material], names = ["color", "normal", "orm"].map(k => "creature.tex." + t[k].replace(/\.[a-z0-9]+$/, ""));
         const [herd, bin, ...tex] = await Promise.all([wantAsset(`creature.${c.id}.herd`), wantAsset(`creature.${c.id}.bones`), ...names.map(n => wantAsset(n))]);
         if (!herd || !bin || !tex[0]) return null;
-        for (const x of tex) if (x && x.flipY) { x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.needsUpdate = true; }
+        for (const x of tex) if (x) await picture(x);
         const b = c.bone_texture, bones = new THREE.DataTexture(new Float32Array(bin), b.width, b.height, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
         const lods = [null, null, null, null]; let neck = null;
         herd.scene.traverse(o => {
@@ -159,7 +174,13 @@ async function wake(V, L) {
     for (const c of art.creatures) {
         const n = W.agents.filter(a => a.id === c.id).length; if (!n) continue;
         const k = { c, n, kit: null, sets: [] }; L.kinds.set(c.id, k);
-        kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; });
+        kitOf(c, art.materials).then(async K => {
+            if (!K || V.dead) return;
+            // (its shaders first: k.kit, once set, has it drawn)
+            const was = k.kit; k.kit = K; const sets = [1, 2, 3].filter(l => K.lods[l]).map(l => setOf(V, k, l)); k.kit = was;
+            for (const s of sets) if (!V.dead) await warmUp(s.me);
+            if (!V.dead) k.kit = K;
+        });
     }
     L.W = W; L.state = "on";
 }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { attribute, cameraPosition, cos, cross, float, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
+import { warmUp } from "../render/post.js";
 import { rng } from "../util.js";
 import { woodsAt } from "./epic.js";
 import { lightAt, tallHaze } from "./epicland.js";
@@ -120,7 +121,7 @@ function build(V, life) {
         const big = L.move === "circle" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
-        V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n });
+        V.group.add(me); warmUp(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n });
     });
 }
 export function dropLife(V) { for (const g of V.life.groups) g.me.material.dispose(); }

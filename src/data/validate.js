@@ -727,7 +727,7 @@ export function validateContent(C = CONTENT) {
         for (const k of ["walkOf", "runOf"]) { num(`creatures.HERD.${k}[0]`, K.HERD[k][0], 0.7, 1); num(`creatures.HERD.${k}[1]`, K.HERD[k][1], 1, 1.3); }
         num("creatures.HERD.room", K.HERD.room, 0.1, 0.5);
         num("creatures.ESCORT.wake", K.ESCORT.wake, 100, 3000); num("creatures.ESCORT.most", K.ESCORT.most, 20, K.ESCORT.leave);
-        for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); }
+        for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); num(`${w}.pictures`, T.pictures, 0.25, 1); }
         if (K.TIERS.balanced && K.TIERS.high && (K.TIERS.balanced.share > K.TIERS.high.share || K.TIERS.balanced.skinned > K.TIERS.high.skinned)) bad("creatures.TIERS.balanced", "must draw no more than High");
     }
 

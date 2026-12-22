@@ -120,6 +120,23 @@ const fxKey = f => `${f.aa}|${f.ao}|${f.bloom}|${f.lens}|${f.clouds}`;
 function drop(P) { if (!P) return; try { P.pp.dispose(); P.nodes.forEach(n => n.dispose && n.dispose()); P.sp.renderTarget.dispose(); } catch (e) { /* already gone */ } }
 // the settings changed: the next frame builds the chains again
 export function applyPost() { drop(POST.world); drop(POST.hangar); POST.world = POST.hangar = null; POST.key = ""; }
+// Builds the shaders of something about to be seen (hidden until then), a little a frame, for the pass that will draw it: built
+// when it is first drawn instead, each holds that frame up, by a tenth of a second or more on a phone. One at a time;
+// waits until the world has been drawn once, and does nothing without these passes
+let warming = Promise.resolve();
+export function warmUp(object) {
+    return warming = warming.then(async () => {
+        while (POST.on && !POST.world) await new Promise(ok => setTimeout(ok, 250));
+        const P = POST.world; if (!POST.on || (!object.parent && !object.isScene)) return;
+        const rt = renderer.getRenderTarget(), out = renderer.getMRT(), seen = object.visible;
+        // (only the list of what to build is made here and now; the building goes on between frames)
+        renderer.setRenderTarget(P.sp.renderTarget); renderer.setMRT(P.sp.getMRT());
+        object.visible = true;
+        const job = renderer.compileAsync(object, camera, scene);
+        object.visible = seen; renderer.setRenderTarget(rt); renderer.setMRT(out);
+        await job;
+    }).catch(e => { console.warn("warm-up:", e); });
+}
 const _v = new V3();
 // draws a frame of scn (the world or the hangar) through its chain; without one (it failed), straight to the screen
 export function drawFrame(scn, cam = camera) {

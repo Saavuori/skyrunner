@@ -48,8 +48,8 @@ export const DEEP = { under: [45, 110], up: [50, 110], scare: 110, depth: 3.6 };
 // What each tier draws: share of each herd; skinned: how many of the nearest are drawn with their skeletons, and within
 // what share of the art's distance; lod: the art's distances are multiplied by this; far: nothing beyond (m); shadows:
 // real ones within the near cascades (else a soft patch under each, which every tier has); wake: how near an island must be
-// before anything is downloaded
+// before anything is downloaded; pictures: the size of the animals' pictures, × the files' own
 export const TIERS = {
-    high: { share: 1, skinned: 3, lod: 1, far: 3200, shadows: true, wake: 2500 },
-    balanced: { share: 0.55, skinned: 1, lod: 0.6, far: 2000, shadows: false, wake: 1500 },
+    high: { share: 1, skinned: 3, lod: 1, far: 3200, shadows: true, wake: 2500, pictures: 1 },
+    balanced: { share: 0.55, skinned: 1, lod: 0.6, far: 2000, shadows: false, wake: 1500, pictures: 0.5 },
 };

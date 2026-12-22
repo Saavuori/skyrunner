@@ -29,7 +29,7 @@ import { frameNo } from "./origin.js";
 // ?noenv (the tests' pages for other things) leaves the cover out, as it does the island scenery (world/scenery.js);
 // ?nocover only the cover
 const Q = typeof location !== "undefined" ? location.search : "";
-export const GC = { tier: "", T: null, cells: new Map(), frameNo: -1, dirty: false, on: !/[?&](noenv|nocover)\b/.test(Q), mesh: null, models: [], stats: { cells: 0, clumps: 0, made: 0, ms: 0, hidden: false, byMesh: {} }, at: { x: 1e9, z: 1e9 }, seen: { x: 1e9, z: 1e9 }, pending: true };
+export const GC = { tier: "", T: null, cells: new Map(), frameNo: -1, dirty: false, on: !/[?&](noenv|nocover)\b/.test(Q), mesh: null, models: [], stats: { cells: 0, clumps: 0, made: 0, ms: 0, hidden: false, byMesh: {} }, at: { x: 1e9, y: 0, z: 1e9 }, seen: { x: 1e9, y: 0, z: 1e9 }, pending: true };
 const uR = uniform(95), uInner = uniform(50), uNear = uniform(20), uShare = uniform(0.3);
 const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
 const MODEL_OF = KIND_NAMES.map(k => KINDS[k].model || null);
@@ -270,6 +270,12 @@ function dropAll() {
 }
 
 // ---------- each frame ----------
+// how far the nearest of a cell's clumps may be from the camera: across to its near side, and up from its highest clump or
+// down from its lowest (what the shader fades by: from a hundred metres up there is nothing left to draw underneath)
+const offOf = (cam, x, z, lo, hi, m) => Math.hypot(Math.max(0, Math.hypot(x - cam.x, z - cam.z) - m), Math.max(0, cam.y - hi, lo - cam.y));
+// the middles of the cells in reach that aren't made yet, and the height of the ground there
+const tops = new Map();
+const topOf = (key, f, X, Y) => { let t = tops.get(key); if (!t) { const c = cellCentre(f, X, Y); tops.set(key, t = { x: c.x, z: c.z, h: groundAt(c.x, c.z) }); } return t; };
 const keyOf = (f, X, Y) => `${f}/${X}/${Y}`;
 export function groundCoverFrame(cam, windV, budgetMs = 2) {
     // the wind for everything that sways (the cover and the bushes, world/envkit.js), set even with the cover off
@@ -279,15 +285,15 @@ export function groundCoverFrame(cam, windV, budgetMs = 2) {
     setTier();
     const T = GC.T, t0 = performance.now();
     // the floating origin moved: every clump is somewhere else in the new frame
-    if (GC.frameNo !== frameNo) { GC.cells.clear(); GC.frameNo = frameNo; GC.dirty = true; }
+    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; }
     const agl = cam.y - Math.max(0, groundAt(cam.x, cam.z));
     const hidden = agl > T.ceiling;
     GC.stats.hidden = hidden;
     for (const me of allMeshes()) me.visible = !hidden && me.geometry.instanceCount > 0;
     if (hidden) return;
     // nothing to do while the camera has moved less than 2 m and every cell in reach is made
-    if (!GC.pending && !GC.dirty && Math.hypot(cam.x - GC.seen.x, cam.z - GC.seen.z) < 2) { GC.stats.ms = performance.now() - t0; return; }
-    GC.seen = { x: cam.x, z: cam.z };
+    if (!GC.pending && !GC.dirty && Math.hypot(cam.x - GC.seen.x, cam.y - GC.seen.y, cam.z - GC.seen.z) < 2) { GC.stats.ms = performance.now() - t0; return; }
+    GC.seen = { x: cam.x, y: cam.y, z: cam.z };
     // the cells within the radius, nearest first; the ones not yet made (or made with fewer spots than they now
     // need) are made within the budget
     const c = cellAt(cam.x, cam.z), cc = cellCentre(c.face, c.x, c.y), size = cc.size || 15.6, n = Math.max(2, Math.round(size / T.spacing));
@@ -304,17 +310,21 @@ export function groundCoverFrame(cam, windV, budgetMs = 2) {
         const key = keyOf(f, X, Y);
         keep.add(key);
         // the spots this cell needs: those under the share drawn at its nearest point, and a margin
-        const lim = Math.min(1, shareAt(T, Math.max(0, d - size * 0.8)) + 0.12);
-        const have = GC.cells.get(key);
+        // (none, where it is out of reach by its height: the ground's in the middle, give or take a steep half cell)
+        const have = GC.cells.get(key), at = have || topOf(key, f, X, Y), off = offOf(cam, at.x, at.z, have ? have.lo : at.h - size * 0.5, have ? have.hi : at.h + size * 0.5, size * 0.8);
+        if (off >= T.radius) continue;
+        const lim = Math.min(1, shareAt(T, off) + 0.12);
         if (have && have.lim >= lim - 0.02) continue;
         if (performance.now() - t0 > budgetMs && made > 0) { pending = true; continue; }
-        const ctr = have || cellCentre(f, X, Y), L = Math.min(1, lim + 0.1);
-        GC.cells.set(key, { data: cellCover(f, X, Y, n, L), x: ctr.x, z: ctr.z, lim: L });
+        const L = Math.min(1, lim + 0.1), data = cellCover(f, X, Y, n, L);
+        let lo = Infinity, hi = -Infinity; for (let o = 1; o < data.length; o += STRIDE) { lo = Math.min(lo, data[o]); hi = Math.max(hi, data[o]); }
+        GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi, lim: L });
         made++; GC.dirty = true;
     }
     for (const key of GC.cells.keys()) if (!keep.has(key)) { GC.cells.delete(key); GC.dirty = true; }
+    if (tops.size > want.length * 2) for (const key of tops.keys()) if (!keep.has(key)) tops.delete(key);
     // refill the instances when the cells changed, or the camera moved on (the clumps nearer the edge are thinner)
-    if (GC.dirty || Math.hypot(cam.x - GC.at.x, cam.z - GC.at.z) > 6) fill(cam);
+    if (GC.dirty || Math.hypot(cam.x - GC.at.x, cam.y - GC.at.y, cam.z - GC.at.z) > 6) fill(cam);
     GC.pending = pending;
     GC.stats.made += made; GC.stats.cells = GC.cells.size; GC.stats.ms = performance.now() - t0;
 }
@@ -333,12 +343,11 @@ function fill(cam) {
         for (const k of m.kinds) route.set(k, m.lods[0].L === 0 ? [near, far] : [far, far]);
     }
     _order.length = 0;
-    for (const cell of GC.cells.values()) _order.push([Math.max(0, Math.hypot(cell.x - cam.x, cell.z - cam.z) - 11), cell]);
+    for (const cell of GC.cells.values()) if (cell.data.length) { const d = offOf(cam, cell.x, cell.z, cell.lo, cell.hi, 11); if (d < T.radius) _order.push([d, cell]); }
     _order.sort((a, b) => a[0] - b[0]);
     let total = 0;
     for (const [d, cell] of _order) {
         const D = cell.data, lim = Math.min(1, shareAt(T, d) + 0.08);
-        if (lim <= 0.08 && d > T.radius) continue;
         const nearCell = d < T.lod0;
         for (let o = 0; o < D.length; o += STRIDE) {
             if (D[o + 11] > lim) continue;
@@ -357,7 +366,7 @@ function fill(cam) {
         if (o.n) GC.stats.byMesh[o.me.name] = o.n;
     }
     GC.stats.clumps = total;
-    GC.at = { x: cam.x, z: cam.z }; GC.dirty = false;
+    GC.at = { x: cam.x, y: cam.y, z: cam.z }; GC.dirty = false;
 }
 export function setGroundCover(on) { GC.on = !!on; if (!on) for (const me of allMeshes()) me.visible = false; }
 export const groundCoverInfo = () => ({ ...GC.stats, tier: GC.tier, models: GC.models.map(m => m.name), on: GC.on });
