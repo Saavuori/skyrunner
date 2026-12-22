@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { uniform } from "three/tsl";
 import { save } from "../progress.js";
+import { LOOK_NEW } from "../render/surfaces.js";
 import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
 import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery.js";
@@ -114,7 +115,7 @@ function start() {
     const arr = impostorArray("", lit ? "imp" : "impFlat", IMP_NAMES, gainOf), nArr = lit ? impostorArray(".normal", false, IMP_NAMES) : null;
     const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain });
     const mesh = new THREE.Mesh(g, m);
-    mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = false; mesh.visible = false;
+    mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW; mesh.visible = false;
     if (!GROUP.parent) scene.add(GROUP);
     GROUP.add(mesh);
     // their shadows into the far cascades (High), from where the near models' end (world/flora.js)

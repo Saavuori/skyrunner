@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { V3, clamp, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
+import { LOOK_NEW } from "../render/surfaces.js";
+import { SHADE } from "../data/surfaces.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
 import { CURVE } from "../data/terrain.js";
 import { MOON, SKYLIGHT, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
@@ -32,7 +34,7 @@ export const isNight = (h = clock) => { const e = Math.asin(sunAt(h).y) * 180 / 
 export const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 let bakedAt = 999, skyAt = { e: 999, h: -1e9 };
-const _T = [0, 0, 0], _T0 = [0, 0, 0], _c3 = new THREE.Color();
+const _T = [0, 0, 0], _T0 = [0, 0, 0], _c3 = new THREE.Color(), GROUND0 = hemi.groundColor.clone();
 // sky, sun, moon, haze, sea and clouds for the clock and the weather. The sky comes from the atmosphere
 // (render/sky.js bakeSky), worked out again when the sun has moved a little, the camera has climbed or the weather
 // changed; the sunlight's colour and strength are the sun's light left after its path through the air, and the
@@ -65,6 +67,20 @@ export function applySky(force) {
     // (as bright as the hemisphere light was tuned at, #cfe2f4: only its colour follows the sky)
     hemi.color.copy(SKYLIGHT.sky).lerp(_c3.setRGB(1, 1, 1), 0.7).multiplyScalar(0.74);
     hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk) * LIGHT_UNIT;
+    // as the sun sinks the sky keeps lighting the shade: it weighs more against the sun, and the eye opens up to it
+    // (?surfaces=old: without it) and the light that comes back off the sunlit ground and sea, on whatever faces it: the
+    // hemisphere light's lower half, so cliffs and undersides out of the sun are lit from below, warm, and not by the blue
+    // sky alone. Low sun lights the slopes facing it more than the level ground, hence the least height
+    if (LOOK_NEW) {
+        const low = smooth(28, 5, e) * smooth(-5, 2, e), was = hemi.intensity;
+        hemi.color.lerp(_c3.copy(sun.color).lerp(_c1.setRGB(1, 1, 1), 0.45).multiplyScalar(0.74), 0.85 * low);
+        hemi.intensity *= 1 + SHADE.dusk * low;
+        scene.environmentIntensity = 1 - SHADE.lessBlue * low;
+        sun.intensity *= 1 + SHADE.goldSun * low;
+        const back = day > 0.02 ? sun.intensity * Math.max(Math.sin(e * Math.PI / 180), SHADE.least * smooth(-2, 4, e)) * SHADE.ground : 0;
+        hemi.groundColor.copy(GROUND0).multiplyScalar(was).add(_c3.copy(sun.color).multiply(_c1.setRGB(...SHADE.tint)).multiplyScalar(back)).multiplyScalar(1 / Math.max(hemi.intensity, 1e-3));
+        hemi.userData.dim = NaN;   // (world/epicland.js lays its own over these: it reads them again)
+    }
     renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);
     seaU.uSunI.value = W.sun * W.sun * smooth(-2, 6, e);
     seaU.uSunC.value.setRGB(...[tr[0] / mx, tr[1] / mx, tr[2] / mx].map(v => Math.pow(v, 1 / 2.2)));

@@ -6,6 +6,7 @@ import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArriv
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { AIRFIELD, AIRFIELD_LIGHTS, BOATS, PLANTS, TIERS } from "../data/scenery.js";
+import { SCAN, dressLand, scanBark, scanMaterial, shadeTrees } from "./scanground.js";
 import { camera, renderer, scene } from "../render/graphics.js";
 import { save } from "../progress.js";
 import { wantAsset } from "../assets.js";
@@ -47,6 +48,7 @@ function start() {
     wantStrips().then(() => { SC.pending--; if (SC.onStrips) SC.onStrips(); });
     // the plants and their impostors
     Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p)), ...impNormalIds().map(askAsset)]).then(() => {
+        for (const p of PLANT_NAMES) { const k = kit(p); if (k) for (const m of k.mats.values()) scanBark(m); }
         if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); }
     });
     // the airfields
@@ -54,9 +56,12 @@ function start() {
         if (airfieldReady() && SC.onAirfield) { SC.applied.airfield = true; SC.onAirfield(); }
     });
 }
+// an island's ground material: the scanned surfaces in their test area (world/scanground.js), else the painted sets
+function wear(is) { const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
+SCAN.onReady = () => { for (const is of SC.islands) if (is.ground) wear(is); };
 // the splat material on every island built so far (and on those built later, in sceneryAdd)
 function applyGround() {
-    for (const is of SC.islands) if (is.ground) { const m = groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
+    for (const is of SC.islands) if (is.ground) wear(is);
     SC.applied.ground = GROUND_STATE.state === "ready";
 }
 // a new island's terrain is built: G is its height grid (world/scatter.js makeGrid)
@@ -64,7 +69,8 @@ export function sceneryAdd(is, G) {
     if (!ENV_OK()) return;
     start();
     SC.islands.add(is);
-    if (GROUND_STATE.state === "ready") { const m = groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
+    dressLand(is, G);
+    wear(is);
     is.sceneGrid = G;
     // placed (and its models fetched) only once the camera comes within sight of it: sceneryFrame
     SC.waiting.add(is);
@@ -116,6 +122,7 @@ function place(is, G) {
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
     is.scenery = { plants: plants.x.length, rocks: rocks.x.length, props: S.props.length, boats: S.boats.length, villages: S.villages.map(v => ({ x: Math.round(v.x), z: Math.round(v.z), houses: v.n })), landmarks: S.props.filter(p => p.landmark).map(p => ({ model: p.model, x: Math.round(p.x), z: Math.round(p.z) })) };
     floraAdd(is, plants);
+    shadeTrees(is, G, plants);
     // the undergrowth (bushes, logs, stones, saplings), drawn with the streamed ground's (world/biomeflora.js)
     const under = scatterUnder(is, G, S.keep, (h, ny, x, z, out) => splatWeights(is, h, ny, x, z, out));
     is.scenery.under = under.x.length;
@@ -170,7 +177,7 @@ export async function sceneryReady(ms = 60000, all = false) {
     // the islands in sight of the camera now are woken here too (the tests hold the frames that would)
     const look = () => { if (started) { SC.lastLook.set(1e9, 0, 0); wake(camera.position); } };
     look();
-    while (performance.now() - t0 < ms && (!started || SC.pending > 0 || SC.queue.length || SC.busy)) { await new Promise(ok => setTimeout(ok, 50)); look(); }
+    while (performance.now() - t0 < ms && (!started || SC.pending > 0 || SCAN.pending > 0 || SC.queue.length || SC.busy)) { await new Promise(ok => setTimeout(ok, 50)); look(); }
     return sceneryState();
 }
 // whoever builds the airfields hears when their models are in (world/airfield.js)

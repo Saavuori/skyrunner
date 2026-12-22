@@ -1,10 +1,13 @@
 import * as THREE from "three";
-import { Fn, clamp, exp, float, length, luminance, max, mix, mrt, output, pass, perspectiveDepthToViewZ, pow, smoothstep, uniform, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF } from "three/tsl";
+import { Fn, clamp, exp, float, length, luminance, max, mix, mrt, output, pass, perspectiveDepthToViewZ, pow, smoothstep, uniform, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
 import { V3 } from "../util.js";
 import { save } from "../progress.js";
 import { SUN, camera, renderer, scene, usingWebGPU } from "./graphics.js";
 import { exposure, fromDisplay, neutral } from "./tone.js";
 import { vclouds } from "./vclouds.js";
+import { gradeTable } from "./grade.js";
+import { LOOK_NEW } from "./surfaces.js";
+import { GRADE } from "../data/surfaces.js";
 import { CF } from "./cloudfield.js";
 import { OUT } from "./sky.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -55,6 +58,14 @@ const grade = Fn(([c0]) => {
     c.mulAssign(mix(vec3(0.985, 0.995, 1.02), vec3(1.02, 1.0, 0.97), smoothstep(0.05, 0.6, l)));
     return c;
 });
+// the camera's grade (render/grade.js), a table of display colours read with one lookup: the look with the scanned
+// surfaces (?surfaces=old has the grade above)
+const gradeTex = (() => {
+    const N = GRADE.size, t = new THREE.Data3DTexture(gradeTable(), N, N, N);
+    t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true;
+    return t;
+})();
+const gradeLUT = d => texture3D(gradeTex, clamp(d, 0, 1).mul((GRADE.size - 1) / GRADE.size).add(0.5 / GRADE.size), 0).rgb;
 // the sun's glare: a soft halo round the sun and two faint ghosts on the line through the middle of the frame, as a
 // lens makes them; how bright depends on how much of the sky at the sun is bright (clouds, hills and the plane hide it)
 const glare = (col, sceneTex, cloudTex) => {
@@ -94,9 +105,10 @@ function build(scn, f) {
     let x = c.rgb.mul(exposure);
     if (f.lens) x = glare(x, color, ct);
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
-    let d = grade(neutral(x));
-    if (f.lens) d = vignette(d);
-    let o = vec4(sRGBTransferOETF(d), 1);
+    let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
+    // (the vignette is worked out in light: on display colours it is the same darkening to the power 1/2.2)
+    if (f.lens) d = LOOK_NEW ? d.mul(pow(vignette(float(1)), 1 / 2.2)) : vignette(d);
+    let o = vec4(LOOK_NEW ? d : sRGBTransferOETF(d), 1);
     if (f.aa === "fxaa") { o = fxaa(o); nodes.push(o); } else if (f.aa === "smaa") { o = smaa(o); nodes.push(o); }
     const pp = new THREE.RenderPipeline(renderer, o);
     pp.outputColorTransform = false;   // the chain ends in sRGB itself

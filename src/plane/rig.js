@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { abs, dot, float, frontFacing, mix, normalView, positionViewDirection, pow, select } from "three/tsl";
 import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
+import { inCraftLight } from "../render/landlight.js";
 
 // ---------- the authored aircraft: a glTF model made in Blender (assets/aircraft/, its README is the contract) ----------
 // rigFrom(gltf) gets a loaded model ready to fly once (materials, shadows, the instrument panel, the glass, light
@@ -49,12 +50,12 @@ function prepare(gltf) {
         if (!o.isMesh) return;
         const mat = o.material, name = mat.name || "";
         if (/Glass$/.test(name)) {
-            if (!glass.has(mat)) glass.set(mat, glassMaterial(mat));
+            if (!glass.has(mat)) glass.set(mat, inCraftLight(glassMaterial(mat)));
             o.material = glass.get(mat); o.castShadow = false; o.receiveShadow = false; o.renderOrder = 2;
             return;
         }
         // the exporter made every material double-sided; the meshes are closed and their normals face out
-        mat.side = THREE.FrontSide;
+        mat.side = THREE.FrontSide; inCraftLight(mat);
         o.castShadow = !/Interior|PanelScreen/.test(name); o.receiveShadow = true;
         if (/PanelScreen$/.test(name)) {
             // the game's instrument canvas on the panel face; the glTF's v runs down the image, the canvas's up

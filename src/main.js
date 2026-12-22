@@ -65,6 +65,8 @@ import { waterSound } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
+import { SCAN, scanFrame, sunPast } from "./world/scanground.js";
+import { SURF as SCANS } from "./render/surfaces.js";
 import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCover } from "./world/groundcover.js";
 import { BF, biomeFloraHomeItems } from "./world/biomeflora.js";
 import { ST as STREAM, drawStreamShore, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
@@ -297,6 +299,7 @@ function frame0(now) {
     tickFx(dt);
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
+    scanFrame(dt, rainAt(camera.position.x, camera.position.y, camera.position.z).k, wx.grey > 0.4 ? 0.5 : 0);
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
     epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
@@ -381,6 +384,8 @@ window.__sky = {
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
+    // the scanned surfaces and the land's shade (render/surfaces.js, world/scanground.js)
+    SCAN, SCANS, sunPast,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself
     discovery, tracks, legText, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn

@@ -1,5 +1,5 @@
 // Screenshots of fixed scenes, rendered on the machine's real GPU, for checking how the game looks.
-//   node tests/shots.js [outDir] [--webgl] [--size=1280x720] [--only=name,name]
+//   node tests/shots.js [outDir] [--webgl] [--gfx=balanced] [--query=surfaces=old] [--size=1280x720] [--only=name,name]
 // Needs Playwright (with its full Chromium, which uses the GPU in headless mode). Writes one PNG per scene
 // and prints the renderer, adapter and any page errors. The render loop is held, as in flight.test.js, and
 // stepped by hand with fixed frame times, so every run renders the same frames.
@@ -76,6 +76,45 @@ function helpers() {
             const s = window.__sky;
             this.career("mid"); s.clock = 12; s.respawn(); s.delivery.go("home.strip.02"); s.delivery.load(3);
             s.st.vel.set(0, 0, 0); s.st.lastSink = 0.6; s.st.lastDrift = 0; s.st.lastHeavy = false; s.arrive("home.strip.02");
+        },
+        // Home Key's test area for the scanned surfaces (src/data/surfaces.js), from the same spot and at the same hour
+        // whatever draws it: spot "beach", "forest" or "field", the eye `agl` m up. Run twice, with
+        // --query=surfaces=old and --query=surfaces=new, for a pair.
+        async area(spot, agl, hour, wx = "fair", wet = null) {
+            const s = window.__sky, is = s.island(0), rw = is.rw, H = (x, z) => Math.max(0, s.groundAt(x, z));
+            s.clock = hour; s.respawn(); s.setWeather(wx); s.setWind(2, 1); this.quiet(); this.frames(2);
+            await s.sceneryReady(90000);
+            // the beach: from the strip's middle outwards on the side away from the hangar, to the waterline
+            const out = (dx, dz) => { let d = 60; while (d < 900 && s.groundAt(is.x + dx * d, is.z + dz * d) > 0.9) d += 1; return d; };
+            let at, to;
+            if (spot === "field") {
+                const a = -rw.len / 2 + 60, c = agl > 200 ? -420 : agl > 20 ? -90 : -9;
+                at = [rw.x + rw.dx * a + rw.dz * c, rw.z + rw.dz * a - rw.dx * c]; to = [rw.x + rw.dx * 60 + rw.dz * 25, rw.z + rw.dz * 60 - rw.dx * 25];
+            } else {
+                // the widest beach with land rising behind it, of 48 directions
+                let best = null;
+                for (let k = 0; k < 48; k++) { const dx = Math.cos(k / 48 * 6.2832), dz = Math.sin(k / 48 * 6.2832), d = out(dx, dz), w = s.groundAt(is.x + dx * (d - 40), is.z + dz * (d - 40)), hi = s.groundAt(is.x + dx * (d - 160), is.z + dz * (d - 160)); if (w < 1 || w > 6) continue; const v = hi - w * 3; if (!best || v > best.v) best = { v, dx, dz, d }; }
+                const { dx, dz, d } = best, up = spot === "forest" ? 62 : 6, back = spot === "forest" && agl > 20 ? (agl > 200 ? 700 : 190) : agl > 200 ? -420 : agl > 20 ? -70 : up;
+                at = [is.x + dx * (d - back), is.z + dz * (d - back)];
+                // along the shore, turned inland
+                const turn = spot === "forest" ? 0.25 : 0.95; to = [at[0] - dx * 60 * (1 - turn * 0.6) - dz * 60 * turn, at[1] - dz * 60 * (1 - turn * 0.6) + dx * 60 * turn];
+                if (agl > 20) to = [is.x + dx * (d - (spot === "forest" ? 60 : 130)), is.z + dz * (d - (spot === "forest" ? 60 : 130))];
+            }
+            const y = H(...at) + agl, ty = agl > 20 ? H(...to) : H(...to) + 0.4;
+            // the aircraft is parked out of the way, but near enough that the detail round the camera is made
+            const V = s.st.pos.constructor; s.freeCam = { pos: new V(at[0], y, at[1]), at: new V(to[0], ty, to[1]) };
+            s.SCAN.wetTo = wet;
+            this.frames(90); await s.sceneryReady(90000); this.frames(30);
+        },
+        // the aircraft low over the forest's edge there, `up` m: 3 in the hill's evening shadow, 220 above it
+        async craftShade(up, hour = 17.6) {
+            await this.area("forest", 1.7, hour, "fair");
+            const s = window.__sky, c = s.freeCam, V = c.pos.constructor, f = new V().subVectors(c.at, c.pos).setY(0).normalize(), p = c.pos.clone().addScaledVector(f, 16);
+            const y = Math.max(0, s.groundAt(p.x, p.z)) + up;
+            const put = () => { s.st.pos.set(p.x, y, p.z); s.st.vel.set(0, 0, 0); s.st.w.set(0, 0, 0); s.st.q.set(0, Math.sin(0.9), 0, Math.cos(0.9)); };
+            c.pos.set(p.x - f.x * 13, y + 2.5, p.z - f.z * 13); c.at.set(p.x, y, p.z);
+            for (let i = 0; i < 40; i++) { put(); this.frames(1); }
+            put();
         },
         key(code) { window.dispatchEvent(new KeyboardEvent("keydown", { code })); window.dispatchEvent(new KeyboardEvent("keyup", { code })); },
         air({ ahead = 600, alt = 150, kt = 75, yaw = 0, thr = 0.7 } = {}) {
@@ -546,6 +585,38 @@ const SCENES = [
     { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
     // the flowers drawn as blades on Balanced, close: their heads cut to shape (rays, cups, spikes), not squares
     { name: "124-flowers-balanced-close", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(2, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.2, dist: 4.5 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    // the scanned surfaces' test area (Home Key), from fixed spots: beach, forest edge and airfield at eye height, 100 ft
+    // and 1,500 ft, at noon, with a low sun and under cloud. In pairs: --query=surfaces=old, then --query=surfaces=new
+    { name: "area-beach-eye-noon", area: true, run: () => SH.area("beach", 1.7, 12, "fair") },
+    { name: "area-beach-eye-low", area: true, run: () => SH.area("beach", 1.7, 17.6, "fair") },
+    { name: "area-beach-eye-cloud", area: true, run: () => SH.area("beach", 1.7, 12, "showers", 0) },
+    { name: "area-beach-100ft-noon", area: true, run: () => SH.area("beach", 30, 12, "fair") },
+    { name: "area-beach-100ft-low", area: true, run: () => SH.area("beach", 30, 17.6, "fair") },
+    { name: "area-beach-100ft-cloud", area: true, run: () => SH.area("beach", 30, 12, "showers", 0) },
+    { name: "area-beach-1500ft-noon", area: true, run: () => SH.area("beach", 457, 12, "fair") },
+    { name: "area-beach-1500ft-low", area: true, run: () => SH.area("beach", 457, 17.6, "fair") },
+    { name: "area-beach-1500ft-cloud", area: true, run: () => SH.area("beach", 457, 12, "showers", 0) },
+    { name: "area-forest-eye-noon", area: true, run: () => SH.area("forest", 1.7, 12, "fair") },
+    { name: "area-forest-eye-low", area: true, run: () => SH.area("forest", 1.7, 17.6, "fair") },
+    { name: "area-forest-eye-cloud", area: true, run: () => SH.area("forest", 1.7, 12, "showers", 0) },
+    { name: "area-forest-100ft-noon", area: true, run: () => SH.area("forest", 30, 12, "fair") },
+    { name: "area-forest-100ft-low", area: true, run: () => SH.area("forest", 30, 17.6, "fair") },
+    { name: "area-forest-100ft-cloud", area: true, run: () => SH.area("forest", 30, 12, "showers", 0) },
+    { name: "area-forest-1500ft-noon", area: true, run: () => SH.area("forest", 457, 12, "fair") },
+    { name: "area-forest-1500ft-low", area: true, run: () => SH.area("forest", 457, 17.6, "fair") },
+    { name: "area-forest-1500ft-cloud", area: true, run: () => SH.area("forest", 457, 12, "showers", 0) },
+    { name: "area-field-eye-noon", area: true, run: () => SH.area("field", 1.7, 12, "fair") },
+    { name: "area-field-eye-low", area: true, run: () => SH.area("field", 1.7, 17.6, "fair") },
+    { name: "area-field-eye-cloud", area: true, run: () => SH.area("field", 1.7, 12, "showers", 0) },
+    { name: "area-field-100ft-noon", area: true, run: () => SH.area("field", 30, 12, "fair") },
+    { name: "area-field-100ft-low", area: true, run: () => SH.area("field", 30, 17.6, "fair") },
+    { name: "area-field-100ft-cloud", area: true, run: () => SH.area("field", 30, 12, "showers", 0) },
+    { name: "area-field-1500ft-noon", area: true, run: () => SH.area("field", 457, 12, "fair") },
+    { name: "area-field-1500ft-low", area: true, run: () => SH.area("field", 457, 17.6, "fair") },
+    { name: "area-field-1500ft-cloud", area: true, run: () => SH.area("field", 457, 12, "showers", 0) },
+    { name: "area-craft-shade", area: true, run: () => SH.craftShade(3) },
+    { name: "area-craft-above", area: true, run: () => SH.craftShade(220) },
+    { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
 ];
 
 (async () => {
@@ -562,6 +633,9 @@ const SCENES = [
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+    // --gfx=balanced: the phone setting from the start (it fetches its own, smaller files)
+    const GFX = (args.find(a => a.startsWith("--gfx=")) || "").slice(6);
+    if (GFX) await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx: g })), GFX);
     await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
     // (--query=a&b: more of the game's switches on the page's address, to compare a scene with something off)
     const QUERY = [WEBGL ? "webgl" : "", (args.find(a => a.startsWith("--query=")) || "").slice(8)].filter(Boolean).join("&");
@@ -584,12 +658,13 @@ const SCENES = [
     });
     console.log("renderer:", JSON.stringify(info));
     for (const sc of SCENES) {
-        if (ONLY.length && !ONLY.includes(sc.name)) continue;
+        // (--only=area runs the whole test area, --only=area-beach* part of it)
+        if (ONLY.length ? !ONLY.includes(sc.name) && !(sc.area && ONLY.some(o => o === "area" || (o.endsWith("*") && sc.name.startsWith(o.slice(0, -1))))) : sc.area) continue;
         const t0 = Date.now();
         try {
             // every scene starts from the chase camera, outside any replay
             if (sc.vp) await page.setViewportSize(sc.vp);
-            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
+            await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

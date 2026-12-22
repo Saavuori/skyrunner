@@ -6,6 +6,7 @@ import { SUN, scene } from "../render/graphics.js";
 import { attribute, float, int, normalMap, texture, uv, vec3, vec4 } from "three/tsl";
 import { MODELS, TIERS } from "../data/scenery.js";
 import { conform, kit } from "./envkit.js";
+import { inLandLight } from "../render/landlight.js";
 import { atHome } from "./origin.js";
 
 // ---------- props: the Blender buildings, rocks, boats and landmarks, batched ----------
@@ -129,6 +130,7 @@ function atlasMaterial(side) {
     const nxy = b.rg.mul(2).sub(1), nz = float(1).sub(nxy.dot(nxy)).max(0).sqrt();
     m.normalNode = normalMap(vec3(nxy, nz).mul(0.5).add(0.5));
     m.name = `props atlas ${side}`;
+    inLandLight(m);   // (in the hills' shadow with the ground it stands on)
     AT.mats.set(side, m);
     return m;
 }
