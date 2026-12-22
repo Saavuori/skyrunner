@@ -33,7 +33,7 @@ the mip levels.
 | --- | --- |
 | to `lods[0].to_m` | the skinned model, LOD0. Only the few nearest: at most three or four at a time |
 | to `lods[1].to_m`, `lods[2].to_m` | the herd model's LOD1, then LOD2, instanced |
-| to `lods[3].to_m` | the herd model's LOD3 (about 100 triangles), instanced, a clip row picked once every few frames |
+| to `lods[3].to_m` | the herd model's LOD3 (74 to 230 triangles), instanced, a clip row picked once every few frames |
 
 There is no impostor: LOD3 costs less than a card with alpha and still walks. The skinned and the herd forms share the
 vertices, the texture coordinates and the clips' timing, so an animal can change from one to the other in mid-stride:
@@ -42,7 +42,7 @@ start the skinned clip at the instance's own time. Cross-fade or swap when the a
 ## The bone texture (the vertex-animation format)
 
 A classic vertex-animation texture stores every vertex in every frame. These store every **bone** in every frame instead:
-the same per-instance, no-CPU animation, but one small texture (0.4 to 1.2 MB) that serves all the LODs, exact to a
+the same per-instance, no-CPU animation, but one small texture (0.2 to 0.8 MB) that serves all the LODs, exact to a
 millimetre, and two clips can be blended.
 
 - `<id>_bones.bin` is raw little-endian float32 RGBA, row 0 first: `bone_texture.width` × `bone_texture.height`
@@ -85,7 +85,7 @@ That is eight texel loads a vertex (four for LOD3, which can use bone A alone). 
 All clips play in place. `loop: false` ones start and end in the pose their note names. Move the animal at the clip's
 `speed_mps` and the feet stand still on the ground: they are placed by inverse kinematics at exactly that speed
 (`foot_slide_mps` is measured on the finished model). To go a little faster or slower, scale the play rate by the same
-factor, 0.85 to 1.15, and an instance's scale and speed together. `fade_s` is a good cross-fade into the clip.
+factor, 0.85 to 1.15, and an instance's scale and speed together. Every joint that any clip moves has a track in every clip. `fade_s` is a good cross-fade into the clip.
 
 The walkers have `idle`, `graze`, `walk`, `run`, `look` (up at an aircraft) and `call`; the pterosaur `glide`, `flap`,
 `climb`, `soar`, `look`, `call`, `stoop`; the marine reptile `swim`, `run` (fast swimming), `idle` (at the surface),

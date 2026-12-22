@@ -101,7 +101,7 @@ def clips(rig, Clip):
     from creature_common import standard
     W = {'hind.L': 0, 'hind.R': .5}
     return standard(rig, Clip, dict(k=.18, q=.62, shut=9.5, arms=arms, neckw=[1, 1, .9], tail=0, tailsway=2.0,
-        idle=dict(T=7, yaw=34, head=0, tail=2.5, snap=True), graze=dict(T=5, w=[1.4, 1.2, .9], head=-20, z=.05, bow=16, lean=26, drop=.55, sweep=10, fade=.5, tail=2),
+        idle=dict(T=7, yaw=34, head=0, tail=2.5, snap=True), graze=dict(T=5, w=[1.4, 1.2, .9], head=34, z=.05, bow=16, lean=26, drop=.55, sweep=10, fade=.5, tail=2),
         walk=dict(v=1.15, T=.70, phase=W, duty={'hind': .60}, lift={'hind': .13}, toe={'hind': 45}, foot={'hind': 16}, rock={'hind': 26}, width={'hind': .045}, swingtoe={'hind': 16}, bob=.08, bobph=.60, sway=.9, nod=2.6, drop=.08),
         run=dict(v=7.6, T=.37, fps=60, phase=W, duty={'hind': .29}, lift={'hind': .23}, toe={'hind': 62}, foot={'hind': 30}, rock={'hind': 36}, width={'hind': .065}, swingtoe={'hind': 16}, bob=.16, bobph=.62, drop=.30, effort=1.4, sway=.6, nod=1.0, neck=-9, head=6, tail=2, pitch=-5, note='wings half open for balance; both feet are off the ground twice a stride'),
         look=dict(T=4, neck=12, head=12, yaw=26, roll=22, body=9), call=dict(T=2.2, neck=10, head=16, gape=26, body=6, shake=1.6, tail=7, open=[(0, 0), (.24, 0), (.30, 1), (.37, .2), (.43, 1), (.50, .2), (.56, 1), (.66, .7), (.76, 0)], note='three rising barks between 26% and 72%')))

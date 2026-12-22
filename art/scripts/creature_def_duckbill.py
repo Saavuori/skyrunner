@@ -72,7 +72,7 @@ def clips(rig, Clip):
     from creature_common import standard
     W = {'hind.L': 0, 'fore.L': .23, 'hind.R': .5, 'fore.R': .73}; R = {'hind.L': 0, 'fore.R': .04, 'hind.R': .5, 'fore.L': .54}
     return standard(rig, Clip, dict(k=.55, q=.78, shut=9.5, neckw=[1.1, 1, .8], tail=0, scap=7, tailsway=2.6,
-        idle=dict(T=7, yaw=22, head=2), graze=dict(T=6.5, w=[1.5, 1.1, .7], head=-2, z=.05, bow=14, kneel=.24, sweep=12, fade=1.0),
+        idle=dict(T=7, yaw=22, head=2), graze=dict(T=6.5, w=[1.5, 1.1, .7], head=42, z=.05, bow=14, kneel=.24, sweep=12, fade=1.0),
         walk=dict(v=1.55, T=1.55, phase=W, duty={'hind': .64, 'fore': .62}, lift={'hind': .20, 'fore': .18}, toe={'hind': 38, 'fore': 34}, foot={'hind': 14, 'fore': 26}, rock={'hind': 16}, width={'hind': .12, 'fore': .08}, bob=.05, nod=1.5),
         run=dict(v=7.8, T=.62, phase=R, duty={'hind': .33, 'fore': .32}, lift={'hind': .42, 'fore': .36}, toe={'hind': 55, 'fore': 48}, foot={'hind': 26, 'fore': 44}, rock={'hind': 26}, width={'hind': .16, 'fore': .10}, bob=.13, bobph=.62, drop=.14, effort=1.8, sway=.5, nod=1.2, neck=-5, head=5, tail=-1, gape=2, note='a long trot, all feet clear of the ground twice a stride'),
         look=dict(T=5.5, neck=22, head=2, yaw=24, roll=16, body=3), call=dict(T=4.2, neck=16, head=14, gape=20, body=3, shake=.4, note='a hollow horn note, rising, from 28% to 74%')))

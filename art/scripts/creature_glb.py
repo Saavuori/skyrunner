@@ -123,18 +123,20 @@ def skinned(D, M, rig, clips, path, lods, draco, about, meta):
     kids = [base + names.index('root')]
     for l in lods: kids.append(g.node(name=f'{D.ID}_LOD{l}', mesh=g.mesh(f'{D.ID}_LOD{l}', attrs(M[l]), M[l]['f'], mat, draco), skin=0))
     g.j['scenes'][0]['nodes'] = [g.node(name=D.ID, children=kids, extras=meta)]; an = g.j['animations'] = []
+    # a joint that any clip moves has a track in every clip, so no player is left holding the last clip's pose
+    J_ = range(J); turns = {i for c in clips for i in J_ if np.abs(c.L[:, i] - np.eye(3)).max() > 1e-6 or any(rig.names[i] in b for b, _ in rig.legs.values())}; moves = {i for c in clips for i in J_ if np.abs(c.off[:, i]).max() > 1e-6}; swells = {i for c in clips for i in J_ if np.abs(c.s[:, i] - 1).max() > 1e-6}
     for c in clips:
         n = c.n + 1 if c.loop else c.n; k = np.arange(n) % c.n; tm = g.acc((np.arange(n) / c.fps).astype('f4'), mm=True); a = {'name': c.name, 'channels': [], 'samplers': []}
         def ch(i, path_, arr, norm=False): a['samplers'].append({'input': tm, 'output': g.acc(arr, norm=norm), 'interpolation': 'LINEAR'}); a['channels'].append({'sampler': len(a['samplers']) - 1, 'target': {'node': base + i, 'path': path_}})
         for i in range(J):
             p = rig.p[i]; Rl = c.R[:, i] if p < 0 else np.einsum('fba,fbc->fac', c.R[:, p], c.R[:, i]); Rl = C @ Rl @ C.T
-            if np.abs(Rl - np.eye(3)).max() > 1e-5:
+            if i in turns:
                 q = quat(Rl)[k]
                 for r in range(1, n): q[r] = -q[r] if (q[r] * q[r - 1]).sum() < 0 else q[r]
                 ch(i, 'rotation', np.round(np.clip(q, -1, 1) * 32767).astype('i2'), True)
             t = c.off[:, i] + rig.rest[i] - (rig.rest[p] if p >= 0 else 0)
-            if np.abs(c.off[:, i]).max() > 1e-6: ch(i, 'translation', (t @ C.T)[k].astype('f4'))
-            if np.abs(c.s[:, i] - 1).max() > 1e-6: ch(i, 'scale', np.repeat(c.s[k, i][:, None], 3, 1).astype('f4'))
+            if i in moves: ch(i, 'translation', (t @ C.T)[k].astype('f4'))
+            if i in swells: ch(i, 'scale', np.repeat(c.s[k, i][:, None], 3, 1).astype('f4'))
         an.append(a)
     return g.save(path)
 

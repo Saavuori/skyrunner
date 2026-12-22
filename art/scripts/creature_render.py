@@ -39,7 +39,9 @@ def skinmat(atlas, folder=None):
 class Beast:
     def __init__(self, id_, lod=0):
         D = importlib.import_module('creature_def_' + id_); before = set(bpy.data.objects); acts = set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=os.path.join(QUEST, id_, id_ + '.glb')); self.obs = [o for o in bpy.data.objects if o not in before]
-        self.arm = next(o for o in self.obs if o.type == 'ARMATURE'); self.D = D; self.root = next(o for o in self.obs if o.parent is None); mat = skinmat(D.ATLAS); self.mesh = []
+        self.arm = next(o for o in self.obs if o.type == 'ARMATURE'); self.D = D; self.root = self.arm
+        while self.root.parent: self.root = self.root.parent
+        mat = skinmat(D.ATLAS); self.mesh = []
         for o in self.obs:
             if o.type == 'MESH' and f'_LOD' in o.name:
                 o.hide_render = f'_LOD{lod}' not in o.name; self.mesh.append(o); o.data.materials.clear(); o.data.materials.append(mat)

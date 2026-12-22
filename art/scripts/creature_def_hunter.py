@@ -1,6 +1,6 @@
 # The large hunter: an 11 m, 6-tonne theropod of our own mix: a deep narrow skull with a low double row of rough bone from
-# snout to brow, three-fingered arms that are small but not tiny, a long counterbalancing tail held level. Lips cover the
-# teeth when the mouth is shut. Skin with fine scales and a few rows of larger ones, as the impressions show.
+# snout to brow, three-fingered arms that are small but not tiny, a long counterbalancing tail held level. The tips
+# of the upper teeth show when the mouth is shut. Skin with fine scales and a few rows of larger ones, as the impressions show.
 import numpy as np
 from creature_core import Tube, Ell, P, horn, ball, orient, smooth, fatten
 
