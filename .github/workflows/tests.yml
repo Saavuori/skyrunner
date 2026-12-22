@@ -1,5 +1,7 @@
 # The game's own tests (tests/flight.test.js) on GitHub's computers: drawn by the processor, the same everywhere.
-# This repository is public: the job may only read, holds no secrets, and must never run on somebody's own computer.
+# They run in parts, side by side (tests/parts.js says which sections are in which); the last job passes only if every
+# part did and the parts together ran every check in tests/checks.txt exactly once.
+# This repository is public: the jobs may only read, hold no secrets, and must never run on somebody's own computer.
 name: Game tests
 on:
   pull_request:
@@ -12,9 +14,14 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  flight:
+  part:
+    name: part ${{ matrix.part }} of 5
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +33,39 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.66
           npx playwright install --with-deps chromium chromium-headless-shell
       - name: The flight model, the game's rules, saves and assets
-        run: node tests/flight.test.js
+        run: node tests/flight.test.js --part ${{ matrix.part }}/5 --out "$RUNNER_TEMP/part-${{ matrix.part }}.json"
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+      - name: This part's checks, for the last job
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: ${{ runner.temp }}/part-${{ matrix.part }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+  whole:
+    name: every check ran and passed
+    needs: part
+    # also after a failed part: a job that is skipped would count as passed
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: ${{ runner.temp }}/parts
+          merge-multiple: true
+      - name: The parts together are the whole suite
+        run: node tests/parts.js "$RUNNER_TEMP/parts"
+      - name: Every part passed
+        if: ${{ always() }}
+        run: test "$PARTS" = success
+        env:
+          PARTS: ${{ needs.part.result }}
