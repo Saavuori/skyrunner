@@ -22,9 +22,10 @@ import * as settlements from "./settlements.js";
 import * as bases from "./bases.js";
 import * as groundcover from "./groundcover.js";
 import * as epic from "./epic.js";
+import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -647,6 +648,29 @@ export function validateContent(C = CONTENT) {
         for (const k of ["amount", "strength", "calm", "gust", "plants"]) num(`groundcover.SWAY.${k}`, GW[k], 0, 100);
     }
 
+    // the scanned surfaces (render/surfaces.js) and where they are used
+    {
+        const { SURFACES: SF, TIERS: ST, AREA, AREA_LAYERS, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
+        for (const [n, s] of Object.entries(SF)) {
+            const w = `surfaces.SURFACES.${n}`;
+            num(`${w}.m`, s.m, 0.3, 40); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, 1); num(`${w}.heightMean`, s.heightMean, 0, 1);
+            // no ground on Earth is darker than charcoal or brighter than fresh snow
+            if (!Array.isArray(s.avg) || s.avg.length !== 3) bad(`${w}.avg`, "needs red, green and blue"); else s.avg.forEach((v, i) => num(`${w}.avg[${i}]`, v, 0.02, 0.9));
+        }
+        const known = (w, n) => { if (!SF[n]) bad(w, `${n} is not a surface`); };
+        for (const slot of C.scenery.SLOTS) { const l = AREA_LAYERS[slot]; if (!Array.isArray(l) || !l.length || l.length > 2) bad(`surfaces.AREA_LAYERS.${slot}`, "one or two surfaces"); else l.forEach(n => known(`surfaces.AREA_LAYERS.${slot}`, n)); }
+        for (const [k, n] of Object.entries(STRIP_LAYERS)) known(`surfaces.STRIP_LAYERS.${k}`, n);
+        for (const [k, n] of Object.entries(BARKS)) known(`surfaces.BARKS.${k}`, n);
+        AREA.forEach((id, i) => str(`surfaces.AREA[${i}]`, id));
+        for (const t of ["high", "balanced"]) { int(`surfaces.TIERS.${t}.size`, ST[t].size, 128, 2048); num(`surfaces.TIERS.${t}.far`, ST[t].far, 50, 10000); }
+        if (ST.balanced.size > 512 || ST.balanced.data) bad("surfaces.TIERS.balanced", "a phone fetches the 512² colour and height only");
+        int("surfaces.GRADE.size", GRADE.size, 8, 64); num("surfaces.GRADE.shoulder", GRADE.shoulder, 0.4, 0.95); num("surfaces.GRADE.top", GRADE.top, 0.9, 1); num("surfaces.GRADE.toe", GRADE.toe, 0, 0.1);
+        for (const k of ["contrast", "greens", "greenHue", "blues"]) num(`surfaces.GRADE.${k}`, GRADE[k], 0, 1);
+        num("surfaces.ASPHALT.contrast", ASPHALT.contrast, 0, 5); num("surfaces.ASPHALT.grain", ASPHALT.grain, 0, 8); num("surfaces.ASPHALT.fine", ASPHALT.fine, 0.05, 1); num("surfaces.ASPHALT.near", ASPHALT.near, 5, 500);
+        for (const [k, hi] of [["ground", 1], ["least", 1], ["dusk", 20], ["lessBlue", 1], ["goldSun", 2]]) num(`surfaces.SHADE.${k}`, SHADE[k], 0, hi);
+        num("surfaces.GRADE.sat", GRADE.sat, 0, 2);
+        for (const [w, l] of [["GRADE.warm", GRADE.warm], ["GRADE.cool", GRADE.cool], ["COVER_TINT", COVER_TINT], ["GRASS_BALANCED", GRASS_BALANCED], ["SOIL_TONE", SOIL_TONE], ["ASPHALT.tint", ASPHALT.tint], ["SHADE.tint", SHADE.tint], ...GRASS_TONES.map((l, i) => [`GRASS_TONES[${i}]`, l]), ...TREE_TINTS.map((l, i) => [`TREE_TINTS[${i}]`, l])]) l.forEach((v, i) => num(`surfaces.${w}[${i}]`, v, 0.2, 2));
+    }
     // the authored islands
     {
         const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate"];
@@ -654,6 +678,8 @@ export function validateContent(C = CONTENT) {
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const I of ISLES) {
             const w = `epic.${I.key}`, pt = (k, a, n = 2) => { if (!Array.isArray(a) || a.length < n) return bad(k, `needs ${n} numbers`); a.forEach((v, i) => num(`${k}[${i}]`, v, i < 2 || a.length > 3 ? -I.R : -1e4, 1e4)); };
+            // (the open plains' thickets, src/world/epicgen.js)
+            for (const [k, g] of ((I.woods || {}).plains || []).entries()) { pt(`${w}.woods.plains[${k}]`, g, 3); num(`${w}.woods.plains[${k}].r`, g[2], 20, 2000); }
             const ring = (k, r, cols, lo, hi) => { if (!Array.isArray(r) || r.length < 3) return bad(k, "a ring needs three points or more"); r.forEach((p, i) => { num(`${k}[${i}].bearing`, p[0], i ? r[i - 1][0] + 1 : 0, 359); for (let c = 1; c <= cols; c++) num(`${k}[${i}][${c}]`, p[c], c === 1 ? lo : -50, c === 1 ? hi : 2500); }); };
             const path = (k, P, n) => { if (!Array.isArray(P) || P.length < 2) return bad(k, "a path needs two points or more"); P.forEach((p, i) => { if (p.length !== n) bad(`${k}[${i}]`, `needs ${n} numbers`); p.forEach((v, c) => num(`${k}[${i}][${c}]`, v, c < 2 ? -I.R : -60, c < 2 ? I.R : 3000)); }); };
             if (!/^[a-z][a-z0-9]*$/.test(I.key)) bad(w, "keys are lower-case letters and digits (saves store them)");
@@ -699,10 +725,11 @@ export function validateContent(C = CONTENT) {
     // how the great animals behave and what is drawn of them
     {
         const K = C.creatures, HOW = ["calm", "stand", "bolt", "hunker", "none", "curious", "dive"];
-        for (const [id, S] of Object.entries(K.SPECIES)) { const w = `creatures.${id}`; if (!HOW.includes(S.nerve)) bad(`${w}.nerve`, `${S.nerve} is not a nerve`); for (const k of ["rest", "still"]) { num(`${w}.${k}[0]`, S[k][0], 1, 1000); num(`${w}.${k}[1]`, S[k][1], S[k][0], 1000); } num(`${w}.tilt`, S.tilt, 0, 1); num(`${w}.see`, S.see, 50, 2000); int(`${w}.feet`, S.feet, 0, 4); str(`${w}.voice.kind`, S.voice.kind); num(`${w}.voice.hz`, S.voice.hz, 20, 4000); num(`${w}.voice.secs`, S.voice.secs, 0.1, 10); }
+        for (const [id, S] of Object.entries(K.SPECIES)) { const w = `creatures.${id}`; if (!HOW.includes(S.nerve)) bad(`${w}.nerve`, `${S.nerve} is not a nerve`); for (const k of ["rest", "still"]) { num(`${w}.${k}[0]`, S[k][0], 1, 1000); num(`${w}.${k}[1]`, S[k][1], S[k][0], 1000); } num(`${w}.tilt`, S.tilt, 0, 1); num(`${w}.see`, S.see, 50, 2000); int(`${w}.feet`, S.feet, 0, 4); num(`${w}.neck[0]`, S.neck[0], 0, 1.6); num(`${w}.neck[1]`, S.neck[1], 0, 4); str(`${w}.voice.kind`, S.voice.kind); num(`${w}.voice.hz`, S.voice.hz, 20, 4000); num(`${w}.voice.secs`, S.voice.secs, 0.1, 10); }
         for (const k of ["walkOf", "runOf"]) { num(`creatures.HERD.${k}[0]`, K.HERD[k][0], 0.7, 1); num(`creatures.HERD.${k}[1]`, K.HERD[k][1], 1, 1.3); }
+        num("creatures.HERD.room", K.HERD.room, 0.1, 0.5);
         num("creatures.ESCORT.wake", K.ESCORT.wake, 100, 3000); num("creatures.ESCORT.most", K.ESCORT.most, 20, K.ESCORT.leave);
-        for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); }
+        for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); num(`${w}.pictures`, T.pictures, 0.25, 1); }
         if (K.TIERS.balanced && K.TIERS.high && (K.TIERS.balanced.share > K.TIERS.high.share || K.TIERS.balanced.skinned > K.TIERS.high.skinned)) bad("creatures.TIERS.balanced", "must draw no more than High");
     }
 

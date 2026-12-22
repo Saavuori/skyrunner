@@ -778,6 +778,78 @@ it now shades with six waves rather than twelve and does without the foam's lace
 which brought it to that. High also draws 171,000 triangles of sea instead of 18,000. On the CPU the sea adds a few
 wave sums a physics step only near the water. What the last bit costs a phone's GPU is not measured.
 
+## Scanned surfaces and the land's shade (22 December 2026)
+
+Other work kept this PC's CPU at 90 to 100%, so as for the sea the change was timed alone: 60 renders of only Home Key's
+ground, strip and apron into a 2560×1440 half-float target, then a wait for the GPU; the median of seven, in a page of
+its own, `?surfaces=old` and `?surfaces=new` in turn, two rounds. Milliseconds a draw, the two rounds.
+
+| Backend | Setting | View | old | new |
+| --- | --- | --- | --- | --- |
+| WebGPU | High | eye height | 1.54 / 1.42 | 1.38 / 1.53 |
+| WebGPU | High | 30 m up | 1.94 / 1.90 | 1.30 / 1.29 |
+| WebGPU | High | 460 m up | 1.20 / 1.18 | 1.44 / 1.32 |
+| WebGPU | Balanced | eye height | 0.76 / 0.70 | 0.83 / 0.86 |
+| WebGPU | Balanced | 30 m up | 0.92 / 0.98 | 0.92 / 0.64 |
+| WebGPU | Balanced | 460 m up | 0.82 / 0.83 | 1.02 / 0.68 |
+| WebGL2 | High | eye height | 1.86 / 1.81 | 1.70 / 1.67 |
+| WebGL2 | High | 30 m up | 2.26 / 2.26 | 1.63 / 1.59 |
+| WebGL2 | High | 460 m up | 1.49 / 1.43 | 1.84 / 1.76 |
+| WebGL2 | Balanced | eye height | 0.89 / 0.87 | 0.91 / 0.75 |
+| WebGL2 | Balanced | 30 m up | 0.99 / 1.04 | 0.91 / 0.77 |
+| WebGL2 | Balanced | 460 m up | 0.81 / 0.89 | 0.99 / 0.86 |
+
+High is 0.3 to 0.7 ms cheaper low down, where the branches skip the surfaces a pixel doesn't show, and 0.1 to 0.35 ms dearer from
+460 m, at 1440p (a quarter of that at 1280×720). Balanced is within its own noise (its first version, which sampled eight
+surfaces and blended three sides on cliffs, was a quarter to a half dearer). The plants' own additions (the land's shade
+per clump, light through leaves) and the grade are not in these numbers.
+
+Whole frames, old → new, on the merged build. `tests/perf.js` (WebGPU, real time, medians of three rounds):
+
+| Setting | Strip | Climb-out |
+| --- | --- | --- |
+| High | 38.5 → 36.4 ms | 30.9 → 29.7 ms |
+| Balanced | 8.45 → 10.22 ms | 7.34 → 8.19 ms |
+| Balanced, the calmest round | 5.6 → 6.8 ms | 4.9 → 5.5 ms |
+
+So those rounds had Balanced 0.6 to 1.8 ms slower. It was looked into again in the fix round (the tables above are from before it):
+
+- **One cause found and removed.** Balanced's frame made some 50 more uniform writes with the new look (582 → 633 `writeBuffer`
+  calls at the strip; High 1,972 → 2,203): the sun's place among the horizons changed every frame, and three.js writes it again for
+  each material that uses it. Set twice a second instead, it is 592 on Balanced and 2,079 on High. Draws, pipelines, bind groups and
+  triangles are all but equal between the looks.
+- **Parts switched off one at a time** (ground, land shade, bark and leaves, grade; before that change; Balanced, WebGPU, pages stepped in turn, PC
+  36% busy): render() 1.40 ms old and new, and within 0.1 ms with any part off. None of them stands out.
+- **Stepped in turn after it**, CPU time in render(), median difference new − old of 24 pairs (High: 12):
+
+| | PC busy | render() old | new | difference |
+| --- | --- | --- | --- | --- |
+| Balanced, strip, WebGPU | 50% | 1.65 ms | 1.70 ms | +0.05 ms |
+| Balanced, climb-out, WebGPU | 43% | 0.79 ms | 0.76 ms | +0.02 ms |
+| Balanced, strip, WebGL2 | 36% | 2.37 ms | 2.52 ms | +0.17 ms |
+| Balanced, climb-out, WebGL2 | 42% | 0.98 ms | 1.09 ms | +0.13 ms |
+| High, strip, WebGPU | 52% | 8.54 ms | 8.88 ms | +0.55 ms |
+| High, strip, WebGL2 | 41% | 8.89 ms | 8.50 ms | −0.27 ms |
+
+- **`tests/perf.js` on the finished build**, Balanced, order old new new old old new new old, 8 s scenes, whole frame in ms. The PC was never idle:
+  Unity test runs by another job came and went, so its load (all cores, this run included) is beside each run.
+
+| | old (PC busy) | median | new (PC busy) | median |
+| --- | --- | --- | --- | --- |
+| WebGPU, strip | 2.10 (48%), 3.90 (61%), 2.94 (54%), 3.94 (68%) | 3.42 | 3.60 (66%), 2.65 (54%), 1.99 (38%), 3.00 (56%) | 2.83 |
+| WebGPU, climb-out | 2.07, 2.11, 1.87, 3.30 | 2.09 | 2.65, 1.65, 1.82, 2.20 | 2.01 |
+| WebGL2, strip | 3.16 (51%), 3.62 (55%), 4.69 (68%), 6.96 (94%) | 4.16 | 3.17 (63%), 2.49 (46%), 4.15 (42%), 2.92 (48%) | 3.04 |
+| WebGL2, climb-out | 1.76, 3.54, 3.54, 8.30 | 3.54 | 2.96, 3.10, 3.13, 2.94 | 3.03 |
+
+The frame time follows the PC's load more than the look, and the old look had the busier runs, so this does not show the new
+one to be faster; it shows no slowdown on WebGPU. On WebGL2 the stepped pairs have it 0.1 to 0.2 ms slower. The writes removed
+are too few to explain all of the first gap, which did not come back. Not measured: an idle PC, a phone, and the ground's own draw time (first table)
+after the fix round, which added one noise lookup to it.
+
+Working out the horizons takes 11 to 24 ms on High and 4 to 7 ms on Balanced, once, when Home Key is built. The scans add
+0.80 MB to what a phone fetches (ten colour and ten height pictures of 512²) and 8.95 MB on High, on demand, on top
+of the painted sets (2.6 and 16.5 MB), which the other islands still use.
+
 ## Download sizes (step 1a)
 
 Measured from the files as served, compressed as a static host would.
@@ -856,3 +928,31 @@ times are upper bounds: compare the scenes with each other. Frame, ms (average /
   machine, and High's 2.16 M triangles there the first thing to trim.
 - **For the Quest 3**: not measured. From the counts, Balanced's 475k triangles and 120 draws for one eye are about 1 M triangles
   and the same draws with single-pass instanced stereo, inside the 1.5 M and 350, before the cockpit.
+
+### The tuning round (22 December 2026)
+
+`node tests/perf.js --secs=6 --scenes=isle-crater,blank-mouth,blank-herds`, WebGPU, old (1404914) and new taking turns, twice each, on a quiet PC
+(2 to 22% busy at the start of a run). Frame, ms (average / p95), and triangles; both runs where they differ:
+
+| Scene | High, old | High, new | Phone set-up, old | Phone set-up, new |
+| --- | --- | --- | --- | --- |
+| isle-crater | 9.6 / 15.7, 8.9 / 21.4, 1.29 M | 8.2 / 15.3, 7.9 / 16.1, 1.21 M | 20.2 / 34.0, 515k | 20.1 / 34.0, 19.8 / 33.9, 516k |
+| blank-mouth | 6.8 / 9.1, 6.6 / 8.3, 722k | 6.6 / 8.3, 6.5 / 8.0, 722k | 17.6 / 33.5, 361k | 15.2 / 31.5, 15.9 / 32.1, 361k |
+| blank-herds | 15.8 / 32.8, 14.5 / 19.1, 2.19 M | 8.8 / 13.0, 9.8 / 13.6, 1.32 M | 18.2 / 33.2, 18.1 / 32.9, 499k | 19.0 / 33.2, 19.4 / 33.4, 511k |
+
+- **The table above this one was taken on a loaded PC.** Its phone p95 of 114 to 134 ms was the load: the same build gives 33 ms on a quiet one.
+- **High's triangles** were ground cover: the cells to draw were chosen by distance over the ground, but the shader fades by true distance, so
+  from 100 m up tens of thousands of clumps were sent to be drawn at no size. Now chosen by true distance.
+- **What did stall a phone** shows only in flight. Forty-eight seconds round The Blank at 230 m/s, CPU slowed 4×, in-game time a frame:
+
+| | median | p95 | worst | sum over 33 ms |
+| --- | --- | --- | --- | --- |
+| old | 17.8 | 33.4 | 1,556 | 4,407 |
+| new | 18.0 | 33.7 | 216 | 1,835 |
+| new, without the plains' thickets | 17.4 | 32.7 | 179 | 1,819 |
+
+  The baked sky light was a new texture every 1.5° of sun, which rebuilt every lit material; the animals' 2048² pictures were decoded in the
+  frame that first drew them. What is left (100 to 220 ms, about ten times in the flight) is a shader built when its thing is first seen.
+- **Building those ahead was tried and taken out.** `renderer.compileAsync` with the scene pass's target, while the game goes on drawing, gave
+  invalid pipelines on WebGPU, which stay in the cache: whole islands were not drawn, with only a console error. Do not try it again without
+  checking for "pipeline creation failed" (`tests/perf.js` now counts console errors).

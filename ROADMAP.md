@@ -21,6 +21,23 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Towards a photograph: scanned surfaces, the land's own shade, a camera's colours (22 December 2026)
+
+- **A surface library** (`src/data/surfaces.js`, `src/render/surfaces.js`, `art/scripts/surfaces/`): 25 surfaces from Poly
+  Haven's CC0 scans, the first files here not made for the game (surfaces only; `assets/CREDITS.md`). De-lit, calibrated and
+  packed by script; any shader takes a layer by its name. Height-blended, never repeating, projected from the sides on
+  cliffs, and read only where a pixel shows them.
+- **A test area:** Home Key's beach, forest edge and airfield, `?surfaces=old` against `?surfaces=new` from the same spots
+  (`tests/shots.js --only=area`).
+- **Light on the land** (`src/world/landshade.js`): the hills' shadows and the valleys' shade from eight horizon angles a point,
+  at any hour, with no shadow map; written to be ported to the VR build as it is.
+- **Trees:** scanned bark, a colour of its own for each tree, sun through the far side of a leaf.
+- **Colour:** the grade is a 32³ table (`src/render/grade.js`), the same one for the web and Unity.
+- **A fix round:** evening light and bounced sunlight in the shade, neutral grey cliffs in place of black and blue ones, a darker
+  and grainier runway, sand that thins out into the grass, greener grass and browner soil, and the hills' shadow on props,
+  buildings and the aircraft. Fewer uniform writes a frame.
+- **Next:** the other islands and the streamed ground; the leaf cards themselves (still cut-outs); a finer ground mesh, as the
+  hills are smooth between points 7.5 m apart.
 ## Prehistoric animals for the epic islands (22 December 2026)
 
 Art, for the web game and the native Quest 3 build: the residents of the Blank (`docs/EPIC_ISLANDS.md`, "Creatures").
@@ -1051,6 +1068,18 @@ The second authored island (`docs/EPIC_ISLANDS.md` has where everything is; the 
 - **Sound:** the animals' calls, footfalls and wingbeats, and the forest by day and night, on Veilcrown too. All synthesised.
 - **Veilcrown:** the longnecks at the Mere before sunrise, more variety among the crowns from above, rock without a weave in it from afar, steadier
   reflections in the lake, a third fewer forest draws.
+
+A round of tuning after it (22 December 2026):
+
+- **The herds** start on dry ground, apart from each other, on every island: a haunt whose middle is in a lake has them along its nearest shore. Herds
+  that used to stop halfway along a trail for good now reach the other end. An animal that looks up turns its head and neck towards you.
+- **The light:** evenings over the islands are gold and not orange-yellow, the lake at dusk is no longer black, shade under trees is green
+  and not teal, and far crowns and grass seen against the sun have lost their pale sheen.
+- **The plains:** thickets and lone trees, and dry, wet and thin patches in the grass.
+- **Frame times:** on High the herds' plain draws 1.3 M triangles for 2.2 M. The half-second and longer stalls in flight (all lit materials
+  built again whenever the sun had moved a little, the animals' pictures decoded in the frame) are gone, everywhere in the game.
+- **Sound:** `node tests/listen.js` writes the calls, herds, forest, river and falls to WAV files with a table of their levels. Heard that way, the beds
+  of noise repeated every two seconds and heavy footfalls could hardly be heard; both are mended.
 
 ## Next
 

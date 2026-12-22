@@ -1062,6 +1062,48 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const beside = Math.max(...wing.w.agents.map(a => a.formed || 0)), seenW = wing.w.seen(craft(2900 - 36 * 45, 330, -1350, -36, 0)), look = Math.min(...stop.w.agents.filter(a => a.id === "runner").map(a => Math.hypot(a.x - 2672, a.z - 196)));
         check("the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited", JSON.stringify(again.agents.slice(0, 40).map(a => [a.x, a.z])) === start && few.agents.length < again.agents.length * 0.75 && low.ev.includes("stampede:duckbill") && !high.ev.some(e => /^stampede/.test(e)) && beside > 5 && seenW.has("skysail") && look < 45,
             `the same start each time, ${few.agents.length} on Balanced for ${again.agents.length}; at 100 ft ${[...new Set(low.ev.filter(e => /^stampede/.test(e)))].join()}, at 2,300 ft none; a pterosaur ${beside.toFixed(0)} s off the wing; the curious ones came within ${look.toFixed(0)} m`);
+        // where they stand: on every island with herds, whatever the seed and the tier's share, none starts in water over its
+        // ankles or on top of another (a haunt's middle may be in a lake), and ten minutes on none has waded in, hardly two
+        // are too close, and the herds have set off for other haunts
+        {
+            const out = []; let deep = 0, shut = 0, wet = 0, press = 0, all = 0, left = 0, far = 0;
+            const depth = (I, a) => { const w = I.C.water(a.x, a.z); return w === null ? 0 : w - I.C.ground(a.x, a.z); };
+            const onLand = w => w.agents.filter(a => a.herd.state !== "air" && a.herd.state !== "water"), pairs = (A, k) => { let n = 0; A.forEach((a, i) => { for (let j = 0; j < i; j++) { const b = A[j]; if (a.herd === b.herd && a.mother !== b && b.mother !== a && Math.hypot(a.x - b.x, a.z - b.z) < k * (a.k.length_m + b.k.length_m)) n++; } }); return n; };
+            for (const I of E.epicIsles.filter(i => (i.D.herds || []).length)) for (const share of [1, 0.55]) for (const seed of [I.D.seed + 77, 1, 2, 3, 4]) {
+                const w = makeHerds(I.D, I.C, art, { share, seed }), A = onLand(w); all += A.length;
+                for (const a of A) { const d = depth(I, a); if (d > 0.7) { deep++; if (out.length < 4) out.push(`${I.key} ${a.id} ${d.toFixed(1)} m`); } if (Math.hypot(a.x - a.herd.here.x, a.z - a.herd.here.z) > a.herd.here.r * 2 + 220) far++; }
+                shut += pairs(A, 0.2) + A.filter(a => a.mother && Math.hypot(a.x - a.mother.x, a.z - a.mother.z) < 0.2 * (a.k.length_m + a.mother.k.length_m)).length;
+                if (seed > 1) continue;
+                const at0 = w.herds.map(h => [h.x, h.z]); for (let i = 0; i < 20 * 600; i++) w.step(dt, null, { x: 0, y: 0, z: 0 });
+                wet += A.filter(a => depth(I, a) > 2.8).length; press += pairs(A, 0.18); left += w.herds.filter((h, i) => Math.hypot(h.x - at0[i][0], h.z - at0[i][1]) > 250 && !h.stay && h.id !== "hunter" && h.state !== "air" && h.state !== "water").length;
+            }
+            // the plains: thickets and lone trees, none in the water, on a trail or over a herd's head, and the forest's own trees where they were
+            {
+                const G = await import(url.pathToFileURL(path.join(ROOT, "src/world/epicgen.js")).href), P = B.D.woods.plains, keep = B.D.woods, bad = []; let added = 0, tall = 0;
+                for (const [x0, z0] of [[1056, -1056], [2112, 0], [0, 2112]]) {
+                    const now = G.buildWoods("blank", x0, z0, 1056, false); B.D.woods = Object.assign({}, keep, { plains: [] }); const was = G.buildWoods("blank", x0, z0, 1056, false); B.D.woods = keep;
+                    const at = new Set(Array.from(was.x, (x, i) => x + "," + was.z[i])), now_ = new Set(Array.from(now.x, (x, i) => x + "," + now.z[i]));
+                    if ([...at].some(k => !now_.has(k))) bad.push("a tree of the forest has gone");
+                    for (let i = 0; i < now.n; i++) if (!at.has(now.x[i] + "," + now.z[i])) {
+                        added++; const x = now.x[i], z = now.z[i]; if (now.s[i] > 0.7) tall++;
+                        if (!P.some(p => Math.hypot(x - p[0], z - p[1]) <= p[2] + 0.1)) bad.push("one outside the plains");
+                        const w = B.C.water(x, z); if (w !== null && B.C.ground(x, z) < w) bad.push("one in the water"); if (G.trodden(B.C, x, z) > 0.06) bad.push("one on a trail");
+                        if (now.s[i] > 0.7 && Object.values(B.D.haunts).some(h => Math.hypot(x - h.at[0], z - h.at[1]) < h.r - 0.1)) bad.push("a tall one where a herd stands");
+                    }
+                }
+                check("the plains have thickets and lone trees, off the trails and out of the herds' way", !bad.length && added > 150 && tall > 40, `${added} plants added on three square kilometres, ${tall} of them tall; ${[...new Set(bad)].join(", ") || "nothing wrong"}`);
+            }
+            check("no great animal is put in deep water or on top of another, on any island", !deep && !shut && !far && !wet && press < all * 0.01 && left >= 5, `${all} placed: ${deep} in deep water, ${shut} too close, ${far} far from their haunt${out.length ? " (" + out.join(", ") + ")" : ""}; ten minutes on ${wet} out of their depth, ${press} pairs brushing past, ${left} herds well on their way`);
+        }
+        // a head comes up and turns to the aircraft, no further than the neck goes, and back when it has gone
+        {
+            const w = makeHerds(B.D, B.C, art, { seed: 5 }), h = w.herds.find(o => o.id === "sauropod"), N = h.all.filter(a => !a.mother), p = craft(h.x + 180, 90, h.z + 120, 0, 0.1), wrap = v => Math.atan2(Math.sin(v), Math.cos(v)); let most = 0, quick = 0;
+            for (const a of h.all) { a.startle = 0; a.watch = 14; }
+            for (let i = 0; i < 20 * 10; i++) { const g = h.all.map(a => a.gaze); w.step(dt, p); h.all.forEach((a, j) => { most = Math.max(most, Math.abs(a.gaze) / a.k.ways.neck[0]); quick = Math.max(quick, Math.abs(a.gaze - g[j]) / dt / a.k.ways.neck[1]); }); }
+            const L = N.filter(a => a.clip.name === "look"), on = L.filter(a => { const b = wrap(Math.atan2(p.x - a.x, p.z - a.z) - a.hd); return Math.abs(b) > 2.5 || Math.abs(a.gaze - Math.max(-a.k.ways.neck[0], Math.min(a.k.ways.neck[0], b))) < 0.12; }).length, turned = L.filter(a => Math.abs(a.gaze) > 0.2).length;
+            for (let i = 0; i < 20 * 40; i++) w.step(dt, null);
+            check("animals that look up turn their heads towards the aircraft, and back", L.length > 3 && on === L.length && turned > 0 && most <= 1.001 && quick <= 1.001 && h.all.every(a => Math.abs(a.gaze) < 0.02), `${on} of ${L.length} that looked were turned to it, ${turned} well round; at most ${(most * 100).toFixed(0)}% of the neck's reach and ${(quick * 100).toFixed(0)}% of its speed; all straight again`);
+        }
         // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret
         const V = E.epicIsle("veilcrown"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
         D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
@@ -2875,6 +2917,44 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("the scenery models and the manifest agree", !missing.length && !extra.length && !files.length && lazy,
             `${named.length} models named in src/data/scenery.js, all listed, all lazy; the biomes' ${need.length} models, impostors and detail textures listed${missing.length ? "; not listed: " + missing.join(", ") : ""}${extra.length ? "; listed but unnamed: " + extra.join(", ") : ""}${files.length ? "; files missing: " + files.map(a => a.path).join(", ") : ""}`);
     }
+    // the scanned surfaces (step: photorealism): every surface's files are listed, credited, and small enough for a phone
+    {
+        const man = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "manifest.json"), "utf8")), at = new Map(man.assets.map(a => [a.id, a]));
+        const D = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "surfaces.js")).href), credits = fs.readFileSync(path.join(ROOT, "assets", "CREDITS.md"), "utf8");
+        const names = Object.keys(D.SURFACES), lost = names.flatMap(n => ["a", "a_512", "n", "h", "m"].map(m => `env.surf.${n}_${m}`)).filter(id => !at.has(id) || at.get(id).size !== fs.statSync(path.join(ROOT, "assets", at.get(id).path)).size);
+        const uncredited = names.filter(n => !credits.includes("`" + n + "`"));
+        const used = [...new Set([...Object.values(D.AREA_LAYERS).map(l => l[0]), ...Object.values(D.STRIP_LAYERS), ...Object.values(D.BARKS)])], phone = used.reduce((s, n) => s + at.get(`env.surf.${n}_a_512`).size + at.get(`env.surf.${n}_h`).size, 0);
+        check("the scanned surfaces are listed, credited and light on a phone", !lost.length && !uncredited.length && phone < 1.5e6, `${names.length} surfaces; the ${used.length} in use are ${(phone / 1e6).toFixed(2)} MB on Balanced${lost.length ? "; missing or changed: " + lost.join(", ") : ""}${uncredited.length ? "; not in assets/CREDITS.md: " + uncredited.join(", ") : ""}`);
+    }
+    // the land's own shade (world/landshade.js): the horizons against a search of the whole line, the sun's weights, and
+    // the shade under a tree; the grade (render/grade.js): greys stay in order and near grey, white stays white
+    {
+        const L = await import(url.pathToFileURL(path.join(ROOT, "src", "world", "landshade.js")).href), n = 41, step = 7.5, h = new Float32Array(n * n);
+        for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) h[z * n + x] = 60 * Math.exp(-((x - 14) ** 2 + (z - 20) ** 2) / 40) + 25 * Math.sin(x * 0.7) * Math.cos(z * 0.5) + 4 * Math.sin(x * 2.1 + z * 3.3);
+        const before = h.slice(), H = L.horizons(h, n, step);
+        let worst = 0;
+        L.DIRS.forEach(([dx, dz], d) => { for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+            const y = Math.max(0, h[z * n + x]); let best = 0;
+            for (let i = 1, X = x + dx, Z = z + dz; X >= 0 && X < n && Z >= 0 && Z < n; i++, X += dx, Z += dz) { const up = Math.max(0, h[Z * n + X]) - y; best = Math.max(best, up / Math.hypot(up, i * step * Math.hypot(dx, dz))); }
+            worst = Math.max(worst, Math.abs(best * 255 - (d < 4 ? H.a : H.b)[(z * n + x) * 4 + (d & 3)]));
+        } });
+        const w = [0, 0.4, 1.9, 3.5, -2.2].map(a => L.sunWeights(Math.cos(a), Math.sin(a))), sums = w.every(v => Math.abs(v.reduce((a, b) => a + b) - 1) < 1e-6 && v.filter(k => k > 0).length <= 2), east = L.sunWeights(1, 0)[0] === 1 && L.sunWeights(0, 1)[2] === 1;
+        const c = L.canopy([{ x: 20 * step, z: 20 * step, r: 5 }], n, step), under = c[20 * n + 20], away = c[20 * n + 24];
+        check("the land's horizons are the highest ground in each direction", worst <= 0.51 && sums && east && h.every((v, i) => v === before[i]) && under > 150 && away === 0, `off by at most ${worst.toFixed(2)} of 255 from a search along every line; the sun's weights add up to 1; under a tree ${under}, 30 m away ${away}`);
+        const G = await import(url.pathToFileURL(path.join(ROOT, "src", "render", "grade.js")).href), greys = Array.from({ length: 33 }, (_, i) => G.gradeColor(i / 32, i / 32, i / 32)), lum = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+        const rising = greys.every((v, i) => !i || lum(v) > lum(greys[i - 1])), tint = Math.max(...greys.map(v => Math.max(...v) - Math.min(...v))), leaf = G.gradeColor(0.2, 0.75, 0.2), white = greys[32];
+        const t = G.gradeTable(), s = G.gradeStrip(), N = 32, same = [[3, 9, 20], [31, 0, 5]].every(([r, g, b]) => [0, 1, 2].every(k => t[((b * N + g) * N + r) * 4 + k] === s[((N - 1 - g) * N * N + b * N + r) * 4 + k]));
+        check("the grade keeps greys in order and whites white, and calms screen greens", rising && tint < 0.06 && Math.max(...white) - Math.min(...white) < 0.005 && white[0] > 0.95 && leaf[1] - leaf[0] < 0.45 && same, `greys tinted by at most ${tint.toFixed(3)}, white ${white.map(v => v.toFixed(3)).join(" ")}, a screen green ${leaf.map(v => v.toFixed(2)).join(" ")}; the strip for Unity is the same table`);
+    }
+    // the aircraft in a hill's shadow (world/scanground.js sunPast): a ridge 100 m high along z, the sun low in the east
+    {
+        const o = await page.evaluate(() => {
+            const n = 101, G = { h: new Float32Array(n * n), n, step: 10, x0: 0, z0: 0 }, d = { x: Math.cos(0.1), y: Math.sin(0.1), z: 0 }, at = (x, y) => window.__sky.sunPast({ x, y, z: 500 }, d, G);
+            for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) G.h[z * n + x] = Math.max(0, 100 - Math.abs(x - 60) * 10);
+            return { low: at(300, 5), over: at(300, 140), east: at(800, 5), noon: window.__sky.sunPast({ x: 300, y: 5, z: 500 }, { x: 0.2, y: 0.98, z: 0 }, G) };
+        });
+        check("a hill's shadow falls on the aircraft behind it, not on one above it", o.low < 0.01 && o.over > 0.99 && o.east > 0.99 && o.noon > 0.99, `of the sun, ${o.low.toFixed(2)} low behind the ridge, ${o.over.toFixed(2)} 140 m up, ${o.east.toFixed(2)} on its sunny side, ${o.noon.toFixed(2)} at noon`);
+    }
     // the plants' heights in the data (the approaches keep clear of them) are those assets/env/README.md gives, and
     // never under the models' own tops (impostors.json measures them)
     {
@@ -3076,7 +3156,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures"].forEach(n => check(n, false, why));
+        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -3085,11 +3165,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 const o = s.objectsIn(() => run(1));
                 const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
                 const loaded = files.map(id => { const t = s.getAsset(id); return t && t.image ? t.image.width : 0; });
-                return { gfx: s.save.gfx, o, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
+                return { gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
             const BUDGET = 80;
             check("a phone's frame stays within its object budget", b.gfx === "balanced" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
+            const heavy = b.scans.filter(id => !/_(a_512|h)$/.test(id));
+            check("Balanced draws the test area with the small scans", b.scanned === "scanned" && b.scans.length > 0 && !heavy.length, `${b.scanned}; ${b.scans.length} pictures of the library asked for${heavy.length ? ", too large: " + heavy.join(", ") : ""}`);
             const big = b.files.filter(id => !/_512$/.test(id));
             check("Balanced fetches the small ground textures", b.files.length > 0 && b.want > 0 && big.length === 0 && b.loaded.every(w => w === 512),
                 `${b.files.length} ground and strip maps asked for, ${b.files.length - big.length} of them the _512 files${big.length ? " (full-size: " + big.join(", ") + ")" : ""}, loaded at ${[...new Set(b.loaded)].join("/")} px`);

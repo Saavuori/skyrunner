@@ -37,6 +37,16 @@ export function startAudio() {
         }
     } catch (e) { ac = null; }
 }
+// for tests/listen.js, which plays the sounds into an OfflineAudioContext and writes them down: the context everything made
+// from now on belongs to; returns the one before
+export function useContext(c) { const was = ac; ac = c; return was; }
+// a bed of noise that doesn't give away its loop: the buffer d is of, turned round by two players at speeds that never come
+// back into step (rate, and `apart` times it), as loud together as one was. Returns the gain they play into
+export function noiseBed(buffer, rate = 1, apart = 1.31) {
+    const g = ac.createGain(); g.gain.value = Math.SQRT1_2;
+    for (const [r, from] of [[rate, 0], [rate * apart, 0.43]]) { const s = ac.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = r; s.connect(g); s.start(0, from * buffer.duration); }
+    return g;
+}
 export function noiseBurst(len, gain, freq) {
     if (!ac) return;
     const n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);

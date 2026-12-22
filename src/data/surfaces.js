@@ -1,0 +1,101 @@
+// ---------- content: the scanned surfaces, and where they are used ----------
+// Plain data, no logic. render/surfaces.js draws the surfaces; world/scanground.js is the test area's ground made with
+// them. The pictures are assets/env/surfaces/ ("env.surf.<name>_…" in assets/manifest.json), made by
+// art/scripts/surfaces/ from Poly Haven's scans (CC0; assets/CREDITS.md lists them).
+export const VERSION = 1;
+// which look the game has without ?surfaces=old or ?surfaces=new: the painted textures, or the scans
+export const DEFAULT_LOOK = "new";
+
+// m: the metres one picture covers; avg: its average colour (linear light); rough, ao: its average roughness and
+// occlusion; height: how far its highest points stand over its lowest (m); heightMean: the average height, 0 to 1.
+// (written by art/scripts/surfaces/process.py between the two marks: run it again rather than change them here)
+export const SURFACES = {
+    // <surfaces>
+    sand_dry: { m: 1.8, avg: [0.4679, 0.4047, 0.2922], rough: 0.976, ao: 0.932, height: 0.0084, heightMean: 0.422 },
+    sand_wet: { m: 2.0, avg: [0.2232, 0.1862, 0.1294], rough: 0.942, ao: 0.904, height: 0.0019, heightMean: 0.511 },
+    sand_coarse: { m: 3.0, avg: [0.3128, 0.2659, 0.1851], rough: 0.923, ao: 0.624, height: 0.0533, heightMean: 0.463 },
+    sand_black: { m: 3.9, avg: [0.0477, 0.0444, 0.0426], rough: 0.806, ao: 0.744, height: 0.0546, heightMean: 0.476 },
+    coral_rubble: { m: 2.0, avg: [0.4712, 0.4134, 0.3345], rough: 0.867, ao: 0.806, height: 0.0328, heightMean: 0.457 },
+    jungle_floor: { m: 2.3, avg: [0.1034, 0.0708, 0.0326], rough: 0.786, ao: 0.687, height: 0.0515, heightMean: 0.526 },
+    leaf_litter: { m: 1.3, avg: [0.1361, 0.0939, 0.0543], rough: 0.712, ao: 0.677, height: 0.0165, heightMean: 0.457 },
+    forest_soil: { m: 3.2, avg: [0.1125, 0.0805, 0.0486], rough: 0.9, ao: 0.863, height: 0.0678, heightMean: 0.341 },
+    moss_rock: { m: 3.0, avg: [0.1365, 0.1319, 0.0923], rough: 0.805, ao: 0.85, height: 0.0839, heightMean: 0.545 },
+    cliff_rock: { m: 2.7, avg: [0.1834, 0.1631, 0.1297], rough: 0.818, ao: 0.915, height: 0.0617, heightMean: 0.578 },
+    basalt: { m: 2.0, avg: [0.0611, 0.0539, 0.0475], rough: 0.824, ao: 0.906, height: 0.0499, heightMean: 0.54 },
+    granite: { m: 1.8, avg: [0.2865, 0.2561, 0.2202], rough: 0.633, ao: 0.929, height: 0.0285, heightMean: 0.516 },
+    scree: { m: 1.8, avg: [0.1945, 0.1783, 0.1545], rough: 0.811, ao: 0.787, height: 0.0334, heightMean: 0.5 },
+    pebbles: { m: 2.2, avg: [0.2133, 0.1863, 0.1583], rough: 0.808, ao: 0.749, height: 0.0481, heightMean: 0.397 },
+    grass_green: { m: 2.0, avg: [0.073, 0.0866, 0.0356], rough: 0.685, ao: 0.74, height: 0.0131, heightMean: 0.433 },
+    grass_dry: { m: 2.0, avg: [0.2561, 0.2063, 0.1114], rough: 0.808, ao: 0.801, height: 0.0121, heightMean: 0.441 },
+    meadow: { m: 2.5, avg: [0.0886, 0.0955, 0.0393], rough: 0.937, ao: 0.798, height: 0.0105, heightMean: 0.427 },
+    soil_brown: { m: 1.3, avg: [0.1567, 0.1079, 0.0624], rough: 0.527, ao: 0.586, height: 0.0348, heightMean: 0.515 },
+    soil_red: { m: 2.0, avg: [0.1953, 0.0895, 0.0619], rough: 0.737, ao: 0.626, height: 0.0137, heightMean: 0.368 },
+    bark_palm: { m: 1.9, avg: [0.2379, 0.1933, 0.1547], rough: 0.93, ao: 0.879, height: 0.0133, heightMean: 0.389 },
+    bark_smooth: { m: 1.8, avg: [0.1776, 0.1455, 0.1132], rough: 0.682, ao: 0.784, height: 0.0097, heightMean: 0.592 },
+    bark_rough: { m: 1.0, avg: [0.1274, 0.1013, 0.0758], rough: 0.761, ao: 0.747, height: 0.0274, heightMean: 0.446 },
+    bark_pine: { m: 2.0, avg: [0.1563, 0.1129, 0.0835], rough: 0.707, ao: 0.858, height: 0.014, heightMean: 0.548 },
+    asphalt: { m: 4.0, avg: [0.0974, 0.0947, 0.0912], rough: 0.932, ao: 0.966, height: 0.0157, heightMean: 0.475 },
+    concrete: { m: 3.0, avg: [0.2949, 0.2906, 0.2694], rough: 0.541, ao: 0.957, height: 0.002, heightMean: 0.535 },
+    // </surfaces>
+};
+
+// What each graphics setting draws: size, the pictures' size; data: the normal, roughness and occlusion maps (else
+// their averages, shaped by the height); far: beyond this many metres a surface is its average colour
+export const TIERS = {
+    high: { size: 1024, data: true, far: 1500 },
+    balanced: { size: 512, data: false, far: 900 },
+};
+
+// The islands whose ground is drawn with the scans: Home Key's beach, forest edge and airfield, to compare
+export const AREA = ["home.island.00"];
+// What shows in each of the ground's slots (src/data/scenery.js SLOTS). Two names: the first gives way to the second in
+// patches (grass, forest), or where the rock is gentle and damp (rock).
+export const AREA_LAYERS = { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["cliff_rock", "moss_rock"], dirt: ["soil_brown"] };
+export const STRIP_LAYERS = { paved: "asphalt", apron: "concrete" };
+// On Balanced one small picture a slot has to show both the ground at one's feet and the hill beyond, so each is drawn
+// this many times its real size (the rock the most: its cracks become the cliff's)
+export const BALANCED_SCALE = { rock: 7, sand: 2, wet: 2, other: 2.6 };
+// the trees' own bark pictures (their materials' names) and the scan that takes their place
+export const BARKS = { "veg.Bark": "bark_rough", "veg.PalmBark": "bark_palm" };
+
+// The grass and forest floor (linear, multipliers): in the hollows, and on the dry backs. The scans are of a lawn in a
+// northern summer; seen from the air a tropical island's grass is deeper and greener
+export const GRASS_TONES = [[0.44, 0.7, 0.42], [0.66, 0.79, 0.52]];
+export const GRASS_BALANCED = [0.62, 0.78, 0.5];   // (its one picture a slot, without occlusion from the scan's own, comes out paler)
+export const SOIL_TONE = [0.8, 0.68, 0.55];   // bare soil between the grass: browner than the scan, which is of a dry, dusty one
+// The runway: tint, darker than the scan; contrast, its stones against its average; grain, how strongly the same scan at
+// `fine` of its size shows over it, within `near` metres
+export const ASPHALT = { tint: [0.6, 0.6, 0.62], contrast: 2, grain: 4.2, fine: 0.22, near: 90 };
+
+// The grass and flowers on the scanned ground, multiplied by this (linear): the models' own greens are brighter and
+// bluer than leaves are beside a calibrated ground
+export const COVER_TINT = [0.7, 0.62, 0.42];
+// A tree's own colour (linear, a multiplier) by its number from 0 to 1: from a dark old crown, through the plain one, to a
+// young or sunburnt yellower one
+export const TREE_TINTS = [[0.7, 0.78, 0.76], [0.98, 0.98, 0.92], [1.3, 1.1, 0.7]];
+// how much of the sun on a leaf's far side comes through it, spread (over the bright glow against the sun)
+export const LEAF_THROUGH = 0.32;
+
+// The sun through the leaves makes the plants' models brighter than their far pictures were matched to: what each picture's
+// gain (src/data/scenery.js PLANTS imp and impFlat) is multiplied by to match again (measured with __sky.plantMatch(): the
+// model's colour over the picture's)
+export const IMPOSTOR_GAIN = {
+    imp: { palm_a: [1.5, 1.38, 1.35], palm_b: [1.47, 1.43, 1.35], palm_c: [1.51, 1.38, 1.43], palm_d: [1.64, 1.47, 1.54], tree_rainforest: [1.05, 1.27, 0.75], tree_broadleaf: [1.15, 1.14, 1.06], tree_flowering: [1.5, 1.33, 0.85], shrub_round: [1.3, 1.27, 0.97], shrub_flowering: [1.52, 1.39, 0.67], mangrove: [1.21, 1.17, 1.06] },
+    impFlat: { palm_a: [1.49, 1.32, 1.33], palm_b: [1.37, 1.27, 1.37], palm_c: [1.75, 1.55, 1.46], palm_d: [2.3, 2.03, 2.01], tree_rainforest: [0.8, 1.16, 0.67], tree_broadleaf: [1.16, 1.14, 0.97], tree_flowering: [1.62, 1.34, 0.8], shrub_round: [1.27, 1.25, 0.96], shrub_flowering: [1.52, 1.38, 0.9], mangrove: [1.21, 1.21, 0.83] },
+};
+
+// Light out of the sun (world/daytime.js): ground, how much of the sunlight on level ground comes back up off it onto
+// whatever faces it, and tint, that light's colour against the sun's; least, the sine of the sun's height it is worked out
+// with when the sun is lower (it then lights the slopes that face it); dusk, how much stronger the sky's light on the shade
+// is made as the sun sinks (the eye opens up), and lessBlue, how much of the blue sky's own light on it is taken off for that (the eye takes the
+// evening's light for white); goldSun, how much stronger the low sun's own
+export const SHADE = { ground: 0.4, tint: [1.0, 0.92, 0.55], least: 0.45, dusk: 8.5, lessBlue: 0.4, goldSun: 0.35 };
+
+// The camera's grade, as a table of colours (render/grade.js): display colours in, display colours out.
+//   shoulder: where the highlights begin to roll off (0 to 1, display), and top: what white becomes
+//   toe: how much the darkest tones are lifted (film and sensors never reach black in daylight haze)
+//   contrast: an S-curve about the middle grey
+//   sat: the colours' strength; greens: how much of a strong green's own strength is taken off, and greenHue: how far
+//   it is turned towards yellow (leaves reflect far more yellow and red than a screen's green)
+//   warm, cool: what the lights and the shades are multiplied by
+export const GRADE = { size: 32, shoulder: 0.72, top: 0.985, toe: 0.022, contrast: 0.1, sat: 0.97, greens: 0.3, greenHue: 0.16, blues: 0.08, warm: [1.022, 1.0, 0.962], cool: [0.996, 1.0, 1.006] };

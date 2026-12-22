@@ -18,6 +18,8 @@ import { kit } from "./envkit.js";
 import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
+import { scanned, stripMaterial } from "./scanground.js";
+import { inLandLight } from "../render/landlight.js";
 import { epicIsles } from "./epic.js";
 
 // the authored islands near enough to be built (world/epicland.js says which): refreshLand puts their strips up
@@ -29,6 +31,7 @@ let NUM_MAT = null;
 function numMat() {
     if (NUM_MAT) return NUM_MAT;
     NUM_MAT = std("#dddbd3", Object.assign({ transparent: true, alphaTest: 0.4, roughness: 0.7 }, decal(4)));
+    inLandLight(NUM_MAT, null, true);
     NUM_MAT.map = designator(); NUM_MAT.needsUpdate = true;
     return NUM_MAT;
 }
@@ -102,6 +105,8 @@ const AF = {
     bulb: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), papi: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
 };
 AF.apron.map = AF.asphalt.map;
+// (all but the lamps go into the hills' shadow with the ground round them; what lies flat on the strip, pixel by pixel)
+for (const [k, m] of Object.entries(AF)) if (k !== "bulb" && k !== "papi") inLandLight(m, null, ["asphalt", "apron", "paint", "rubber", "worn"].includes(k));
 // The unpaved strips coloured per vertex (STRIP_LOOK): one material a surface for every such strip, its picture scaled
 // by the inverse of its own average so that the vertices' colour is the colour seen
 const meanOf = t => {
@@ -211,9 +216,10 @@ export function buildRunway(is, opts = {}) {
         if (m.vertexColors) { geo.userData.w = w; geo.userData.segs = segs; lookColours(geo, lookCol, look); }
         const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me;
     };
-    const SM = paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
+    const scan = paved && !opts.ground && scanned(is);   // the scanned surfaces' test area
+    const SM = scan ? stripMaterial("paved", AF.asphalt) : paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
     flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
-    const AM = paved ? AF.apron : SM;
+    const AM = scan ? stripMaterial("apron", AF.apron) : paved ? AF.apron : SM;
     flat(16, 14, AM, rw.hw + 7, 0);
     flat(40, 76, AM, rw.hw + 30, 0);
     // paved: all white paint in one mesh (edge lines, centre line, threshold bars, aiming points) and tyre marks.

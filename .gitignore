@@ -8,3 +8,6 @@ __pycache__/
 # VR cockpit art: the 4K texture sources are rebuilt by the scripts (art/scripts/cockpit_*.py)
 art/textures/cockpits_4k/
 art/blender/cockpits.blend1
+
+# The islands' sounds as WAV files (tests/listen.js)
+tests/sounds/

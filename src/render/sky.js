@@ -244,10 +244,13 @@ scene.add(sky);
 // image-based light from the same sky, so paint, glass and metal reflect it; baked again when the weather changes the sky
 const envScene = new THREE.Scene();
 envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial(true)));
+// (into the same picture every time, by the same generator: a new one would have every lit material in the world built
+// again, a frame of a second or more on a phone each time the sun had moved a little)
+let pmrem = null, baked = null;
 export function bakeEnv() {
-    const pmrem = new THREE.PMREMGenerator(renderer), old = scene.environment;
-    scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-    pmrem.dispose(); if (old) old.dispose();
+    pmrem ||= new THREE.PMREMGenerator(renderer);
+    baked = pmrem.fromScene(envScene, 0.02, 0.1, 100, { renderTarget: baked });
+    scene.environment = baked.texture;
 }
 // a first sky (fair, the start's sun) so the dome and the baked light have one before world/daytime.js sets the clock's
 bakeSky({ sunEl: Math.asin(SUN.y), camH: 300, turb: 1, grey: 0, greyCols: { zenith: SKY.zenith.clone(), horizon: SKY.horizon.clone(), ground: SKY.ground.clone() }, greyK: 1, night: 0 }, true);
@@ -345,6 +348,9 @@ class SunShadowNode extends THREE.Node {
     setup() { return sun.shadow.shadowNode && sun.castShadow ? sun.shadow.shadowNode.x : float(1); }
 }
 const sunShadowNode = new SunShadowNode();
+// and the same for the sun on a leaf's far side, whichever way the camera looks: it comes through spread out, so the
+// shaded side of a crown is green and not black. n: the leaf's normal towards the camera (world)
+export const throughLeaf = (n, k) => lightU.uSunCol.mul(max(dot(n, lightU.uSunDir).negate(), 0)).mul(k).mul(sunShadowNode);
 export const translucency = Fn(([viewDir, thin]) => {
     const b = max(dot(viewDir, lightU.uSunDir), 0);
     return lightU.uSunCol.mul(pow(b, 4).mul(0.6).add(pow(b, 24).mul(0.8))).mul(thin).mul(smoothstep(-0.02, 0.08, lightU.uSunDir.y)).mul(sunShadowNode);

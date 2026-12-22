@@ -61,6 +61,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/islands.js` (162) | The home archipelago: `island(k)`, island types, the easy islands, each island's and strip's ID and tile, `byId`/`islandOf`, runway geometry helpers, the height function `landH`. Pure. |
 | | `world/jobs.js` (71) | Speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates (with the flight model's thrust and drag from `flight/aero.js`), the crates the aircraft lifts (`liftCrates`), the range estimate, surfaces, `groundAt`, the list of built islands `land`. |
 | | `world/terrain.js` (46) | The procedural ground material (the fallback): colour by height, slope and moisture, detail texture. |
+| | `world/scanground.js`, `world/landshade.js` | The test area's ground, strip and bark made with the surface library; the horizons and canopy per point of a height grid (pure numbers, for the VR build too). |
 | | `world/ground.js` (199) | The splatted ground: `splatWeights` (six slots: sand, wet sand, grass, forest floor, rock, dirt, by height, slope, moisture and the strip) baked into each terrain vertex; the Blender ground sets (`assets/env/textures`) packed into two texture arrays (colour with AO and roughness, normals); `groundMaterial(type)` (TSL: island-local UVs, height-blended weights, the macro variation map, a noise grain a few metres across that keeps the near ground from going smooth; on High the sets sampled a little sharper close up, a second 7.3× scale mixed half-way in far off, crisper seams and normal maps); the strips' asphalt, concrete and gravel (`stripMaps`). Which file each map comes from is settled by `groundTexId`: on Balanced the half-size `_512` ones the manifest lists (and no normal maps), so a phone neither downloads nor shrinks the 1024² files (`groundFiles()` for the tests). |
 | | `world/scenery.js` (221) | The island scenery's conductor: when an island's terrain is built (`sceneryAdd`, from `vegetation.js`) it waits until the camera comes within the tier's plant distance of its shore (looked at every 200 m moved), then queues the island and places its scenery between frames, asks for the models it needs (lazy manifest entries), swaps the ground material when the textures are in, starts the plants when every plant model and impostor is in, rebuilds the airfields when their models are in (`onAirfieldModels`), bobs the boats, and drops it all with the island. `sceneryReady(ms, all)` (all: place every island now), `sceneryState()` and `plantMatch()` (each plant as model and impostor side by side, mean colour and cover) for the tests. |
 | | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
@@ -85,6 +86,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `render/vclouds.js` | The volumetric clouds (High with WebGPU): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
+| | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
 | | `world/waves.js` | The wave model, pure and deterministic (`dmath.js`): `setSea` (wind and weather to twelve trochoidal waves), `waveAt` (height, slope, the water's velocity at a point), `localSea` (shoaling and lee at a point), `surfAt` (the breakers), `reframeSea` (the phases carried through a move of the floating origin). "The sea" below. |
@@ -339,6 +341,12 @@ steps) against each find: `gate` (the crossing of a vertical plane inside an ope
 **Adding an island**: write its record, look at it with `art/scripts/epic/map.mjs`, run the tests (they check every
 strip's ground, every way in, every gate's opening), then `node tests/fixtures/make-determinism.mjs`.
 
+**The plains.** `woods.plains` are circles of open grassland: `epicgen.js buildWoods` puts thickets and lone trees there from streams of chance of
+their own, after the forest, so the forest is as it was. The ground's material gives every meadow dry, wet and thin patches.
+
+**Light.** `dimFrame` lays the forest's light over the sky's. In the evening `daytime.js` has already opened the shade, so it adds
+little then, and turns the last sun gold rather than red. `dull()` takes the grazing-angle sheen off crowns and grass.
+
 **For the VR port**: `world/epic.js` and `finds.js` line by line (the `epic` part of `determinism.json` holds 400 heights,
 the water, woods, solids, strips, and digests of a tile, a chunk of forest and a solid); `epicgen.js` as jobs.
 
@@ -359,8 +367,14 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   with its four bones a vertex read from the same texture, so there is no mixer and no change of pose when one takes over. A soft patch under each
   sets its feet down; High casts real shadows from the nearer ones. Nothing is fetched until the island is within `TIERS.wake`; the full models only as
   one comes close. `seenOn(view)` hands `finds.js` the species seen since last asked (`how: "see"`).
+- **Where they stand.** `spot()` takes only ground a herd can stand on and clear of the others (`HERD.room`, a share of their lengths); if it
+  finds none, `nearest()` searches outwards ring by ring from the haunt's middle, so in a lake they line the nearest shore. `around` and `apart`
+  keep walkers off each other.
+- **Heads.** `gaze()` turns `a.gaze` (radians, left or right of the way it faces) to what an animal looks up at, within its kind's `neck`
+  ([reach, rate]); the shader turns each vertex by its place along the neck (`aNeck`, worked out from the model) about the neck's root.
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
-  the forest's insects, birds and night. All made here; loudness, dullness, side and delay from where each is.
+  the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
+  heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
 
 **An island on no chart** has `clue: "<island>"`: `discovery.js` (`clued`) leaves it out of rumours, sightings and charting until every find
 of that island is made (`followClue` then adds the lead at once). A place with `unmarked: true` is ground that happens to be level: no lights, windsock,
@@ -876,7 +890,7 @@ frame (`skyFrame`, about 0.4 ms) and uploaded when done.
 read them). `SKYLIGHT` holds the sun's colour and strength through the air from the camera's height (also put straight
 into `sun.color`, `sun.intensity` and the sea's glint by `applySky`), and the sky's mean colour above, which tints the
 hemisphere light and the clouds' shadowed sides. The image-based light (`bakeEnv`, a PMREM of the same sky dome)
-follows as before. `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf: `world/envkit.js`
+follows as before, always into the same texture: a new one has every lit material built again (a second or more on a phone). `lightU` and `translucency(viewDir, thin)` give foliage materials the light through a leaf: `world/envkit.js`
 `leafGlow(thin)` adds it, in the material's own colour, to the emissive of the plant models' leaf cards (0.55; not
 bark, wood or stones), the impostors' crowns (0.3) and the ground cover's blades and clumps (0.6).
 
@@ -1006,6 +1020,60 @@ dark after the swash and dries, refraction by the moved surface, and a camera un
 **Light through leaves.** `translucency` (`render/sky.js`, for the plants' and the ground cover's materials) is
 multiplied by the sun's shadow as the light uses it (`SunShadowNode`: the cascades on High, the box on Balanced, which
 `setCascades` makes the sun's explicit shadow node), so a blade in a shadow doesn't glow.
+
+## Scanned surfaces
+
+Home Key (`src/data/surfaces.js` `AREA`) is the test area for ground made from photographs of real ground. `?surfaces=old`
+draws it, the trees and the grade as before; `?surfaces=new` as now; `DEFAULT_LOOK` is what the game does without either.
+
+- **The library** (`render/surfaces.js`, data in `src/data/surfaces.js`, pictures in `assets/env/surfaces/`): 25 surfaces
+  from Poly Haven's CC0 scans (`assets/CREDITS.md`), made by `art/scripts/surfaces/` (`fetch.py` → `process.py` →
+  `manifest.py`): de-lit, brought to the brightness such ground has in nature, their height range worked out from their
+  normals. `await surfaceLibrary([names])` packs those asked for into two texture arrays (colour + height; normal,
+  roughness, occlusion: High only) and gives `lib.layer(name, { P, N, g, w, dist, cliff, scale })` → `{ albedo, height,
+  rough, ao, bump }`, to call inside any `Fn`; `blendLayers()` mixes layers by weight and height, `wetten()` wets one,
+  `surfaceMaps(name)` gives plain textures for a material with UVs of its own. Any module may use it.
+- **What a pixel costs.** A layer is sampled only where its weight is above nothing and nearer than the tier's `far`
+  (1,500 m on High, 900 m on Balanced), so of the nine a pixel of Home Key could blend it reads the one to three it shows. Balanced
+  samples one surface a slot (the second only turns its colour), from one side on cliffs, colour and height alone, drawn larger than life (`BALANCED_SCALE`).
+  The branches take explicit gradients (`lib.grads(P)`, worked out before them). Each lookup is shifted by an offset from
+  a slow noise so the picture never repeats, with a second lookup only where two offsets meet. `cliff` projects from the
+  sides on steep ground, again reading only the sides that show.
+- **The ground** (`world/scanground.js`): the same weights per vertex as the painted ground (`splatWeights`), so what
+  grows and stands where is unchanged. Over the layers: tone over 9 to 160 m, the rock's own large shapes (the same scan at
+  fourteen times its size), sand wet as far as the last wave and a line of drift above it, the rain's wetness, foam. The
+  strip and apron (`stripMaterial`) have paving joints and a broken edge. Sand thins out over the grass in tongues and patches, but
+  stays whole on the beach (below 3 m). `GRASS_TONES`, `GRASS_BALANCED`, `SOIL_TONE` and `ASPHALT` set the scans' colours and the runway's grain.
+
+## Light on the land
+
+`world/landshade.js` (pure numbers, no three.js; made to be ported to the VR build: `art/export/quest/surfaces/README.md`)
+works out, for each point of a height grid, the sine of the horizon's angle in eight directions, a byte each, by walking the
+grid's lines with a hull (Home Key's 32,000 points on High take about 20 ms, its 16,000 on Balanced about 7 ms on this PC, once, when the island is built). From those eight bytes the shader gets the hills'
+shadow at any hour (the horizon towards the sun is a mix of two of them, with weights that are the same for the whole
+scene) and the share of open sky (one less the mean of the squares), which darkens creases and valley floors. `canopy()`
+adds the shade under the trees. All of it is per vertex but one `smoothstep`; it scales the sun's light alone
+(`builtinShadowContext`) and the ambient occlusion. On High the shadow cascades draw the trees' shadows as before; on Balanced
+the canopy stands in for them. It reads heights and writes none.
+
+A hill's shadow has a soft edge that widens as the sun sinks, with some of the glow round the sun still reaching ground from
+which the sun itself is just hidden (`pastHorizon`, `landLightHour` in `render/landlight.js`). The light in the shade is
+`SHADE` in `src/data/surfaces.js`, set by `world/daytime.js`: sunlight sent back up by the ground (the hemisphere light's lower half),
+and at a low sun a stronger, less blue sky and a stronger sun. This part is for the whole game, not only the test area.
+
+What stands on the land takes the same shade: `inLandLight(material)` for plants, props and the airfield's things (each looks its place
+up in the horizons), `inCraftLight` for the aircraft (one number a frame, `sunPast`, a walk over the height grid towards the
+sun). three.js leaves the shade out of any mesh with `receiveShadow` off, so a mesh without shadows needs it on and the
+material's `alone` option, or it glows in the shade. The uniforms behind the shade are in nearly every material and three.js writes each
+material's copy when one changes, so `scanFrame` sets them twice a second, not every frame.
+
+## Colour
+
+`render/grade.js` is the camera's grade as one function of the colour (highlights that roll off, greens turned towards yellow
+and calmed, warm lights and cool shades: `GRADE` in `src/data/surfaces.js`), worked out once into a 32³ table the post chain
+reads with one lookup in place of the old grade's arithmetic. `art/scripts/surfaces/grade_lut.mjs` writes the same table as
+the strip Unity takes. Trees: each its own colour from dark and old to yellow and young (`TREE_TINTS`, the same for model and
+impostor), scanned bark, and the sun coming through the far side of a leaf (`throughLeaf`, `render/sky.js`).
 
 ## World generation and seeding
 

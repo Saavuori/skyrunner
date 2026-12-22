@@ -5,7 +5,7 @@ import { skyColor, skyUniforms, srgbOut } from "./sky.js";
 import { noiseTex } from "./sea.js";
 import { rng } from "../util.js";
 import { SKYLIGHT } from "./sky.js";
-import { ac } from "../audio.js";
+import { ac, noiseBed } from "../audio.js";
 import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
 import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
@@ -35,7 +35,7 @@ const ripples = (() => {
     return t;
 })();
 // ---------- the light the water's colours are worked out in, as shown on the screen ----------
-const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new THREE.Color(0.55, 0.68, 0.8)), dayK = uniform(1);
+const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new THREE.Color(0.55, 0.68, 0.8)), dayK = uniform(1), openK = uniform(1);
 
 // aWater: x depth (m, negative on the bank), y how broken (0 glass, 1 white), z heat (a hot pool's colour), w speed (m/s);
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
@@ -65,7 +65,7 @@ function waterMaterial(V) {
         const p = W.add(R.mul(hitT.max(0))), s = U.relief.sample(reliefUv(U, p.xz)), l = U.light.sample(reliefUv(U, p.xz));
         const nn = vec3(s.g, sqrt(max(float(1).sub(s.g.mul(s.g)).sub(s.b.mul(s.b)), 0.01)), s.b), ndl = max(dot(nn, U.sun), 0).mul(l.r);
         const alb = mix(mix(vec3(0.44, 0.42, 0.39), vec3(0.3, 0.42, 0.19), smoothstep(0.5, 0.72, nn.y)), vec3(0.19, 0.31, 0.12), s.a);
-        const lit = alb.mul(sunShown.mul(ndl.mul(0.95)).add(skyShown.mul(l.g.mul(0.42).add(0.14))));
+        const lit = alb.mul(sunShown.mul(ndl.mul(0.95)).add(skyShown.mul(openK).mul(l.g.mul(0.42).add(0.14))));
         const hz = smoothstep(0, 9000, hitT);
         mirror = mix(mirror, mix(lit, skyShown.mul(0.9), hz.mul(0.6)), hitT.greaterThan(0).select(U.has, float(0)));
     }
@@ -240,12 +240,14 @@ export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.m
 const VOICE = { on: null };
 function voice() {
     if (VOICE.on || !ac) return VOICE.on;
-    const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let low = 0;
-    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; low = low * 0.96 + w * 0.04; d[i] = low * 3.4 + w * 0.12; }
-    for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k); }
-    const mk = (freq, type, rate) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / ac.sampleRate; s.playbackRate.value = rate; f.type = type; f.frequency.value = freq; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(ac.destination); else g.connect(ac.destination); s.start(); return { f, g, p }; };
+    const n = ac.sampleRate * 8, m = n - 4000, b = ac.createBuffer(1, m, ac.sampleRate), w = new Float32Array(n), d = b.getChannelData(0); let low = 0;
+    for (let i = 0; i < n; i++) { const r = Math.random() * 2 - 1; low = low * 0.96 + r * 0.04; w[i] = low * 3.4 + r * 0.12; }
+    // (its end run into its start, evenly loud all the way)
+    d.set(w.subarray(0, m)); for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = w[i] * Math.sqrt(k) + w[m + i] * Math.sqrt(1 - k); }
+    const mk = (freq, type, rate) => { const f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null; f.type = type; f.frequency.value = freq; g.gain.value = 0; noiseBed(b, rate).connect(f).connect(g); if (p) g.connect(p).connect(ac.destination); else g.connect(ac.destination); return { f, g, p }; };
     return VOICE.on = { roar: mk(520, "lowpass", 0.8), rush: mk(1500, "bandpass", 1.2) };
 }
+export function freshWaterVoice() { VOICE.on = null; soundT = 0; }
 function hush() { if (VOICE.on) for (const v of Object.values(VOICE.on)) v.g.gain.setTargetAtTime(0, ac.currentTime, 0.2); }
 export const waterSound = { roar: 0, rush: 0 };
 let soundT = 0;
@@ -257,9 +259,11 @@ export function watersFrame(V, cam, t, dt) {
     // the light as shown: the sun's and the sky's colours by the sun's height
     const s = V.U.sun.value.y, day = Math.min(1, Math.max(0, (s + 0.02) / 0.16)), night = V.U.night.value;
     dayK.value = night > 0.5 ? 0.06 : day;
+    // (the eye opens to the evening's shade as world/daytime.js has it do: the mountains in the water with it)
+    openK.value = night > 0.5 ? 1 : 1 + 2.4 * Math.min(1, Math.max(0, (0.34 - s) / 0.26));
     const D = SKYLIGHT.sunDisp, Y = SKYLIGHT.skyDisp, k = night > 0.5 ? 0.1 : 1;
     sunShown.value.setRGB(Math.min(1.1, D.r) * day * k, Math.min(1.1, D.g) * day * k, Math.min(1.1, D.b) * day * k);
-    skyShown.value.setRGB(Y.r, Y.g, Y.b).multiplyScalar(night > 0.5 ? 0.12 : 0.35 + 0.65 * day);
+    skyShown.value.setRGB(Y.r, Y.g, Y.b).multiplyScalar(night > 0.5 ? 0.12 : 0.6 + 0.4 * day);
     V.waters.meshes.forEach(m => { m.visible = near; });
     mistU.dawn.value = dawnAt(clock); mistU.door.value = doorAt(clock);
     soundT -= dt;
