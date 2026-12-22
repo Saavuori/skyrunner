@@ -241,6 +241,14 @@ function helpers() {
         // Veilcrown (src/data/epic.js), everything wanted there made and loaded: a camera of its own at (x, y, z) from the
         // island's middle, y over the sea, looking at (tx, ty, tz), with the aircraft out of sight below it unless
         // `plane`: how far ahead of the camera it flies
+        // one of an island's small animals, from `off` (m)
+        async critter(model, i, off, o) {
+            const V = () => __sky.epic.EL.views.get(o.key), E = __sky.epic.epicIsle(o.key), L = E.D.life.find(l => l.model === model);
+            await this.isle([L.at[0] + 60, E.C.ground(...L.at) + 60, L.at[1] + 60], [L.at[0], Math.max(0, E.C.ground(...L.at)), L.at[1]], o);
+            const g = V().life.groups.find(q => q.L.model === model), A = g.me.geometry.attributes.aI, x = A.getX(i) - E.X, y = A.getY(i), z = A.getZ(i) - E.Z;
+            console.log(V().life.groups.map(q => q.L.model + " " + q.n + "/" + q.L.n).join(", "));
+            await this.isle([x + off[0], y + off[1], z + off[2]], [x, y + 0.3, z], o);
+        },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
             const s = window.__sky, st = s.st, E = s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
@@ -272,6 +280,16 @@ function helpers() {
             const p = [a.x + C * off[0] + S * off[2], a.y + off[1], a.z - S * off[0] + C * off[2]], g = W.haunt ? s.epic.epicIsle(key).C.ground(p[0], p[2]) : 0; if (p[1] < g + 1.5) p[1] = g + 1.5;
             await this.isle(p, at(), { ...o, hold: true }); if (o.track !== false) { const E = s.epic.epicIsle(key); for (let i = 0; i < 6; i++) { const q = at(); s.freeCam.at.set(E.X + q[0], q[1], E.Z + q[2]); this.step(); } }
             for (let i = 0; i < 80; i++) { this.step(); await new Promise(r => setTimeout(r, 10)); } this.quiet();
+        },
+        // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
+        boat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500, stick = 0, orbit = {}, more = 40 } = {}) {
+            const s = window.__sky, st = s.st;
+            s.clock = clock; s.save.plane = "tide"; s.save.up.floats = 0; s.spec(); s.dress(); s.respawn(); s.setWeather(wx); s.setWind(wind, from);
+            st.pos.set(x, 0.62, z); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(kt / 1.944);
+            st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 0; st.ias = kt / 1.944; st.flaps = 0; st.gear = st.gearTo = 0;
+            for (const k in s.keys) delete s.keys[k];
+            const run = n => { for (let i = 0; i < n; i++) { st.thr = thr; s.stick.y = stick; this.frames(1); } };
+            run(secs * 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, orbit); run(more); s.stick.y = 0; this.quiet();
         },
         // the sea's scenes: on floats (the Floats upgrade) on the open sea 2.5 km south of Home Key, heading yaw, moving at
         // kt knots with the throttle at thr for secs seconds (the flight model runs: the floats ride the waves drawn)
@@ -339,6 +357,20 @@ const SCENES = [
     { name: "23-upgraded", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); s.dress({ engine: 5, tank: 3, eff: 5, wing: 5, gear: 5, hold: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.2, pitch: 0.25, dist: 15 }); SH.frames(60); s.dress(); s.setCam("chase", true); } },
     { name: "25-cockpit-bush", run: () => { const s = __sky; s.clock = 11; s.save.plane = "bush"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 75, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); } },
     { name: "26-cockpit-twin", run: () => { const s = __sky; s.clock = 11; s.save.plane = "twin"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 85, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); s.setCam("chase", true); s.save.plane = "runner"; s.spec(); s.dress(); } },
+    // the Tide Runner, the flying boat: on the strip, at rest on the water, ploughing, on the step with its spray, low over
+    // a lagoon with its wheels up, from the seat on the water and in the air, the hangar, and its wings folded there
+    { name: "230-tide-strip", run: () => { const s = __sky; s.clock = 9.2; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.12, dist: 9.5 }); SH.frames(60); SH.quiet(); } },
+    { name: "231-tide-rest", run: () => { SH.boat({ wx: "calm", secs: 6, clock: 17.4, yaw: 2.4, orbit: { yaw: 2.3, pitch: 0.06, dist: 10 } }); } },
+    { name: "232-tide-plough", run: () => { SH.boat({ wind: 4, kt: 6, thr: 0.45, yaw: 0.6, secs: 5, orbit: { yaw: 2.5, pitch: 0.12, dist: 12 } }); } },
+    { name: "233-tide-step", run: () => { SH.boat({ wind: 4, kt: 34, thr: 0.62, yaw: 0.6, secs: 5, clock: 9.5, orbit: { yaw: 2.35, pitch: 0.09, dist: 13 } }); } },
+    { name: "234-tide-step-astern", run: () => { SH.boat({ wind: 4, kt: 34, thr: 0.62, yaw: 0.6, secs: 5, clock: 16.5, orbit: { yaw: 0.5, pitch: 0.3, dist: 20 } }); } },
+    { name: "235-tide-lagoon", run: () => { const s = __sky; s.clock = 11; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); const is = s.island(0); let at = null, best = 1e9; for (let a = 0; a < 6.28; a += 0.05) for (let r = is.R * 0.7; r < is.R * 1.6; r += 25) { const x = is.x + Math.cos(a) * r, z = is.z + Math.sin(a) * r; let e = 0; for (const [u, v] of [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60]]) e += Math.abs(s.groundAt(x + u, z + v) + 2.2); if (e < best) { best = e; at = [x, z]; } } SH.over(at[0], at[1], 16, SH.toward(at[0], at[1], is.x, is.z) + 1.2, 74); s.st.gear = s.st.gearTo = 0; s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.2, dist: 13 }); SH.fly(0.4); SH.quiet(); } },
+    { name: "236-tide-cockpit", run: () => { const s = __sky; s.clock = 11; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 120, kt: 70, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); SH.quiet(); } },
+    { name: "237-tide-cockpit-water", run: () => { const s = __sky; SH.boat({ wind: 3, kt: 8, thr: 0.25, yaw: 0.6, secs: 3, clock: 16.8, z: 1500, more: 0 }); s.setCam("cockpit", true); SH.frames(20); SH.quiet(); } },
+    { name: "238-tide-hangar", run: () => { const s = __sky; s.clock = 12; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.arrive(); SH.frames(240); } },
+    { name: "239-tide-folded", run: () => { const s = __sky; s.clock = 12; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.arrive(); document.querySelector('#hangarCard [data-tab="fleet"]').click(); document.querySelector("#hangarCard [data-fold]").click(); SH.frames(420); } },
+    { name: "240-tide-upgraded", run: () => { const s = __sky; s.clock = 10.5; s.save.plane = "tide"; s.spec(); s.respawn(); s.setWeather("fair"); s.dress({ engine: 5, tank: 3, eff: 5, wing: 5, gear: 5, hold: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.7, pitch: 0.22, dist: 11 }); SH.frames(60); SH.quiet(); } },
+    { name: "241-tide-underside", run: () => { const s = __sky; s.clock = 10.5; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 70, yaw: 0.6 }); s.st.gear = s.st.gearTo = 0; s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.4, pitch: -0.35, dist: 11 }); SH.fly(1); SH.quiet(); } },
     // the island scenery (step 4b): the Blender plants, rocks, buildings, villages, boats and landmarks
     { name: "27-island-altitude", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); const is = s.island(0); SH.over(is.x + 1700, is.z + 1300, 520, SH.toward(is.x + 1700, is.z + 1300, is.x, is.z)); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.25, pitch: 0.42, dist: 26 }); SH.fly(0.5); } },
     { name: "28-forest-low", run: () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair"); const is = s.island(1); SH.over(is.x + 250, is.z + 420, 45, SH.toward(is.x + 250, is.z + 420, is.x - 100, is.z - 100), 70); SH.fly(0.5); } },
@@ -361,6 +393,14 @@ const SCENES = [
     { name: "48-map-charted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.03" }); SH.frames(2); } },
     { name: "49-map-sighted", run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.island.04" }); SH.frames(2); } },
     { name: "50-map-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.clock = 12; SH.explore(true); s.respawn(); s.arrive(); s.map.hub({ sel: "home.easy.03" }); SH.frames(2); } },
+    // developer mode: the whole map, a hidden island's panel, a point picked, and the world map's teleport
+    { name: "51a-map-dev", run: () => { const s = __sky; s.clock = 12; SH.explore(false); s.save.dev = true; s.respawn(); s.arrive(); s.map.hub(); SH.frames(2); } },
+    { name: "51b-map-dev-blank", run: () => { const s = __sky; s.map.hub({ sel: "epic.blank" }); SH.frames(2); } },
+    { name: "51c-map-dev-phone", vp: { width: 390, height: 844 }, run: () => { const s = __sky; s.map.close(); s.map.hub(); s.map.tap(200, 420); SH.frames(2); } },
+    { name: "51d-map-dev-world", run: async () => { const s = __sky; s.map.close(); await s.geoMap({ view: "planet" }); s.geoPick(900, 300); } },
+    { name: "51e-teleport-air", run: async () => { const s = __sky; s.closeGeoMap(); const e = s.epic.epicIsle("blank"); s.teleportAir(s.devmode.unitOf(e.X, e.Z + 2500)); SH.frames(3); await s.epic.ready(() => SH.frames(1), 60000); await s.sceneryReady(60000); SH.frames(90); } },
+    { name: "51f-teleport-strip", run: () => { const s = __sky; s.teleportStrip(s.island(11)); SH.frames(60); } },
+    { name: "51g-teleport-off", run: () => { const s = __sky; s.save.dev = false; SH.explore(true); s.refreshLand(); s.respawn(); s.arrive(); s.map.hub(); SH.frames(2); } },
     { name: "51-map-flight", run: () => { const s = __sky; s.clock = 17.5; SH.explore(true); s.respawn(); SH.air({ ahead: 1500, alt: 300 }); SH.fly(4); s.map.flight(); SH.frames(2); } },
     // deliveries: Fly to on a new game and some way in (nearest first, then best pay first, with a destination picked);
     // the cargo stepper with the live pay; the arrival receipt with its breakdown; the map's Fly here; the HUD line
@@ -560,10 +600,43 @@ const SCENES = [
         const a = W.agents.filter(q => q.beside).sort((p, q) => q.formed - p.formed)[0]; if (a) { const E = s.epic.epicIsle("blank"), r = new d.constructor(-d.z, 0, d.x); s.freeCam.pos.addScaledVector(r, -13 * a.wing).addScaledVector(d, -9); s.freeCam.at.set(E.X + a.x, a.y - 1, E.Z + a.z); s.freeCam.fov = 66; s.state = "pinned2"; } SH.frames(1); SH.quiet(); } },
     // (heads and necks turned to an aircraft going by behind the camera: held up as long as it takes)
     { name: "249-blank-watched", run: async () => { await SH.beside("sauropod", 0, [44, 9, 74], { clock: 9.4, aim: 0.6, fov: 34, plane: -150 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W; for (let i = 0; i < 420; i++) { for (const a of W.herds[0].all) { a.startle = 0; a.watch = 5; } SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } SH.quiet(); } },
-    { name: "250-blank-watched-near", run: async () => { await SH.beside("duckbill", 3, [18, 3.5, 22], { clock: 10, plane: -240 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W; for (let i = 0; i < 300; i++) { for (const a of W.herds.find(h => h.id === "duckbill").all) { a.startle = 0; a.watch = 5; } SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } SH.quiet(); } },
+    { name: "250-blank-watched-near", run: async () => { await SH.beside("horned", 0, [18, 3.5, 22], { clock: 10, plane: -240 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W; for (let i = 0; i < 300; i++) { for (const a of W.herds.find(h => h.id === "horned").all) { a.startle = 0; a.watch = 5; } SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); }
+        // from the side where most of them can bring their heads round to us (a neck goes about 57 degrees), nobody within 12 m of the camera
+        const E = s.epic.epicIsle("blank"), A = W.herds.find(h => h.id === "horned").all, mx = A.reduce((n, a) => n + a.x, 0) / A.length, mz = A.reduce((n, a) => n + a.z, 0) / A.length, wrap = v => Math.atan2(Math.sin(v), Math.cos(v)); let best = null;
+        for (let b = 0; b < 24; b++) {
+            const dx = Math.sin(b * Math.PI / 12), dz = Math.cos(b * Math.PI / 12); let d = 6; while (d < 200 && W.agents.some(a => Math.hypot(a.x - mx - dx * d, a.z - mz - dz * d) < 12)) d += 2;
+            const x = mx + dx * d, z = mz + dz * d, n = A.filter(a => { const t = Math.abs(wrap(Math.atan2(x - a.x, z - a.z) - a.hd)); return Math.hypot(a.x - x, a.z - z) < 45 && t < 1 && t > 0.25; }).length; if (!best || n > best.n) best = { n, x, z, dx, dz };
+        }
+        const { x, z, dx, dz } = best, near = A.filter(a => Math.abs(wrap(Math.atan2(x - a.x, z - a.z) - a.hd)) < 1).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[0] || A[0];
+        s.freeCam.pos.set(E.X + x, E.C.ground(x, z) + 3.2, E.Z + z); s.freeCam.at.set(E.X + near.x, near.y + near.k.length_m * 0.3, E.Z + near.z); s.freeCam.fov = 38;
+        // the aircraft behind the camera, as far off as it was, so what they look at is us
+        for (let i = 0; i < 200; i++) { s.st.pos.set(E.X + x + dx * 230, s.freeCam.pos.y + 40, E.Z + z + dz * 230); s.state = "pinned"; for (const a of A) { a.startle = 0; a.watch = 5; } SH.frames(1); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } SH.quiet(); } },
     { name: "248-blank-stampede", run: async () => { await SH.beside("duckbill", 0, [70, 24, 60], { clock: 16.4, aim: 0.3 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W, H = W.herds.find(h => h.id === "duckbill"), E = s.epic.epicIsle("blank"); W.scare(H, H.x + 200, H.z + 200, "test");
         for (let i = 0; i < 260; i++) { SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } const m = H.all.reduce((o, a) => ({ x: o.x + a.x / H.all.length, z: o.z + a.z / H.all.length }), { x: 0, z: 0 }), q = H.hd + 0.7; s.freeCam.pos.set(E.X + m.x + Math.sin(q) * 40, 0, E.Z + m.z + Math.cos(q) * 40); s.freeCam.pos.y = E.C.ground(s.freeCam.pos.x - E.X, s.freeCam.pos.z - E.Z) + 5; s.freeCam.at.set(E.X + m.x, E.C.ground(m.x, m.z) + 1.5, E.Z + m.z); for (let i = 0; i < 12; i++) SH.step(); SH.quiet(); } },
     { name: "246-blank-bar", run: () => SH.isle([2905, -42, -55], [2640, -1, 230], { key: "blank", clock: 9 }) },
+    // the Stone Choir (src/data/epic.js)
+    { name: "260-choir-from-the-sea", run: () => SH.isle([6300, 420, 5300], [500, 190, 500], { key: "choir", clock: 16.4, fov: 46 }) },
+    { name: "261-choir-from-home", run: () => SH.isle([-8600, 520, -3300], [-900, 230, -500], { key: "choir", clock: 10, fov: 42 }) },
+    { name: "262-choir-door", run: () => SH.isle([-1330, 85, -1165], [-420, 80, -420], { key: "choir", clock: 10.5, plane: 24 }) },
+    { name: "263-choir-nave", run: () => SH.isle([-330, 58, -285], [1014, 62, 844], { key: "choir", clock: 9, plane: 24 }) },
+    { name: "264-choir-lectern", run: () => SH.isle([2330, 300, 600], [1313, 200, 51], { key: "choir", clock: 16, plane: 26 }) },
+    { name: "265-choir-heart", run: () => SH.isle([960, 330, 1990], [668, 60, 1599], { key: "choir", clock: 11.5 }) },
+    { name: "266-choir-organist", run: () => SH.isle([2230, 150, 1130], [1810, 150, 782], { key: "choir", clock: 16.5 }) },
+    { name: "267-choir-triplet", run: () => SH.isle([-235, 38, 1134], [80, 38, 1050], { key: "choir", clock: 9.5 }) },
+    { name: "268-choir-bridge", run: () => SH.isle([340, 140, -560], [400, 146, -503], { key: "choir", clock: 9.5 }) },
+    { name: "269-choir-garden", run: () => SH.isle([1130, 152, 225], [1222, 124, 150], { key: "choir", clock: 15.5 }) },
+    { name: "270-choir-well", run: () => SH.isle([1560, 150, -1010], [1750, 170, -1250], { key: "choir", clock: 18 }) },
+    { name: "271-choir-junk", run: () => SH.isle([1000, 52, 1618], [964, -3, 1650], { key: "choir", clock: 12 }) },
+    { name: "272-choir-embers", run: () => SH.isle([560, 60, 330], [880, 5, -20], { key: "choir", clock: 22 }) },
+    { name: "273-choir-village", run: () => SH.isle([800, 60, -2760], [1060, 8, -2640], { key: "choir", clock: 9 }) },
+    { name: "274-choir-long-sand", run: () => SH.isle([2260, 90, 2360], [2640, 0, 1820], { key: "choir", clock: 14 }) },
+    { name: "275-choir-stair", run: () => SH.isle([395, 62, 640], [575, 40, 690], { key: "choir", clock: 15 }) },
+    { name: "276-choir-shrine", run: () => SH.isle([-560, 34, 1722], [-868, 14, 1866], { key: "choir", clock: 9 }) },
+    { name: "278-choir-dolphins", run: () => SH.isle([345, 9, 1262], [384, 0, 1180], { key: "choir", clock: 9.5, fov: 45, secs: 4 }) },
+    { name: "279-choir-beach", run: () => SH.isle([1610, 22, -2600], [1500, 6, -2700], { key: "choir", clock: 9 }) },
+    { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
+    { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
+    { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats
     { name: "130-sea-calm", run: () => { const s = __sky; SH.afloat({ wind: 0, wx: "calm", secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.8, pitch: 0.05, dist: 15 }); SH.frames(40); SH.quiet(); } },
@@ -647,7 +720,7 @@ const SCENES = [
     // let any asset loading finish: the game may expose a promise for it
     await page.evaluate(() => window.__sky && window.__sky.ready).catch(() => {});
     // and every aircraft's models, for the scenes that switch aircraft
-    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin"].map(id => window.__sky.wantModels(id)))).catch(() => {});
+    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin", "tide"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
     // the isle scenes show the view alone
     await page.addStyleTag({ content: "body.noui #hud, body.noui #msg { display: none !important; }" });
@@ -668,6 +741,8 @@ const SCENES = [
             // every scene starts from the chase camera, outside any replay
             if (sc.vp) await page.setViewportSize(sc.vp);
             await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
+            // (and in the Sky Runner, after the flying boat's)
+            if (!/tide/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide") { s.save.plane = "runner"; s.spec(); s.dress(); } });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

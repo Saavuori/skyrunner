@@ -1,9 +1,10 @@
 import { $, clamp } from "../util.js";
-import { SP, save } from "../progress.js";
+import { AC, SP, save } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { appr, rwyNum } from "../world/beacons.js";
 import { ac, eng, eng2, engGain, horn, hornGain, windF, windGain } from "../audio.js";
 import { _f, _r, _u, sinkLimit, st, wind, windOn } from "../flight/physics.js";
+import { gearWrong } from "../flight/hull.js";
 import { insideView } from "../render/cameras.js";
 import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
@@ -15,7 +16,7 @@ import { aimHere, live } from "../world/fields.js";
 // A few numbers over the view (speed, height, where to and how far, the fuel as a line under them); the rest only when
 // it matters (a warning, the approach cue, the stall) or on a tap: the numbers open the attitude, climb, fuel, range and
 // engine.
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip"].forEach(id => H[id] = $(id));
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip", "bGear", "gearlab"].forEach(id => H[id] = $(id));
 let hudT = 0;
 // the instruments' second row: open by default on a big screen, closed on a phone
 const compact = () => matchMedia("(max-height: 500px), (max-width: 500px), (pointer: coarse)").matches;
@@ -51,9 +52,10 @@ export function hud(dt) {
     H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
     if (engGain) {
         const run = st.fuel > 0 && state === "fly";
-        engGain.gain.setTargetAtTime(run ? 0.03 + 0.05 * st.rpm : 0, ac.currentTime, 0.15);
-        const ef = 40 + st.rpm * 80 + V * 0.4;
-        eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * 3, ac.currentTime, 0.15);
+        engGain.gain.setTargetAtTime(run ? (0.03 + 0.05 * st.rpm) * ((AC[save.plane].sound || 0).gain || 1) : 0, ac.currentTime, 0.15);
+        // (its own voice for an aircraft that has one: aircraft.js sound)
+        const vo = AC[save.plane].sound, ef = (40 + st.rpm * 80 + V * 0.4) * (vo ? vo.pitch : 1), bark = vo ? vo.bark : 3;
+        eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * bark, ac.currentTime, 0.15);
         const wv = state === "fly" ? V : 0;
         windGain.gain.setTargetAtTime(Math.min(0.09, (wv / 70) ** 2 * 0.07) * (insideView() ? 0.6 : 1), ac.currentTime, 0.3);
         windF.frequency.setTargetAtTime(300 + wv * 18, ac.currentTime, 0.3);
@@ -86,6 +88,15 @@ export function hud(dt) {
     H.ias.textContent = Math.round(st.ias * 1.944);
     if (agl < 300) { H.alt.textContent = Math.max(0, Math.round(agl * 3.28)); H.altk.textContent = "ft AGL"; }
     else { H.alt.textContent = Math.round(st.pos.y * 3.28); H.altk.textContent = "ft"; }
+    // a flying boat's wheels: shown on the ground, on the water, low down, and whenever they are flown by hand
+    const G = SP.hull && (agl < 120 || st.gearMode || (st.gear > 0 && st.gear < 1));
+    if (H.bGear.hidden !== !G) H.bGear.hidden = !G;
+    if (G) {
+        const up = st.gearTo < 0.5, by = st.gearMode ? "by hand" : up ? (st.wheels || st.afloat || st.vel.y < 0.5 ? "for water" : "auto") : "for land";
+        const txt = `Wheels ${up ? "up" : "down"} · ${by}`;
+        if (H.gearlab.textContent !== txt) { H.gearlab.textContent = txt; H.bGear.dataset.g = up ? "up" : "dn"; H.bGear.setAttribute("aria-label", txt + ". Press to change."); }
+        H.bGear.classList.toggle("move", Math.abs(st.gear - st.gearTo) > 0.02); H.bGear.classList.toggle("wrong", gearWrong(SP.hull));
+    }
     const vsr = Math.round(st.vel.y * 196.85 / 50) * 50; H.vs.textContent = vsr ? (vsr > 0 ? "+" : "−") + Math.abs(vsr) : "0";
     // where the place is, in the frame the aircraft is in (the place is known in the home frame)
     const ap = aimHere(t, a), dx = ap.x - st.pos.x, dz = ap.z - st.pos.z, nm = a.known ? t.name : a.name;

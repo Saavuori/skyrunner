@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { $, Q, V3, clamp, smooth } from "./util.js";
-import { AC, SP, reach, save, saves, spec } from "./progress.js";
+import { AC, SP, devMode, reach, save, saves, spec } from "./progress.js";
 import { EASY, island, islandOf, landH, rwElevAt } from "./world/islands.js";
 import { SURF, approachKt, groundAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
 import * as delivery from "./world/delivery.js";
@@ -11,6 +11,7 @@ import { SHADOWS, SKYLIGHT, cascadeFrame, fogDensity, placeSunShadow, sky, skyLU
 import { CF } from "./render/cloudfield.js";
 import { VC } from "./render/vclouds.js";
 const _sv = new THREE.Vector3();
+import * as devmode from "./devmode.js";
 import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
@@ -30,7 +31,13 @@ import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { emit, shiftFx, tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
-import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
+import { cycleGear, gearStep, gearWanted, gearWrong, hullReset } from "./flight/hull.js";
+import { HULLS } from "./data/hull.js";
+import { fits } from "./progress.js";
+import { foldWings, folding } from "./ui/hangar.js";
+import { boat } from "./plane/boat.js";
+import { hullSpray, noSpray, spraying } from "./plane/spray.js";
+import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
 import { bake, unbake } from "./render/batch.js";
@@ -42,7 +49,7 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrival, arrive, ferry, reposition, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrival, arrive, ferry, reposition, teleportAir, teleportStrip, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { STEP, drawnPose, gameTick, remapPose, snapPose, stepAcc } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -53,13 +60,13 @@ import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
 import * as discovery from "./discovery.js";
 import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
-import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
+import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, pick as mapTap, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
 import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
 import * as finds from "./finds.js";
 import { LIFE } from "./life/creatures.js";
-import { LOUD, VOICES, call, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
+import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
 import { freshWaterVoice, waterSound, watersFrame } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
@@ -86,7 +93,7 @@ export { camF };
 export const _c = new V3(), _l = new V3();   // scratch vectors (the hangar camera uses them)
 const _pm = new THREE.Matrix4(), _pp = new V3(), _pq = new Q(), _ps = new V3();
 // the plane's moving parts this frame (plane/aircraft.js poseAircraft)
-const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0 };
+const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0 };
 let last = performance.now(), cloudsPlaced = false, panelT = 0;
 // the frame, timed for the stats readout (and for tests/perf.js, which collects every frame's numbers in PERF.log:
 // when, the frame's time, the part of it in renderer.render(), draw calls, triangles, pixel ratio)
@@ -147,7 +154,7 @@ function farView() {
 // stronger the faster) and the spray off their bows, flung up where they meet the waves; and the air a low pass
 // blows down onto the water (the propeller's wash now; a rotor's downwash would call seaRing and seaTrail the same).
 let sprayAcc = 0, heardT = 0, coast = 0;
-const _sp = new V3(), _sf = new V3();
+const _sp = new V3(), _sf = new V3(), _sr = new V3(), _sv2 = new V3();
 // What the sea sounds like from the camera: surf where a coast is near (land and water both within 160 m), louder
 // the higher the breakers stand; the wash of the open sea's waves, by their height; both only near the surface.
 // And the floats: water rushing along them, and the slap of each wave they meet.
@@ -172,7 +179,23 @@ function waterFrame(dt) {
     if (state !== "fly" || (lake === null && (st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0))) return;
     const { pos, vel, q } = st, V = Math.hypot(vel.x, vel.z);
     _sf.set(0, 0, -1).applyQuaternion(q);
-    if (st.afloat) {
+    if (SP.hull && st.wheels === 0) hullSpray(dt, pos, q, SP.hull.spray, V, st.afloat ? 0.6 + 0.1 * st.afloat : 0, lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT), seaT); else noSpray();
+    if (st.afloat && SP.hull) {
+        // the hull: a wake that narrows as it climbs onto the step; the bow throws water aside while it ploughs, and
+        // planing it leaves two flat sheets from the chines at the step
+        const Y = SP.hull.spray, k = smooth(Y.v[0], Y.v[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
+        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V));
+        // a few drops torn off the sheets (plane/spray.js), thrown further
+        _sr.set(1, 0, 0).applyQuaternion(q);
+        sprayAcc += dt * (V > 4 && st.wheels === 0 ? 4 + 9 * k : 0);
+        while (sprayAcc >= 1) {
+            sprayAcc -= 1;
+            const s = Math.random() < 0.5 ? -1 : 1, a = Y.plough, b = Y.plane, r = Math.random();
+            _sp.set(s * (a[0] + (b[0] - a[0]) * k + 0.4), 0, a[2] + (b[2] - a[2]) * k + 0.8 + r).applyQuaternion(q).add(pos); _sp.y = h + 0.2;
+            _sv2.copy(_sr).multiplyScalar(s * (0.8 + 0.2 * V) * (0.6 + 0.6 * r)); _sv2.x += vel.x * 0.3; _sv2.z += vel.z * 0.3; _sv2.y = 0.8 + 0.06 * V;
+            emit(_sp, { n: 1, color: "#ffffff", vel: _sv2, size: 0.12 + 0.2 * k, grow: 0.9 + 0.9 * k, life: 0.4, spread: 0.2, up: 0, speed: 0.5, opacity: 0.22 });
+        }
+    } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k);
         // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
@@ -204,6 +227,7 @@ function frame0(now) {
     if (atlasOn()) return;
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state !== "hangar") followOrigin();
+    if (state === "fly" && devMode()) devmode.landFrame(toHome(st.pos.x, st.pos.z), dt);
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(islandOf(save.at)); dressPlane(); }
@@ -221,6 +245,7 @@ function frame0(now) {
     S.flap = st.flapPos * 0.28; S.ailL = ctl.a * 0.35; S.ailR = -ctl.a * 0.35; S.elev = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
     S.rud = ctl.r * 0.4; S.spoil = -st.spoilPos * 0.9;
     for (let i = 0; i < 3; i++) S.comp[i] = Math.min(0.32, WHEELS[i].comp);
+    S.gear = st.gear; S.wrud = st.wrud; S.thr = st.thr;
     _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
     S.spin = ps; S.blur = blur;
     S.strobe = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19); S.beacon = tt % 1.1 < 0.16;
@@ -379,19 +404,20 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, spraying, wheelAt,
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,
     // the islands' sounds, played into a context of the caller's (tests/listen.js)
-    sound: { useContext(c) { freshVoices(); freshWaterVoice(); return useContext(c); }, LOUD, call, forestFrame, voicesFrame, watersFrame },
+    sound: { useContext(c) { freshVoices(); freshWaterVoice(); return useContext(c); }, LOUD, call, choirFrame, forestFrame, voicesFrame, watersFrame },
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
     // the scanned surfaces and the land's shade (render/surfaces.js, world/scanground.js)
     SCAN, SCANS, sunPast,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself
-    discovery, tracks, legText, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, sheetHtml, zoom: mapZoom, layers: mapLayers },
+    discovery, tracks, legText, teleportAir, teleportStrip, devmode, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, tap: mapTap, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn
-    geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
+    geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), geoPick: (x, y) => import("./ui/geomap.js").then(m => m.pickSpot(x, y)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
 // the streamed terrain and the floating origin (step 5a-3)
 window.__sky.world = {
     get frame() { return wframe; }, get frameNo() { return frameNo; }, atHome, toHome, globalOf, reanchor, setFrame, homeFrame, localFrame, RADIUS, heightAt, streamedAt, frameFor,

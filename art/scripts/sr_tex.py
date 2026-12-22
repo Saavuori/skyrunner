@@ -331,7 +331,7 @@ def _bake_material():
     return m
 
 
-def bake(ac, key, objs, res, local_ao=False, hide=()):
+def bake(ac, key, objs, res, local_ao=False, hide=(), margin=10):
     """bake the four data passes for one texture set; returns dict of float arrays (H, W, 4)"""
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -385,7 +385,7 @@ def bake(ac, key, objs, res, local_ao=False, hide=()):
         nt.links.new(nt.nodes[src].outputs[0], nt.nodes['em'].inputs['Color'])
         sc.cycles.samples = samples
         with _quiet():
-            bpy.ops.object.bake(type='EMIT', margin=10, margin_type='EXTEND', use_clear=False)
+            bpy.ops.object.bake(type='EMIT', margin=margin, margin_type='EXTEND', use_clear=False)
         a = np.empty(res * res * 4, np.float32)
         img.pixels.foreach_get(a)
         out[p] = a.reshape(res, res, 4)

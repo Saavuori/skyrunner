@@ -233,6 +233,9 @@ def export_all(ids=None):
                         materials=mats, lod_distances=side['lod_distances'], wind_weight=a['sway'] or 0.0, placement=side['placement'],
                         **({'animation': a['anim']} if a['anim'] else {}), **({'child_nodes': lods[0]['child_nodes']} if 'child_nodes' in lods[0] else {}))
         print('exported', id, rows[id]['triangles'], flush=True)
+    if ids:
+        # some models only: the index keeps the others as they are
+        write_index({**json.load(open(os.path.join(OUT, 'props.json')))['props'], **rows})
     if not ids:
         write_index(rows)
         os.makedirs(os.path.dirname(BLEND), exist_ok=True)

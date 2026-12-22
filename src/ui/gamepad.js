@@ -8,10 +8,11 @@
 //   RT / LT         throttle up / down, faster the further they are pressed; LT held at idle is the brake
 //   A               flaps                    B     brake on/off (as B on a keyboard)
 //   X (held)        brake while held         Y     next camera (View/Back: previous camera)
+//   d-pad left      the wheels of a flying boat: automatic, down, up
 //   d-pad up / down trim nose down / up      Start pause and resume (in the menu: fly)
 export const PAD_MAP = {
     axes: { roll: 0, pitch: 1, lookX: 2, lookY: 3 },
-    buttons: { flaps: 0, brake: 1, brakeHold: 2, camera: 3, rudderL: 4, rudderR: 5, thrDown: 6, thrUp: 7, cameraBack: 8, pause: 9, trimDown: 12, trimUp: 13 },
+    buttons: { flaps: 0, brake: 1, brakeHold: 2, camera: 3, rudderL: 4, rudderR: 5, thrDown: 6, thrUp: 7, cameraBack: 8, pause: 9, trimDown: 12, trimUp: 13, gear: 14 },
 };
 // what the pad is doing this frame; `pressed` holds the actions whose button went down since the last poll
 export const pad = { connected: false, id: "", index: -1, x: 0, y: 0, lookX: 0, lookY: 0, rudder: 0, thrUp: 0, thrDown: 0, brakeHold: false, trim: 0, pressed: [] };
@@ -35,7 +36,7 @@ export function pollPad() {
     P.thrUp = bt(M.buttons.thrUp); P.thrDown = bt(M.buttons.thrDown);
     P.brakeHold = bt(M.buttons.brakeHold) > 0.5;
     P.trim = (bt(M.buttons.trimUp) > 0.5 ? 1 : 0) - (bt(M.buttons.trimDown) > 0.5 ? 1 : 0);
-    for (const act of ["flaps", "brake", "camera", "cameraBack", "pause"]) {
+    for (const act of ["flaps", "brake", "camera", "cameraBack", "pause", "gear"]) {
         const down = bt(M.buttons[act]) > 0.5;
         if (down && !was[act]) P.pressed.push(act);
         was[act] = down;

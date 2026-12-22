@@ -32,10 +32,12 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
 | Flight | `flight/physics.js` (213) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile; lift from the air across the wing only, falling with cos² of the sideslip; a cambered wing that lifts less upside down; the rudder (the aircraft's `rudder`) against the fin's pull into the airflow, both in the propeller's slipstream, which fades with the thrust; the load on the cabin floor `st.gz`), mission effects in flight (passenger comfort, the examiner's engine cut). |
 | | `flight/aero.js` (21) | The airframe's drag polar (`cdAirframe`: the lift-free drag plus the induced drag) and the propeller (`propForce`: thrust that fades with airspeed, and the windmilling drag when the throttle is closed), from the aircraft's numbers in `SP`. Shared by the physics and the take-off estimate, so the two can't drift apart. |
+| | `flight/hull.js`, `data/hull.js` | The flying boat (an aircraft with `hull`): `hullForces` in place of the floats in every step, `gearStep` (wheels that follow what lies below, `st.gear` 1 down to 0 up, `st.gearMode` by hand; the water rudder `st.wrud`); `gearWrong` for the warning; its numbers. See *Sky, clouds and light* and `docs/AMPHIBIAN.md`. |
 | | `flight/systems.js` (46) | The fuel feed (`FEED`: a float carburettor that starves under negative g, `st.feed`) and extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run in every fixed physics step by `tick.js` for the systems the profile lists. |
 | Airstrips | `bases.js`, `data/bases.js` | Owning airstrips and repositioning between them (the addendum's Releases 5 and 6, simplified). `data/bases.js` holds the numbers: each kind of strip (a settlement tier, an island's, a practice strip) for sale or not (with why), its price and demand; the income and upkeep a delivery, the owner's bonus, four upgrades (one price, one effect each), the reposition's rates. `bases.js` holds the rules over a save, pure (no DOM, no three.js): `assess` (price, what it brings, why not), `buy`, `sell`, `buyFix`, `setHome`, `ledger` (each strip's income less upkeep a delivery, and the total), `bonus`, `facilities` (a strip's own and those its upgrades add; `ops.js` asks it), `moveQuote`, `canMove` and `move` (the reposition: coins and the strip; the clock is the caller's). Each checks everything before it changes anything, so a refused one changes nothing and a repeated one does nothing. `game.js` `arrive` adds the bonus and the "Your strips" line to a delivery's receipt and mends the gear free at your own strip; `game.js` `reposition` moves the plane (no track, landing, discovery or receipt), advances the clock and opens the hub there. `ui/hub.js` draws the card at the top of Services; `ui/atlas.js` flags your strips and offers Reposition on their cards; `world/fields.js` builds a generated strip with the hangar or lights its owner bought (`rebuildField`). |
 | Save | `save.js` (295) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it; island numbers became stable IDs in version 5; discovery in 6; contracts and the pilot record in 7, gone again in 8, where a contract became a plain delivery), backup and recovery, export and import. Pure: no DOM, no three.js. |
 | | `progress.js` (50) | The live save (`save`, `persist`), `reach()` (the farthest main island reached, from `save.visited`), `profile()` (the control profile in use), `devMode()` and `price()` (developer mode, from the setting or `?dev`: every upgrade and aircraft costs nothing), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
+| | `devmode.js` (68) | Developer mode's map and travel: every home place whatever has been found (`homePlaces`), the ground's height anywhere (`groundOver`, `safeHeight`), and the home islands built near the aircraft (`landNear`, `landFrame`, through `extraLand` in `world/airfield.js`). The teleports themselves are in `game.js`, their buttons in `ui/atlas.js` and `ui/geomap.js`. |
 | Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `pay.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js`, `biomes.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), the crate and the landing rewards (`missions.js`), what a delivery pays and how hard each strip is to land on (`pay.js`), island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (425) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
@@ -99,6 +101,8 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `render/batch.js` (146) | Static batching: `bake(root)` merges every visible, non-moving mesh under root per material and shadow setting and hides the originals; `bakeSkinned(root)` merges every mesh, moving or not, per material into one `SkinnedMesh` whose bones are the parts that move (each vertex bound to its nearest moving ancestor, so the GPU moves the controls, propeller and gear), taking the originals off every layer so their children still draw; `unbake`, `cloneBaked`. `bakeSkinned` draws the plane (about 8 objects instead of 25), `bake` the replay ghost and each airfield's detail. |
 | Aircraft | `plane/model.js` (218) | The procedural aircraft under `proc` (the fallback): lofted fuselage, aerofoil wings, control surfaces, gear, props, cockpit. |
 | | `plane/rig.js` | An authored aircraft model (`assets/aircraft/*.glb`) by its node names (`assets/aircraft/README.md`): control surfaces, propellers with blade sets and blur discs, gear legs and wheels, light anchors with glows, the cockpit panel showing the instruments, glass, upgrade parts (`dressRig`), the pose of the moving parts (`poseRig`). |
+| | `plane/frame.js`, `plane/boat.js` | What differs on an aircraft of another shape (the eye, cameras, hangar views, tyre height, panel); the flying boat made in code, shown until its model has loaded. |
+| | `plane/spray.js` | The sheets of water a planing hull throws off its chines: two ribbons of ballistic points in one mesh (`hullSpray`). |
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
 | Interface | `ui/input.js` (155), `ui/hud.js` (124), `ui/map.js` (58), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the HUD (`ui/hud.js`): speed, the target's arrow and distance and height with the fuel as a line under them, a second row opened by a tap (`body.hudmore`, open by default only on a big screen), a warning chip only while one applies, the destination with the load aboard under the numbers, and the approach cue that `tick.js` sets on final (`setCue`) and the HUD clears on touchdown; `body.near` shows the approach map on a phone near the destination, `body.learn` labels the touch controls until the second island; the approach map; the cockpit instrument panel (canvas); the hangar scene behind the ground operations hub, and its camera; the frame-stats readout. |
@@ -332,8 +336,9 @@ the crater lies in shadow until the sun clears the rim. Trees: chunks of 704 m, 
 horizon from Home Key.
 
 **Finds** (`finds.js`): `look(save, p, q, cond)` tests the path flown between two looks (every `CADENCE`, in the physics
-steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `near` (a radius and a height),
-`land` (from `game.js arrive`). `save.finds` keeps their IDs in order.
+steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `run` (a row of `gates` crossed one after
+another, either way, `within` so many seconds; how far along it a flight is, is kept in the plain object `runs` that `tick.js` owns and
+empties at take-off), `near` (a radius and a height; `night`, or `hours: [from, to]` of the day), `land` (from `game.js arrive`). `save.finds` keeps their IDs in order.
 
 **Animals** (`life`): one instanced draw an entry, moved in the vertex shader. A record with `creature` looks for the asset
 `epic.creature.<name>` in the manifest (a GLB; its first clip plays) and is left out while it isn't listed.
@@ -375,6 +380,22 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
+
+**The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
+
+- `stone: "lime"` dresses the island in the scanned surfaces (`data/surfaces.js` STONES: which scan for rock, grass, forest floor and sand,
+  and the rock's colours). `groundMat` keeps the broad colours as they were and lays each scan over them as its share of its own average, so
+  the far mesh, the tiles and the solids agree; near rock takes a second, larger copy on High so it never repeats, and the scans' normals.
+  The library is fetched when the island's view is made and the materials are made again with it (`dress`). `?surfaces=old` leaves it out.
+- `detail` multiplies how far off tiles split and how fine the far mesh is: slender pillars turn to tents on a 44 m grid.
+- A solid with `unseen: true` is hit but not drawn (the rope bridge, which `relics` draws).
+- `relics` also makes `bridge`, `stair` (steps along a path of [x, y, z]), `garden`, `shrine` and `junk`. `glow` with `sea: true` is light in the
+  water that brightens round the camera.
+- `life`: `leap` (a school goes round a ring together, in and out of the water), `swim` with `sea: -1.4` (in the sea, in water at least that deep
+  and under 3 m, where it can be seen), and `hours`.
+- `tones` are the notes its stones hum: each two detuned oscillators a partial, a breath of filtered noise and a slow swell, as loud as
+  `toneAt` (`world/epic.js`) says from how far it is. At most eight, so about 40 oscillators, silent (gain 0) away from the island.
+- `word: "<island>"`: anybody may sight and chart it, but it is only talked of once that island's finds are complete (`clue` hides it altogether).
 
 **An island on no chart** has `clue: "<island>"`: `discovery.js` (`clued`) leaves it out of rumours, sightings and charting until every find
 of that island is made (`followClue` then adds the lead at once). A place with `unmarked: true` is ground that happens to be level: no lights, windsock,
@@ -1010,6 +1031,12 @@ hard point is tested against it, is the wave's and not zero: land-plane flights 
 bit-for-bit as before. `nearSea` looks the local factors up at the middle of the 4 m
 square the aircraft is in, so a step costs eight wave sums. On a strip the aircraft stands on the floats' own wheels,
 `FLOATS.drop` lower than its legs (`rideHeight`).
+
+*A hull* (`flight/hull.js`, numbers in `data/hull.js`). The Tide Runner rides on points under its bottom, sponsons and
+wing tips. Each floats by its depth and planes by the water its patch turns down (density × area × speed × the speed at
+which it meets the water); between the two the hull climbs its bow wave, a drag that peaks at `humpV` and fades. The
+afterbody lets go of the water at speed (`vent`). Its spray (`main.js waterFrame`) leaves the chines at the bow while it
+ploughs and by the step once it planes.
 
 *Heard* (`audio.js` `seaSound`): surf by the sea state and the distance to a shore, water along the hulls by speed,
 a slap for each wave met.

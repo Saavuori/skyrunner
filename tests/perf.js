@@ -4,6 +4,7 @@
 //   node tests/perf.js --webgl    the WebGL2 backend
 //   node tests/perf.js --secs=8   longer samples (default 5 s per scene, after 1.5 s to settle, 4 s for the first)
 //   node tests/perf.js --json=f   also write the numbers to f (runs vary: compare the medians of three)
+//   node tests/perf.js --plane=bush   flown in another aircraft (default: the Sky Runner)
 //   node tests/perf.js --shots=d  also a screenshot of each scene, live, into d
 // The frame rate is uncapped (no vsync), so a frame time is what a frame costs, not the display's 16.7 ms; the
 // adaptive resolution is held still so runs compare. Three set-ups: Graphics High and Balanced at 1280×720, and
@@ -33,6 +34,8 @@ const SHOTS = (args.find(a => a.startsWith("--shots=")) || "").slice(8);
 // --eval=js: run in the page once it has loaded, before the scenes (to try a setting, e.g. --eval="__sky.SHADOWS.terrainIn=1")
 const EVAL = (args.find(a => a.startsWith("--eval=")) || "").slice(7);
 // --scenes=a,b: only those scenes
+// --plane=id: another aircraft than the Sky Runner in every scene
+const PLANE = (args.find(a => a.startsWith("--plane=")) || "").slice(8);
 const SCN = (args.find(a => a.startsWith("--scenes=")) || "").slice(9).split(",").filter(Boolean);
 
 function serve() {
@@ -68,6 +71,9 @@ const SCENES = {
     // The Blank and its great animals (src/life/): in through the river's mouth; low over the herds at the lake
     "blank-mouth": async () => { const s = __sky; s.clock = 7; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(5600, 210, -1200, 283, "blank"); },
     "blank-herds": async () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2100, 150, -1000, 312, "blank"); },
+    // the Stone Choir: into the Nave from the Door, and the whole bay from off its open side
+    "choir-nave": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-420, 70, -390, 130, "choir"); },
+    "choir-bay": async () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2900, 260, 2700, 310, "choir"); },
     // a generated settlement (step 5a-5): the mainland's gateway port, its strip, buildings and houses, flown over low
     // from 1.2 km out along its runway
     "gen-field": async () => { const s = __sky, gw = await s.world.fields.gateway(); s.clock = 10.5; Object.assign(s.save, { at: gw.rw.id, dest: null, job: null }); s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(-1200, 90, 75, 0, 0.55); },
@@ -129,6 +135,7 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);
         await page.evaluate(placeFn);
+        if (PLANE) await page.evaluate(async id => { const s = window.__sky; await s.wantModels(id); s.save.plane = id; s.spec(); s.dress(); s.respawn(); }, PLANE);
         if (EVAL) await page.evaluate(EVAL);
         // the island scenery (assets/env/) loads in the background: wait for it, so it is measured
         await page.waitForTimeout(500);

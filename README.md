@@ -34,7 +34,7 @@ Your progress saves itself after every landing and every purchase, in this brows
 - **Weather:** every flight has its own forecast: fair, hazy, scattered showers or showers, given on the island screen with the visibility and cloud base. The wind veers and changes strength from flight to flight. Flights from Home Key, and to or from the easy islands, fly in still air, so nothing pushes the plane about while you learn. Showers are grey rain shafts under dark clouds that drift with the wind: inside one it rains, the visibility closes in, the air sinks and the wings get bumped, and near the ground the rain's outflow gusts. Under fair-weather cumulus the air rises and is a little bumpy.
 - **Time of day:** the clock runs twelve times faster in the air and moves on while you turn round on the ground. The sun rises in the east and sets in the west, through golden hour and sunset to a moonlit night with stars. At night the runway lights glow and your landing light comes on; the island screen gives the departure time and offers *Wait for morning*.
 - **Deliveries:** pick where to fly and how much to carry (Fly to, below). Further, a harder strip to land on and a heavier load all pay more.
-- **More aircraft:** buy them under Fleet in ground operations, and switch between the ones you own; upgrades fit every aircraft. The *Bush Runner* (1200 coins) has a bigger wing, stronger flaps, fat tyres that roll over grass and gravel and tougher gear, but it is slower and takes less crosswind. The *Twin Runner* (2600 coins) has two counter-rotating engines with no swing on take-off, a bigger tank and four more crates, and takes more crosswind, but it is heavier, slower to answer, thirsty, and stalls faster.
+- **More aircraft:** buy them under Fleet in ground operations, and switch between the ones you own; upgrades fit every aircraft (*Floats*, only the ones that need them). The *Bush Runner* (1200 coins) has a bigger wing, stronger flaps, fat tyres that roll over grass and gravel and tougher gear, but it is slower and takes less crosswind. The *Twin Runner* (2600 coins) has two counter-rotating engines with no swing on take-off, a bigger tank and four more crates, and takes more crosswind, but it is heavier, slower to answer, thirsty, and stalls faster. The *Tide Runner* (1900 coins) is a little flying boat (below).
 - **Island types:** from the fifth island on, besides the green tropical islands: volcanic cones with black sand and bare dark rock, rocky plateaus with cliffs all round and the strip on top (130 to 270 ft up: arrive at its height), and low coral atolls of white sand and palms with a shallow lagoon. The island screen names the type. Every approach runs down a valley cut through the hills, so a 3° glide path clears the ground on every island.
 - **Easy islands:** beside every main island, 1.5 to 2.2 km off the chain, lies a small companion island with a long, level, paved strip, still air and fair weather. They are short, easy deliveries, and the first landing on each pays 60 coins. Good for practising landings, crosswinds aside.
 - **Cameras:** the chase camera behind the plane, the cockpit, cameras on the wing, the tail and the nose, an orbit camera you turn round the plane by dragging (pinch or the mouse wheel to zoom), and a landing camera that watches you come in from beside the destination strip once you are within 4 km. The camera button on the HUD, C (Shift+C back) or Y on a gamepad steps through them. In the chase and cockpit views, drag the view to look around; let go and it springs back. The views sway a little under g, shake in rough air and near the stall, and jolt on touchdown; *Camera motion* in Settings turns that down or off.
@@ -91,6 +91,14 @@ Every level of every upgrade changes how the plane looks:
 
 **Floats and the water.** The *Floats* upgrade (900 coins, one level) lets the aircraft land on the sea and take off from it; it keeps small wheels, so runways still work, at the cost of some drag. On the water, hold the nose a little up: the aircraft climbs onto the step of its floats at about 30 kt and lifts off near 60 kt after a run of some 500 m on a calm day. The floats ride the waves you see. A calm sea is as easy as a runway; in a breeze the bows slap each crest; in a rough sea the run is long and hard, a wave met too fast can break a float, burying the bows at speed noses the aircraft over, and a wingtip in the water capsizes it. Land into the wind and along the swell when you can, and look for the calm water in an island's lee. Behind you runs a wake, the bows throw spray, and a low pass ruffles the water under the propeller. Without floats, touching the sea is still a ditching, now where the wave is.
 
+**The Tide Runner, a flying boat.** Two seats under a big glass canopy, the propeller behind you and nothing but the view in front. It lands on the sea, on lagoons and lakes, and on strips.
+
+- **On the water:** open the throttle and let it run. It pushes up a bow wave, climbs onto its step at about 20 kt and skims, throwing two sheets of spray, and lifts off near 50 kt after about 220 m on a calm day. To land, come down slowly with the nose a little up and close the throttle. Slow, the rudder turns it almost on the spot; steer gently when it skims. A rough sea still wants respect: met too fast, a wave can break the hull.
+- **The wheels see to themselves:** down for land, up for water. They also come down when you taxi up to a beach, so you can drive ashore. The chip on the screen says where they are. *G* (or tap the chip, or d-pad left) sets them by hand: down, up, back to automatic. If you do get it wrong over a strip, the hull slides to a stop, and lowering the wheels lifts it up again.
+- **The big gauge** in the middle of its panel is the angle of attack: keep the little wing in the green. Yellow is slow, red is too slow. Hold it back anyway and it doesn't drop a wing, it only sinks: ease the nose down and it flies again.
+- **What it isn't:** fast, or strong. It carries two crates fewer than the Sky Runner, and the *Twin* leaves it behind.
+- **In the hangar** you can fold its wings back along the tail, and spread them again (under Fleet).
+
 On *Graphics: High* a stock sister ship stands on each apron for comparison.
 
 ## Exploring and the map
@@ -121,7 +129,17 @@ On a clear day, look east from Home Key. The broken crown on the horizon, with s
 
 It is worth going at different hours: before eight for the mist, late in the afternoon when the sun shines straight in through the Cleft, and at night for the north shore. Turn the sound up, too: the forest has a good deal to say, and it is not the same by day as by night.
 
-Veilcrown is not the only one. Find everything it hides, and read what the last page says. Take a full tank, go early, and when you get there fly gently: whatever is quiet when you arrive may not have seen an aircraft before.
+Veilcrown is not the only one. Find everything it hides, and read what the last page says; or keep flying past it to the east-south-east until something stands up out of the sea.
+
+### The Stone Choir
+
+Thirty-two kilometres from Home Key (bearing 107°) lies a crescent of cliffs round a bay, and in the bay stand the stones: some sixty limestone pillars, the tallest over a thousand feet, trees on their heads. When the wind blows they hum, and it is not the same chord on both sides of the bay.
+
+- **Getting in:** from Home's side the island is a wall with one notch in it. The notch goes all the way through, at sea level. Or go round, and see the bay from the open side first.
+- **Two strips on the chart:** the *Stone Choir*, paved, by the village on the north shore, is the easy one. The *Lectern* is 380 metres of grass on top of the biggest pillar, 690 feet above the water. There is nothing past either end.
+- **Hidden things:** twelve again. A few want a particular hour of the day, a few want a steady hand, and one wants you to listen.
+
+Late afternoon is the hour for it. And should you find everything there too: take a full tank, go early, and when you get there fly gently. Whatever is quiet when you arrive may not have seen an aircraft before.
 
 ## Beyond the archipelago
 
@@ -166,7 +184,7 @@ Deliver by landing and stopping on the destination's runway. The hold starts wit
 - **Islands:** sand, wet sand at the waterline, grass, forest floor, dirt and rock, each with its own texture, blended by height, steepness and distance from the sea, with mossy rock on the steep slopes and bare summits; volcanic islands have black sand, atolls coral rubble. Coconut palms lean out over the beaches, rainforest and broadleaf woods fill the wet valleys and cover the hills, flowering trees and shrubs edge the clearings, mangroves stand in the shallows, and boulders, outcrops and cliff faces break through on the steep ground. Far away the trees are drawn as pictures, so whole islands stay wooded to the horizon; on *High* every tree casts its shadow out to 2.5 km, so a forest at a low sun is striped with long shadows from the air.
 - **Villages and the sea around them:** most islands have a fishing village or two along the shore (tin-roofed cottages, concrete houses, houses on stilts, a chapel and a shop), with a jetty, canoes pulled up on the sand, net racks and fuel drums, fishing boats moored off the jetty, and sailing yachts, a ferry or a coaster at anchor offshore, all bobbing on the swell. Some have a lighthouse on a headland. Further along the chain you may find a shipwreck on a reef, an old aircraft wreck in the forest, a wartime bunker, a stone ruin on a hilltop or a waterfall down a cliff.
 - **Airstrips:** asphalt runways (and concrete aprons) with markings and numbers, mown grass and gravel strips edged with white marker boards and worn wheel tracks, tyre marks, edge lights on their fittings and threshold lights, PAPI lights in their housings, a hangar, a terminal, a control tower at the paved strips, a fuel tank and a windsock that swings round and fills with the wind. The trees are kept clear of every runway and its approaches.
-- **The planes:** detailed models of the Sky Runner, Bush Runner and Twin Runner, with worn paint, a furnished cabin behind reflective glass, propellers that blur at speed (the twin's turn opposite ways), control surfaces, flaps and spoilers that move with your controls, gear legs that work on their springs, wheels that roll, and navigation, strobe, beacon, landing and taxi lights. Each gains new parts with every upgrade: longer wing tips that carry the lights out, tip tanks, spinners, exhaust stacks, sturdier legs and bigger tyres. On a slow connection you fly a simpler plane until its model has arrived.
+- **The planes:** detailed models of the Sky Runner, Bush Runner, Tide Runner and Twin Runner, with worn paint, a furnished cabin behind reflective glass, propellers that blur at speed (the twin's turn opposite ways), control surfaces, flaps and spoilers that move with your controls, gear legs that work on their springs, wheels that roll, and navigation, strobe, beacon, landing and taxi lights. Each gains new parts with every upgrade: longer wing tips that carry the lights out, tip tanks, spinners, exhaust stacks, sturdier legs and bigger tyres. On a slow connection you fly a simpler plane until its model has arrived.
 - **Hangar:** an arched hangar with a polished floor, work lamps, tools and a pallet for your cargo.
 - **Cockpit view:** you sit in the pilot's (left) seat of the cabin, with a working instrument panel (airspeed, attitude, altimeter, vertical speed, rpm and fuel) and the wings and the propeller through the glass.
 - **Sound:** an engine that rises with rpm and airspeed, wind noise that grows with speed, rain, and the stall horn.
@@ -186,7 +204,7 @@ The island scenery (about 37 MB) downloads as you fly to the islands that need i
 
 **Settings** (the menu and the pause card) have, besides the control profile:
 
-- *Flying:* camera motion, invert pitch, and *Developer mode*: every upgrade and aircraft costs nothing, so you can try them all without earning the coins (your coins stay as they are, and what you buy stays bought when you switch it off). Adding `?dev` to the address turns it on too. The hangar and the main menu say when it is on.
+- *Flying:* camera motion, invert pitch, and *Developer mode*: every upgrade and aircraft costs nothing, so you can try them all without earning the coins (your coins stay as they are, and what you buy stays bought when you switch it off). It also opens up the map: every island is on it, found or not, hidden ones included, with no fog. Tap any point and *Teleport here* puts you in the air above it, or pick an island and teleport onto its strip; the globe button opens the whole planet, where the same works. This works from the hangar's map and from the pause menu's (*M* in flight). Teleporting finds nothing and earns nothing by itself, but what you then fly past and land on counts as found, as on any flight. Adding `?dev` to the address turns developer mode on too. The hangar and the main menu say when it is on.
 - *Controls:* stick sensitivity, the curve (how soft the centre is), the dead zone of the touch stick and of a gamepad, with a live graph of the curve; invert pitch; stick on the left or right hand.
 - *Touch:* *Edit touch layout* lets you drag the throttle, the buttons, the rudder bar and the stick's zone to where your thumbs want them, and resize them by their corner handle. Landscape and portrait, and each stick side, keep their own layout. *Tilt steering* banks the plane as you turn the device like a steering wheel and pitches it as you tip it (iPhones ask for permission first); hold the device as you like and tap *Calibrate*. *Vibration* buzzes as the wheels touch down, while the stall warning sounds and when the gear takes damage (on phones that can; iPhones can't).
 - *Gamepad:* shows the pad that is connected and what each control does.
@@ -194,7 +212,7 @@ The island scenery (about 37 MB) downloads as you fly to the islands that need i
 
 Settings belong to the device and are shared by all three save slots.
 
-**Gamepad** (Xbox, PlayStation and most Bluetooth pads): left stick pitch and roll, right stick look around, RT and LT throttle up and down (LT held at idle brakes), LB and RB rudder, A flaps, B brake on/off, X brake while held, Y next camera (View: previous), d-pad up and down trim, Start pause.
+**Gamepad** (Xbox, PlayStation and most Bluetooth pads): left stick pitch and roll, right stick look around, RT and LT throttle up and down (LT held at idle brakes), LB and RB rudder, A flaps, B brake on/off, X brake while held, Y next camera (View: previous), d-pad up and down trim, d-pad left the Tide Runner's wheels, Start pause.
 
 **Keyboard:**
 
@@ -205,6 +223,7 @@ Settings belong to the device and are shared by all three save slots.
 | Q/E | Rudder |
 | Shift/Ctrl | Throttle up/down |
 | F | Flaps |
+| G | Wheels of the Tide Runner: automatic, down, up |
 | [ / ] | Trim nose down / up |
 | B or X | Brake and air brake on or off (hold Space) |
 | C / Shift+C | Next / previous camera (the cockpit panel adds angle of attack, flap position, trim and cylinder-head temperature); in a replay, the next angle |

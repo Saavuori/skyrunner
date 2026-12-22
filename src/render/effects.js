@@ -5,13 +5,14 @@ import { puffTex } from "../world/weather.js";
 
 // ---------- smoke, fire, spray ----------
 const fx = [];
-export function emit(at, { n = 1, color = "#ffffff", size = 2, grow = 3, life = 2, spread = 1, up = 1, speed = 2, add = false, opacity = 0.55 } = {}) {
+export function emit(at, { n = 1, color = "#ffffff", size = 2, grow = 3, life = 2, spread = 1, up = 1, speed = 2, add = false, opacity = 0.55, vel = null } = {}) {
     const col = lin(color);
     for (let i = 0; i < n; i++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: add ? glowTex : puffTex, color: col, transparent: true, depthWrite: false, opacity, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false }));
         s.position.copy(at).add(new V3((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread * 0.5, (Math.random() - 0.5) * spread));
         s.scale.setScalar(size);
         s.userData = { v: new V3((Math.random() - 0.5) * speed, up * (0.5 + Math.random()), (Math.random() - 0.5) * speed), life, max: life, size, grow, opacity };
+        if (vel) s.userData.v.add(vel);
         scene.add(s); fx.push(s);
     }
 }

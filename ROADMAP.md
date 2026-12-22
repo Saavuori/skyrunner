@@ -21,6 +21,30 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Tide Runner: a flying boat (22 December 2026)
+
+- A fourth aircraft, original, in the spirit of the modern two-seat amphibians (`docs/AMPHIBIAN.md`: the research, its
+  sources, the numbers it was matched to, and notes for the VR port). 1900 coins, two crates fewer, a gentle stall.
+- **A hull on the water** (`src/flight/hull.js`, `src/data/hull.js`): it floats, climbs its bow wave, planes on its step,
+  leans on its sponsons and steers with a rudder in the water, on the same waves as the floats. Automatic wheels, with
+  **G** to set them by hand.
+- **Its own look:** a new Blender model (`art/blender/amphibian.blend`, `art/scripts/amphibian_*.py`), with a simpler one
+  made in code until it loads (`src/plane/boat.js`); an angle-of-attack panel; spray from the chines; wings that fold in the
+  hangar. `src/plane/frame.js` holds what differs by airframe (the pilot's eye, cameras, hangar views).
+- **Room in the cabin** for a 180 cm pilot, measured by script on the model and checked by the tests
+  (`docs/AMPHIBIAN.md`), since it will be flown in VR.
+- The three other aircraft fly exactly as before (their golden flights are unchanged), and saves need no change.
+
+## Developer mode: the whole map, and teleport (22 December 2026)
+
+- With developer mode on, the map shows every place as charted, found or not: the named chain, the practice strips and
+  islets, the authored islands with their hidden strips and things, and no fog. The save's discoveries are not touched; a
+  place's panel still says *Not found yet*.
+- **Teleport** (`src/game.js` `teleportStrip`, `teleportAir`; `src/devmode.js`): onto any strip, or into the air over any
+  point tapped, 200 m clear of the ground and rock within 1.5 km. A globe button opens the world map (`src/ui/geomap.js`),
+  where any point of the planet can be picked.
+- The home islands near the aircraft are built however far the player has got, one at a time as it flies on.
+
 ## Towards a photograph: scanned surfaces, the land's own shade, a camera's colours (22 December 2026)
 
 - **A surface library** (`src/data/surfaces.js`, `src/render/surfaces.js`, `art/scripts/surfaces/`): 25 surfaces from Poly
@@ -38,6 +62,20 @@ Much of the "next level" list is already in the game:
   buildings and the aircraft. Fewer uniform writes a frame.
 - **Next:** the other islands and the streamed ground; the leaf cards themselves (still cut-outs); a finer ground mesh, as the
   hills are smooth between points 7.5 m apart.
+## The Stone Choir: a bay of standing stones (22 December 2026)
+
+The third of the Sleeping Isles to be built (`docs/EPIC_ISLANDS.md` has where everything is).
+
+- **The island:** a crescent of limestone cliffs 32 km east of Home Key, 670 m at its back, one sea gorge through it, and a bay of
+  pillars up to 330 m high with nine rock arches among them. Three strips, one of them on top of the largest pillar.
+- **Twelve hidden things** in two new ways: a row of arches flown one after another, and things that are only there at an hour of the day.
+- **It hums:** eight notes over the bay, a different chord on each side of it, made here from oscillators.
+- **The scanned rock's first island:** cliffs, grass, sand and forest floor from the surface library, over the island's own colours.
+- **Animals:** four new models (a dolphin, a turtle, a monkey, a tropicbird), swifts that gather at dusk, dolphins that leap in schools.
+- **The way on:** Veilcrown's last secret points here, and this island's to The Blank. Saves that were already led to The Blank keep it.
+- **Put right on the way:** the scanned rock no longer speckles on WebGL2 (on Home as well), and developer mode's teleport clears the
+  authored islands' narrow pillars and ridges.
+
 ## Prehistoric animals for the epic islands (22 December 2026)
 
 Art, for the web game and the native Quest 3 build: the residents of the Blank (`docs/EPIC_ISLANDS.md`, "Creatures").

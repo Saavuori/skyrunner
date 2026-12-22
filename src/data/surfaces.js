@@ -51,6 +51,11 @@ export const AREA = ["home.island.00"];
 // What shows in each of the ground's slots (src/data/scenery.js SLOTS). Two names: the first gives way to the second in
 // patches (grass, forest), or where the rock is gentle and damp (rock).
 export const AREA_LAYERS = { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["cliff_rock", "moss_rock"], dirt: ["soil_brown"] };
+// The authored islands drawn with the scans (src/data/epic.js stone), by their stone: each slot's surface; tint: what the scans' own
+// colours, as shares of their average, are laid over (the island's own colours); far: the rock's second, larger copy
+export const STONES = {
+    lime: { rock: "cliff_rock", grass: "meadow", floor: "jungle_floor", sand: "sand_dry", colours: { light: "#b3ab99", dark: "#77705f", rust: "#94714a", stain: "#2b2a24", tide: "#1d1f19" }, big: 13 },
+};
 export const STRIP_LAYERS = { paved: "asphalt", apron: "concrete" };
 // On Balanced one small picture a slot has to show both the ground at one's feet and the hill beyond, so each is drawn
 // this many times its real size (the rock the most: its cracks become the cliff's)

@@ -6,6 +6,7 @@
 import * as aircraft from "./aircraft.js";
 import * as upgrades from "./upgrades.js";
 import * as sea from "./sea.js";
+import * as hull from "./hull.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
 import * as weather from "./weather.js";
@@ -25,7 +26,7 @@ import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -58,7 +59,13 @@ export function validateContent(C = CONTENT) {
         str(`${w}.name`, a.name); str(`${w}.desc`, a.desc); hex(`${w}.paint`, a.paint);
         int(`${w}.cost`, a.cost, 0); num(`${w}.mass`, a.mass, 300, 5000);
         for (const k of ["S", "drag", "thrust", "prop", "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
-        num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 0, 20);
+        num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 1 - BASE.crates, 20);
+        // a flying boat, and how it stalls and sounds
+        if (a.hull !== undefined && C.hull && !C.hull.HULLS[a.hull]) bad(`${w}.hull`, `no hull called ${a.hull} in data/hull.js`);
+        for (const u of a.without || []) if (!C.upgrades.UPGRADES.some(x => x.id === u)) bad(`${w}.without`, `${u} is not an upgrade`);
+        if (a.hull && !(a.without || []).includes("floats")) bad(`${w}.without`, "a flying boat has no use for floats");
+        for (const [k, lo, hi] of [["drop", 0, 2], ["stall", 0, 2], ["pull", 0.1, 0.5], ["settle", 0, 100]]) if (a[k] !== undefined) num(`${w}.${k}`, a[k], lo, hi);
+        if (a.sound) { num(`${w}.sound.pitch`, a.sound.pitch, 0.4, 3); num(`${w}.sound.bark`, a.sound.bark, 1, 8); num(`${w}.sound.gain`, a.sound.gain, 0.2, 2); }
     }
 
     // the sea's waves and the floats (world/waves.js, flight/physics.js)
@@ -101,6 +108,33 @@ export function validateContent(C = CONTENT) {
         for (const k of ["damp", "lift", "side", "slam", "dig", "digV"]) num(`sea.FLOATS.${k}`, FLOATS[k], 0, 100000);
         num("sea.FLOATS.drag[0]", FLOATS.drag[0], 0, 1000); num("sea.FLOATS.drag[1]", FLOATS.drag[1], 0, 1000); num("sea.FLOATS.drag[2]", FLOATS.drag[2], 0, 5000); num("sea.FLOATS.plane", FLOATS.plane, 0, 1);
         num("sea.FLOATS.spray[0]", FLOATS.spray[0], 0, 50); num("sea.FLOATS.spray[1]", FLOATS.spray[1], FLOATS.spray[0] + 0.1, 80);
+    }
+
+    // the flying boats' hulls (flight/hull.js)
+    if (C.hull) for (const [id, H] of Object.entries(C.hull.HULLS)) {
+        const w = `hull.${id}`, G = H.gear, users = Object.values(AIRCRAFT).filter(a => a.hull === id);
+        num(`${w}.ride`, H.ride, 0.3, 4); num(`${w}.float`, H.float, 0, 3);
+        if (!Array.isArray(G.at) || G.at.length < 3 || G.at.length > 4) bad(`${w}.gear.at`, "three wheels: right main, left main, nose; and perhaps a tail bumper");
+        else {
+            G.at.forEach((p, i) => p.forEach((v, k) => num(`${w}.gear.at[${i}][${k}]`, v, -6, 6)));
+            if (!(G.at[0][0] > 0 && G.at[1][0] === -G.at[0][0] && G.at[2][2] < 0 && G.at[0][2] > 0)) bad(`${w}.gear.at`, "the mains left and right behind the centre of gravity, the nose wheel ahead of it");
+            const keel = Math.min(...H.points.map(p => p.y));
+            if (!(G.at.slice(0, 3).every(p => p[1] < keel - 0.1) && G.at.every(p => p[1] + G.fold > keel))) bad(`${w}.gear`, "down, the wheels stand at least 0.1 m below the keel; folded, above it");
+            if (!(H.ride < -G.at[0][1] && H.ride > -G.at[0][1] - 0.32)) bad(`${w}.ride`, "the legs must be a little compressed at rest");
+        }
+        num(`${w}.gear.fold`, G.fold, 0.1, 2); num(`${w}.gear.time`, G.time, 0.2, 10); num(`${w}.gear.cd`, G.cd, 0, 0.1);
+        for (const k of ["below", "look", "reach", "shoal", "slow"]) num(`${w}.auto.${k}`, H.auto[k], 0.1, 1000);
+        if (G.time * 3 > H.auto.look) bad(`${w}.auto.look`, "the wheels need three times their travel to be sure of being down");
+        if (!H.points.some(p => p.bow) || !H.points.some(p => p.aft) || !H.points.some(p => p.sponson) || !H.points.some(p => p.tip)) bad(`${w}.points`, "needs a bow, an afterbody, sponsons and wing tips");
+        H.points.forEach((p, i) => { const at = `${w}.points[${i}]`; num(`${at}.x`, p.x, 0.02, 12); num(`${at}.y`, p.y, -3, 3); num(`${at}.z`, p.z, -8, 8); num(`${at}.depth`, p.depth, 0.1, 2); num(`${at}.buoy`, p.buoy, 0, 50000); num(`${at}.plate`, p.plate, 0, 3); num(`${at}.tilt`, p.tilt, 0, 1); });
+        // it must float every aircraft that uses it, loaded, with something to spare
+        const lift = 2 * H.points.filter(p => !p.tip).reduce((s, p) => s + p.buoy, 0) / 9.81;
+        for (const a of users) if (lift < 1.6 * (a.mass + 50 * (BASE.crates + a.crates + 4))) bad(`${w}.points`, `the hull displaces ${Math.round(lift)} kg: too little to carry ${a.name} loaded`);
+        for (const k of ["skim", "rho", "most", "damp", "hump", "humpV", "skin", "slow", "side", "slam", "dig", "digV", "tipDeep", "lean"]) num(`${w}.${k}`, H[k], 0, 100000);
+        num(`${w}.face`, H.face, 0, 1); num(`${w}.slide`, H.slide, 0, 1); num(`${w}.vent[2]`, H.vent[2], 0, 1);
+        for (const [k, r] of [["vent", H.vent], ["rudder.slow", H.rudder.slow], ["spray.v", H.spray.v]]) if (!(r[0] >= 0 && r[1] > r[0])) bad(`${w}.${k}`, "from a lower speed to a higher one");
+        num(`${w}.rudder.push`, H.rudder.push, 0, 1000); num(`${w}.rudder.least`, H.rudder.least, 0, 10);
+        if (!H.hard.length) bad(`${w}.hard`, "what must not hit anything"); H.hard.forEach((h, i) => { str(`${w}.hard[${i}]`, h[0]); for (let k = 1; k < 4; k++) num(`${w}.hard[${i}][${k}]`, h[k], -10, 10); });
     }
 
     // upgrades
@@ -702,10 +736,15 @@ export function validateContent(C = CONTENT) {
                 else if (f.how === "near") { num(`${k}.r`, f.r, 25, 3000); if (f.agl === undefined && f.below === undefined) bad(k, "needs a height: agl or below"); }
                 else if (f.how === "land") { if (!I.places.some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
                 else if (f.how === "see") { if (!I.herds || !I.herds.some(h => h.species === f.species)) bad(`${k}.species`, `no ${f.species} lives here`); }
-                else bad(`${k}.how`, "gate, near, land or see");
+                else if (f.how === "run") { num(`${k}.within`, f.within, 5, 600); if (!Array.isArray(f.gates) || f.gates.length < 2) bad(`${k}.gates`, "a row of two gates or more"); else f.gates.forEach((g, i) => { pt(`${k}.gates[${i}]`, g.at); num(`${k}.gates[${i}].hdg`, g.hdg, 0, 360); num(`${k}.gates[${i}].w`, g.w, 8, 300); num(`${k}.gates[${i}].y[1]`, g.y[1], g.y[0] + 15, 2500); }); }
+                else bad(`${k}.how`, "gate, run, near, land or see");
+                if (f.hours) { num(`${k}.hours[0]`, f.hours[0], 0, 24); num(`${k}.hours[1]`, f.hours[1], f.hours[0] + 0.5, 24); }
             }
             if (I.finds.length) { int(`${w}.complete.coins`, I.complete.coins, 0, 5000); str(`${w}.complete.text`, I.complete.text); }
-            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if (L.move === "circle" && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); }
+            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "leap"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if (L.move === "circle" && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); }
+            if (I.word && !ISLES.some(o => o.key === I.word && o !== I && o.finds.length)) bad(`${w}.word`, `${I.word} has nothing to find`);
+            if (I.stone && !C.surfaces.STONES[I.stone]) bad(`${w}.stone`, `${I.stone} is not a stone`); num(`${w}.detail`, I.detail || 1, 0.5, 3);
+            for (const [i, q] of (I.tones || []).entries()) { const k = `${w}.tones[${i}]`; pt(k, [q.at[0], q.at[2]]); num(`${k}.hz`, q.hz, 30, 800); q.with.forEach((h, j) => num(`${k}.with[${j}]`, h, q.hz, 1600)); num(`${k}.hear`, q.hear, 50, 6000); num(`${k}.loud`, q.loud, 0, 1); }
             if (I.clue && !ISLES.some(o => o.key === I.clue && o !== I && o.finds.length)) bad(`${w}.clue`, `${I.clue} has nothing to find`);
             // the great animals: their haunts, the trails between them, and the herds
             const haunts = I.haunts || {}, K = C.creatures;
@@ -716,7 +755,7 @@ export function validateContent(C = CONTENT) {
                 int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 10);
                 if (h.haunts) { if (!h.haunts.length) bad(k, "needs a haunt"); for (const q of h.haunts) if (!haunts[q]) bad(k, `${q} is not a haunt`); } else { pt(`${k}.at`, h.at); if (h.rings) h.rings.forEach((q, j) => { pt(`${k}.rings[${j}]`, q); num(`${k}.rings[${j}].r`, q[3], 60, 1500); }); else num(`${k}.r`, h.r, 50, 3000); }
             }
-            for (const [i, q] of (I.relics || []).entries()) if (!["nests", "prints", "amber"].includes(q.what)) bad(`${w}.relics[${i}]`, `${q.what} is not made`);
+            for (const [i, q] of (I.relics || []).entries()) if (!["nests", "prints", "amber", "bridge", "stair", "garden", "shrine", "junk"].includes(q.what)) bad(`${w}.relics[${i}]`, `${q.what} is not made`); else if (q.what === "bridge") { pt(`${w}.relics[${i}].from`, q.from, 3); pt(`${w}.relics[${i}].to`, q.to, 3); num(`${w}.relics[${i}].sag`, q.sag, 0, 40); num(`${w}.relics[${i}].wide`, q.wide, 0.5, 6); } else if (q.what === "stair") { q.path.forEach((p, j) => pt(`${w}.relics[${i}].path[${j}]`, p, 3)); num(`${w}.relics[${i}].wide`, q.wide, 0.5, 8); }
             for (const [i, p] of I.props.entries()) { const k = `${w}.props[${i}]`; pt(k, p.at); if (!p.pack && !Object.values(C.scenery.MODELS).some(m => m.includes(p.model))) bad(k, `${p.model} is not a model`); }
         }
         for (const t of ["high", "balanced"]) { const T = ET[t], w = `epic.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.far`, T.far, 1000, 30000); int(`${w}.cells`, T.cells, 8, 64); num(`${w}.split`, T.split, 0.3, 5); int(`${w}.relief`, T.relief, 128, 2048); int(`${w}.light`, T.light, 64, 1024); int(`${w}.workers`, T.workers, 1, 6); num(`${w}.trees.imp`, T.trees.imp, 200, 20000); num(`${w}.trees.mesh`, T.trees.mesh, 20, T.trees.imp); num(`${w}.trees.density`, T.trees.density, 0, 1); int(`${w}.mirror`, T.mirror, 0, 40); }

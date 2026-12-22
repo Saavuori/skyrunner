@@ -44,6 +44,11 @@ body.hudmore #more{display:flex}
 @keyframes blink{50%{opacity:.35}}
 /* the contract in hand: a short chip; the whole line for a while when it changes, or on a tap */
 /* the approach: the runway, the wind and the speed, as a line of cues */
+/* a flying boat's wheels: what they are doing and why; a tap goes from automatic to down, to up (ui/hud.js) */
+#bGear{display:flex;align-items:center;gap:7px;padding:3px 12px 3px 8px;border:0;border-radius:999px;background:rgba(22,104,74,.78);color:#fff;font:700 12px/1.4 Barlow,sans-serif;letter-spacing:.03em;white-space:nowrap;pointer-events:auto;cursor:pointer;text-shadow:none}
+#bGear[hidden]{display:none}#bGear[data-g="up"]{background:rgba(17,92,142,.8)}#bGear.wrong{background:var(--warn)}
+#bGear svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bGear.move svg{animation:blink .5s steps(2) infinite}
+#bGear .up,#bGear[data-g="up"] .dn{display:none}#bGear[data-g="up"] .up{display:inline}
 #cue{display:none;align-items:center;gap:10px;padding:5px 14px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:700 13px/1.25 Barlow,sans-serif;white-space:nowrap;max-width:100%;text-shadow:none}
 #cue.show{display:flex}
 #cue b{font:var(--t2) "Russo One",sans-serif;color:var(--gold)}
@@ -312,6 +317,7 @@ body.editing #trim{display:flex}
 #mapTitle b{font:17px "Russo One",sans-serif;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mapTitle span{font-size:13px;font-weight:700;color:rgba(255,255,255,.8)}
 .mbtn{pointer-events:auto;flex:none;width:48px;height:48px;min-height:48px;padding:0;display:grid;place-items:center;background:rgba(11,34,54,.86);border:2px solid rgba(255,255,255,.18);border-radius:14px;font-size:22px;line-height:1}
+.mbtn[hidden],#mapLegend[hidden]{display:none}
 .mbtn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mbtn[aria-expanded="true"]{background:var(--gold);border-color:var(--gold)}.mbtn[aria-expanded="true"] svg{stroke:var(--navy)}
 #mapLayers{position:absolute;z-index:2;top:calc(max(10px,env(safe-area-inset-top)) + 58px);right:max(10px,env(safe-area-inset-right));width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 90px);overflow:auto;background:#14324c;border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px;touch-action:pan-y}

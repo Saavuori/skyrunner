@@ -707,7 +707,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         types.bad.join("; ") || `40 islands: ${Object.entries(types.count).map(([k, v]) => `${v} ${k}`).join(", ")}; clifftop strips at ${types.high.map(h => Math.round(h)).join(", ")} m; every strip flat and both approaches clear`);
 
     const planes = {};
-    for (const id of ["runner", "bush", "twin"]) planes[id] = await page.evaluate(id => {
+    for (const id of ["runner", "bush", "twin", "tide"]) planes[id] = await page.evaluate(id => {
         const s = __sky; s.save.plane = id; s.spec();
         const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap, glide: T.idleGlide(65), top: T.topSpeed() };
         s.save.plane = "runner"; s.spec();
@@ -719,6 +719,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const glideOf = p => p.glide ? p.glide.ratio : 0, topOf = p => p.top ? p.top.kt : 0;
     check("every aircraft glides like a light plane, the bush plane slowest in the cruise", ["runner", "bush", "twin"].every(id => glideOf(P[id]) > 8 && glideOf(P[id]) < 11) && topOf(P.bush) < topOf(P.runner) - 5 && topOf(P.twin) > topOf(P.runner),
         ["runner", "bush", "twin"].map(id => `${id}: ${glideOf(P[id]).toFixed(1)} to 1 idling, ${topOf(P[id]).toFixed(0)} kt flat out`).join("; "));
+    check("the flying boat is slow, carries less, and mushes where the others stall", P.tide.paved && m(P.tide.paved) < m(P.runner.paved) * 1.15 && P.tide.vs === null && topOf(P.tide) < topOf(P.runner) && topOf(P.tide) > 85 && glideOf(P.tide) > 8 && glideOf(P.tide) < 11 && P.tide.crates === P.runner.crates - 2,
+        `paved take-off ${m(P.tide.paved)} m, held up at idle it never reaches the angle where the others let go, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
@@ -948,6 +950,66 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
         return out;
     });
+    // developer mode's map: every place shown, found or not, with nothing written to the save; and teleporting from it:
+    // to an island's strip far down the chain, over the hidden island's hills, over the sea, and round the planet
+    const dmap = await page.evaluate(async () => {
+        const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), st = s.st, out = {};
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest, finds: sv.finds || [], dev: !!sv.dev }));
+        const blank = s.epic.epicIsle("blank"), far = s.island(12), what = () => JSON.stringify([sv.places, sv.leads, sv.visited, sv.finds, sv.at]);
+        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], dev: false });
+        s.refreshLand(); s.respawn(); s.arrive();
+        const ids = () => s.atlas.model.places.map(p => p.id), act = a => $("mapSheet").querySelector(`[data-act="${a}"]`);
+        s.map.hub();
+        out.off = { n: ids().length, far: ids().includes(far.id), blank: ids().includes(blank.main.id), fog: !!s.atlas.model.fog, world: !$("mapWorld").hidden, sheet: s.map.sheetHtml(blank.main.id) };
+        s.map.tap(5, 300); out.off.spot = s.atlas.spot; out.off.refuses = !s.teleportStrip(far) && !s.teleportAir(blank.main.u || s.devmode.unitOf(0, 9000)) && s.state === "hangar";
+        s.map.close(); sv.dev = true;
+        const before = what();
+        s.map.hub();
+        const all = ids(), want = s.devmode.homePlaces().map(p => p.id);
+        out.on = { n: all.length, missing: want.filter(id => !all.includes(id)), hidden: s.epic.epicPlaces().filter(p => p.hidden && all.includes(p.id)).length, fog: !!s.atlas.model.fog, world: !$("mapWorld").hidden };
+        s.map.select(blank.main.id);
+        out.on.sheet = [/Not found yet/.test($("mapSheet").textContent), $("mapSheet").textContent.includes(blank.main.name), !!act("tpair"), !act("dest")];
+        s.map.select(far.id); out.on.same = what() === before;
+        const pose = () => ({ state: s.state, atlas: s.atlas.open, x: st.pos.x, y: st.pos.y, z: st.pos.z, g: s.groundAt(st.pos.x, st.pos.z), v: st.vel.length(), at: sv.at, same: what() === before });
+        const settle = secs => { for (let i = 0; i < secs * 60; i++) s.tick(1 / 60); };
+        // to the strip: parked there, on an island built for it, and still there after the wheels have settled
+        act("tpstrip").click(); settle(2);
+        out.strip = Object.assign(pose(), { on: (s.parkedOn ? s.parkedOn() : s.hub.parkedOn()) === far, up: st.pos.y - s.groundAt(st.pos.x, st.pos.z) });
+        // over the hidden island's highest ground, from a tapped point, in flight
+        let top = [0, 0, -1]; for (let x = -4000; x <= 4000; x += 400) for (let z = -4000; z <= 4000; z += 400) { const h = blank.C.ground(x, z); if (h > top[2]) top = [x, z, h]; }
+        s.map.flight(); s.map.select(null, { spot: { x: blank.X + top[0], z: blank.Z + top[1] } });
+        out.spotText = $("mapSheet").textContent; act("tpair").click();
+        out.hill = Object.assign(pose(), { top: top[2], off: Math.hypot(st.pos.x - blank.X - top[0], st.pos.z - blank.Z - top[1]) });
+        settle(3); out.hill.later = { state: s.state, clear: st.pos.y - s.groundAt(st.pos.x, st.pos.z), v: st.vel.length() };
+        // the Stone Choir: on the map with its strips, and over its stones, clear of everything within 1.5 km, wherever it is asked for
+        const ch = s.epic.epicIsle("choir"), cp = s.epic.epicPlaces().filter(p => ch.D.places.some(q => q.name === p.name)); let least = 1e9, slow = 0, tried = 0;
+        const G = []; for (let x = -4500; x <= 4500; x += 50) for (let z = -4500; z <= 4500; z += 50) { const g = ch.C.ground(x, z); if (g > 40) G.push([x, z, g]); }
+        for (let x = -4000; x <= 4000; x += 800) for (let z = -4000; z <= 4000; z += 800) {
+            const t0 = performance.now(), y = s.devmode.safeHeight(s.world.homeFrame, ch.X + x, ch.Z + z); slow = Math.max(slow, performance.now() - t0); tried++;
+            for (const q of G) if (Math.hypot(q[0] - x, q[1] - z) < 1400) least = Math.min(least, y - q[2]);
+        }
+        const org = ch.D.finds.find(f => f.id === "organist"); s.teleportAir(s.devmode.unitOf(ch.X + org.at[0], ch.Z + org.at[1]));
+        out.choir = Object.assign(pose(), { mapped: cp.length > 0 && cp.every(p => all.includes(p.id)), places: cp.length, least, slow, tried }); settle(3); out.choir.later = { state: s.state, clear: st.pos.y - s.groundAt(st.pos.x, st.pos.z) };
+        // open sea, then the far side of the planet and back to the last airstrip
+        s.teleportAir(s.devmode.unitOf(-30000, 30000)); out.sea = pose();
+        const a = s.devmode.unitOf(0, 0), anti = [-a[0], -a[1], -a[2]];
+        s.teleportAir(anti); out.anti = pose(); settle(1); s.frame && 0;
+        out.anti.fine = [st.pos.x, st.pos.y, st.pos.z, st.vel.x].every(Number.isFinite) && s.state === "fly";
+        s.map.flight(); out.anti.map = s.atlas.open; s.map.tap(200, 200); out.anti.spot = $("mapSheet").textContent; s.map.close(); $("bRespawn").click();
+        out.back = pose();
+        sv.dev = false; Object.assign(sv, keep); s.refreshLand(); s.respawn(); s.saves.persist(sv);
+        out.dropped = !s.land.includes(far);
+        return out;
+    });
+    check("developer mode's map shows every place and changes nothing", !dmap.off.far && !dmap.off.blank && dmap.off.fog && !dmap.off.world && dmap.off.sheet === "" && !dmap.off.spot && dmap.off.refuses
+        && dmap.on.n > dmap.off.n && !dmap.on.missing.length && dmap.on.hidden > 0 && !dmap.on.fog && dmap.on.world && dmap.on.sheet.every(Boolean) && dmap.on.same,
+        `${dmap.off.n} places without it, ${dmap.on.n} with it (${dmap.on.hidden} hidden strips), missing ${dmap.on.missing.join() || "none"}; the save the same ${dmap.on.same}; ${JSON.stringify(dmap.off.spot)} ${dmap.on.sheet}`);
+    const aloft = p => p.state === "fly" && !p.atlas && p.v > 40 && p.y >= Math.max(0, p.g) + 190;
+    check("developer mode teleports to a strip and into the air anywhere", dmap.strip.state === "fly" && dmap.strip.on && dmap.strip.up > 0 && dmap.strip.up < 4 && dmap.strip.at === "home.strip.00" && dmap.strip.same
+        && aloft(dmap.hill) && dmap.hill.off < 5 && dmap.hill.later.state === "fly" && dmap.hill.later.clear > 100 && aloft(dmap.sea) && aloft(dmap.anti) && dmap.anti.fine && dmap.anti.map && /Teleport here/.test(dmap.anti.spot) && dmap.back.at === "home.strip.00" && Math.abs(dmap.back.x) < 1500 && dmap.dropped,
+        JSON.stringify({ strip: dmap.strip, hill: dmap.hill, sea: dmap.sea, anti: dmap.anti, back: dmap.back, dropped: dmap.dropped }));
+    check("developer mode shows the Stone Choir and teleports over it clear of the stones", dmap.choir.mapped && aloft(dmap.choir) && dmap.choir.later.state === "fly" && dmap.choir.later.clear > 100 && dmap.choir.least > 150,
+        `${dmap.choir.places} places on the map ${dmap.choir.mapped}; from ${dmap.choir.tried} spots at least ${Math.round(dmap.choir.least)} m over everything within 1.4 km (${dmap.choir.slow.toFixed(0)} ms at most); ${JSON.stringify(dmap.choir.later)}`);
     check("the map opens from the hub and from the pause menu", amap.area.canvas && amap.button && amap.closed && amap.preview && amap.escape && amap.listSel && amap.pauseOffers && amap.flight.open && amap.flight.state === "paused" && amap.flight.mode === "flight" && amap.flight.after === "paused" && amap.keyM,
         `hub: the button ${amap.button}, ✕ back to the hub ${amap.closed}, the small copy ${amap.preview}, Escape ${amap.escape}, a place in the list ${amap.listSel}; in flight: the pause menu's Map ${amap.flight.open} (${amap.flight.state}), M ${amap.keyM}`);
     check("the destination panel hides what isn't known", amap.panel.lead.length === 0 && amap.panel.sighted.length === 0 && amap.panel.charted === 2 && amap.panel.leadSays && amap.panel.sightedSays && amap.flight.acts === 0
@@ -1012,7 +1074,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                     if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
                 }
             }
-            for (const f of D.finds) if (f.how === "gate") {
+            for (const f of D.finds.flatMap(q => q.how === "gate" ? [q] : (q.gates || []).map((g, i) => ({ ...g, id: q.id + " " + (i + 1) })))) {
                 gates++;
                 const nx = Math.sin(f.hdg * RAD), nz = -Math.cos(f.hdg * RAD);
                 // flown straight through the middle, 60 m either side of it, with 8 m to spare all round
@@ -1035,6 +1097,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const sum = isle.D.finds.reduce((n, f) => n + f.coins, 0) + isle.D.complete.coins;
         check("hidden things are found by flying through, near or at night, and pay once", steps.join() === "1,1,1" && back && !beside && !over && day === 0 && night === "lanterns" && again === 0 && paid === lan.coins && last.all && s.coins === sum && FI.complete(s, isle) && h0 === 2 && h1 === 4,
             `the arch counted once at every cadence and both ways, not beside or over it; the grove by day ${day}, by night ${night}, again ${again}; all ${isle.D.finds.length} pay ${s.coins} coins; ${h0} hints at first, ${h1} half way`);
+        // the Stone Choir: a row of arches counts when flown one after another, either way, at any cadence, and in time; what is
+        // there only at an hour of the day is found only then; and its notes make a chord that differs from place to place
+        const ch = E.epicIsle("choir"), row = ch.D.finds.find(f => f.id === "nave"), hour = (id, h) => { const f = ch.D.finds.find(q => q.id === id), p = { x: ch.X + f.at[0] + 20, y: 90, z: ch.Z + f.at[1] }; return FI.passes(ch, f, p, p, { clock: h }); };
+        // along the row's gates in the order given, v m/s, a look every `step` s
+        const fly = (order, v, step) => { const runs = {}, way = order.map(i => row.gates[i].at); let n = 0, t = 0; const a = way[0], b = way[1], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), pts = [[a[0] - (b[0] - a[0]) / L0 * 80, a[1] - (b[1] - a[1]) / L0 * 80], ...way]; const y = way[way.length - 1], x = way[way.length - 2], L1 = Math.hypot(y[0] - x[0], y[1] - x[1]); pts.push([y[0] + (y[0] - x[0]) / L1 * 80, y[1] + (y[1] - x[1]) / L1 * 80]);
+            let last = null; for (let k = 0; k + 1 < pts.length; k++) { const [p, q] = [pts[k], pts[k + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(L / (v * step)); for (let i = 0; i < m; i++) { const w = { x: ch.X + p[0] + (q[0] - p[0]) * i / m, y: 50, z: ch.Z + p[1] + (q[1] - p[1]) * i / m }; if (last && FI.passes(ch, row, last, w, { runs, t })) n++; last = w; t += step; } } return n; };
+        const flown = [fly([0, 1, 2, 3], 45, 0.05), fly([0, 1, 2, 3], 45, 0.5), fly([3, 2, 1, 0], 45, 0.1), fly([0, 1, 2, 3], 12, 0.5), fly([1, 2, 3], 45, 0.1)], stateless = FI.passes(ch, row, spot, spot, {});
+        const noon = [hour("junk", 9), hour("junk", 12), hour("junk", 14), hour("well", 12), hour("well", 18)].map(Number).join("");
+        const heard = (x, z) => ch.D.tones.filter(q => E.toneAt(q, Math.hypot(q.at[0] - x, q.at[1] - 60, q.at[2] - z)) > 0.02).map(q => Math.round(q.hz)).join("+");
+        const chords = [heard(-300, -300), heard(1800, 700), heard(600, 2600), heard(9000, 0)];
+        check("the Stone Choir's rows, hours and notes", flown.join() === "1,1,1,0,0" && !stateless && noon === "01001" && new Set(chords).size === 4 && chords[0] && chords[1].includes("49") && !chords[3],
+            `the Nave end to end, at two cadences and backwards ${flown.slice(0, 3).join()}, too slowly ${flown[3]}, joined half way ${flown[4]}; the junk at 9, 12 and 14 h and the swifts at 12 and 18 h: ${noon}; chords ${chords.map(c => c || "silence").join(" / ")} Hz`);
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
@@ -1104,14 +1178,20 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             for (let i = 0; i < 20 * 40; i++) w.step(dt, null);
             check("animals that look up turn their heads towards the aircraft, and back", L.length > 3 && on === L.length && turned > 0 && most <= 1.001 && quick <= 1.001 && h.all.every(a => Math.abs(a.gaze) < 0.02), `${on} of ${L.length} that looked were turned to it, ${turned} well round; at most ${(most * 100).toFixed(0)}% of the neck's reach and ${(quick * 100).toFixed(0)}% of its speed; all straight again`);
         }
-        // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret
-        const V = E.epicIsle("veilcrown"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
-        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
-        for (const f of V.D.finds) FI.record(s, V, f); const led = D.followClue(s, "veilcrown").join(), twice = D.followClue(s, "veilcrown").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        // its finds: seen or flown to; and the clues: Veilcrown's last secret points to the Stone Choir, which is there for all to see but
+        // is talked of nowhere before; the Stone Choir's to The Blank, which nobody sights until then
+        const V = E.epicIsle("veilcrown"), K = E.epicIsle("choir"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
+        D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank" || l.id === "epic.choir"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
+        for (const f of V.D.finds) FI.record(s, V, f); const first = D.followClue(s, "veilcrown").join(), sees = D.survey({ places: {}, leads: [], visited: [], finds: [] }, D.newSurvey(), { x: K.X + 12000, y: 300, z: K.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
+        for (const f of K.D.finds) FI.record(s, K, f); const led = D.followClue(s, "choir").join(), twice = D.followClue(s, "choir").length, after = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 0.5).map(f => f.id).join();
         const here = { x: B.X + 1400, y: 120, z: B.Z - 200 }, saw = FI.look(s, here, here, { seen: new Set(["sauropod"]) }).map(r => r.f.id).join(), none = FI.look(s, here, here, { seen: null }).length;
         // someone who lands there unled has found it
         const u = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0 }; D.visit(u, "epic.blank.strip.bar");
-        check("The Blank is on no chart until Veilcrown's last secret points to it", !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, seen in passing ${past}; the clue leads to ${led}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
+        // a save from before the Stone Choir: Veilcrown done and The Blank led to: The Blank stays known, and word of the Choir comes
+        // with the next landing
+        const w = { places: {}, leads: [{ id: "epic.blank", from: null }], visited: ["home.strip.00", "home.strip.01"], finds: V.D.finds.map(f => FI.findId(V, f)), coins: 0, at: "home.strip.01" }; D.visit(w, "home.strip.02");
+        const kept = D.clued(w, E.epicPlaces().find(p => p.id === "epic.blank")) && w.leads.some(l => l.id === "epic.choir");
+        check("Veilcrown's last secret points to the Stone Choir, and the Stone Choir's to The Blank, which is on no chart before", first === "epic.choir" && /epic\.choir/.test(sees) && kept && !before && !past && led === "epic.blank" && twice === 0 && after === "epic.blank" && saw === "longnecks" && none === 0 && D.level(u, "epic.blank") === D.VISITED, `rumoured ${before}, The Blank seen in passing ${past}; the first clue leads to ${first}, the second to ${led}; an older save keeps its way ${kept}; then sighted: ${after}; a longneck seen: ${saw}; landed on unled: visited`);
     }
     // in the game: sighted from far off for its height, charted, landed on; the hidden strip a find; one way in and out; the
     // rock and the lake are solid
@@ -1668,7 +1748,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const ac = await page.evaluate(async () => {
         const s = window.__sky, out = {}, keep = s.save.plane, V = s.st.pos.constructor;
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
-        for (const id of ["runner", "bush", "twin"]) {
+        for (const id of ["runner", "bush", "twin", "tide"]) {
             await s.wantModels(id);
             const R = s.rigFor(id), F = s.lodFor(id), o = out[id] = {};
             if (!R) { o.loaded = false; continue; }
@@ -1700,16 +1780,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // wheel's contact with the ground, in the plane's frame)
         const box = new (await import("three")).Box3();
         out.tyres = {};
-        for (const id of ["runner", "bush", "twin"]) {
-            s.save.plane = id; s.dress(s.save.up);
+        for (const id of ["runner", "bush", "twin", "tide"]) {
+            s.save.plane = id; s.spec(); s.dress(s.save.up);
             const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
             P.position.set(0, 0, 0); P.quaternion.identity();
             const comp = s.WHEELS.slice(0, 3).map(w => w.comp);
             s.poseAircraft({ ...s.REST, comp }, 0); P.updateMatrixWorld(true);
-            out.tyres[id] = R.gear.map((x, i) => { box.setFromObject(x.wheel, true); return +(box.min.y - (s.WHEELS[i].p.y + comp[i])).toFixed(3); });
+            out.tyres[id] = R.gear.map((x, i) => { box.setFromObject(x.wheel, true); return +(box.min.y - (s.wheelAt(i).y + comp[i])).toFixed(3); });
             P.position.copy(keepP); P.quaternion.copy(keepQ);
         }
-        s.save.plane = "runner"; s.dress(s.save.up); s.respawn(); s.setCam("chase", true);
+        s.save.plane = "runner"; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("chase", true);
         run(2);
         const R = s.AIR.rig;
         s.setCam("cockpit", true); run(3);
@@ -1722,8 +1802,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.seat = {};
         const T = await import("three"), rc = new T.Raycaster();
         const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-        for (const id of ["runner", "bush", "twin"]) {
-            s.save.plane = id; s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
+        for (const id of ["runner", "bush", "twin", "tide"]) {
+            s.save.plane = id; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
             const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
             const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
             if (R.props[0].side === "") {
@@ -1737,12 +1817,27 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 }
             }
             out.seat[id] = o;
+            // the Tide Runner's cabin holds a 180 cm pilot (it is flown in VR too): rays from the eye to everything drawn, glass and all
+            if (id === "tide") {
+                s.unbake(R.root);   // (the separate parts: rays against the merged, skinned ones take minutes)
+                const all = [], side = new Map(); R.root.updateWorldMatrix(true, true);
+                R.root.traverse(m => { if (m.isMesh && shown(m)) { all.push(m); if (!side.has(m.material)) { side.set(m.material, m.material.side); m.material.side = T.DoubleSide; } } });
+                const E = R.root.worldToLocal(e.clone()), Q = R.root.getWorldQuaternion(new T.Quaternion());
+                const gap = (p, d) => { rc.set(R.root.localToWorld(new V(...p)), new V(...d).normalize().applyQuaternion(Q)); rc.far = 30; const h = rc.intersectObjects(all, false)[0]; return h ? h.distance : 99; };
+                const room = (dx, dz) => { let g = 9; for (let a = 0; a < 6.28; a += 0.4) for (let b = 0; b < 2; b += 0.25) { const d = [0.08 * Math.cos(a) * Math.sin(b), 0.12 * Math.cos(b), 0.125 * Math.sin(a) * Math.sin(b)]; g = Math.min(g, gap([E.x + dx, E.y, E.z + 0.045 + dz], d) - Math.hypot(...d)); } return g; };
+                // (past the windscreen's glass: from the eye the first thing met that isn't glass)
+                const solid = all.filter(m => !m.material.transparent); let down = 0;
+                for (; down < 40; down += 0.5) { rc.set(R.root.localToWorld(E.clone()), new V(0, -Math.tan(down / 57.3), -1).normalize().applyQuaternion(Q)); rc.far = 30; if (rc.intersectObjects(solid, false).length) break; }
+                out.cabin = { roof: gap([E.x, E.y, E.z], [0, 1, 0]), side: gap([E.x, E.y, E.z], [-1, 0, 0]), elbow: gap([0, -0.05, -1], [1, 0, 0]) + gap([0, -0.05, -1], [-1, 0, 0]), upright: room(0, 0), left: room(-0.15, 0), right: room(0.15, 0), ahead: room(0, -0.15), down, stick: E.z - R.root.worldToLocal(new T.Box3().setFromObject(R.root.getObjectByName("StickL"), true).getCenter(new V())).z };
+                side.forEach((v, m) => { m.side = v; });
+                s.dress(s.save.up);
+            }
         }
         s.setCam("chase", true);
-        s.save.plane = keep; s.dress(s.save.up);
+        s.save.plane = keep; s.spec(); s.dress(s.save.up);
         return out;
     });
-    for (const id of ["runner", "bush", "twin"]) {
+    for (const id of ["runner", "bush", "twin", "tide"]) {
         const o = ac[id], m = o.moved || {};
         check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : 1) && o.panel && o.flown,
             o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
@@ -1752,6 +1847,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
     }
     check("the models' tyres sit on the ground at rest", Object.values(ac.tyres).every(t => t.length === 3 && t.every(d => Math.abs(d) < 0.06)), Object.entries(ac.tyres).map(([k, t]) => `${k} ${t.join(", ")}`).join("; ") + " m from the physics' wheel contacts (right, left, nose)");
+    { const c = ac.cabin, cm = v => (v * 100).toFixed(0);
+        check("a 180 cm pilot fits the Tide Runner's cabin", c && c.roof > 0.17 && c.side > 0.25 && c.elbow > 1.1 && c.down >= 13 && c.stick > 0.45 && c.stick < 0.65 && [c.upright, c.left, c.right, c.ahead].every(g => g > 0.02),
+            c && `over the eye ${cm(c.roof)} cm, beside it ${cm(c.side)}, ${cm(c.elbow)} between the sides at the elbows, stick ${cm(c.stick)} ahead; round the head ${cm(c.upright)} upright, ${cm(c.left)}, ${cm(c.right)} and ${cm(c.ahead)} leaning 15 cm left, right and ahead; clear view to ${c.down}° below the horizon`); }
     check("from the seat the spinner is hidden and no propeller disc hangs in the windscreen", Object.values(ac.seat).every(o => o.seen.length === 0 && o.discs && o.proc),
         Object.entries(ac.seat).map(([k, o]) => `${k}: ${o.seen.length ? "spinner seen" : o.first ? `spinner behind ${o.first}` : "propellers on the wings"}, disc ${o.discs ? "hidden" : "drawn"}, procedural cockpit ${o.proc ? "hidden" : "drawn"}`).join("; "));
     check("the cockpit camera sits behind the panel", ac.eye.behindPanel && ac.eye.abovePanel, `eye at y ${ac.eye.y}, z ${ac.eye.z} in the model; the panel at z ${ac.eye.panelZ}`);
@@ -1764,12 +1862,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
         bad.missions.CRATE = 0; bad.pay.PAY.perKgKm = -1; bad.pay.LEVELS[4].mult = 1.2; bad.pay.LEVELS[1].mult = 1.1; bad.pay.DIFFICULTY.surface.grass = "lots"; bad.pay.LANDING.heavy = 2; bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport"; bad.terrain.TIERS.balanced.cells = 24; bad.terrain.HEIGHT.home.cap = -10;
         bad.bases.FIXES[0].adds = "spaceport"; bad.bases.KINDS.hub = { demand: 1 }; bad.bases.REPOSITION.perKm = -1;
+        bad.hull.HULLS.tide.hump = -1; bad.aircraft.AIRCRAFT.tide.without = ["wheels"];
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
     check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, pay, islands, weather, control profiles, services and the planet's geography all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap", "bases.FIXES.hangar.adds", "bases.KINDS.hub.price", "bases.REPOSITION.perKm"];
+    const want = ["aircraft.bush.mass", "hull.tide.hump", "aircraft.tide.without", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap", "bases.FIXES.hangar.adds", "bases.KINDS.hub.price", "bases.REPOSITION.perKm"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with eighteen mistakes, six of them in the pay table and the crate, three in the airstrips' table`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with twenty mistakes, six of them in the pay table and the crate, three in the airstrips' table`);
 
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
@@ -2172,6 +2271,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         for (let k = 0; k < 60; k++) {
             W.teleport(W.along(500 + k * 6, 165 + (k % 10) * 0.5), 1200, 165 * Math.PI / 180, 0);
             await step(6); await wait(10);
+            // (a busy PC's workers get their time: the hop is over once its nearest tiles are in, or after a second)
+            for (let i = 0, m = W.info().made; i < 60 && !W.idle() && W.info().made < m + 4; i++) { await step(); await wait(15); }
             const I = W.info(); most = Math.max(most, I.cached); mb = Math.max(mb, I.mb); slots = Math.max(slots, I.slots);
             meshes = Math.max(meshes, [...ST.cache.values()].filter(r => r.slot != null).length);
         }
@@ -2442,7 +2543,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     // the aircraft models fail to download: the game starts with the procedural plane, which flies and is dressed
     {
-        const fp = await browser.newPage({ viewport: { width: 640, height: 360 } }), ferr = [];
+        // no service worker here: on a busy PC it had the page before the models were asked for, and its own fetches get past
+        // the page's route
+        const fctx = await browser.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" }), fp = await fctx.newPage(), ferr = [];
         fp.on("pageerror", e => ferr.push(e.message));
         await fp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await fp.route(/\/assets\/aircraft\/.*\.glb(\?|$)/, r => r.abort());
@@ -2461,13 +2564,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 s.setCam("cockpit", true); run(2); const cockpit = s.cockpit.visible; s.setCam("chase", true);
                 for (let i = 0; i < 60; i++) s.tick(1 / 60);
                 run(2);
-                return { rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+                // the flying boat has a likeness of its own: shown, batched, flown, with its wheels, wings and water rudder moving
+                const keepP = s.save.plane; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); run(3);
+                const B = s.boat, q = () => { const o = []; B.traverse(x => { if (x.userData.fold) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); }; let draws = 0;
+                B.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; draws++; } });
+                s.poseAircraft(s.REST, 0); const q0 = q(); s.poseAircraft({ ...s.REST, gear: 0, fold: 1 }, 0); const q1 = q(); s.poseAircraft(s.REST, 0);
+                s.setCam("cockpit", true); run(2); const seat = B.visible && !s.cockpit.visible; s.setCam("chase", true); run(2);
+                const tide = { shown: s.modelRoot() === B && B.visible, moves: q0 !== q1, draws, seat, state: s.state };
+                s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible;
+                return { tide, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
             });
             check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
+            check("without its model the flying boat has a likeness made in code", fb.tide.shown && fb.tide.moves && fb.tide.seat && fb.tide.gone && fb.tide.draws < 60 && fb.tide.state === "fly", JSON.stringify(fb.tide));
             check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }
-        await fp.close();
+        await fctx.close();
     }
 
     // ---------- step 5a-5: settlements and airfields on generated land (world/sites.js, world/fields.js) ----------
@@ -2815,6 +2927,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
+        // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
+        { const { fly, judge } = require("./tide.js"); judge(await page.evaluate(fly), check); }
         // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
         // a float target at 1,024 points and read back, against the model the floats ride
         const gpu = await page.evaluate(async () => {
@@ -3294,13 +3408,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
             check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
-            // Veilcrown drawn, on the GPU: from Home Key one mesh; over its lake the tiles, the relief and light maps, the
+            // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
             const isle = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("veilcrown"), V3 = s.st.pos.constructor, out = {}; let now = performance.now();
                 const frame = () => window.__raf(now += 16);
                 await s.sceneryReady(60000);
-                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = [...s.epic.EL.views.values()][0]; out.farShown = !!(V.far && V.far.visible); out.strips = s.land.filter(l => l.epic).length;
+                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
                 out.in = await s.epic.ready(frame, 90000); frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
@@ -3320,9 +3434,18 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 return out;
             });
             check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
-            const iv = isle.in.views[0] || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
-                `from Home Key one mesh; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
+            const cho = await gp.evaluate(async () => {
+                const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 }; out.in = await s.epic.ready(frame, 90000);
+                const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
+                out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; out.queue = out.in.queue; delete out.in; s.freeCam = null; s.state = "fly";
+                return out;
+            });
+            check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
