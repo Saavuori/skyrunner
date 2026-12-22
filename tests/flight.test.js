@@ -983,7 +983,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const ch = s.epic.epicIsle("choir"), cp = s.epic.epicPlaces().filter(p => ch.D.places.some(q => q.name === p.name)); let least = 1e9, slow = 0, tried = 0;
         const G = []; for (let x = -4500; x <= 4500; x += 50) for (let z = -4500; z <= 4500; z += 50) { const g = ch.C.ground(x, z); if (g > 40) G.push([x, z, g]); }
         for (let x = -4000; x <= 4000; x += 800) for (let z = -4000; z <= 4000; z += 800) {
-            const t0 = performance.now(), y = s.devmode.safeHeight(s.homeFrame, ch.X + x, ch.Z + z); slow = Math.max(slow, performance.now() - t0); tried++;
+            const t0 = performance.now(), y = s.devmode.safeHeight(s.world.homeFrame, ch.X + x, ch.Z + z); slow = Math.max(slow, performance.now() - t0); tried++;
             for (const q of G) if (Math.hypot(q[0] - x, q[1] - z) < 1400) least = Math.min(least, y - q[2]);
         }
         const org = ch.D.finds.find(f => f.id === "organist"); s.teleportAir(s.devmode.unitOf(ch.X + org.at[0], ch.Z + org.at[1]));

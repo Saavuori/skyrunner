@@ -59,6 +59,8 @@ The third of the Sleeping Isles to be built (`docs/EPIC_ISLANDS.md` has where ev
 - **The scanned rock's first island:** cliffs, grass, sand and forest floor from the surface library, over the island's own colours.
 - **Animals:** four new models (a dolphin, a turtle, a monkey, a tropicbird), swifts that gather at dusk, dolphins that leap in schools.
 - **The way on:** Veilcrown's last secret points here, and this island's to The Blank. Saves that were already led to The Blank keep it.
+- **Put right on the way:** the scanned rock no longer speckles on WebGL2 (on Home as well), and developer mode's teleport clears the
+  authored islands' narrow pillars and ridges.
 
 ## Prehistoric animals for the epic islands (22 December 2026)
 

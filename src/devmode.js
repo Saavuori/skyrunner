@@ -42,7 +42,7 @@ export function groundOver(u) {
     return g;
 }
 // a height to appear at over u: CLEAR over the highest ground and rock within 1.5 km, and never under LOW
-const CLEAR = 200, LOW = 300, AROUND = [500, 1000, 1500], STEP = 60;
+const CLEAR = 200, LOW = 300, AROUND = [500, 1000, 1500], STEP = 40;
 export function safeHeight(F, x, z) {
     let top = groundOver(F.toUnit(x, z));
     for (const r of AROUND) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; top = Math.max(top, groundOver(F.toUnit(x + Math.sin(a) * r, z + Math.cos(a) * r))); }
