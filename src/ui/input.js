@@ -1,7 +1,8 @@
 import { $, clamp, smooth } from "../util.js";
-import { profile, save } from "../progress.js";
+import { SP, profile, save } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { _f, st } from "../flight/physics.js";
+import { cycleGear } from "../flight/hull.js";
 import { openFlightMap, pauseGame, play, resumeGame, state } from "../game.js";
 import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
@@ -24,6 +25,7 @@ addEventListener("keydown", e => {
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (state === "fly") {
         if (e.code === "KeyF") cycleFlaps();
+        if (e.code === "KeyG") cycleGear();
         if (e.code === "KeyB" || e.code === "KeyX") brakeOn = !brakeOn;
         if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
@@ -69,6 +71,7 @@ thrEl.addEventListener("pointerup", relThr); thrEl.addEventListener("pointercanc
 const bBrake = $("bBrake");
 bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
 $("bFlap").addEventListener("click", () => cycleFlaps());
+$("bGear").addEventListener("click", () => cycleGear());
 // trim: hold a button (or [ and ] on a keyboard) to wind the trim; with assists off it is how you take the load off the stick
 const trimIn = { up: 0, dn: 0 };
 for (const [id, k] of [["bTrimUp", "up"], ["bTrimDn", "dn"]]) {
@@ -95,6 +98,7 @@ export function pollInput() {
         if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
         else if (state === "fly") {
             if (a === "flaps") cycleFlaps();
+            else if (a === "gear") cycleGear();
             else if (a === "brake") brakeOn = !brakeOn;
             else if (a === "camera") cycleCam(1);
             else if (a === "cameraBack") cycleCam(-1);
@@ -118,7 +122,7 @@ export function readControls(dt) {
     const tk = I.tiltSens || 1, tx = tilt.on ? shape(clamp(tilt.x * tk, -1, 1), Object.assign({}, C, { dead: Math.max(0.04, I.dead) })) : 0, ty = tilt.on ? shape(clamp(tilt.y * tk, -1, 1), Object.assign({}, C, { dead: Math.max(0.04, I.dead) })) : 0;
     const te = clamp(ke + sy + gy + ty, -1, 1) * inv, ta = clamp(ka + sx + gx + tx, -1, 1);
     // Arcade coordinates the rudder with the stick (and steers the nosewheel with it on the ground)
-    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + pad.rudder + ta * (st.wheels > 0 ? P.groundSteer : P.coordRudder);
+    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + pad.rudder + ta * (st.wheels > 0 || (SP.hull && st.afloat) ? P.groundSteer : P.coordRudder);
     const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z));
     // and flies balanced turns by itself: rudder against any sideslip, fading out low down, where de-crabbing takes over
     if (P.turnCoord && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.8, 0.8) * smooth(8, 15, agl);
@@ -147,8 +151,8 @@ export function readControls(dt) {
     const V = st.vel.length(), tm = clamp((trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0) + pad.trim, -1, 1);
     if (tm) st.trim = clamp(st.trim + tm * dt * 0.25, -0.5, 0.3);
     // (only within about 60° of upright: it trims for the attitude you fly, not for flying on your back or a wingtip)
-    else if (P.autoTrim && V > 20 && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
-    else if (P.autoTrim && st.wheels > 0) st.trim *= Math.max(0, 1 - dt);
+    else if (P.autoTrim && V > 20 && !(SP.hull && st.afloat) && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
+    else if (P.autoTrim && (st.wheels > 0 || (SP.hull && st.afloat))) st.trim *= Math.max(0, 1 - dt);
     bBrake.classList.toggle("act", st.brake);
     const air = st.wheels === 0 && st.airT > 1;
     if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.setAttribute("aria-label", air ? "Air brake" : "Brake"); bBrake.querySelector(".lab").textContent = air ? "Air brake" : "Brake"; }

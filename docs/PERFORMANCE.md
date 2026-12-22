@@ -981,3 +981,16 @@ beside them). The times are upper bounds; the draws and triangles do not depend 
 - **The scans speckled on WebGL2.** three.js writes `dFdx(P).toVar()` out where the variable is first used, which was inside the
   surfaces' branches, and there WebGL2 leaves derivatives undefined. `grads()` (`src/render/surfaces.js`) now assigns them, which
   fixes their place. Home had the same fault. Assign a derivative that a branch will read.
+
+## The Tide Runner (22 December 2026)
+
+`tests/perf.js --plane=bush` against `--plane=tide`, WebGPU, two runs of each in turn, before the Stone Choir was merged. The
+PC was shared with other jobs, and one run differed from the next by up to 40%, so this says only that no cost shows:
+
+| mean of 12 scenes | Bush Runner | Tide Runner |
+| --- | --- | --- |
+| High | 11.7 ms | 10.6 ms |
+| Balanced | 4.5 ms | 4.3 ms |
+
+Where the scene is the same in both, the Tide Runner draws 12,000 to 28,000 triangles fewer, in about as many draws. None of these scenes has
+its hull on the water: the spray (one draw, 640 triangles) and the hull's step were not timed.

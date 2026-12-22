@@ -6,6 +6,7 @@
 import * as aircraft from "./aircraft.js";
 import * as upgrades from "./upgrades.js";
 import * as sea from "./sea.js";
+import * as hull from "./hull.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
 import * as weather from "./weather.js";
@@ -25,7 +26,7 @@ import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -58,7 +59,13 @@ export function validateContent(C = CONTENT) {
         str(`${w}.name`, a.name); str(`${w}.desc`, a.desc); hex(`${w}.paint`, a.paint);
         int(`${w}.cost`, a.cost, 0); num(`${w}.mass`, a.mass, 300, 5000);
         for (const k of ["S", "drag", "thrust", "prop", "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
-        num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 0, 20);
+        num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 1 - BASE.crates, 20);
+        // a flying boat, and how it stalls and sounds
+        if (a.hull !== undefined && C.hull && !C.hull.HULLS[a.hull]) bad(`${w}.hull`, `no hull called ${a.hull} in data/hull.js`);
+        for (const u of a.without || []) if (!C.upgrades.UPGRADES.some(x => x.id === u)) bad(`${w}.without`, `${u} is not an upgrade`);
+        if (a.hull && !(a.without || []).includes("floats")) bad(`${w}.without`, "a flying boat has no use for floats");
+        for (const [k, lo, hi] of [["drop", 0, 2], ["stall", 0, 2], ["pull", 0.1, 0.5], ["settle", 0, 100]]) if (a[k] !== undefined) num(`${w}.${k}`, a[k], lo, hi);
+        if (a.sound) { num(`${w}.sound.pitch`, a.sound.pitch, 0.4, 3); num(`${w}.sound.bark`, a.sound.bark, 1, 8); num(`${w}.sound.gain`, a.sound.gain, 0.2, 2); }
     }
 
     // the sea's waves and the floats (world/waves.js, flight/physics.js)
@@ -101,6 +108,33 @@ export function validateContent(C = CONTENT) {
         for (const k of ["damp", "lift", "side", "slam", "dig", "digV"]) num(`sea.FLOATS.${k}`, FLOATS[k], 0, 100000);
         num("sea.FLOATS.drag[0]", FLOATS.drag[0], 0, 1000); num("sea.FLOATS.drag[1]", FLOATS.drag[1], 0, 1000); num("sea.FLOATS.drag[2]", FLOATS.drag[2], 0, 5000); num("sea.FLOATS.plane", FLOATS.plane, 0, 1);
         num("sea.FLOATS.spray[0]", FLOATS.spray[0], 0, 50); num("sea.FLOATS.spray[1]", FLOATS.spray[1], FLOATS.spray[0] + 0.1, 80);
+    }
+
+    // the flying boats' hulls (flight/hull.js)
+    if (C.hull) for (const [id, H] of Object.entries(C.hull.HULLS)) {
+        const w = `hull.${id}`, G = H.gear, users = Object.values(AIRCRAFT).filter(a => a.hull === id);
+        num(`${w}.ride`, H.ride, 0.3, 4); num(`${w}.float`, H.float, 0, 3);
+        if (!Array.isArray(G.at) || G.at.length < 3 || G.at.length > 4) bad(`${w}.gear.at`, "three wheels: right main, left main, nose; and perhaps a tail bumper");
+        else {
+            G.at.forEach((p, i) => p.forEach((v, k) => num(`${w}.gear.at[${i}][${k}]`, v, -6, 6)));
+            if (!(G.at[0][0] > 0 && G.at[1][0] === -G.at[0][0] && G.at[2][2] < 0 && G.at[0][2] > 0)) bad(`${w}.gear.at`, "the mains left and right behind the centre of gravity, the nose wheel ahead of it");
+            const keel = Math.min(...H.points.map(p => p.y));
+            if (!(G.at.slice(0, 3).every(p => p[1] < keel - 0.1) && G.at.every(p => p[1] + G.fold > keel))) bad(`${w}.gear`, "down, the wheels stand at least 0.1 m below the keel; folded, above it");
+            if (!(H.ride < -G.at[0][1] && H.ride > -G.at[0][1] - 0.32)) bad(`${w}.ride`, "the legs must be a little compressed at rest");
+        }
+        num(`${w}.gear.fold`, G.fold, 0.1, 2); num(`${w}.gear.time`, G.time, 0.2, 10); num(`${w}.gear.cd`, G.cd, 0, 0.1);
+        for (const k of ["below", "look", "reach", "shoal", "slow"]) num(`${w}.auto.${k}`, H.auto[k], 0.1, 1000);
+        if (G.time * 3 > H.auto.look) bad(`${w}.auto.look`, "the wheels need three times their travel to be sure of being down");
+        if (!H.points.some(p => p.bow) || !H.points.some(p => p.aft) || !H.points.some(p => p.sponson) || !H.points.some(p => p.tip)) bad(`${w}.points`, "needs a bow, an afterbody, sponsons and wing tips");
+        H.points.forEach((p, i) => { const at = `${w}.points[${i}]`; num(`${at}.x`, p.x, 0.02, 12); num(`${at}.y`, p.y, -3, 3); num(`${at}.z`, p.z, -8, 8); num(`${at}.depth`, p.depth, 0.1, 2); num(`${at}.buoy`, p.buoy, 0, 50000); num(`${at}.plate`, p.plate, 0, 3); num(`${at}.tilt`, p.tilt, 0, 1); });
+        // it must float every aircraft that uses it, loaded, with something to spare
+        const lift = 2 * H.points.filter(p => !p.tip).reduce((s, p) => s + p.buoy, 0) / 9.81;
+        for (const a of users) if (lift < 1.6 * (a.mass + 50 * (BASE.crates + a.crates + 4))) bad(`${w}.points`, `the hull displaces ${Math.round(lift)} kg: too little to carry ${a.name} loaded`);
+        for (const k of ["skim", "rho", "most", "damp", "hump", "humpV", "skin", "slow", "side", "slam", "dig", "digV", "tipDeep", "lean"]) num(`${w}.${k}`, H[k], 0, 100000);
+        num(`${w}.face`, H.face, 0, 1); num(`${w}.slide`, H.slide, 0, 1); num(`${w}.vent[2]`, H.vent[2], 0, 1);
+        for (const [k, r] of [["vent", H.vent], ["rudder.slow", H.rudder.slow], ["spray.v", H.spray.v]]) if (!(r[0] >= 0 && r[1] > r[0])) bad(`${w}.${k}`, "from a lower speed to a higher one");
+        num(`${w}.rudder.push`, H.rudder.push, 0, 1000); num(`${w}.rudder.least`, H.rudder.least, 0, 10);
+        if (!H.hard.length) bad(`${w}.hard`, "what must not hit anything"); H.hard.forEach((h, i) => { str(`${w}.hard[${i}]`, h[0]); for (let k = 1; k < 4; k++) num(`${w}.hard[${i}][${k}]`, h[k], -10, 10); });
     }
 
     // upgrades
