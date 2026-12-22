@@ -65,7 +65,7 @@ a wave along the side.
 | Top speed, three-quarter power | 99 kt, 87 kt | 95, 84–85 kt |
 | Climb | about 3.7 m/s (730 ft/min) | 630–800 ft/min |
 | Glide | 9.1 to 1 | 9 to 1 |
-| Take-off, strip | 214 m clean, 162 m with flaps and the stick hard back | 195 m |
+| Take-off, strip | 214 to 238 m clean, 162 m with flaps and the stick hard back | 195 m |
 | Take-off, water | off after 229 m on a calm sea | 256 m |
 | Landing, water | stops 256 m after touching | 213–256 m |
 | Landing, strip | stops in 52 m (the game's brakes are strong) | 162–180 m |
