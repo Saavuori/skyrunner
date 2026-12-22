@@ -100,6 +100,10 @@ export const OPS = {
             return h + o.amp * (e * (ridge * 0.6 - 0.2) + (0.12 + 0.5 * e) * m * (0.5 + 0.5 * ridge));
         };
     },
+    rolls(o, isl) {
+        const S = isl.seed + 151;
+        return (h, c) => { const n = gnoise(c.x / o.scale, c.z / o.scale, S), m = gnoise(c.x / o.scale * 2.3 + 1.7, c.z / o.scale * 2.3, S + 1); return h + o.amp * (0.5 + n + 0.35 * m) * smooth(3, 40, h) * (c.inside !== undefined ? 1 : 0); };
+    },
     bands(o, isl) {
         const S = isl.seed + 211;
         return (h, c) => {
@@ -195,7 +199,7 @@ export const OPS = {
 
 // ---------- paths: the nearest point of a river's line ----------
 // how far (x, z) is from the path, and the water's level and half width there; out = { d, level, w, t: metres along }
-function pathAt(P, x, z, out) {
+export function pathAt(P, x, z, out) {
     let best = 1e18;
     for (let i = 0; i + 1 < P.n; i++) {
         const o = i * 5, ax = P.a[o], az = P.a[o + 1], dx = P.a[o + 5] - ax, dz = P.a[o + 6] - az, L2 = dx * dx + dz * dz;
@@ -287,12 +291,13 @@ export function compile(D) {
             // the way in (and out): under a gentle slope up from the end, in a widening corridor. A one-way strip has
             // only the one, at its low end
             const end = a < 0 ? -1 : 1;
-            if (da > 0 && da < (p.main ? 2200 : 900) && !(p.oneWay && end === p.oneWay)) {
+            // (an unmarked strip is only ground that happens to be level)
+            if (!p.unmarked && da > 0 && da < (p.main ? 2200 : 900) && !(p.oneWay && end === p.oneWay)) {
                 const w = p.hw + 42 + da * 0.14, k = smooth(w + 70 + da * 0.25, w, abs(cc)) * smooth(p.main ? 2200 : 900, p.main ? 1300 : 500, da), cap = p.elev + end * p.slope * half + da * 0.03 - 3;
                 if (h > cap && k > 0) h -= k * (h - cap);
             }
-            const e = p.elev + p.slope * clamp(a, -half - 40, half + 40), side = cc > 0 ? cc - p.hw - 78 : -cc - p.hw - 18;
-            const b = smooth(0, 60, hypot(Math.max(0, da - 24), Math.max(0, side)));
+            const e = p.elev + p.slope * clamp(a, -half - 40, half + 40), side = cc > 0 && !p.unmarked ? cc - p.hw - 78 : abs(cc) - p.hw - 18;
+            const b = smooth(0, p.unmarked ? 34 : 60, hypot(Math.max(0, da - 24), Math.max(0, side)));
             if (b < 1) h = e + (h - e) * b;
         }
         return h;
@@ -370,6 +375,7 @@ for (const D of ISLES) {
         const s = C.strips[i], pl = {
             epic: isle, sub: !p.main, hidden: !!p.hidden, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, top: p.main ? D.top : 0,
             x: X + (p.main ? 0 : p.x), z: Z + (p.main ? 0 : p.z), R: p.main ? D.R * 0.86 : p.R || 300, wind, wind0: wind,
+            unmarked: !!p.unmarked, clue: D.clue || null,
             rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
         };
         isle.places.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
@@ -408,9 +414,9 @@ export function woodsAt(C, x, z, h, ny) {
     if (d <= 0) return 0;
     // the rivers' banks are open
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }
-    // glades
+    // glades (a fourth number: how thick the clumps of trees left standing in one are)
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
-    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= smooth(0.85, 1.25, q); }
+    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
     return onStrip(C, x, z) ? 0 : d;
 }
 // on a strip's cleared ground: the runway, its sides and ends and its apron
@@ -422,7 +428,7 @@ export function onStrip(C, x, z) {
 export function clearOfStrips(C, x, z, top) {
     for (const p of C.strips) {
         const px = x - p.x, pz = z - p.z, a = px * p.dx + pz * p.dz, c = abs(px * p.dz - pz * p.dx), d = abs(a) - p.len / 2;
-        if (d > 0 && d < 1500 && c < p.hw + 26 + d * 0.12 && !(p.oneWay && (a < 0 ? -1 : 1) === p.oneWay) && top > p.elev + d * 0.05 - 1) return false;
+        if (!p.unmarked && d > 0 && d < 1500 && c < p.hw + 26 + d * 0.12 && !(p.oneWay && (a < 0 ? -1 : 1) === p.oneWay) && top > p.elev + d * 0.05 - 1) return false;
     }
     return true;
 }

@@ -1,7 +1,7 @@
 // ---------- content: what an airstrip offers on the ground ----------
 // Plain data, no logic: the ground operations hub (src/ui/hub.js) asks ops.js what the strip it stands on can do, and
 // ops.js answers from these tables. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 2;
+export const VERSION = 3;
 
 // The facilities a strip can have. name: what the hub calls it; lack: why a service is missing without it.
 export const FACILITIES = {
@@ -12,10 +12,13 @@ export const FACILITIES = {
 };
 // Which facilities each kind of strip has. Every strip in the home archipelago has all of them; the generated world's
 // settlements have what their tier gives them (src/data/settlements.js TIERS: a homestead only fuel, a hub all).
-//   main: an island's own strip; easy: the practice strip on its small companion island
+//   main: an island's own strip; easy: the practice strip on its small companion island;
+//   wild: a gravel bar
 export const STRIPS = {
     main: ["fuel", "hangar", "workshop", "cargo"],
     easy: ["fuel", "hangar", "workshop", "cargo"],
+    // level ground that nobody made a strip of (src/data/epic.js unmarked): only what somebody left there
+    wild: ["fuel"],
 };
 // The services and the facility each needs (null: needs none). The hub's areas use them too:
 //   refuel fills the tank (free), repair mends the gear after a heavy landing, upgrades and aircraft are bought in the

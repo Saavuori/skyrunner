@@ -1,0 +1,205 @@
+import * as THREE from "three";
+import { attribute, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
+import { listedAsset, wantAsset } from "../assets.js";
+import { save } from "../progress.js";
+import { camera } from "../render/graphics.js";
+import { st } from "../flight/physics.js";
+import { TIERS } from "../data/creatures.js";
+import { lightAt, tallHaze } from "../world/epicland.js";
+import { clock } from "../world/daytime.js";
+import { makeHerds } from "./herds.js";
+import { voicesFrame, hushVoices } from "./voices.js";
+
+// ---------- the great animals, drawn ----------
+// docs/ARCHITECTURE.md ("The great animals"). src/life/herds.js says where every animal of an authored island is and what
+// it is doing; this puts them on the screen. One material a species, every animal of it at one level of detail one
+// instanced draw: the vertex shader reads the pose from the species' bone texture (assets/creatures/<id>_bones.bin: a
+// turn and a move for every bone in every frame), two clips mixed while one turns into the other. The nearest few are the
+// full model, posed from the same texture by its four bones a vertex, so nothing moves when one takes the other's place.
+// Nothing is fetched until an island with herds is near (TIERS.wake), and the full models only as an animal comes close.
+export const LIFE = { on: true, drawn: 0, draws: 0, triangles: 0, loaded: new Set() };
+const tier = () => TIERS[save.gfx] || TIERS.balanced;
+
+// ---------- what a species is made of ----------
+const kits = new Map();
+async function kitOf(c, mats) {
+    if (kits.has(c.id)) return kits.get(c.id);
+    const p = (async () => {
+        const t = mats[c.material], names = ["color", "normal", "orm"].map(k => "creature.tex." + t[k].replace(/\.[a-z0-9]+$/, ""));
+        const [herd, bin, ...tex] = await Promise.all([wantAsset(`creature.${c.id}.herd`), wantAsset(`creature.${c.id}.bones`), ...names.map(n => wantAsset(n))]);
+        if (!herd || !bin || !tex[0]) return null;
+        for (const x of tex) if (x && x.flipY) { x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.needsUpdate = true; }
+        const b = c.bone_texture, bones = new THREE.DataTexture(new Float32Array(bin), b.width, b.height, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+        const lods = [null, null, null, null];
+        herd.scene.traverse(o => {
+            if (!o.isMesh) return;
+            const m = /LOD(\d)$/.exec(o.name) || /LOD(\d)$/.exec(o.parent && o.parent.name || ""); if (!m) return;
+            const A = o.geometry.attributes, n = A.position.count, bone = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) { bone[i * 4] = A.uv1.getX(i); bone[i * 4 + 1] = A.uv1.getY(i); bone[i * 4 + 2] = A.uv2.getX(i); bone[i * 4 + 3] = A.uv2.getY(i); }
+            lods[+m[1]] = { position: A.position, normal: A.normal, uv: A.uv, aBone: new THREE.BufferAttribute(bone, 4), index: o.geometry.index };
+        });
+        LIFE.loaded.add(c.id);
+        return { c, bones, tex, lods, whole: 0 };
+    })();
+    kits.set(c.id, p);
+    return p;
+}
+// the full model, asked for as one comes close: its four bones a vertex, by the bone texture's numbers
+function wantWhole(K) {
+    if (K.whole) return;
+    K.whole = 1;
+    wantAsset("creature." + K.c.id).then(g => {
+        if (!g) return;
+        let me = null; g.scene.traverse(o => { if (o.isSkinnedMesh && /LOD0/.test(o.name + (o.parent ? o.parent.name : ""))) me = o; });
+        if (!me) g.scene.traverse(o => { if (!me && o.isSkinnedMesh) me = o; });
+        if (!me) return;
+        const A = me.geometry.attributes, n = A.position.count, I = new Float32Array(n * 4), W = new Float32Array(n * 4), num = me.skeleton.bones.map(b => Math.max(0, K.c.bone_names.indexOf(b.name)));
+        for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < 4; k++) { I[i * 4 + k] = num[A.skinIndex.getComponent(i, k)] || 0; s += W[i * 4 + k] = A.skinWeight.getComponent(i, k); } for (let k = 0; k < 4; k++) W[i * 4 + k] /= s || 1; }
+        K.lods[0] = { position: A.position, normal: A.normal, uv: A.uv, aBone: new THREE.BufferAttribute(I, 4), aWeight: new THREE.BufferAttribute(W, 4), index: me.geometry.index };
+        K.whole = 2;
+    });
+}
+
+// ---------- the shader ----------
+// iA: where (from the island's middle) and heading; iB: the two rows of the bone texture, how far from the second to the
+// first, size; iC: pitch, roll, tone
+const turnBy = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
+function creatureMaterial(V, K, lod) {
+    const iA = attribute("iA", "vec4"), iB = attribute("iB", "vec4"), iC = attribute("iC", "vec4"), pos = attribute("position", "vec3"), nrm = attribute("normal", "vec3"), bone = attribute("aBone", "vec4");
+    const at = (x, y) => textureLoad(K.bones, ivec2(x, y)), fade = iB.z, blend = lod < 3;
+    // a bone's turn and move now: between two frames of its clip, and between two clips
+    const pose = b => {
+        const x = int(b.add(0.5)).mul(2);
+        const get = row => { const y = int(floor(row)), f = fract(row); return [normalize(mix(at(x, y), at(x, y.add(1)), f)), mix(at(x.add(1), y), at(x.add(1), y.add(1)), f)]; };
+        const [q, m] = get(iB.x).map(n => n.toVar());
+        if (!blend) return [q, m];
+        const [q1, m1] = get(iB.y);
+        const p = q1.toVar();
+        return [normalize(mix(p.mul(select(dot(p, q).lessThan(0), float(-1), float(1))), q, fade)).toVar(), mix(m1, m, fade).toVar()];
+    };
+    let P = vec3(0), N = vec3(0);
+    const add = (b, w) => { const [q, m] = pose(b); P = P.add(turnBy(q, pos).mul(m.w).add(m.xyz).mul(w)); N = N.add(turnBy(q, nrm).mul(w)); };
+    if (lod === 0) { const w = attribute("aWeight", "vec4"); add(bone.x, w.x); add(bone.y, w.y); add(bone.z, w.z); add(bone.w, w.w); }
+    else if (lod === 3) add(bone.x, float(1));
+    else { add(bone.x, bone.z); add(bone.y, float(1).sub(bone.z)); }
+    // leaning with the ground (or banking), then facing its way
+    const place = v => {
+        const cr = iC.y.cos(), sr = iC.y.sin(), a = vec3(v.x.mul(cr).sub(v.y.mul(sr)), v.x.mul(sr).add(v.y.mul(cr)), v.z), cp = iC.x.cos(), sp = iC.x.sin(), b = vec3(a.x, a.y.mul(cp).sub(a.z.mul(sp)), a.y.mul(sp).add(a.z.mul(cp))), c = iA.w.cos(), s = iA.w.sin();
+        return vec3(b.x.mul(c).add(b.z.mul(s)), b.y, b.z.mul(c).sub(b.x.mul(s)));
+    };
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.7 });
+    m.positionNode = place(P.toVar().mul(iB.w)).add(iA.xyz);
+    const Nv = normalize(varying(cameraViewMatrix.mul(vec4(place(normalize(N)), 0)).xyz)), [color, normal, orm] = K.tex, t = uv();
+    if (lod < 2 && normal) {
+        // the normal map, its frame found from how the picture lies on the screen (the models carry no tangents)
+        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1);
+        m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
+    } else m.normalNode = Nv;
+    m.colorNode = vec4(texture(color, t).rgb.mul(varying(iC.z.mul(lightAt(V.U, iA.xz.add(V.U.at))))), 1);
+    if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
+    m.hazeNode = tallHaze;
+    return m;
+}
+const STRIDE = 12;
+function instanced(V, src, cap, mat, name) {
+    const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
+    buf.setUsage(THREE.DynamicDrawUsage);
+    for (const k of ["position", "normal", "uv", "aBone", "aWeight"]) if (src[k]) g.setAttribute(k, src[k]);
+    g.setIndex(src.index);
+    ["iA", "iB", "iC"].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
+    g.instanceCount = 0;
+    const me = new THREE.Mesh(g, mat); me.position.set(V.isle.X, 0, V.isle.Z); me.frustumCulled = false; me.visible = false; me.receiveShadow = true; me.name = name;
+    V.group.add(me);
+    return { me, buf, n: 0 };
+}
+// a soft dark patch on the ground under each: what sets their feet on it wherever the real shadows don't reach
+function patches(V, cap) {
+    const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * 8), 8); buf.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
+    g.setAttribute("iA", new THREE.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute("iB", new THREE.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
+    const A = attribute("iA", "vec4"), B = attribute("iB", "vec4"), p = attribute("position", "vec3"), c = A.w.cos(), s = A.w.sin(), l = vec2(p.x.mul(B.x), p.z.mul(B.y)), w = vec2(l.x.mul(c).add(l.y.mul(s)), l.y.mul(c).sub(l.x.mul(s)));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: 0x05070a, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    m.positionNode = vec3(A.x.add(w.x), A.y.add(w.x.mul(B.z)).add(w.y.mul(B.w)).add(0.12), A.z.add(w.y));
+    m.opacityNode = smoothstep(1, 0.15, length(varying(p.xz))).mul(0.5);
+    m.hazeNode = tallHaze;
+    const me = new THREE.Mesh(g, m); me.position.set(V.isle.X, 0, V.isle.Z); me.frustumCulled = false; me.renderOrder = 1; me.name = "creature shade"; V.group.add(me);
+    return { me, buf, n: 0 };
+}
+
+// ---------- a view of one island's animals ----------
+export function makeCreatures(V) { return { state: V.isle.D.herds && V.isle.D.herds.length ? "far" : "none", W: null, kinds: new Map(), seen: new Set(), last: 0 }; }
+async function wake(V, L) {
+    L.state = "asked";
+    if (!await listedAsset("creature.data")) { L.state = "none"; return; }
+    const art = await wantAsset("creature.data");
+    if (!art || V.dead) { L.state = "none"; return; }
+    const T = tier(), W = makeHerds(V.isle.D, V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
+    L.shade = patches(V, W.agents.length);
+    for (const c of art.creatures) {
+        const n = W.agents.filter(a => a.id === c.id).length; if (!n) continue;
+        const k = { c, n, kit: null, sets: [] }; L.kinds.set(c.id, k);
+        kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; });
+    }
+    L.W = W; L.state = "on";
+}
+export function dropCreatures(V) { const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.me.material.dispose(); if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
+function setOf(V, k, lod) {
+    if (!k.sets[lod]) { const cap = lod === 0 ? 4 : k.n; k.sets[lod] = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod), `creature ${k.c.id} ${lod}`); k.sets[lod].cap = cap; k.sets[lod].tris = k.kit.lods[lod].index.count / 3; }
+    return k.sets[lod];
+}
+const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(), up = new THREE.Vector3();
+// the aircraft as the animals know it
+function craft(V) {
+    const p = st.pos, x = p.x - V.isle.X, z = p.z - V.isle.Z;
+    if (p.y < -50 || Math.abs(x) > V.isle.D.R + 2000 || Math.abs(z) > V.isle.D.R + 2000) return null;
+    const v = st.vel, speed = Math.hypot(v.x, v.y, v.z); up.set(1, 0, 0).applyQuaternion(st.q);
+    return { x, y: p.y, z, vx: v.x, vy: v.y, vz: v.z, speed, power: Math.min(1, Math.max(0, st.rpm || 0)), bank: -Math.asin(Math.max(-1, Math.min(1, up.y))), parked: st.wheels > 0 && speed < 1.5 };
+}
+export function creaturesFrame(V, cam, dt) {
+    const L = V.creatures, T = tier();
+    if (L.state === "far" && V.near < T.wake) { L.state = "asked"; wake(V, L).catch(e => { console.warn("creatures:", e); L.state = "none"; }); }
+    if (L.state !== "on") return;
+    if (V.near > T.wake + 3000) { for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.me.visible = false; L.shade.me.visible = false; hushVoices(); return; }
+    const W = L.W, X = V.isle.X, Z = V.isle.Z, eye = { x: cam.x - X, y: cam.y, z: cam.z - Z }, P = craft(V);
+    // (no step longer than a twentieth of a second, and after a long gap no catching up)
+    const events = []; for (let left = Math.min(dt, 0.25); left > 1e-5;) { const h = Math.min(left, 0.05); events.push(...W.step(h, P, eye)); left -= h; }
+    if (P) { L.last += dt; if (L.last > 0.25) { L.last = 0; for (const id of W.seen(P)) L.seen.add(id); } }
+    voicesFrame(V, W, eye, events, dt);
+    // ----- who is drawn as what -----
+    pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
+    for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.n = 0;
+    const near = [], shade = L.shade; shade.n = 0; LIFE.drawn = LIFE.triangles = LIFE.draws = 0;
+    for (const a of W.agents) {
+        const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
+        const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
+        a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
+        const far = Math.min(T.far, k.c.lods[3].to_m * T.lod);
+        if (a.d > far) { a.d = 1e9; continue; }
+        a.show = Math.min(1, (far - a.d) / (far * 0.12));
+        ball.center.set(a.x + X, a.y + k.c.height_m * 0.5, a.z + Z); ball.radius = Math.max(k.c.length_m, k.c.wingspan_m || 0) * 0.62 + (a.d < 160 ? 14 : 1);
+        if (!fr.intersectsSphere(ball)) { a.d = 1e9; continue; }
+        // one level finer only once well inside its distance, so it doesn't flicker at the line
+        const D = k.c.lods.map(l => l.to_m * T.lod); let l = 1; while (l < 3 && a.d > D[l] * (a.lod !== undefined && a.lod <= l ? 1.08 : 1)) l++;
+        a.lod = l; if (l === 1 && a.d < D[0] * 1.15) near.push(a);
+    }
+    near.sort((a, b) => a.d - b.d);
+    for (let i = 0; i < near.length && i < T.skinned; i++) { const a = near[i], K = a.k3.kit; wantWhole(K); if (K.lods[0] && a.d < a.k3.c.lods[0].to_m * T.lod * (a.was0 ? 1.12 : 1)) { a.lod = 0; } }
+    for (const a of W.agents) {
+        if (a.d > 1e8) { a.was0 = false; continue; }
+        a.was0 = a.lod === 0;
+        const s = setOf(V, a.k3, a.lod); if (s.n >= s.cap) continue;
+        const o = s.n++ * STRIDE, B = s.buf.array, row = a.clip.texture_row + a.frame, last = a.last ? a.last.clip.texture_row + a.last.frame : row;
+        B[o] = a.x; B[o + 1] = a.y; B[o + 2] = a.z; B[o + 3] = a.hd; B[o + 4] = row; B[o + 5] = last; B[o + 6] = a.last ? a.fade * a.fade * (3 - 2 * a.fade) : 1; B[o + 7] = a.size * a.show;
+        B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = a.tone; LIFE.drawn++;
+        if (a.foot && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
+            const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
+        }
+    }
+    for (const k of L.kinds.values()) k.sets.forEach((s, lod) => {
+        if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
+        s.buf.needsUpdate = true; s.me.castShadow = T.shadows && lod < 2; LIFE.draws++; LIFE.triangles += s.n * s.tris;
+    });
+    shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) shade.buf.needsUpdate = true;
+}
+// the species of an island (by its key) seen from the aircraft since last asked (src/finds.js "see")
+export const seenOn = V => { const s = V && V.creatures && V.creatures.seen; if (!s || !s.size) return null; const out = new Set(s); s.clear(); return out; };

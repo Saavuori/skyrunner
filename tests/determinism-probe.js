@@ -115,11 +115,11 @@ export function probe() {
     out.epic = E.epicIsles.map(e => {
         const h = [], w = [], d = [];
         for (let i = 0; i < 400; i++) { const a = i * 2.399963229728653, r = Math.sqrt((i + 0.5) / 400) * e.D.R * 1.02, x = D.dcos(a) * r, z = D.dsin(a) * r, y = e.C.ground(x, z); h.push(y); w.push(e.C.water(x, z)); d.push(E.woodsAt(e.C, x, z, y, 0.9)); }
-        const t = EG.buildTile(e.key, -2112, 352, 352, 16), v = EG.buildWoods(e.key, 0, 704, 352, true), s = EG.buildSolid(e.key, 0, 6);
+        const t = EG.buildTile(e.key, -2112, 352, 352, 16), v = EG.buildWoods(e.key, 0, 704, 352, true), s = e.solids.length ? EG.buildSolid(e.key, 0, 6) : null;
         return { key: e.key, at: [e.X, e.Z], h, water: w.map((v, i) => v === null ? null : [i, v]).filter(Boolean), woods: d,
             solid: e.solids.map(q => [q.id, q.parts.length, [0, 0.25, 0.5, 0.75, 1].map(f => E.epicSolid(e, e.X + q.box[0] + (q.box[3] - q.box[0]) * f, q.box[1] + (q.box[4] - q.box[1]) * 0.6, e.Z + q.box[2] + (q.box[5] - q.box[2]) * f))]),
             places: e.places.map(p => ({ id: p.id, x: p.x, z: p.z, R: p.R, rw: { ...p.rw }, ends: [-0.5, 0, 0.5].map(f => [I.landH(p, p.rw.x + p.rw.dx * p.rw.len * f, p.rw.z + p.rw.dz * p.rw.len * f), p.rw.elev + p.rw.slope * p.rw.len * f]) })),
-            tile: [digest(t.pos), digest(t.nrm), digest(t.mix), digest(t.idx)], plants: [v.n, digest(v.x), digest(v.y), digest(v.s), digest(v.kind), v.under.x.length, digest(v.under.x)], rock: [s.pos.length / 3, digest(s.pos), digest(s.idx)] };
+            tile: [digest(t.pos), digest(t.nrm), digest(t.mix), digest(t.idx)], plants: [v.n, digest(v.x), digest(v.y), digest(v.s), digest(v.kind), v.under.x.length, digest(v.under.x)], rock: s && [s.pos.length / 3, digest(s.pos), digest(s.idx)] };
     });
     return out;
 }
