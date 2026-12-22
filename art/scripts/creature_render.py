@@ -1,7 +1,7 @@
 # Creatures: the review pictures (Blender, EEVEE), made from the exported GLBs, so what is judged is what ships.
 #   blender -b --python art/scripts/creature_render.py -- side <id> <out.png>          beside a 1.75 m person: side, three quarters, front
 #   blender -b --python art/scripts/creature_render.py -- head <id> <out.png>
-#   blender -b --python art/scripts/creature_render.py -- clip <id> <clip> <out.png>   eight key frames of a clip
+#   blender -b --python art/scripts/creature_render.py -- clips <id> [clip,clip] <out.png>   eight key frames of every clip, a row each
 #   blender -b --python art/scripts/creature_render.py -- lods <id> <out.png>
 import bpy, sys, os, math, json, importlib, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -98,23 +98,27 @@ def frame_of(b): i = b.info['bounds_gltf']; return Vector((i['max'][0], i['max']
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; mode, id_, out = a[0], a[1], a[-1]; tmp = lambda i: os.path.join(BUILD, f'r_{mode}_{i}.png')
     if mode == 'side':
-        s = setup(1500, 900); ground(); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; H = hi.z; mid = -(hi.y + lo.y) / 2; air = b.info.get('air'); z0 = (0 if not air else max(0, -lo.z + .3)); b.place(0, 0, z=z0)
-        clip = 'idle' if 'idle' in b.acts else list(b.acts)[0]; b.play(clip, .1); person(hi.x + 1.0 + .03 * L, -hi.y * .55); span = max(L * 1.12, H * 1.9, hi.x * 2.4); ims = []
+        s = setup(1500, 900); ground(); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; H = hi.z; mid = -(hi.y + lo.y) / 2; air = b.info.get('air'); z0 = 3.2 if air else 2.0 if b.info.get('water') else 0; small = L < 8 and not air; b.place(0, 0, z=z0)
+        clip = 'idle' if 'idle' in b.acts else list(b.acts)[0]; b.play(clip, .1); person(*((hi.x + 1.0 + .03 * L, -hi.y * .55) if not small else (.1, -hi.y - .75, 20))); span = max(L * 1.12, H * 1.9, hi.x * 2.4) if not small else max(L + 2.2, 3.4); mid -= .6 if small else 0; ims = []
         cam((60, mid, H * .52 + z0), (0, mid, H * .47 + z0), ortho=span); ims.append(shot(tmp(0)))
         d = span * 1.35; cam((d * .62, mid - d * .82, H * .45 + z0), (0, mid, H * .45 + z0), 42); ims.append(shot(tmp(1)))
-        cam((-d * .7, mid + d * .75, H * .9 + d * .22), (0, mid, H * .40), 42); ims.append(shot(tmp(2)))
+        cam((-d * .7, mid + d * .75, H * .9 + d * (.22 if not air else .55) + z0), (0, mid, H * .40 + z0), 42); ims.append(shot(tmp(2)))
         cam((d * .22, mid - d * 1.0, 1.65), (0, mid, H * .47 + z0), 42); ims.append(shot(tmp(3))); sheet(ims, 2, out)
     elif mode == 'head':
         s = setup(1100, 800); ground(); b = Beast(id_); b.play('idle' if 'idle' in b.acts else list(b.acts)[0], .1); bpy.context.view_layer.update(); w = b.arm.matrix_world; h = w @ b.arm.pose.bones['head'].head; q = Vector(b.D.TIP['head']); r0 = Vector(b.D.J['head'][1:]); n = (q - r0).length; sp = n * 2.3
         e = importlib.import_module('creature_core').P(*b.D.EYE['c']); jp = Vector((r0.x, -r0.y, r0.z)); m = b.arm.pose.bones['head']; ey = w @ (m.matrix @ m.bone.matrix_local.inverted() @ (b.arm.matrix_world.inverted() @ Vector(e))) if False else h; ims = []; c = h + Vector((0, -n * .5, 0))
         for i, (az, el) in enumerate(((90, 3), (45, 8), (8, 0), (125, 35))): d = Vector((math.sin(R(az)) * math.cos(R(el)), -math.cos(R(az)) * math.cos(R(el)), math.sin(R(el)))); cam(c + d * n * 4.2, c, 60); ims.append(shot(tmp(i)))
         sheet(ims, 2, out)
-    elif mode == 'clip':
-        clip = a[2]; s = setup(760, 500); s.eevee.taa_render_samples = 16; ground(); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; H = hi.z; mid = -(hi.y + lo.y) / 2; air = b.info.get('air'); c = next(x for x in b.info['clips'] if x['name'] == clip); ims = []; lab = []; z0 = b.info.get('review_z', 0); b.place(0, 0, z=z0)
-        span = max(L * 1.1, H * 1.75, hi.x * 2.2 if air else 0); view = Vector((1, -.32, .10)).normalized() if not air else Vector((1, -.9, .25)).normalized(); d = span * 1.52
-        for i in range(8):
-            t = i / 8; b.play(clip, t); cam(Vector((0, mid, H * .46 + z0)) + view * d, (0, mid, H * .46 + z0), 52); ims.append(shot(tmp(i))); lab.append(f'{id_} {clip} {t * c["seconds"]:.2f} s')
-        sheet(ims, 4, out, labels=lab)
+    elif mode == 'clips':
+        # one row a clip, eight frames across, one camera, so rows compare; water animals get a see-through surface
+        s = setup(480, 300); s.eevee.taa_render_samples = 12; b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; H = hi.z; mid = -(hi.y + lo.y) / 2; air, wet = b.info.get('air'), b.info.get('water'); g = ground(size=600); g.location.z = -7 if wet else -30 if air else 0
+        if wet: bpy.ops.mesh.primitive_plane_add(size=600); w = flat('surface', (.10, .28, .32), .1); w.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .30; w.surface_render_method = 'BLENDED'; bpy.context.object.data.materials.append(w)
+        view = Vector((1, -.32, .10)) if not air else Vector((.75, -1, .30)); view.normalize(); d = max(L * 1.2, H * 1.95, L * 1.35 if wet else 0, hi.x * 2.35 if air else 0) * 1.5; cz = H * .52 if not air and not wet else 0 if air else -.8; ims, lab = [], []
+        for c in b.info['clips']:
+            if len(a) > 3 and c['name'] not in a[2].split(','): continue
+            for i in range(8): b.play(c['name'], i / 8 if c['loop'] else i / 7); at = Vector((0, mid, cz)); cam(at + view * d, at, 52); ims.append(shot(tmp(f"{c['name']}{i}"))); lab.append(f"{c['name']} {(i / 8 if c['loop'] else i / 7) * c['seconds']:.2f} s")
+        sheet(ims, 8, out, labels=lab)
+        for i in ims: os.remove(i)
     elif mode == 'lods':
         s = setup(900, 600); ground(); ims = []
         for l in range(3):

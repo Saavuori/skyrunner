@@ -1,0 +1,269 @@
+{
+ "id": "armoured",
+ "name": "Stonebow",
+ "kind": "armoured dinosaur (ankylosaurid)",
+ "what": "the slow tank of the forest edge",
+ "length_m": 6.2,
+ "height_m": 1.75,
+ "hip_height_m": 1.6,
+ "mass_kg": 5000,
+ "speeds": {
+  "walk": 0.95,
+  "run": 2.7
+ },
+ "herd": {
+  "min": 1,
+  "max": 4,
+  "young": 0,
+  "spacing_m": 9
+ },
+ "habitat": [
+  "forest edge",
+  "fern prairie",
+  "tar pools"
+ ],
+ "diet": "grazes ferns and low shrubs",
+ "senses": {
+  "notice_m": 180,
+  "look_m": 120,
+  "wake_m": 90,
+  "flee_m": 35,
+  "foot_notice_m": 20,
+  "foot_flee_m": 5
+ },
+ "group_speed_variation": 0.08,
+ "turn_radius_m": 3,
+ "behaviour": "Hunkers rather than runs. Walk up behind it and the club swings.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "short heavy footfalls, plates creaking",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 80
+  },
+  {
+   "id": "call",
+   "what": "a hoarse creaking bark",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 500
+  },
+  {
+   "id": "crop",
+   "what": "rooting and chewing",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 25
+  }
+ ],
+ "material": "creatures.Grazers",
+ "atlas": "grazers",
+ "bones": 32,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "armoured.glb",
+  "herd": "armoured_herd.glb",
+  "bones": "armoured_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "armoured_LOD0",
+   "herd_node": null,
+   "triangles": 11150,
+   "vertices": 6749,
+   "to_m": 22
+  },
+  {
+   "lod": 1,
+   "node": "armoured_LOD1",
+   "herd_node": "armoured_herd_LOD1",
+   "triangles": 2842,
+   "vertices": 2146,
+   "to_m": 70
+  },
+  {
+   "lod": 2,
+   "node": "armoured_LOD2",
+   "herd_node": "armoured_herd_LOD2",
+   "triangles": 628,
+   "vertices": 520,
+   "to_m": 210
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "armoured_herd_LOD3",
+   "triangles": 136,
+   "vertices": 84,
+   "to_m": 1200
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 6.48,
+   "fps": 14.969,
+   "frames": 97,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 98
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 5.04,
+   "fps": 15.079,
+   "frames": 76,
+   "speed_mps": 0.0,
+   "fade_s": 0.58,
+   "texture_row": 98,
+   "texture_rows": 77,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.35,
+   "fps": 29.63,
+   "frames": 40,
+   "speed_mps": 0.95,
+   "stride_m": 1.282,
+   "fade_s": 0.25,
+   "texture_row": 175,
+   "texture_rows": 41,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.62,
+   "fps": 30.645,
+   "frames": 19,
+   "speed_mps": 2.7,
+   "stride_m": 1.674,
+   "fade_s": 0.25,
+   "texture_row": 216,
+   "texture_rows": 20,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.0
+   },
+   "note": "a bustling amble, the club held clear of the ground"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 4.32,
+   "fps": 15.046,
+   "frames": 65,
+   "speed_mps": 0.0,
+   "fade_s": 0.5,
+   "texture_row": 236,
+   "texture_rows": 66,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3,
+   "fps": 24.0,
+   "frames": 72,
+   "speed_mps": 0.0,
+   "fade_s": 0.29,
+   "texture_row": 302,
+   "texture_rows": 72,
+   "note": "starts and ends in the idle pose; a hoarse, creaking bark from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 64,
+  "height": 374,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 382976
+ },
+ "bounds_gltf": {
+  "min": [
+   -1.38,
+   0.0,
+   -4.05
+  ],
+  "max": [
+   1.38,
+   1.73,
+   2.563
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.232,
+   0.985,
+   2.149
+  ],
+  "eye_R": [
+   -0.232,
+   0.985,
+   2.149
+  ],
+  "mouth": [
+   0.0,
+   0.667,
+   2.401
+  ],
+  "chest": [
+   0.0,
+   1.2,
+   0.75
+  ],
+  "tail_tip": [
+   0.0,
+   0.72,
+   -3.95
+  ]
+ }
+}

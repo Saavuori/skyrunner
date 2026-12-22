@@ -10,6 +10,22 @@ try: from scipy.spatial import cKDTree
 except ImportError: cKDTree = None      # Blender's Python: it never evaluates the field
 
 F32 = np.float32
+THREADS = 4
+
+
+def chunked(f):
+    """Run f(self or nothing, points, ...) on slices of the points in a few threads (numpy lets them run side by side)."""
+    from concurrent.futures import ThreadPoolExecutor
+    import functools
+
+    @functools.wraps(f)
+    def g(*a, **k):
+        i = 0 if isinstance(a[0], np.ndarray) else 1; Q = a[i]; n = len(Q)
+        if n < 40000: return f(*a, **k)
+        e = np.linspace(0, n, max(THREADS, n // 60000) + 1).astype(int)
+        with ThreadPoolExecutor(THREADS) as ex: return np.concatenate(list(ex.map(lambda r: f(*a[:i], Q[r[0]:r[1]], *a[i + 1:], **k), zip(e, e[1:]))))
+    return g
+
 
 
 def P(x, f, z):
@@ -81,7 +97,7 @@ class Tube:
     def near(self, Q):
         """Which points are close enough to matter, and their nearest samples."""
         if self.tree is None: self.tree = cKDTree(self.C); self.reach = max(self.R.max() * 1.02, self.L / len(self.C)) + self.k * 1.3
-        d, i = self.tree.query(Q, workers=4, distance_upper_bound=self.reach); m = np.isfinite(d); return m, i[m]
+        d, i = self.tree.query(Q, workers=1, distance_upper_bound=self.reach); m = np.isfinite(d); return m, i[m]
 
     def local(self, Q, i0=None):
         """Nearest place on the centre line: (arc length s, side u, up v, axial a, radii (3), exponent), in metres. a is
@@ -89,7 +105,7 @@ class Tube:
         Q = np.asarray(Q, F32); n = len(Q)
         if i0 is None:
             if self.tree is None: self.near(Q[:1])
-            i0 = self.tree.query(Q, workers=4)[1]
+            i0 = self.tree.query(Q, workers=1)[1]
         C, D = self.C.astype(F32), np.diff(self.C, axis=0).astype(F32); L2 = (D * D).sum(1); N = len(C)
         best = None
         for off in (-1, 0):
@@ -197,6 +213,7 @@ class Field:
         self.parts = parts
         self.lo = np.min([p.lo for p in parts if not p.sub], 0); self.hi = np.max([p.hi for p in parts if not p.sub], 0)
 
+    @chunked
     def __call__(self, Q, far=9.0):
         Q = np.array(Q, F32); Q[:, 0] = np.abs(Q[:, 0])
         d = np.full(len(Q), far, F32)
@@ -304,6 +321,7 @@ _R = np.random.default_rng(7)
 _LAT = _R.random((48, 48, 48, 2)).astype(F32)
 
 
+@chunked
 def noise(q, ch=0):
     """Smooth value noise in 0..1 on points (n, 3)."""
     i = np.floor(q).astype(np.int64); f = (q - i).astype(F32); f = f * f * f * (f * (f * 6 - 15) + 10)

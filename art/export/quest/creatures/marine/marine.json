@@ -1,0 +1,274 @@
+{
+ "id": "marine",
+ "name": "Mereneck",
+ "kind": "long-necked marine reptile (elasmosaurid)",
+ "what": "the shape under the lake",
+ "water": true,
+ "length_m": 11.6,
+ "height_m": 2.4,
+ "mass_kg": 5000,
+ "speeds": {
+  "swim": 1.9,
+  "run": 4.6,
+  "surface": 1.2,
+  "dive": 1.6,
+  "idle": 0.35
+ },
+ "herd": {
+  "min": 1,
+  "max": 5,
+  "young": 0,
+  "spacing_m": 20
+ },
+ "habitat": [
+  "lake",
+  "sheltered bay",
+  "river mouth"
+ ],
+ "diet": "fish",
+ "senses": {
+  "notice_m": 350,
+  "look_m": 220,
+  "wake_m": 180,
+  "flee_m": 80,
+  "foot_notice_m": 60,
+  "foot_flee_m": 20
+ },
+ "group_speed_variation": 0.08,
+ "turn_radius_m": 9,
+ "behaviour": "Up for two or three minutes to breathe and look about, down for five to ten. A low pass or a floatplane landing sends it under; stop the engine and it may come back to look at you.",
+ "draught_m": 1.1,
+ "sounds": [
+  {
+   "id": "blow",
+   "what": "a sharp wet breath out, a slow one in",
+   "clips": [
+    "idle",
+    "surface"
+   ],
+   "hear_m": 200
+  },
+  {
+   "id": "splash",
+   "what": "water closing over the back, dripping",
+   "clips": [
+    "surface",
+    "dive"
+   ],
+   "hear_m": 150
+  },
+  {
+   "id": "call",
+   "what": "a long moan over the water",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 1500
+  }
+ ],
+ "material": "creatures.Skysea",
+ "atlas": "skysea",
+ "bones": 30,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "neck4",
+  "neck5",
+  "neck6",
+  "neck7",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "ffl1_L",
+  "ffl1_R",
+  "ffl2_L",
+  "ffl2_R",
+  "ffl3_L",
+  "ffl3_R",
+  "hfl1_L",
+  "hfl1_R",
+  "hfl2_L",
+  "hfl2_R",
+  "hfl3_L",
+  "hfl3_R"
+ ],
+ "files": {
+  "skinned": "marine.glb",
+  "herd": "marine_herd.glb",
+  "bones": "marine_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "marine_LOD0",
+   "herd_node": null,
+   "triangles": 8126,
+   "vertices": 4719,
+   "to_m": 35
+  },
+  {
+   "lod": 1,
+   "node": "marine_LOD1",
+   "herd_node": "marine_herd_LOD1",
+   "triangles": 2052,
+   "vertices": 1358,
+   "to_m": 105
+  },
+  {
+   "lod": 2,
+   "node": "marine_LOD2",
+   "herd_node": "marine_herd_LOD2",
+   "triangles": 510,
+   "vertices": 389,
+   "to_m": 320
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "marine_herd_LOD3",
+   "triangles": 118,
+   "vertices": 70,
+   "to_m": 1800
+  }
+ ],
+ "clips": [
+  {
+   "name": "swim",
+   "loop": true,
+   "seconds": 3.2,
+   "fps": 24.062,
+   "frames": 77,
+   "speed_mps": 1.9,
+   "fade_s": 1.0,
+   "texture_row": 0,
+   "texture_rows": 78,
+   "note": "level under water: put the instance 1.5 m or more below the surface"
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 1.5,
+   "fps": 30.0,
+   "frames": 45,
+   "speed_mps": 4.6,
+   "fade_s": 0.6,
+   "texture_row": 78,
+   "texture_rows": 46,
+   "note": "fleeing or hunting under water"
+  },
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 8,
+   "fps": 15.0,
+   "frames": 120,
+   "speed_mps": 0.35,
+   "fade_s": 1.5,
+   "texture_row": 124,
+   "texture_rows": 121,
+   "note": "at the surface: the back awash, the head about 2 m up; blow a puff of spray at 10%"
+  },
+  {
+   "name": "surface",
+   "loop": false,
+   "seconds": 5,
+   "fps": 24.0,
+   "frames": 120,
+   "speed_mps": 1.2,
+   "fade_s": 0.8,
+   "texture_row": 245,
+   "texture_rows": 120,
+   "note": "one-shot: starts in the swim pose 4 m down (the depth is in the clip) and ends in idle; the head breaks the surface at about 45%, the back at 80%: splash there"
+  },
+  {
+   "name": "dive",
+   "loop": false,
+   "seconds": 4.5,
+   "fps": 24.0,
+   "frames": 108,
+   "speed_mps": 1.6,
+   "fade_s": 0.8,
+   "texture_row": 365,
+   "texture_rows": 108,
+   "note": "one-shot: starts in idle, ends in the swim pose 4 m down (the depth is in the clip); the head goes under at about 25%, the body is gone by 65%"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 6,
+   "fps": 15.0,
+   "frames": 90,
+   "speed_mps": 0.2,
+   "fade_s": 1.2,
+   "texture_row": 473,
+   "texture_rows": 91,
+   "note": "at the surface"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 4.5,
+   "fps": 24.0,
+   "frames": 108,
+   "speed_mps": 0.2,
+   "fade_s": 0.8,
+   "texture_row": 564,
+   "texture_rows": 108,
+   "note": "at the surface; starts and ends in idle; a moan from 28% to 72%"
+  }
+ ],
+ "bone_texture": {
+  "width": 60,
+  "height": 672,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 645120
+ },
+ "bounds_gltf": {
+  "min": [
+   -2.314,
+   -1.08,
+   -4.641
+  ],
+  "max": [
+   2.314,
+   0.0,
+   7.06
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.066,
+   -0.229,
+   6.717
+  ],
+  "eye_R": [
+   -0.066,
+   -0.229,
+   6.717
+  ],
+  "mouth": [
+   0.0,
+   -0.36,
+   6.995
+  ],
+  "chest": [
+   0.0,
+   -0.44,
+   0.75
+  ],
+  "tail_tip": [
+   0.0,
+   -0.46,
+   -4.6
+  ]
+ }
+}

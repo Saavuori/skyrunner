@@ -194,7 +194,7 @@ def export(id_):
 
 def points(D, rig):
     from creature_core import P
-    return {'eye_L': P(*D.EYE['c']), 'eye_R': P(*D.EYE['c']) * [-1, 1, 1], 'mouth': P(*D.TIP['jaw']), 'chest': rig.pos['chest'], 'tail_tip': rig.boneTail([n for n in rig.names if n.startswith('tail')][-1])} if hasattr(D, 'EYE') else {}
+    return {'eye_L': P(*D.EYE['c']), 'eye_R': P(*D.EYE['c']) * [-1, 1, 1], 'mouth': P(*D.TIP['jaw']), 'chest': rig.pos['chest'], **{'tail_tip': rig.boneTail(n) for n in rig.names if n.startswith('tail')}} if hasattr(D, 'EYE') else {}
 
 
 if __name__ == '__main__':

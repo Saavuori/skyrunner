@@ -69,6 +69,7 @@ def fit(id_, D):
         V, F = z[f'v{lod}'].astype('f4'), z[f'f{lod}']; mid = V[:, 0] < 1e-4
         V[mid, 0] = 0; e = D.VOXEL
         V = fld.project(V, e * .3, 5, .06 * (1 + lod) * max(D.VOXEL / .02, .15), fixx=mid)
+        if getattr(D, 'LEGS', None) and not D.DATA.get('air') and not D.DATA.get('water'): V[:, 2] = np.maximum(V[:, 2], 0)      # soles are flat on the ground
         N = fld.normals(V, e * (.5, .7, 1.5, 2.5)[lod]); N[mid, 0] = 0; N = normalize(N)
         fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(fn, axis=1)
         flipped = (fn * N[F].mean(1)).sum(1) < 0; F = F[ar > 1e-10]; print(id_, 'LOD', lod, 'faces turned over by the fit', int(flipped.sum()))

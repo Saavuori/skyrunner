@@ -1,0 +1,284 @@
+{
+ "id": "sauropod",
+ "name": "Longneck",
+ "kind": "sauropod (titanosaur)",
+ "what": "the giant of the lake shore",
+ "length_m": 22.6,
+ "height_m": 10.3,
+ "hip_height_m": 5.2,
+ "mass_kg": 32000,
+ "speeds": {
+  "walk": 1.25,
+  "run": 3.15
+ },
+ "herd": {
+  "min": 4,
+  "max": 14,
+  "young": 0.25,
+  "spacing_m": 16
+ },
+ "habitat": [
+  "lake shore",
+  "river flats",
+  "open woodland"
+ ],
+ "diet": "browses trees, grazes ferns",
+ "senses": {
+  "notice_m": 450,
+  "look_m": 300,
+  "wake_m": 220,
+  "flee_m": 70,
+  "foot_notice_m": 40,
+  "foot_flee_m": 6
+ },
+ "group_speed_variation": 0.08,
+ "turn_radius_m": 9,
+ "behaviour": "Hardly afraid of anything. Low passes make the herd bunch round the young and call; only a very low pass sets it walking off.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "a heavy, dull thud and a small tremor, one per footfall",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 250
+  },
+  {
+   "id": "breath",
+   "what": "slow bellows breath",
+   "clips": [
+    "idle",
+    "graze"
+   ],
+   "hear_m": 25
+  },
+  {
+   "id": "call",
+   "what": "a very low, long note with a flutter in it, answered by others",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 3000
+  },
+  {
+   "id": "browse",
+   "what": "branches stripped, chewing",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 60
+  }
+ ],
+ "material": "creatures.Giants",
+ "atlas": "giants",
+ "bones": 38,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "neck4",
+  "neck5",
+  "neck6",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "tail5",
+  "tail6",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "sauropod.glb",
+  "herd": "sauropod_herd.glb",
+  "bones": "sauropod_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "sauropod_LOD0",
+   "herd_node": null,
+   "triangles": 11758,
+   "vertices": 6704,
+   "to_m": 45
+  },
+  {
+   "lod": 1,
+   "node": "sauropod_LOD1",
+   "herd_node": "sauropod_herd_LOD1",
+   "triangles": 2950,
+   "vertices": 1802,
+   "to_m": 130
+  },
+  {
+   "lod": 2,
+   "node": "sauropod_LOD2",
+   "herd_node": "sauropod_herd_LOD2",
+   "triangles": 760,
+   "vertices": 550,
+   "to_m": 380
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "sauropod_herd_LOD3",
+   "triangles": 150,
+   "vertices": 98,
+   "to_m": 2500
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 9.0,
+   "fps": 15.0,
+   "frames": 135,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 136
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 10.0,
+   "fps": 15.0,
+   "frames": 150,
+   "speed_mps": 0.0,
+   "fade_s": 2.2,
+   "texture_row": 136,
+   "texture_rows": 151,
+   "note": "head at ground level; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 2.8,
+   "fps": 23.929,
+   "frames": 67,
+   "speed_mps": 1.25,
+   "stride_m": 3.5,
+   "fade_s": 0.4,
+   "texture_row": 287,
+   "texture_rows": 68,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": 0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 1.6,
+   "fps": 30.0,
+   "frames": 48,
+   "speed_mps": 3.15,
+   "stride_m": 5.04,
+   "fade_s": 0.4,
+   "texture_row": 355,
+   "texture_rows": 49,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.009
+   },
+   "note": "an amble: a sauropod never gallops"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 7.0,
+   "fps": 15.0,
+   "frames": 105,
+   "speed_mps": 0.0,
+   "fade_s": 1.6,
+   "texture_row": 404,
+   "texture_rows": 106,
+   "note": "turn the whole look with NECK yaw towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 6.5,
+   "fps": 24.0,
+   "frames": 156,
+   "speed_mps": 0.0,
+   "fade_s": 0.8,
+   "texture_row": 510,
+   "texture_rows": 156,
+   "note": "starts and ends in the idle pose; the note runs from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 76,
+  "height": 666,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 809856
+ },
+ "bounds_gltf": {
+  "min": [
+   -1.517,
+   0.0,
+   -12.628
+  ],
+  "max": [
+   1.517,
+   10.248,
+   8.884
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.166,
+   10.04,
+   8.266
+  ],
+  "eye_R": [
+   -0.166,
+   10.04,
+   8.266
+  ],
+  "mouth": [
+   0.0,
+   9.644,
+   8.729
+  ],
+  "chest": [
+   0.0,
+   4.4,
+   1.8
+  ],
+  "tail_tip": [
+   0.0,
+   2.42,
+   -12.6
+  ]
+ }
+}

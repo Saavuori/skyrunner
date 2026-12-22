@@ -19,7 +19,7 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -.25, 3.02), 'spine1': ('hips'
      'tail1': ('hips', 0, -1.0, 2.98), 'tail2': ('tail1', 0, -1.95, 2.90), 'tail3': ('tail2', 0, -3.0, 2.84), 'tail4': ('tail3', 0, -4.1, 2.80), 'tail5': ('tail4', 0, -5.2, 2.78),
      'thigh.L': ('hips', .40, -.22, 2.82), 'shin.L': ('thigh.L', .56, .44, 1.88), 'foot.L': ('shin.L', .48, -.30, .92), 'toes.L': ('foot.L', .48, .06, .17),
      'arm.L': ('chest', .46, 1.52, 2.42), 'fore.L': ('arm.L', .56, 1.22, 2.02), 'hand.L': ('fore.L', .50, 1.56, 1.80)}
-TIP = {'head': H(0, 1.32, -.08), 'jaw': H(0, 1.20, -.42), 'tail5': (0, -6.5, 2.80), 'toes.L': (.48, .72, 0), 'hand.L': (.46, 1.92, 1.62), 'breath': (0, .8, 2.0)}
+TIP = {'head': H(0, 1.32, -.08), 'jaw': H(0, 1.20, -.42), 'tail5': (0, -6.5, 2.80), 'toes.L': (.48, .82, 0), 'hand.L': (.46, 1.92, 1.62), 'breath': (0, .8, 2.0)}
 PARTS = [
     Tube('axis', [(0, -6.5, 2.80, .025, .025, .03), (0, -5.2, 2.78, .10, .11, .12), (0, -4.1, 2.80, .19, .20, .23), (0, -3.0, 2.84, .29, .30, .36), (0, -1.95, 2.90, .42, .42, .52), (0, -1.0, 2.96, .54, .50, .70, 2.1), (0, -.25, 2.98, .62, .54, .80, 2.15), (0, .4, 2.96, .66, .54, .94, 2.15),
                   (0, 1.0, 2.96, .66, .54, .98, 2.1), (0, 1.5, 3.02, .57, .52, .86, 2.05), (0, 1.95, 3.16, .43, .46, .64), (0, 2.32, 3.38, .335, .40, .48), (0, 2.66, 3.62, .285, .345, .39), (0, 2.95, 3.78, .25, .27, .31), (0, 3.12, 3.82, .20, .21, .24)],
@@ -85,7 +85,7 @@ def arms(c, nm=''):
 def clips(rig, Clip):
     from creature_common import standard
     W = {'hind.L': 0, 'hind.R': .5}
-    return standard(rig, Clip, dict(k=.72, q=.85, shut=11.5, arms=arms, neckw=[1, 1, .9], tail=1, tailsway=2.8,
+    return standard(rig, Clip, dict(k=.72, q=.85, shut=14, arms=arms, neckw=[1, 1, .9], tail=1, tailsway=2.8,
         idle=dict(T=7, yaw=20, head=0, tail=3), graze=dict(T=6, w=[1.4, 1.2, .9], head=-14, z=.12, bow=20, lean=24, kneel=0, drop=.55, sweep=10, fade=1.0, tail=3),
         walk=dict(v=1.9, T=1.45, phase=W, duty={'hind': .62}, lift={'hind': .34}, toe={'hind': 42}, foot={'hind': 14}, rock={'hind': 22}, width={'hind': .22}, swingtoe={'hind': 14}, bob=.07, bobph=.60, sway=1.2, nod=1.8, drop=.10),
         run=dict(v=7.4, T=.74, phase=W, duty={'hind': .42}, lift={'hind': .62}, toe={'hind': 58}, foot={'hind': 26}, rock={'hind': 34}, width={'hind': .30}, swingtoe={'hind': 14}, bob=.10, bobph=.60, drop=.22, effort=1.7, sway=.9, nod=1.4, neck=-6, head=5, tail=3, pitch=-3, gape=5, note='as fast as 6 tonnes should go: a driving run with barely a moment off the ground'),
@@ -98,11 +98,11 @@ def paint(X):
     z, f, d, s = X.z, X.f, X.dorsal, X.s; ca, sa = np.cos(HA), np.sin(HA); hz = (-(f - HP[0]) * sa + (z - HP[1]) * ca) / HS; hf = ((f - HP[0]) * ca + (z - HP[1]) * sa) / HS; c = X.chart; hm = smooth(-.12, .06, hf) * np.isin(c, ['neck', 'head', 'jaw', 'palate', 'tongue'])
     size = np.where(np.isin(c, ['body', 'tail', 'neck']), .022 + .014 * smooth(-.3, .8, d), .022); size = np.where(hm > .5, .017, size); size = np.where(np.isin(c, ['fore', 'in_fore']), .012, size)
     h, crease, dome, r, limb, st, sr = hide(X, size, {'hind': (1.90, .92)}, fold=.85, studs=(.19, .034, smooth(-.1, .6, d) * np.isin(c, ['body', 'tail', 'neck']) * .9, .35))
-    ank = np.where(limb > 0, 1 - smooth(.95, 1.25, z), 0); scute = X.folds(z + .0 * f, .055, 8, 1.6, 0, 90) * ank * (X.n[:, 1] < .2); h -= .006 * scute
+    ank = (0 + ((1 - smooth(.95, 1.25, z)) - 0) * limb); scute = X.folds(z + .0 * f, .055, 8, 1.6, 0, 90) * ank * (X.n[:, 1] < .2); h -= .006 * scute
     bony = np.clip(X.near(*H(.08, .76, .25), .34) + X.near(*H(.14, .37, .29), .17) + X.near(*H(.08, 1.02, .19), .22), 0, 1) * hm * smooth(.10, .20, hz); h += .016 * bony * (X.noise(.045, 3) - .3)
-    wv = d + .55 * (X.noise(.7, 4, 1) - .5); col = mix(hexc('6b655a'), hexc('565047'), X.noise(1.0, 4)); col = mix(col, hexc('2c2a29')[None], smooth(.05, .7, wv) * .9); col = mix(col, hexc('b5a88e')[None], (1 - smooth(-.75, -.15, wv)) * np.where(limb > 0, .2, .85))
+    wv = d + .55 * (X.noise(.7, 4, 1) - .5); col = mix(hexc('6b655a'), hexc('565047'), X.noise(1.0, 4)); col = mix(col, hexc('2c2a29')[None], smooth(.05, .7, wv) * .9); col = mix(col, hexc('b5a88e')[None], (1 - smooth(-.75, -.15, wv)) * (.85 + ((.2) - .85) * limb))
     # rust stripes that fork and break, running down from the back; close together on the tail
-    q = noise(np.stack([(s + .22 * z + .25 * X.noise(.5, 2)) / .30, X.p[:, 0] * .3, z * .55], 1) + 33, 1); bar = smooth(.54, .62, q) * smooth(-.45, .15, wv) * np.where(limb > 0, smooth(1.4, 2.0, z), 1) * (1 - .6 * hm); col = mix(col, hexc('7a3d22')[None], .8 * bar); rim = smooth(.47, .52, q) * (1 - smooth(.54, .60, q)) * smooth(-.35, .2, wv) * (1 - hm); col = mix(col, hexc('1e1c1c')[None], .6 * rim)
+    q = noise(np.stack([(s + .22 * z + .25 * X.noise(.5, 2)) / .30, X.p[:, 0] * .3, z * .55], 1) + 33, 1); bar = smooth(.54, .62, q) * smooth(-.45, .15, wv) * (1 + ((smooth(1.4, 2.0, z)) - 1) * limb) * (1 - .6 * hm); col = mix(col, hexc('7a3d22')[None], .8 * bar); rim = smooth(.47, .52, q) * (1 - smooth(.54, .60, q)) * smooth(-.35, .2, wv) * (1 - hm); col = mix(col, hexc('1e1c1c')[None], .6 * rim)
     face = mix(hexc('4a443d') * np.ones_like(col), hexc('635a4d')[None], X.noise(.25, 3)); face = mix(face, hexc('a99c82')[None], .85 * (1 - smooth(-.30, -.14, hz + .05 * X.noise(.1, 2)))); face = mix(face, hexc('8c2f20')[None], .85 * bony); ring = X.near(*EYE['c'], .20) * smooth(-.02, .05, hz - .05); face = mix(face, hexc('c08a3c')[None], .6 * ring); col = mix(col, face, hm * .92); col = mix(col, hexc('171514')[None], .85 * X.near(*EYE['c'], .10) * hm); col = mix(col, hexc('3a3531')[None], .7 * ank)
     col = mix(col, hexc('9b8b69')[None], .30 * st * (sr > .5)); col = finish(X, col, r, dome, np.maximum(crease, .5 * scute), '6e6049', .16); rough = .72 + .1 * crease - .08 * bony; col, h, rough = mouthpaint(X, col, h, rough, '8a4a46', '3f2025'); return hardpaint(X, col, h, rough, 'c58a22', claw=('3d352c', '15120f'), pupil='round')
 

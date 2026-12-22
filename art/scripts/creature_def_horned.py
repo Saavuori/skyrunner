@@ -19,7 +19,7 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -1.05, 2.0), 'spine1': ('hips'
      'tail1': ('hips', 0, -1.75, 1.82), 'tail2': ('tail1', 0, -2.4, 1.52), 'tail3': ('tail2', 0, -3.05, 1.2), 'tail4': ('tail3', 0, -3.6, 1.0),
      'thigh.L': ('hips', .40, -1.08, 1.82), 'shin.L': ('thigh.L', .54, -.74, 1.10), 'foot.L': ('shin.L', .50, -1.06, .40), 'toes.L': ('foot.L', .50, -.88, .11),
      'scap.L': ('chest', .36, 1.0, 1.85), 'arm.L': ('scap.L', .50, 1.38, 1.30), 'fore.L': ('arm.L', .64, 1.08, .82), 'hand.L': ('fore.L', .56, 1.24, .32), 'fingers.L': ('hand.L', .56, 1.31, .09)}
-TIP = {'head': H(0, 1.42, -.2), 'jaw': H(0, 1.25, -.46), 'tail4': (0, -4.2, .88), 'toes.L': (.50, -.60, 0), 'fingers.L': (.56, 1.50, 0), 'breath': (0, .3, 1.2)}
+TIP = {'head': H(0, 1.42, -.2), 'jaw': H(0, 1.25, -.46), 'tail4': (0, -4.2, .88), 'toes.L': (.50, -.55, 0), 'fingers.L': (.56, 1.62, 0), 'breath': (0, .3, 1.2)}
 PARTS = [
     Tube('axis', [(0, -4.2, .88, .03, .035, .035), (0, -3.6, 1.0, .085, .10, .10), (0, -3.05, 1.2, .16, .18, .19), (0, -2.4, 1.5, .28, .29, .33), (0, -1.8, 1.74, .46, .44, .54, 2.1), (0, -1.2, 1.86, .64, .58, .74, 2.2),
                   (0, -.5, 1.84, .82, .66, .92, 2.25), (0, .2, 1.76, .92, .70, .98, 2.2), (0, .9, 1.70, .86, .74, .94, 2.15), (0, 1.45, 1.68, .68, .70, .80), (0, 1.9, 1.66, .50, .56, .60), (0, 2.3, 1.62, .38, .42, .42), (0, 2.5, 1.56, .30, .32, .32)],
@@ -98,14 +98,17 @@ def paint(X):
     z, f, d, s = X.z, X.f, X.dorsal, X.s; ca, sa = np.cos(HA), np.sin(HA); hz = (-(f - HP[0]) * sa + (z - HP[1]) * ca) / HS; hf = ((f - HP[0]) * ca + (z - HP[1]) * sa) / HS; c = X.chart
     front = c == 'frill'; back = c == 'frill_b'; hm = np.maximum(smooth(-.05, .15, hf) * np.isin(c, ['neck', 'head', 'jaw', 'palate', 'tongue']), (front | back) * 1.0)
     size = np.where(np.isin(c, ['body', 'tail', 'neck']), .030 + .022 * smooth(-.3, .8, d), .024); size = np.where(hm > .5, .016 + .010 * (front | back), size)
+    limb = (np.char.find(c, 'hind') >= 0) | (np.char.find(c, 'fore') >= 0)
     h, crease, dome, r, limb, st, sr = hide(X, size, {'hind': (1.10, .36), 'fore': (.84, .30)}, studs=(.21, .046, smooth(-.35, .3, d) * np.isin(c, ['body', 'tail']) + .6 * limb * (z > .9), .30))
     # the boss and the beak are horn, rough and ridged
     beak = smooth(1.10, 1.18, hf) * hm; bz = np.clip(X.near(*H(0, .92, .22), .30) * 1.5, 0, 1) * smooth(-.02, .12, hz) * hm; h += .010 * bz * X.noise(.035, 3); h = h * (1 - beak) + beak * .0015 * X.noise(.03, 2)
-    wv = d + .6 * (X.noise(.55, 4, 1) - .5); col = mix(hexc('8a6e46'), hexc('6d5a3c'), X.noise(.8, 4)); col = mix(col, hexc('41342a')[None], smooth(.10, .75, wv) * .9 * (1 - hm)); col = mix(col, hexc('c2ab7e')[None], (1 - smooth(-.8, -.2, wv)) * np.where(limb > 0, .15, .8) * (1 - hm))
-    bl = smooth(.55, .63, noise(X.p * [1.1, 2.3, 1.3] + 11, 1)) * smooth(-.25, .3, wv) * (1 - hm) * (limb < .5); col = mix(col, hexc('35291f')[None], .6 * bl); col = mix(col, hexc('b98f55')[None], .5 * st * (sr > .4))
+    wv = d + .6 * (X.noise(.55, 4, 1) - .5); col = mix(hexc('8a6e46'), hexc('6d5a3c'), X.noise(.8, 4)); col = mix(col, hexc('41342a')[None], smooth(.10, .75, wv) * .9 * (1 - hm)); col = mix(col, hexc('c2ab7e')[None], (1 - smooth(-.8, -.2, wv)) * (.8 + ((.15) - .8) * limb) * (1 - hm))
+    bl = smooth(.55, .63, noise(X.p * [1.1, 2.3, 1.3] + 11, 1)) * smooth(-.25, .3, wv) * (1 - hm) * (1 - limb); col = mix(col, hexc('35291f')[None], .6 * bl); col = mix(col, hexc('a5824f')[None], .28 * st * (sr > .5))
     # face: grey-brown, a pale cheek; the frill carries the display: a dark ringed eye on each side in rust and slate blue
     col = mix(col, mix(hexc('6a5a48'), hexc('57493d'), X.noise(.2, 3)), hm); col = mix(col, hexc('b59a72')[None], .7 * hm * X.near(*H(.27, .30, -.22), .30))
-    fr = front | back; e = np.sqrt(((X.x / HS - .40) / .25) ** 2 + ((hf + .52) / .30) ** 2) + .16 * (X.noise(.10, 3) - .5); fc = mix(hexc('8f5a34') * np.ones_like(col), hexc('a8713f')[None], X.noise(.15, 3)); fc = mix(fc, hexc('3a2620')[None], 1 - smooth(1.12, 1.24, e)); fc = mix(fc, hexc('d0a45c')[None], 1 - smooth(.86, .96, e)); fc = mix(fc, hexc('2f4a55')[None], 1 - smooth(.62, .72, e)); fc = mix(fc, hexc('16191c')[None], 1 - smooth(.26, .36, e))
+    # rays of rust and cream fanning out from the brow, a slate-blue flush towards the rim, all of it weathered
+    fr = front | back; xh = X.x / HS; rr = np.sqrt(xh ** 2 + (hf - .25) ** 2); an = np.arctan2(xh, .25 - hf); wob = .10 * (X.noise(.30, 3) - .5); ray = smooth(.42, .60, noise(np.stack([(an + wob) * 5.2 + 1.3, rr * .9, an * 0], 1) + 41, 1)); fc = mix(hexc('6e3f2a') * np.ones_like(col), hexc('8a5234')[None], X.noise(.15, 3))
+    fc = mix(fc, hexc('c39a62')[None], .80 * ray * smooth(.30, .55, rr) * (1 - smooth(1.05, 1.25, rr + wob))); fl = smooth(.62, .85, rr + 2 * wob) * (1 - smooth(.98, 1.18, rr + wob)) * (1 - ray); fc = mix(fc, hexc('3f5a63')[None], .75 * fl); fc = mix(fc, hexc('2c1e19')[None], .7 * smooth(.35, .48, X.noise(.055, 2, 1)) * .35)
     edge = smooth(.86, 1.02, np.sqrt((X.x / HS / .80) ** 2 + (np.minimum(hf + .1, 0) / 1.02) ** 2)); fc = mix(fc, hexc('5a2f22')[None], .7 * edge); fc = np.where(back[:, None], mix(fc, hexc('6a4c36')[None], .8), fc); fm = fr * (1 - smooth(-.10, .12, hf)); col = mix(col, fc, fm)
     col = mix(col, hexc('2b2622')[None], beak); col = mix(col, hexc('4a3d31')[None], .8 * bz); col = mix(col, hexc('1d1916')[None], .7 * X.near(*EYE['c'], .10) * hm)
     col = finish(X, col, r, dome, crease, '8d7550', .28); rough = .76 + .08 * crease - .25 * beak - .1 * bz; col, h, rough = mouthpaint(X, col, h, rough); return hardpaint(X, col, h, rough, '8a4e1c', claw=('5d5040', '2c241c'), hornc=('8d7a5e', '2e2620'))

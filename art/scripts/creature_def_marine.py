@@ -74,7 +74,7 @@ def clips(rig, Clip):
     c = Clip(rig, 'run', 1.5, 30, speed=4.6, fade=.6, note='fleeing or hunting under water'); common(c); stroke(c, 1.45); c.move('hips', z=.09 * c.sin(1, .02), f=.09 * c.sin(1, .3)); c.add('hips', pitch=2.4 * c.sin(1, .25)); c.chain(NECK, amp_yaw=.6, amp_pitch=.4, lag=.06, ph=.1); c.chain(TAIL, amp_yaw=3.4, lag=.11); out.append(c.solve())
     # at the surface: back awash, neck up in a long S, sculling, breathing out in a puff once
     up = [2.2, 2.4, 1.8, .8, -.4, -1.5, -1.9]
-    def raised(c, a=1.0, deg=17):
+    def raised(c, a=1.0, deg=12):
         w = np.array(up); 
         for b, q in zip(NECK, w): c.add(b, pitch=a * q * deg / 2.0 * .62)
         c.add('head', pitch=a * -20)

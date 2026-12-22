@@ -16,7 +16,7 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -.75, 2.2), 'spine1': ('hips',
      'tail1': ('hips', 0, -1.35, 2.14), 'tail2': ('tail1', 0, -2.15, 2.06), 'tail3': ('tail2', 0, -3.0, 2.0), 'tail4': ('tail3', 0, -3.8, 1.95), 'tail5': ('tail4', 0, -4.5, 1.9),
      'thigh.L': ('hips', .27, -.78, 2.02), 'shin.L': ('thigh.L', .40, -.30, 1.26), 'foot.L': ('shin.L', .35, -.82, .52), 'toes.L': ('foot.L', .35, -.58, .13),
      'scap.L': ('chest', .24, 1.0, 1.95), 'arm.L': ('scap.L', .33, 1.38, 1.55), 'fore.L': ('arm.L', .42, 1.10, 1.08), 'hand.L': ('fore.L', .37, 1.30, .40), 'fingers.L': ('hand.L', .37, 1.35, .12)}
-TIP = {'head': H(0, .98, -.05), 'jaw': H(0, .90, -.22), 'tail5': (0, -5.2, 1.86), 'toes.L': (.35, -.18, 0), 'fingers.L': (.37, 1.50, 0), 'breath': (0, .45, 1.3)}
+TIP = {'head': H(0, .98, -.05), 'jaw': H(0, .90, -.22), 'tail5': (0, -5.2, 1.86), 'toes.L': (.35, -.10, 0), 'fingers.L': (.37, 1.53, 0), 'breath': (0, .45, 1.3)}
 PARTS = [
     Tube('axis', [(0, -5.2, 1.86, .018, .04, .04), (0, -4.5, 1.9, .045, .12, .13), (0, -3.8, 1.95, .075, .19, .21), (0, -3.0, 2.0, .12, .26, .30), (0, -2.15, 2.06, .22, .34, .42), (0, -1.4, 2.1, .37, .42, .58, 2.1), (0, -.75, 2.1, .50, .48, .74, 2.15), (0, -.1, 2.04, .60, .50, .88, 2.2), (0, .5, 1.95, .62, .52, .88, 2.2),
                   (0, 1.05, 1.90, .52, .50, .76, 2.1), (0, 1.5, 1.96, .38, .42, .56), (0, 1.9, 2.16, .26, .34, .38), (0, 2.28, 2.45, .195, .26, .27), (0, 2.6, 2.68, .165, .19, .21), (0, 2.80, 2.74, .14, .15, .17)],
@@ -74,7 +74,7 @@ def clips(rig, Clip):
     return standard(rig, Clip, dict(k=.55, q=.78, shut=9.5, neckw=[1.1, 1, .8], tail=0, scap=7, tailsway=2.6,
         idle=dict(T=7, yaw=22, head=2), graze=dict(T=6.5, w=[1.5, 1.1, .7], head=-2, z=.05, bow=14, kneel=.24, sweep=12, fade=1.0),
         walk=dict(v=1.55, T=1.55, phase=W, duty={'hind': .64, 'fore': .62}, lift={'hind': .20, 'fore': .18}, toe={'hind': 38, 'fore': 34}, foot={'hind': 14, 'fore': 26}, rock={'hind': 16}, width={'hind': .12, 'fore': .08}, bob=.05, nod=1.5),
-        run=dict(v=7.8, T=.62, phase=R, duty={'hind': .33, 'fore': .32}, lift={'hind': .42, 'fore': .36}, toe={'hind': 55, 'fore': 48}, foot={'hind': 26, 'fore': 44}, rock={'hind': 26}, width={'hind': .16, 'fore': .10}, bob=.13, bobph=.62, drop=.14, effort=1.8, sway=.5, nod=1.2, neck=-5, head=5, tail=3, gape=2, note='a long trot, all feet clear of the ground twice a stride'),
+        run=dict(v=7.8, T=.62, phase=R, duty={'hind': .33, 'fore': .32}, lift={'hind': .42, 'fore': .36}, toe={'hind': 55, 'fore': 48}, foot={'hind': 26, 'fore': 44}, rock={'hind': 26}, width={'hind': .16, 'fore': .10}, bob=.13, bobph=.62, drop=.14, effort=1.8, sway=.5, nod=1.2, neck=-5, head=5, tail=-1, gape=2, note='a long trot, all feet clear of the ground twice a stride'),
         look=dict(T=5.5, neck=22, head=2, yaw=24, roll=16, body=3), call=dict(T=4.2, neck=16, head=14, gape=20, body=3, shake=.4, note='a hollow horn note, rising, from 28% to 74%')))
 
 
@@ -84,11 +84,11 @@ def paint(X):
     z, f, d, s = X.z, X.f, X.dorsal, X.s; ca, sa = np.cos(HA), np.sin(HA); hz = -(f - HP[0]) * sa + (z - HP[1]) * ca; hf = (f - HP[0]) * ca + (z - HP[1]) * sa; c = X.chart; hm = smooth(-.12, .06, hf) * np.isin(c, ['neck', 'head', 'jaw', 'palate', 'tongue'])
     size = np.where(np.isin(c, ['body', 'tail', 'neck']), .022 + .014 * smooth(-.3, .8, d), .020); size = np.where(hm > .5, .012, size)
     h, crease, dome, r, limb, st, sr = hide(X, size, {'hind': (1.28, .50), 'fore': (1.08, .38)}, fold=.8, studs=(.15, .026, smooth(-.2, .5, d) * np.isin(c, ['body', 'tail']) * .8, .30))
-    wv = d + .5 * (X.noise(.6, 4, 1) - .5); col = mix(hexc('6f7350'), hexc('5b6146'), X.noise(.9, 4)); col = mix(col, hexc('2f3a35')[None], smooth(.2, .8, wv) * .85); col = mix(col, hexc('cdbb8c')[None], (1 - smooth(-.55, .05, wv)) * np.where(limb > 0, .35, .92))
+    wv = d + .5 * (X.noise(.6, 4, 1) - .5); col = mix(hexc('6f7350'), hexc('5b6146'), X.noise(.9, 4)); col = mix(col, hexc('2f3a35')[None], smooth(.2, .8, wv) * .85); col = mix(col, hexc('cdbb8c')[None], (1 - smooth(-.55, .05, wv)) * (.92 + ((.35) - .92) * limb))
     # broken stripes: wide at the back, tapering down the side, tight on the tail
-    st1 = noise(np.stack([(s + .35 * (1 - d)) / .24, X.p[:, 0] * .4, z * .5], 1) + 21, 1); bars = smooth(.50, .60, st1 - .10 * (1 - smooth(-.6, .5, d))) * smooth(-.55, .15, wv) * np.where(limb > 0, z > 1.35, 1) * (1 - hm); col = mix(col, hexc('27302c')[None], .78 * bars)
+    st1 = noise(np.stack([(s + .35 * (1 - d)) / .24, X.p[:, 0] * .4, z * .5], 1) + 21, 1); bars = smooth(.50, .60, st1 - .10 * (1 - smooth(-.6, .5, d))) * smooth(-.55, .15, wv) * (1 + ((z > 1.35) - 1) * limb) * (1 - hm); col = mix(col, hexc('27302c')[None], .78 * bars)
     bow = smooth(-.18, -.02, wv) * (1 - smooth(.10, .26, wv)) * np.isin(c, ['body', 'neck', 'tail']); col = mix(col, hexc('b5813f')[None], .55 * bow * (1 - bars)); fin = smooth(1.02, 1.12, X.v) * (X.u < .4) * np.isin(c, ['body', 'neck', 'tail']) * (1 - hm); col = mix(col, hexc('a35a2c')[None], .7 * fin)
-    comb = hm * smooth(.17, .24, hz) * (1 - smooth(.35, .5, hf)); face = mix(hexc('4c5144') * np.ones_like(col), hexc('6d6b50')[None], X.noise(.15, 3)); face = mix(face, hexc('d2bf8e')[None], (1 - smooth(-.12, .0, hz + .03 * X.noise(.1, 2))) * .85); col = mix(col, face, hm); col = mix(col, hexc('b8431f')[None], .9 * comb); col = mix(col, hexc('d98a34')[None], .8 * comb * smooth(.5, .7, noise(np.stack([hf / .035, hz * 4, z * 0], 1) + 2)))
+    comb = hm * smooth(.17, .24, hz) * (1 - smooth(.35, .5, hf)); face = mix(hexc('4c5144') * np.ones_like(col), hexc('6d6b50')[None], X.noise(.15, 3)); face = mix(face, hexc('d2bf8e')[None], (1 - smooth(-.12, .0, hz + .03 * X.noise(.1, 2))) * .85); col = mix(col, face, hm); col = mix(col, hexc('a5452a')[None], .85 * comb); col = mix(col, hexc('c58a45')[None], .7 * comb * smooth(.5, .7, noise(np.stack([hf / .035, hz * 4, z * 0], 1) + 2)))
     bill = hm * smooth(.66, .74, hf); h = h * (1 - bill) + bill * .0012 * X.noise(.02, 2); col = mix(col, hexc('39352d')[None], .9 * bill); col = mix(col, hexc('1b1a17')[None], .75 * X.near(*EYE['c'], .085) * hm)
     col = finish(X, col, r, dome, crease, '7d6d4d', .24); rough = .74 + .08 * crease - .22 * bill; col, h, rough = mouthpaint(X, col, h, rough); return hardpaint(X, col, h, rough, 'a8761f', claw=('5a5142', '2a251d'))
 

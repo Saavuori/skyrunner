@@ -29,6 +29,11 @@ class Tex:
 
     def at(self, x, f, z): return self.axis.at(P(x, f, z))
 
+    def soft(self, mask, r=.09):
+        """A mask made from the charts, blurred over the surface (r x the animal's size), so that no chart's edge shows."""
+        rng = np.random.default_rng(9); i = rng.choice(len(self.p), min(14000, len(self.p)), False); S = self.p[i]; v = np.asarray(mask, float)[i]; tr = cKDTree(S); R = r * self.D.SIZE
+        nb = tr.query_ball_point(S, R, workers=4); v = np.array([v[q].mean() for q in nb]); d, j = tr.query(self.p, k=5, workers=4); w = 1 / (d + .01 * R); return (v[j] * w).sum(1) / w.sum(1)
+
     def mouth(self):
         """1 inside the mouth (the palate under the skull, the top of the jaw), worked out from the shape, not the charts."""
         out = np.zeros(len(self.p)); hd = np.isin(self.chart, ['head', 'palate', 'jaw', 'tongue'])

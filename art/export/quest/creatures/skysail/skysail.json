@@ -1,0 +1,282 @@
+{
+ "id": "skysail",
+ "name": "Skysail",
+ "kind": "giant pterosaur (azhdarchid)",
+ "what": "the one that will fly with you",
+ "air": true,
+ "length_m": 5.8,
+ "wingspan_m": 9.6,
+ "height_m": 0.9,
+ "mass_kg": 210,
+ "speeds": {
+  "glide": 15.5,
+  "flap": 16.5,
+  "climb": 14,
+  "soar": 14,
+  "stoop": 27
+ },
+ "herd": {
+  "min": 2,
+  "max": 9,
+  "young": 0,
+  "spacing_m": 14
+ },
+ "habitat": [
+  "inner cliffs",
+  "lake",
+  "thermals"
+ ],
+ "diet": "stalks small animals and fish on foot; rides thermals for hours",
+ "senses": {
+  "notice_m": 900,
+  "look_m": 250,
+  "wake_m": 600,
+  "flee_m": 12,
+  "formate_m": 22,
+  "foot_notice_m": 80,
+  "foot_flee_m": 25
+ },
+ "group_speed_variation": 0.06,
+ "turn_radius_m": 45,
+ "behaviour": "Leaves the wall when an aircraft passes and comes up beside it, 20 m off the wing, at up to 27 m/s; peels away if you turn towards it. In real figures its cruise is 55 km/h, so a slow aircraft suits it best.",
+ "formation": {
+  "offset_m": [
+   20,
+   4,
+   2
+  ],
+  "max_speed": 27,
+  "leave_after_s": [
+   40,
+   120
+  ]
+ },
+ "sounds": [
+  {
+   "id": "flap",
+   "what": "a slow leathery whoosh on each downstroke (0% to 45% of flap and climb)",
+   "clips": [
+    "flap",
+    "climb"
+   ],
+   "hear_m": 60
+  },
+  {
+   "id": "call",
+   "what": "two harsh, carrying croaks",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 1500
+  },
+  {
+   "id": "wind",
+   "what": "wind over a taut membrane when it is close",
+   "clips": [
+    "glide",
+    "soar",
+    "stoop"
+   ],
+   "hear_m": 25
+  }
+ ],
+ "material": "creatures.Skysea",
+ "atlas": "skysea",
+ "bones": 29,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "neck4",
+  "head",
+  "jaw",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "wing1_L",
+  "wing1_R",
+  "wing2_L",
+  "wing2_R",
+  "wing3_L",
+  "wing3_R",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R"
+ ],
+ "files": {
+  "skinned": "skysail.glb",
+  "herd": "skysail_herd.glb",
+  "bones": "skysail_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "skysail_LOD0",
+   "herd_node": null,
+   "triangles": 7166,
+   "vertices": 4493,
+   "to_m": 35
+  },
+  {
+   "lod": 1,
+   "node": "skysail_LOD1",
+   "herd_node": "skysail_herd_LOD1",
+   "triangles": 1682,
+   "vertices": 1231,
+   "to_m": 110
+  },
+  {
+   "lod": 2,
+   "node": "skysail_LOD2",
+   "herd_node": "skysail_herd_LOD2",
+   "triangles": 474,
+   "vertices": 342,
+   "to_m": 350
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "skysail_herd_LOD3",
+   "triangles": 228,
+   "vertices": 152,
+   "to_m": 3000
+  }
+ ],
+ "clips": [
+  {
+   "name": "glide",
+   "loop": true,
+   "seconds": 6,
+   "fps": 15.0,
+   "frames": 90,
+   "speed_mps": 15.5,
+   "fade_s": 0.8,
+   "texture_row": 0,
+   "texture_rows": 91,
+   "note": "speed is the airspeed; sinks about 0.8 m/s in still air"
+  },
+  {
+   "name": "flap",
+   "loop": true,
+   "seconds": 1.35,
+   "fps": 29.63,
+   "frames": 40,
+   "speed_mps": 16.5,
+   "fade_s": 0.5,
+   "texture_row": 91,
+   "texture_rows": 41,
+   "note": "the cruising beat"
+  },
+  {
+   "name": "climb",
+   "loop": true,
+   "seconds": 1.0,
+   "fps": 30.0,
+   "frames": 30,
+   "speed_mps": 14.0,
+   "fade_s": 0.5,
+   "texture_row": 132,
+   "texture_rows": 31,
+   "note": "hard work: climbing, or getting away"
+  },
+  {
+   "name": "soar",
+   "loop": true,
+   "seconds": 7,
+   "fps": 15.0,
+   "frames": 105,
+   "speed_mps": 14,
+   "fade_s": 1.4,
+   "texture_row": 163,
+   "texture_rows": 106,
+   "note": "a left turn, banked 24 degrees, about 45 m in radius; mirror the instance in x for a right turn. The bank is in the clip"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 5,
+   "fps": 20.0,
+   "frames": 100,
+   "speed_mps": 15.5,
+   "fade_s": 0.8,
+   "texture_row": 269,
+   "texture_rows": 101,
+   "note": "looks to its left; mirror the instance in x for an aircraft on its right"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.4,
+   "fps": 24.118,
+   "frames": 82,
+   "speed_mps": 15.5,
+   "fade_s": 0.5,
+   "texture_row": 370,
+   "texture_rows": 82,
+   "note": "starts and ends in the glide; two harsh calls at 28% and 52%"
+  },
+  {
+   "name": "stoop",
+   "loop": true,
+   "seconds": 2.4,
+   "fps": 20.0,
+   "frames": 48,
+   "speed_mps": 27,
+   "fade_s": 0.7,
+   "texture_row": 452,
+   "texture_rows": 49,
+   "note": "a fast, half-folded descent; the 20 degree nose-down pitch is in the clip"
+  }
+ ],
+ "bone_texture": {
+  "width": 58,
+  "height": 501,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 464928
+ },
+ "bounds_gltf": {
+  "min": [
+   -4.808,
+   -0.19,
+   -1.414
+  ],
+  "max": [
+   4.808,
+   0.668,
+   4.279
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.06,
+   0.418,
+   2.788
+  ],
+  "eye_R": [
+   -0.06,
+   0.418,
+   2.788
+  ],
+  "mouth": [
+   0.0,
+   0.034,
+   4.207
+  ],
+  "chest": [
+   0.0,
+   0.06,
+   0.4
+  ]
+ }
+}

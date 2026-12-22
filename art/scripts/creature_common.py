@@ -46,7 +46,7 @@ def standard(rig, Clip, G):
     # head down
     if 'graze' in G:      # (a hunter feeding from a carcass, or drinking)
         g = G['graze']; c = Clip(rig, 'graze', g.get('T', 6) * q, 15, fade=g.get('fade', 1.1) * q, note='head at the ground; drinking uses the same clip at a shore'); c.breathe(.03, 2)
-        c.move('hips', z=-g.get('drop', .03) * k); c.add('hips', pitch=-g.get('lean', 0)); c.chain(tail, pitch=-.6 * g.get('lean', 0)); c.add('chest', pitch=-g.get('bow', 6)); c.move('chest', z=-g.get('kneel', .05) * k); c.add('head', pitch=g.get('head', -10)); c.add('jaw', pitch=shut)
+        c.move('hips', z=-g.get('drop', .03) * k); c.add('hips', pitch=-g.get('lean', 0)); c.chain(tail, pitch=.75 * g.get('lean', 0)); c.add('chest', pitch=-g.get('bow', 6)); c.move('chest', z=-g.get('kneel', .05) * k); c.add('head', pitch=g.get('head', -10)); c.add('jaw', pitch=shut)
         w = g.get('w', nw); a = c.reach(neck, w, 'jaw', rig.D.TIP['jaw'], g.get('z', .04) * k); c.chain(neck, pitch=a, w=w); pull = np.clip(c.sin(3), 0, 1) * np.clip(1.4 * c.sin(1, .1) + .6, 0, 1)
         c.chain(neck, yaw=g.get('sweep', 9) * c.sin(), w=nw); c.add('head', pitch=4 * pull, roll=3 * c.sin(1, .3) + 5 * pull * c.sin(1)); c.add('jaw', pitch=-3.5 + 3.5 * c.sin(6)); c.chain(neck, pitch=2.5 * pull, w=w); c.chain(tail, amp_yaw=g.get('tail', 4), lag=.09, ph=.2); out.append(stand(c, rig))
     # walking and running
@@ -91,7 +91,7 @@ def hide(X, size, legs, rel=.085, fold=1.0, studs=None, lowbelly=True):
     k = X.D.SIZE / 5; z, f, d = X.z, X.f, X.dorsal; dome, r, e = X.scales(size); h = rel * size * dome * (.6 + .5 * r)
     lm = np.zeros(len(z)); joint = np.zeros(len(z))
     for w, (kn, an) in legs.items():
-        m = np.char.find(X.chart, w) >= 0; lm = np.maximum(lm, m); joint = np.where(m, np.exp(-((z - kn) / (.42 * k)) ** 2) + .9 * np.exp(-((z - an) / (.28 * k)) ** 2), joint)
+        m = X.soft(np.char.find(X.chart, w) >= 0); lm = np.clip(lm + m, 0, 1); joint += m * (np.exp(-((z - kn) / (.42 * k)) ** 2) + .9 * np.exp(-((z - an) / (.28 * k)) ** 2))
     trunk = np.isin(X.chart, ['neck', 'body', 'tail']); wob = z + .10 * k * (X.noise(.6 * k, 2) - .5) * 2
     c1 = X.folds(wob, .15 * k, 6, 3) * lm * np.clip(joint, 0, 1); c2 = X.folds(wob, .24 * k, 5, 3.5, 1) * lm * .5 * (1 - np.clip(joint, 0, 1))
     J = X.D.J; at = lambda n, r_: X.near(J[n][1] * 1.4, J[n][2], J[n][3], r_ * k); up = np.clip(sum(at(n, 1.5) for n in ('thigh.L', 'arm.L') if n in J) * 1.3, 0, 1); sag = X.folds(z * .75 + f * .55, .30 * k, 5, 3.5, 1, 40) * up

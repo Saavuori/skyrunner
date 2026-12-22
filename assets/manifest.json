@@ -2249,6 +2249,334 @@
       "lazy": true,
       "version": 1,
       "size": 650828
+    },
+    {
+      "id": "creature.data",
+      "path": "creatures/creatures.json",
+      "kind": "json",
+      "lazy": true,
+      "version": 1,
+      "size": 47883
+    },
+    {
+      "id": "creature.duckbill",
+      "path": "creatures/duckbill.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 246360
+    },
+    {
+      "id": "creature.duckbill.herd",
+      "path": "creatures/duckbill_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 124152
+    },
+    {
+      "id": "creature.duckbill.bones",
+      "path": "creatures/duckbill_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 427584
+    },
+    {
+      "id": "creature.tex.giants_color",
+      "path": "creatures/giants_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 490346
+    },
+    {
+      "id": "creature.tex.giants_normal",
+      "path": "creatures/giants_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 511874
+    },
+    {
+      "id": "creature.tex.giants_orm",
+      "path": "creatures/giants_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 51766
+    },
+    {
+      "id": "creature.tex.grazers_color",
+      "path": "creatures/grazers_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 132722
+    },
+    {
+      "id": "creature.tex.grazers_normal",
+      "path": "creatures/grazers_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 185238
+    },
+    {
+      "id": "creature.tex.grazers_orm",
+      "path": "creatures/grazers_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 9812
+    },
+    {
+      "id": "creature.tex.hunters_color",
+      "path": "creatures/hunters_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 388172
+    },
+    {
+      "id": "creature.tex.hunters_normal",
+      "path": "creatures/hunters_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 246960
+    },
+    {
+      "id": "creature.tex.hunters_orm",
+      "path": "creatures/hunters_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 26798
+    },
+    {
+      "id": "creature.tex.skysea_color",
+      "path": "creatures/skysea_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 236480
+    },
+    {
+      "id": "creature.tex.skysea_normal",
+      "path": "creatures/skysea_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 149802
+    },
+    {
+      "id": "creature.tex.skysea_orm",
+      "path": "creatures/skysea_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 25612
+    },
+    {
+      "id": "creature.sauropod",
+      "path": "creatures/sauropod.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 342728
+    },
+    {
+      "id": "creature.sauropod.herd",
+      "path": "creatures/sauropod_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 144552
+    },
+    {
+      "id": "creature.sauropod.bones",
+      "path": "creatures/sauropod_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 809856
+    },
+    {
+      "id": "creature.sauropod_young",
+      "path": "creatures/sauropod_young.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 283076
+    },
+    {
+      "id": "creature.sauropod_young.herd",
+      "path": "creatures/sauropod_young_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 144620
+    },
+    {
+      "id": "creature.sauropod_young.bones",
+      "path": "creatures/sauropod_young_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 526528
+    },
+    {
+      "id": "creature.skysail",
+      "path": "creatures/skysail.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 212008
+    },
+    {
+      "id": "creature.skysail.herd",
+      "path": "creatures/skysail_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 100896
+    },
+    {
+      "id": "creature.skysail.bones",
+      "path": "creatures/skysail_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 464928
+    },
+    {
+      "id": "creature.horned",
+      "path": "creatures/horned.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 247932
+    },
+    {
+      "id": "creature.horned.herd",
+      "path": "creatures/horned_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 147464
+    },
+    {
+      "id": "creature.horned.bones",
+      "path": "creatures/horned_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 399360
+    },
+    {
+      "id": "creature.hunter",
+      "path": "creatures/hunter.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 247084
+    },
+    {
+      "id": "creature.hunter.herd",
+      "path": "creatures/hunter_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 142864
+    },
+    {
+      "id": "creature.hunter.bones",
+      "path": "creatures/hunter_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 389760
+    },
+    {
+      "id": "creature.armoured",
+      "path": "creatures/armoured.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 251120
+    },
+    {
+      "id": "creature.armoured.herd",
+      "path": "creatures/armoured_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 157432
+    },
+    {
+      "id": "creature.armoured.bones",
+      "path": "creatures/armoured_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 382976
+    },
+    {
+      "id": "creature.runner",
+      "path": "creatures/runner.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 152556
+    },
+    {
+      "id": "creature.runner.herd",
+      "path": "creatures/runner_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 69280
+    },
+    {
+      "id": "creature.runner.bones",
+      "path": "creatures/runner_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 223104
+    },
+    {
+      "id": "creature.marine",
+      "path": "creatures/marine.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 296500
+    },
+    {
+      "id": "creature.marine.herd",
+      "path": "creatures/marine_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 107080
+    },
+    {
+      "id": "creature.marine.bones",
+      "path": "creatures/marine_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 645120
     }
   ]
 }

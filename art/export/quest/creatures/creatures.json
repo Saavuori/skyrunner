@@ -1,0 +1,2560 @@
+{
+ "version": 1,
+ "about": "Prehistoric animals for the epic islands: numbers for behaviour, clips and drawing. See README.md. Distances in metres, speeds in m/s, masses in kg; glTF frame (+Y up, the animal faces +Z). Clip rows count texture rows in <id>_bones.bin.",
+ "materials": {
+  "creatures.Giants": {
+   "color": "textures/giants_color.png",
+   "normal": "textures/giants_normal.png",
+   "orm": "textures/giants_orm.png",
+   "used_by": [
+    "sauropod",
+    "sauropod_young",
+    "horned",
+    "duckbill"
+   ]
+  },
+  "creatures.Grazers": {
+   "color": "textures/grazers_color.png",
+   "normal": "textures/grazers_normal.png",
+   "orm": "textures/grazers_orm.png",
+   "used_by": [
+    "armoured"
+   ]
+  },
+  "creatures.Hunters": {
+   "color": "textures/hunters_color.png",
+   "normal": "textures/hunters_normal.png",
+   "orm": "textures/hunters_orm.png",
+   "used_by": [
+    "hunter",
+    "runner"
+   ]
+  },
+  "creatures.Skysea": {
+   "color": "textures/skysea_color.png",
+   "normal": "textures/skysea_normal.png",
+   "orm": "textures/skysea_orm.png",
+   "used_by": [
+    "skysail",
+    "marine"
+   ]
+  }
+ },
+ "creatures": [
+  {
+   "id": "sauropod",
+   "name": "Longneck",
+   "kind": "sauropod (titanosaur)",
+   "what": "the giant of the lake shore",
+   "length_m": 22.6,
+   "height_m": 10.3,
+   "hip_height_m": 5.2,
+   "mass_kg": 32000,
+   "speeds": {
+    "walk": 1.25,
+    "run": 3.15
+   },
+   "herd": {
+    "min": 4,
+    "max": 14,
+    "young": 0.25,
+    "spacing_m": 16
+   },
+   "habitat": [
+    "lake shore",
+    "river flats",
+    "open woodland"
+   ],
+   "diet": "browses trees, grazes ferns",
+   "senses": {
+    "notice_m": 450,
+    "look_m": 300,
+    "wake_m": 220,
+    "flee_m": 70,
+    "foot_notice_m": 40,
+    "foot_flee_m": 6
+   },
+   "group_speed_variation": 0.08,
+   "turn_radius_m": 9,
+   "behaviour": "Hardly afraid of anything. Low passes make the herd bunch round the young and call; only a very low pass sets it walking off.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "a heavy, dull thud and a small tremor, one per footfall",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 250
+    },
+    {
+     "id": "breath",
+     "what": "slow bellows breath",
+     "clips": [
+      "idle",
+      "graze"
+     ],
+     "hear_m": 25
+    },
+    {
+     "id": "call",
+     "what": "a very low, long note with a flutter in it, answered by others",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 3000
+    },
+    {
+     "id": "browse",
+     "what": "branches stripped, chewing",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 60
+    }
+   ],
+   "material": "creatures.Giants",
+   "atlas": "giants",
+   "bones": 38,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "neck4",
+    "neck5",
+    "neck6",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "tail5",
+    "tail6",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "sauropod/sauropod.glb",
+    "herd": "sauropod/sauropod_herd.glb",
+    "bones": "sauropod/sauropod_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "sauropod_LOD0",
+     "herd_node": null,
+     "triangles": 11758,
+     "vertices": 6704,
+     "to_m": 45
+    },
+    {
+     "lod": 1,
+     "node": "sauropod_LOD1",
+     "herd_node": "sauropod_herd_LOD1",
+     "triangles": 2950,
+     "vertices": 1802,
+     "to_m": 130
+    },
+    {
+     "lod": 2,
+     "node": "sauropod_LOD2",
+     "herd_node": "sauropod_herd_LOD2",
+     "triangles": 760,
+     "vertices": 550,
+     "to_m": 380
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "sauropod_herd_LOD3",
+     "triangles": 150,
+     "vertices": 98,
+     "to_m": 2500
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 9.0,
+     "fps": 15.0,
+     "frames": 135,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 136
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 10.0,
+     "fps": 15.0,
+     "frames": 150,
+     "speed_mps": 0.0,
+     "fade_s": 2.2,
+     "texture_row": 136,
+     "texture_rows": 151,
+     "note": "head at ground level; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 2.8,
+     "fps": 23.929,
+     "frames": 67,
+     "speed_mps": 1.25,
+     "stride_m": 3.5,
+     "fade_s": 0.4,
+     "texture_row": 287,
+     "texture_rows": 68,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 1.6,
+     "fps": 30.0,
+     "frames": 48,
+     "speed_mps": 3.15,
+     "stride_m": 5.04,
+     "fade_s": 0.4,
+     "texture_row": 355,
+     "texture_rows": 49,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.009
+     },
+     "note": "an amble: a sauropod never gallops"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 7.0,
+     "fps": 15.0,
+     "frames": 105,
+     "speed_mps": 0.0,
+     "fade_s": 1.6,
+     "texture_row": 404,
+     "texture_rows": 106,
+     "note": "turn the whole look with NECK yaw towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 6.5,
+     "fps": 24.0,
+     "frames": 156,
+     "speed_mps": 0.0,
+     "fade_s": 0.8,
+     "texture_row": 510,
+     "texture_rows": 156,
+     "note": "starts and ends in the idle pose; the note runs from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 76,
+    "height": 666,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 809856
+   },
+   "bounds_gltf": {
+    "min": [
+     -1.517,
+     0.0,
+     -12.628
+    ],
+    "max": [
+     1.517,
+     10.248,
+     8.884
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.166,
+     10.04,
+     8.266
+    ],
+    "eye_R": [
+     -0.166,
+     10.04,
+     8.266
+    ],
+    "mouth": [
+     0.0,
+     9.644,
+     8.729
+    ],
+    "chest": [
+     0.0,
+     4.4,
+     1.8
+    ],
+    "tail_tip": [
+     0.0,
+     2.42,
+     -12.6
+    ]
+   }
+  },
+  {
+   "id": "sauropod_young",
+   "name": "Longneck, young",
+   "kind": "sauropod (titanosaur)",
+   "what": "the giants' young, always on the inside of the herd",
+   "length_m": 8.1,
+   "height_m": 4.0,
+   "hip_height_m": 2.2,
+   "mass_kg": 2300,
+   "speeds": {
+    "walk": 0.81,
+    "run": 2.041
+   },
+   "herd": {
+    "min": 0,
+    "max": 4,
+    "young": 0,
+    "spacing_m": 6,
+    "adults": "sauropod"
+   },
+   "habitat": [
+    "lake shore",
+    "river flats",
+    "open woodland"
+   ],
+   "diet": "browses trees, grazes ferns",
+   "senses": {
+    "notice_m": 450,
+    "look_m": 300,
+    "wake_m": 220,
+    "flee_m": 70,
+    "foot_notice_m": 40,
+    "foot_flee_m": 6
+   },
+   "group_speed_variation": 0.08,
+   "turn_radius_m": 4,
+   "behaviour": "Keeps within 15 m of an adult and trots to catch up: give it the run clip when it falls behind.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "a heavy, dull thud and a small tremor, one per footfall",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 250
+    },
+    {
+     "id": "breath",
+     "what": "slow bellows breath",
+     "clips": [
+      "idle",
+      "graze"
+     ],
+     "hear_m": 25
+    },
+    {
+     "id": "call",
+     "what": "a very low, long note with a flutter in it, answered by others",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 3000
+    },
+    {
+     "id": "browse",
+     "what": "branches stripped, chewing",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 60
+    }
+   ],
+   "material": "creatures.Giants",
+   "atlas": "giants",
+   "bones": 38,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "neck4",
+    "neck5",
+    "neck6",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "tail5",
+    "tail6",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "sauropod_young/sauropod_young.glb",
+    "herd": "sauropod_young/sauropod_young_herd.glb",
+    "bones": "sauropod_young/sauropod_young_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "sauropod_young_LOD0",
+     "herd_node": null,
+     "triangles": 11758,
+     "vertices": 6704,
+     "to_m": 22
+    },
+    {
+     "lod": 1,
+     "node": "sauropod_young_LOD1",
+     "herd_node": "sauropod_young_herd_LOD1",
+     "triangles": 2950,
+     "vertices": 1802,
+     "to_m": 60
+    },
+    {
+     "lod": 2,
+     "node": "sauropod_young_LOD2",
+     "herd_node": "sauropod_young_herd_LOD2",
+     "triangles": 760,
+     "vertices": 550,
+     "to_m": 180
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "sauropod_young_herd_LOD3",
+     "triangles": 150,
+     "vertices": 98,
+     "to_m": 1100
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 5.833,
+     "fps": 14.916,
+     "frames": 87,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 88
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 6.481,
+     "fps": 14.967,
+     "frames": 97,
+     "speed_mps": 0.0,
+     "fade_s": 1.43,
+     "texture_row": 88,
+     "texture_rows": 98,
+     "note": "head at ground level; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.815,
+     "fps": 24.248,
+     "frames": 44,
+     "speed_mps": 0.81,
+     "stride_m": 1.47,
+     "fade_s": 0.4,
+     "texture_row": 186,
+     "texture_rows": 45,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 1.037,
+     "fps": 29.896,
+     "frames": 31,
+     "speed_mps": 2.041,
+     "stride_m": 2.117,
+     "fade_s": 0.4,
+     "texture_row": 231,
+     "texture_rows": 32,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.004
+     },
+     "note": "an amble: a sauropod never gallops"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.537,
+     "fps": 14.989,
+     "frames": 68,
+     "speed_mps": 0.0,
+     "fade_s": 1.04,
+     "texture_row": 263,
+     "texture_rows": 69,
+     "note": "turn the whole look with NECK yaw towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 4.212,
+     "fps": 23.976,
+     "frames": 101,
+     "speed_mps": 0.0,
+     "fade_s": 0.52,
+     "texture_row": 332,
+     "texture_rows": 101,
+     "note": "starts and ends in the idle pose; the note runs from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 76,
+    "height": 433,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 526528
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.637,
+     -0.0,
+     -4.669
+    ],
+    "max": [
+     0.637,
+     3.697,
+     3.354
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.113,
+     3.602,
+     2.934
+    ],
+    "eye_R": [
+     -0.113,
+     3.602,
+     2.934
+    ],
+    "mouth": [
+     0.0,
+     3.333,
+     3.249
+    ],
+    "chest": [
+     0.0,
+     1.848,
+     0.756
+    ],
+    "tail_tip": [
+     0.0,
+     1.129,
+     -4.659
+    ]
+   }
+  },
+  {
+   "id": "horned",
+   "name": "Ringfrill",
+   "kind": "horned dinosaur (ceratopsid)",
+   "what": "armoured grazer of the open valley floor",
+   "length_m": 7.3,
+   "height_m": 2.9,
+   "hip_height_m": 2.5,
+   "mass_kg": 6200,
+   "speeds": {
+    "walk": 1.35,
+    "run": 6.2
+   },
+   "herd": {
+    "min": 5,
+    "max": 22,
+    "young": 0,
+    "spacing_m": 7
+   },
+   "habitat": [
+    "meadow",
+    "fern prairie",
+    "river flats"
+   ],
+   "diet": "grazes low plants",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 200,
+    "wake_m": 160,
+    "flee_m": 60,
+    "foot_notice_m": 35,
+    "foot_flee_m": 9
+   },
+   "group_speed_variation": 0.12,
+   "turn_radius_m": 4,
+   "behaviour": "Stands its ground: the herd turns to face what worries it, then trots off together. On foot, one that has noticed you lowers its head at 15 m; back off.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "heavy footfalls; a herd at a trot is a rumble",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 150
+    },
+    {
+     "id": "snort",
+     "what": "a short blow through the nose",
+     "clips": [
+      "idle",
+      "look"
+     ],
+     "hear_m": 60
+    },
+    {
+     "id": "call",
+     "what": "a grunting bellow, two or three pulses",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 900
+    },
+    {
+     "id": "crop",
+     "what": "tearing and grinding of plants",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 30
+    }
+   ],
+   "material": "creatures.Giants",
+   "atlas": "giants",
+   "bones": 32,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "horned/horned.glb",
+    "herd": "horned/horned_herd.glb",
+    "bones": "horned/horned_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "horned_LOD0",
+     "herd_node": null,
+     "triangles": 10862,
+     "vertices": 6384,
+     "to_m": 28
+    },
+    {
+     "lod": 1,
+     "node": "horned_LOD1",
+     "herd_node": "horned_herd_LOD1",
+     "triangles": 2762,
+     "vertices": 1879,
+     "to_m": 85
+    },
+    {
+     "lod": 2,
+     "node": "horned_LOD2",
+     "herd_node": "horned_herd_LOD2",
+     "triangles": 672,
+     "vertices": 498,
+     "to_m": 260
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "horned_herd_LOD3",
+     "triangles": 230,
+     "vertices": 158,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 6.0,
+     "fps": 15.0,
+     "frames": 90,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 91
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 5.25,
+     "fps": 15.048,
+     "frames": 79,
+     "speed_mps": 0.0,
+     "fade_s": 0.75,
+     "texture_row": 91,
+     "texture_rows": 80,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.55,
+     "fps": 29.677,
+     "frames": 46,
+     "speed_mps": 1.35,
+     "stride_m": 2.093,
+     "fade_s": 0.26,
+     "texture_row": 171,
+     "texture_rows": 47,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.66,
+     "fps": 30.303,
+     "frames": 20,
+     "speed_mps": 6.2,
+     "stride_m": 4.092,
+     "fade_s": 0.26,
+     "texture_row": 218,
+     "texture_rows": 21,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     },
+     "note": "a heavy trot, all feet just clear of the ground twice a stride"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.5,
+     "fps": 15.111,
+     "frames": 68,
+     "speed_mps": 0.0,
+     "fade_s": 0.52,
+     "texture_row": 239,
+     "texture_rows": 69,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.4,
+     "fps": 24.118,
+     "frames": 82,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 308,
+     "texture_rows": 82,
+     "note": "starts and ends in the idle pose; a grunting bellow from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 64,
+    "height": 390,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 399360
+   },
+   "bounds_gltf": {
+    "min": [
+     -1.047,
+     0.0,
+     -4.22
+    ],
+    "max": [
+     1.047,
+     3.358,
+     3.919
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.271,
+     1.455,
+     2.849
+    ],
+    "eye_R": [
+     -0.271,
+     1.455,
+     2.849
+    ],
+    "mouth": [
+     0.0,
+     0.533,
+     3.437
+    ],
+    "chest": [
+     0.0,
+     1.88,
+     0.9
+    ],
+    "tail_tip": [
+     0.0,
+     0.88,
+     -4.2
+    ]
+   }
+  },
+  {
+   "id": "armoured",
+   "name": "Stonebow",
+   "kind": "armoured dinosaur (ankylosaurid)",
+   "what": "the slow tank of the forest edge",
+   "length_m": 6.2,
+   "height_m": 1.75,
+   "hip_height_m": 1.6,
+   "mass_kg": 5000,
+   "speeds": {
+    "walk": 0.95,
+    "run": 2.7
+   },
+   "herd": {
+    "min": 1,
+    "max": 4,
+    "young": 0,
+    "spacing_m": 9
+   },
+   "habitat": [
+    "forest edge",
+    "fern prairie",
+    "tar pools"
+   ],
+   "diet": "grazes ferns and low shrubs",
+   "senses": {
+    "notice_m": 180,
+    "look_m": 120,
+    "wake_m": 90,
+    "flee_m": 35,
+    "foot_notice_m": 20,
+    "foot_flee_m": 5
+   },
+   "group_speed_variation": 0.08,
+   "turn_radius_m": 3,
+   "behaviour": "Hunkers rather than runs. Walk up behind it and the club swings.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "short heavy footfalls, plates creaking",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 80
+    },
+    {
+     "id": "call",
+     "what": "a hoarse creaking bark",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 500
+    },
+    {
+     "id": "crop",
+     "what": "rooting and chewing",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Grazers",
+   "atlas": "grazers",
+   "bones": 32,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "armoured/armoured.glb",
+    "herd": "armoured/armoured_herd.glb",
+    "bones": "armoured/armoured_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "armoured_LOD0",
+     "herd_node": null,
+     "triangles": 11150,
+     "vertices": 6749,
+     "to_m": 22
+    },
+    {
+     "lod": 1,
+     "node": "armoured_LOD1",
+     "herd_node": "armoured_herd_LOD1",
+     "triangles": 2842,
+     "vertices": 2146,
+     "to_m": 70
+    },
+    {
+     "lod": 2,
+     "node": "armoured_LOD2",
+     "herd_node": "armoured_herd_LOD2",
+     "triangles": 628,
+     "vertices": 520,
+     "to_m": 210
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "armoured_herd_LOD3",
+     "triangles": 136,
+     "vertices": 84,
+     "to_m": 1200
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 6.48,
+     "fps": 14.969,
+     "frames": 97,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 98
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 5.04,
+     "fps": 15.079,
+     "frames": 76,
+     "speed_mps": 0.0,
+     "fade_s": 0.58,
+     "texture_row": 98,
+     "texture_rows": 77,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.35,
+     "fps": 29.63,
+     "frames": 40,
+     "speed_mps": 0.95,
+     "stride_m": 1.282,
+     "fade_s": 0.25,
+     "texture_row": 175,
+     "texture_rows": 41,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.62,
+     "fps": 30.645,
+     "frames": 19,
+     "speed_mps": 2.7,
+     "stride_m": 1.674,
+     "fade_s": 0.25,
+     "texture_row": 216,
+     "texture_rows": 20,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     },
+     "note": "a bustling amble, the club held clear of the ground"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.32,
+     "fps": 15.046,
+     "frames": 65,
+     "speed_mps": 0.0,
+     "fade_s": 0.5,
+     "texture_row": 236,
+     "texture_rows": 66,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3,
+     "fps": 24.0,
+     "frames": 72,
+     "speed_mps": 0.0,
+     "fade_s": 0.29,
+     "texture_row": 302,
+     "texture_rows": 72,
+     "note": "starts and ends in the idle pose; a hoarse, creaking bark from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 64,
+    "height": 374,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 382976
+   },
+   "bounds_gltf": {
+    "min": [
+     -1.38,
+     0.0,
+     -4.05
+    ],
+    "max": [
+     1.38,
+     1.73,
+     2.563
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.232,
+     0.985,
+     2.149
+    ],
+    "eye_R": [
+     -0.232,
+     0.985,
+     2.149
+    ],
+    "mouth": [
+     0.0,
+     0.667,
+     2.401
+    ],
+    "chest": [
+     0.0,
+     1.2,
+     0.75
+    ],
+    "tail_tip": [
+     0.0,
+     0.72,
+     -3.95
+    ]
+   }
+  },
+  {
+   "id": "duckbill",
+   "name": "Combcrown",
+   "kind": "duck-billed dinosaur (hadrosaurid)",
+   "what": "the great herds of the river flats",
+   "length_m": 8.4,
+   "height_m": 3.1,
+   "hip_height_m": 2.6,
+   "mass_kg": 3300,
+   "speeds": {
+    "walk": 1.55,
+    "run": 7.8
+   },
+   "herd": {
+    "min": 12,
+    "max": 60,
+    "young": 0,
+    "spacing_m": 6
+   },
+   "habitat": [
+    "river flats",
+    "lake shore",
+    "meadow",
+    "open woodland"
+   ],
+   "diet": "crops low plants, browses",
+   "senses": {
+    "notice_m": 400,
+    "look_m": 280,
+    "wake_m": 230,
+    "flee_m": 120,
+    "foot_notice_m": 55,
+    "foot_flee_m": 22
+   },
+   "group_speed_variation": 0.15,
+   "turn_radius_m": 5,
+   "behaviour": "The nervous one: heads come up one after another, a horn note, and the whole herd runs, wheeling like birds. Follow the herds from the air to find water.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "footfalls; the herd at a run is a long drumming",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 250
+    },
+    {
+     "id": "call",
+     "what": "a hollow, rising horn note; several overlap",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 2000
+    },
+    {
+     "id": "chatter",
+     "what": "low honks within the herd",
+     "clips": [
+      "idle",
+      "graze",
+      "walk"
+     ],
+     "hear_m": 120
+    },
+    {
+     "id": "crop",
+     "what": "cropping and chewing",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Giants",
+   "atlas": "giants",
+   "bones": 34,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "tail5",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "duckbill/duckbill.glb",
+    "herd": "duckbill/duckbill_herd.glb",
+    "bones": "duckbill/duckbill_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "duckbill_LOD0",
+     "herd_node": null,
+     "triangles": 9376,
+     "vertices": 5534,
+     "to_m": 28
+    },
+    {
+     "lod": 1,
+     "node": "duckbill_LOD1",
+     "herd_node": "duckbill_herd_LOD1",
+     "triangles": 2350,
+     "vertices": 1591,
+     "to_m": 85
+    },
+    {
+     "lod": 2,
+     "node": "duckbill_LOD2",
+     "herd_node": "duckbill_herd_LOD2",
+     "triangles": 592,
+     "vertices": 444,
+     "to_m": 260
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "duckbill_herd_LOD3",
+     "triangles": 138,
+     "vertices": 88,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 5.46,
+     "fps": 15.018,
+     "frames": 82,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 83
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 5.07,
+     "fps": 14.99,
+     "frames": 76,
+     "speed_mps": 0.0,
+     "fade_s": 0.78,
+     "texture_row": 83,
+     "texture_rows": 77,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.55,
+     "fps": 29.677,
+     "frames": 46,
+     "speed_mps": 1.55,
+     "stride_m": 2.403,
+     "fade_s": 0.27,
+     "texture_row": 160,
+     "texture_rows": 47,
+     "foot_slide_mps": {
+      "worst": 0.0031,
+      "mean": 0.0001,
+      "lowest": -0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.62,
+     "fps": 30.645,
+     "frames": 19,
+     "speed_mps": 7.8,
+     "stride_m": 4.836,
+     "fade_s": 0.27,
+     "texture_row": 207,
+     "texture_rows": 20,
+     "foot_slide_mps": {
+      "worst": 0.0247,
+      "mean": 0.0009,
+      "lowest": -0.0
+     },
+     "note": "a long trot, all feet clear of the ground twice a stride"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.29,
+     "fps": 14.918,
+     "frames": 64,
+     "speed_mps": 0.0,
+     "fade_s": 0.55,
+     "texture_row": 227,
+     "texture_rows": 65,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 4.2,
+     "fps": 24.048,
+     "frames": 101,
+     "speed_mps": 0.0,
+     "fade_s": 0.31,
+     "texture_row": 292,
+     "texture_rows": 101,
+     "note": "starts and ends in the idle pose; a hollow horn note, rising, from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 68,
+    "height": 393,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 427584
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.628,
+     0.0,
+     -5.218
+    ],
+    "max": [
+     0.628,
+     3.037,
+     3.618
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.127,
+     2.715,
+     2.931
+    ],
+    "eye_R": [
+     -0.127,
+     2.715,
+     2.931
+    ],
+    "mouth": [
+     0.0,
+     2.205,
+     3.49
+    ],
+    "chest": [
+     0.0,
+     2.0,
+     1.05
+    ],
+    "tail_tip": [
+     0.0,
+     1.86,
+     -5.2
+    ]
+   }
+  },
+  {
+   "id": "hunter",
+   "name": "Cinderjaw",
+   "kind": "large two-legged predator (theropod)",
+   "what": "the one you hear before you see",
+   "length_m": 10.9,
+   "height_m": 4.1,
+   "hip_height_m": 3.3,
+   "mass_kg": 6000,
+   "speeds": {
+    "walk": 1.9,
+    "run": 7.4
+   },
+   "herd": {
+    "min": 1,
+    "max": 2,
+    "young": 0,
+    "spacing_m": 25
+   },
+   "habitat": [
+    "forest edge",
+    "river flats",
+    "canyon floor"
+   ],
+   "diet": "hunts and scavenges",
+   "senses": {
+    "notice_m": 500,
+    "look_m": 350,
+    "wake_m": 300,
+    "flee_m": 0,
+    "foot_notice_m": 60,
+    "foot_flee_m": 0,
+    "foot_warn_m": 30
+   },
+   "group_speed_variation": 0.05,
+   "turn_radius_m": 7,
+   "behaviour": "Does not flee an aircraft: it looks up, calls, and walks the way it was going. On foot it follows at a distance; keep the aircraft close. The herds know where it is: watch which way they all look.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "slow deep footfalls felt before they are heard",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 200
+    },
+    {
+     "id": "breath",
+     "what": "a long rattling breath",
+     "clips": [
+      "idle"
+     ],
+     "hear_m": 40
+    },
+    {
+     "id": "call",
+     "what": "a closed-throat boom that opens into a hoarse roar",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 4000
+    },
+    {
+     "id": "rumble",
+     "what": "an almost inaudible low rumble, a warning on foot",
+     "clips": [
+      "idle",
+      "look"
+     ],
+     "hear_m": 60
+    },
+    {
+     "id": "feed",
+     "what": "tearing, bone creaks",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 50
+    }
+   ],
+   "material": "creatures.Hunters",
+   "atlas": "hunters",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "tail5",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R"
+   ],
+   "files": {
+    "skinned": "hunter/hunter.glb",
+    "herd": "hunter/hunter_herd.glb",
+    "bones": "hunter/hunter_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "hunter_LOD0",
+     "herd_node": null,
+     "triangles": 11250,
+     "vertices": 6546,
+     "to_m": 35
+    },
+    {
+     "lod": 1,
+     "node": "hunter_LOD1",
+     "herd_node": "hunter_herd_LOD1",
+     "triangles": 2752,
+     "vertices": 1849,
+     "to_m": 100
+    },
+    {
+     "lod": 2,
+     "node": "hunter_LOD2",
+     "herd_node": "hunter_herd_LOD2",
+     "triangles": 676,
+     "vertices": 507,
+     "to_m": 300
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "hunter_herd_LOD3",
+     "triangles": 150,
+     "vertices": 94,
+     "to_m": 2000
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 5.95,
+     "fps": 14.958,
+     "frames": 89,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 90
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 5.1,
+     "fps": 14.902,
+     "frames": 76,
+     "speed_mps": 0.0,
+     "fade_s": 0.85,
+     "texture_row": 90,
+     "texture_rows": 77,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.45,
+     "fps": 30.345,
+     "frames": 44,
+     "speed_mps": 1.9,
+     "stride_m": 2.755,
+     "fade_s": 0.3,
+     "texture_row": 167,
+     "texture_rows": 45,
+     "foot_slide_mps": {
+      "worst": 0.0047,
+      "mean": 0.0002,
+      "lowest": -0.01
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.74,
+     "fps": 29.73,
+     "frames": 22,
+     "speed_mps": 7.4,
+     "stride_m": 5.476,
+     "fade_s": 0.3,
+     "texture_row": 212,
+     "texture_rows": 23,
+     "foot_slide_mps": {
+      "worst": 0.0211,
+      "mean": 0.001,
+      "lowest": -0.016
+     },
+     "note": "as fast as 6 tonnes should go: a driving run with barely a moment off the ground"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.25,
+     "fps": 15.059,
+     "frames": 64,
+     "speed_mps": 0.0,
+     "fade_s": 0.59,
+     "texture_row": 235,
+     "texture_rows": 65,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 4.4,
+     "fps": 24.091,
+     "frames": 106,
+     "speed_mps": 0.0,
+     "fade_s": 0.34,
+     "texture_row": 300,
+     "texture_rows": 106,
+     "note": "starts and ends in the idle pose; a closed-throat boom that opens into a roar, 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 406,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 389760
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.892,
+     0.001,
+     -6.525
+    ],
+    "max": [
+     0.892,
+     4.131,
+     4.539
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.231,
+     3.857,
+     3.405
+    ],
+    "eye_R": [
+     -0.231,
+     3.857,
+     3.405
+    ],
+    "mouth": [
+     0.0,
+     3.113,
+     4.256
+    ],
+    "chest": [
+     0.0,
+     3.06,
+     1.4
+    ],
+    "tail_tip": [
+     0.0,
+     2.8,
+     -6.5
+    ]
+   }
+  },
+  {
+   "id": "runner",
+   "name": "Dawnrunner",
+   "kind": "feathered pack hunter (paravian)",
+   "what": "flocks that pour through the ferns like water",
+   "length_m": 2.5,
+   "height_m": 1.2,
+   "hip_height_m": 0.85,
+   "mass_kg": 28,
+   "speeds": {
+    "walk": 1.15,
+    "run": 7.6
+   },
+   "herd": {
+    "min": 5,
+    "max": 24,
+    "young": 0,
+    "spacing_m": 1.8
+   },
+   "habitat": [
+    "fern prairie",
+    "forest edge",
+    "river bars"
+   ],
+   "diet": "hunts small animals, scavenges",
+   "senses": {
+    "notice_m": 160,
+    "look_m": 120,
+    "wake_m": 100,
+    "flee_m": 70,
+    "foot_notice_m": 30,
+    "foot_flee_m": 9,
+    "curious": true
+   },
+   "group_speed_variation": 0.18,
+   "turn_radius_m": 1.2,
+   "behaviour": "Curious: a few come close to a parked aircraft and tilt their heads, and scatter if you move fast. From the air the flock turns all together.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "light quick scratch of claws",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 20
+    },
+    {
+     "id": "call",
+     "what": "three rising barks, taken up by the others",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 500
+    },
+    {
+     "id": "chirr",
+     "what": "a soft clicking purr to each other",
+     "clips": [
+      "idle",
+      "graze",
+      "look"
+     ],
+     "hear_m": 20
+    },
+    {
+     "id": "ruffle",
+     "what": "feathers shaken out",
+     "clips": [
+      "idle"
+     ],
+     "hear_m": 10
+    }
+   ],
+   "material": "creatures.Hunters",
+   "atlas": "hunters",
+   "bones": 28,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R"
+   ],
+   "files": {
+    "skinned": "runner/runner.glb",
+    "herd": "runner/runner_herd.glb",
+    "bones": "runner/runner_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "runner_LOD0",
+     "herd_node": null,
+     "triangles": 4000,
+     "vertices": 2964,
+     "to_m": 12
+    },
+    {
+     "lod": 1,
+     "node": "runner_LOD1",
+     "herd_node": "runner_herd_LOD1",
+     "triangles": 1034,
+     "vertices": 901,
+     "to_m": 38
+    },
+    {
+     "lod": 2,
+     "node": "runner_LOD2",
+     "herd_node": "runner_herd_LOD2",
+     "triangles": 256,
+     "vertices": 249,
+     "to_m": 110
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "runner_herd_LOD3",
+     "triangles": 74,
+     "vertices": 44,
+     "to_m": 420
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 4.34,
+     "fps": 14.977,
+     "frames": 65,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 66
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 3.1,
+     "fps": 14.839,
+     "frames": 46,
+     "speed_mps": 0.0,
+     "fade_s": 0.31,
+     "texture_row": 66,
+     "texture_rows": 47,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 0.7,
+     "fps": 30.0,
+     "frames": 21,
+     "speed_mps": 1.15,
+     "stride_m": 0.805,
+     "fade_s": 0.22,
+     "texture_row": 113,
+     "texture_rows": 22,
+     "foot_slide_mps": {
+      "worst": 0.0009,
+      "mean": 0.0001,
+      "lowest": 0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.37,
+     "fps": 59.459,
+     "frames": 22,
+     "speed_mps": 7.6,
+     "stride_m": 2.812,
+     "fade_s": 0.22,
+     "texture_row": 135,
+     "texture_rows": 23,
+     "foot_slide_mps": {
+      "worst": 0.0047,
+      "mean": 0.0004,
+      "lowest": -0.0
+     },
+     "note": "wings half open for balance; both feet are off the ground twice a stride"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 2.48,
+     "fps": 14.919,
+     "frames": 37,
+     "speed_mps": 0.0,
+     "fade_s": 0.43,
+     "texture_row": 158,
+     "texture_rows": 38,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 2.2,
+     "fps": 24.091,
+     "frames": 53,
+     "speed_mps": 0.0,
+     "fade_s": 0.25,
+     "texture_row": 196,
+     "texture_rows": 53,
+     "note": "starts and ends in the idle pose; three rising barks between 26% and 72%"
+    }
+   ],
+   "bone_texture": {
+    "width": 56,
+    "height": 249,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 223104
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.165,
+     0.002,
+     -1.524
+    ],
+    "max": [
+     0.165,
+     1.219,
+     0.994
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.032,
+     1.141,
+     0.773
+    ],
+    "eye_R": [
+     -0.032,
+     1.141,
+     0.773
+    ],
+    "mouth": [
+     0.0,
+     1.035,
+     0.953
+    ],
+    "chest": [
+     0.0,
+     0.8,
+     0.28
+    ],
+    "tail_tip": [
+     0.0,
+     0.88,
+     -1.3
+    ]
+   }
+  },
+  {
+   "id": "skysail",
+   "name": "Skysail",
+   "kind": "giant pterosaur (azhdarchid)",
+   "what": "the one that will fly with you",
+   "air": true,
+   "length_m": 5.8,
+   "wingspan_m": 9.6,
+   "height_m": 0.9,
+   "mass_kg": 210,
+   "speeds": {
+    "glide": 15.5,
+    "flap": 16.5,
+    "climb": 14,
+    "soar": 14,
+    "stoop": 27
+   },
+   "herd": {
+    "min": 2,
+    "max": 9,
+    "young": 0,
+    "spacing_m": 14
+   },
+   "habitat": [
+    "inner cliffs",
+    "lake",
+    "thermals"
+   ],
+   "diet": "stalks small animals and fish on foot; rides thermals for hours",
+   "senses": {
+    "notice_m": 900,
+    "look_m": 250,
+    "wake_m": 600,
+    "flee_m": 12,
+    "formate_m": 22,
+    "foot_notice_m": 80,
+    "foot_flee_m": 25
+   },
+   "group_speed_variation": 0.06,
+   "turn_radius_m": 45,
+   "behaviour": "Leaves the wall when an aircraft passes and comes up beside it, 20 m off the wing, at up to 27 m/s; peels away if you turn towards it. In real figures its cruise is 55 km/h, so a slow aircraft suits it best.",
+   "formation": {
+    "offset_m": [
+     20,
+     4,
+     2
+    ],
+    "max_speed": 27,
+    "leave_after_s": [
+     40,
+     120
+    ]
+   },
+   "sounds": [
+    {
+     "id": "flap",
+     "what": "a slow leathery whoosh on each downstroke (0% to 45% of flap and climb)",
+     "clips": [
+      "flap",
+      "climb"
+     ],
+     "hear_m": 60
+    },
+    {
+     "id": "call",
+     "what": "two harsh, carrying croaks",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 1500
+    },
+    {
+     "id": "wind",
+     "what": "wind over a taut membrane when it is close",
+     "clips": [
+      "glide",
+      "soar",
+      "stoop"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Skysea",
+   "atlas": "skysea",
+   "bones": 29,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "neck4",
+    "head",
+    "jaw",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "wing1_L",
+    "wing1_R",
+    "wing2_L",
+    "wing2_R",
+    "wing3_L",
+    "wing3_R",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R"
+   ],
+   "files": {
+    "skinned": "skysail/skysail.glb",
+    "herd": "skysail/skysail_herd.glb",
+    "bones": "skysail/skysail_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "skysail_LOD0",
+     "herd_node": null,
+     "triangles": 7166,
+     "vertices": 4493,
+     "to_m": 35
+    },
+    {
+     "lod": 1,
+     "node": "skysail_LOD1",
+     "herd_node": "skysail_herd_LOD1",
+     "triangles": 1682,
+     "vertices": 1231,
+     "to_m": 110
+    },
+    {
+     "lod": 2,
+     "node": "skysail_LOD2",
+     "herd_node": "skysail_herd_LOD2",
+     "triangles": 474,
+     "vertices": 342,
+     "to_m": 350
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "skysail_herd_LOD3",
+     "triangles": 228,
+     "vertices": 152,
+     "to_m": 3000
+    }
+   ],
+   "clips": [
+    {
+     "name": "glide",
+     "loop": true,
+     "seconds": 6,
+     "fps": 15.0,
+     "frames": 90,
+     "speed_mps": 15.5,
+     "fade_s": 0.8,
+     "texture_row": 0,
+     "texture_rows": 91,
+     "note": "speed is the airspeed; sinks about 0.8 m/s in still air"
+    },
+    {
+     "name": "flap",
+     "loop": true,
+     "seconds": 1.35,
+     "fps": 29.63,
+     "frames": 40,
+     "speed_mps": 16.5,
+     "fade_s": 0.5,
+     "texture_row": 91,
+     "texture_rows": 41,
+     "note": "the cruising beat"
+    },
+    {
+     "name": "climb",
+     "loop": true,
+     "seconds": 1.0,
+     "fps": 30.0,
+     "frames": 30,
+     "speed_mps": 14.0,
+     "fade_s": 0.5,
+     "texture_row": 132,
+     "texture_rows": 31,
+     "note": "hard work: climbing, or getting away"
+    },
+    {
+     "name": "soar",
+     "loop": true,
+     "seconds": 7,
+     "fps": 15.0,
+     "frames": 105,
+     "speed_mps": 14,
+     "fade_s": 1.4,
+     "texture_row": 163,
+     "texture_rows": 106,
+     "note": "a left turn, banked 24 degrees, about 45 m in radius; mirror the instance in x for a right turn. The bank is in the clip"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 5,
+     "fps": 20.0,
+     "frames": 100,
+     "speed_mps": 15.5,
+     "fade_s": 0.8,
+     "texture_row": 269,
+     "texture_rows": 101,
+     "note": "looks to its left; mirror the instance in x for an aircraft on its right"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.4,
+     "fps": 24.118,
+     "frames": 82,
+     "speed_mps": 15.5,
+     "fade_s": 0.5,
+     "texture_row": 370,
+     "texture_rows": 82,
+     "note": "starts and ends in the glide; two harsh calls at 28% and 52%"
+    },
+    {
+     "name": "stoop",
+     "loop": true,
+     "seconds": 2.4,
+     "fps": 20.0,
+     "frames": 48,
+     "speed_mps": 27,
+     "fade_s": 0.7,
+     "texture_row": 452,
+     "texture_rows": 49,
+     "note": "a fast, half-folded descent; the 20 degree nose-down pitch is in the clip"
+    }
+   ],
+   "bone_texture": {
+    "width": 58,
+    "height": 501,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 464928
+   },
+   "bounds_gltf": {
+    "min": [
+     -4.808,
+     -0.19,
+     -1.414
+    ],
+    "max": [
+     4.808,
+     0.668,
+     4.279
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.06,
+     0.418,
+     2.788
+    ],
+    "eye_R": [
+     -0.06,
+     0.418,
+     2.788
+    ],
+    "mouth": [
+     0.0,
+     0.034,
+     4.207
+    ],
+    "chest": [
+     0.0,
+     0.06,
+     0.4
+    ]
+   }
+  },
+  {
+   "id": "marine",
+   "name": "Mereneck",
+   "kind": "long-necked marine reptile (elasmosaurid)",
+   "what": "the shape under the lake",
+   "water": true,
+   "length_m": 11.6,
+   "height_m": 2.4,
+   "mass_kg": 5000,
+   "speeds": {
+    "swim": 1.9,
+    "run": 4.6,
+    "surface": 1.2,
+    "dive": 1.6,
+    "idle": 0.35
+   },
+   "herd": {
+    "min": 1,
+    "max": 5,
+    "young": 0,
+    "spacing_m": 20
+   },
+   "habitat": [
+    "lake",
+    "sheltered bay",
+    "river mouth"
+   ],
+   "diet": "fish",
+   "senses": {
+    "notice_m": 350,
+    "look_m": 220,
+    "wake_m": 180,
+    "flee_m": 80,
+    "foot_notice_m": 60,
+    "foot_flee_m": 20
+   },
+   "group_speed_variation": 0.08,
+   "turn_radius_m": 9,
+   "behaviour": "Up for two or three minutes to breathe and look about, down for five to ten. A low pass or a floatplane landing sends it under; stop the engine and it may come back to look at you.",
+   "draught_m": 1.1,
+   "sounds": [
+    {
+     "id": "blow",
+     "what": "a sharp wet breath out, a slow one in",
+     "clips": [
+      "idle",
+      "surface"
+     ],
+     "hear_m": 200
+    },
+    {
+     "id": "splash",
+     "what": "water closing over the back, dripping",
+     "clips": [
+      "surface",
+      "dive"
+     ],
+     "hear_m": 150
+    },
+    {
+     "id": "call",
+     "what": "a long moan over the water",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 1500
+    }
+   ],
+   "material": "creatures.Skysea",
+   "atlas": "skysea",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "neck4",
+    "neck5",
+    "neck6",
+    "neck7",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R",
+    "ffl3_L",
+    "ffl3_R",
+    "hfl1_L",
+    "hfl1_R",
+    "hfl2_L",
+    "hfl2_R",
+    "hfl3_L",
+    "hfl3_R"
+   ],
+   "files": {
+    "skinned": "marine/marine.glb",
+    "herd": "marine/marine_herd.glb",
+    "bones": "marine/marine_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "marine_LOD0",
+     "herd_node": null,
+     "triangles": 8126,
+     "vertices": 4719,
+     "to_m": 35
+    },
+    {
+     "lod": 1,
+     "node": "marine_LOD1",
+     "herd_node": "marine_herd_LOD1",
+     "triangles": 2052,
+     "vertices": 1358,
+     "to_m": 105
+    },
+    {
+     "lod": 2,
+     "node": "marine_LOD2",
+     "herd_node": "marine_herd_LOD2",
+     "triangles": 510,
+     "vertices": 389,
+     "to_m": 320
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "marine_herd_LOD3",
+     "triangles": 118,
+     "vertices": 70,
+     "to_m": 1800
+    }
+   ],
+   "clips": [
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 1.9,
+     "fade_s": 1.0,
+     "texture_row": 0,
+     "texture_rows": 78,
+     "note": "level under water: put the instance 1.5 m or more below the surface"
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 1.5,
+     "fps": 30.0,
+     "frames": 45,
+     "speed_mps": 4.6,
+     "fade_s": 0.6,
+     "texture_row": 78,
+     "texture_rows": 46,
+     "note": "fleeing or hunting under water"
+    },
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 8,
+     "fps": 15.0,
+     "frames": 120,
+     "speed_mps": 0.35,
+     "fade_s": 1.5,
+     "texture_row": 124,
+     "texture_rows": 121,
+     "note": "at the surface: the back awash, the head about 2 m up; blow a puff of spray at 10%"
+    },
+    {
+     "name": "surface",
+     "loop": false,
+     "seconds": 5,
+     "fps": 24.0,
+     "frames": 120,
+     "speed_mps": 1.2,
+     "fade_s": 0.8,
+     "texture_row": 245,
+     "texture_rows": 120,
+     "note": "one-shot: starts in the swim pose 4 m down (the depth is in the clip) and ends in idle; the head breaks the surface at about 45%, the back at 80%: splash there"
+    },
+    {
+     "name": "dive",
+     "loop": false,
+     "seconds": 4.5,
+     "fps": 24.0,
+     "frames": 108,
+     "speed_mps": 1.6,
+     "fade_s": 0.8,
+     "texture_row": 365,
+     "texture_rows": 108,
+     "note": "one-shot: starts in idle, ends in the swim pose 4 m down (the depth is in the clip); the head goes under at about 25%, the body is gone by 65%"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 6,
+     "fps": 15.0,
+     "frames": 90,
+     "speed_mps": 0.2,
+     "fade_s": 1.2,
+     "texture_row": 473,
+     "texture_rows": 91,
+     "note": "at the surface"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 4.5,
+     "fps": 24.0,
+     "frames": 108,
+     "speed_mps": 0.2,
+     "fade_s": 0.8,
+     "texture_row": 564,
+     "texture_rows": 108,
+     "note": "at the surface; starts and ends in idle; a moan from 28% to 72%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 672,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 645120
+   },
+   "bounds_gltf": {
+    "min": [
+     -2.314,
+     -1.08,
+     -4.641
+    ],
+    "max": [
+     2.314,
+     0.0,
+     7.06
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.066,
+     -0.229,
+     6.717
+    ],
+    "eye_R": [
+     -0.066,
+     -0.229,
+     6.717
+    ],
+    "mouth": [
+     0.0,
+     -0.36,
+     6.995
+    ],
+    "chest": [
+     0.0,
+     -0.44,
+     0.75
+    ],
+    "tail_tip": [
+     0.0,
+     -0.46,
+     -4.6
+    ]
+   }
+  }
+ ]
+}

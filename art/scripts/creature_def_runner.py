@@ -16,10 +16,10 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -.02, .79), 'spine1': ('hips',
      'tail1': ('hips', 0, -.20, .79), 'tail2': ('tail1', 0, -.43, .80), 'tail3': ('tail2', 0, -.70, .82), 'tail4': ('tail3', 0, -.98, .85),
      'thigh.L': ('hips', .075, -.01, .73), 'shin.L': ('thigh.L', .105, .17, .51), 'foot.L': ('shin.L', .09, -.06, .27), 'toes.L': ('foot.L', .09, .025, .045),
      'arm.L': ('chest', .085, .37, .765), 'fore.L': ('arm.L', .125, .245, .675), 'hand.L': ('fore.L', .135, .40, .625)}
-TIP = {'head': H(0, .30, -.012), 'jaw': H(0, .27, -.055), 'tail4': (0, -1.30, .88), 'toes.L': (.09, .165, 0), 'hand.L': (.125, .51, .56), 'breath': (0, .18, .60)}
+TIP = {'head': H(0, .30, -.012), 'jaw': H(0, .27, -.055), 'tail4': (0, -1.30, .88), 'toes.L': (.09, .185, 0), 'hand.L': (.125, .51, .56), 'breath': (0, .18, .60)}
 PARTS = [
     Tube('axis', [(0, -1.22, .87, .008, .008, .008), (0, -.98, .85, .020, .022, .022), (0, -.70, .82, .031, .035, .036), (0, -.43, .80, .048, .055, .06), (0, -.20, .79, .078, .080, .10), (0, -.02, .78, .102, .095, .135), (0, .15, .775, .112, .10, .155), (0, .29, .795, .100, .098, .145),
-                  (0, .40, .845, .076, .085, .110), (0, .50, .935, .058, .068, .078), (0, .585, 1.035, .049, .056, .060), (0, .655, 1.11, .043, .045, .050), (0, .70, 1.14, .036, .036, .040)],
+                  (0, .40, .845, .084, .092, .122), (0, .50, .935, .068, .078, .094), (0, .585, 1.035, .057, .064, .072), (0, .655, 1.11, .047, .050, .057), (0, .70, 1.14, .036, .036, .040)],
          k=.05, n=220, soft=.045, bones=['tail4', 'tail3', 'tail2', 'tail1', 'hips', 'spine1', 'chest', 'neck1', 'neck2', 'neck3'], sections=[('tail', (0, -.22, .79)), ('body', (0, .40, .845)), ('neck', None)]),
     Tube('thigh', [(.05, -.05, .80, .05, .09, .095), (.088, .0, .72, .066, .10, .105), (.102, .09, .61, .056, .072, .08), (.106, .165, .515, .038, .043, .046)], k=.05, bones=['thigh.L'], n=36, soft=.028, group='hind'),
     Tube('shin', [(.106, .16, .53, .034, .038, .042), (.102, .10, .46, .032, .032, .046), (.094, .0, .345, .021, .021, .028), (.09, -.055, .275, .0185, .02, .021)], k=.025, bones=['shin.L'], n=30, soft=.018, group='hind'),
@@ -66,13 +66,13 @@ def hard(lod):
         # the wing: flight feathers from the hand and the forearm, fanned back and down, coverts over their roots
         nh, nf, nt = [(5, 7, 9), (3, 4, 5), (2, 2, 3)][lod]; wd = [1, 1.6, 2.6][lod]; k = 0
         for i in range(nh):
-            u = i / max(nh - 1, 1); b = np.array([.135 + .002 * u, .49 - .085 * u, .572 + .050 * u]); L = .235 + .045 * np.sin(np.pi * (.25 + .6 * u)); d = normalize(np.array([.20 - .10 * u, -.80 - .5 * u, -.62 + .42 * u])); out += [(f'fh{i}{"ab"[j]}', 'feather', 'hand.L', *g) for j, g in enumerate(feather(b, b + d * L, (1, .15, .3), .034 * wd, sg, .10, .0008 + .0011 * i))]
+            u = i / max(nh - 1, 1); b = np.array([.135 + .002 * u, .49 - .085 * u, .572 + .050 * u]); L = .235 + .045 * np.sin(np.pi * (.25 + .6 * u)); d = normalize(np.array([.20 - .10 * u, -.80 - .5 * u, -.62 + .42 * u])); out += [(f'fh{i}{"ab"[j]}', 'feather', 'hand.L', *g) for j, g in enumerate(feather(b, b + d * L, (1, .15, .3), .054 * wd, sg, .10, .0008 + .0011 * i))]
         for i in range(nf):
-            u = i / max(nf - 1, 1); b = np.array([.137 - .008 * u, .40 - .15 * u, .625 + .050 * u]); L = .255 - .075 * u; d = normalize(np.array([.10 - .03 * u, -1.2, -.12 + .02 * u])); out += [(f'ff{i}{"ab"[j]}', 'feather', 'fore.L', *g) for j, g in enumerate(feather(b, b + d * L, (1, .1, .35), .036 * wd, sg, .09, .0063 + .0011 * i))]
+            u = i / max(nf - 1, 1); b = np.array([.137 - .008 * u, .40 - .15 * u, .625 + .050 * u]); L = .255 - .075 * u; d = normalize(np.array([.10 - .03 * u, -1.2, -.12 + .02 * u])); out += [(f'ff{i}{"ab"[j]}', 'feather', 'fore.L', *g) for j, g in enumerate(feather(b, b + d * L, (1, .1, .35), .056 * wd, sg, .09, .0063 + .0011 * i))]
         for i in range(nt):       # the tail's frond, a pair at a time, longer to the end
-            u = i / max(nt - 1, 1); f0 = -.50 - .74 * u; z0 = np.interp(f0, [-1.22, -.98, -.70, -.43], [.87, .85, .82, .80]); L = .15 + .14 * u; a = np.radians(52 - 40 * u); b = np.array([.012 * (1 - .7 * u), f0, z0]); d = np.array([np.sin(a), -np.cos(a), .03]); out += [(f'ft{i}{"ab"[j]}', 'feather', 'tail4' if f0 < -.98 else 'tail3' if f0 < -.70 else 'tail2', *g) for j, g in enumerate(feather(b, b + d * L, (0, 0, 1), .044 * wd, sg, .05, .001 + .0008 * i))]
+            u = i / max(nt - 1, 1); f0 = -.50 - .74 * u; z0 = np.interp(f0, [-1.22, -.98, -.70, -.43], [.87, .85, .82, .80]); L = .15 + .14 * u; a = np.radians(52 - 40 * u); b = np.array([.012 * (1 - .7 * u), f0, z0]); d = np.array([np.sin(a), -np.cos(a), .03]); out += [(f'ft{i}{"ab"[j]}', 'feather', 'tail4' if f0 < -.98 else 'tail3' if f0 < -.70 else 'tail2', *g) for j, g in enumerate(feather(b, b + d * L, (0, 0, 1), .066 * wd, sg, .05, .001 + .0008 * i))]
         if lod < 2:
-            for i in range([5, 3][lod]): u = i / [4, 2][lod]; b = np.array(H(.004, .055 - .075 * u, .040 - .004 * u)); d = np.array([.10, -.80 - .1 * u, .75 - .75 * u]); out += [(f'fc{i}{"ab"[j]}', 'feather', 'head', *g) for j, g in enumerate(feather(b, b + normalize(d) * (.07 + .025 * u), (.9, .3, .3), .017 * wd, sg, .12))]
+            for i in range([5, 3][lod]): u = i / [4, 2][lod]; b = np.array(H(.004, .055 - .075 * u, .040 - .004 * u)); d = np.array([.10, -.80 - .1 * u, .75 - .75 * u]); out += [(f'fc{i}{"ab"[j]}', 'feather', 'head', *g) for j, g in enumerate(feather(b, b + normalize(d) * (.07 + .025 * u), (.9, .3, .3), .024 * wd, sg, .12))]
     return out
 
 
@@ -119,7 +119,7 @@ def paint(X):
     fr = 1 - sk; col = col * (1 + fr * (-.16 + .30 * r + .16 * (A - .6)))[:, None]; col = mix(col, col * 1.45 + .03, fr * .5 * smooth(.80, .97, A)); col = mix(col, col * .55, fr * .5 * (1 - smooth(.02, .16, np.abs(B))) * (sm < .5)); col = mix(col, mix(hexc('8d7440'), hexc('5e4c2e'), rs), scaly); col *= (1 - .3 * band * scaly * .9)[:, None]
     rough = .70 - .10 * gl + .04 * sk; col, h, rough = mouthpaint(X, col, h, rough)
     # the vanes: barred, a pale shaft, barbs slanting out to the edge
-    k = X.mat == 'feather'; t, b = X.t[k], X.t2[k]; ch = c[k]; tail = np.char.startswith(ch, 'ft'); crest = np.char.startswith(ch, 'fc'); br = smooth(.42, .58, np.sin(t * np.where(tail, 26, 21) + 2.2 * np.abs(b)) * .5 + .5); v = mix(mix(hexc('1d2626'), hexc('cdb488'), br * .92), hexc('b0532a')[None], (tail & (t > .80)) * .85); v = np.where(crest[:, None], mix(hexc('b0532a') * np.ones_like(v), hexc('20201e')[None], smooth(.6, .9, t)), v)
+    k = X.mat == 'feather'; t, b = X.t[k], X.t2[k]; ch = c[k]; tail = np.char.startswith(ch, 'ft'); crest = np.char.startswith(ch, 'fc'); br = smooth(.42, .58, np.sin(t * np.where(tail, 26, 21) + 2.2 * np.abs(b)) * .5 + .5); v = mix(mix(hexc('2a302c'), hexc('a98f66'), br * .85), hexc('b0532a')[None], (tail & (t > .80)) * .85); v = np.where(crest[:, None], mix(hexc('b0532a') * np.ones_like(v), hexc('20201e')[None], smooth(.6, .9, t)), v)
     under = np.char.endswith(ch, 'b'); v = np.where(under[:, None], v * .8 + .07, v); bb = noise(np.stack([(t * 6 - np.abs(b) * .9) * 11, b * 0 + 2, np.char.str_len(ch) * 0.0 + X.p[k][:, 2] * 5], 1)); sh = 1 - smooth(.03, .11, np.abs(b)); v = v * (.86 + .26 * bb)[:, None]; v = mix(v, hexc('d9cba8')[None], .7 * sh * (t < .9)); col[k] = v; h[k] = .0007 * sh + .00035 * bb - .0012 * np.abs(b) ** 2; rough[k] = .58
     return hardpaint(X, col, h, rough, 'd09a24', claw=('4a4036', '14110f'), pupil='round')
 

@@ -232,7 +232,7 @@ def paint(X):
     crease = np.clip(1.1 * c1 + .8 * c2 + sag + ring + .6 * lng, 0, 1)
     # colour: umber and slate above, sand below, dark uneven bars down the flank and round the tail, a rust throat
     base = mix(hexc('6d6353'), hexc('8a7a60'), X.noise(1.6, 4)); back = hexc('3f3c38'); belly = hexc('b3a17f'); rust = hexc('8c5236')
-    wv = d + .55 * (X.noise(1.1, 4, 1) - .5); col = mix(base, back[None], smooth(.15, .85, wv) * .85); col = mix(col, belly[None], (1 - smooth(-.85, -.25, wv)) * np.where(limb, .25, .85))
+    wv = d + .55 * (X.noise(1.1, 4, 1) - .5); col = mix(base, back[None], smooth(.15, .85, wv) * .85); col = mix(col, belly[None], (1 - smooth(-.85, -.25, wv)) * (.85 - .60 * X.soft(limb)))
     bars = smooth(.52, .66, noise(np.stack([(along + .25 * z) / .62, X.p[:, 0] * .25, z * .28], 1) + 4, 1)) * smooth(-.35, .25, wv) * (~limb | (z > 2.6)) * (1 - hm); col = mix(col, hexc('2f2c2a')[None], .74 * bars)
     pale = smooth(.60, .72, X.noise(.42, 3, 1, o=50)) * smooth(.35, .8, d); col = mix(col, hexc('a08c62')[None], .55 * pale)
     thr = np.maximum(smooth(4.6, 6.8, f) * neck, hm * (z > 9)) * (1 - smooth(-.55, -.05, wv)); col = mix(col, rust[None], .75 * thr); col = mix(col, hexc('4a443c')[None], .6 * hm * (1 - thr))

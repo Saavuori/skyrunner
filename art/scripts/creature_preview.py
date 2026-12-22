@@ -20,7 +20,7 @@ def big(name, V, Q):
     o = bpy.data.objects.new(name, m); bpy.context.collection.objects.link(o); o.color = (.62, .58, .5, 1); md = o.modifiers.new('m', 'MIRROR'); return o
 big('body', V, Q)
 C = {'eye': (.02, .02, .02, 1), 'claw': (.2, .17, .13, 1), 'tooth': (.9, .87, .75, 1)}
-for n, mat, b, v, f, t in D.hard(0): mesh(n, v, f, True, C.get(mat, (.45, .4, .3, 1)))
+for n, mat, b, v, f, t, *_ in D.hard(0): mesh(n, v, f, True, C.get(mat, (.45, .4, .3, 1)))
 lo, hi = V.min(0), V.max(0); size = hi - lo
 hx = 0.25; mesh('person', [(hi[0] + 1 + sx * hx - .0, -D.J['hips'][2] + sy * .15 , sz * 1.75) for sx in (-1, 1) for sy in (-1, 1) for sz in (0, 1)],
      [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (0, 2, 6, 4)], False, (.1, .3, .8, 1))
