@@ -42,11 +42,13 @@ export function groundOver(u) {
     return g;
 }
 // a height to appear at over u: CLEAR over the highest ground and rock within 1.5 km, and never under LOW
-const CLEAR = 200, LOW = 300, AROUND = [500, 1000, 1500];
+const CLEAR = 200, LOW = 300, AROUND = [500, 1000, 1500], STEP = 40;
 export function safeHeight(F, x, z) {
     let top = groundOver(F.toUnit(x, z));
     for (const r of AROUND) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; top = Math.max(top, groundOver(F.toUnit(x + Math.sin(a) * r, z + Math.cos(a) * r))); }
-    // (the authored islands' arches and standing stones are higher than the ground under them)
+    // the authored islands: their pillars and ridges are narrower than the gaps between those points, so every STEP metres
+    // (and their arches and standing stones are higher than the ground under them)
+    if (F === homeFrame) for (const e of epicIsles) if (Math.hypot(e.X - x, e.Z - z) < e.D.R + 1500) for (let i = -1500; i <= 1500; i += STEP) for (let j = -1500; j <= 1500; j += STEP) if (i * i + j * j <= 1500 * 1500) top = Math.max(top, epicH(e.main, x + i, z + j));
     if (F === homeFrame) for (const e of epicIsles) for (const { box: B } of e.solids) if (x > e.X + B[0] - 1500 && x < e.X + B[3] + 1500 && z > e.Z + B[2] - 1500 && z < e.Z + B[5] + 1500) top = Math.max(top, B[4]);
     return Math.max(LOW, top + CLEAR);
 }

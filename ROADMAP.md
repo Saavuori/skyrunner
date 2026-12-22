@@ -57,6 +57,20 @@ Much of the "next level" list is already in the game:
   buildings and the aircraft. Fewer uniform writes a frame.
 - **Next:** the other islands and the streamed ground; the leaf cards themselves (still cut-outs); a finer ground mesh, as the
   hills are smooth between points 7.5 m apart.
+## The Stone Choir: a bay of standing stones (22 December 2026)
+
+The third of the Sleeping Isles to be built (`docs/EPIC_ISLANDS.md` has where everything is).
+
+- **The island:** a crescent of limestone cliffs 32 km east of Home Key, 670 m at its back, one sea gorge through it, and a bay of
+  pillars up to 330 m high with nine rock arches among them. Three strips, one of them on top of the largest pillar.
+- **Twelve hidden things** in two new ways: a row of arches flown one after another, and things that are only there at an hour of the day.
+- **It hums:** eight notes over the bay, a different chord on each side of it, made here from oscillators.
+- **The scanned rock's first island:** cliffs, grass, sand and forest floor from the surface library, over the island's own colours.
+- **Animals:** four new models (a dolphin, a turtle, a monkey, a tropicbird), swifts that gather at dusk, dolphins that leap in schools.
+- **The way on:** Veilcrown's last secret points here, and this island's to The Blank. Saves that were already led to The Blank keep it.
+- **Put right on the way:** the scanned rock no longer speckles on WebGL2 (on Home as well), and developer mode's teleport clears the
+  authored islands' narrow pillars and ridges.
+
 ## Prehistoric animals for the epic islands (22 December 2026)
 
 Art, for the web game and the native Quest 3 build: the residents of the Blank (`docs/EPIC_ISLANDS.md`, "Creatures").

@@ -121,7 +121,17 @@ On a clear day, look east from Home Key. The broken crown on the horizon, with s
 
 It is worth going at different hours: before eight for the mist, late in the afternoon when the sun shines straight in through the Cleft, and at night for the north shore. Turn the sound up, too: the forest has a good deal to say, and it is not the same by day as by night.
 
-Veilcrown is not the only one. Find everything it hides, and read what the last page says. Take a full tank, go early, and when you get there fly gently: whatever is quiet when you arrive may not have seen an aircraft before.
+Veilcrown is not the only one. Find everything it hides, and read what the last page says; or keep flying past it to the east-south-east until something stands up out of the sea.
+
+### The Stone Choir
+
+Thirty-two kilometres from Home Key (bearing 107°) lies a crescent of cliffs round a bay, and in the bay stand the stones: some sixty limestone pillars, the tallest over a thousand feet, trees on their heads. When the wind blows they hum, and it is not the same chord on both sides of the bay.
+
+- **Getting in:** from Home's side the island is a wall with one notch in it. The notch goes all the way through, at sea level. Or go round, and see the bay from the open side first.
+- **Two strips on the chart:** the *Stone Choir*, paved, by the village on the north shore, is the easy one. The *Lectern* is 380 metres of grass on top of the biggest pillar, 690 feet above the water. There is nothing past either end.
+- **Hidden things:** twelve again. A few want a particular hour of the day, a few want a steady hand, and one wants you to listen.
+
+Late afternoon is the hour for it. And should you find everything there too: take a full tank, go early, and when you get there fly gently. Whatever is quiet when you arrive may not have seen an aircraft before.
 
 ## Beyond the archipelago
 

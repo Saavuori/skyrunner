@@ -4,7 +4,7 @@
 import json, os, struct
 from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')); SRC = os.path.join(ROOT, 'art/export/quest/props'); OUT = os.path.join(ROOT, 'assets/epic')
-MODELS = 'gull_flying eagle_soaring songbird heron duck deer_grazing deer_standing butterfly_a butterfly_b crab seal_on_rock tent campfire_ring picnic_table crates_stack crate_wood oil_drum_rusty jerry_can firewood_stack signpost rowboat backpack'.split()
+MODELS = 'gull_flying eagle_soaring songbird heron duck deer_grazing deer_standing butterfly_a butterfly_b crab seal_on_rock tent campfire_ring picnic_table crates_stack crate_wood oil_drum_rusty jerry_can firewood_stack signpost rowboat backpack tropicbird dolphin turtle_swimming monkey_sitting'.split()
 out = {'asset': {'version': '2.0', 'generator': 'art/scripts/epic/pack.py'}, 'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'buffers': [], 'materials': [{'name': 'epic.props'}]}
 blob = bytearray()
 for name in MODELS:

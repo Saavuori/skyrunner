@@ -30,7 +30,8 @@ function picture(x) {
         const im = x.image, w = tier().pictures;
         try { x.image = await createImageBitmap(im, { resizeWidth: Math.round(im.width * w), resizeHeight: Math.round(im.height * w), resizeQuality: "high", premultiplyAlpha: "none", colorSpaceConversion: "none" }); } catch (e) { /* the picture as it came */ }
         x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.needsUpdate = true;
-        renderer.initTexture(x);
+        // (one that will not go up now goes up with its first draw, and those after it still have their turn)
+        try { renderer.initTexture(x); } catch (e) { console.warn("a creature's picture was not sent ahead:", e); }
         await new Promise(ok => setTimeout(ok, 60));
     }));
     return pictures.get(x);

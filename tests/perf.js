@@ -68,6 +68,9 @@ const SCENES = {
     // The Blank and its great animals (src/life/): in through the river's mouth; low over the herds at the lake
     "blank-mouth": async () => { const s = __sky; s.clock = 7; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(5600, 210, -1200, 283, "blank"); },
     "blank-herds": async () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2100, 150, -1000, 312, "blank"); },
+    // the Stone Choir: into the Nave from the Door, and the whole bay from off its open side
+    "choir-nave": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-420, 70, -390, 130, "choir"); },
+    "choir-bay": async () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2900, 260, 2700, 310, "choir"); },
     // a generated settlement (step 5a-5): the mainland's gateway port, its strip, buildings and houses, flown over low
     // from 1.2 km out along its runway
     "gen-field": async () => { const s = __sky, gw = await s.world.fields.gateway(); s.clock = 10.5; Object.assign(s.save, { at: gw.rw.id, dest: null, job: null }); s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(-1200, 90, 75, 0, 0.55); },

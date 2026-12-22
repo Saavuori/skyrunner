@@ -100,7 +100,9 @@ export async function surfaceMaps(name) {
 
 // ---------- the shader pieces ----------
 // how P changes from pixel to pixel: worked out once, outside any branch (a branch may not take derivatives)
-const grads = P => ({ x: dFdx(P).toVar(), y: dFdy(P).toVar() });
+// (assigned, not just toVar(): three.js writes a variable's first value out where it is first used, which was inside the
+// branches, and there WebGL2 leaves derivatives undefined: the scans speckled)
+const grads = P => { const x = vec3(0).toVar(), y = vec3(0).toVar(); x.assign(dFdx(P)); y.assign(dFdy(P)); return { x, y }; };
 // a lookup of layer i at uv with no visible repeat → sets c (colour, height) and d (normal, roughness, occlusion)
 function sampleFree(L, i, uv, gx, gy, c, d, pick) {
     const one = (t, o) => texture(t, uv.add(o)).depth(int(i)).grad(gx, gy);

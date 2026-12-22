@@ -1,7 +1,8 @@
 // ---------- finds: the hidden things of the authored islands ----------
 // The rules, apart from how they look (world/epicfinds.js) and how the map shows them (ui/atlas.js). Each island lists its
 // hidden things (src/data/epic.js finds); a save keeps the ones found, by their IDs (epic.<island>.find.<key>), in the
-// order they were found. A thing is found by flying through it, by coming near and low enough, by seeing the animal, or by landing there; it
+// order they were found. A thing is found by flying through it (or through a row of gates, one after another), by coming near and low enough (some
+// only at certain hours), by seeing the animal, or by landing there; it
 // pays its coins once, and all of an island's finds pay a bonus once more. The atlas gives hints for the ones not found
 // yet, HINTS at first and one more for each find, in the island's own order.
 // Pure functions over a save (anything with finds and coins): no DOM, no three.js. tick.js calls look() in the fixed
@@ -21,9 +22,26 @@ export function hints(s, isle) {
     const left = isle.D.finds.filter(f => !has(s, isle, f));
     return left.slice(0, HINTS + Math.min(2, Math.floor(foundOf(s, isle).length / 3)));
 }
-// whether the flight from p to q (home frame, y over the sea) went through a gate, or passed near enough to a thing
-export function passes(isle, f, p, q, { night = false, seen = null } = {}) {
+// a row of gates flown one after another, either way, within so many seconds: how far along it a flight is. runs: what
+// the caller keeps of this for one flight (a plain object), t: its clock (s)
+function through(isle, f, p, q, runs, t) {
+    const n = f.gates.length, k = findId(isle, f), r = runs[k] || (runs[k] = { next: -1, way: 0, t0: 0 });
+    if (r.way && t - r.t0 > f.within) r.way = 0;
+    for (let i = 0; i < n; i++) {
+        if (!passes(isle, Object.assign({ how: "gate" }, f.gates[i]), p, q)) continue;
+        // (the wrong gate at either end starts the row afresh from there)
+        if (r.way && i === r.next) r.next += r.way;
+        else if (i === 0 || i === n - 1) { r.way = i ? -1 : 1; r.next = i + r.way; r.t0 = t; }
+        else r.way = 0;
+        if (r.way && (r.next < 0 || r.next >= n)) { r.way = 0; return true; }
+    }
+    return false;
+}
+// whether the flight from p to q (home frame, y over the sea) went through a gate, or passed near enough to a thing.
+// clock: the hour of the day; runs, t: see through()
+export function passes(isle, f, p, q, { night = false, seen = null, clock = 12, runs = null, t = 0 } = {}) {
     const x = isle.X + f.at[0], z = isle.Z + f.at[1];
+    if (f.how === "run") return !!runs && through(isle, f, p, q, runs, t);
     if (f.how === "gate") {
         // its plane is square to its heading: the crossing point must lie in the opening
         const nx = dsin(f.hdg * RAD), nz = -dcos(f.hdg * RAD), a = (p.x - x) * nx + (p.z - z) * nz, b = (q.x - x) * nx + (q.z - z) * nz;
@@ -33,7 +51,7 @@ export function passes(isle, f, p, q, { night = false, seen = null } = {}) {
     }
     // seen by the pilot: the animals of that species near enough lately (src/life/creatures.js says which)
     if (f.how === "see") return !!seen && seen.has(f.species);
-    if (f.how !== "near" || (f.night && !night)) return false;
+    if (f.how !== "near" || (f.night && !night) || (f.hours && (clock < f.hours[0] || clock > f.hours[1]))) return false;
     if (hypot(q.x - x, q.z - z) > f.r) return false;
     if (f.below !== undefined && q.y > f.below) return false;
     if (f.agl !== undefined && q.y - Math.max(0, isle.C.ground(f.at[0], f.at[1])) > f.agl) return false;

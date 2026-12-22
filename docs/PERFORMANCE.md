@@ -956,3 +956,28 @@ times are upper bounds: compare the scenes with each other. Frame, ms (average /
 - **Building those ahead was tried and taken out.** `renderer.compileAsync` with the scene pass's target, while the game goes on drawing, gave
   invalid pipelines on WebGPU, which stay in the cache: whole islands were not drawn, with only a console error. Do not try it again without
   checking for "pipeline creation failed" (`tests/perf.js` now counts console errors).
+
+## The Stone Choir (22 December 2026)
+
+`node tests/perf.js --secs=5 --scenes=isle-crater,blank-herds,choir-nave,choir-bay`, WebGPU, old (e183430) and new (aae7980) taking
+turns, twice each, **on a busy PC, and busier for the new build**: 25 to 59% before the old runs, 66 to 100% before the new ones (a Unity build
+beside them). The times are upper bounds; the draws and triangles do not depend on the load. Frame, ms (average / p95), both runs:
+
+| Scene | High, old | High, new | Balanced, new | Phone set-up, old | Phone set-up, new |
+| --- | --- | --- | --- | --- | --- |
+| isle-crater | 15.4 / 33.3, 12.5 / 17.7 | 11.8 / 15.7, 13.1 / 16.8, 1.27 M | 7.1 / 11.0, 5.6 / 9.7 | 38 / 69, 57 / 110 | 52 / 104, 26 / 77 |
+| blank-herds | 24.8 / 45.2, 27.0 / 35.6 | 23.8 / 35.3, 20.2 / 34.3, 1.32 M | 4.5 / 7.5, 5.6 / 9.2 | 50 / 101, 54 / 115 | 88 / 169, 78 / 202 |
+| choir-nave: down the row of arches | | 10.9 / 14.5, 14.8 / 30.8, 1.08 M | 5.0 / 8.3, 6.8 / 9.4, 138 draws, 540k | | 42 / 68, 50 / 138 |
+| choir-bay: over the bay's stones | | 13.2 / 17.5, 13.6 / 18.5, 0.96 M | 7.3 / 12.7, 7.1 / 11.2, 130 draws, 443k | | 43 / 66, 62 / 148 |
+
+- **To time again on a quiet PC: blank-herds on the phone set-up**, slower here in both new runs (78 to 88 ms against 50 to 54). An earlier round of
+  the same scene, both builds under like loads, gave 33 and 61 new against 38 and 52 old, so the load is the likely reason, but it is not shown.
+- Objects really drawn (`__sky.objectsIn`, every pass): 188 (nave) and 215 (the bay in the evening) on High, against 199 over
+  The Blank's herds and a budget of 200; 109 and 122 on Balanced, against 105.
+- The scanned rock's cost does not show above the noise: without it (`--query=surfaces=old`, one run at 84 to 99% load) High gives 14.7 and 14.2 ms, Balanced
+  7.0 and 6.0.
+- **For the Quest 3**: not measured. From the counts, Balanced's 540k triangles and 138 draws for one eye are about 1.1 M triangles and the
+  same draws with single-pass instanced stereo, inside the 1.5 M and 350, before the cockpit.
+- **The scans speckled on WebGL2.** three.js writes `dFdx(P).toVar()` out where the variable is first used, which was inside the
+  surfaces' branches, and there WebGL2 leaves derivatives undefined. `grads()` (`src/render/surfaces.js`) now assigns them, which
+  fixes their place. Home had the same fault. Assign a derivative that a branch will read.

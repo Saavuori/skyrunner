@@ -19,6 +19,7 @@ const LIST = [
     ["herd-duckbills-running", 14, { herd: "duckbill", run: true, at: 45 }], ["herd-longnecks-walking", 24, { herd: "sauropod", at: 40 }], ["wings-beside-you", 12, { herd: "skysail", at: 24 }],
     ["forest-dawn", 40, { forest: 6.5 }], ["forest-noon", 40, { forest: 12 }], ["forest-dusk", 40, { forest: 19 }], ["forest-night", 40, { forest: 23 }],
     ["falls-veilcrown", 20, { water: "fall" }], ["river-the-blank", 20, { water: "river" }],
+    ["choir-nave", 40, { choir: [-240, 60, -200] }], ["choir-organist", 40, { choir: [1840, 120, 820] }], ["choir-heart", 40, { choir: [668, 60, 1599] }], ["choir-south-side", 40, { choir: [600, 90, 2350] }], ["choir-flown-through", 70, { choir: [-400, 60, -390], to: [1900, 60, 1590] }],
     ["valley-morning", 60, { forest: 7.5, herd: "duckbill", at: 160, all: true }],
 ];
 
@@ -50,6 +51,10 @@ async function play([name, secs, o, rate]) {
             if (o.run) { W.scare(H, H.x + 150, H.z, "test"); for (let i = 0; i < 60; i++) W.step(0.05, null); } else if (H.state === "rest" && H.q.haunts && H.q.haunts.length > 1 && !o.all) { W.depart(H, H.q.haunts[1]); for (let i = 0; i < 200; i++) W.step(0.05, null); }
             const m = H.all[0];
             frames.push(() => { const ev = W.step(step, null).slice(); S.voicesFrame(V, W, { x: m.x + o.at * 0.7, y: m.y + 3, z: m.z + o.at * 0.7 }, ev, step); });
+        }
+        if (o.choir) {
+            const E = s.epic.epicIsle("choir"), V = { near: -100, isle: E }, a = o.choir, b = o.to || a;
+            frames.push(t => { const k = t / secs; S.choirFrame(V, { x: E.X + a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, z: E.Z + a[2] + (b[2] - a[2]) * k }); });
         }
         if (o.water) {
             const E = s.epic.epicIsle(o.water === "fall" ? "veilcrown" : "blank"), D = E.D; let at;
