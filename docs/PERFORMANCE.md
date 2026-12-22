@@ -834,3 +834,25 @@ is from before that.)
 - **For the Quest 3** (limit 1.5 M triangles and 350 draws, both eyes): Balanced's island is about 430k triangles and 160 draws
   for one eye. With single-pass instanced stereo that is about 0.9 M triangles and the same draws, which leaves room for the
   cockpit; the falls' and mist's overdraw is the thing to watch.
+
+## The Blank and its herds (22 December 2026)
+
+`node tests/perf.js --secs=4 --scenes=isle-crater,blank-mouth,blank-herds`, WebGPU, on a PC other builds were using, so the
+times are upper bounds: compare the scenes with each other. Frame, ms (average / p95), draws as `renderer.info` counts them
+(every copy in a batch) and triangles. The last column is the phone set-up (Balanced, 844×390 at 3×, CPU slowed 4×):
+
+| Scene | High | Balanced | Phone set-up |
+| --- | --- | --- | --- |
+| isle-crater: Veilcrown, over the lake | not in this run | 5.1 / 7.7, 141 draws, 473k | 47.6 / 113.7 |
+| blank-mouth: through the river mouth | 8.1 / 12.8, 159 draws, 706k | 4.7 / 6.5, 91 draws, 355k | 42.5 / 133.7, 92 draws, 358k |
+| blank-herds: low past the herds at the lake | 16.2 / 33.7, 872 draws, 2.16 M | 11.0 / 23.7, 120 draws, 475k | 45.9 / 117.1, 133 draws, 541k |
+
+- The forest is now merged in chunks 1,056 m across instead of 704: about 150 objects really drawn over Veilcrown on High, against
+  218 to 235, inside the budget of 200. Batched copies counted there: 1,068 in the canyon (1,088 before), 1,390 over the
+  crater (1,442).
+- The herds' behaviour is 0.08 to 0.13 ms a step for all 151 animals (87 on Balanced), run in Node; those over 1,200 m away
+  are stepped every fourth frame. Setting the island's herds up takes about 22 ms, once.
+- `blank-herds` on Balanced is over twice `blank-mouth` on the PC, with a p95 of 23.7 ms: the first thing to measure again on a quiet
+  machine, and High's 2.16 M triangles there the first thing to trim.
+- **For the Quest 3**: not measured. From the counts, Balanced's 475k triangles and 120 draws for one eye are about 1 M triangles
+  and the same draws with single-pass instanced stereo, inside the 1.5 M and 350, before the cockpit.
