@@ -1,0 +1,276 @@
+{
+ "id": "runner",
+ "name": "Dawnrunner",
+ "kind": "feathered pack hunter (paravian)",
+ "what": "flocks that pour through the ferns like water",
+ "length_m": 2.5,
+ "height_m": 1.2,
+ "hip_height_m": 0.85,
+ "mass_kg": 28,
+ "speeds": {
+  "walk": 1.15,
+  "run": 7.6
+ },
+ "herd": {
+  "min": 5,
+  "max": 24,
+  "young": 0,
+  "spacing_m": 1.8
+ },
+ "habitat": [
+  "fern prairie",
+  "forest edge",
+  "river bars"
+ ],
+ "diet": "hunts small animals, scavenges",
+ "senses": {
+  "notice_m": 160,
+  "look_m": 120,
+  "wake_m": 100,
+  "flee_m": 70,
+  "foot_notice_m": 30,
+  "foot_flee_m": 9,
+  "curious": true
+ },
+ "group_speed_variation": 0.18,
+ "turn_radius_m": 1.2,
+ "behaviour": "Curious: a few come close to a parked aircraft and tilt their heads, and scatter if you move fast. From the air the flock turns all together.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "light quick scratch of claws",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 20
+  },
+  {
+   "id": "call",
+   "what": "three rising barks, taken up by the others",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 500
+  },
+  {
+   "id": "chirr",
+   "what": "a soft clicking purr to each other",
+   "clips": [
+    "idle",
+    "graze",
+    "look"
+   ],
+   "hear_m": 20
+  },
+  {
+   "id": "ruffle",
+   "what": "feathers shaken out",
+   "clips": [
+    "idle"
+   ],
+   "hear_m": 10
+  }
+ ],
+ "material": "creatures.Hunters",
+ "atlas": "hunters",
+ "bones": 28,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R"
+ ],
+ "files": {
+  "skinned": "runner.glb",
+  "herd": "runner_herd.glb",
+  "bones": "runner_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "runner_LOD0",
+   "herd_node": null,
+   "triangles": 4000,
+   "vertices": 2964,
+   "to_m": 12
+  },
+  {
+   "lod": 1,
+   "node": "runner_LOD1",
+   "herd_node": "runner_herd_LOD1",
+   "triangles": 1034,
+   "vertices": 901,
+   "to_m": 38
+  },
+  {
+   "lod": 2,
+   "node": "runner_LOD2",
+   "herd_node": "runner_herd_LOD2",
+   "triangles": 256,
+   "vertices": 305,
+   "to_m": 110
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "runner_herd_LOD3",
+   "triangles": 74,
+   "vertices": 112,
+   "to_m": 420
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 4.34,
+   "fps": 14.977,
+   "frames": 65,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 66
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 3.1,
+   "fps": 14.839,
+   "frames": 46,
+   "speed_mps": 0.0,
+   "fade_s": 0.31,
+   "texture_row": 66,
+   "texture_rows": 47,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 0.7,
+   "fps": 30.0,
+   "frames": 21,
+   "speed_mps": 1.15,
+   "stride_m": 0.805,
+   "fade_s": 0.22,
+   "texture_row": 113,
+   "texture_rows": 22,
+   "foot_slide_mps": {
+    "worst": 0.0009,
+    "mean": 0.0001,
+    "lowest": 0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.37,
+   "fps": 59.459,
+   "frames": 22,
+   "speed_mps": 7.6,
+   "stride_m": 2.812,
+   "fade_s": 0.22,
+   "texture_row": 135,
+   "texture_rows": 23,
+   "foot_slide_mps": {
+    "worst": 0.0047,
+    "mean": 0.0004,
+    "lowest": -0.0
+   },
+   "note": "wings half open for balance; both feet are off the ground twice a stride"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 2.48,
+   "fps": 14.919,
+   "frames": 37,
+   "speed_mps": 0.0,
+   "fade_s": 0.43,
+   "texture_row": 158,
+   "texture_rows": 38,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 2.2,
+   "fps": 24.091,
+   "frames": 53,
+   "speed_mps": 0.0,
+   "fade_s": 0.25,
+   "texture_row": 196,
+   "texture_rows": 53,
+   "note": "starts and ends in the idle pose; three rising barks between 26% and 72%"
+  }
+ ],
+ "bone_texture": {
+  "width": 56,
+  "height": 249,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 223104
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.165,
+   0.002,
+   -1.524
+  ],
+  "max": [
+   0.165,
+   1.219,
+   0.994
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.032,
+   1.141,
+   0.773
+  ],
+  "eye_R": [
+   -0.032,
+   1.141,
+   0.773
+  ],
+  "mouth": [
+   0.0,
+   1.035,
+   0.953
+  ],
+  "chest": [
+   0.0,
+   0.8,
+   0.28
+  ],
+  "tail_tip": [
+   0.0,
+   0.88,
+   -1.3
+  ]
+ }
+}

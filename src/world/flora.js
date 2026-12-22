@@ -111,7 +111,7 @@ function impostorMesh() {
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = false;
     scene.add(mesh);
     const shadow = impostorShadowMesh(mesh, arr, { near: uShadowNear, density: uDensity });
-    return { mesh, geo: g, size, shadow };
+    return { mesh, geo: g, size, shadow, arr, nArr };
 }
 // ---------- the far plants' shadows (High) ----------
 // The plants drawn as models cast shadows only within the tier's lod0; beyond it (the decimated models and the
@@ -162,7 +162,8 @@ export function impostorMaterial(arr, nArr, U) {
     // aP: x, y, z, quad size; aQ: picture (plant), yaw, tint, keep
     const C = aP.xyz, toCam = cameraPosition.sub(C), d = length(toCam), v = normalize(vec2(toCam.x, toCam.z));
     // thinned with distance as the procedural forests were: all of them within 1 km of the camera, 40% from 4 km
-    const thin = float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
+    // (U.thin: another owner's own thinning: world/epicland.js)
+    const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
     // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1)
     const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN).sub(14);
     const show = step(from, d).mul(step(d, uFar)).mul(step(aQ.w, thin));
@@ -208,10 +209,10 @@ export function impostorMaterial(arr, nArr, U) {
 }
 // every island's plants into the one impostor list
 function rebuildImpostors() {
-    const I = FL.imp, n = [...FL.islands].reduce((s, is) => s + is.flora.n, 0);
+    const I = FL.imp, own = [...FL.islands].filter(is => !is.ownImpostors), n = own.reduce((s, is) => s + is.flora.n, 0);
     const P = new Float32Array(Math.max(1, n) * 4), Qa = new Float32Array(Math.max(1, n) * 4);
     let k = 0;
-    for (const is of FL.islands) {
+    for (const is of own) {
         const F = is.flora;
         for (let i = 0; i < F.n; i++, k++) {
             P[k * 4] = F.x[i]; P[k * 4 + 1] = F.y[i]; P[k * 4 + 2] = F.z[i]; P[k * 4 + 3] = I.size[F.kind[i]] * F.s[i];
@@ -221,13 +222,15 @@ function rebuildImpostors() {
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
     I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4));
     const N = new Float32Array(Math.max(1, n)); let j = 0;
-    for (const is of FL.islands) for (let i = 0; i < is.flora.n; i++) N[j++] = NO_LOD1[is.flora.kind[i]] ? 1 : 0;
+    for (const is of own) for (let i = 0; i < is.flora.n; i++) N[j++] = NO_LOD1[is.flora.kind[i]] ? 1 : 0;
     I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(N, 1));
     I.geo.instanceCount = n;
     FL.stats.imp = n;
 }
 
 // ---------- islands ----------
+// (ownImpostors: an owner whose far plants something else draws: the authored islands' chunks, world/epicland.js, which
+// also give their plants' middle height, midY, and how far off they are models, reach)
 // L: world/scatter.js's lists; the island keeps them in typed arrays with a 64 m cell index
 export function floraAdd(is, L) {
     const n = L.x.length, F = { n, x: Float32Array.from(L.x), y: Float32Array.from(L.y), z: Float32Array.from(L.z), s: Float32Array.from(L.s), yaw: Float32Array.from(L.yaw), lx: Float32Array.from(L.lx), lz: Float32Array.from(L.lz), kind: Uint8Array.from(L.kind), keep: Float32Array.from(L.keep), tint: Float32Array.from(L.tint), band: new Int8Array(n).fill(2), ids: new Array(n) };
@@ -241,7 +244,7 @@ export function floraAdd(is, L) {
     Object.assign(F, { order: Int32Array.from(order), start, x0, z0, cx, cz, active: new Set() });
     is.flora = F;
     FL.islands.add(is);
-    if (FL.on) rebuildImpostors();
+    if (FL.on && !is.ownImpostors) rebuildImpostors();
     FL.at.set(1e9, 0, 0);
 }
 export function floraDrop(is) {
@@ -250,7 +253,7 @@ export function floraDrop(is) {
     for (const i of F.active) setBand(F, i, 2);
     FL.islands.delete(is);
     is.flora = null;
-    if (FL.on) rebuildImpostors();
+    if (FL.on && !is.ownImpostors) rebuildImpostors();
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
 const Y = new THREE.Vector3(0, 1, 0);
@@ -289,25 +292,25 @@ export function floraFrame(cam) {
     if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 64) return;
     FL.at.copy(cam); FL.tier = tierKey;
     const near = T.lod0, R = Math.max(T.mesh, T.whole) + 10;
-    const bandAt = (k, d) => d < near ? 0 : d < (NO_LOD1[k] ? T.whole : T.mesh) ? 1 : 2;
+    const bandAt = (k, d, F) => d < near ? 0 : d < Math.min(F.reach || 1e9, NO_LOD1[k] ? T.whole : T.mesh) ? 1 : 2;
     for (const is of FL.islands) {
         const F = is.flora;
         // those that are models now: keep, move or drop them
         for (const i of [...F.active]) {
             const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
-            setBand(F, i, F.keep[i] > T.density ? 2 : bandAt(F.kind[i], d));
+            setBand(F, i, F.keep[i] > T.density ? 2 : bandAt(F.kind[i], d, F));
         }
         // and the ones in the cells round the camera
         const c0 = Math.max(0, Math.floor((cam.x - R - F.x0) / CELL)), c1 = Math.min(F.cx - 1, Math.floor((cam.x + R - F.x0) / CELL));
         const r0 = Math.max(0, Math.floor((cam.z - R - F.z0) / CELL)), r1 = Math.min(F.cz - 1, Math.floor((cam.z + R - F.z0) / CELL));
-        if (c0 > c1 || r0 > r1 || Math.abs(cam.y) > R + 200) continue;
+        if (c0 > c1 || r0 > r1 || Math.abs(cam.y - (F.midY || 0)) > R + 200) continue;
         for (let rz = r0; rz <= r1; rz++) for (let cx = c0; cx <= c1; cx++) {
             const cell = rz * F.cx + cx;
             for (let o = F.start[cell]; o < F.start[cell + 1]; o++) {
                 const i = F.order[o];
                 if (F.band[i] < 2 || F.keep[i] > T.density) continue;
                 const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
-                if (d < R) setBand(F, i, bandAt(F.kind[i], d));
+                if (d < R) setBand(F, i, bandAt(F.kind[i], d, F));
             }
         }
     }

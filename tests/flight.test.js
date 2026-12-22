@@ -983,7 +983,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const m6 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), D = __sky.discovery, old = JSON.parse(text), sv = S.parse(text), out = {};
         // the load aboard is kept (where to, how much) and paid by the rules of version 8; every other field as it was
-        out.lost = Object.keys(old).filter(k => k !== "version" && (k === "job" ? !(sv.job && sv.job.to === old.job.to && sv.job.crates === old.job.crates && sv.job.pay > 0) : JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])));
+        out.lost = Object.keys(old).filter(k => k !== "version" && (k === "job" ? !(sv.job && sv.job.to === old.job.to && sv.job.crates === old.job.crates && sv.job.pay > 0) : JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])));
         out.version = sv.version;
         out.lv = ["home.island.00", "home.island.04", "home.easy.01", "home.island.05", "home.island.06", "home.easy.02", "home.island.07"].map(id => D.level(sv, id)).join();
         out.leads = sv.leads.map(l => l.id).join(); out.tracks = sv.tracks.length; out.dest = sv.dest;
@@ -991,8 +991,94 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 11 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 12 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
+
+    // ---------- the authored islands (data/epic.js, world/epic.js, finds.js) ----------
+    // the ground agrees with what stands on it: every strip level and with a clear way in, every gate open (no ground and
+    // no solid rock in it), the rivers running downhill in their beds and the lakes held by their shores
+    {
+        const E = await import(url.pathToFileURL(path.join(ROOT, "src/world/epic.js")).href), FI = await import(url.pathToFileURL(path.join(ROOT, "src/finds.js")).href), I = await import(url.pathToFileURL(path.join(ROOT, "src/world/islands.js")).href);
+        const bad = [], RAD = Math.PI / 180; let gates = 0, strips = 0, wet = 0;
+        for (const isle of E.epicIsles) {
+            const { C, D, X, Z } = isle;
+            for (const pl of isle.places) {
+                const rw = pl.rw; strips++;
+                for (let f = -0.5; f <= 0.5; f += 0.05) for (const c of [-10, 0, 10]) { const x = rw.x + rw.dx * rw.len * f + rw.dz * c, z = rw.z + rw.dz * rw.len * f - rw.dx * c; if (Math.abs(I.landH(pl, x, z) - (rw.elev + rw.slope * rw.len * f)) > 0.02) bad.push(`${pl.id} isn't level at ${f.toFixed(2)}`); }
+                // a 3° approach to each end that is landed over, 15 m up at the threshold, 25 m either side
+                for (const s of rw.oneWay ? [rw.oneWay] : [1, -1]) for (let d = 0; d <= 1500; d += 25) for (const c of [-25, 0, 25]) {
+                    const a = -s * (rw.len / 2 + d), x = rw.x + rw.dx * a + rw.dz * c, z = rw.z + rw.dz * a - rw.dx * c, y = rw.elev - s * rw.slope * rw.len / 2 + 12 + d * Math.tan(3 * RAD);
+                    if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
+                }
+            }
+            for (const f of D.finds) if (f.how === "gate") {
+                gates++;
+                const nx = Math.sin(f.hdg * RAD), nz = -Math.cos(f.hdg * RAD);
+                // flown straight through the middle, 60 m either side of it, with 8 m to spare all round
+                const y = (f.y[0] + f.y[1]) / 2;
+                for (let t = -60; t <= 60; t += 5) for (const c of [-8, 0, 8]) for (const v of [-8, 0, 8]) { const x = f.at[0] + nx * t - nz * c, z = f.at[1] + nz * t + nx * c; if (C.ground(x, z) > y + v || E.epicSolid(isle, X + x, y + v, Z + z) < 0) { bad.push(`the gate ${f.id} is blocked ${t} m along`); t = 1e9; break; } }
+            }
+            for (const r of C.rivers) for (let i = 0; i < r.P.n; i++) { const [x, z, lv] = r.P.a.subarray(i * 5, i * 5 + 3); wet++; if (C.ground(x, z) > lv - 0.2) bad.push(`the river ${r.id} runs dry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+            for (const l of C.lakes) for (let b = 0; b < 360; b += 10) { const r = l.T[b * 2] + (l.hot ? 1 : 12), x = l.x + Math.sin(b * RAD) * r, z = l.z - Math.cos(b * RAD) * r; wet++; if (C.ground(x, z) < l.level - 0.1 && C.water(x, z) === null) bad.push(`the lake ${l.id} leaks at ${b}°`); if (C.ground(l.x, l.z) > l.level) bad.push(`the lake ${l.id} is dry`); }
+        }
+        check("the authored islands hold together: strips level with a clear way in, gates open, water in its bed", !bad.length, bad.length ? [...new Set(bad)].slice(0, 6).join("; ") : `${strips} strips, ${gates} gates, ${wet} points along the water`);
+        // finds: through a gate at any speed and any cadence, in either direction; not beside it or over it; the grove only at
+        // night; each pays once, and the last one the island's bonus
+        const isle = E.epicIsle("veilcrown"), by = k => isle.D.finds.find(f => f.id === k), s = { coins: 0, finds: [] }, g = by("eyelet"), nx = Math.sin(g.hdg * RAD), nz = -Math.cos(g.hdg * RAD);
+        const P = (f, along, across, y) => ({ x: isle.X + f.at[0] + nx * along - nz * across, y, z: isle.Z + f.at[1] + nz * along + nx * across });
+        const steps = [3, 25, 90].map(d => { let n = 0; for (let a = -200; a < 200; a += d) if (FI.passes(isle, g, P(g, a, 10, 50), P(g, a + d, 10, 50))) n++; return n; }), back = FI.passes(isle, g, P(g, 20, 0, 40), P(g, -20, 0, 40)), beside = FI.passes(isle, g, P(g, -20, 60, 50), P(g, 20, 60, 50)), over = FI.passes(isle, g, P(g, -20, 0, 130), P(g, 20, 0, 130));
+        const lan = by("lanterns"), spot = { x: isle.X + lan.at[0] + 40, y: 420, z: isle.Z + lan.at[1] };
+        const day = FI.look(s, spot, spot, { night: false }).length, night = FI.look(s, spot, spot, { night: true }).map(r => r.f.id).join(), again = FI.look(s, spot, spot, { night: true }).length;
+        const h0 = FI.hints({ finds: [] }, isle).length, h1 = FI.hints({ finds: isle.D.finds.slice(0, 6).map(f => FI.findId(isle, f)) }, isle).length;
+        const paid = s.coins; let last = null; for (const f of isle.D.finds) last = FI.record(s, isle, f) || last;
+        const sum = isle.D.finds.reduce((n, f) => n + f.coins, 0) + isle.D.complete.coins;
+        check("hidden things are found by flying through, near or at night, and pay once", steps.join() === "1,1,1" && back && !beside && !over && day === 0 && night === "lanterns" && again === 0 && paid === lan.coins && last.all && s.coins === sum && FI.complete(s, isle) && h0 === 2 && h1 === 4,
+            `the arch counted once at every cadence and both ways, not beside or over it; the grove by day ${day}, by night ${night}, again ${again}; all ${isle.D.finds.length} pay ${s.coins} coins; ${h0} hints at first, ${h1} half way`);
+    }
+    // in the game: sighted from far off for its height, charted, landed on; the hidden strip a find; one way in and out; the
+    // rock and the lake are solid
+    const ep = await page.evaluate(async () => {
+        const s = __sky, sv = s.save, D = s.discovery, V = s.epic, isle = V.epicIsle("veilcrown"), out = {}, st = s.st, V3 = st.pos.constructor;
+        const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest, coins: sv.coins, trips: sv.trips, finds: sv.finds }));
+        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [] });
+        const live = D.newSurvey(), look = (x, y, z, dt = 0.5) => D.survey(sv, live, { x: isle.X + x, y, z: isle.Z + z }, { visKm: 17 }, dt).filter(f => /^epic/.test(f.id)).map(f => f.id + ":" + f.lv).join();
+        out.home = look(-17500, 60, 5500); out.climb = look(-17000, 320, 5300); out.low = look(-5100, 200, 500, 6); out.inside = look(1475, 700, -498, 6);
+        // word of it: none from Home Key alone, some from the next strip
+        const t = { places: {}, leads: [], visited: [] }; D.visit(t, "home.strip.00"); out.rumour0 = t.leads.some(l => l.id === "epic.veilcrown"); D.visit(t, "home.strip.01"); out.rumour1 = t.leads.some(l => l.id === "epic.veilcrown");
+        // landings
+        const land = pl => { sv.at = pl.rw.id; s.refreshLand(); s.respawn(); const c = sv.coins; s.arrive(pl.rw.id); const a = s.arrival; return { state: s.state, paid: sv.coins - c, lines: a.lines.map(l => l[0]), wheels: Math.abs(st.pos.y - s.groundAt(st.pos.x, st.pos.z)) < 2 }; };
+        const [main, mere, ledge] = isle.places;
+        out.main = land(main); out.mere = land(mere); out.ledge = land(ledge); out.ledge2 = land(ledge); out.finds = sv.finds.slice(); out.reach = s.reach ? s.reach() : null;
+        const B = await import("/src/world/beacons.js");
+        out.sense = [270, 90].map(d => { const w = { from: d * Math.PI / 180, spd: 6 }, tt = Object.assign(Object.create(mere), { wind: w }); return [B.landingSense(tt, 0, 0), B.takeoffSense(mere.rw, main, w)].join(); }).join("|");
+        out.diff = s.delivery.difficulty(mere).level;
+        // the rock and the water: into the arch, through its opening, into the lake
+        const { gameTick } = await import("/src/tick.js"), fly = (x, y, z, hd, secs) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 45, 0, -Math.cos(a) * 45); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
+        const eye = isle.D.finds.find(f => f.id === "eyelet"), nx = Math.sin(eye.hdg * Math.PI / 180), nz = -Math.cos(eye.hdg * Math.PI / 180);
+        sv.finds = [];
+        out.through = fly(eye.at[0] - nx * 90, 55, eye.at[1] - nz * 90, eye.hdg, 4) + " " + sv.finds.join();
+        out.leg = fly(eye.at[0] - nx * 90, 104, eye.at[1] - nz * 90, eye.hdg, 4);
+        out.lake = fly(250, 291.5, 60, 0, 3);
+        // on floats the same lake is a place to land: let down onto it at 1 m/s, then left to settle
+        const up0 = JSON.stringify(sv.up); sv.up.floats = 1; s.spec();
+        out.floats = fly(250, 293.2, 200, 0, 0.01); st.vel.set(0, -1, -26); st.thr = st.rpm = 0;
+        for (let n = 0; n < 1500 && s.state === "fly"; n++) gameTick(1 / 60);
+        out.floats = { state: s.state, why: document.getElementById("crashWhy").textContent, afloat: st.afloat, y: +(st.pos.y - 290).toFixed(2), v: +Math.hypot(st.vel.x, st.vel.z).toFixed(1) };
+        sv.up = JSON.parse(up0); s.spec();
+        s.state = "fly"; Object.assign(sv, keep); s.refreshLand(); s.respawn();
+        return out;
+    });
+    check("Veilcrown is found like any island, only from further off", ep.home === "" && ep.climb === "epic.veilcrown:1" && /epic\.veilcrown:2/.test(ep.low) && /epic\.veilcrown\.mere:[12]/.test(ep.inside) && !ep.rumour0 && ep.rumour1, `at Home Key's strip ${ep.home || "nothing"}, climbing out ${ep.climb}, along its coast ${ep.low}, inside ${ep.inside}; talked of at Home Key ${ep.rumour0}, at Gull Rock ${ep.rumour1}`);
+    check("landing on its strips: the first pays, the hidden one is a find", ep.main.state === "hangar" && ep.main.wheels && ep.main.lines.some(l => /First landing on Veilcrown/.test(l)) && ep.mere.lines.some(l => /Mere Strip/.test(l)) && ep.ledge.lines.some(l => /Found: Widow's Ledge/.test(l)) && ep.ledge.paid === 200 && ep.ledge2.paid === 0 && ep.finds.join() === "epic.veilcrown.find.ledge" && ep.sense === "1,-1|1,-1" && ep.diff >= 3,
+        `${ep.main.lines.join(", ")} (+${ep.main.paid}); ${ep.mere.lines.join(", ")} (+${ep.mere.paid}); ${ep.ledge.lines.join(", ")} (+${ep.ledge.paid}), again +${ep.ledge2.paid}; Mere Strip one way in any wind (${ep.sense}), difficulty ${ep.diff}`);
+    check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its arch: ${ep.leg}; onto the Mere: ${ep.lake}`);
+    check("a floatplane can alight on the crater lake", ep.floats.state === "fly" && ep.floats.afloat >= 4 && ep.floats.y > 0.5 && ep.floats.y < 3 && ep.floats.v < 6, JSON.stringify(ep.floats));
+    // a version-11 save (before the finds) keeps everything and starts with none found, and hears of the islands
+    const m10 = await page.evaluate(async text => {
+        const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
+        return { lost: Object.keys(old).filter(k => k !== "version" && k !== "leads" && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, finds: JSON.stringify(sv.finds), lead: sv.leads.some(l => l.id === "epic.veilcrown"), kept: old.leads.every(l => sv.leads.some(m => m.id === l.id)), problems: S.problems(sv) };
+    }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v11.json"), "utf8"));
+    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 12 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
 
     // ---------- deliveries: a destination, a load, and what it pays (world/delivery.js, data/pay.js, the hub) ----------
     // the pay grows with the distance, the load and the strip's difficulty, and nothing is paid without a load; every
@@ -1036,7 +1122,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         Object.assign(sv, { at: "home.strip.00", job: null, dest: null, visited: ["home.strip.00", "home.strip.01"], leads: [{ id: "home.island.03", from: "home.strip.01" }],
             places: { "home.island.00": 3, "home.island.01": 3, "home.island.02": 2, "home.easy.00": 2, "home.easy.01": 2, "home.island.04": 1 } });
         s.respawn(); s.hub.open("home.strip.00", "missions");
-        const rows = () => all(".drow").map(b => ({ id: b.dataset.go, dots: b.querySelectorAll(".dots i.f").length, pay: b.lastElementChild.textContent, km: parseFloat(b.querySelector(".km").textContent.replace("~", "")) }));
+        const rows = () => all(".drow[data-go]").map(b => ({ id: b.dataset.go, dots: b.querySelectorAll(".dots i.f").length, pay: b.lastElementChild.textContent, km: parseFloat(b.querySelector(".km").textContent.replace("~", "")) }));
         out.rows = rows(); out.head = (el(".flyhead") || {}).textContent || "";
         el("[data-sort]").click(); out.byPay = rows().filter(r => r.dots).map(r => +r.pay);
         el("[data-sort]").click();
@@ -1115,7 +1201,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // the destination
     const m8 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), s = __sky, old = JSON.parse(text), sv = S.parse(text), out = {};
-        out.lost = Object.keys(old).filter(k => !["version", "savedAt", "contracts", "pilot", "job", "dest"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
+        out.lost = Object.keys(old).filter(k => !["version", "savedAt", "contracts", "pilot", "job", "dest"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
         out.version = sv.version; out.gone = !("contracts" in sv) && !("pilot" in sv); out.job = sv.job; out.dest = sv.dest; out.problems = S.problems(sv);
         out.pay = s.delivery.payFor(s.island(2), s.island(3), 3).total;
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
@@ -1126,7 +1212,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.loose = variant(o => { o.contracts = []; o.job = { to: "home.strip.01", crates: 2, rate: 30, goods: "mail", kind: "cargo" }; });
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v7.json"), "utf8"));
-    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 11 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
+    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 12 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
 
@@ -1669,6 +1755,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             "flora.js": "draws the plants and their impostors",
             "ground.js": "the ground's textures and splat weights",
             "groundcover.js": "draws the grass and flowers round the camera (cover.js, which is checked, places them)",
+            "epicland.js": "draws the authored islands (their ground, water and plants come from epic.js and epicgen.js, which are checked)",
+            "epicfinds.js": "draws the authored islands' hidden things",
+            "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
@@ -2110,12 +2199,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 12, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 13, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 11 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 12 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -2164,7 +2253,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 11 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 12 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -2465,9 +2554,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // a version-8 save: everything kept, the settlements' version added
         const m9 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
-            return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
-        check("a version-8 save loads with the settlements' version (save version 11)", m9.lost.length === 0 && m9.version === 11 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
+        check("a version-8 save loads with the settlements' version (save version 12)", m9.lost.length === 0 && m9.version === 12 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
 
         // repositioning across the frames: from Home Key to a generated airfield you own (lit by its new lights), the
@@ -2507,22 +2596,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // got wrong is put right
         const m10 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text), out = {};
-            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
+            out.lost = Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k]));
             Object.assign(out, { version: sv.version, bases: JSON.stringify(sv.bases), home: sv.home, moves: JSON.stringify(sv.moves), problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) });
             const odd = S.parse(JSON.stringify(Object.assign({}, sv, { bases: { "home.strip.01": ["depot", "depot", "spaceport", "hangar", "lights"], "Not An ID": [] }, home: "home.strip.07", moves: [{ from: "x" }, { from: "home.strip.00", to: "home.strip.01", km: 3, cost: 45, h: 0.5, hr: 9, ac: "runner" }] })));
             out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
             return out;
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
-        check("a version-9 save loads with Home Key owned (save version 11)", m10.lost.length === 0 && m10.version === 11 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+        check("a version-9 save loads with Home Key owned (save version 12)", m10.lost.length === 0 && m10.version === 12 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
             && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
             m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
         // a version-10 save: everything kept, and the Floats upgrade there, not fitted
         const m11 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
-            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
                 again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
-        check("a version-10 save loads with its upgrades and no floats (save version 11)", m11.lost.length === 0 && m11.version === 11 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
+        check("a version-10 save loads with its upgrades and no floats (save version 12)", m11.lost.length === 0 && m11.version === 12 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
             m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
     }
 
@@ -2796,7 +2885,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const sp = await browser.newPage({ viewport: { width: 640, height: 360 } }), serr = [];
         sp.on("pageerror", e => serr.push(e.message));
         await sp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the home islands have undergrowth by their ground, clear of strips, beaches and water", "the bushes and saplings sway by their wind channel", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
         else {
             const sc = await sp.evaluate(async () => {
@@ -2883,6 +2972,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await sp.close();
     }
+    // (?noepic here and on the pages below that test the chain islands: Veilcrown has its own test, on the GPU)
     // the ground cover (world/cover.js, world/groundcover.js): grass and flowers round the camera, by the ground's rules
     // (nothing on or beside a strip, on its apron, in the sea, on sand or rock), the same clumps in the same spots
     // every time, at home and on the generated land, and within the tier's caps
@@ -2890,7 +2980,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const gp = await browser.newPage({ viewport: { width: 480, height: 270 } }), gerr = [];
         gp.on("pageerror", e => gerr.push(e.message));
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html?noepic`);
         const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
         const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
@@ -2978,7 +3068,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const bp = await browser.newPage({ viewport: { width: 640, height: 360 } }), berr = [];
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-        const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
@@ -3008,7 +3098,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         np.on("pageerror", e => nerr.push(e.message));
         await np.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await nctx.route(/\/assets\/env\//, r => r.abort());
-        const why = await openGame(np, `http://localhost:${srv.address().port}/index.html`);
+        const why = await openGame(np, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) check("without the scenery files the procedural islands stay", false, why);
         else {
             const nb = await np.evaluate(async () => {
@@ -3117,6 +3207,22 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
             check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
+            // Veilcrown drawn, on the GPU: from Home Key one mesh; over its lake the tiles, the relief and light maps, the
+            // forest, the water, the rock and the animals, and all of it let go of again
+            const isle = await gp.evaluate(async () => {
+                const s = window.__sky, E = s.epic.epicIsle("veilcrown"), V3 = s.st.pos.constructor, out = {}; let now = performance.now();
+                const frame = () => window.__raf(now += 16);
+                await s.sceneryReady(60000);
+                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = [...s.epic.EL.views.values()][0]; out.farShown = !!(V.far && V.far.visible); out.strips = s.land.filter(l => l.epic).length;
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
+                out.in = await s.epic.ready(frame, 90000); frame();
+                out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
+                s.freeCam = null; s.state = "fly";
+                return out;
+            });
+            const iv = isle.in.views[0] || {};
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 30 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+                `from Home Key one mesh; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

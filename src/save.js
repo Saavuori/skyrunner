@@ -19,11 +19,12 @@ import { GENERATOR_VERSION, WORLD_ID } from "./world/planet.js";
 import { VERSION as SETTLEMENTS } from "./data/settlements.js";
 import { fromVisited, newDiscovery, settle } from "./discovery.js";
 import { cleanTracks } from "./tracks.js";
+import { isFindId } from "./finds.js";
 import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
 import { cleanBases, newBases } from "./bases.js";
 
-export const VERSION = 11, SLOTS = 3;
+export const VERSION = 12, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -42,9 +43,10 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null, clouds: null };
 // (src/tracks.js); dest, the strip picked to fly to next (null: the next island along the chain).
 // Deliveries (src/world/delivery.js, version 8): job, the load aboard, { to: its destination (always dest too), from:
 // the strip its pay was quoted from, crates, pay }; trips, the deliveries made.
+// Finds (src/finds.js, version 12): the hidden things found on the authored islands, by their IDs, in order.
 // Airstrips (src/bases.js, version 10): bases, the strips owned by their strip IDs, each with its upgrades' IDs (Home
 // Key from the start); home, the home base's strip ID; moves, the repositions made (fast travel between owned strips).
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, ...newBases(), best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], finds: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, ...newBases(), best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -166,6 +168,9 @@ export const MIGRATE = {
     9: s => Object.assign(s, newBases(), { version: 10 }),
     // 10 → 11: the Floats upgrade (data/upgrades.js): not fitted. Nothing else changes.
     10: s => { s.up = Object.assign({}, s.up, { floats: (s.up && s.up.floats) || 0 }); s.version = 11; return s; },
+    // 11 → 12: the authored islands' hidden things (src/finds.js): none found yet. (Word of the islands themselves comes
+    // as a lead when the save is read: src/discovery.js settle.) Nothing else changes.
+    11: s => Object.assign(s, { finds: [], version: 12 }),
 };
 // (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
 const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
@@ -192,6 +197,7 @@ export function normalize(s) {
     if (!s.places || typeof s.places !== "object" || Array.isArray(s.places)) s.places = {};
     if (!Array.isArray(s.leads)) s.leads = [];
     s.tracks = cleanTracks(s.tracks);
+    if (!s.newer) s.finds = Array.isArray(s.finds) ? [...new Set(s.finds.filter(isFindId))] : [];
     if (s.dest === undefined) s.dest = null;
     // the load aboard goes where the plane is headed
     if (!s.newer && s.job && typeof s.job === "object" && typeof s.job.to === "string") s.dest = s.job.to;

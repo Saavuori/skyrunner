@@ -21,7 +21,7 @@ import { canopy, horizons, sunWeights } from "./landshade.js";
 // surfaces: slow changes of tone over tens of metres, sand wet where the last wave reached and a line of drift above
 // it, everything wet in the rain, foam as elsewhere, and per vertex (world/landshade.js) the hills' shadows, the share
 // of open sky and the shade under the trees.
-export const SCAN = { on: LOOK_NEW, mats: new Map(), libs: new Map(), pending: 0, wet: 0, wetTo: null, ms: 0, view: null };
+export const SCAN = { on: LOOK_NEW, mats: new Map(), libs: new Map(), pending: 0, wet: 0, wetTo: null, ms: 0 };
 export const scanned = is => SCAN.on && AREA.includes(is.id);
 // how wet the rain has left things
 const uWet = uniform(0);

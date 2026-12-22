@@ -2,6 +2,7 @@ import { TAU, datan2, dcos, dpow, dsin, hypot, legacyFbm as fbm, legacyNoise as 
 import { EASY_NAMES, NAMES, STRIPS, TYPES, TYPES_FROM } from "../data/islands.js";
 import { LEGACY_EASY, islandId, isletId, parseGen, parseHome, stripId } from "./ids.js";
 import { LEVELS, homeFrame, tileKey } from "./planet.js";
+import { epicById, epicH } from "./epic.js";
 
 // ---------- islands: the home archipelago ----------
 // The authored starting region of the world (docs/ARCHITECTURE.md, "World foundation"): the chain the game has always
@@ -135,6 +136,8 @@ function approachCut(rw, x, z, h) {
 export function landH(is, x, z) {
     // a generated settlement (world/fields.js): the streamed ground at (x, z) of the frame the game is in
     if (is.gen) return GEN.ground ? GEN.ground(x, z) : -25;
+    // an authored island, or a strip on one (world/epic.js)
+    if (is.epic) return epicH(is, x, z);
     const dx = x - is.x, dz = z - is.z, lim = is.R * 1.4;
     if (dx > lim || dx < -lim || dz > lim || dz < -lim) return -25;
     const r = hypot(dx, dz) / is.R + (noise(x / 150 + is.seed, z / 150 - is.seed) - 0.5) * 0.45;
@@ -156,6 +159,7 @@ export function landH(is, x, z) {
 // the island an ID names: an island's or its strip's (world/ids.js); null for one this world doesn't have
 export function byId(id) {
     const p = parseHome(id);
+    if (!p && epicById(id)) return epicById(id);
     if (!p) { const g = GEN.place && parseGen(id); return g ? GEN.place(g.face, g.x, g.y) : null; }
     const is = island(p.n);
     return p.kind === "islet" ? is.islets.find(t => t.id === id) || null : is;

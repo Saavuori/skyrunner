@@ -13,6 +13,7 @@
 import { CHART, LEADS, SIGHT, STATES } from "./data/discovery.js";
 import { LEGACY_EASY, genPlaceId, genStripId, islandId, parseGen, parseHome, reachOf, stripId } from "./world/ids.js";
 import { byId, island } from "./world/islands.js";
+import { epicById, epicPlaces } from "./world/epic.js";
 import { TAU, clamp, datan2, dcos, dsin, hashStr, hypot, rng } from "./world/dmath.js";
 
 export const UNKNOWN = 0, SIGHTED = 1, CHARTED = 2, VISITED = 3;
@@ -24,13 +25,13 @@ const PLACE_OF = new Map(), STRIP_OF = new Map();
 const kept = (M, id, f) => { let v = M.get(id); if (v === undefined) { if (M.size > 4096) M.clear(); v = f(id); M.set(id, v); } return v; };
 export const placeId = id => kept(PLACE_OF, id, id => {
     const p = parseHome(id);
-    if (!p) { const g = parseGen(id); return g ? genPlaceId(g.face, g.x, g.y) : null; }
+    if (!p) { const e = epicById(id); if (e) return e.id; const g = parseGen(id); return g ? genPlaceId(g.face, g.x, g.y) : null; }
     return p.kind === "islet" ? id : islandId(p.n);
 });
 // the strip of a place (null for an islet)
 export const stripOf = id => kept(STRIP_OF, id, id => {
     const p = parseHome(id);
-    if (!p) { const g = parseGen(id); return g ? genStripId(g.face, g.x, g.y) : null; }
+    if (!p) { const e = epicById(id); if (e) return e.rw.id; const g = parseGen(id); return g ? genStripId(g.face, g.x, g.y) : null; }
     return p.kind === "islet" ? null : stripId(p.n);
 });
 // the island or islet itself (null if this world has no such place)
@@ -84,8 +85,12 @@ export function visit(s, strip) {
         if (leads.length >= LEADS.perVisit) break;
         if (addLead(s, id, strip)) leads.push(placeId(id));
     }
+    // word of the authored islands: once you have landed anywhere beyond Home Key, whatever else is talked about
+    epicRumour(s, strip);
     return { first, leads };
 }
+
+function epicRumour(s, from) { if (s.visited.length > 1) for (const p of epicPlaces()) if (!p.sub) addLead(s, p.id, from); }
 
 // a new game: Home Key visited, and the locals' leads from its strip
 export function newDiscovery(home) {
@@ -119,6 +124,8 @@ export function settle(s) {
     s.leads = s.leads.filter(l => l && byId(l.id) && level(s, l.id) === UNKNOWN);
     const next = islandId(reachOf(s.visited) + 1);
     if (level(s, next) === UNKNOWN) addLead(s, next, typeof s.at === "string" ? s.at : null);
+    // a save from before the authored islands hears of them too
+    epicRumour(s, typeof s.at === "string" ? s.at : null);
     return s;
 }
 
@@ -136,6 +143,9 @@ export function candidates(s) {
     if (cand.top !== top) {
         const list = [];
         for (let k = 0; k <= top; k++) { const is = island(k); list.push(is, island(LEGACY_EASY + k), ...is.islets); }
+        // the authored islands, wherever along the chain you have got to; a hidden strip is only ever found by landing
+        // there (src/finds.js)
+        list.push(...epicPlaces().filter(p => !p.hidden));
         cand = { top, list };
     }
     return cand.list;
@@ -148,6 +158,14 @@ export function sightRange(R, alt, { visKm = 0, night = false } = {}) {
     if (night) r *= SIGHT.nightShare;
     return r * clamp(R / SIGHT.sizeRef, SIGHT.sizeMin, SIGHT.sizeMax);
 }
+// An authored island stands so high that it is seen from much further off: SIGHT.perTop m more for each metre of its top,
+// as far as the weather lets you see at all. A second strip on one is seen from close by, and from above it
+function epicSeen(pl, d, alt, { visKm = 0, night = false } = {}) {
+    if (pl.sub) return d < SIGHT.sub && alt > pl.rw.elev - 10;
+    let r = SIGHT.base + SIGHT.perM * clamp(alt, 0, SIGHT.maxAlt) + SIGHT.perTop * pl.top;
+    if (visKm > 0) r = Math.min(r, visKm * 1000);
+    return d <= (night ? r * SIGHT.nightShare : r);
+}
 // the distance from a point to a place's coast (its rim; 0 over it)
 export const coastDist = (pl, x, z) => Math.max(0, hypot(pl.x - x, pl.z - z) - pl.R);
 // a survey in progress: how long each place has been within charting reach (reset on leaving it)
@@ -157,11 +175,12 @@ export const newSurvey = () => ({});
 // [{ id, lv }], for the HUD to announce.
 export function survey(s, live, p, cond = {}, dt = 0) {
     const out = [], gen = GEN.near ? GEN.near() : [];
+    // (heights for a place up on an island are from its own ground)
     for (const pl of gen.length ? candidates(s).concat(gen) : candidates(s)) {
         const d = coastDist(pl, p.x, p.z), lv = level(s, pl.id);
         if (lv >= CHARTED) { delete live[pl.id]; continue; }
-        if (lv < SIGHTED && d <= sightRange(pl.R, p.y, cond) && raise(s, pl.id, SIGHTED)) out.push({ id: pl.id, lv: SIGHTED });
-        if (d <= CHART.near && p.y <= CHART.maxAlt) {
+        if (lv < SIGHTED && (pl.epic ? epicSeen(pl, d, p.y, cond) : d <= sightRange(pl.R, p.y, cond)) && raise(s, pl.id, SIGHTED)) out.push({ id: pl.id, lv: SIGHTED });
+        if (d <= CHART.near && p.y <= CHART.maxAlt + (pl.sub ? pl.rw.elev : 0)) {
             live[pl.id] = (live[pl.id] || 0) + dt;
             if (live[pl.id] >= CHART.hold - 1e-9 && raise(s, pl.id, CHARTED)) { out.push({ id: pl.id, lv: CHARTED }); delete live[pl.id]; }
         } else delete live[pl.id];
@@ -175,12 +194,13 @@ export function leadArea(id) {
     const p = placeId(id), pl = p && byId(p);
     if (!pl) return null;
     const o = leadOffset(p);
-    return { x: pl.x + o.dx, z: pl.z + o.dz, r: LEADS.r };
+    return { x: pl.x + o.dx, z: pl.z + o.dz, r: o.r };
 }
 // where a lead's area is from its place (metres, any flat frame): what a place far from home is placed by
 export function leadOffset(id) {
-    const r = rng(hashStr(placeId(id), 0x1ead)), a = r() * TAU, d = r() * LEADS.offset * LEADS.r;
-    return { dx: dsin(a) * d, dz: dcos(a) * d, r: LEADS.r };
+    // (as wide as the island itself for a big one)
+    const pl = epicById(id), R = pl ? Math.max(LEADS.r, pl.R) : LEADS.r, r = rng(hashStr(placeId(id), 0x1ead)), a = r() * TAU, d = r() * LEADS.offset * R;
+    return { dx: dsin(a) * d, dz: dcos(a) * d, r: R };
 }
 // the compass bearing (degrees, 0 north, clockwise) from one point to another; north is -z
 export const bearing = (x0, z0, x1, z1) => ((datan2(x1 - x0, -(z1 - z0)) * 180 / Math.PI) % 360 + 360) % 360;

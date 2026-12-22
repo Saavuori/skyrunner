@@ -37,6 +37,7 @@ const BONUS_SHARE = BONUS.share;
 import { destinations, difficulty, payFor } from "./world/delivery.js";
 import { quote } from "./ops.js";
 import { SIGHTED, aim, bearing, compass, visit } from "./discovery.js";
+import { landed } from "./finds.js";
 import { bonus, ledger, move as moveBase, owns } from "./bases.js";
 import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "./tracks.js";
 
@@ -171,14 +172,18 @@ export function crash(why, txt) {
 export let arrival = { lines: [], notes: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
 export function arrive(is) {
     // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
-    const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && !is.gen && is.n > reach(), lines = [];
+    const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && !is.gen && !is.epic && is.n > reach(), lines = [];
     const R = REWARDS;
     // discovery (src/discovery.js): the strip is visited, and its locals give leads to unknown places nearby; the
     // flight goes into the log with what it found
     const found = liveTrack ? liveTrack.found.slice() : [], disc = visit(save, id);
+    // a hidden strip is a find in itself (src/finds.js)
+    const find = landed(save, id);
     trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, false, true);
     endTrack(save, "landed", id);
     if (save.dest === id) save.dest = null;
+    if (find) { lines.push([`Found: ${find.f.name}`, find.f.coins]); if (find.all) lines.push([`Every secret of ${find.isle.main.name}`, find.isle.D.complete.coins]); save.coins -= find.coins; }
+    if (is.epic && !known && !is.hidden) lines.push([is.sub ? `First landing at ${is.name}` : `First landing on ${is.name}`, is.sub ? R.epicStrip : R.epicIsland]);
     if ((is.easy || is.gen) && !known) lines.push(["New airstrip", R.newStrip]);
     const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink } : null;
     if (ld) ld.used = ld.past + ld.roll;
@@ -213,6 +218,7 @@ export function arrive(is) {
     }
     // the gear mended free at a strip of your own
     const notes = [];
+    if (find) notes.push(find.f.text, ...(find.all ? [find.isle.D.complete.text] : []));
     if (ld && st.lastHeavy && owns(save, id)) notes.push("Your mechanic mended the gear after the heavy landing: free at your own strip.");
     else if (ld && st.lastHeavy) lines.push(["Gear repairs after the heavy landing", -R.repairs]);
     lines.forEach(l => save.coins += l[1]);

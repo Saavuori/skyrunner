@@ -35,6 +35,58 @@ Much of the "next level" list is already in the game:
 - **Colour:** the grade is a 32³ table (`src/render/grade.js`), the same one for the web and Unity.
 - **Next:** the other islands and the streamed ground; the leaf cards themselves (still cut-outs); a finer ground mesh, as the
   hills are smooth between points 7.5 m apart.
+## Prehistoric animals for the epic islands (22 December 2026)
+
+Art, for the web game and the native Quest 3 build: the residents of the Blank (`docs/EPIC_ISLANDS.md`, "Creatures").
+Nothing in the game draws them yet; that comes with the island. The designs are original, from published skeletons,
+skin impressions and trackways.
+
+- **Nine animals:** the giant long-neck (22.6 m, 32 tonnes) and its young, a horned grazer with a painted frill, an
+  armoured one with a tail club, a duck-billed herd animal, a large hunter, a feathered pack hunter with real wing
+  feathers, a pterosaur 9.6 m across that can fly beside an aircraft, and a long-necked marine reptile that comes up to
+  breathe. Each has 28 to 38 bones, four levels of detail (about 11,000 triangles down to about 150; the small one
+  4,000) and six to seven clips: standing, feeding, walking, running, looking up at an aircraft, calling; gliding,
+  flapping, soaring and stooping; surfacing and diving.
+- **Feet that stay put:** the legs are placed foot first and the ground moves back at exactly the clip's speed, so a planted
+  foot does not slide; the speed is recorded per clip and the slide is measured on the finished model.
+- **Skin worked out in 3D:** polygonal scales, larger studs, folds that sit at the joints, feathers that overlap, and
+  colours, baked with the sculpture's own normals into four shared 2048 atlases. No seams, no stretching.
+- **Herds on the graphics chip:** every clip is also baked to a small bone texture, so a whole herd is one instanced draw call
+  with every animal at its own moment. The format and a shader are in `art/export/quest/creatures/README.md`; the web
+  form (TSL) is in `tests/creatures.html`.
+- **Files:** `assets/creatures/` (Draco and WebP, listed in the manifest as `creature.*`, all lazy: nobody downloads
+  them until an island asks) and `art/export/quest/creatures/`; `creatures.json` in both has sizes, masses, speeds, herd sizes,
+  habitats, how near they let you come, the sounds they need, the clips and the levels of detail.
+- **Checks:** `python art/scripts/creature_check.py` reads the files back and compares the skinned form with the bone
+  texture; `node tests/creatures.js <outDir> [--webgl]` draws them in three.js on both backends. Pictures:
+  `docs/art/creatures/`.
+
+## The Sleeping Isles: Veilcrown, the first epic island (22 December 2026)
+
+The home islands are a kilometre across and 50 to 160 m high, and no fresh water was drawn anywhere: the generated
+world works out its rivers and lakes (`world/drainage.js`), but only the developer's map shows them. This adds a set of
+big authored islands, designed in `docs/EPIC_ISLANDS.md` (six of them, each with a map and a skyline), and builds the first.
+
+- **Veilcrown**, 18 km east of Home Key: a drowned crater nine kilometres across with walls up to 1,590 m, a jungle and
+  a lake 290 m up inside, one gap in the rim, and a river that leaps 224 m through it into a canyon. Seen on the horizon
+  from Home Key's runway; sighted from much further off than other islands, because it is so high.
+- **Three strips:** by the sea, inside the crater (one way in and out: new `oneWay` strips), and one on no chart.
+- **Twelve hidden things**, found by flying through them, passing near and low, coming at night or landing. They pay once,
+  are marked on the map, and the atlas gives hints of the next. Save version 12 keeps them; version-11 saves migrate, and
+  hear of the island as a rumour. Nothing that existed moved: every older number in `determinism.json` is unchanged.
+- **Islands as data:** `src/data/epic.js` lists building blocks (rims, horns, gullies, canyons, terraces, lakes, river
+  courses, pillars), and `src/world/epic.js` turns them into heights at about 3 µs a point. Arches, roofs, overhangs and
+  standing stones are chains of balls: the mesh and the collision come from the same data.
+- **Drawn for its size:** ground tiles finer the nearer, all made in workers; cliffs textured from their sides, with moss on
+  all but the sheerest; a relief map that lights the far slopes; the mountains' shadows worked out as the sun moves, on
+  phones too; about 300,000 trees, thinned with distance; haze that lies low, so peaks stand out of it.
+- **Inland water:** lakes that mirror the mountains without drawing the scene twice, rivers that run and break, falls
+  whose streaks stretch as they speed up, with spray, a rainbow and a roar; mist over the lake at dawn, steam over hot
+  springs. With the Floats upgrade you can alight on the lake (`physics.js freshLevel`); the sea's own flights are unchanged.
+- **Life:** gulls that go up as you pass, eagles, herons, ducks, deer, seals, crabs and butterflies, from the Quest build's
+  wildlife packed for the web (0.7 MB). A hook for large animals waits for their models.
+- **Checks:** every strip's ground and approach, every opening, the water in its bed, the finds, the landings, the rock and
+  the lake, the migration, and the island drawn on WebGPU. New shots 200 to 223; new `isle-*` scenes in `tests/perf.js`.
 
 ## The sea as a simulation: one wave model drawn, ridden and heard (21 December 2026)
 
@@ -67,8 +119,8 @@ Much of the "next level" list is already in the game:
 - **Effects from the same place.** A wake behind the floats with two arms and wavelets, spray from the bows, a ring
   where the aircraft alights, the streak a low pass's propeller wash ruffles (written so a rotor's downwash can
   drive it), rain rings under showers; surf and the water along the hulls are heard by the sea state.
-- **Not done:** lakes and rivers are still not drawn (the drainage model knows where they are; drawing them is a
-  step of its own); the sand does not stay dark after the swash; no refraction by the moved surface; on Balanced the sea is
+- **Not done:** the generated world's lakes and rivers are still not drawn (the drainage model knows where they are; the authored
+  islands' are, above); the sand does not stay dark after the swash; no refraction by the moved surface; on Balanced the sea is
   drawn flat, so in a rough sea the floats visibly ride waves that are only shaded.
 
 ## Detail props and wildlife for the Quest build: things to find on foot (21 December 2026)
