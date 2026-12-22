@@ -172,7 +172,8 @@ scene.fogNode = vec4(0);   // only a marker that this scene is hazy (the hangar'
 // so switching rebuilds them (OUT.direct()).
 export const OUT = { mode: "post", direct() { OUT.mode = "direct"; for (const s of OUT.scenes) s.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.needsUpdate = true); }); }, scenes: [scene] };
 const cacheKey = THREE.NodeMaterial.prototype.customProgramCacheKey;
-THREE.NodeMaterial.prototype.customProgramCacheKey = function () { return cacheKey.call(this) + OUT.mode; };
+THREE.NodeMaterial.prototype.customProgramCacheKey = function () { return cacheKey.call(this) + OUT.mode + (this.hazeNode ? "H" : ""); };
+// (hazeNode: a material's own share of haze, for things so tall that their tops stand out of it: world/epicland.js)
 const lit = m => m.isMeshStandardNodeMaterial || m.isMeshPhongNodeMaterial || m.isMeshToonNodeMaterial || m.isMeshLambertNodeMaterial;
 THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
     const rt = builder.renderer.getRenderTarget(), pipe = this.name === "RenderPipeline";
@@ -186,7 +187,7 @@ THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
             if (this.afterEncode) d = this.afterEncode(d);
             if (hazy) {
                 if (lit(this)) d = d.mul(cloudShade(positionWorld).mul(0.32).oneMinus());
-                d = mix(d, hazeHere, hazeFactor);
+                d = mix(d, hazeHere, this.hazeNode || hazeFactor);
             }
             c = direct ? d : fromDisplay(d);
         }

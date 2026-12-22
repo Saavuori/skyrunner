@@ -9,6 +9,8 @@ import { attribute, float, fract, length, max, mix, modelViewMatrix, positionVie
 // the end to land on: into the wind; in calm air, the end that faces the island you came from
 // on a strip that slopes by more than about 1%, in wind up to 8 kt, the slope decides: land uphill, take off downhill
 export function takeoffSense(rw, t, w) {
+    // a strip with a mountain at one end: always away from it
+    if (rw.oneWay) return -rw.oneWay;
     const wx = -Math.sin(w.from), wz = Math.cos(w.from);
     return slopeRules(rw, w) ? -Math.sign(rw.slope) : w.spd > 2.5 ? (rw.dx * wx + rw.dz * wz <= 0 ? 1 : -1) : (t.x - rw.x) * rw.dx + (t.z - rw.z) * rw.dz >= 0 ? 1 : -1;
 }
@@ -16,8 +18,9 @@ export function takeoffSense(rw, t, w) {
 export function stripText(rw, s, short) {
     const S = SURF[rw.surf] || SURF.paved, g = (rw.slope || 0) * s, pc = Math.round(Math.abs(g) * 100);
     const ft = Math.round(rw.elev * 3.28 / 10) * 10, high = rw.elev > 20;
-    if (short) return [rw.surf !== "paved" ? rw.surf : "", pc ? `${g > 0 ? "uphill" : "downhill"} ${pc}%` : "", high ? `clifftop, ${ft} ft` : ""].filter(Boolean).join(", ");
+    if (short) return [rw.surf !== "paved" ? rw.surf : "", pc ? `${g > 0 ? "uphill" : "downhill"} ${pc}%` : "", high ? `${rw.oneWay ? "one way in" : "clifftop"}, ${ft} ft` : ""].filter(Boolean).join(", ");
     let out = rw.surf === "grass" ? " A grass strip: the wheels drag and the brakes grip poorly, so land short and slow." : rw.surf === "gravel" ? " A gravel strip: bumpy, and the brakes grip less than on asphalt." : "";
+    if (rw.oneWay) out += " One way in and one way out: the ground closes in at the far end, so land towards it, take off away from it, and go around early or not at all.";
     if (high) out += ` The strip is on a clifftop ${ft} ft above the sea: fly the approach at its height and don't sink below it before the threshold.`;
     if (pc) out += g > 0 ? ` The strip rises ${pc}% ahead: it will look steep on final, so flare a little early, and it stops you sooner.` : ` The strip falls ${pc}% ahead: you'll roll further, so touch down early.`;
     return out;
@@ -25,6 +28,7 @@ export function stripText(rw, s, short) {
 export const slopeRules = (rw, w) => Math.abs(rw.slope || 0) >= 0.012 && w.spd <= 4;
 export function landingSense(t, fx, fz) {
     const rw = t.rw, w = t.wind;
+    if (rw.oneWay) return rw.oneWay;
     if (slopeRules(rw, w)) return Math.sign(rw.slope);
     if (w.spd > 2.5) return rw.dx * -Math.sin(w.from) + rw.dz * Math.cos(w.from) <= 0 ? 1 : -1;
     return (rw.x - fx) * rw.dx + (rw.z - fz) * rw.dz >= 0 ? 1 : -1;

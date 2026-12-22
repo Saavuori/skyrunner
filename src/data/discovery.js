@@ -15,8 +15,9 @@ export const CADENCE = 0.5;
 // perM m for every metre of height (up to maxAlt), at most visShare of the weather's visibility, times nightShare at
 // night, and scaled by the place's size (its radius / sizeRef, kept between sizeMin and sizeMax): a small islet has to
 // be nearer than a big island. Checked over the main islands up to `ahead` beyond the farthest reached, their easy
-// islands and their islets.
-export const SIGHT = { base: 3500, perM: 8, maxAlt: 600, visShare: 0.6, nightShare: 0.6, sizeRef: 500, sizeMin: 0.55, sizeMax: 1.25, ahead: 5 };
+// islands and their islets. The authored islands (src/data/epic.js) are seen perTop m further off for each metre of
+// their top; a second strip on one from within sub m, above it.
+export const SIGHT = { base: 3500, perM: 8, maxAlt: 600, visShare: 0.6, nightShare: 0.6, sizeRef: 500, sizeMin: 0.55, sizeMax: 1.25, ahead: 5, perTop: 6, sub: 1800 };
 
 // Charting: a survey pass. Flying within `near` m of a place's coast, no higher than maxAlt m above the sea, for
 // `hold` s in all (it needn't be one pass, but leaving resets it) charts it: its name, coastline, runway and approach.

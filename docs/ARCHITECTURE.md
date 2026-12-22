@@ -72,6 +72,12 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
 | | `world/weather.js` | Cumulus clouds (where they are; drawn as baked puffs where the volumetric clouds don't run: lit by each puff's baked normal, thin edges letting the sun through, flat bases; frustum-culled, with bounds padded by the largest puff), towering cumulus over showers, the stratus sheet (`deck`), where the clouds sit (a seeded stream per weather), their drift with the wind aloft and the white-out inside one (`inCloud`, `cloudFrame`), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` | The clock, sun and moon, the sky asked of `render/sky.js` for the sun's height, the camera's height and the weather, the sunlight's colour and strength through the air (the atmosphere's transmittance), the sky light, the clouds' light, night lighting, rain and air movement at a point (`airAt`). |
+| The authored islands | `data/epic.js`, `world/epic.js` | Each authored island as plain data, and the small deterministic functions that turn it into heights, fresh water, solid rock (arches, roofs) and forest density; its places in the shape the rest of the game uses for an island. Pure. See "The Sleeping Isles". |
+| | `world/epicgen.js`, `world/epicworker.js` | Making an authored island's pieces, pure: ground tiles, the relief and light maps, the plants of a chunk, the skin of a solid; `epicworker.js` runs them in Web Workers. |
+| | `world/epicland.js` | Drawing one: which tiles, the ground's material (three-sided rock, moss, canopy, shores), the haze over something tall (`tallHaze`), the forest's chunks, the light under the trees; `epicFrame` once a frame, `epicReady` for the tests. |
+| | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
+| | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
+| | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
@@ -180,7 +186,7 @@ whenever a panel is up.
 | Key | Holds |
 | --- | --- |
 | `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats, dev }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
-| `skyrunner-v2-slot0` … `slot2` | `{ version: 10, savedAt, coins, up, at, visited, places, leads, tracks, dest, worldId, generatorVersion, settlements, job, trips, best, clock, plane, owned, bases, home, moves }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made; `bases` the airstrips owned, by strip ID, each with its upgrades (`{ "home.strip.00": [], "gen.0.258.387.strip": ["hangar", "lights"] }`); `home` the home base (an owned strip); `moves` the last 20 repositions, `[{ from, to, km, cost, h, hr, ac }]` |
+| `skyrunner-v2-slot0` … `slot2` | `{ version: 12, savedAt, coins, up, at, visited, places, leads, tracks, finds, dest, worldId, generatorVersion, settlements, job, trips, best, clock, plane, owned, bases, home, moves }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made; `bases` the airstrips owned, by strip ID, each with its upgrades (`{ "home.strip.00": [], "gen.0.258.387.strip": ["hangar", "lights"] }`); `home` the home base (an owned strip); `moves` the last 20 repositions, `[{ from, to, km, cost, h, hr, ac }]` |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |
@@ -286,6 +292,68 @@ lead's area is always within sighting range of its island, so following a lead f
   The hub opens it with `mode: "hub"` (a destination can be picked: `ops.setDest`, and a place's jobs found), the
   pause menu with `mode: "flight"` (read only, with the flight so far). While it is open `main.js` draws no 3D frame.
   `drawPreview` draws the same map into the hub's Map area.
+
+## The Sleeping Isles (authored islands)
+
+`docs/EPIC_ISLANDS.md` is the design. An island is a record in `data/epic.js`; one is built, **Veilcrown**
+(`epic.veilcrown`, 17.5 km east and 5.5 km north of Home Key). The generated world can't reach it (its sea stays empty
+for 200 km round the chain) and the chain runs the other way, so nothing that existed moved.
+
+**Ground** (`world/epic.js` `compile(data)`): `ground(x, z)`, from the island's middle, runs the island's `relief` list
+in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin,
+table, ridge, cut, plate) that takes the height so far and returns the next. The point is first pushed about by three
+scales of noise, so no ridge runs true. Then the lakes, rivers and strips are cut in, so the water, the strips, the
+mesh and the wheels agree. About 3 µs a point. `water(x, z)` is the fresh water's level or null. `woodsAt` says how
+thick the forest stands; the scatter places trees by it and the far ground is drawn as canopy by it.
+
+**Places**: every strip is a place object like a chain island's (`id`, `name`, `x`, `z`, `R`, `rw`, `wind`), with `epic`
+(the isle: `D` data, `C` compiled, `X`, `Z`, `main`, `places`, `solids`), `sub` (not the island's own strip) and
+`hidden` (on no map until found). `byId`, `landH`, `groundAt`, `splatWeights`, discovery, deliveries, the hub and the map
+take them as they are; `airfield.js refreshLand` puts the strips up once an island is near. IDs: `epic.<key>`,
+`epic.<key>.<place>`, `epic.<key>.strip.<place>`, `epic.<key>.find.<find>`. `rw.oneWay` (1 or −1) fixes which way a
+strip is landed on (`beacons.js`).
+
+**Solid rock** (`solids`): arches, roofs, overhangs and standing stones are chains of balls (`partsOf`). `epicSolid` is the
+distance to them: `tick.js overIsle` tests the nose, wing tips, tail and fin each step when within 8 m. The mesh is a
+surface-nets skin of the same distance with rock noise (`epicgen.js buildSolid`).
+
+**Drawing** (`world/epicland.js`, made in workers, a few pieces put in a frame): beyond the tier's `far` one coarse mesh;
+nearer a quadtree of tiles with skirts. The **relief map** (height, normal, canopy; 1024² or 512², half floats) lights the
+far ground finer than its mesh, fades the mist where it meets the ground and is what the lakes reflect. The **light
+map** (384² or 192²: how much of the sun the mountains let through, and how open the sky is) is worked out again in a
+worker whenever the sun has moved about 0.7°; ground, trees, water, mist and animals all read it, on every tier, so
+the crater lies in shadow until the sun clears the rim. Trees: chunks of 704 m, each one instanced draw of impostors
+(sorted so that drawing the first k thins them evenly); chunks near the camera also hand their plants to `flora.js`
+(`ownImpostors`) and their undergrowth to `biomeflora.js`, so near models share the chain islands' batches.
+`tallHaze` thins the haze by how much of the line of sight is above it, which is why the peaks float over the
+horizon from Home Key.
+
+**Finds** (`finds.js`): `look(save, p, q, cond)` tests the path flown between two looks (every `CADENCE`, in the physics
+steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `near` (a radius and a height),
+`land` (from `game.js arrive`). `save.finds` keeps their IDs in order.
+
+**Animals** (`life`): one instanced draw an entry, moved in the vertex shader. A record with `creature` looks for the asset
+`epic.creature.<name>` in the manifest (a GLB; its first clip plays) and is left out while it isn't listed.
+
+**Adding an island**: write its record, look at it with `art/scripts/epic/map.mjs`, run the tests (they check every
+strip's ground, every way in, every gate's opening), then `node tests/fixtures/make-determinism.mjs`.
+
+**For the VR port**: `world/epic.js` and `finds.js` line by line (the `epic` part of `determinism.json` holds 400 heights,
+the water, woods, solids, strips, and digests of a tile, a chunk of forest and a solid); `epicgen.js` as jobs.
+
+## Inland water
+
+`render/inland.js`; the sea keeps to `render/sea.js`. One material draws an island's lakes and rivers from two vertex
+attributes: how deep, how broken, how hot, how fast; and the flow's own coordinates. It reflects the sky's table and,
+by following the reflected ray 20 steps (High) or 7 (Balanced) over the relief map, the mountains, lit as they are by
+the light map: no second view of the scene. The banks fade by depth. Falls are sheets along the arc the water takes,
+their streaks laid out by the time the water has been falling, so they stretch as they speed up. Spray, dawn mist
+(by the clock), steam and the cloud on the peaks are instanced cards, torn by noise, faded where the relief map says
+the ground is, with a rainbow in the spray when the sun is behind you. The falls' roar and the river's rush are
+filtered noise, as loud as the nearest is near. To the flight model a lake is flat water at its level (`physics.js
+freshLevel`): floats ride it as a calm sea, wheels ditch in it (`tick.js overIsle`). Wakes and rings (`seaTrail`,
+`seaRing`) are drawn by the sea's shader only, so a floatplane on a lake has spray but no wake yet. The generated world's rivers and lakes (`world/drainage.js`) are still
+not drawn; they could use this material once the streamed tiles cut their beds.
 
 ## World foundation
 

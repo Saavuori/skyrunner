@@ -1,0 +1,62 @@
+// ---------- finds: the hidden things of the authored islands ----------
+// The rules, apart from how they look (world/epicfinds.js) and how the map shows them (ui/atlas.js). Each island lists its
+// hidden things (src/data/epic.js finds); a save keeps the ones found, by their IDs (epic.<island>.find.<key>), in the
+// order they were found. A thing is found by flying through it, by coming near and low enough, or by landing there; it
+// pays its coins once, and all of an island's finds pay a bonus once more. The atlas gives hints for the ones not found
+// yet, HINTS at first and one more for each find, in the island's own order.
+// Pure functions over a save (anything with finds and coins): no DOM, no three.js. tick.js calls look() in the fixed
+// physics steps, like the survey (src/discovery.js), so the same flight finds the same things at any frame rate.
+import { epicIsles } from "./world/epic.js";
+import { dcos, dsin, hypot } from "./world/dmath.js";
+
+export const HINTS = 2;
+const RAD = 3.141592653589793 / 180;
+export const findId = (isle, f) => `epic.${isle.key}.find.${f.id}`;
+export const isFindId = id => typeof id === "string" && /^epic\.[a-z][a-z0-9]*\.find\.[a-z0-9]+$/.test(id);
+export const has = (s, isle, f) => Array.isArray(s.finds) && s.finds.includes(findId(isle, f));
+export const foundOf = (s, isle) => isle.D.finds.filter(f => has(s, isle, f));
+export const complete = (s, isle) => isle.D.finds.length > 0 && isle.D.finds.every(f => has(s, isle, f));
+// the finds the atlas may hint at now: the first few not found, in the island's order
+export function hints(s, isle) {
+    const left = isle.D.finds.filter(f => !has(s, isle, f));
+    return left.slice(0, HINTS + Math.min(2, Math.floor(foundOf(s, isle).length / 3)));
+}
+// whether the flight from p to q (home frame, y over the sea) went through a gate, or passed near enough to a thing
+export function passes(isle, f, p, q, { night = false } = {}) {
+    const x = isle.X + f.at[0], z = isle.Z + f.at[1];
+    if (f.how === "gate") {
+        // its plane is square to its heading: the crossing point must lie in the opening
+        const nx = dsin(f.hdg * RAD), nz = -dcos(f.hdg * RAD), a = (p.x - x) * nx + (p.z - z) * nz, b = (q.x - x) * nx + (q.z - z) * nz;
+        if (a === b || a > 0 === b > 0) return false;
+        const t = a / (a - b), cx = p.x + (q.x - p.x) * t - x, cz = p.z + (q.z - p.z) * t - z, y = p.y + (q.y - p.y) * t, side = cx * -nz + cz * nx;
+        return side >= -f.w && side <= f.w && y >= f.y[0] && y <= f.y[1];
+    }
+    if (f.how !== "near" || (f.night && !night)) return false;
+    if (hypot(q.x - x, q.z - z) > f.r) return false;
+    if (f.below !== undefined && q.y > f.below) return false;
+    if (f.agl !== undefined && q.y - Math.max(0, isle.C.ground(f.at[0], f.at[1])) > f.agl) return false;
+    return true;
+}
+// record a find: false if it is already there. Pays its coins, and the island's bonus with the last one: { f, isle, coins, all }
+export function record(s, isle, f) {
+    if (has(s, isle, f)) return null;
+    if (!Array.isArray(s.finds)) s.finds = [];
+    s.finds.push(findId(isle, f));
+    const all = complete(s, isle), coins = f.coins + (all ? isle.D.complete.coins : 0);
+    s.coins += coins;
+    return { f, isle, coins, all };
+}
+// one look round from the aircraft, flown from p to q since the last: what it found
+export function look(s, p, q, cond) {
+    const out = [];
+    for (const isle of epicIsles) {
+        if (Math.abs(q.x - isle.X) > isle.D.R + 800 || Math.abs(q.z - isle.Z) > isle.D.R + 800) continue;
+        for (const f of isle.D.finds) if (!has(s, isle, f) && passes(isle, f, p, q, cond)) out.push(record(s, isle, f));
+    }
+    return out;
+}
+// landing at a strip (its ID): the find that is that place
+export function landed(s, strip) {
+    for (const isle of epicIsles) for (const pl of isle.places) if (pl.rw.id === strip) for (const f of isle.D.finds) if (f.how === "land" && pl.id === `epic.${isle.key}.${f.place}` && !has(s, isle, f)) return record(s, isle, f);
+    return null;
+}

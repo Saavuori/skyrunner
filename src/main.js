@@ -30,7 +30,7 @@ import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { emit, shiftFx, tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
-import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
+import { CHT, WHEELS, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
 import { bake, unbake } from "./render/batch.js";
@@ -55,6 +55,11 @@ import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
+import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
+import * as epic from "./world/epic.js";
+import * as finds from "./finds.js";
+import { epicNear } from "./world/airfield.js";
+import { waterSound } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
 import * as sites from "./world/sites.js";
@@ -158,11 +163,13 @@ function seaSoundFrame(dt) {
     st.slap = 0;
 }
 function waterFrame(dt) {
-    if (state !== "fly" || st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0) return;
+    // (over a lake on an authored island: its level)
+    const lake = state === "fly" ? freshLevel(st.pos.x, st.pos.z) : null;
+    if (state !== "fly" || (lake === null && (st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0))) return;
     const { pos, vel, q } = st, V = Math.hypot(vel.x, vel.z);
     _sf.set(0, 0, -1).applyQuaternion(q);
     if (st.afloat) {
-        const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = seaHeight(groundAt, pos.x, pos.z, seaT);
+        const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k);
         // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
         sprayAcc += dt * (V > 2 ? 4 + 26 * k : 0);
@@ -172,7 +179,7 @@ function waterFrame(dt) {
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
             emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
         }
-    } else if (pos.y < 14 && V > 12) {
+    } else if (lake === null && pos.y < 14 && V > 12) {
         // a low pass: the wash ruffles a streak of water behind, and lifts a little mist when very low
         const s = (1 - pos.y / 14) * (0.35 + 0.65 * st.rpm);
         if (s > 0.12) seaTrail("wash", pos.x - _sf.x * 3, pos.z - _sf.z * 3, 2.2, 1.3, 0.55 * s);
@@ -229,6 +236,9 @@ function frame0(now) {
             if (panelT <= 0) { panelT = 0.06; _r.set(1, 0, 0).applyQuaternion(q); drawPanel(st.ias * 1.944, st.pos.y * 3.28, st.vel.y * 196.85, Math.asin(clamp(_f.y, -1, 1)), Math.atan2(-_r.y, _u.y)); }
         }
     }
+    // (a camera of the tests' own: tests/shots.js)
+    const free = window.__sky.freeCam;
+    if (free) { camera.position.copy(free.pos); camera.up.set(0, 1, 0); camera.lookAt(free.at); if (free.fov && camera.fov !== free.fov) { camera.fov = free.fov; camera.updateProjectionMatrix(); } camera.getWorldDirection(camF); }
     plane.visible = state !== "crashed";
     showCockpit(cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay");
 
@@ -286,6 +296,9 @@ function frame0(now) {
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
     sceneryFrame(camera.position, tt);
+    // the authored islands (world/epicland.js), and their strips once one is near
+    epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
+    if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     // the streamed terrain for this view, then the view, bent by the planet's curve
@@ -362,6 +375,8 @@ window.__sky = {
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
+    // the authored islands (world/epic.js, world/epicland.js)
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds,
     // the island scenery from assets/env (step 4b)
     plantMatch, sceneryReady, sceneryState,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself

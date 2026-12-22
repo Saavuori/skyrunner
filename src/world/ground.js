@@ -3,6 +3,7 @@ import { attribute, cameraPosition, cameraViewMatrix, clamp, float, fract, int, 
 import { noise, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { rwBlend } from "./islands.js";
+import { woodsAt } from "./epic.js";
 import { GROUND, GROUND_RULES, GROUND_SETS, SLOTS, STRIP_SETS, TIERS } from "../data/scenery.js";
 import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
@@ -23,6 +24,7 @@ export const GROUND_STATE = ARR;
 
 // the weights at one vertex: out[0..5] in SLOTS order (not normalised: the shader does that)
 export function splatWeights(is, h, ny, x, z, out) {
+    if (is.epic) return epicSplat(is, h, ny, x, z, out);
     const R = GROUND_RULES, n2 = noise(x / 23, z / 23 + 7), sandTop = R.beachTop + (noise(x / 40, z / 40) - 0.5) * 2;
     const wetness = noise(x / 140 - 5, z / 140 + 2);
     const cR = Math.cos(R.rockFrom * Math.PI / 180), cF = Math.cos(R.rockFull * Math.PI / 180);
@@ -42,6 +44,15 @@ export function splatWeights(is, h, ny, x, z, out) {
     out[3] = land * (1 - rock) * forest;
     out[4] = rock * land + rock * beach * 0.4;
     out[5] = land * (1 - rock) * dirt * (1 - forest * 0.6);
+    return out;
+}
+
+// an authored island's: its own forest (world/epic.js woodsAt), rock where it is steep, sand by the sea
+function epicSplat(is, h, ny, x, z, out) {
+    const E = is.epic, lx = x - E.X, lz = z - E.Z, wood = woodsAt(E.C, lx, lz, h, ny), rock = smooth(0.72, 0.5, ny), wl = E.C.water(lx, lz), beach = Math.max(1 - smooth(2, 3.6, h), wl !== null && h < wl + 0.15 ? 1 : 0);
+    let bare = 0; for (const b of E.D.bare || []) if ((lx - b[0]) * (lx - b[0]) + (lz - b[1]) * (lz - b[1]) < b[2] * b[2]) bare = 1;
+    if (bare) { out.fill(0); out[4] = 1; return out; }
+    out[0] = beach; out[1] = 0; out[2] = (1 - beach) * (1 - rock) * (1 - wood) + 0.001; out[3] = (1 - beach) * (1 - rock) * wood; out[4] = rock * (1 - beach); out[5] = 0;
     return out;
 }
 

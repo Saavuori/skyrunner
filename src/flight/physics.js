@@ -6,6 +6,8 @@ import { crash, flash } from "../game.js";
 import { cdAirframe, propForce } from "./aero.js";
 import { FLOATS } from "../data/sea.js";
 import { SEAS, nearSea, seaAt } from "../world/seastate.js";
+import { epicAt, epicWater } from "../world/epic.js";
+import { atHome } from "../world/origin.js";
 
 // ---------- flight model ----------
 // Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels. The airframe's drag and the
@@ -27,6 +29,9 @@ export function windOn(rw, s, w = wind) {
 // depth and the lee of the land do to them round the aircraft. Looked at only for a point low enough to meet a wave.
 const _sea = {};
 function waterAt(x, z) { return seaAt(SEAS, nearSea(groundAt, st.pos.x, st.pos.z), x, z, st.t, _sea).h; }
+// the level of the lake or river the aircraft is over on an authored island (world/epic.js), or null: flat water that
+// floats can use as they do a calm sea
+export function freshLevel(x, z) { const e = atHome() ? epicAt(x, z) : null; return e ? epicWater(e, x, z) : null; }
 // which of the floats' points were in the water last step (the Floats upgrade: data/sea.js FLOATS)
 const WET = [];
 export const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];
@@ -85,7 +90,8 @@ export function physics(dt, c) {
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < NEG_STALL;
     // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
-    const hg = Math.max(0.3, pos.y + 0.7 - Math.max(0, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
+    const fresh = SP.floats > 0 ? freshLevel(pos.x, pos.z) : null;
+    const hg = Math.max(0.3, pos.y + 0.7 - Math.max(fresh === null ? 0 : fresh, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
     const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
     // the drag of making lift (and of a stalled wing) comes from the air across the wing too, like the lift itself
     const cd = cdAirframe(cl * c2, ge) + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0);
@@ -196,7 +202,8 @@ export function physics(dt, c) {
             _wp.copy(_rp).add(pos);
             const gh = groundAt(_wp.x, _wp.z);
             _pv.crossVectors(_ww, _rp).add(vel);
-            if (gh >= 0) {
+            const lake = fresh !== null && gh < fresh;
+            if (gh >= 0 && !lake) {
                 // a keel on the ground (a gear bottomed out, a beach): a skid
                 WET[i] = false;
                 const pen = gh - _wp.y;
@@ -204,8 +211,9 @@ export function physics(dt, c) {
                 const N = Math.max(0, 90000 * pen - 6000 * _pv.y), vh = Math.hypot(_pv.x, _pv.z) || 1, mu = Math.min(0.5 * N, 4000 * vh) / vh;
                 _Fc.set(-_pv.x * mu, N, -_pv.z * mu);
             } else {
-                if (_wp.y >= top) { WET[i] = false; continue; }
-                seaAt(SEAS, L, _wp.x, _wp.z, st.t, _sea);
+                if (_wp.y >= (lake ? fresh : top)) { WET[i] = false; continue; }
+                if (lake) { _sea.h = fresh; _sea.sx = _sea.sz = _sea.vx = _sea.vy = _sea.vz = 0; }
+                else seaAt(SEAS, L, _wp.x, _wp.z, st.t, _sea);
                 const s = Math.max(_sea.h, gh) - _wp.y;
                 if (s <= 0) { WET[i] = false; continue; }
                 afloat++;
