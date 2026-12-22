@@ -707,7 +707,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         types.bad.join("; ") || `40 islands: ${Object.entries(types.count).map(([k, v]) => `${v} ${k}`).join(", ")}; clifftop strips at ${types.high.map(h => Math.round(h)).join(", ")} m; every strip flat and both approaches clear`);
 
     const planes = {};
-    for (const id of ["runner", "bush", "twin"]) planes[id] = await page.evaluate(id => {
+    for (const id of ["runner", "bush", "twin", "tide"]) planes[id] = await page.evaluate(id => {
         const s = __sky; s.save.plane = id; s.spec();
         const out = { paved: T.takeoff(1 / 60), grass: T.takeoff(1 / 60, { surf: "grass" }), vs: T.stall(), side: s.sideLimit(), crates: s.SP.crates, cap: s.SP.cap, glide: T.idleGlide(65), top: T.topSpeed() };
         s.save.plane = "runner"; s.spec();
@@ -719,6 +719,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const glideOf = p => p.glide ? p.glide.ratio : 0, topOf = p => p.top ? p.top.kt : 0;
     check("every aircraft glides like a light plane, the bush plane slowest in the cruise", ["runner", "bush", "twin"].every(id => glideOf(P[id]) > 8 && glideOf(P[id]) < 11) && topOf(P.bush) < topOf(P.runner) - 5 && topOf(P.twin) > topOf(P.runner),
         ["runner", "bush", "twin"].map(id => `${id}: ${glideOf(P[id]).toFixed(1)} to 1 idling, ${topOf(P[id]).toFixed(0)} kt flat out`).join("; "));
+    check("the flying boat is short and slow, and carries less", P.tide.paved && m(P.tide.paved) < m(P.runner.paved) * 1.1 && P.tide.vs < P.runner.vs - 3 && topOf(P.tide) < topOf(P.runner) && topOf(P.tide) > 85 && glideOf(P.tide) > 8 && glideOf(P.tide) < 11 && P.tide.crates === P.runner.crates - 2,
+        `paved take-off ${m(P.tide.paved)} m, stall ${P.tide.vs.toFixed(0)} kt, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
 
@@ -1717,7 +1719,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const ac = await page.evaluate(async () => {
         const s = window.__sky, out = {}, keep = s.save.plane, V = s.st.pos.constructor;
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
-        for (const id of ["runner", "bush", "twin"]) {
+        for (const id of ["runner", "bush", "twin", "tide"]) {
             await s.wantModels(id);
             const R = s.rigFor(id), F = s.lodFor(id), o = out[id] = {};
             if (!R) { o.loaded = false; continue; }
@@ -1749,7 +1751,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // wheel's contact with the ground, in the plane's frame)
         const box = new (await import("three")).Box3();
         out.tyres = {};
-        for (const id of ["runner", "bush", "twin"]) {
+        for (const id of ["runner", "bush", "twin", "tide"]) {
             s.save.plane = id; s.dress(s.save.up);
             const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
             P.position.set(0, 0, 0); P.quaternion.identity();
@@ -1771,7 +1773,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         out.seat = {};
         const T = await import("three"), rc = new T.Raycaster();
         const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-        for (const id of ["runner", "bush", "twin"]) {
+        for (const id of ["runner", "bush", "twin", "tide"]) {
             s.save.plane = id; s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
             const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
             const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
@@ -1791,7 +1793,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         s.save.plane = keep; s.dress(s.save.up);
         return out;
     });
-    for (const id of ["runner", "bush", "twin"]) {
+    for (const id of ["runner", "bush", "twin", "tide"]) {
         const o = ac[id], m = o.moved || {};
         check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : 1) && o.panel && o.flown,
             o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
@@ -1813,12 +1815,13 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         bad.aircraft.AIRCRAFT.bush.mass = -5; bad.upgrades.UPGRADES[0].looks.pop(); bad.weather.FORECAST.open[3][1] = 0.9;
         bad.missions.CRATE = 0; bad.pay.PAY.perKgKm = -1; bad.pay.LEVELS[4].mult = 1.2; bad.pay.LEVELS[1].mult = 1.1; bad.pay.DIFFICULTY.surface.grass = "lots"; bad.pay.LANDING.heavy = 2; bad.islands.TYPES.rocky.palette.lava = "#ff0000"; bad.scenery.FLORA[0].plants.palm_z = 1; bad.geo.DRAINAGE.fine = 6; bad.services.SERVICES.upgrades.needs = "spaceport"; bad.terrain.TIERS.balanced.cells = 24; bad.terrain.HEIGHT.home.cap = -10;
         bad.bases.FIXES[0].adds = "spaceport"; bad.bases.KINDS.hub = { demand: 1 }; bad.bases.REPOSITION.perKm = -1;
+        bad.hull.HULLS.tide.hump = -1; bad.aircraft.AIRCRAFT.tide.without = ["wheels"];
         return { errs: validateContent(), caught: validateContent(bad), versions: VERSIONS };
     });
     check("the content checks pass", content.errs.length === 0, content.errs.join("; ") || `aircraft, upgrades, missions, pay, islands, weather, control profiles, services and the planet's geography all valid (versions ${Object.entries(content.versions).map(([k, v]) => k + " " + v).join(", ")})`);
-    const want = ["aircraft.bush.mass", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap", "bases.FIXES.hangar.adds", "bases.KINDS.hub.price", "bases.REPOSITION.perKm"];
+    const want = ["aircraft.bush.mass", "hull.tide.hump", "aircraft.tide.without", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap", "bases.FIXES.hangar.adds", "bases.KINDS.hub.price", "bases.REPOSITION.perKm"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
-    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with eighteen mistakes, six of them in the pay table and the crate, three in the airstrips' table`);
+    check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with twenty mistakes, six of them in the pay table and the crate, three in the airstrips' table`);
 
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
@@ -2864,6 +2867,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
+        // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
+        { const { fly, judge } = require("./tide.js"); judge(await page.evaluate(fly), check); }
         // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
         // a float target at 1,024 points and read back, against the model the floats ride
         const gpu = await page.evaluate(async () => {

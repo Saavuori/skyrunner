@@ -682,6 +682,23 @@ def build_cockpit(ctx):
     ctx.nodes['PanelFace'] = make_mesh(ctx.n('PanelFace'), Vp, [(0, 1, 2, 3)], ctx.c, uv=np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), zone=Z['int_screen'], mats=[M['PanelScreen']], origin=PANEL_C, parent=ck, smooth=False)
 
 
+    # what a hand (or a foot) holds, each a node of its own turning about its own hinge: the game moves them with the
+    # controls, and the VR build can take hold of them
+    def control(name, parts, at):
+        o = C.join([bpy.data.objects[n(q)] for q in parts], ctx.n(name)); G._set_origin(o, at); o.parent = ck; place(o, at, ck); ctx.nodes[name] = o
+    for t, sd in (('R', 1), ('L', -1)):
+        control('Stick' + t, [f'stick{sd}', f'grip{sd}'], (sd * 0.28, FLOOR + 0.03, -1.42))
+        for u, p in (('R', 1), ('L', -1)):
+            control('Pedal' + t + u, [f'pedal{sd}{p}', f'parm{sd}{p}'], (sd * 0.28 + p * 0.085, FLOOR + 0.01, -1.97))
+    control('Throttle', ['thrk', 'thr'], (0, FLOOR + 0.20, -1.33))
+    control('TrimWheel', ['trim'], (0, FLOOR + 0.215, -1.13))
+    control('WheelLever', ['gknob', 'glev'], (0.43, -0.12, -1.675))
+    control('StartButton', ['start'], (-0.12, -0.112, -1.675))
+
+
+CONTROLS_IN = ('StickR', 'StickL', 'PedalRR', 'PedalRL', 'PedalLR', 'PedalLL', 'Throttle', 'TrimWheel', 'WheelLever', 'StartButton')
+
+
 def face_to(o, p):
     """an open lining turned to face the point p"""
     b = np.array(C.g2b(np.array(p, float))); s = sum(f.area * float(np.dot(f.normal[:], b - np.array(f.center[:]))) for f in o.data.polygons)

@@ -21,6 +21,18 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Tide Runner: a flying boat (22 December 2026)
+
+- A fourth aircraft, original, in the spirit of the modern two-seat amphibians (`docs/AMPHIBIAN.md`: the research, its
+  sources, the numbers it was matched to, and notes for the VR port). 1900 coins, two crates fewer, a gentle stall.
+- **A hull on the water** (`src/flight/hull.js`, `src/data/hull.js`): it floats, climbs its bow wave, planes on its step,
+  leans on its sponsons and steers with a rudder in the water, on the same waves as the floats. Automatic wheels, with
+  **G** to set them by hand.
+- **Its own look:** a new Blender model (`art/blender/amphibian.blend`, `art/scripts/amphibian_*.py`), with a simpler one
+  made in code until it loads (`src/plane/boat.js`); an angle-of-attack panel; spray from the chines; wings that fold in the
+  hangar. `src/plane/frame.js` holds what differs by airframe (the pilot's eye, cameras, hangar views).
+- The three other aircraft fly exactly as before (their golden flights are unchanged), and saves need no change.
+
 ## Developer mode: the whole map, and teleport (22 December 2026)
 
 - With developer mode on, the map shows every place as charted, found or not: the named chain, the practice strips and

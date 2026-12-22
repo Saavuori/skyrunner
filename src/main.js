@@ -242,7 +242,7 @@ function frame0(now) {
     S.flap = st.flapPos * 0.28; S.ailL = ctl.a * 0.35; S.ailR = -ctl.a * 0.35; S.elev = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
     S.rud = ctl.r * 0.4; S.spoil = -st.spoilPos * 0.9;
     for (let i = 0; i < 3; i++) S.comp[i] = Math.min(0.32, WHEELS[i].comp);
-    S.gear = st.gear; S.wrud = st.wrud;
+    S.gear = st.gear; S.wrud = st.wrud; S.thr = st.thr;
     _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
     S.spin = ps; S.blur = blur;
     S.strobe = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19); S.beacon = tt % 1.1 < 0.16;

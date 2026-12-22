@@ -109,7 +109,10 @@ function rigOf(root, gltf, lod, id) {
     R.wells = ["WellR", "WellL", "WellN"].map(k => n[k]).filter(Boolean);
     R.wrud = n.WaterRudder && n.WaterRudder.userData.fold ? n.WaterRudder : null;
     R.wings = [n.WingR, n.WingL].filter(o => o && o.userData.fold);
-    for (const o of [...R.wells, ...R.wings, ...(R.wrud ? [R.wrud] : [])]) o.userData.moves = true;
+    // the cockpit's controls, where they are nodes of their own: they move as the pilot's hands and feet would move them
+    R.sticks = [n.StickL, n.StickR].filter(Boolean); R.pedals = ["PedalLL", "PedalRL", "PedalLR", "PedalRR"].map(k => n[k]).filter(Boolean);
+    R.lever = n.Throttle || null; R.wlever = n.WheelLever || null;
+    for (const o of [...R.wells, ...R.wings, ...R.sticks, ...R.pedals, ...[R.wrud, R.lever, R.wlever].filter(Boolean)]) o.userData.moves = true;
     if (R.wrud) R.wrud.rotation.order = "YXZ";
     for (const name of LIGHTS) { R.lights[name] = n[name]; if (!n[name]) R.missing.push(name); }
     if (!n.Body) R.missing.push("Body");
@@ -212,6 +215,10 @@ export function poseRig(R, p, dt) {
     for (const w of R.wells) w.scale.setScalar((p.gear ?? 1) > 0.03 ? 1 : 1e-3);
     if (R.wrud) { const d = p.wrud || 0; R.wrud.rotation.x = R.wrud.userData.fold[0] * (1 - d); R.wrud.rotation.y = p.rud * 1.2 * d; }
     for (const w of R.wings) w.quaternion.copy(foldTurn(_fq, w.userData.fold, p.fold || 0));
+    for (const s of R.sticks) s.rotation.set(-0.5 * p.elev, 0, -0.45 * (p.ailL - p.ailR) / 2);
+    R.pedals.forEach((s, i) => { s.rotation.x = (i < 2 ? 1 : -1) * 0.35 * p.rud; });
+    if (R.lever) R.lever.rotation.x = 0.35 - 0.8 * (p.thr || 0);
+    if (R.wlever) R.wlever.rotation.x = 0.7 * (1 - (p.gear ?? 1));
     for (const q of R.props) q.node.rotation.z += q.dir * p.spin * dt;
     const op = 1 - p.blur * 0.88;
     for (const m of R.bladeMats) m.opacity = op;

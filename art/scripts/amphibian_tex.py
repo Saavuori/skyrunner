@@ -38,7 +38,7 @@ def prep(ac):
     T._split_paint(body, ac)
     for n in MOVING:
         o = T.node(ac, n); face_int(o, 'cls', 2 if n.startswith('Wing') else 4); T._split_paint(o, ac)
-    T._flatten_into(ac, 'Cockpit', keep=('PanelFace',))
+    T._flatten_into(ac, 'Cockpit', keep=('PanelFace',) + A.CONTROLS_IN)
     for o in T.objs_of(ac):
         if o.type != 'MESH':
             continue

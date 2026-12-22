@@ -3,6 +3,7 @@
 # stages: build (a new file), tex (atlases, bakes, materials), export (assets/aircraft/tide.glb and tide_lod1.glb),
 # view:<dir> (quick pictures), render:<dir> (Cycles pictures). Runs in a background Blender of its own.
 import os, sys, time
+sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import sr_common as C
