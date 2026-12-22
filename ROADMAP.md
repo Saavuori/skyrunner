@@ -21,6 +21,14 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The horned animals far off have their bodies back (22 December 2026)
+
+- The furthest model of the horned animal was a head and shoulders with no body, legs or tail
+  (`docs/art/creatures/horned_far.jpg`: the next model, the old furthest one, the new one). Blender's decimation cannot
+  collapse the sheets of the frill and took everything else instead. `far()` in `art/scripts/creature_mesh.py` now makes
+  that one model from the next finer one: 156 triangles (it was 230) and the whole animal. Nothing else in the art changed.
+- A test measures every animal's models against its finest one.
+
 ## Developer mode: the whole map, and teleport (22 December 2026)
 
 - With developer mode on, the map shows every place as charted, found or not: the named chain, the practice strips and

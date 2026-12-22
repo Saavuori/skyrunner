@@ -1085,6 +1085,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("hidden things are found by flying through, near or at night, and pay once", steps.join() === "1,1,1" && back && !beside && !over && day === 0 && night === "lanterns" && again === 0 && paid === lan.coins && last.all && s.coins === sum && FI.complete(s, isle) && h0 === 2 && h1 === 4,
             `the arch counted once at every cadence and both ways, not beside or over it; the grove by day ${day}, by night ${night}, again ${again}; all ${isle.D.finds.length} pay ${s.coins} coins; ${h0} hints at first, ${h1} half way`);
     }
+    // every animal's models, the furthest too, have the whole animal: nose, tail and feet (the furthest horned one once had no body)
+    {
+        const ids = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")).creatures.map(c => c.id), bad = []; let n = 0, least = 1;
+        for (const id of ids) {
+            const b = fs.readFileSync(path.join(ROOT, `assets/creatures/${id}_herd.glb`)), g = JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
+            const box = g.meshes.map(m => g.accessors[m.primitives[0].attributes.POSITION]), size = (a, k) => a.max[k] - a.min[k];
+            box.forEach((a, i) => { n++; for (let k = 0; k < 3; k++) { const s = size(a, k) / size(box[0], k); least = Math.min(least, s); if (s < 0.7) bad.push(`${g.meshes[i].name} ${"xyz"[k]} ${s.toFixed(2)}`); } });
+        }
+        check("an animal far off is still a whole animal", !bad.length && n === ids.length * 3, bad.join(", ") || `${n} models of ${ids.length} animals, at least ${(least * 100).toFixed(0)}% of the finest one's length, width and height`);
+    }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {

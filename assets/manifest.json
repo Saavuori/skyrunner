@@ -2487,8 +2487,8 @@
       "path": "creatures/horned_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 153416
+      "version": 3,
+      "size": 152428
     },
     {
       "id": "creature.horned.bones",
