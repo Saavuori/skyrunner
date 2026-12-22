@@ -262,20 +262,36 @@ export const ISLES = [
             { key: "bar", main: true, unmarked: true, name: "The Blank", x: 2700, z: 340, hdg: 128, len: 420, surf: "gravel", slope: 0, elev: 46.5 },
         ],
         wind: { from: 80, spd: 2.6 },
-        solids: [], mists: [], woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, glades: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 330], [-330, -2420, 210], [2700, 340, 330], [2140, 1720, 300], [1000, 1480, 200], [2210, 330, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        solids: [], mists: [], woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, glades: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 330], [-330, -2420, 210], [2700, 340, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
-            northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2210, 330], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
+            northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
             plain: { at: [1520, -780], r: 330, do: "graze" }, plainwest: { at: [560, -880], r: 220, do: "graze" }, meadow: { at: [820, 2020], r: 230, do: "graze" }, mid: { at: [-380, 640], r: 170, do: "graze" },
             northfoot: { at: [640, -1560], r: 130, do: "graze" }, tar: { at: [2010, 1880], r: 110, do: "graze" }, lair: { at: [-1760, 1960], r: 50, do: "rest" }, nests: { at: [-330, -2420], r: 120, do: "rest" }, lake: { at: [1050, 520], r: 330, do: "swim" },
         },
         trails: [
-            ["northshore", [1450, -480], "plain"], ["plain", [1180, -980], [860, -920], "plainwest"], ["plainwest", [520, -1220], "northfoot"], ["northshore", [1800, -230], [2060, 20], "eastshore"],
-            ["eastshore", [2440, 560], [2620, 960], [2480, 1380], [2300, 1980], "tar"], ["tar", [1800, 2330], [1400, 2560], [1080, 2330], "meadow"], ["meadow", [960, 1720], "southshore"], ["meadow", [380, 1790], [60, 1380], [-190, 960], "mid"],
+            ["northshore", [1450, -480], "plain"], ["plain", [1180, -980], [860, -920], "plainwest"], ["plainwest", [520, -1220], "northfoot"], ["northshore", [1800, -230], [2040, -40], "eastshore"],
+            ["eastshore", [2280, 340], [2290, 560], [2310, 760], [2480, 960], [2590, 1130], [2660, 1380], [2520, 1700], [2320, 1980], "tar"], ["tar", [1800, 2330], [1400, 2560], [1080, 2330], "meadow"], ["meadow", [960, 1720], "southshore"], ["meadow", [380, 1790], [60, 1380], [-190, 960], "mid"],
             ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
         ],
         // ground trodden bare: [x, z, r]
         bare: [[2560, 230, 44], [2610, 270, 46], [2660, 310, 48], [2700, 340, 48], [2745, 375, 48], [2790, 410, 46], [2840, 450, 42], [-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60]],
+        // the great animals (src/life/herds.js): how many of which, and the haunts each herd goes between. young: that many of their
+        // young with them; stay: they never leave; rings: the circles flown, [x, z, height, radius, way round]
+        herds: [
+            { species: "sauropod", n: 7, young: 2, haunts: ["northshore", "plain", "eastshore"] },
+            { species: "sauropod", n: 4, young: 1, haunts: ["mid", "westshore", "meadow"] },
+            { species: "duckbill", n: 34, haunts: ["plain", "northshore", "plainwest", "northfoot"] },
+            { species: "duckbill", n: 18, haunts: ["southshore", "meadow", "mid"] },
+            { species: "duckbill", n: 7, haunts: ["nests"], stay: true },
+            { species: "horned", n: 13, haunts: ["meadow", "mid", "westshore"] },
+            { species: "horned", n: 9, haunts: ["plainwest", "northfoot", "plain"] },
+            { species: "armoured", n: 3, haunts: ["tar"], stay: true }, { species: "armoured", n: 2, haunts: ["northfoot", "plainwest"] },
+            { species: "runner", n: 16, haunts: ["eastshore", "northshore", "plain"] }, { species: "runner", n: 9, haunts: ["tar", "meadow"] },
+            { species: "hunter", n: 1, haunts: ["lair", "mid", "westshore"] },
+            { species: "skysail", n: 9, at: [2700, -1500], rings: [[2550, -1500, 300, 260, 1], [2200, -1900, 380, 330, -1], [1500, 200, 260, 420, 1], [700, -2900, 420, 380, 1], [-2300, 2000, 360, 300, -1]] },
+            { species: "marine", n: 3, at: [1050, 520], r: 480 },
+        ],
         props: [], glow: [], finds: [], life: [],
         complete: { coins: 1000, text: "Nobody will believe you." },
     },
