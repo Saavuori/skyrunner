@@ -1062,6 +1062,32 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const beside = Math.max(...wing.w.agents.map(a => a.formed || 0)), seenW = wing.w.seen(craft(2900 - 36 * 45, 330, -1350, -36, 0)), look = Math.min(...stop.w.agents.filter(a => a.id === "runner").map(a => Math.hypot(a.x - 2672, a.z - 196)));
         check("the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited", JSON.stringify(again.agents.slice(0, 40).map(a => [a.x, a.z])) === start && few.agents.length < again.agents.length * 0.75 && low.ev.includes("stampede:duckbill") && !high.ev.some(e => /^stampede/.test(e)) && beside > 5 && seenW.has("skysail") && look < 45,
             `the same start each time, ${few.agents.length} on Balanced for ${again.agents.length}; at 100 ft ${[...new Set(low.ev.filter(e => /^stampede/.test(e)))].join()}, at 2,300 ft none; a pterosaur ${beside.toFixed(0)} s off the wing; the curious ones came within ${look.toFixed(0)} m`);
+        // where they stand: on every island with herds, whatever the seed and the tier's share, none starts in water over its
+        // ankles or on top of another (a haunt's middle may be in a lake), and ten minutes on none has waded in, hardly two
+        // are too close, and the herds have set off for other haunts
+        {
+            const out = []; let deep = 0, shut = 0, wet = 0, press = 0, all = 0, left = 0, far = 0;
+            const depth = (I, a) => { const w = I.C.water(a.x, a.z); return w === null ? 0 : w - I.C.ground(a.x, a.z); };
+            const onLand = w => w.agents.filter(a => a.herd.state !== "air" && a.herd.state !== "water"), pairs = (A, k) => { let n = 0; A.forEach((a, i) => { for (let j = 0; j < i; j++) { const b = A[j]; if (a.herd === b.herd && a.mother !== b && b.mother !== a && Math.hypot(a.x - b.x, a.z - b.z) < k * (a.k.length_m + b.k.length_m)) n++; } }); return n; };
+            for (const I of E.epicIsles.filter(i => (i.D.herds || []).length)) for (const share of [1, 0.55]) for (const seed of [I.D.seed + 77, 1, 2, 3, 4]) {
+                const w = makeHerds(I.D, I.C, art, { share, seed }), A = onLand(w); all += A.length;
+                for (const a of A) { const d = depth(I, a); if (d > 0.7) { deep++; if (out.length < 4) out.push(`${I.key} ${a.id} ${d.toFixed(1)} m`); } if (Math.hypot(a.x - a.herd.here.x, a.z - a.herd.here.z) > a.herd.here.r * 2 + 220) far++; }
+                shut += pairs(A, 0.2) + A.filter(a => a.mother && Math.hypot(a.x - a.mother.x, a.z - a.mother.z) < 0.2 * (a.k.length_m + a.mother.k.length_m)).length;
+                if (seed > 1) continue;
+                const at0 = w.herds.map(h => [h.x, h.z]); for (let i = 0; i < 20 * 600; i++) w.step(dt, null, { x: 0, y: 0, z: 0 });
+                wet += A.filter(a => depth(I, a) > 2.8).length; press += pairs(A, 0.18); left += w.herds.filter((h, i) => Math.hypot(h.x - at0[i][0], h.z - at0[i][1]) > 250 && !h.stay && h.id !== "hunter" && h.state !== "air" && h.state !== "water").length;
+            }
+            check("no great animal is put in deep water or on top of another, on any island", !deep && !shut && !far && !wet && press < all * 0.01 && left >= 5, `${all} placed: ${deep} in deep water, ${shut} too close, ${far} far from their haunt${out.length ? " (" + out.join(", ") + ")" : ""}; ten minutes on ${wet} out of their depth, ${press} pairs brushing past, ${left} herds well on their way`);
+        }
+        // a head comes up and turns to the aircraft, no further than the neck goes, and back when it has gone
+        {
+            const w = makeHerds(B.D, B.C, art, { seed: 5 }), h = w.herds.find(o => o.id === "sauropod"), N = h.all.filter(a => !a.mother), p = craft(h.x + 180, 90, h.z + 120, 0, 0.1), wrap = v => Math.atan2(Math.sin(v), Math.cos(v)); let most = 0, quick = 0;
+            for (const a of h.all) { a.startle = 0; a.watch = 14; }
+            for (let i = 0; i < 20 * 10; i++) { const g = h.all.map(a => a.gaze); w.step(dt, p); h.all.forEach((a, j) => { most = Math.max(most, Math.abs(a.gaze) / a.k.ways.neck[0]); quick = Math.max(quick, Math.abs(a.gaze - g[j]) / dt / a.k.ways.neck[1]); }); }
+            const L = N.filter(a => a.clip.name === "look"), on = L.filter(a => { const b = wrap(Math.atan2(p.x - a.x, p.z - a.z) - a.hd); return Math.abs(b) > 2.5 || Math.abs(a.gaze - Math.max(-a.k.ways.neck[0], Math.min(a.k.ways.neck[0], b))) < 0.12; }).length, turned = L.filter(a => Math.abs(a.gaze) > 0.2).length;
+            for (let i = 0; i < 20 * 40; i++) w.step(dt, null);
+            check("animals that look up turn their heads towards the aircraft, and back", L.length > 3 && on === L.length && turned > 0 && most <= 1.001 && quick <= 1.001 && h.all.every(a => Math.abs(a.gaze) < 0.02), `${on} of ${L.length} that looked were turned to it, ${turned} well round; at most ${(most * 100).toFixed(0)}% of the neck's reach and ${(quick * 100).toFixed(0)}% of its speed; all straight again`);
+        }
         // its finds: seen or flown to; and the clue: The Blank is talked of nowhere and sighted by nobody until Veilcrown's last secret
         const V = E.epicIsle("veilcrown"), s = { places: {}, leads: [], visited: ["home.strip.00", "home.strip.01"], finds: [], coins: 0, at: "home.strip.01" };
         D.visit(s, "home.strip.01"); const before = s.leads.some(l => l.id === "epic.blank"), live = D.newSurvey(), past = D.survey(s, live, { x: B.X + 5000, y: 300, z: B.Z }, { visKm: 20 }, 9).some(f => /blank/.test(f.id));
