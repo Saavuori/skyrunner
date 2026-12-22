@@ -207,12 +207,14 @@ Strip's difficulty makes it among the best-paying deliveries near home.
 | | Balanced (phone) | High (desktop) | Quest 3 (both eyes) |
 | --- | --- | --- | --- |
 | An island's ground | 120k triangles, 60 draws | 260k, 110 draws | 150k, 60 draws (one tile shader) |
-| Its plants | 350k, 20 draws | 900k, 30 draws | 600k, 30 draws |
-| Water, falls, mist | 25k, 12 draws | 40k, 16 draws | 25k, 10 draws; mist at half the sheets |
+| Its plants | 250k, 60 draws | 900k, 100 draws | 600k, 60 draws |
+| Water, falls, mist | 25k, 15 draws | 40k, 18 draws | 25k, 12 draws; mist at half the cards |
 | Life and finds | 30k, 12 draws | 60k, 20 draws | 40k, 15 draws |
-| Making it | in workers; no frame over 4 ms on the main thread | same | jobs |
+| Making it | in workers; a piece or a few put in a frame | same | jobs |
 
-The far silhouette (over 10 km) is under 20k triangles in fewer than 20 draws on every tier.
+The far silhouette is one draw: about 30k triangles on Balanced, 120k on High. What Veilcrown really costs is in
+`docs/PERFORMANCE.md`: whole frames of 300 to 520k triangles and 105 to 150 draws on Balanced; about 220 to 235 on High, a
+little over its budget of 200.
 
 ## VR notes
 

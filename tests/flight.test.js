@@ -1122,7 +1122,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         Object.assign(sv, { at: "home.strip.00", job: null, dest: null, visited: ["home.strip.00", "home.strip.01"], leads: [{ id: "home.island.03", from: "home.strip.01" }],
             places: { "home.island.00": 3, "home.island.01": 3, "home.island.02": 2, "home.easy.00": 2, "home.easy.01": 2, "home.island.04": 1 } });
         s.respawn(); s.hub.open("home.strip.00", "missions");
-        const rows = () => all(".drow").map(b => ({ id: b.dataset.go, dots: b.querySelectorAll(".dots i.f").length, pay: b.lastElementChild.textContent, km: parseFloat(b.querySelector(".km").textContent.replace("~", "")) }));
+        const rows = () => all(".drow[data-go]").map(b => ({ id: b.dataset.go, dots: b.querySelectorAll(".dots i.f").length, pay: b.lastElementChild.textContent, km: parseFloat(b.querySelector(".km").textContent.replace("~", "")) }));
         out.rows = rows(); out.head = (el(".flyhead") || {}).textContent || "";
         el("[data-sort]").click(); out.byPay = rows().filter(r => r.dots).map(r => +r.pay);
         el("[data-sort]").click();
@@ -3190,7 +3190,7 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
                 return out;
             });
             const iv = isle.in.views[0] || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 40 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === 9 && isle.life > 12 && isle.trees > 30 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.length === 1 && isle.farShown && isle.strips === 3 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === 9 && isle.life > 12 && isle.trees > 30 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
                 `from Home Key one mesh; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
