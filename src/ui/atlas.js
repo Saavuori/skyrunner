@@ -491,11 +491,13 @@ export function sheetHtml(id) {
         if (c && c.ok) acts.push(`<button class="alt" data-act="move">Reposition · ${c.q.cost}</button>`);
         else notes.push(opts.mode === "hub" && c ? `Reposition: ${c.why}` : "Yours: reposition here from the hub of another strip you own.");
     }
+    // developer mode: the teleports, above the rest (an authored island's list of hidden things is long)
+    const tp = [];
     if (devMode()) {
-        if (pl.rw && !here) acts.push(`<button class="alt" data-act="tpstrip">Teleport to the strip</button>`);
-        acts.push(`<button class="alt" data-act="tpair">${A.spot ? "Teleport to the spot tapped" : "Teleport above it"}</button>`);
+        if (pl.rw && !here) tp.push(`<button class="alt" data-act="tpstrip">Teleport to the strip</button>`);
+        tp.push(`<button class="alt" data-act="tpair">${A.spot ? "Teleport to the spot tapped" : "Teleport above it"}</button>`);
     }
-    return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
+    return `<div class="dest map"><div class="mhead"><h3>${title}${sub ? `<small>${sub}</small>` : ""}</h3><span class="badge b-${state}">${BADGE[state]}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>${tp.length ? `<div class="row">${tp.join("")}</div>` : ""}
         <div class="facts">${facts.join("")}</div>${notes.map(n => `<p class="note">${n}</p>`).join("")}${acts.length ? `<div class="row">${acts.join("")}</div>` : ""}</div>`;
 }
 // ---------- developer mode: a point of the map to teleport to ----------
@@ -589,6 +591,7 @@ export function openAtlas(opts = {}) {
     buildModel(); buildFog();
     counts(); sheet();
     fitAll();
+    if (opts.track || opts.sel) $("mapNote").textContent = "";
     if (opts.track) selectTrack(opts.track);
     else if (opts.sel) select(placeId(opts.sel) || opts.sel, { center: true });
     else draw();
