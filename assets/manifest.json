@@ -2549,8 +2549,8 @@
       "path": "creatures/iguanas_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 5,
-      "size": 278464
+      "version": 6,
+      "size": 277260
     },
     {
       "id": "creature.tex.iguanas_normal",
