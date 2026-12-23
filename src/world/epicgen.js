@@ -115,7 +115,7 @@ export function buildLight(H, N, size, M, sx, sy, sz, sky) {
 // the stands (src/data/scenery.js STANDS) with the plants as numbers: shares added up, ending at 1
 const upTo = o => Object.entries(o).map(([k, v]) => [KI(k), v]);
 const summed = o => { const t = Object.values(o).reduce((a, b) => a + b, 0); let s = 0; return Object.entries(o).map(([k, v]) => [KI(k), (s += v) / t]); };
-const SS = { list: STANDS.list.map(q => ({ wide: summed(q.wide), beside: summed(q.beside), h: q.h })), under: upTo(STANDS.under), edge: upTo(STANDS.edge), lone: upTo(STANDS.lone), size: PLANT_NAMES.map(p => STANDS.size[p] || [1, 1]), giant: KI(STANDS.giants.plant) };
+const SS = { list: STANDS.list.map(q => ({ wide: summed(q.wide), beside: summed(q.beside), h: q.h })), under: upTo(STANDS.under), edge: upTo(STANDS.edge), lone: upTo(STANDS.lone), size: PLANT_NAMES.map(p => STANDS.size[p] || [1, 1]), giant: KI(STANDS.giants.plant), broad: KI(STANDS.broad.plant) };
 const pickOf = (L, u) => { for (const q of L) if (u < q[1]) return q[0]; return L[L.length - 1][0]; };
 // which stand the point (x, z), h m up, is in: that of the nearest of the middles, one to a square of STANDS.cell m; one
 // that does not grow so high (or low) gives way to the next in the list. As [its number, its shade of green 0..1]
@@ -127,7 +127,7 @@ export function standAt(S, x, z, h) {
     }
     const n = SS.list.length; let k = Math.min(n - 1, Math.floor(u * n));
     for (let t = 0; t < n && (h < SS.list[k].h[0] || h > SS.list[k].h[1]); t++) k = (k + 1) % n;
-    return [k, t0];
+    return [k, STANDS.shades[0] + t0 * (STANDS.shades[1] - STANDS.shades[0])];
 }
 // whether the square (I, J) of the scatter holds the giant of its giants' square
 function giantAt(S, I, J, giants) {
@@ -173,6 +173,12 @@ export function buildWoods(key, x0, z0, size, under) {
                 else {
                     kind = pickOf(thin ? SS.edge : four === 0 ? Q.wide : beside ? Q.beside : SS.under, v);
                     const q = SS.size[kind]; sc = q[0] + (four === 0 && !thin ? b : b * b) * (q[1] - q[0]);
+                    if (!thin && four === 0) { if (u01(hash2(I, J, S + 14)) < STANDS.broad.chance) { const w = STANDS.broad.scale; kind = SS.broad; sc = w[0] + b * (w[1] - w[0]); } }
+                    // what would stand close by the trunk of its block's wide crown, wholly under it, is left out: nobody sees it
+                    else if (!thin && PLANTS[PLANT_NAMES[kind]].top * sc < STANDS.spare.top) {
+                        const o = four ^ ((I & 1) + 2 * (J & 1)), i = (I & ~1) + (o & 1), j = (J & ~1) + (o >> 1);
+                        if (u01(hash2(i, j, S + 2)) < d && hypot((i + u01(hash2(i, j, S))) * STEP - x, (j + u01(hash2(i, j, S + 1))) * STEP - z) < STANDS.spare.within) continue;
+                    }
                 }
             }
         } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }

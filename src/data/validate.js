@@ -482,7 +482,8 @@ export function validateContent(C = CONTENT) {
     for (const [p, P] of Object.entries(SC.PLANTS)) if (P.flower && !SC.BLOOM.colours[P.flower]) bad(`scenery.PLANTS.${p}.flower`, "is no colour of BLOOM");
     {
         const T = SC.STANDS, P = p => p in SC.PLANTS, ends = (w, o, last) => { let v = 0; for (const [k, x] of Object.entries(o)) { if (!P(k)) bad(`${w}.${k}`, "is no plant"); if (!(x > v)) bad(`${w}.${k}`, "must end further on than the one before it"); v = x; } if (last ? v !== last : v > 1) bad(w, `must end at ${last || "1 at the most"}`); };
-        num("scenery.STANDS.cell", T.cell, 50, 2000); num("scenery.STANDS.blend", T.blend, 0, T.cell); num("scenery.STANDS.thin", T.thin, 0, 1); num("scenery.STANDS.third", T.third, 0, 1); num("scenery.STANDS.hue", T.hue, 0, 1);
+        num("scenery.STANDS.cell", T.cell, 50, 2000); num("scenery.STANDS.blend", T.blend, 0, T.cell); num("scenery.STANDS.thin", T.thin, 0, 1); num("scenery.STANDS.third", T.third, 0, 1); num("scenery.STANDS.hue", T.hue, 0, 1); if (!(T.shades[0] >= 0 && T.shades[1] > T.shades[0] && T.shades[1] <= 1)) bad("scenery.STANDS.shades", "needs two shades, 0 to 1");
+        if (!P(T.broad.plant)) bad("scenery.STANDS.broad.plant", "is no plant"); num("scenery.STANDS.broad.chance", T.broad.chance, 0, 1); num("scenery.STANDS.spare.within", T.spare.within, 0, 20); num("scenery.STANDS.spare.top", T.spare.top, 0, 60); if (!(T.broad.scale[0] > 0.1 && T.broad.scale[1] >= T.broad.scale[0] && T.broad.scale[1] < 5)) bad("scenery.STANDS.broad.scale", "needs the least and the most");
         num("scenery.STANDS.giants.cell", T.giants.cell, 40, 1000); num("scenery.STANDS.giants.chance", T.giants.chance, 0, 20); if (!P(T.giants.plant)) bad("scenery.STANDS.giants.plant", "is no plant");
         ends("scenery.STANDS.under", T.under, 1); ends("scenery.STANDS.edge", T.edge, 1); ends("scenery.STANDS.lone", T.lone);
         unique("scenery.STANDS.list", T.list.map(q => q.id));

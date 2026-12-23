@@ -129,7 +129,8 @@ export const BLOOM = { share: 0.01, colours: { yellow: [11, 4.4, 2.6], white: [1
 // giants: one to a square of `cell` m at the most, so never two close together; `chance` times the island's own share
 // (src/data/epic.js woods.giants) of those squares has one.
 export const STANDS = {
-    cell: 240, blend: 70, thin: 0.6, third: 0.5, hue: 0.75,
+    cell: 240, blend: 70, thin: 0.6, third: 0.5, hue: 0.75, shades: [0.08, 0.7],
+    broad: { plant: "tree_spreading", chance: 0.067, scale: [2, 2.4] }, spare: { within: 8, top: 22 },
     giants: { cell: 125, chance: 6, plant: "tree_giant", scale: [0.9, 1.07] },
     list: [
         { id: "umbrellas", wide: { tree_umbrella: 4, tree_rainforest: 1 }, beside: { tree_broadleaf: 4, tree_forked: 2, tree_pole: 1 }, h: [0, 420] },
@@ -141,7 +142,7 @@ export const STANDS = {
     ],
     under: { tree_young_a: 0.3, tree_young_b: 0.5, tree_fern: 0.68, tree_dead: 0.685, tree_flowering: 0.7, shrub_round: 0.985, shrub_flowering: 1 },
     edge: { tree_flowering: 0.012, tree_young_a: 0.25, tree_young_b: 0.45, tree_fern: 0.62, tree_dead: 0.65, tree_leaning: 0.72, shrub_round: 0.98, shrub_flowering: 1 },
-    size: { tree_rainforest: [1, 1.4], tree_umbrella: [0.9, 1.25], tree_fig: [1.1, 1.5], tree_spreading: [1.2, 1.7],
+    size: { tree_rainforest: [1.2, 1.55], tree_umbrella: [1.08, 1.4], tree_fig: [1.3, 1.7], tree_spreading: [1.45, 1.95],
         tree_broadleaf: [0.95, 1.8], tree_pole: [0.8, 1.25], tree_forked: [0.9, 1.5], tree_leaning: [0.85, 1.4], tree_vines: [0.75, 1.15], tree_stilt: [0.85, 1.5], tree_tiered: [0.85, 1.45],
         tree_flowering: [0.8, 1.4], tree_fern: [0.6, 1.25], tree_young_a: [0.7, 1.7], tree_young_b: [0.7, 1.7], tree_dead: [0.55, 1.15], shrub_round: [1.3, 3], shrub_flowering: [1.3, 2.6] },
     // on the open plains, a tree by itself: shares that end at the number given (then a palm)

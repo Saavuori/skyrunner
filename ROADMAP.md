@@ -29,7 +29,8 @@ The trees looked too much alike: a few models at nearly one size, mixed evenly e
   tree on stilts, tree ferns, young trees, dead trunks, and two more forms each of oak, spruce, pine, birch and acacia.
 - **Sizes:** a canopy of 24 to 34 m, young and middling trees below it and along the edges, and now and then a giant, alone, of 40 to 48 m.
 - **A closed canopy:** wide crowns touch each other, narrower trees stand between them, and what is small fills in below, where the
-  floor is litter and low green. Crowns have lobes and sprays at their edge.
+  floor is litter and low green. Crowns have lobes and sprays at their edge. One canopy tree in fifteen spreads
+  half as wide again; what would stand wholly under a wide crown is left out.
 - **Stands:** a forest is a patchwork, each stand with its own shade of green. Each stand has a few kinds of its own and runs into the next; young trees, ferns and dead
   trunks keep to clearings and edges. On the authored islands, the island chain and the generated world.
 - **Leaves:** smaller on the rainforest tree, the broadleaf and the oak. Crowns are darker inside, underneath and towards the rim, near
