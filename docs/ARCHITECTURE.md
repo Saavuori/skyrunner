@@ -16,9 +16,12 @@ region of a planet-sized world of cube-sphere tiles (`world/planet.js`; "World f
 and strip has a stable ID (`world/ids.js`).
 Progress lives in `localStorage`, in three versioned save slots.
 
+The game opens in one of two modes, fixed for the life of the page: free flying (now) or the full game. "Free flying"
+below says what differs; the rest of this file describes the full game, which free flying is a part of.
+
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,500 lines.
+Sizes are lines, to show where the weight is. `src/` has 132 modules.
 
 | Area | Module | What it does |
 | --- | --- | --- |
@@ -35,6 +38,7 @@ Sizes are lines, to show where the weight is. `src/` has 89 modules, about 12,50
 | | `flight/hull.js`, `data/hull.js` | The flying boat (an aircraft with `hull`): `hullForces` in place of the floats in every step, `gearStep` (wheels that follow what lies below, `st.gear` 1 down to 0 up, `st.gearMode` by hand; the water rudder `st.wrud`); `gearWrong` for the warning; its numbers. See *Sky, clouds and light* and `docs/AMPHIBIAN.md`. |
 | | `flight/systems.js` (46) | The fuel feed (`FEED`: a float carburettor that starves under negative g, `st.feed`) and extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run in every fixed physics step by `tick.js` for the systems the profile lists. |
 | Airstrips | `bases.js`, `data/bases.js` | Owning airstrips and repositioning between them (the addendum's Releases 5 and 6, simplified). `data/bases.js` holds the numbers: each kind of strip (a settlement tier, an island's, a practice strip) for sale or not (with why), its price and demand; the income and upkeep a delivery, the owner's bonus, four upgrades (one price, one effect each), the reposition's rates. `bases.js` holds the rules over a save, pure (no DOM, no three.js): `assess` (price, what it brings, why not), `buy`, `sell`, `buyFix`, `setHome`, `ledger` (each strip's income less upkeep a delivery, and the total), `bonus`, `facilities` (a strip's own and those its upgrades add; `ops.js` asks it), `moveQuote`, `canMove` and `move` (the reposition: coins and the strip; the clock is the caller's). Each checks everything before it changes anything, so a refused one changes nothing and a repeated one does nothing. `game.js` `arrive` adds the bonus and the "Your strips" line to a delivery's receipt and mends the gear free at your own strip; `game.js` `reposition` moves the plane (no track, landing, discovery or receipt), advances the clock and opens the hub there. `ui/hub.js` draws the card at the top of Services; `ui/atlas.js` flags your strips and offers Reposition on their cards; `world/fields.js` builds a generated strip with the hangar or lights its owner bought (`rebuildField`). |
+| Free flying | `mode.js`, `free.js`, `ui/freefly.js`, `data/mode.js` | Which game this is, free flying's record, and its chooser ("Free flying" below) |
 | Save | `save.js` (295) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it; island numbers became stable IDs in version 5; discovery in 6; contracts and the pilot record in 7, gone again in 8, where a contract became a plain delivery), backup and recovery, export and import. Pure: no DOM, no three.js. |
 | | `progress.js` (50) | The live save (`save`, `persist`), `reach()` (the farthest main island reached, from `save.visited`), `profile()` (the control profile in use), `devMode()` and `price()` (developer mode, from the setting or `?dev`: every upgrade and aircraft costs nothing), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
 | | `devmode.js` (68) | Developer mode's map and travel: every home place whatever has been found (`homePlaces`), the ground's height anywhere (`groundOver`, `safeHeight`), and the home islands built near the aircraft (`landNear`, `landFrame`, through `extraLand` in `world/airfield.js`). The teleports themselves are in `game.js`, their buttons in `ui/atlas.js` and `ui/geomap.js`. |
@@ -186,6 +190,24 @@ whenever a panel is up.
    jitter would undo the hangar's view offset).
 9. `statsFrame` (the ?stats readout) and, when a test asks, a per-frame log (`__sky.PERF.log`).
 
+## Free flying
+
+`src/data/mode.js` holds the switch (`MODE.free`), `src/mode.js` reads it and exports `FREE`. The address (`?mode=full`,
+`?mode=free`) or a test (`window.__skyMode`, set by `tests/mode.js` before the page's scripts) can ask for the other mode.
+With `FREE` false nothing below runs. With it true:
+
+- **The save** is another record, `skyrunner-v2-free0` … `free2`, in the same format as a slot, plus `mode: "free"`.
+  `free.js` makes it: `newFree` begins it from the slot's game (place, discoveries, flights, best runs), and `asFree` holds
+  it to the mode on every load: no coins, upgrades, load or airstrips, every aircraft, the ordinary islands charted. The
+  slot itself is only read. `progress.js` picks the store. An export holds both records; importing one writes both.
+- **The chooser** (`ui/freefly.js`) fills every `.picker`: in the main menu a pick shows at once; on the card `#pFly`
+  (after a landing, from the pause menu, after a crash) it waits for Fly. `starts()` lists the strips at Charted or better.
+- **An arrival** (`arriveFree` in `game.js`) logs the flight and the finds and opens `#pFly` in place of the hub. `spawnOn`
+  builds the islands round any starting strip (`landNear`, as developer mode does). `tick.js` fills the tank at any stop.
+- **The map** (`ui/atlas.js`) leaves out its services, deliveries and ownership, and gets two actions, *Guide me there*
+  (`guideTo`) and *Start from here*; `#mapOver` starts from the other side of the ocean.
+- **Texts** differ where they would name something that isn't there; in `index.html`, `.full-only` and `.free-only`.
+
 ## Save
 
 `save.js` and `progress.js`. In `localStorage`:
@@ -194,6 +216,7 @@ whenever a panel is up.
 | --- | --- |
 | `skyrunner-v2` | `{ version: 3, slot, invert, profile, hand, input, camera, gfx, renderer, stats, dev }`: the settings (shared by all slots) and the slot in use. `input` = `{ sens, expo, dead, padDead, tilt, tiltCal, tiltSens, haptics, layout }`, with `layout` keyed by `landscape-right`, `portrait-left` and so on; `camera` = `{ motion }` |
 | `skyrunner-v2-slot0` … `slot2` | `{ version: 12, savedAt, coins, up, at, visited, places, leads, tracks, finds, dest, worldId, generatorVersion, settlements, job, trips, best, clock, plane, owned, bases, home, moves }`: `at` is the strip the plane stands on, `visited` the strips landed on, `job.to` the strip the cargo is for, all stable IDs (`world/ids.js`); `places` the discovery state of each place found, by island ID (1 sighted, 2 charted, 3 visited); `leads` the places heard of, `[{ id, from }]`; `tracks` the flight log (below); `dest` the strip picked on the map as the next destination, or null; `job` the load aboard, `{ to, from, crates, pay }` (the pay quoted from `from`); `trips` the deliveries made; `bases` the airstrips owned, by strip ID, each with its upgrades (`{ "home.strip.00": [], "gen.0.258.387.strip": ["hangar", "lights"] }`); `home` the home base (an owned strip); `moves` the last 20 repositions, `[{ from, to, km, cost, h, hr, ac }]` |
+| `skyrunner-v2-free0` … `free2` | free flying's record beside each slot, in the same format ("Free flying" above), with its own `.bak` and `.bad` |
 | `skyrunner-v2-slotN.bak` | the slot as it was before its last write, if it was good then |
 | `skyrunner-v2-slotN.bad` | the raw text of a slot that couldn't be read |
 | `skyrunner-islands-v1` | the version-1 save (one game, settings mixed in). Moved into slot 1 on the first start with slots, then left alone so an older copy of the game still finds it. |

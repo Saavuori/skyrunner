@@ -1,7 +1,7 @@
 {
     "name": "Sky Runner",
     "short_name": "Sky Runner",
-    "description": "Island-hopping flight simulator: fly a small propeller plane from island to island, land to refuel and upgrade your plane.",
+    "description": "Island-hopping flight simulator: pick an aircraft, pick an island and fly free, by day or by night.",
     "start_url": "./",
     "scope": "./",
     "display": "fullscreen",
