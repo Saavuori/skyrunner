@@ -91,7 +91,9 @@ const HZ0 = 120, HZ = 420;
 export const tallHaze = (() => {
     const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
     const lo = min(yc, yp), hi = max(yc, yp), here = float(1).div(max(yc.sub(300), 0).div(700).add(1));
-    const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), float(1)).div(here).min(1);
+    // (level with the eye the mean is the thinning at that height: 1 there drew a bright line across the mountains, 8 m tall)
+    const level = float(1).div(max(hi.add(lo).mul(0.5).sub(HZ0), 0).div(HZ).add(1));
+    const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), level).div(here).min(1);
     const d = positionView.z.mul(fogDensity).mul(m);
     return exp(d.mul(d).negate()).oneMinus();
 })();
