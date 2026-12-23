@@ -259,14 +259,14 @@ const seaMaterial = ({ displace, waves }) => {
     // (thick only along the crest's top and in patches: a crest is threads and holes, not a sheet)
     // (foam stays behind a crest that has broken: on the wave's back, the side the wind comes from, it thins with age)
     const back = clamp(dot(wv.sl, S.uWind).div(max(S.uPinch, 1e-3)).mul(0.5), -0.5, 1).mul(0.55);
-    const capNear = displace ? sstep(th.sub(0.1), th.add(0.9), pn.add(back).add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))) : sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(0.95);
+    const capNear = displace ? sstep(th.sub(0.15), th.add(0.75), pn.add(back).add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))) : sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(0.95);
     const far1 = displace ? texture(noiseTex, p.div(37)).r : brk1, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
     const capFar = sstep(S.uCap.mul(-0.12).add(displace ? 0.7 : 0.78), displace ? 0.95 : 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
     // (each repeat of a streak across the wind starts elsewhere along it, and they come in bunches: else one stands in a row every 11 m)
     const across = dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11), along = vec2(dot(p, S.uWind).div(150).add(across.mul(0.618)), across);
-    const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(sstep(0.38, 0.58, far2)).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
+    const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(sstep(0.38, 0.58, far2)).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(80, 500, dist)).mul(smoothstep(2500, 6000, dist).oneMinus());
     // drawn out along the wind, thin and see-through where there is little of it: no edge anywhere (its own, not the shore's lace)
-    const cover = max(capNear, capFar), lo = cover.mul(-0.42).add(0.58), thr = displace ? texture(noiseTex, along.mul(vec2(4, 1))).r.mul(0.55).add(texture(noiseTex, along.mul(vec2(11, 4))).r.mul(0.45)) : null;
+    const cover = max(capNear, capFar), lo = cover.mul(-0.42).add(0.54), thr = displace ? texture(noiseTex, along.mul(vec2(4, 1))).r.mul(0.55).add(texture(noiseTex, along.mul(vec2(11, 4))).r.mul(0.45)) : null;
     const caps = (displace ? max(sstep(lo, lo.add(0.36), thr).mul(cover).mul(cover.mul(0.4).add(0.45)), streak) : cover).mul(sstep(0.3, 2, depth));
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
@@ -281,9 +281,11 @@ const seaMaterial = ({ displace, waves }) => {
     // the floor was a straight line across the sea)
     const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
     const colD = mix(colS, mix(colS, vec3(0.027, 0.165, 0.251), a.oneMinus()), clear.oneMinus());
-    // the waterline: a thin unbroken line of white water where the sea meets the beach, seen from far off
+    // the waterline: a thin line of white water where the sea meets the beach. Unbroken from far off; near by it comes with each
+    // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
-    const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8);
+    const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8)
+        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : float(1));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     const foamAll = max(lace(clamp(max(max(foam, line), wake), 0, 1)), caps);
