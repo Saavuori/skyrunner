@@ -60,13 +60,18 @@ export const DEEP = { under: [45, 110], up: [50, 110], scare: 110, depth: 3.6 };
 //           them to run to it; deep, afloat: how deep it must be, × their length, to go under in and to swim; under: how deep (m)
 //           they go; swim: seconds before they do; hide: and before they come back
 //   budget  what a whole group and what it lies on may cost at most, close by, on High
-//   hiss    seconds between a dragon's hisses while you stand near; rush: at which share of its warning distance it may come at
-//           you, how far (m) at most, how far short of someone on foot and of an aircraft it stops, seconds before another
+//   hiss    seconds between a dragon's hisses while you stand near
+//   rush    a dragon's rush at someone on foot, never at an aircraft: at which share of its warning distance, how far (m) at
+//           most, how far short of its nose from you it stops (craft: how near it comes to an aircraft), again: seconds the
+//           whole group leaves you alone after one, hiss: seconds it has hissed first (the art's hiss sounds, and the throat is
+//           swollen, from 1 s on), closer: how much nearer (m) you have come since the hiss began, out: none this near (m) to
+//           where you stepped out of an aircraft; back: how fast it backs off when you come nearer than short, × its walk;
+//           leash: and how far (m) from its place in the sun
 export const LIZARD = {
     craft: { parked: 1, idling: 1.6, taxi: 2.2, flying: 3.5 },
     steep: 0.55, room: 0.42, reach: 28, deep: 0.28, afloat: 0.13, under: 1.5, swim: [4, 8], hide: [24, 55],
     fold: 0.0045, budget: { triangles: 62000 },
-    hiss: [6, 11], rush: { at: 0.85, most: 2.6, short: 1.9, craft: 5.5, again: [15, 26] },
+    hiss: [6, 11], rush: { at: 0.7, most: 2.6, short: 1.9, craft: 5.5, again: [60, 75], hiss: 2.6, closer: 0.5, out: 15, back: 1.8, leash: 25 },
 };
 
 // What each tier draws: share of each herd; skinned: how many of the nearest are drawn with their skeletons, and within

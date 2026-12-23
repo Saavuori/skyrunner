@@ -5,7 +5,8 @@
 // at a spot of its own. Someone near, on foot or in an aircraft, is watched. Nearer than that
 //   "slip"   the iguanas: one after another they run for the water by the way that leads past nobody, swim out, go under, and
 //            come back when it is quiet; with no water near they run off and wait
-//   "hold"   the dragon: it stays. It turns to face you, swells and hisses; nearer still it may rush you, and stops short
+//   "hold"   the dragon: it stays. It turns to face you, swells and hisses; come nearer still and it may rush you, and stops
+//            short; walk on at it and it backs off
 // How near is measured in metres to someone on foot; an aircraft counts from further off (LIZARD.craft).
 import { LIZARD } from "../data/creatures.js";
 
@@ -56,7 +57,7 @@ export function makeLizards(D, T) {
         H.spots = spots;
         for (let i = 0; i < n; i++) {
             const a = T.animal(q.species, H, H.x, H.z); a.home = null; a.on = P0.height; const s = (q.spots && q.spots[i] && { x: q.spots[i][0], z: q.spots[i][1], hd: q.spots[i][2] }) || spotFor(H, a, S);
-            Object.assign(a, { x: s.x, z: s.z, hd: s.hd, home: s, mode: "rest", hot: 0, cool: 0, lunge: 0, depth: 0, bend: 0, turned: 0, calm: 0, seek: 0, threat: null, lead: i === 0, out: null }); T.footing(a, true); a.y = a.foot.h; T.stand(a, 1); setClip(a, R() < 0.8 ? "bask" : "idle"); a.fade = 1; a.last = null; a.wait = lerp(S.still, R());
+            Object.assign(a, { x: s.x, z: s.z, hd: s.hd, home: s, mode: "rest", hot: 0, cool: 0, lunge: 0, hissed: 99, hissD: 0, closing: 0, fx: null, fz: 0, stuck: 0, depth: 0, bend: 0, turned: 0, calm: 0, seek: 0, threat: null, lead: i === 0, out: null }); T.footing(a, true); a.y = a.foot.h; T.stand(a, 1); setClip(a, R() < 0.8 ? "bask" : "idle"); a.fade = 1; a.last = null; a.wait = lerp(S.still, R());
         }
         W.herds.push(H); return H;
     }
@@ -107,7 +108,7 @@ export function makeLizards(D, T) {
     // the nearest of someone on foot and the aircraft: { x, z, e: how near it counts as, d: how near it is }
     function threat(a, P, foot) {
         let t = null;
-        if (foot) { const d = Math.hypot(foot.x - a.x, foot.z - a.z); t = { x: foot.x, z: foot.z, d, e: d, gap: L.rush.short }; }
+        if (foot) { const d = Math.hypot(foot.x - a.x, foot.z - a.z); t = { x: foot.x, z: foot.z, d, e: d, gap: L.rush.short, foot: true }; }
         if (P) {
             const flat = Math.hypot(P.x - a.x, P.z - a.z), up = Math.max(0, P.y - a.y - 2), d = Math.hypot(flat, up), F = L.craft, by = P.parked ? (P.power > 0.05 ? F.idling : F.parked) : up < 6 ? F.taxi : F.flying * clamp(P.speed / 45, 0.6, 1.2), e = d / by;
             if (!t || e < t.e) t = { x: P.x, z: P.z, d: flat, e, gap: L.rush.craft };
@@ -175,32 +176,48 @@ export function makeLizards(D, T) {
     }
 
     // ---------- the dragon ----------
-    function holding(H, a, t, dt) {
-        const S = a.k.senses, near = S.foot_notice_m, warn = S.foot_warn_m, nose = len(a) * 0.36;
-        a.cool -= dt; a.lunge -= dt;
+    // it backs away from someone in front of it, its walk played backwards, or walks on away from someone behind it. False
+    // where it cannot: water, a steep place, another one, or too far from its spot
+    function away(H, a, b, dt) {
+        const fore = Math.abs(b) > 1.5, w = a.k.clip.walk, side = fore ? 1 : -1; if (Math.hypot(a.home.x - a.x, a.home.z - a.z) > L.rush.leash) return false;
+        const r = len(a) * 0.5 * side, x = a.x + Math.sin(a.hd) * r, z = a.z + Math.cos(a.hd) * r; if (!lies(x, z, a.k.ways.lizard.low, a.k.ways.lizard.span) || H.all.some(o => o !== a && Math.hypot(o.x - x, o.z - z) < len(o) * 0.45)) return false;
+        const rate = fore ? 1 : -L.rush.back; if (a.clip !== w) { setClip(a, "walk", { rate }); if (a.last) a.last.rate = 1; } a.rate = rate; a.bend = 0;
+        const v = w.speed_mps * a.size * rate * (a.fade < 1 && a.last && !a.last.clip.speed_mps ? a.fade : 1); a.v = Math.abs(v); a.x += Math.sin(a.hd) * v * dt; a.z += Math.cos(a.hd) * v * dt; return true;
+    }
+    function hiss(a, fd) { a.mode = "warn"; a.v = 0; a.bend = 0; say(a); a.cool = a.clip.seconds + lerp(L.hiss, R()); a.hissed = 0; a.hissD = fd; }
+    function holding(H, a, t, foot, dt) {
+        // fd: how far someone on foot is, from its middle; nd: from its nose, as if it faced them; closing: how fast they come nearer
+        const S = a.k.senses, near = S.foot_notice_m, warn = S.foot_warn_m, nose = len(a) * 0.36, J = L.rush, fd = foot ? Math.hypot(foot.x - a.x, foot.z - a.z) : 1e9, nd = fd - nose;
+        a.cool -= dt; a.lunge -= dt; a.hissed += dt; a.stuck -= dt;
+        if (foot) { a.closing += ((a.fx === null ? 0 : (Math.hypot(a.fx - a.x, a.fz - a.z) - fd) / dt) - a.closing) * Math.min(1, dt * 3); a.fx = foot.x; a.fz = foot.z; } else { a.closing = 0; a.fx = null; }
         if (a.mode === "rest" || a.mode === "go") {
             if (t && t.e < near) { a.hot += dt; if (a.hot > 0.4 + a.lag) { a.mode = "watch"; a.v = 0; a.bend = 0; a.wait = 0; a.calm = 0; setClip(a, "look"); return; } } else a.hot = 0;
             if (a.mode === "go") { if (goHome(a, dt, 0.5)) rest(a); return; }
             return linger(H, a, dt);
         }
-        const b = t ? wrap(Math.atan2(t.x - a.x, t.z - a.z) - a.hd) : 0;
-        if (a.mode === "watch") {
+        const b = t ? wrap(Math.atan2(t.x - a.x, t.z - a.z) - a.hd) : 0, watch = a.mode === "watch";
+        if (watch || a.mode === "warn") {
+            if (nd < J.short && a.stuck <= 0) { a.mode = "yield"; a.bend = 0; return; }
+            // a rush: only at someone on foot, who has heard it hiss and has come on, and comes on still; never near where they stepped out
+            if (foot && t.foot && a.lunge <= 0 && a.hissed >= J.hiss && a.hissed < 9 && fd < a.hissD - J.closer && a.closing > 0.2 && fd < warn * J.at && Math.abs(b) < 0.6 && !(W.out && (Math.hypot(a.x - W.out.x, a.z - W.out.z) < J.out || Math.hypot(foot.x - W.out.x, foot.z - W.out.z) < J.out))) {
+                const room = Math.min(J.most, nd - J.short - 0.35);
+                if (room > 0.7 && lies(a.x + Math.sin(a.hd) * (nose + room), a.z + Math.cos(a.hd) * (nose + room), a.k.ways.lizard.low, 1)) { a.mode = "rush"; a.left = room; a.bend = 0; const again = lerp(J.again, R()); for (const o of H.all) o.lunge = again; return; }
+            }
+        }
+        if (watch) {
             if (!t || t.e > near * 1.3) { a.calm += dt; if (a.calm > 6) { a.hot = 0; if (Math.hypot(a.home.x - a.x, a.home.z - a.z) > 2) a.mode = "go"; else rest(a); return; } } else a.calm = 0;
             if (t && t.e < warn) {
-                // it comes round to face you, a walking turn, never on the spot
-                if (Math.abs(b) > (a.bend ? 0.35 : 0.95) && a.turned < 7 && Math.hypot(t.x - a.x - Math.sin(a.hd) * nose, t.z - a.z - Math.cos(a.hd) * nose) > t.gap) { const x0 = a.x, z0 = a.z, q = a.hd + b; if (!crawl(a, a.x + Math.sin(q) * 9, a.z + Math.cos(q) * 9, dt, false, 0.1)) { a.turned += Math.hypot(a.x - x0, a.z - z0); return; } }
-                if (a.lunge <= 0 && t.e < warn * L.rush.at && Math.abs(b) < 0.6) {
-                    const room = Math.min(L.rush.most, t.d - nose - t.gap);
-                    if (room > 0.7 && lies(a.x + Math.sin(a.hd) * (nose + room), a.z + Math.cos(a.hd) * (nose + room), a.k.ways.lizard.low, 1)) { a.mode = "rush"; a.left = room; a.lunge = lerp(L.rush.again, R()); W.events.push({ kind: "call", a }); return; }
-                }
-                if (a.cool <= 0) { a.mode = "warn"; a.v = 0; a.bend = 0; say(a); a.cool = a.clip.seconds + lerp(L.hiss, R()); return; }
+                // it comes round to face you, a walking turn, never on the spot, and not when it has just rushed you
+                if (a.lunge <= 0 && Math.abs(b) > (a.bend ? 0.35 : 0.95) && a.turned < 7 && Math.hypot(t.x - a.x - Math.sin(a.hd) * nose, t.z - a.z - Math.cos(a.hd) * nose) > t.gap + 0.5) { const x0 = a.x, z0 = a.z, q = a.hd + b; if (!crawl(a, a.x + Math.sin(q) * 9, a.z + Math.cos(q) * 9, dt, false, 0.1)) { a.turned += Math.hypot(a.x - x0, a.z - z0); return; } }
+                if (a.cool <= 0 && (a.lunge <= 0 || nd < J.short + 0.6)) return hiss(a, fd);
             } else a.turned = 0;
             a.v = 0; a.bend = 0; if (a.clip.name !== "look") setClip(a, "look"); return;
         }
         if (a.mode === "warn") { a.v = 0; if (a.done || a.clip.name !== "call") { a.mode = "watch"; a.turned = 0; setClip(a, "look"); } return; }
+        if (a.mode === "yield") { if (nd > J.short + 1 || !away(H, a, wrap(Math.atan2(foot.x - a.x, foot.z - a.z) - a.hd), dt)) { if (nd < J.short + 1) a.stuck = 4; a.mode = "watch"; a.v = 0; setClip(a, "look"); } return; }
         if (a.mode === "rush") {
-            // three steps, the last one slow, and it stops short of you whatever you do
-            const x0 = a.x, z0 = a.z, d = t ? t.d - nose : 9; if (a.left <= 0 || (t && d < t.gap)) { a.mode = "warn"; a.v = 0; setClip(a, "call", { from: a.k.clip.call.frames * 0.16 }); a.cool = a.clip.seconds + lerp(L.hiss, R()); return; }
+            // a few steps, the last one slow, and it stops short of you whatever you do, also when you come to meet it
+            const x0 = a.x, z0 = a.z; if (a.left <= 0 || !foot || nd < J.short + 0.35 || t.d - nose < t.gap) { a.mode = "warn"; a.v = 0; setClip(a, "call", { from: a.k.clip.call.frames * 0.16 }); W.events.push({ kind: "call", a }); a.cool = a.clip.seconds + lerp(L.hiss, R()); a.hissed = 99; return; }
             crawl(a, a.x + Math.sin(a.hd + b) * 9, a.z + Math.cos(a.hd + b) * 9, dt, a.left > 0.55, 0.1); a.left -= Math.hypot(a.x - x0, a.z - z0);
         }
     }
@@ -208,14 +225,14 @@ export function makeLizards(D, T) {
     // the head turns to who is there, as far as it goes
     function gaze(a, t, dt) {
         const [most, rate] = a.k.ways.neck, c = a.clip.name; let want = 0;
-        if (t && (c === "look" || (c === "call" && a.k.ways.nerve === "hold")) && a.mode !== "rest") { const b = wrap(Math.atan2(t.x - a.x, t.z - a.z) - a.hd); want = Math.abs(b) > 2.6 && a.gaze ? Math.sign(a.gaze) * most : clamp(b, -most, most); }
+        if (t && (c === "look" || a.mode === "yield" || (c === "call" && a.k.ways.nerve === "hold")) && a.mode !== "rest") { const b = wrap(Math.atan2(t.x - a.x, t.z - a.z) - a.hd); want = Math.abs(b) > 2.6 && a.gaze ? Math.sign(a.gaze) * most : clamp(b, -most, most); }
         const to = want - a.gaze; a.gaze += clamp(to * Math.min(1, dt * 3.5), -rate * dt, rate * dt); if (!want && Math.abs(a.gaze) < 1e-3) a.gaze = 0;
     }
     function step(H, P, foot, dt) {
         H.t += dt; const hold = H.all[0].k.ways.nerve === "hold";
         for (const a of H.all) {
             const t = threat(a, P, foot); a.threat = t;
-            if (hold) holding(H, a, t, dt); else slippery(H, a, t, dt);
+            if (hold) holding(H, a, t, foot, dt); else slippery(H, a, t, dt);
             if (AFLOAT[a.mode]) float(a, dt); else { a.gone = false; T.stand(a, dt); }
             gaze(a, t, dt);
         }

@@ -408,8 +408,10 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 
 - **`life/lizards.js`, what they do.** `makeHerds` hands a herd to it when its species has `lizard` in `SPECIES`. A group has no trails: each
   one has a spot (`home`) in the sun, on the ground or on a *perch*, and a `mode`. Iguanas (`nerve: "slip"`): watch, run for the nearest deep water that does
-  not lead past you, swim, go under (`gone`), come back and climb to their spot. Dragons (`nerve: "hold"`): watch, walk round to face you, hiss (`call`), and now
-  and then rush a few steps and stop short (`LIZARD.rush.short`); they touch nobody. `W.foot` ({ x, z } or null) is someone on foot; the web game has
+  not lead past you, swim, go under (`gone`), come back and climb to their spot. Dragons (`nerve: "hold"`): watch, walk round to face you and hiss (`call`). A rush
+  (`LIZARD.rush`) comes only at someone on foot who walks on at it through at least 1.5 s of that hiss; it stops 1.9 m short or more, also of someone who comes
+  to meet it, and the group then leaves them alone for a minute. Come nearer than that and it backs off (`yield`, its walk played backwards). None rushes
+  within 15 m of where they stepped out of an aircraft (`W.out`). `W.foot` ({ x, z } or null) is someone on foot; the web game has
   nobody on foot yet, so only the aircraft and the tests set anything off. They draw from a random stream of their own, so other herds go on as they did.
 - **They turn only while they walk.** `crawl()` has three walks: straight, `walk_l` and `walk_r`. The art's `turn_per_m` says how far each turns in a metre,
   and the heading follows exactly that, so no foot slides in a bend either. The gait is a lizard's: a diagonal pair at a time, the body bending from side to side.

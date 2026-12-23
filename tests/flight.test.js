@@ -1262,7 +1262,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const art = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")), dt = 1 / 20, bad = [], said = [], cost = [], wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
         const near = K.NEARBY.map(q => { const is = I0.island(q.island), ground = (x, z) => I0.landH(is, x, z); return { key: "isle " + q.island, D: { ...q, R: is.R }, C: { ground, water: (x, z) => ground(x, z) < 0 ? 0 : null }, strips: [{ x: is.rw.x - is.x, z: is.rw.z - is.z, dx: is.rw.dx, dz: is.rw.dz, len: is.rw.len }] }; });
         const far = ["blank", "veilcrown"].map(k => { const e = E.epicIsle(k); return { key: k, D: { ...e.D, herds: e.D.herds.filter(h => K.SPECIES[h.species].lizard) }, C: e.C, strips: e.D.places.map(p => ({ x: p.x, z: p.z, dx: Math.sin(p.hdg * Math.PI / 180), dz: -Math.cos(p.hdg * Math.PI / 180), len: p.len })), trails: e.D.trails }; });
-        let slid = 0, steps = 0, spun = 0, groups = 0, fled = 0, iguanas = 0, home = 0, hisses = 0, dragons = 0, closest = 9, alike = 0, rushes = 0;
+        let slid = 0, steps = 0, spun = 0, groups = 0, fled = 0, iguanas = 0, home = 0, hisses = 0, dragons = 0, closest = 9, alike = 0, rushes = 0, yields = 0; const visits = [];
         for (const I of [...near, ...far]) {
             const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), twin = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), was = new Map();
             if (JSON.stringify(w.agents.map(a => [a.x, a.z, a.size])) !== JSON.stringify(twin.agents.map(a => [a.x, a.z, a.size]))) bad.push(`${I.key}: not the same start`);
@@ -1282,17 +1282,32 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                         if (!Number.isFinite(a.x + a.y + a.z + a.hd + a.frame + a.pitch + a.roll + a.gaze)) { bad.push(`${I.key} ${a.id}: a number lost`); i = 1e9; break; }
                         const p = was.get(a), v = p ? Math.hypot(a.x - p.x, a.z - p.z) / dt : 0, c = a.clip;
                         if (a.mode === "slip" || a.mode === "swim" || a.mode === "under" || a.mode === "hide") gone.add(a);
-                        if (p && p.c === c && p.f >= 1 && !["swim", "under", "back"].includes(a.mode)) { steps++; if (Math.abs(v - c.speed_mps * a.size) > 0.04) slid++; if (!c.speed_mps && Math.abs(wrap(a.hd - p.hd)) > 1e-6) spun++; if (/^walk_/.test(c.name) && Math.abs(Math.abs(wrap(a.hd - p.hd)) / dt - Math.abs(c.turn_per_m) * c.speed_mps) > 0.02) slid++; }
+                        if (p && p.c === c && p.f >= 1 && !["swim", "under", "back"].includes(a.mode)) { steps++; if (Math.abs(v - c.speed_mps * a.size * Math.abs(a.rate)) > 0.04) slid++; if (!c.speed_mps && Math.abs(wrap(a.hd - p.hd)) > 1e-6) spun++; if (/^walk_/.test(c.name) && Math.abs(Math.abs(wrap(a.hd - p.hd)) / dt - Math.abs(c.turn_per_m) * c.speed_mps) > 0.02) slid++; }
                         // (its nose, from someone who stands still)
                         if (dragon && w.foot && t > 60 && t < 120 && a.mode === "rush") closest = Math.min(closest, Math.hypot(a.x - w.foot.x, a.z - w.foot.z) - a.k.length_m * a.size * 0.36);
                         was.set(a, { x: a.x, z: a.z, hd: a.hd, c, f: a.fade });
                     }
                 }
-                // someone stands still a few steps in front of a dragon: it may come at them, and stops short
-                if (dragon) {
-                    const a = H.all[0], f = a.k.length_m * a.size * 0.36 + 4; for (let i = 0; i < 20 * 60; i++) w.step(dt, null); w.foot = { x: a.x + Math.sin(a.hd) * f, z: a.z + Math.cos(a.hd) * f }; let was = "";
-                    for (let i = 0; i < 20 * 90; i++) { w.step(dt, null); if (a.mode === "rush") { if (was !== "rush") rushes++; closest = Math.min(closest, Math.hypot(a.x - w.foot.x, a.z - w.foot.z) - a.k.length_m * a.size * 0.36); } was = a.mode; }
-                    w.foot = null; for (let i = 0; i < 20 * 120; i++) w.step(dt, null);
+                // four visits to a dragon: someone steps out of an aircraft 24 m before it and walks straight at it, and goes on
+                // when it has rushed; the same at a run; steps out and stands still in its reach; steps out 11 m off and walks at it
+                if (dragon) for (const [how, from, pace] of [["walks", 24, 1.4], ["runs", 24, 3], ["stands", 4, 0], ["near", 11, 1.4]]) {
+                    const v = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), G = v.herds[w.herds.indexOf(H)], a = G.all[0], len = a.k.length_m * a.size, F = { x: a.x + Math.sin(a.hd) * (len * 0.36 + from), z: a.z + Math.cos(a.hd) * (len * 0.36 + from) }, out = { ...F }, T = new Map(G.all.map(q => [q, { hiss: 0, last: -1e9, mode: "" }]));
+                    const nd = q => Math.hypot(q.x - F.x, q.z - F.z) - q.k.length_m * q.size * 0.36; let any = -1e9, x0 = null, z0 = 0, gave = 0, n = 0;
+                    for (let i = 0; i < 20 * 100; i++) {
+                        const t = i * dt; if (pace && nd(a) > 0.9) { const d = Math.hypot(a.x - F.x, a.z - F.z); F.x += (a.x - F.x) / d * pace * dt; F.z += (a.z - F.z) / d * pace * dt; }
+                        v.foot = { x: F.x, z: F.z }; v.step(dt, null);
+                        for (const q of G.all) {
+                            const Q = T.get(q), who = `${I.key} dragon, one ${how}:`;
+                            if (q.mode === "rush") {
+                                if (Q.mode !== "rush") { n++; if (Q.hiss < 1.5) bad.push(`${who} rushed after ${Q.hiss.toFixed(1)} s of hissing`); if (t - any < 60) bad.push(`${who} rushed again after ${(t - any).toFixed(0)} s`); any = t; if (!pace) bad.push(`${who} rushed at someone standing still`); if (Math.min(Math.hypot(q.x - out.x, q.z - out.z), Math.hypot(F.x - out.x, F.z - out.z)) < 15) bad.push(`${who} rushed by the aircraft`); }
+                                closest = Math.min(closest, nd(q));
+                            } else if (Q.mode === "rush") { closest = Math.min(closest, nd(q)); if (q === a) { x0 = a.x; z0 = a.z; } }
+                            if (q.mode === "yield") yields++; if (q === a && x0 !== null) gave = Math.max(gave, Math.hypot(a.x - x0, a.z - z0));
+                            Q.hiss = q.clip.name === "call" && q.frame > q.clip.frames * 0.24 ? Q.hiss + dt : 0; Q.mode = q.mode;
+                            const p = Q.p; if (p && p.c === q.clip && p.f >= 1) { steps++; if (Math.abs(Math.hypot(q.x - p.x, q.z - p.z) / dt - q.clip.speed_mps * q.size * Math.abs(q.rate)) > 0.04) slid++; } Q.p = { x: q.x, z: q.z, c: q.clip, f: q.fade };
+                        }
+                    }
+                    rushes += n; if (how === "walks" && (!n || gave < 1)) bad.push(`${I.key} dragon, one walks: ${n} rushes, gave ${gave.toFixed(1)} m`); visits.push(`${I.key} ${how} ${n}${n ? `, gave ${gave.toFixed(1)} m` : ""}`);
                 }
                 w.foot = null; if (!dragon) { fled += gone.size; home += H.all.filter(a => ["rest", "go"].includes(a.mode) && Math.hypot(a.x - a.home.x, a.z - a.home.z) < 6).length; } else for (const [i, a] of H.all.entries()) if (Math.hypot(a.x - start[i][0], a.z - start[i][1]) > 45) bad.push(`${I.key} a dragon left`);
                 // the worst it can cost: three whole ones, the rest and what they lie on one step down
@@ -1300,8 +1315,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 cost.push(`${I.key} ${H.id} ${tris}`); if (tris > K.LIZARD.budget.triangles) bad.push(`${I.key} ${H.id}: ${tris} triangles`);
             }
         }
-        check("the big lizards: iguanas slip into the water and come home, dragons stay, hiss and stop short, and no foot slides", !bad.length && slid < steps * 0.002 && !spun && fled > iguanas * 0.6 && home > iguanas * 0.9 && hisses >= dragons * 2 && rushes > 0 && closest > 1 && !alike,
-            `${groups} groups; ${fled} of ${iguanas} iguanas made off, ${home} are back; ${hisses} hisses from ${dragons} places of dragons, ${rushes} rushes, the nearest stopped ${closest.toFixed(1)} m short; ${slid} of ${steps} steps slid${bad.length ? "; " + bad.slice(0, 5).join(", ") : ""}`);
+        check("the big lizards: iguanas slip into the water and come home, dragons stay, hiss and stop short, and no foot slides", !bad.length && slid < steps * 0.002 && !spun && fled > iguanas * 0.6 && home > iguanas * 0.9 && hisses >= dragons * 2 && rushes >= dragons && yields > 0 && closest >= 1.9 && !alike,
+            `${groups} groups; ${fled} of ${iguanas} iguanas made off, ${home} are back; ${hisses} hisses from ${dragons} places of dragons, ${rushes} rushes, never nearer than ${closest.toFixed(2)} m in one (${visits.join("; ")}); ${slid} of ${steps} steps slid${bad.length ? "; " + bad.slice(0, 5).join(", ") : ""}`);
         check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,

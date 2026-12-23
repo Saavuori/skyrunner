@@ -29,7 +29,7 @@
   "wake_m": 45,
   "flee_m": 12,
   "foot_notice_m": 16,
-  "foot_warn_m": 7,
+  "foot_warn_m": 9,
   "foot_flee_m": 0
  },
  "group_speed_variation": 0.08,

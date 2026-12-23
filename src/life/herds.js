@@ -442,9 +442,9 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     // one step of dt seconds. P: the aircraft from the island's middle, { x, y, z, vx, vy, vz, speed, power (0 to 1), bank (radians,
     // + to the right), parked }, or null with none near. eye: where it is watched from: a herd more than 1200 m from it is moved
     // only every fourth step, four steps' worth at once
-    let turn = 0;
+    let turn = 0, afoot = false;
     W.step = (dt, P, eye = null) => {
-        W.t += dt; W.events.length = 0; turn++;
+        W.t += dt; W.events.length = 0; turn++; if (W.foot && !afoot) W.out = { x: W.foot.x, z: W.foot.z }; afoot = !!W.foot;      // (out: where they stepped out of the aircraft)
         W.herds.forEach((H, i) => {
             H.owed = (H.owed || 0) + dt;
             if (eye && (turn + i) % 4 && D2(H.all[0], eye) > 1200) return;
@@ -465,7 +465,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         }
         for (const a of H.all) {
             const c = a.clip; a.frame += dt * c.fps * a.rate;
-            if (c.loop) { if (a.frame >= c.frames) a.frame %= c.frames; } else if (a.frame >= c.frames - 1) { a.frame = c.frames - 1.001; a.done = true; }
+            if (c.loop) { if (a.frame >= c.frames) a.frame %= c.frames; else if (a.frame < 0) a.frame += c.frames; } else if (a.frame >= c.frames - 1) { a.frame = c.frames - 1.001; a.done = true; }
             if (a.fade < 1) { a.fade = Math.min(1, a.fade + dt / a.fadeS); if (a.last) { a.last.frame += dt * a.last.clip.fps * a.last.rate; if (a.last.clip.loop) a.last.frame %= a.last.clip.frames; else a.last.frame = Math.min(a.last.frame, a.last.clip.frames - 1.001); } if (a.fade >= 1) a.last = null; }
         }
     }
