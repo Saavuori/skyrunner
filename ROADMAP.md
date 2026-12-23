@@ -21,6 +21,15 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Rocky hills (23 December 2026)
+
+The Blank's hills looked alike: one soft surface, rock wherever it was steep. Now one map says what lies where (`src/world/land.js`), and everything goes by it.
+
+- **Clear parts:** grey rock faces in two kinds of stone, scree under them with fallen boulders, worn earth, grass that is dry on the sunny ribs and green with fern in the hollows, and hills with and without forest.
+- **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
+- **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
+- Next: the hills' shapes (ledges, broken crests), and the other islands.
+
 ## Trees that differ (23 December 2026)
 
 The trees looked too much alike: a few models at nearly one size, mixed evenly everywhere.

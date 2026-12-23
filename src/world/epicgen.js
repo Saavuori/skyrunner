@@ -135,7 +135,7 @@ function giantAt(S, I, J, giants) {
     if (u01(hash2(i, j, S + 63)) >= giants * G.chance) return false;
     return Math.floor((i + 0.25 + 0.5 * u01(hash2(i, j, S + 64))) * c / STEP) === I && Math.floor((j + 0.25 + 0.5 * u01(hash2(i, j, S + 65))) * c / STEP) === J;
 }
-const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7;
+const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, LA = {};
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
     let top = -1e9;
@@ -206,6 +206,18 @@ export function buildWoods(key, x0, z0, size, under) {
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
         }
     }
+    // the open hills: bushes standing together in the damp places and at the foot of the rock, few on the dry ribs
+    if (D.look) for (let J = Math.floor(z0 / HILL_STEP); J * HILL_STEP < z0 + size; J++) for (let I = Math.floor(x0 / HILL_STEP); I * HILL_STEP < x0 + size; I++) {
+        const x = (I + u01(hash2(I, J, S + 60))) * HILL_STEP, z = (J + u01(hash2(I, J, S + 61))) * HILL_STEP, r = u01(hash2(I, J, S + 62));
+        if (r > 0.5 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
+        const up = ny(x, z); if (up > 0.975 || up < 0.6) continue;
+        const h = at(x, z), l = C.land.at(x, z, LA); if (h < 6 || l.rock > 0.42) continue;
+        const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
+        if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null) continue;
+        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
+        if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 67)) * TAU, u01(hash2(I, J, S + 68)), u01(hash2(I, J, S + 69)), 0, 0]);
+    }
     // the elders: trees by themselves, never thinned out
     for (const e of W.elders || []) if (e[0] >= x0 && e[0] < x0 + size && e[1] >= z0 && e[1] < z0 + size) list.push([RF, e[0], at(e[0], e[1]) - 1, e[1], e[2], 1, 0, 0.5, 0, 0]);
     list.sort((p, q) => p[6] - q[6]);
@@ -223,6 +235,26 @@ export function buildWoods(key, x0, z0, size, under) {
             if (u01(hash2(I, J, S + 22)) > 0.05 * (d > 0 ? 1 : 0) + 0.34 * d) continue;
             const a = u01(hash2(I, J, S + 23)), k = pick.find(p => a < p[1]), sc = k[2][0] + u01(hash2(I, J, S + 24)) * (k[2][1] - k[2][0]);
             U.push([k[0], x, h, z, sc * 1.25, u01(hash2(I, J, S + 25)) * TAU, Math.floor(u01(hash2(I, J, S + 26)) * 256)]);
+        }
+        // fallen rock: thick on the scree, thinning out over the grass below it, now and then one alone on a hill
+        if (D.look) for (let J = Math.floor(z0 / ROCK_STEP); J * ROCK_STEP < z0 + size; J++) for (let I = Math.floor(x0 / ROCK_STEP); I * ROCK_STEP < x0 + size; I++) {
+            const x = (I + u01(hash2(I, J, S + 70))) * ROCK_STEP, z = (J + u01(hash2(I, J, S + 71))) * ROCK_STEP, r = u01(hash2(I, J, S + 72));
+            if (r > 0.6 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
+            const h = at(x, z), up = ny(x, z); if (h < 2 || up < 0.62) continue;
+            const l = C.land.at(x, z, LA), here = l.scree, bare = l.rock, stone = l.stone; if (bare > 0.7) continue;
+            // (up the slope: what may have rolled down to here)
+            const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10, g = hypot(gx, gz); let above = 0;
+            if (g > 0.03) for (let q = 1; q < 4; q++) { const o = C.land.at(x + gx / g * 22 * q, z + gz / g * 22 * q, LA); above = Math.max(above, o.scree * (1 - 0.25 * q)); }
+            if (r > 0.42 * smooth(0.25, 0.7, here) + 0.2 * smooth(0.2, 0.6, above) + 0.012 * smooth(0.985, 0.95, up)) continue;
+            if (onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r)) continue;
+            const a = u01(hash2(I, J, S + 73)), b = u01(hash2(I, J, S + 74)), big = b * b * b, sc = 0.35 + 0.5 * a + 2.1 * big;
+            U.push([UI(b < 0.3 ? "stones_scatter" : stone > 0.5 ? "boulder_granite_a" : "boulder_granite_b"), x, h - (b < 0.3 ? 0.16 : 0.5) * sc - (1 - up) * 1.1 * sc, z, sc, u01(hash2(I, J, S + 75)) * TAU, Math.floor(u01(hash2(I, J, S + 76)) * 256)]);
+            // a big one has broken: two pieces of it beside it
+            if (b >= 0.3 && sc > 0.8) for (let p = 0; p < 2; p++) {
+                const u = k => u01(hash2(I, J, S + k)), an = u(77 + 3 * p), far = (1.8 + 1.4 * u(78 + 3 * p)) * sc, ps = (0.16 + 0.2 * u(79 + 3 * p)) * sc, tx = (an < 0.5 ? 4 * an - 1 : 3 - 4 * an) * far, tz = (u(83 + p) < 0.5 ? -1 : 1) * (1 - Math.abs(tx) / far) * far, px = x + tx, pz = z + tz;
+                if (px < x0 || px >= x0 + size || pz < z0 || pz >= z0 + size || onStrip(C, px, pz)) continue;
+                U.push([UI("boulder_granite_a"), px, at(px, pz) - 0.35 * ps, pz, ps, u(85 + p) * TAU, Math.floor(u(76) * 256)]);
+            }
         }
         const c = (k, T) => T.from(U, p => p[k]);
         out.under = { kind: c(0, Uint8Array), x: c(1, Float32Array), y: c(2, Float32Array), z: c(3, Float32Array), s: c(4, Float32Array), yaw: c(5, Float32Array), tint: c(6, Uint8Array) };
@@ -274,6 +306,7 @@ export function runJob(m, state) {
     switch (m.what) {
         case "tile": return buildTile(m.key, m.x0, m.z0, m.size, m.n);
         case "relief": return buildRelief(m.key, m.N, m.j0, m.j1);
+        case "land": return { out: epicIsle(m.key).C.land.rows(m.j0, m.j1) };
         case "woods": return buildWoods(m.key, m.x0, m.z0, m.size, m.under);
         case "solid": return buildSolid(m.key, m.i, m.cell);
         case "heights": state[m.key] = m.H; return {};

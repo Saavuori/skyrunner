@@ -34,6 +34,11 @@ export const SURFACES = {
     dirt: { name: "dirt strip", roll: 0.055, brake: 0.62, bump: 0.03 },
     rough: { name: "rough ground", roll: 0.1, brake: 0.45, bump: 0.06 },
 };
+// Off the strips on an authored island, by what the land map says lies there (world/land.js landKind); the rest is "rough".
+export const GROUNDS = {
+    rock: { name: "bare rock", roll: 0.035, brake: 0.8, bump: 0.075 },
+    scree: { name: "loose stones", roll: 0.16, brake: 0.4, bump: 0.09 },
+};
 // Which strips are unpaved and sloped: the first pavedUntil islands are paved; after that a strip is unpaved with a
 // chance of unpaved.base + unpaved.per × its number (at most unpaved.max), grass for grassShare of those and gravel
 // for the rest. From slopeFrom on, a strip slopes with a chance of slopeChance, by slope.min + up to slope.rand.

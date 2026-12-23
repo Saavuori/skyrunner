@@ -2,7 +2,7 @@
 // Plain data, no logic. render/surfaces.js draws the surfaces; world/scanground.js is the test area's ground made with
 // them. The pictures are assets/env/surfaces/ ("env.surf.<name>_…" in assets/manifest.json), made by
 // art/scripts/surfaces/ from Poly Haven's scans (CC0; assets/CREDITS.md lists them).
-export const VERSION = 1;
+export const VERSION = 2;
 // which look the game has without ?surfaces=old or ?surfaces=new: the painted textures, or the scans
 export const DEFAULT_LOOK = "new";
 
@@ -56,6 +56,20 @@ export const AREA_LAYERS = { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["gra
 export const STONES = {
     lime: { rock: "cliff_rock", grass: "meadow", floor: "jungle_floor", sand: "sand_dry", colours: { light: "#b3ab99", dark: "#77705f", rust: "#94714a", stain: "#2b2a24", tide: "#1d1f19" }, big: 13 },
 };
+// The authored islands whose ground is drawn from the land map (world/land.js, world/epicground.js; src/data/epic.js look):
+//   rocks    their two rocks: the scan, and the colours its darks and lights are laid over
+//   scree, earth, floor   the same for loose stones, bare earth and the forest's floor
+//   grass    the scan; lush, dry: turf on a hill's wet and on its dry side; fern: what hangs on the wet steep ground
+//   canopy   the forest from above: its darker and its lighter crowns
+// size: how many metres a scan covers near by (each next size, for further off, is STEP times as large; from D0 m off on)
+export const LANDS = {
+    basin: {
+        rocks: [{ scan: "cliff_rock", color: "#74767a" }, { scan: "basalt", color: "#5d5e60" }],
+        scree: { scan: "scree", color: "#6f6f6e" }, earth: { scan: "soil_brown", color: "#5c4a36" }, floor: { scan: "jungle_floor", color: "#4a3c22" },
+        grass: { scan: "grass_green", lush: "#48602b", dry: "#767043" }, fern: "#34501f", canopy: ["#2f4c1d", "#4c6d2b"],
+    },
+};
+export const LAND_LOD = { d0: 8, step: 4, levels: 4, size: { rock: 4.5, scree: 4.6, grass: 2.6, earth: 2.4, floor: 3 } };
 export const STRIP_LAYERS = { paved: "asphalt", apron: "concrete" };
 // On Balanced one small picture a slot has to show both the ground at one's feet and the hill beyond, so each is drawn
 // this many times its real size (the rock the most: its cracks become the cliff's)
