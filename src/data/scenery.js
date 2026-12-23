@@ -97,9 +97,9 @@ export const STRIP_LOOK = {
 export const PLANTS = {
     palm_a: { kind: "palm", lod1: false, top: 13, imp: [0.63, 0.65, 0.58], impFlat: [0.37, 0.53, 0.31] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [0.69, 0.63, 0.62], impFlat: [0.4, 0.5, 0.35] },
     palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [0.7, 0.7, 0.71], impFlat: [0.34, 0.51, 0.3] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.6, 0.62, 0.57], impFlat: [0.15, 0.33, 0.14] },
-    tree_rainforest: { kind: "tree", top: 25, imp: [0.55, 0.77, 0.43], impFlat: [0.08, 0.3, 0.09] }, tree_broadleaf: { kind: "tree", top: 14, imp: [0.71, 0.77, 0.87], impFlat: [0.45, 0.61, 0.56] },
+    tree_rainforest: { kind: "tree", top: 25, imp: [0.55, 0.77, 0.43], impFlat: [0.1, 0.3, 0.1] }, tree_broadleaf: { kind: "tree", top: 14, imp: [0.71, 0.77, 0.87], impFlat: [0.45, 0.61, 0.56] },
     tree_flowering: { kind: "tree", top: 13.5, imp: [0.58, 0.52, 0.36], impFlat: [0.47, 0.41, 0.24] },
-    shrub_round: { kind: "shrub", top: 2.9, imp: [0.58, 0.68, 0.54], impFlat: [0.34, 0.5, 0.42] }, shrub_flowering: { kind: "shrub", top: 2.7, imp: [0.51, 0.43, 0.17], impFlat: [0.47, 0.41, 0.19] },
+    shrub_round: { kind: "shrub", top: 2.9, imp: [0.58, 0.68, 0.54], impFlat: [0.34, 0.5, 0.42] }, shrub_flowering: { kind: "shrub", top: 2.7, imp: [0.51, 0.43, 0.2], impFlat: [0.47, 0.41, 0.19] },
     mangrove: { kind: "mangrove", top: 7, imp: [1.15, 1.02, 1.09], impFlat: [0.37, 0.53, 0.37] },
     // (added at the end: a plant's number is its place in this list)
     tree_giant: { kind: "tree", top: 44.8, imp: [1, 1, 1], impFlat: [0.15, 0.28, 0.19] },
