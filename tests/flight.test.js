@@ -1315,11 +1315,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const along=()=>(st.pos.x-E.X+1330)*dn[0]+(st.pos.z-E.Z-40)*dn[1],across=()=>-(st.pos.x-E.X+1330)*dn[1]+(st.pos.z-E.Z-40)*dn[0];
             const f=new V(),r=new V();const face=(d,pitch)=>{const e=new V(wx(along()+d*10,q0),0,wz(along()+d*10,q0)),p=new V(st.pos.x,0,st.pos.z);e.y=pitch*10;st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(p,e,new V(0,1,0)));};
             st.pos.set(wx(620,q0),g(wx(430,q0),wz(430,q0))+8,wz(620,q0));face(-1,0.02);st.vel.set(-dn[0]*27,0,-dn[1]*27);st.w.set(0,0,0);st.airT=10;st.wheels=0;st.parked=false;st.flaps=2;st.flapPos=2;st.thr=st.rpm=0.5;st.fuel=40;
-            let td=null,why="";const dt=1/60;
+            let td=null,why="",cut=false;const dt=1/60;
             for(let t=0;t<60&&s.state==="fly";t+=dt){const a=along(),agl=st.pos.y-g(st.pos.x,st.pos.z)-rideHeight(),sp=st.vel.length();f.set(0,0,-1).applyQuaternion(st.q);r.set(1,0,0).applyQuaternion(st.q);
-            const vt=plane==="bush"?22:26,vq=(across()-q0),rate=st.vel.x*-dn[1]+st.vel.z*dn[0];
-            if(st.wheels<1&&!td){const h1=g(st.pos.x+st.vel.x,st.pos.z+st.vel.z),grade=(h1-g(st.pos.x,st.pos.z));const wantV=a>470?clampN((g(wx(430,q0),wz(430,q0))+7-(st.pos.y-rideHeight()))*0.6,1.2):Math.max(0,grade)-clampN(agl*0.22,2)-0.25;
-            s.stick.y=clampN((agl<8?0.22:0.12)*(wantV-st.vel.y)-1.2*st.w.x+0.1,1);st.thr=a<450&&agl<0.7?0.12:clampN(0.42+0.12*(vt-sp)+0.03*(wantV-st.vel.y),1);if(st.thr<0)st.thr=0;}
+            const vt=plane==="bush"?23:26,vq=(across()-q0),rate=st.vel.x*-dn[1]+st.vel.z*dn[0];
+            if(st.wheels<1&&!td){const h1=g(st.pos.x+st.vel.x,st.pos.z+st.vel.z),grade=(h1-g(st.pos.x,st.pos.z));const wantV=a>470?clampN((g(wx(430,q0),wz(430,q0))+7-(st.pos.y-rideHeight()))*0.6,1.2):Math.max(0,grade)-clampN(agl*0.35,2.6)-0.35;if(a<450&&agl<2.5)cut=true;
+            s.stick.y=clampN((agl<8?0.22:0.12)*(wantV-st.vel.y)-1.2*st.w.x+0.1,1);st.thr=cut?0.05:clampN(0.42+0.12*(vt-sp)+0.03*(wantV-st.vel.y),1);if(st.thr<0)st.thr=0;}
             else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;s.keys.Space=true;}
             s.stick.x=clampN((st.wheels?0:0.05*vq+0.12*rate)-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);
             s.tick(dt);if(td&&st.vel.length()<0.3){break;}}
