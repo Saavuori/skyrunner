@@ -4,6 +4,7 @@ import { PM, hinge, mesh, panelTex, plane } from "./model.js";
 import { AC } from "../progress.js";
 import { bake } from "../render/batch.js";
 import { foldTurn } from "./boat.js";
+import { furled, furlTo } from "./rig.js";
 import { J, arc, sheet, skin, slab } from "./jet.js";
 
 // ---------- plain likenesses made here, for aircraft shaped like none of the others ----------
@@ -12,7 +13,7 @@ import { J, arc, sheet, skin, slab } from "./jet.js";
 // bakes it. One entry in SHAPES makes one more.
 export const likeness = new THREE.Group();
 likeness.visible = false; plane.add(likeness);
-const M = { red: phys("#b8261f"), cream: phys("#f2e8d2"), green: phys("#1f6f4a"), orange: phys("#e0701e"), wood: std("#7b4a24", { roughness: 0.4 }), steel: std("#9aa3a8", { metalness: 0.8, roughness: 0.4 }), dark: J.dark, seat: J.seat, glass: J.glass };
+const M = { red: phys("#b8261f"), cream: phys("#f2e8d2"), green: phys("#1f6f4a"), orange: phys("#e0701e"), white: phys("#f2efe6"), petrol: phys("#1f7389"), wood: std("#7b4a24", { roughness: 0.4 }), steel: std("#9aa3a8", { metalness: 0.8, roughness: 0.4 }), dark: J.dark, seat: J.seat, glass: J.glass };
 // a wing between two half spans: a flat panel, following its dihedral; x0 0 joins the sides
 const wing = (g, m, y, up, th, pts) => { for (const sd of [1, -1]) sheet(pts.map(([x, z]) => [sd * x, z]), x => y + up * Math.abs(x), th, m, g); };
 const rod = (g, m, a, b, r, k = 1) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), o = mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m, g); o.scale.z = k; o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
@@ -71,6 +72,28 @@ const SHAPES = {
         P.prop = hinge(g, 0, -0.13, -3.05); slab(P.prop, 0.15, 1.9, 0.03, M.dark); slab(P.prop, 1.9, 0.15, 0.03, M.dark); const s = mesh(new THREE.ConeGeometry(0.2, 0.5, 18).rotateX(-Math.PI / 2), M.orange, g); s.position.set(0, -0.13, -3.19);
         return P;
     },
+    wind(g) {
+        const S = [[-2.3, 0.15, -0.27, -0.05, 0.06], [-1.9, 0.27, -0.42, 0.0, 0.18], [-1.2, 0.38, -0.53, 0.1, 0.36], [-0.7, 0.43, -0.55, 0.2, 0.46]], B = [[0.55, 0.43, -0.49, 0.3, 0.94], [1.1, 0.31, -0.35, 0.22, 0.68], [1.7, 0.19, -0.16, 0.17, 0.45], [2.6, 0.12, 0, 0.17, 0.33], [4.15, 0.05, 0.13, 0.2, 0.27]];
+        skin([...S, [0, 0.46, -0.55, 0.3], ...B].map(([z, w, b, s]) => arc(z, w, s, b, Math.PI, 0, 17)), M.white, g);
+        for (const part of [S, B]) skin(part.map(([z, w, , s, t]) => arc(z, w, s, t, 0, Math.PI, 13)), M.white, g);
+        for (const sd of [1, -1]) slab(g, 0.05, 0.2, 1.27, M.white, sd * 0.42, 0.34, -0.07);
+        skin([[-0.67, 0.39, 0.4, 0.47], [-0.45, 0.4, 0.41, 0.66], [-0.2, 0.4, 0.42, 0.89], [0.15, 0.4, 0.43, 1.0], [0.55, 0.36, 0.44, 0.95]].map(([z, w, s, t]) => arc(z, w, s, t, 0, Math.PI, 13)), M.glass, g);
+        slab(g, 0.78, 0.02, 1.5, M.dark, 0, -0.34, -0.2); slab(g, 0.72, 0.36, 0.04, M.dark, 0, 0.27, -0.55); slab(g, 0.42, 0.08, 0.5, M.seat, 0, -0.07, 0); slab(g, 0.4, 0.66, 0.08, M.seat, 0, 0.275, 0.35).rotation.x = 0.24;
+        { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.182), new THREE.MeshBasicMaterial({ map: panelTex, toneMapped: false })); f.position.set(0, 0.317, -0.503); f.rotation.x = -0.42; g.add(f); }
+        const P = {}, wy = x => -0.42 + 0.075 * x;
+        wing(g, M.white, -0.42, 0.075, 0.09, [[0.2, -0.29], [7.5, 0.07], [8.35, 0.4], [8.35, 0.6], [7.45, 0.59], [7.45, 0.485], [4.24, 0.485], [4.24, 0.585], [0.2, 0.585]]);
+        for (const sd of [1, -1]) {
+            const e = sd < 0 ? "L" : "R", a = sd * 0.075, flap = P["flap" + e] = hinge(g, sd * 2.45, wy(2.45), 0.585), ail = P["ail" + e] = hinge(g, sd * 5.83, wy(5.83), 0.485), sp = P["sp" + e] = hinge(g, sd * 3, wy(3) + 0.05, 0.24);
+            slab(flap, 3.5, 0.03, 0.15, M.white, 0, 0, 0.075).rotation.z = a; slab(ail, 3.15, 0.025, 0.15, M.petrol, 0, 0, 0.075).rotation.z = a; slab(sp, 1.4, 0.01, 0.12, M.white, 0, 0, 0.06).rotation.z = a;
+        }
+        { const sh = new THREE.Shape(); sh.moveTo(3.2, 0.2); sh.lineTo(3.93, 0.15); sh.lineTo(3.93, 1.54); sh.lineTo(3.56, 1.54); sh.lineTo(3.32, 0.45); const f = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: false }); f.rotateY(-Math.PI / 2); f.translate(0.03, 0, 0); mesh(f, M.petrol, g); }
+        P.rud = hinge(g, 0, 0.8, 3.93); slab(P.rud, 0.045, 1.4, 0.28, M.petrol, 0, -0.03, 0.14);
+        wing(g, M.white, 1.545, 0, 0.04, [[0, 3.5], [1.2, 3.62], [1.6, 3.8], [1.6, 3.86], [0, 3.86]]); P.elev = hinge(g, 0, 1.545, 3.87); for (const sd of [1, -1]) slab(P.elev, 1.55, 0.03, 0.2, M.white, sd * 0.79, 0, 0.1);
+        P.gear = wheels(g, "wind", [[1.1, -0.37, 0.21], [-1.1, -0.37, 0.21], [0, -0.42, -1.7]], [0.17, 0.17, 0.14], M.white, M.white);
+        P.prop = hinge(g, 0, -0.09, -2.44); P.blades = [1, -1].map(sd => { const h = hinge(P.prop, sd * 0.12, 0, 0); slab(h, 0.78, 0.11, 0.025, M.white, sd * 0.39, 0, 0); h.userData.turn = [0, -sd * 1.1, 0]; return h; });
+        const s = mesh(new THREE.ConeGeometry(0.14, 0.34, 18).rotateX(-Math.PI / 2), M.orange, g); s.position.set(0, -0.09, -2.47);
+        return P;
+    },
 };
 export const hasLikeness = id => id in SHAPES;
 const made = {}, _q = new THREE.Quaternion(); let now = null;
@@ -92,5 +115,7 @@ export function poseLikeness(p, dt) {
     const P = now; if (!P) return;
     P.flapL.rotation.x = P.flapR.rotation.x = p.flap; P.ailL.rotation.x = p.ailL; P.ailR.rotation.x = p.ailR; P.spL.rotation.x = P.spR.rotation.x = p.spoil; P.elev.rotation.x = p.elev; P.rud.rotation.y = p.rud;
     const up = 1 - (p.gear ?? 1), e = up * up * (3 - 2 * up);
-    P.gear.forEach((g, i) => { const f = g.userData.fold; if (f) g.quaternion.copy(foldTurn(_q, f, e)); g.position.y = g.userData.y0 + (f && up > 0 ? 0 : p.comp[i] || 0); }); if (P.prop) P.prop.rotation.z += p.spin * dt;
+    P.gear.forEach((g, i) => { const f = g.userData.fold; if (f) g.quaternion.copy(foldTurn(_q, f, e)); g.position.y = g.userData.y0 + (f && up > 0 ? 0 : p.comp[i] || 0); }); if (!P.prop) return;
+    P.prop.rotation.z = p.furl > 0 ? furlTo(P.prop.rotation.z, p.furl) : P.prop.rotation.z + p.spin * dt;
+    if (P.blades) for (const o of P.blades) o.quaternion.copy(foldTurn(_q, o.userData.turn, furled(p.furl || 0)));
 }

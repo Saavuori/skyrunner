@@ -1,7 +1,7 @@
 # Sky Runner aircraft models
 
-Seven original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
-No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`, the Loop Runner: `art/blender/loop.blend`, the Swift Runner: `art/blender/swift.blend`). Textures are kept as
+Eight original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
+No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`, the Loop Runner: `art/blender/loop.blend`, the Swift Runner: `art/blender/swift.blend`, the Wind Runner: `art/blender/wind.blend`). Textures are kept as
 files under `art/textures/` and are not packed into the .blend. Preview renders are in `docs/art/`.
 
 | file | size | visible tris | hidden-by-default tris | textures |
@@ -20,6 +20,8 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `loop_lod1.glb` | 0.49 MB | 4,949 | 0 | 6 WebP |
 | `swift.glb` | 0.66 MB | 47,694 | 0 | 10 WebP |
 | `swift_lod1.glb` | 0.42 MB | 5,006 | 0 | 6 WebP |
+| `wind.glb` | 0.61 MB | 44,527 | 0 | 10 WebP |
+| `wind_lod1.glb` | 0.37 MB | 5,219 | 0 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -247,3 +249,8 @@ at y = -1.35 (mains) and -1.31 (nose), legs at full reach.
 whole turn in radians), and the wells are drawn only while the wheels are out. `StickL`, `PedalLL`, `PedalLR`, `Throttle`, `FlapLever`,
 `BrakeLever` as the Loop Runner's; the shelf under the dials is left bare for buttons. The pilot's eye is at (0, 0.80, 0.75); the
 tyres' bottoms are at y = -1.33 (mains) and -1.28 (nose), legs at full reach.
+
+**Wind (the Wind Runner).** `art/scripts/wind_build.py`, `wind_tex.py`, `wind_main.py`; its cockpit is the Loop Runner's made
+wider, under one clear canopy. `Prop` has two halves, `Blades` and `Blades2`, each on its own hinge at the hub; their `fold`
+(radians about x, y, z) lays them back along the nose (`rig.js` poses them by `furl`). The wheels do not fold. The bare shelf
+under the dials is left free for buttons.

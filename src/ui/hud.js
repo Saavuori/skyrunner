@@ -46,7 +46,7 @@ export function hud(dt) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : SP.jet ? `engine ${Math.round(100 * (SP.jet.idle + (1 - SP.jet.idle) * st.rpm))}%` : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
+    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : SP.jet ? `engine ${Math.round(100 * (SP.jet.idle + (1 - SP.jet.idle) * st.rpm))}%` : st.furl > 0.02 ? st.furl < 1 ? "propeller " + (st.shut > 0 ? "folding" : "opening") : "sailing" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
     H.rpmlab.classList.toggle("hot", st.fuel > 0 && st.cht > 230);
     // the angle of attack: a small bar beside the speed, there only when the wing is getting near the stall
     const aoa = st.airT > 0.3 && st.ias > 8 ? clamp(st.alpha / 0.3, 0, 1) : 0;
@@ -54,7 +54,7 @@ export function hud(dt) {
     H.aoa.classList.toggle("on", aoa > 0.5);
     H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
     if (engGain) {
-        const run = st.fuel > 0 && state === "fly";
+        const run = st.fuel > 0 && st.furl < 0.02 && state === "fly";
         jetSound(SP.jet && run && !st.engineOut ? st.rpm : -1, V, insideView());
         engGain.gain.setTargetAtTime(run && !SP.jet ? (0.03 + 0.05 * st.rpm) * ((AC[save.plane].sound || 0).gain || 1) : 0, ac.currentTime, 0.15);
         // (its own voice for an aircraft that has one: aircraft.js sound)

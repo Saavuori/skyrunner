@@ -52,7 +52,7 @@ export const modelRoot = () => AIR.rig ? AIR.rig.root : boat.visible ? boat : je
 export function dressModel(lv) { if (AIR.rig) dressRig(AIR.rig, lv); }
 
 // the parts at rest: what the hangar shows
-export const REST = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0.1, 0.1, 0.1], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0 };
+export const REST = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0.1, 0.1, 0.1], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0 };
 // move the plane's parts for this frame (see poseRig in plane/rig.js for p)
 export function poseAircraft(p, dt) {
     if (AIR.rig) { poseRig(AIR.rig, p, dt); return; }

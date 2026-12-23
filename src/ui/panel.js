@@ -155,7 +155,7 @@ export function drawPanel(kt, alt, fpm, pitch, roll) {
     const rA = r => -2.4 + clamp(r, 0, 3000) / 3000 * 4.8;
     g.strokeStyle = "#2fbf4a"; g.lineWidth = 7; g.beginPath(); g.arc(xs[4], cy, R * 0.93, rA(2100) - Math.PI / 2, rA(2700) - Math.PI / 2); g.stroke();
     ticks(xs[4], cy, R, -2.4, 2.4, 12, i => i * 2.5 | 0);
-    needle(xs[4], cy, R * 0.8, rA(st.fuel > 0 ? 600 + st.rpm * 2100 : 0));
+    needle(xs[4], cy, R * 0.8, rA(st.fuel > 0 ? (600 + st.rpm * 2100) * (1 - st.furl) : 0));
     g.fillStyle = st.fuel < SP.cap * 0.2 ? "#ff5a4a" : "#f2f2f2"; g.font = "bold 17px Arial"; g.fillText("FUEL " + st.fuel.toFixed(1) + " L", xs[4], cy + R * 0.8);
     // the lower row: angle of attack, flap position, trim and cylinder-head temperature, then the warning lamps
     const bar = (x, w, title, bands, v, labs) => {

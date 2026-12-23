@@ -28,7 +28,7 @@ import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold,
 
 // ---------- per-frame game logic ----------
 export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
-let starveWarned = false;
+let starveWarned = false, sailTold = false;
 // the crosswind on the approach, as a sentence: only when it is strong enough to matter
 function crossText(t) {
     const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
@@ -170,6 +170,7 @@ export function gameTick(dt) {
     if (st.flaps > 0 && st.ias > flapKt / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", `Above ${flapKt} knots the flaps blow back. Slow down before lowering them.`, 3); }
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
     else if (st.feed > 0.95) starveWarned = false;
+    if (SP.sail && st.furl === 1 && !sailTold && st.airT > 5) { sailTold = true; flash("Engine off", "Now you are sailing: look for rising air along the hills and under the white clouds. Open the throttle and the engine starts again.", 6); }
     if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;
     const V = st.vel.length();
     // take-off run: from where the wheels start rolling to where they leave the ground for good

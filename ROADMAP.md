@@ -21,6 +21,18 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Wind Runner: a motor glider (23 December 2026)
+
+Long narrow wings, a small engine, and air that rises. Glides 34 to 1 at 47 kt, sinks 0.7 m/s; about 1,600 ft/min under power; off
+the ground in 95 m, stopped in 145 m.
+
+- **Sailing** (`aircraft.js` `sail`): with the throttle shut in the air the engine stops after 1.5 s and the propeller folds
+  away in 1.5 more; with it open again there is full power in about 4.5 s.
+- **Rising air** (`src/data/lift.js`, `src/flight/lift.js`): along slopes that face the wind (a still day counts as a light
+  breeze) and under the cumulus. Pure functions in the project's own maths; only an aircraft with `sail` feels it.
+- Its own model, its blades on hinges (`Blades`, `Blades2` with `fold`), and a climb dial fine enough to find rising air by.
+- Tests: `tests/wind.js`.
+
 ## The Swift Runner: a racer with one big engine (23 December 2026)
 
 The fastest of the propeller aircraft, free to choose: 220 kt (the Sky Runner 126, the Jet Runner 272), about 3,400 ft/min, off the

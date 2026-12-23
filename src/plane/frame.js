@@ -63,6 +63,18 @@ export const FRAMES = {
         // the usual dials for higher speeds: how far the airspeed's goes and its white, green and yellow arcs (kt), and the climb's (ft/min)
         speeds: { to: 300, arcs: [[45, 110], [55, 210], [210, 280]] }, climb: 6000,
     },
+    wind: {
+        tyre: -1.08, nose: -1.04,
+        eye: { eye: [0, 0.78, 0.1], at: [0, -0.3, -9] },
+        mounts: {
+            wing: { eye: [-6.2, 1.1, 2.6], at: [-0.1, 0.3, -1.4], span: true },
+            tail: { eye: [0, 2.6, 5.8], at: [0, 0.7, -5] },
+            nose: { eye: [0.5, 0.75, -3.6], at: [0, 0.6, 1.5] },
+        },
+        focus: { engine: { at: [0, -0.1, -1.8], d: 4.4, el: 0.2, az: -0.7 } },
+        // the usual dials, the climb's finer: it shows where the air rises
+        speeds: { to: 160, arcs: [[36, 75], [42, 95], [95, 120]] }, climb: 1000,
+    },
 };
 const NONE = {};
 export const frameOf = id => FRAMES[id] || NONE;

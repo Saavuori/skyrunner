@@ -83,10 +83,10 @@ export const AIRCRAFT = {
     wind: { name: "Wind Runner", cost: 2400, mass: 640, S: 1.05, flap: 0.2, drag: 0.45, thrust: 0.75, prop: 0.35, burn: 0.45, cap: 0.7, crates: -3, sink: 0.3, side: 0.7, pf: 0.4, rough: 0.9, inertia: 1.1, tyre: 0.8, paint: "#f2efe6",
         without: ["eff", "floats", "tank", "wing", "gear", "hold"], pull: 0.3, drop: 0.3, stall: 0.6, sound: { pitch: 1.35, bark: 4, gain: 0.7 },
         air: { k: 0.26, span: 1.7, propV: 0.72, roll: 1.5, load: [-1.5, 4] },
-        sail: { off: 1.5, fold: 2 },
+        sail: { off: 1.5, fold: 1.5 },
         body: {
-            ride: 1.0, at: [[1.1, -1.08, 0.25], [-1.1, -1.08, 0.25], [0, -1.04, -1.75], [0, -0.35, 3.9]],
-            hard: [["Belly strike", 0, -0.55, -0.2], ["Tail strike", 0, -0.2, 3.6], ["Wingtip strike", 8.4, 0.45, 0.2], ["Wingtip strike", -8.4, 0.45, 0.2], ["Flipped over", 0, 1.1, -0.2], ["Flipped over", 0, 1.6, 4.1], ["Nosed in", 0, -0.45, -2.6]],
+            ride: 1.0, at: [[1.1, -1.08, 0.25], [-1.1, -1.08, 0.25], [0, -1.04, -1.75], [0, -0.12, 3.95]],
+            hard: [["Belly strike", 0, -0.55, -0.2], ["Tail strike", 0, 0.05, 3.6], ["Wingtip strike", 8.35, 0.35, 0.35], ["Wingtip strike", -8.35, 0.35, 0.35], ["Flipped over", 0, 1.1, -0.2], ["Flipped over", 0, 1.6, 4.1], ["Nosed in", 0, -0.45, -2.6]],
         },
         desc: "A slender motor glider with very long wings. Climb with its small engine, close the throttle and the engine stops: then sail in silence along hills that face the wind and under the white clouds, where the air rises. From a kilometre up it glides more than thirty.",
     },

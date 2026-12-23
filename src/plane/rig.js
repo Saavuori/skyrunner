@@ -95,10 +95,11 @@ function rigOf(root, gltf, lod, id) {
         if (one ? !sets[0] : sets.some(s => !s)) R.missing.push(`Prop${side} blade sets`);
         node.userData.moves = true;
         // the disc is as big as the blades reach
-        const box = new THREE.Box3().setFromObject(sets[0] || node, true), r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 || 0.9;
+        const box = new THREE.Box3().setFromObject(sets[0] || node, true), fold = [sets[0], named("Blades2")].filter(o => o && o.userData.fold), r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / (fold.length ? 1 : 2) + (fold.length ? Math.abs(sets[0].position.x) : 0) || 0.9;
         let disc = root.children.find(c => c.userData.disc === side);
         if (!disc) { disc = new THREE.Mesh(new THREE.CircleGeometry(r, 40), discMat); disc.position.copy(node.position); disc.position.z -= 0.02; disc.userData = { live: true, disc: side }; disc.castShadow = false; root.add(disc); }
-        R.props.push({ node, dir, sets, spinner, side, disc, r });
+        for (const o of fold) o.userData.moves = true;
+        R.props.push({ node, dir, sets, spinner, side, disc, r, fold });
     }
     for (const [g, w, l, side] of GEAR) {
         const node = n[g], wheel = n[w];
@@ -196,6 +197,9 @@ export function dressRig(R, lv) {
 // lamps (landing and taxi light glow, 0..1) }; a flying boat's gear (1 down, 0 folded), wrud (the water rudder, 1 down) and
 // fold (the wings, 1 folded)
 const _fq = new THREE.Quaternion();
+// a motor glider's propeller, folding (furl 0 turning .. 1 away): stopped with its blades level, then the blades laid back
+export const furled = f => { const e = Math.max(0, Math.min(1, (f - 0.3) / 0.7)); return e * e * (3 - 2 * e); };
+export const furlTo = (a, f) => a + (Math.round(a / Math.PI) * Math.PI - a) * Math.min(1, f / 0.3);
 export function poseRig(R, p, dt) {
     const S = R.surf;
     if (S.flapL) S.flapL.rotation.x = p.flap; if (S.flapR) S.flapR.rotation.x = p.flap;
@@ -224,7 +228,7 @@ export function poseRig(R, p, dt) {
     if (R.lever) R.lever.rotation.x = 0.35 - 0.8 * (p.thr || 0);
     if (R.flever) R.flever.rotation.x = 0.35 - 0.7 * (1 - Math.min(1, Math.abs(p.flap) / 0.6)); if (R.blever) R.blever.rotation.x = -0.35 + 0.7 * (p.brk || 0);
     if (R.wlever) R.wlever.rotation.x = 0.7 * (1 - (p.gear ?? 1));
-    for (const q of R.props) q.node.rotation.z += q.dir * p.spin * dt;
+    for (const q of R.props) { q.node.rotation.z = p.furl > 0 ? furlTo(q.node.rotation.z, p.furl) : q.node.rotation.z + q.dir * p.spin * dt; for (const o of q.fold) o.quaternion.copy(foldTurn(_fq, o.userData.fold, furled(p.furl || 0))); }
     const op = 1 - p.blur * 0.88;
     for (const m of R.bladeMats) m.opacity = op;
     const G = R.glow;
