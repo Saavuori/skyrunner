@@ -587,6 +587,8 @@ const SCENES = [
     { name: "219-isle-kettles", run: () => SH.isle([1000, 205, 2590], [885, 174, 2505], { clock: 11.5 }) },
     { name: "220-isle-widows-ledge", run: () => SH.isle([3860, 560, 640], [3540, 474, 240], { clock: 8 }) },
     { name: "221-isle-lake-shore", run: () => SH.isle([955, 294.5, 8], [-900, 430, 330], { clock: 7.4 }) },
+    // from the sea, level, at three heights: nothing crosses the mountains at the height of the horizon behind them (tallHaze)
+    ...[160, 450, 900].map((y, i) => ({ name: `22${4 + i}-isle-level-${y}m`, run: () => SH.isle([7000, y, 3000], [0, y, 0], { clock: 10, fov: 40 }) })),
     // on floats on the Mere, the Fang behind
     { name: "223-isle-floatplane", run: async () => { const s = __sky, up = s.save.up; up.floats = 1; s.spec(); s.dress(); await SH.isle([300, 291.9, 330], [420, 293.5, 262], { clock: 16.6, fov: 48 }); const st = s.st, C = s.freeCam.pos; s.freeCam.at.set(C.x + 500, 356, C.z - 330);
         s.state = "fly"; st.pos.set(C.x + 24, 291.6, C.z - 17); st.q.set(0, Math.sin(0.9), 0, Math.cos(0.9)); st.vel.set(0, 0, 0); st.thr = st.rpm = 0; SH.fly(4); SH.quiet(); } },
