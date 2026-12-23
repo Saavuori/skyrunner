@@ -2,9 +2,17 @@
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), { chromium } = require("playwright");
 const ROOT = path.join(__dirname, ".."), TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".glb": "model/gltf-binary" };
 const base = ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"];
+const sw = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ch = { channel: "chromium" };
 const V = {
-    asis: [{ args: base }, ""], noenv: [{ args: base }, "?noenv"], noepic: [{ args: base }, "?noepic"], nocover: [{ args: base }, "?nocover"],
-    newheadless: [{ channel: "chromium", args: base }, ""], swangle: [{ args: ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }, ""],
+    nogpucomp: [{ args: [...base, "--disable-gpu-compositing"] }, ""],
+    swadapter: [{ ...ch, args: [...sw, "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-webgpu-adapter=swiftshader", "--disable-vulkan-surface"] }, ""],
+    glsw: [{ ...ch, args: [...sw, "--use-gl=angle", "--use-angle=swiftshader", "--use-webgpu-adapter=swiftshader", "--disable-gpu-compositing"] }, ""],
+    headed: [{ ...ch, headless: false, args: base }, ""],
+    headedsurface: [{ ...ch, headless: false, args: base.filter(a => a !== "--disable-vulkan-surface") }, ""],
+    headedgl: [{ ...ch, headless: false, args: [...sw, "--use-gl=angle", "--use-angle=swiftshader", "--use-webgpu-adapter=swiftshader"] }, ""],
+    lavapipe: [{ ...ch, args: [...sw, "--enable-features=Vulkan", "--use-vulkan=native", "--use-angle=vulkan", "--disable-vulkan-surface"] }, ""],
+    headedlavapipe: [{ ...ch, headless: false, args: [...sw, "--enable-features=Vulkan", "--use-vulkan=native", "--use-angle=vulkan"] }, ""],
+    lavagl: [{ ...ch, headless: false, args: [...sw, "--enable-features=Vulkan", "--use-vulkan=native", "--use-gl=egl"] }, ""],
 };
 (async () => {
     const srv = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, "http://x").pathname), f = path.join(ROOT, p === "/" ? "index.html" : p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [asis, noenv, noepic, nocover, newheadless, swangle]
+        v: [nogpucomp, swadapter, glsw, headed, headedsurface, headedgl, lavapipe, headedlavapipe, lavagl]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +32,8 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.66
           npx playwright install --with-deps chromium chromium-headless-shell
       - run: |
-          DEBUG=pw:browser node tests/diag.js ${{ matrix.v }} 2>&1 | cut -c1-900 | head -400
+          sudo apt-get install -y -q mesa-vulkan-drivers xvfb > /dev/null
+          DEBUG=pw:browser xvfb-run -a node tests/diag.js ${{ matrix.v }} 2>&1 | cut -c1-900 | head -400
           sudo dmesg | tail -15; free -g; df -h /dev/shm
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
