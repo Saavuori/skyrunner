@@ -89,6 +89,20 @@ def inner_half_width(f, u, inset=INSET):
     return w * (1 - c ** p) ** (1 / p)
 
 
+def in_roof(a, b):
+    """where the line from a (under the roof) up to b (over it) is halfway between the roof's skin and its lining"""
+    o = V(0, 0, 0); f1 = FWD.normalized()
+    lo, hi = 0.0, 1.0
+    for _ in range(40):
+        t = (lo + hi) / 2
+        q = a.lerp(b, t)
+        w, top, bot, p = sec((q - o).dot(f1))
+        r = min(1.0, abs((q - o).dot(LEFT)) / w)
+        roof = (top + bot) / 2 + (top - bot) / 2 * (1 - r ** p) ** (1 / p)
+        lo, hi = (t, hi) if q.z < roof - INSET / 2 else (lo, t)
+    return a.lerp(b, lo)
+
+
 def cls(fm, tm, side):
     """which part and which source material a skin quad at (f, section angle 0..180, side) belongs to"""
     paint = 'trim' if tm > 112 else ('stripe' if tm > 104 else 'paint')
@@ -368,6 +382,7 @@ def airframe(q, mb):
     # the mast fairing
     fa = [(1.76, -0.24, 0.66, 0.21), (1.98, -0.18, 0.55, 0.17), (2.18, -0.11, 0.42, 0.145), (2.31, -0.05, 0.29, 0.135), (2.345, -0.04, 0.25, 0.115), (2.36, -0.04, 0.20, 0.085)]
     rings = [ell(V(cf, 0, u), FWD * a, LEFT * b, (40, 14, 8)[q]) for (u, cf, a, b) in fa]
+    rings[0] = [in_roof(a, b) for a, b in zip(rings[0], rings[1])]        # its foot ends in the roof, not down in the cabin
     loft(mb, rings, 'trim', cap1=True)
     sw = HUB[2] - 0.41
     if q <= 1:

@@ -193,6 +193,11 @@ def poly_extrude(pts, d0, d1):
     return np.array(V), F
 
 
+# What lies on something else stands this far off it (m): nearer, the two flicker in VR, where a corner is rounded to
+# 0.1 - 0.5 mm some kilometres from the middle of the world's frame.
+CLEAR = 0.0015
+
+
 def quad(w, h, d=0.0):
     return np.array([(-w / 2, -h / 2, d), (w / 2, -h / 2, d), (w / 2, h / 2, d), (-w / 2, h / 2, d)]), [(0, 1, 2, 3)]
 
@@ -381,6 +386,22 @@ def _face_cabin(o):
     bm.to_mesh(o.data); bm.free()
 
 
+def clear_of_lining(ctx, G):
+    """a thin panel's points (changed in place) so that it crosses the lining steeply and lies nowhere along it: what
+    stands into the cabin comes 1 mm further in, what is behind the lining goes 4 mm further back"""
+    lo = bpy.data.objects[ctx.n('CK_lining')]
+    for k in np.ndindex(G.shape[:2]):
+        q = Vector(G[k])
+        ok, p, n, i = lo.closest_point_on_mesh(q)
+        if not ok:
+            continue
+        if n.x * q.x > 0:                # towards the cabin's middle
+            n = -n
+        h = (q - p).dot(n)
+        if abs(h) < 0.008:
+            G[k] += np.array(n) * (0.001 if h > 0 else -0.004)
+
+
 def door_panels(ctx, style):
     """upholstered door trim below each door window: a padded panel with an insert, an armrest, a handle and a
     map pocket. style: 'vinyl' (runner), 'metal' (bush, flat painted with a canvas pocket), 'leather' (twin)"""
@@ -401,6 +422,8 @@ def door_panels(ctx, style):
                     pad -= 0.004
                 x = ctx.hw(Y, Z) - pad
                 G[i, j] = (side * x, Y, Z)
+        if style == 'metal':
+            clear_of_lining(ctx, G)
         nu, nv = G.shape[:2]
         F = C.grid_faces(nu, nv)
         if side > 0:
@@ -558,12 +581,14 @@ def placard(ctx, name, Mf, x, y, d=0.0004, rot=0.0, scale=1.0):
     V, F = quad(w, h, 0)
     uv = rect_uv(V, w, h, S.uv_rect(ctx.ac, 'pl_' + name))
     R2 = np.array([[math.cos(rot), -math.sin(rot), 0], [math.sin(rot), math.cos(rot), 0], [0, 0, 1]])
-    V = V @ R2.T + (x, y, d)
+    based = kind not in ('swlabels', 'cblabels', 'tape', 'devcard')
+    top = max(d, CLEAR)                 # the plate's front, or the print itself where it has no plate
+    V = V @ R2.T + (x, y, top + (CLEAR if based else 0))
     # a thin plate with a bevelled rim under the print, so the placard has an edge up close
     o = ctx.add(f'PL_{name}', frame_world(Mf, V), F, 'INST', uv=uv, sharp=None)
-    if kind not in ('swlabels', 'cblabels', 'tape', 'devcard'):
-        Vb, Fb = C.rbox((w + 0.0012, h + 0.0012, 0.0008), 0.0003, 1)
-        Vb = Vb @ R2.T + (x, y, d - 0.0004)
+    if based:
+        Vb, Fb = C.rbox((w + 0.0012, h + 0.0012, top + 0.0004), 0.0003, 1)
+        Vb = Vb @ R2.T + (x, y, (top - 0.0004) / 2)
         ctx.add(f'PL_{name}_base', frame_world(Mf, Vb), Fb, 'black')
     return o
 
@@ -816,7 +841,7 @@ def radios(ctx):
         Wf = lambda V: frame_world(Mf, V)
         V, F = C.rbox((w, h - 0.0008, 0.16), 0.0015, 2)
         ctx.add(f'R_{rid}_body', Wf(V + (0, 0, -0.074)), F, 'radio', sharp=40)
-        V, F = quad(w - 0.002, h - 0.0028, 0.0062)
+        V, F = quad(w - 0.002, h - 0.0028, 0.006 + CLEAR)
         ctx.add(f'R_{rid}_face', Wf(V), F, 'INST', uv=rect_uv(V, w - 0.002, h - 0.0028, S.uv_rect(ctx.ac, 'radio_' + rid)), sharp=None)
         kind = 'COMNAV' if rid.startswith('COMNAV') else rid
         parts = S.RADIO_PARTS[kind]
@@ -1396,9 +1421,9 @@ def fuel_selector(ctx, Mf, name='CTL_FUELSEL', pl='fuelsel', inp='fuel_selector'
         p.name = ctx.n(pname)
     Mi = Mf @ SWAP
     pts = [(0, 0.03), (0.007, 0.022), (0.008, -0.022), (0.006, -0.028), (-0.006, -0.028), (-0.008, -0.022), (-0.007, 0.022)]
-    V1, F1 = poly_extrude(pts, 0.001, 0.007)
+    V1, F1 = poly_extrude(pts, 0.0045, 0.0105)
     V2, F2 = C.rbox((0.012, 0.045, 0.02), 0.004, 2)
-    V2 = V2 + (0, -0.002, 0.016)
+    V2 = V2 + (0, -0.002, 0.0195)
     V, F = C.merge((V1, F1), (V2, F2))
     V = V * scale
     o = ctx.add(name, plate_to_local(V), F, ['red' if ctx.ac != 'twin' else 'knob'], slot='Controls', parent=ctx.root, local=Mi)
