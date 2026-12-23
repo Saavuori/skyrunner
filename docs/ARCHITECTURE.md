@@ -94,6 +94,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
 | | `render/vclouds.js` | The volumetric clouds (High with WebGPU): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
+| | `render/solidclouds.js` | The solid clouds (Balanced, and WebGL 2): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
@@ -1044,7 +1045,13 @@ weighs the four half-resolution texels by how close their depth is to the pixel'
 hill), and the post chain composites it over the scene; a cloud in front of the sun hides its glare. The puff
 clusters are hidden while it runs (`CF.vol`).
 
-*Balanced, and WebGL: baked puffs.* The same clusters of camera-facing puffs, but each puff is one of four baked
+*Balanced, and WebGL: solid clouds* (`render/solidclouds.js`). Each cumulus is a box round one of four shapes made
+beforehand: the distance to its skin and the light reaching inside it from six sides, as small 3D textures. A pixel walks
+its line of sight by that distance (30 steps at most, 22 on Balanced), gathers how much the soft skin hides, and is lit
+from the sun's and the sky's directions in the cloud's own frame. Nothing turns to face the camera, so a cloud keeps its
+shape as you fly past. `?puffs` in the address shows the old puffs instead.
+
+*Until those shapes have loaded: baked puffs.* The same clusters of camera-facing puffs, but each puff is one of four baked
 puffs from an atlas (`puffAtlas`: heaps of overlapping balls broken into cauliflower by a noise, stored as thickness,
 the front face's normal and opacity): lit by that normal turned back into the quad (blended with the puff's ball),
 the sun let through where it is thin (the silver lining), the thick middles of low puffs darker, cut flat at the
