@@ -52,7 +52,7 @@ slab(jetBody, 1.1, 0.02, 2.1, J.dark, 0, -0.5, -1.3); slab(jetBody, 1.0, 0.3, 0.
     JET.elev = hinge(jetBody, 0, 1.7, 3.74); slab(JET.elev, 3.2, 0.04, 0.38, J.coral, 0, 0, 0.19);
 }
 {
-    const from = [[1.1, -0.335, 0.12], [-1.1, -0.335, 0.12], [0, -0.4, -2.58]], foldOf = [[0, 0, -1.545], [0, 0, 1.545], [1.42, 0, 0]];
+    const from = [[1.1, -0.335, 0.12], [-1.1, -0.335, 0.12], [0, -0.4, -2.58]], foldOf = [[0, 0, -1.545], [0, 0, 1.545], [1.8, 0, 0]];
     AC.jet.jet.at.slice(0, 3).forEach((p, i) => {
         const r = i < 2 ? 0.2 : 0.165, g = hinge(jetBody, ...from[i]), d = new THREE.Vector3(p[0] - from[i][0], p[1] + r - from[i][1], p[2] - from[i][2]);
         const leg = mesh(new THREE.CylinderGeometry(0.024, 0.032, d.length(), 8), PM.metal, g); leg.position.copy(d).multiplyScalar(0.5); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());

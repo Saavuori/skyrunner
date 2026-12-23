@@ -16,9 +16,10 @@ NAVY, CREAM, CORAL, INK, DEEP = (0.090, 0.196, 0.302), (0.915, 0.900, 0.855), (0
 T.LIVERY['jet'] = dict(main=NAVY, belly=CREAM, pin=CORAL, letters=NAVY, under=CREAM, tips=CORAL, script=CREAM)
 MAT[Z['paint_white']] = (CREAM, 0.30, 0.0)
 MAT[Z['int_leather']] = ((0.50, 0.36, 0.25), 0.55, 0.0)
-MAT[Z['int_plastic']] = ((0.47, 0.48, 0.48), 0.6, 0.0)
+MAT[Z['int_plastic']] = ((0.58, 0.57, 0.545), 0.6, 0.0)
 MAT[Z['int_fabric']] = ((0.13, 0.17, 0.215), 0.9, 0.0)
 MAT[Z['int_carpet']] = ((0.10, 0.115, 0.135), 0.95, 0.0)
+MAT[Z['int_red']] = ((0.74, 0.05, 0.04), 0.35, 0.0)
 MAT[Z['int_belt']] = ((0.80, 0.30, 0.16), 0.75, 0.0)
 MAT[Z['int_panel']] = ((0.095, 0.105, 0.115), 0.6, 0.0)
 MAT[Z['int_glare']] = ((0.040, 0.045, 0.050), 0.88, 0.0)
@@ -63,7 +64,7 @@ def flow(z):
 
 def synth_ext(ac, D, ctx):
     P, N, zone, cls, edge = D['P'], D['N'], D['zone'], D['cls'], D['edge']; x, y, z = P[:, 0], P[:, 1], P[:, 2]; ax = np.abs(x)
-    col, rough, metal = base_tables(D, ac, CREAM); paint = zone == Z['paint']; h = np.zeros(len(P), np.float32); aa = 0.003
+    col, rough, metal = base_tables(D, ac, CREAM); paint = zone == Z['paint']; h = np.zeros(len(P), np.float32); aa = 0.005
     def put(sel, colour, cov): col[:] = mix(col, np.broadcast_to(lin(colour), col.shape), np.asarray(cov, np.float32) * sel)
     def band(t, a, b, s=aa): return sstep(-s, s, t - a) * sstep(-s, s, b - t)
     # the body: the blue is a thin line at the nose, as deep as the sill by the cabin, and everything above it behind
@@ -95,7 +96,7 @@ def synth_ext(ac, D, ctx):
     rr = np.hypot(ax - 1.55, z - 0.12); s = wz & (N[:, 1] > 0.3) & (rr < 0.05); G(s, rr - 0.036); s = s & (rr < 0.034); col[s] = lin((0.72, 0.73, 0.74)); metal[s] = 1; rough[s] = 0.3      # fuel caps
     # the wheels' doors, closed lines underneath; the leading edge of the wing polished
     s = wz & (N[:, 1] < -0.2) & (z > -0.2) & (z < 0.42); d2 = rect(ax, z, 0.62, 1.20, -0.02, 0.26); G(s & (np.abs(d2) < 0.02), d2)
-    s = wz & (lead < 0.05) & (diag < 4.18); put(s, (0.80, 0.81, 0.82), sstep(0.040, 0.034, lead)); k = s & (lead < 0.036); metal[k] = 1; rough[k] = 0.28
+    s = wz & (lead < 0.05) & (diag < 4.18); k = (sstep(0.047, 0.031, lead) * s).astype(np.float32); put(s, (0.80, 0.81, 0.82), k); metal[:] = np.maximum(metal, k); rough[:] = rough * (1 - k) + 0.28 * k
     wk = zone == Z['black_plastic']; h[wk] += 1.1 * (vnoise(P[wk], 330, 5) > 0.55); rough[wk] = 0.92
     # use: heat colours on the nozzle, a little soot round it, dust low down
     weather_common(D, col, rough, metal, seed=18, dirt=0.55); e = zone == Z['exhaust']; u = np.clip((z - 3.70) / 0.24, 0, 1); hot = 0.5 + 0.5 * vnoise(P * [1, 1, 0.3], 22, 9)
@@ -119,9 +120,13 @@ def synth_int(ac, D, ctx):
     """the cabin: tan leather in broad quilted channels with a quiet stitch, fabrics, a crinkle finish on the panel"""
     P, N, zone = D['P'], D['N'], D['zone']; x, y, z = P[:, 0], P[:, 1], P[:, 2]
     col, rough, metal = base_tables(D, ac, (0.3, 0.3, 0.3)); h = np.zeros(len(P), np.float32)
-    le = zone == Z['int_leather']; c = np.where(np.abs(N[:, 2]) > np.abs(N[:, 1]), y, z); ph = np.mod(c, 0.095) - 0.0475
-    h[le] -= 1.2 * line(ph[le], 0.007); st = le & (np.abs(np.abs(ph) - 0.010) < 0.0016); col[st] = lin((0.40, 0.27, 0.17)); h[st] += 0.2
-    big = fbm(P, 9, 3, 51); h[le] += 0.22 * fbm(P[le], 60, 2, 52); col[le] *= (0.88 + 0.24 * big[le])[:, None]; rough[le] += 0.12 * big[le]
+    le = zone == Z['int_leather']; c = np.where(np.abs(N[:, 2]) > np.abs(N[:, 1]), y, z); ph = np.mod(c, 0.120) - 0.060
+    h[le] -= 1.2 * line(ph[le], 0.011)
+    # the walls: a light band under the sill, a coral line, a darker grey by the feet where shoes reach
+    wall = (zone == Z['int_plastic']) & (y > A.FLOOR + 0.02) & (np.abs(N[:, 0]) > 0.6) & (np.abs(x) > 0.56); dn = (A.SILL(z) - y).astype(np.float32); aa = 0.004
+    def put(c, k): col[:] = mix(col, np.broadcast_to(lin(c), col.shape), (k * wall).astype(np.float32))
+    put((0.76, 0.735, 0.68), sstep(0.205 + aa, 0.205 - aa, dn)); put((0.42, 0.43, 0.44), sstep(0.205 - aa, 0.205 + aa, dn)); put(CORAL, sstep(0.205 - aa, 0.205 + aa, dn) * sstep(0.221 + aa, 0.221 - aa, dn)); h[wall] -= 0.5 * (line(dn - 0.205, 0.004) + line(dn - 0.221, 0.004))[wall]
+    big = fbm(P, 9, 3, 51); h[le] += 0.12 * fbm(P[le], 60, 2, 52); col[le] *= (0.95 + 0.10 * big[le])[:, None]; rough[le] += 0.12 * big[le]
     fa = np.isin(zone, (Z['int_carpet'], Z['int_fabric'], Z['int_headliner'])); n1 = vnoise(P[fa], 160, 61); h[fa] += 0.5 * n1; col[fa] *= (0.88 + 0.24 * n1)[:, None]
     pn = np.isin(zone, (Z['int_panel'], Z['int_glare'])); h[pn] += 0.3 * vnoise(P[pn], 260, 71)
     weather_common(D, col, rough, metal, seed=7, dirt=0.6)
@@ -145,11 +150,14 @@ def run(ctx, only=None):
         if only and key not in only:
             continue
         t = time.time(); T.atlas(objs)
-        hide = ('Glass', 'Leg', 'Wheel') if key == 'ext' else ('Glass', 'Leg', 'Wheel')
+        hide = ('Glass', 'Leg', 'Wheel'); wells = [o for o in objs if '.Well' in o.name]
         cache = os.path.join(bpy.app.tempdir, key)
         # each object's padding is written over its neighbours' islands when several share an atlas: bake once with the
         # padding and once without, and keep what each texel's own object says
+        for o in wells: o.location.z -= 40      # (out of the way: closed, they would leave their shade on the belly)
+        bpy.context.view_layer.update()
         B0, B1 = (T.bake('jet', key, objs, T.RES[key], local_ao=key in ('parts', 'up'), hide=hide, margin=m) for m in (10, 0))
+        for o in wells: o.location.z += 40
         own = B1['D'][..., 3:4] > 0.5; D = T.unpack({p: np.where(own, B1[p], B0[p]) for p in B0})
         for kind, a, cs in zip(('base', 'orm', 'nrm'), T.SYNTH[key]('jet', D, ctx), ('sRGB', 'Non-Color', 'Non-Color')):
             T.save_image(f'jet_{key}_{kind}', a, cs)

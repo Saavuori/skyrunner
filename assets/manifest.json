@@ -73,7 +73,7 @@
       "kind": "gltf",
       "required": false,
       "version": 1,
-      "size": 623280
+      "size": 632856
     },
     {
       "id": "aircraft.jet.lod1",
@@ -81,7 +81,7 @@
       "kind": "gltf",
       "required": false,
       "version": 1,
-      "size": 392904
+      "size": 391292
     },
     {
       "id": "env.palm_a",
