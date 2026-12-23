@@ -92,6 +92,7 @@ Veilcrown is found like any island, only from further off
 landing on its strips: the first pays, the hidden one is a find
 arches are solid, their openings aren't, and lakes are water
 a floatplane can alight on the crater lake
+the haze has no line level with the eye, from three heights
 a version-11 save migrates with all its progress and no finds yet
 pay grows with distance, load and difficulty
 every strip's landing difficulty is a level from 1 to 5
