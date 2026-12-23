@@ -30,6 +30,23 @@ Islands with somebody's traces on them, and small life on their shores. Nothing 
 - **Solid:** an aircraft that flies into a house crashes. Trees, rocks, bushes and grass make way for each place without moving any other plant.
 - **Kept small:** a place is one draw (two with its path), fine only within 40 m; the most in view from anywhere is about 21,000 triangles in 13 draws. `tests/sights.test.js` holds that, and that every room can be walked into and out of.
 
+## The Jet Runner: a turbine jet (23 December 2026)
+
+A small jet for two, free to choose like the others: 289 kt flat out, a sustained climb of about 5,100 ft/min near 175 kt, 20
+minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft.js` `jet`).
+
+- **The stick asks for g.** Hands off, it goes on along its line at any speed; hard back is 4 g and no more, however fast. Slow, the
+  wing's angle is held short of the stall: with the stick hard back it mushes, wings level. No swing, no propeller's drag or wash.
+- **The turbine takes its time:** 3 s from idle to 90 %. In the air with the flaps at landing it idles faster and needs 1.8 s; the air
+  brakes stand out meanwhile, take up the push, and fold as the throttle opens. On the wheels it drops to ground idle.
+- **Low and slow, it warns** (seen and heard), from where the speed will be in 2 s and how fast it sinks for the height left. Full
+  power 1.5 s after the warning, from a glide at idle sinking 5 m/s: from 45 m it is saved with 6 m or more to spare (3 m in calm weather's bumps), from 15 m with
+  1 to 3 m. Above about 5 m/s of sink, or later than that, it lands hard. A normal approach is silent.
+- **Strips:** it stops in 164 m of paved runway and 206 m of grass. The menu says "short" or "very short for this jet"; none is barred.
+- Its own model, panel (large figures for speed, height and engine), sound, and wheels that fold by speed. The folding is only drawn:
+  the flight model's wheels are always out, so nobody can land without them.
+- Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
+
 ## A sea with some size (23 December 2026)
 
 The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).

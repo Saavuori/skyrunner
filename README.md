@@ -20,6 +20,7 @@ The tank is full at every start and fills again wherever you stop, on a runway, 
 - **Bush Runner:** a big wing, strong flaps and fat tyres. Slow and steady, and at home on short strips of grass and gravel. It minds a crosswind more than the others.
 - **Tide Runner:** a little flying boat. It lands on the sea, on lakes and on runways, and its wheels look after themselves (G changes that). To leave the water: full power, a little back stick, and let it climb onto the step.
 - **Twin Runner:** two engines, a big tank and a high cruising speed. It is heavy, and it lands fast, so give it a long runway.
+- **Jet Runner:** a small jet for two, more than twice as fast as the others at nearly 290 knots, and it climbs 5,000 feet a minute. Hands off, it flies straight on; pull and it turns as hard as is good for it and no harder. The engine answers a second or two after the throttle, so think ahead. Its wheels fold away by themselves when it is fast. The start menu says which strips are short for it: none is barred.
 
 ## Places
 
@@ -33,7 +34,8 @@ The map doesn't show everything. Land at a new strip and you may hear of a place
 
 - **Two beams** stand over the runway the arrow points to: a bright gold one over the end to land on and a pale one over the far end. Line them up, the bright one nearer, and you are on the runway's line. Flashing lights lead you in.
 - **The round map** at the top right draws the runway the way it lies, with the wind. On final a line of text gives the runway, the wind and the speed to fly.
-- Come in with full flaps at the speed the game gives: just under 60 knots in the Sky Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner. Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway, ease back just before the wheels touch, then tap Brake.
+- Come in with full flaps at the speed the game gives: just under 60 knots in the Sky Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner, 65 in the Jet Runner. Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway, ease back just before the wheels touch, then tap Brake.
+- **The Jet Runner's warning,** *Low and slow: full power*, with two notes: open the throttle at once. In the air with full flaps its air brakes stand out by themselves while the throttle is closed, and fold as you open it.
 - Windsocks show the wind. In a crosswind, point the nose into it on the way in and straighten up with the rudder just before the wheels touch. In *Arcade* the game does that for you.
 
 ## Weather, time and cameras

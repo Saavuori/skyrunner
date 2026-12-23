@@ -61,13 +61,30 @@ export function validateContent(C = CONTENT) {
         if (!/^[a-z][a-z0-9]*$/.test(id)) bad(w, "ids are lower-case letters and digits (saves store them)");
         str(`${w}.name`, a.name); str(`${w}.desc`, a.desc); hex(`${w}.paint`, a.paint);
         int(`${w}.cost`, a.cost, 0); num(`${w}.mass`, a.mass, 300, 5000);
-        for (const k of ["S", "drag", "thrust", "prop", "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
+        for (const k of ["S", "drag", "thrust", ...(a.jet ? [] : ["prop"]), "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 5);
         num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 1 - BASE.crates, 20);
         // a flying boat, and how it stalls and sounds
         if (a.hull !== undefined && C.hull && !C.hull.HULLS[a.hull]) bad(`${w}.hull`, `no hull called ${a.hull} in data/hull.js`);
         for (const u of a.without || []) if (!C.upgrades.UPGRADES.some(x => x.id === u)) bad(`${w}.without`, `${u} is not an upgrade`);
         if (a.hull && !(a.without || []).includes("floats")) bad(`${w}.without`, "a flying boat has no use for floats");
         for (const [k, lo, hi] of [["drop", 0, 2], ["stall", 0, 2], ["pull", 0.1, 0.5], ["settle", 0, 100]]) if (a[k] !== undefined) num(`${w}.${k}`, a[k], lo, hi);
+        // a jet: its turbine, what the stick asks for, its brakes, wheels and low-and-slow warning (flight/jet.js)
+        if (a.jet) {
+            const J = a.jet, W = J.warn, n = (k, v, lo, hi) => num(`${w}.jet.${k}`, v, lo, hi);
+            if (a.prop !== 0 || a.pf !== 0) bad(`${w}.prop`, "a jet has no propeller: prop and pf are 0");
+            if (a.hull) bad(`${w}.hull`, "a jet has no hull");
+            n("idle", J.idle, 0, 0.2); n("lapse", J.lapse, 0, 0.005); n("appr.rpm", J.appr.rpm, 0, 0.5); n("appr.cd", J.appr.cd, 0, 0.4); n("appr.time", J.appr.time, 0.1, 5); n("spool.up[0]", J.spool.up[0], 0.02, 1); n("spool.up[1]", J.spool.up[1], 0, 3); n("spool.ease", J.spool.ease, 0.5, 20); n("spool.down", J.spool.down, 0.05, 3);
+            n("heat[0]", J.heat[0], 30, 200); n("heat[1]", J.heat[1], 0, 225 - J.heat[0]);   // (never the engine-hot warning's 230)
+            n("g[0]", J.g[0], -3, 0); n("g[1]", J.g[1], 2, 6); n("angle[0]", J.angle[0], 0.05, 0.2); n("angle[1]", J.angle[1], J.angle[0], 0.265); n("angle[2]", J.angle[2], 0, 0.12);
+            n("turn", J.turn, 0.5, 1); n("ease", J.ease, 0.1, 5); n("calm[0]", J.calm[0], 0, 3); n("calm[1]", J.calm[1], J.calm[2] + 0.1, 10); n("calm[2]", J.calm[2], 1, 8); n("firm", J.firm, 20, 300);
+            J.save.forEach((v, i) => n(`save[${i}]`, v, 0, 1)); n("brake.cd", J.brake.cd, 0, 0.5); n("brake.lift", J.brake.lift, 0, 1); n("brake.dump", J.brake.dump, 0, 1); n("flap.cd", J.flap.cd, 0, 0.2); n("flap.kt", J.flap.kt, 60, 300);
+            n("warn.slow", W.slow, 1.05, 1.39); n("warn.sink[0]", W.sink[0], 1, 10); n("warn.sink[1]", W.sink[1], 0, 40); n("warn.lead", W.lead, 0, 5); n("warn.over", W.over, 0.05, 5); n("warn.low[1]", W.low[1], 0, 20); n("warn.low[0]", W.low[0], W.low[1], 40); n("warn.high", W.high, 30, 500); n("warn.rpm", W.rpm, 0.1, 1);
+            for (const s of Object.keys(C.islands.SURFACES)) if (s !== "rough") n(`strip.stop.${s}`, J.strip.stop[s], 50, 1000);
+            n("wheels.up", J.wheels.up, 20, 120); n("wheels.down", J.wheels.down, 20, J.wheels.up); n("wheels.low", J.wheels.low, 0, 30); n("wheels.time", J.wheels.time, 0.3, 10);
+            n("strip.short", J.strip.short, 1, 5); n("strip.good", J.strip.good, J.strip.short, 8); n("ride", J.ride, 0.3, 3);
+            if (!Array.isArray(J.at) || J.at.length !== 4) bad(`${w}.jet.at`, "needs the four contact points: right, left, nose, tail"); else J.at.forEach((p, i) => { if (p.length !== 3) bad(`${w}.jet.at[${i}]`, "needs x, y, z"); p.forEach((v, j) => n(`at[${i}][${j}]`, v, -10, 10)); });
+            for (const [k, p] of (J.hard || []).entries()) { str(`${w}.jet.hard[${k}][0]`, p[0]); for (let j = 1; j < 4; j++) n(`hard[${k}][${j}]`, p[j], -10, 10); }
+        }
         if (a.sound) { num(`${w}.sound.pitch`, a.sound.pitch, 0.4, 3); num(`${w}.sound.bark`, a.sound.bark, 1, 8); num(`${w}.sound.gain`, a.sound.gain, 0.2, 2); }
     }
 

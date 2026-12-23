@@ -1,3 +1,4 @@
+import { wheelsStep } from "./flight/jet.js";
 import { Q, V3, clamp, noise } from "./util.js";
 import { FREE, MASS, SP, novice, persist, profile, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
@@ -167,11 +168,13 @@ export function gameTick(dt) {
     // the sea for this wind and weather, before the steps that ride it (world/seastate.js)
     syncSea(wind, wx.kind, wx.gust);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
+    if (SP.jet && state === "fly") wheelsStep(dt);
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
     if (n) missionTick(n * STEP);
-    if (st.flaps > 0 && st.ias > 100 / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", "Above 100 knots the flaps blow back. Slow down before lowering them.", 3); }
+    const flapKt = SP.jet ? SP.jet.flap.kt : 100;
+    if (st.flaps > 0 && st.ias > flapKt / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", `Above ${flapKt} knots the flaps blow back. Slow down before lowering them.`, 3); }
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
     else if (st.feed > 0.95) starveWarned = false;
     if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;

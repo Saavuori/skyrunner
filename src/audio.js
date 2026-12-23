@@ -47,6 +47,29 @@ export function noiseBed(buffer, rate = 1, apart = 1.31) {
     for (const [r, from] of [[rate, 0], [rate * apart, 0.43]]) { const s = ac.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = r; s.connect(g); s.start(0, from * buffer.duration); }
     return g;
 }
+// ---------- the turbine ----------
+// Made here: a whine (two near sines, the fan and its overtone, sliding up with the engine's speed), a roar of noise that
+// grows with the thrust, and under it a low rumble. rpm 0..1 (the share of full thrust), -1 for no jet; inside: from the cabin
+let jet = null;
+export function jetSound(rpm, V, inside) {
+    if (!ac || (rpm < 0 && !jet)) return;
+    if (!jet) {
+        const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+        const voice = type => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = 0; o.connect(g).connect(out); o.start(); return { o, g }; };
+        const band = (type, rate) => { const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = type; g.gain.value = 0; noiseBed(b, rate).connect(f).connect(g).connect(out); return { f, g }; };
+        jet = { out, fan: voice("sine"), over: voice("triangle"), roar: band("lowpass", 1), rumble: band("lowpass", 0.35) };
+        jet.rumble.f.frequency.value = 130;
+    }
+    const t = ac.currentTime, set = (p, v, k = 0.12) => p.setTargetAtTime(v, t, k), on = rpm >= 0, r = Math.max(0, rpm), N = Math.sqrt(0.2 + 0.8 * r);   // N: how fast it turns
+    set(jet.out.gain, on ? (inside ? 0.55 : 1) : 0, 0.2);
+    if (!on) return;
+    set(jet.fan.o.frequency, 900 + 2300 * N); set(jet.fan.g.gain, 0.010 + 0.008 * r);
+    set(jet.over.o.frequency, (900 + 2300 * N) * 1.503); set(jet.over.g.gain, 0.0035 + 0.003 * r);
+    set(jet.roar.f.frequency, 260 + 1500 * r + 3 * V); set(jet.roar.g.gain, 0.012 + 0.11 * r);
+    set(jet.rumble.g.gain, 0.02 + 0.16 * r);
+}
 export function noiseBurst(len, gain, freq) {
     if (!ac) return;
     const n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);

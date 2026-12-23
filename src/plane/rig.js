@@ -4,6 +4,7 @@ import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
 import { inCraftLight } from "../render/landlight.js";
 import { foldTurn } from "./boat.js";
+import { isJet } from "./jet.js";
 import { frameOf } from "./frame.js";
 
 // ---------- the authored aircraft: a glTF model made in Blender (assets/aircraft/, its README is the contract) ----------
@@ -82,8 +83,8 @@ function rigOf(root, gltf, lod, id) {
     const TYRE = frameOf(id).tyre ?? TYRE_BOTTOM;
     const R = { id, root, lod, n, gltf, bladeMats: gltf.userData.bladeMats, surf: {}, props: [], gear: [], ups: [], lights: {}, missing: [] };
     for (const [k, name] of Object.entries(SURFACES)) { R.surf[k] = n[name]; if (!n[name]) R.missing.push(name); else n[name].userData.moves = true; }
-    // propellers: one in the nose, or two on the twin turning opposite ways (its right one is mirrored)
-    const props = n.Prop ? [[n.Prop, 1, n.Spinner, ""]] : [[n.PropL, 1, n.SpinnerL, "L"], [n.PropR, -1, n.SpinnerR, "R"]];
+    // propellers (a jet has none): one in the nose, or two on the twin turning opposite ways (its right one is mirrored)
+    const props = isJet(id) ? [] : n.Prop ? [[n.Prop, 1, n.Spinner, ""]] : [[n.PropL, 1, n.SpinnerL, "L"], [n.PropR, -1, n.SpinnerR, "R"]];
     for (const [node, dir, spinner, side] of props) {
         if (!node) { R.missing.push("Prop" + side); continue; }
         const named = k => node.children.find(c => (c.userData.src || c.name) === k);
@@ -101,7 +102,7 @@ function rigOf(root, gltf, lod, id) {
         if (!node || !wheel) { R.missing.push(node ? w : g); continue; }
         node.userData.moves = true; wheel.userData.moves = true;
         // the tyre's radius: from its axle down to where the tyres touch
-        R.gear.push({ node, wheel, leg: n[l], side, y0: node.position.y, wy0: wheel.position.y, r: node.position.y + wheel.position.y - TYRE, spin: 0 });
+        R.gear.push({ node, wheel, leg: n[l], side, y0: node.position.y, wy0: wheel.position.y, r: node.position.y + wheel.position.y - (side === "N" ? frameOf(id).nose ?? TYRE : TYRE), spin: 0 });
         if (node.userData.fold) wheel.rotation.order = "ZYX";   // folded flat, it still turns about its own axle
     }
     // a flying boat's own moving parts: the openings its wheels fold into (shut by shrinking away), the rudder in the
@@ -111,8 +112,8 @@ function rigOf(root, gltf, lod, id) {
     R.wings = [n.WingR, n.WingL].filter(o => o && o.userData.fold);
     // the cockpit's controls, where they are nodes of their own: they move as the pilot's hands and feet would move them
     R.sticks = [n.StickL, n.StickR].filter(Boolean); R.pedals = ["PedalLL", "PedalRL", "PedalLR", "PedalRR"].map(k => n[k]).filter(Boolean);
-    R.lever = n.Throttle || null; R.wlever = n.WheelLever || null;
-    for (const o of [...R.wells, ...R.wings, ...R.sticks, ...R.pedals, ...[R.wrud, R.lever, R.wlever].filter(Boolean)]) o.userData.moves = true;
+    R.lever = n.Throttle || null; R.wlever = n.WheelLever || null; R.flever = n.FlapLever || null; R.blever = n.BrakeLever || null;
+    for (const o of [...R.wells, ...R.wings, ...R.sticks, ...R.pedals, ...[R.wrud, R.lever, R.wlever, R.flever, R.blever].filter(Boolean)]) o.userData.moves = true;
     if (R.wrud) R.wrud.rotation.order = "YXZ";
     for (const name of LIGHTS) { R.lights[name] = n[name]; if (!n[name]) R.missing.push(name); }
     if (!n.Body) R.missing.push("Body");
@@ -218,6 +219,7 @@ export function poseRig(R, p, dt) {
     for (const s of R.sticks) s.rotation.set(-0.5 * p.elev, 0, -0.45 * (p.ailL - p.ailR) / 2);
     R.pedals.forEach((s, i) => { s.rotation.x = (i < 2 ? 1 : -1) * 0.35 * p.rud; });
     if (R.lever) R.lever.rotation.x = 0.35 - 0.8 * (p.thr || 0);
+    if (R.flever) R.flever.rotation.x = 0.35 - 0.7 * (1 - Math.min(1, Math.abs(p.flap) / 0.6)); if (R.blever) R.blever.rotation.x = -0.35 + 0.7 * (p.brk || 0);
     if (R.wlever) R.wlever.rotation.x = 0.7 * (1 - (p.gear ?? 1));
     for (const q of R.props) q.node.rotation.z += q.dir * p.spin * dt;
     const op = 1 - p.blur * 0.88;

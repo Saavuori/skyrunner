@@ -2,7 +2,7 @@ import { $ } from "../util.js";
 import { AC, persist, save, spec } from "../progress.js";
 import { FLY_WORDS } from "../data/mode.js";
 import { byId, islandOf } from "../world/islands.js";
-import { SURF } from "../world/jobs.js";
+import { SURF, stripSuits } from "../world/jobs.js";
 import { FD, onGateway, wantGateway } from "../world/fields.js";
 import { isNight, applySky, setClock } from "../world/daytime.js";
 import { CHARTED, level, visit } from "../discovery.js";
@@ -38,10 +38,11 @@ export function starts() {
     return [["Islands", G.islands], ["Practice strips, easy to land on", G.practice], ["Found by you", G.found], ["The mainland", G.mainland]].filter(([, l]) => l.length);
 }
 const surface = rw => (SURF[rw.surf] || SURF.paved).name.replace(/ (runway|strip)$/, "");
+const suits = (rw, id) => { const w = stripSuits(rw, AC[id].jet); return w && `, ${w} for this jet`; };
 function pickerHtml() {
     const P = now();
     return `<div class="crafts" role="radiogroup" aria-label="Aircraft">${Object.entries(AC).map(([id, a]) => `<button class="craft${id === P.plane ? " sel" : ""}" role="radio" aria-checked="${id === P.plane}" data-plane="${id}" style="--paint:${a.paint}"><b>${a.name}</b><span>${FLY_WORDS[id] || ""}</span></button>`).join("")}</div>
-        <div class="from"><label><span>Start from</span><select data-from>${starts().map(([g, l]) => `<optgroup label="${g}">${l.map(is => `<option value="${is.rw.id}"${is.rw.id === P.at ? " selected" : ""}>${is.name} (${Math.round(is.rw.len)} m, ${surface(is.rw)})</option>`).join("")}</optgroup>`).join("")}</select></label><button class="alt" data-map>Map</button></div>`;
+        <div class="from"><label><span>Start from</span><select data-from>${starts().map(([g, l]) => `<optgroup label="${g}">${l.map(is => `<option value="${is.rw.id}"${is.rw.id === P.at ? " selected" : ""}>${is.name} (${Math.round(is.rw.len)} m, ${surface(is.rw)}${suits(is.rw, P.plane)})</option>`).join("")}</optgroup>`).join("")}</select></label><button class="alt" data-map>Map</button></div>`;
 }
 // the chooser wherever it is showing
 export function syncPicker() { if (FREE) for (const el of document.querySelectorAll(".picker")) el.innerHTML = pickerHtml(); }
