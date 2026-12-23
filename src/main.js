@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { $, Q, V3, clamp, smooth } from "./util.js";
-import { AC, SP, devMode, reach, save, saves, spec } from "./progress.js";
+import { AC, FREE, SP, devMode, reach, save, saves, spec } from "./progress.js";
 import { EASY, island, islandOf, landH, rwElevAt } from "./world/islands.js";
 import { SURF, approachKt, groundAt, land, rotateKt, runEstimate, stallV, surfaceAt } from "./world/jobs.js";
 import * as delivery from "./world/delivery.js";
@@ -87,6 +87,7 @@ import { biomeAt, familyAt } from "./world/biome.js";
 import { FAMILIES } from "./data/biomes.js";
 import { noiseBurst, seaSound, useContext } from "./audio.js";
 import "./ui/map.js";
+import { flyNow, openFly, starts, syncPicker } from "./ui/freefly.js";
 
 // ---------- render loop ----------
 export { camF };
@@ -227,7 +228,7 @@ function frame0(now) {
     if (atlasOn()) return;
     if (state === "fly") { gameTick(dt); recTick(dt); }
     if (state !== "hangar") followOrigin();
-    if (state === "fly" && devMode()) devmode.landFrame(toHome(st.pos.x, st.pos.z), dt);
+    if (state === "fly" && (devMode() || FREE)) devmode.landFrame(toHome(st.pos.x, st.pos.z), dt);
     if (state === "fly" || state === "replay") adaptQuality(dt);
     if (state === "hangar") { hangarFrame(dt); return; }
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(islandOf(save.at)); dressPlane(); }
@@ -392,6 +393,8 @@ window.__sky = {
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
+    // free flying (src/mode.js): whether it is on, and its chooser
+    FREE, free: { starts, flyNow, open: openFly, sync: syncPicker },
     AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on

@@ -1,5 +1,5 @@
 import { $ } from "./util.js";
-import { DEF, MASS, SP, devMode, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
+import { DEF, FREE, MASS, SP, devMode, novice, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
 import { atHome, setFrame, toHome } from "./world/origin.js";
@@ -19,6 +19,7 @@ import { dressPlane } from "./plane/upgrades.js";
 import { enterHangar, leaveHangar } from "./ui/hangar.js";
 import { hub, resetPick, setHtab } from "./ui/hub.js";
 import { openAtlas } from "./ui/atlas.js";
+import { openFly, syncPicker } from "./ui/freefly.js";
 import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { hullReset } from "./flight/hull.js";
@@ -45,10 +46,11 @@ import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "
 
 // ---------- game flow ----------
 export let state = "menu";
-export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings"];
+export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings", "pFly"];
 // (in flight, body.learn labels the touch controls until the second island is reached)
-export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) { restRing(); document.body.classList.toggle("learn", reach() === 0); } }
+export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) { restRing(); document.body.classList.toggle("learn", novice(1)); } }
 // where the next leg goes: the job aboard, else the strip picked on the map, else the next island along the chain
+// (in free flying: the nearest strip not landed on yet)
 // (at a generated settlement with nothing picked: the nearest other one known, else the strip itself)
 export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islandOf(save.dest) : nextStop();
 // (at a generated settlement: the nearest place to explore, else the nearest charted strip, else the nearest known)
@@ -56,12 +58,12 @@ export const target = () => save.job ? islandOf(save.job.to) : save.dest ? islan
 const NS = { at: null, key: "", t: -1e9, is: null };
 function nextStop() {
     const at = islandOf(save.at);
-    if (!at.gen) return island(reach() + 1);
+    if (!at.gen && !FREE) return island(reach() + 1);
     let sum = 0;
     for (const k in save.places) sum += save.places[k];
     const now = performance.now(), key = `${Object.keys(save.places).length}.${sum}.${save.leads.length}.${save.visited.length}`;
     if (NS.at === at && NS.key === key && now - NS.t < 500) return NS.is;
-    const d = destinations(save, at), e = d.explore[0] || d.paid[0];
+    const d = destinations(save, at), e = FREE ? d.paid.find(p => !save.visited.includes(p.id)) || d.explore[0] || d.paid[0] : d.explore[0] || d.paid[0];
     Object.assign(NS, { at, key, t: now, is: e ? e.is : nearPlaces().find(p => p !== at) || at });
     return NS.is;
 }
@@ -106,6 +108,8 @@ export function spawnOn(is) {
     // generated settlement's strip in a frame of its own
     if (is.gen) setFrame(localFrame(is.u));
     else if (!atHome()) setFrame(homeFrame);
+    // (free flying starts anywhere: the islands round it are built now)
+    if (FREE) landNear(is.gen ? null : is, true);
     const rw = live(is).rw, t = live(target());
     // take off downhill on a sloped strip in light wind, otherwise into the wind when there is any,
     // otherwise towards the next island
@@ -162,8 +166,9 @@ export function play() {
     dressPlane();
     state = "fly"; show(null);
     const L = legText(target(), st.pos.x, st.pos.z);
-    if (reach() === 0) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
+    if (novice(1)) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
     else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
+    else if (FREE) flash(islandOf(save.at).name, `Go where you like. The arrow points to ${L.text}.`, 5);
     else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
 }
 export const dist2 = is => { const rw = live(is).rw; return Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z); };
@@ -182,6 +187,7 @@ export function crash(why, txt) {
 }
 export let arrival = { lines: [], notes: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
 export function arrive(is) {
+    if (FREE) return arriveFree(is);
     // first: a main island beyond the farthest one reached; an easy island's strip pays the first time only
     const id = is.rw.id, known = save.visited.includes(id), first = !is.easy && !is.gen && !is.epic && is.n > reach(), lines = [];
     const R = REWARDS;
@@ -244,10 +250,40 @@ export function arrive(is) {
     arrival = { lines, notes, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads: disc.leads };
     openHub(is, "log");
 }
+// free flying: the landing goes into the log with what it found, the strip becomes the one to start from, and the card
+// (ui/freefly.js) opens over the view. Nothing is paid, no time passes, and the tank is full again.
+function arriveFree(is) {
+    const id = is.rw.id, known = save.visited.includes(id), found = liveTrack ? liveTrack.found.slice() : [], heard = new Set(save.leads.map(l => l.id));
+    visit(save, id);
+    const find = landed(save, id), leads = save.leads.map(l => l.id).filter(l => !heard.has(l));
+    trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, false, true);
+    endTrack(save, "landed", id);
+    if (save.dest === id) save.dest = null;
+    const ld = meas.kind === "landing" && meas.strip === is ? { past: Math.max(0, Math.round(meas.past)), roll: Math.round(Math.hypot(st.pos.x - meas.td.x, st.pos.z - meas.td.z)), len: Math.round(is.rw.len), sink: st.lastSink, word: touchWord(st.lastSink, st.lastDrift).replace(/([a-z])$/, "$1.") } : null;
+    if (ld) { ld.used = ld.past + ld.roll; if (!save.best.ld || ld.roll < save.best.ld) { ld.best = !!save.best.ld; save.best.ld = ld.roll; } }
+    const notes = find ? [`Found: ${find.f.name}. ${find.f.text}`, ...(find.all ? [find.isle.D.complete.text] : [])] : [];
+    chime(find || !known ? [523, 659, 784, 1047] : [523, 784]);
+    save.at = id; save.trips++; save.clock = clock;
+    persist();
+    refreshLand();
+    st.fuel = SP.cap;
+    arrival = { lines: [], notes, ld, to: flight.to, toLen: flight.toLen, at: id, found, leads, first: !known };
+    state = "paused";
+    openFly("landed");
+}
+// from that card back into the aircraft where it stopped, brakes on
+export function taxiOn() {
+    const is = islandOf(save.at);
+    if (runwayUnder() !== is) spawnOn(is); else prepareLeg(is);
+    setBrakeOn(true);
+    state = "fly"; show(null);
+    flash(`Parked at ${is.name}`, "Brakes on. Tap Brake to let go, and taxi where you like.", 4);
+}
 // ---------- the ground operations hub (ui/hub.js) ----------
 // Open the hub on the strip the plane stands on: after a landing (arrive, which pays first), or again from the pause
 // menu while parked. Either way the tank is filled; nothing is paid twice.
 export function openHub(is, tab) {
+    if (FREE) { save.at = is.rw.id; persist(); state = "paused"; return openFly("landed"); }
     save.at = is.rw.id; persist();
     st.fuel = SP.cap;
     state = "hangar";
@@ -354,14 +390,24 @@ export function teleportAir(u) {
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
 // the pause menu offers the ground operations hub while the plane is parked on a strip
-export function pauseGame() { if (state !== "fly") return; state = "paused"; $("bHub").style.display = parkedOn() ? "" : "none"; show("pPause"); }
-export function resumeGame() { if (state !== "paused") return; state = "fly"; show(null); }
+export function pauseGame() { if (state !== "fly") return; state = "paused"; $("bHub").style.display = !FREE && parkedOn() ? "" : "none"; show("pPause"); }
+export function resumeGame() { if (state !== "paused") return; if ($("pFly").classList.contains("on") && $("flyBack").hidden) return taxiOn(); state = "fly"; show(null); }
 $("bResume").onclick = resumeGame;
 // the map in flight (the pause menu's Map, or M): read only, with the flight so far; closing it leaves the game paused
 export function openFlightMap() {
     if (state === "fly") pauseGame();
     if (state !== "paused") return;
-    openAtlas({ mode: "flight", target, wind });
+    // (free flying: the map can also say where to be guided, or start somewhere else)
+    openAtlas(FREE ? { mode: "flight", target, wind, onDest: guideTo, onClearDest: () => guideTo(null), onStart: id => { save.at = id; if (islandOf(id).gen) visit(save, id); persist(); play(); } } : { mode: "flight", target, wind });
+}
+// free flying, in the air: strip `id` is the one to be guided to from now on (null: the nearest not landed on yet). The
+// wind stays the one the flight is in, and the approach beacons turn to it.
+function guideTo(id) {
+    save.dest = id; NS.at = null;
+    persist(); refreshLand();
+    const t = live(target());
+    t.wind = { from: wind.from, spd: wind.spd };
+    setAppr({ n: t.n, s: landingSense(t, st.pos.x, st.pos.z) });
 }
 $("bMap").onclick = openFlightMap;
 $("bHub").onclick = () => { const on = parkedOn(); if (on && state === "paused") openHub(on, "missions"); };
@@ -385,18 +431,21 @@ export function syncToggles() {
     document.body.classList.toggle("manual", !profile().autoTrim);
     applyLayout();
     restRing();
+    if (FREE) { $("progress").textContent = devMode() ? "Developer mode: the whole map" : ""; $("bPlay").textContent = "Fly"; return syncPicker(); }
     $("progress").textContent = [reach() ? `${reach() + 1} islands reached · ${save.coins} coins` : "", devMode() ? "developer mode: upgrades free, whole map" : ""].filter(Boolean).join(" · ");
     $("bPlay").textContent = reach() ? "Continue" : "Fly";
 }
 $("bSet1").onclick = () => openSettings("pMenu");
 $("bSet2").onclick = () => openSettings("pPause");
+const RESET = FREE ? "Start afresh" : "Reset progress";
+$("bReset").textContent = RESET;
 let resetArm = false;
 $("bReset").onclick = () => {
-    if (!resetArm) { resetArm = true; $("bReset").textContent = "Tap again to erase everything"; return; }
+    if (!resetArm) { resetArm = true; $("bReset").textContent = FREE ? "Tap again to forget every place you found" : "Tap again to erase everything"; return; }
     const keep = Object.fromEntries(SETTINGS.filter(k => save[k] !== undefined).map(k => [k, save[k]]));
     dropTrack();
     setSave(Object.assign(JSON.parse(JSON.stringify(DEF)), keep)); setClock(save.clock); persist(); spec(); dressPlane();
-    resetArm = false; $("bReset").textContent = "Reset progress";
+    resetArm = false; $("bReset").textContent = RESET;
     refreshLand(); spawnOn(island(0)); state = "fly"; show(null);
 };
 syncToggles();
@@ -404,7 +453,10 @@ syncToggles();
 // ---------- save slots, export and import ----------
 // The menu's three slots: picking one loads its game (and its island) behind the menu; Export saves the slot in use
 // as a file, Import loads a file into it (asking first if the slot has a game in it).
-const slotText = n => { const s = saves.summary(n); return `${n + 1} · ${s ? `${s.islands} island${s.islands > 1 ? "s" : ""} · ${s.coins} coins` : "new game"}`; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+// (free flying says what each slot has found)
+const freeWords = s => `${plural(s.visited || s.islands, "place")} visited${s.finds ? `, ${plural(s.finds, "secret")}` : ""}`;
+const slotText = n => { const s = saves.summary(n); if (FREE) return `${n + 1} · ${s ? freeWords(s) : "new"}`; return `${n + 1} · ${s ? `${s.islands} island${s.islands > 1 ? "s" : ""} · ${s.coins} coins` : "new game"}`; };
 let importing = null;
 function syncSlots(note = saveNote) {
     for (let n = 0; n < SLOTS; n++) { $("bSlot" + n).textContent = slotText(n); $("bSlot" + n).classList.toggle("sel", n === saves.slot); }
@@ -433,7 +485,7 @@ $("bExport").onclick = () => {
     syncSlots(`Slot ${saves.slot + 1} saved as ${a.download}.`);
 };
 // the slot's old game stays behind as its backup until the next save, so one mistaken import can still be undone by hand
-const doImport = s => { saves.persist(s); loadGame(saves.load().save, `Imported into slot ${saves.slot + 1}.`); };
+const doImport = s => { saves.adopt(s); loadGame(saves.load().save, `Imported into slot ${saves.slot + 1}.`); };
 $("bImport").onclick = () => {
     if (importing) return doImport(importing);
     $("fImport").value = ""; $("fImport").click();
@@ -445,7 +497,8 @@ $("fImport").onchange = async () => {
     try { s = saves.importText(await f.text()); } catch (e) { return syncSlots(e.message); }
     const cur = saves.summary(saves.slot);
     if (!cur) return doImport(s);
-    syncSlots(`The file has ${reachOf(s.visited) + 1} islands and ${s.coins} coins; slot ${saves.slot + 1} has ${cur.islands} and ${cur.coins}. Tap Import again to replace it.`);
+    if (FREE) syncSlots(`The file has ${freeWords({ visited: s.visited.length, finds: s.finds.length })}; slot ${saves.slot + 1} has ${freeWords(cur)}. Tap Import again to replace it.`);
+    else syncSlots(`The file has ${reachOf(s.visited) + 1} islands and ${s.coins} coins; slot ${saves.slot + 1} has ${cur.islands} and ${cur.coins}. Tap Import again to replace it.`);
     importing = s; $("bImport").textContent = `Replace slot ${saves.slot + 1}`;
 };
 syncSlots();

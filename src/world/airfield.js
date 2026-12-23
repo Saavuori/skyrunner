@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
 import { landH } from "./islands.js";
-import { DEF, devMode, reach, save } from "../progress.js";
+import { DEF, FREE, devMode, reach, save } from "../progress.js";
 import { EASY, island, islandOf } from "./islands.js";
 import { land, setLand } from "./jobs.js";
 import { canvas, canvasTex, lightSprites, lin, scene, std, tileNoise } from "../render/graphics.js";
@@ -372,13 +372,14 @@ onAirfieldModels(() => {
         is.mesh.add(buildRunway(is));
     }
 });
-// developer mode: the home islands near the aircraft, built however far the player has got (devmode.js)
+// developer mode and free flying: the home islands near the aircraft, built however far the player has got (devmode.js)
 export const extraLand = new Set();
 export function refreshLand(rebuild) {
-    if (!devMode()) extraLand.clear();
+    if (!devMode() && !FREE) extraLand.clear();
     const want = new Set();
     const max = reach();
-    for (let k = Math.max(0, max - 1); k <= max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= max + 1) want.add(island(EASY + k)); }
+    // (in free flying any island can come next: those near the aircraft, not those next along the chain)
+    if (!FREE) for (let k = Math.max(0, max - 1); k <= max + 2; k++) { const is = island(k); want.add(is); is.islets.forEach(t => want.add(t)); if (k <= max + 1) want.add(island(EASY + k)); }
     const at = islandOf(save.at);
     if (!at.gen) want.add(at);
     // where the load aboard goes, and the strip picked to fly to (the hub's Fly to list or the map); the generated

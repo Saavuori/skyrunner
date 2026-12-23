@@ -1,5 +1,5 @@
 import { Q, V3, clamp, noise } from "./util.js";
-import { MASS, SP, persist, profile, reach, save } from "./progress.js";
+import { FREE, MASS, SP, novice, persist, profile, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
 import { buzzGear, buzzTouchdown } from "./ui/haptics.js";
 import { TYPE_NAMES, byId, rwLocal } from "./world/islands.js";
@@ -48,7 +48,7 @@ function approachCue(t) {
     if (shower) cues.push(`<span class="w">shower near the field</span>`);
     cues.push(`<span>flaps 30 · ${approachKt(MASS + st.cargo)} kt</span>`);
     setCue(cues.join(" "), t);
-    if (reach() < 2) flash("On final", `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}`, 7);
+    if (novice(2)) flash("On final", `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}`, 7);
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 // The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,
@@ -97,7 +97,7 @@ function explore() {
     else flash("Islet charted", "No airstrip on it. On your map now.", 3);
 }
 // a hidden thing found (src/finds.js record): its name, its line and what it paid
-export function foundMsg(r) { chime(r.all ? [523, 659, 784, 1047, 1319] : [659, 784, 1047]); flash(`Found: ${r.f.name}`, `${r.f.text} +${r.f.coins} coins.${r.all ? ` ${r.isle.D.complete.text} +${r.isle.D.complete.coins} coins.` : ""}`, r.all ? 12 : 8); }
+export function foundMsg(r) { chime(r.all ? [523, 659, 784, 1047, 1319] : [659, 784, 1047]); const paid = n => FREE ? "" : ` +${n} coins.`; flash(`Found: ${r.f.name}`, `${r.f.text}${paid(r.f.coins)}${r.all ? ` ${r.isle.D.complete.text}${paid(r.isle.D.complete.coins)}` : ""}`, r.all ? 12 : 8); }
 // where to draw the plane this frame: between the last two steps in flight (and frozen there while paused),
 // exactly where it is otherwise; more than 30 m from one step to the next can only be a teleport
 export function drawnPose(live) {
@@ -145,7 +145,7 @@ function overIsle() {
     // (a flying boat minds its own wing tips: flight/hull.js)
     if (SP.hull) return;
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
-    if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. Fit floats and you could land here; on wheels only the airstrips are safe.");
+    if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. " + (FREE ? "The Tide Runner could have landed here; on wheels only the land will do." : "Fit floats and you could land here; on wheels only the airstrips are safe."));
 }
 export function gameTick(dt) {
     readControls(dt);
@@ -212,13 +212,15 @@ export function gameTick(dt) {
             const dr = st.lastDrift = st.drift, side = dr > sideLimit();
             st.lastHeavy = sk > sinkLimit() || side;
             if (st.lastHeavy) buzzGear();
-            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: the gear took a side load and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
-            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out and needs repairs${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
+            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: ${FREE ? "hard on the gear" : "the gear took a side load and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
+            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out${FREE ? "" : " and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
             else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
             else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
         }
     }
     if (V > 4) st.parked = false;
+    // free flying: the tank fills wherever the aircraft stops, on land or water, so an empty one never ends the flight
+    if (FREE && st.airT === 0 && (st.thr < 0.35 || st.fuel <= 0) && st.fuel < SP.cap * 0.98 && V < (st.afloat ? 3 : 1)) { const dry = st.fuel <= 0; st.fuel = SP.cap; if (st.afloat || dry) flash("Tank full", "Take off when you like.", 3); }
     // stopping after a landing is an arrival (ground operations open); stopping again while taxiing is not: the hub
     // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
@@ -226,7 +228,7 @@ export function gameTick(dt) {
         const on = runwayUnder();
         if (meas.kind === "landing") {
             if (on) return arrive(on);
-            flash("Off the runway", "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+            flash("Off the runway", FREE ? "Nice spot. The tank is full again: take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
         }
     }
     const t = target(), td = dist2(t);

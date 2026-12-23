@@ -1,11 +1,15 @@
 // Flight-model checks: run the real game in headless Chromium and step its simulation directly.
 //   node tests/flight.test.js
+//   node tests/flight.test.js --part 2/7 [--out part-2.json]   one part of them, on a page of its own (tests/parts.js)
 // Needs Playwright (with its Chromium). three.js is in vendor/, so no network is needed apart from the fonts.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const url = require("url");
+const { PARTS, partFrom } = require("./parts.js");
+const { playing } = require("./mode.js");
+const { freeTest } = require("./free.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -472,12 +476,25 @@ async function openGame(p, url) {
     return `the game didn't start (${nav || "document " + state}); still loading: ${left.join(", ") || "nothing"}${said.length ? "; errors: " + said.join(" | ") : ""}`;
 }
 
-const results = [];
-function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`); }
+// the whole suite, or with --part one part of it: only that part's sections run, on a freshly opened page. A section's
+// body is a block of its own (not indented, to keep the history readable), so nothing can lean on a section before it
+// by a variable; what sections share stands before the first one
+const PART = partFrom(process.argv.slice(2)), met = [], started = Date.now();
+function section(name) {
+    if (met.includes(name) || !PARTS.some(p => p.includes(name))) throw new Error(`section "${name}" must be in tests/parts.js, and here once`);
+    met.push(name);
+    if (!PART) return true;
+    const runs = PART.sections.includes(name);
+    if (runs) console.log(`----  ${name} (${Math.round((Date.now() - started) / 1000)} s)`);
+    return runs;
+}
+
+const results = [], named = [];
+function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`); }
 
 (async () => {
     const srv = await serve();
-    const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const browser = playing("full", await chromium.launch({ args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }));
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -492,6 +509,16 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // the post effects cost SwiftShader a lot per frame: off for the game's tests (addonCheck draws each chain)
     await page.evaluate(() => Object.assign(window.__sky.save.fx, { aa: "off", ao: false, bloom: false, lens: false }));
 
+    // an old player's save (version 1), for the save checks and the menu's
+    const v1text = fs.readFileSync(path.join(__dirname, "fixtures", "save-v1.json"), "utf8").trim();
+    // the world's maths as stored, for the checks of it in Node, here and on WebGPU
+    const golden = fs.readFileSync(path.join(ROOT, "tests/fixtures/determinism.json"), "utf8"), goldenObj = JSON.parse(golden);
+    // the first place two probes differ, for the report
+    const differ = (a, b, at = "") => { if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b) ? null : `${at || "value"}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = differ(a[k], b[k], at ? `${at}.${k}` : k); if (d) return d; } return null; };
+    // JSON writes every number so that it reads back to the same bits: equal text is equal numbers
+    const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b), J = o => JSON.parse(JSON.stringify(o));
+
+    if (section("flight")) {
     const slow = await page.evaluate(() => T.takeoff(1 / 30)), fast = await page.evaluate(() => T.takeoff(1 / 144));
     check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
     check("same physics at any frame rate", slow && fast && Math.abs(slow.m - fast.m) / slow.m < 0.03, `${slow && slow.m} m at 30 fps, ${fast && fast.m} m at 144 fps`);
@@ -658,7 +685,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("the clock runs in flight", Math.abs(tod.ran - 0.2) < 0.01, `a minute on the runway moves the clock on ${(tod.ran * 60).toFixed(0)} minutes`);
     // the night sky, the runway glows and the landing light render
     await page.evaluate(() => { __sky.clock = 22; __sky.respawn(); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); __sky.clock = 9; });
+    }
 
+    if (section("islands")) {
     const easy = await page.evaluate(() => {
         const s = __sky, out = { bad: [], dists: [] }, all = [];
         for (let m = 0; m < 14; m++) { const b = s.island(m); all.push(b, ...b.islets); }
@@ -723,8 +752,10 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `paved take-off ${m(P.tide.paved)} m, held up at idle it never reaches the angle where the others let go, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
+    }
 
 
+    if (section("replay")) {
     // a replay of the last seconds plays from beside the strip and hands back to where it started
     const rpl = await page.evaluate(() => {
         const s = __sky; s.respawn(); s.setWeather("calm"); s.setWind(0);
@@ -746,7 +777,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         return { top, low, back };
     });
     check("slow frames lower the resolution", aq.low < aq.top && aq.back === aq.top, `pixel ratio ${aq.top} → ${aq.low.toFixed(2)} at 20 fps → ${aq.back.toFixed(2)} at 60 fps`);
+    }
 
+    if (section("scene")) {
     // the cockpit view draws the full panel
     await page.evaluate(() => { __sky.respawn(); __sky.setCam("cockpit", true); for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 100); __sky.setCam("chase", true); });
 
@@ -787,7 +820,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     });
     const sm = /^(\d+) fps[\s\S]*?(\d+) draws/.exec(stats.text);
     check("the frame-stats readout reports fps and draw calls", stats.hidden && stats.shown && stats.off && !!sm && Math.abs(+sm[1] - 50) <= 1 && +sm[2] > 10, stats.text.replace(/\n/g, " | "));
+    }
 
+    if (section("hub")) {
     // developer mode (Settings, Flying): upgrades and aircraft cost nothing and the coins stay as they are; switched
     // off, the prices are back and what was bought is kept
     const dev = await page.evaluate(() => {
@@ -863,7 +898,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("a purchase takes a confirming tap", hub.armed.lv === 0 && /^Confirm · \d+ coins$/.test(hub.armed.text) && hub.bought === 1, `first tap "${hub.armed.text}", second tap bought ${hub.bought} level`);
     check("an overload blocks the take-off and says why", hub.block.disabled && /Overloaded: 9 crates/.test(hub.block.text), hub.block.text);
     check("a strip without a hangar shows upgrades as unavailable", hub.noHangar.nav && /no hangar/.test(hub.noHangar.why) && hub.noHangar.button, hub.noHangar.why);
+    }
 
+    if (section("map")) {
     // ---------- Release 2: the exploration map (discovery.js, tracks.js, ui/atlas.js) ----------
     // a new game knows its home strip and the leads to the next islands, nothing else; scripted positions sight, chart
     // and visit a place, in that order, and the states never go back; the real flight loop charts a place flown low over
@@ -891,9 +928,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         // the real flight: over Gull Rock, low, for a few seconds, from a save that has only sighted it
         const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest }));
         Object.assign(sv, { places: { "home.island.00": 3, [is1.id]: D.SIGHTED }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null });
-        s.respawn(); s.setWeather("calm"); s.setWind(0);
-        const y = s.landH(is1, is1.x, is1.z) + 250;
-        s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
+        const y = s.landH(is1, is1.x, is1.z) + 250, over = () => {
+            s.respawn(); s.setWeather("calm"); s.setWind(0);
+            s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
+        };
+        // (the first time near a charted strip the plane is heading for, the "On final" cue takes the message's place, once
+        // for each strip: it is had here first, with Gull Rock charted, so that the message read below is the charting's)
+        sv.places[is1.id] = D.CHARTED; over(); for (let i = 0; i < 6; i++) s.tick(1 / 60);
+        s.tracks.dropTrack(); sv.places = { "home.island.00": 3, [is1.id]: D.SIGHTED }; over();
         for (let i = 0; i < 60 * (DD.CHART.hold + 1.5); i++) s.tick(1 / 60);
         out.flown = { lv: D.level(sv, is1.id), found: (s.tracks.live || { found: [] }).found.join(), msg: document.getElementById("msg").textContent, y: Math.round(s.st.pos.y) };
         out.saved = JSON.parse(localStorage.getItem("skyrunner-v2-slot0") || "{}").places;
@@ -1055,7 +1097,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
     check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 12 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
+    }
 
+    if (section("epic")) {
     // ---------- the authored islands (data/epic.js, world/epic.js, finds.js) ----------
     // the ground agrees with what stands on it: every strip level and with a clear way in, every gate open (no ground and
     // no solid rock in it), the rivers running downhill in their beds and the lakes held by their shores
@@ -1237,7 +1281,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         return { lost: Object.keys(old).filter(k => k !== "version" && k !== "leads" && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, finds: JSON.stringify(sv.finds), lead: sv.leads.some(l => l.id === "epic.veilcrown"), kept: old.leads.every(l => sv.leads.some(m => m.id === l.id)), problems: S.problems(sv) };
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v11.json"), "utf8"));
     check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 12 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
+    }
 
+    if (section("deliveries")) {
     // ---------- deliveries: a destination, a load, and what it pays (world/delivery.js, data/pay.js, the hub) ----------
     // the pay grows with the distance, the load and the strip's difficulty, and nothing is paid without a load; every
     // strip's difficulty is a level from 1 to 5, the practice strips the easiest
@@ -1373,7 +1419,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 12 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
+    }
 
+    if (section("bases")) {
     // ---------- Releases 5 and 6, simplified: owning airstrips and repositioning between them (src/bases.js) ----------
     // the rules on plain saves: a strip you have landed at can be bought once, for its price, if you can pay; a
     // practice strip, a hub or a port can't, each with a reason; selling gives back a share and never Home Key; at most
@@ -1524,7 +1572,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `Home Key's card: "${rp.card.slice(0, 100)}"; its Reposition opens the preview in the hub; in flight no button`);
     check("a home base is chosen without moving, and everything survives a save and load", rp.home.home === "home.strip.03" && rp.home.at && rp.loaded.at === "home.strip.03" && rp.loaded.home === "home.strip.03" && rp.loaded.moves === 1 && rp.loaded.bases && rp.loaded.coins && rp.loaded.clock,
         `home ${rp.home.home}, still at the same strip; loaded at ${rp.loaded.at} with the strips, the move, the coins and the clock`);
+    }
 
+    if (section("controls")) {
     // ---------- step 1b: control profiles, input, cameras, batching ----------
     // the profiles: Arcade flies balanced turns by itself, Pilot leaves the rudder to you; Simulation runs its systems
     const prof = await page.evaluate(() => {
@@ -1667,7 +1717,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         return { on, off, first: calls[0], gear };
     });
     check("vibration on touchdown", hp.on >= 1 && hp.off === 0 && typeof hp.first === "number" && hp.gear, `${hp.on} buzz at touchdown (${hp.first} ms), ${hp.off} with vibration off; gear damage buzzes too`);
+    }
 
+    if (section("cameras")) {
     // every camera draws without errors; C cycles them; dragging looks round and springs back; the landing camera
     // takes over near the destination
     const cams = await page.evaluate(() => {
@@ -1694,7 +1746,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `${allCams.join(", ")}; the cockpit shows only in the cockpit view; the landing camera falls back to the chase camera far out and takes over on final`);
     check("C cycles the cameras, free-look springs back", cams.cycle.join() === "cockpit,wing,tail,nose,orbit,landing,chase" && cams.looked > 0.5 && Math.abs(cams.back) < 0.02,
         `C: ${cams.cycle.join(" → ")}; dragged the head round ${(cams.looked * 57.3).toFixed(0)}°, ${(cams.back * 57.3).toFixed(1)}° 1.5 s after letting go`);
+    }
 
+    if (section("director")) {
     // the replay director cuts between angles, and C moves it on
     const dir = await page.evaluate(() => {
         const s = window.__sky; s.respawn(); s.setWeather("calm"); s.setWind(0);
@@ -1709,7 +1763,12 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     });
     check("the replay director cuts between angles", dir.seen.length >= 3 && dir.k0 !== dir.k1 && dir.done,
         `${dir.shots.length} shots planned (${dir.shots.join(", ")}); seen ${dir.seen.join(", ")}; C cut from ${dir.k0} to ${dir.k1}`);
+    }
 
+    if (section("aircraft")) {
+    // the plane flown wears its authored model by now: it is fetched in the background, and until it is in the procedural
+    // one stands in for it, merged another way (in the whole run it came in long ago; a part may start here)
+    await page.evaluate(() => window.__sky.wantModels(window.__sky.save.plane));
     // static batching: the plane's fixed parts are merged, which cuts its draw calls, and it looks the same
     const bat = await page.evaluate(() => {
         const s = window.__sky, P = s.plane;
@@ -1853,7 +1912,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     check("from the seat the spinner is hidden and no propeller disc hangs in the windscreen", Object.values(ac.seat).every(o => o.seen.length === 0 && o.discs && o.proc),
         Object.entries(ac.seat).map(([k, o]) => `${k}: ${o.seen.length ? "spinner seen" : o.first ? `spinner behind ${o.first}` : "propellers on the wings"}, disc ${o.discs ? "hidden" : "drawn"}, procedural cockpit ${o.proc ? "hidden" : "drawn"}`).join("; "));
     check("the cockpit camera sits behind the panel", ac.eye.behindPanel && ac.eye.abovePanel, `eye at y ${ac.eye.y}, z ${ac.eye.z} in the model; the panel at z ${ac.eye.panelZ}`);
+    }
 
+    if (section("content")) {
     // ---------- content, the fixed step, saves, assets and add-ons ----------
     // all the content in src/data/ passes its checks, and the checks do catch mistakes
     const content = await page.evaluate(async () => {
@@ -1869,17 +1930,14 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     const want = ["aircraft.bush.mass", "hull.tide.hump", "aircraft.tide.without", "upgrades.engine.looks", "weather.FORECAST.open", "missions.CRATE", "pay.PAY.perKgKm", "pay.LEVELS.4.mult", "pay.LEVELS.1.mult", "pay.DIFFICULTY.surface.grass", "pay.LANDING.heavy", "islands.TYPES.rocky.palette.lava", "scenery.FLORA.beach palms.plants.palm_z", "geo.DRAINAGE.fine", "services.SERVICES.upgrades.needs", "terrain.TIERS.balanced.cells", "terrain.HEIGHT.home.cap", "bases.FIXES.hangar.adds", "bases.KINDS.hub.price", "bases.REPOSITION.perKm"];
     const missed = want.filter(w => !content.caught.some(e => e.startsWith(w)));
     check("the content checks catch mistakes", missed.length === 0, missed.length ? "missed " + missed.join(", ") : `${content.caught.length} problems found in a copy with twenty mistakes, six of them in the pay table and the crate, three in the airstrips' table`);
+    }
 
+    if (section("world")) {
     // ---------- the world's deterministic foundation (world/dmath.js, world/planet.js, world/ids.js) ----------
     // the maths, hashes, noise, streams, tile IDs and the home archipelago at known inputs: the same numbers in Node
     // and in the browser, and the same as the stored ones (tests/fixtures/determinism.json)
-    const golden = fs.readFileSync(path.join(ROOT, "tests/fixtures/determinism.json"), "utf8"), goldenObj = JSON.parse(golden);
     const nodeProbe = (await import(url.pathToFileURL(path.join(ROOT, "tests/determinism-probe.js")).href)).probe();
     const pageProbe = await page.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
-    // the first place two probes differ, for the report
-    const differ = (a, b, at = "") => { if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b) ? null : `${at || "value"}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = differ(a[k], b[k], at ? `${at}.${k}` : k); if (d) return d; } return null; };
-    // JSON writes every number so that it reads back to the same bits: equal text is equal numbers
-    const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b), J = o => JSON.parse(JSON.stringify(o));
     check("the world's maths matches the stored values in Node", sameAs(nodeProbe, goldenObj), differ(J(nodeProbe), goldenObj) || `${golden.length} bytes of heights, hashes, noise, streams, tile IDs and strips, every bit the same`);
     check("the world's maths is the same in the browser as in Node", sameAs(pageProbe, nodeProbe) && sameAs(pageProbe, goldenObj), differ(J(pageProbe), J(nodeProbe)) || differ(J(pageProbe), goldenObj) || "Chromium and Node agree on every number, and with the stored values");
     // the strips: groundAt (what the wheels meet) is exactly the strip's own height all along every strip near home.
@@ -1952,7 +2010,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("world generation uses only the deterministic maths", hits.length === 0 && stale.length === 0 && caught && checked.includes("islands.js") && checked.includes("jobs.js"),
             hits.length ? `Math functions in ${hits.join(", ")}` : stale.length ? `exempt but gone: ${stale.join(", ")}` : !caught ? "the check misses what it should catch" : `${checked.join(", ")} checked; exempt: ${Object.keys(EXEMPT).join(", ")}`);
     }
+    }
 
+    if (section("planet")) {
     // ---------- the planet: macro-geography, climate and drainage (world/geo.js, climate.js, drainage.js) ----------
     {
         const imp = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
@@ -2044,7 +2104,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("a macro-region's drainage takes under 4 s", tA < 4000 && tB < 4000, `${tA.toFixed(0)} ms and ${tB.toFixed(0)} ms in Node, the planet's coarse passes already built`);
         check("macro-regions are kept in memory by tile and generator version", Dr.macroDrainage(A) === ra && Dr.drainageKey(A) === `${P.GENERATOR_VERSION}:${P.encodeTile(A)}`, `key ${Dr.drainageKey(A)}`);
     }
+    }
 
+    if (section("stream")) {
     // ---------- step 5a-3: the streamed terrain (world/height.js, tilegen.js, stream.js, origin.js) ----------
     {
         const imp = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
@@ -2305,7 +2367,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `60 hops of 6 km: at most ${strm.long.most} tiles kept (budget ${strm.long.cache}, hard cap ${strm.long.cache + 8}; ${strm.long.evicted} let go), ${strm.long.meshes} in the batch (${strm.long.slots} of its ${strm.long.capacity} slots used), ${strm.long.inScene} objects in the scene, ${strm.long.mb} MB`);
     check("without workers the main thread makes the tiles", strm.fallback.failed && strm.fallback.mode === "main thread" && strm.fallback.drawn > 20 && strm.fallback.frames > 0 && strm.home,
         `workers refused: ${strm.fallback.drawn} tiles drawn in ${strm.fallback.frames} frames on the ${strm.fallback.mode}; back home after a respawn: ${strm.home}`);
+    }
 
+    if (section("saves")) {
     // save version 5 in detail: old island numbers, easy islands, a damaged max, and a version-5 save left alone
     const m5 = await page.evaluate(async () => {
         const S = await import("/src/save.js"), M = s => S.MIGRATE[4](JSON.parse(JSON.stringify(s)));
@@ -2339,7 +2403,6 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
 
     // saves: a version-1 save moves into slot 1 whole, a damaged save comes back from its backup, slots stay apart,
     // and export and import go both ways
-    const v1text = fs.readFileSync(path.join(__dirname, "fixtures", "save-v1.json"), "utf8").trim();
     const sv = await page.evaluate(async v1text => {
         const S = await import("/src/save.js"), out = {}, v1 = JSON.parse(v1text);
         const m = S.memoryStore({ [S.V1_KEY]: v1text }), first = S.saveStore(m).load();
@@ -2395,7 +2458,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         `slots hold ${sv.apart.map(c => c === null ? "nothing" : c + " coins").join(", ")}; settings shared; slot ${sv.remembered + 1} remembered`);
     check("export and import", sv.round.coins === 111 && sv.round.visited === "home.strip.00,home.strip.01,home.strip.02" && sv.v1import === 1375 && sv.refused.every(e => e !== "accepted") && sv.newer.coins === 50 && sv.newer.wrote === false && sv.newer.same,
         `round trip ${sv.round.coins} coins; a version-1 file imports; refused: ${sv.refused.join(" / ")}; a newer game's save is read but not overwritten`);
+    }
 
+    if (section("menu")) {
     // the same in the real menu: an old player's save on first start, the slot buttons, Export and Import
     {
         const ctx = await browser.newContext({ acceptDownloads: true }), sp = await ctx.newPage(), perr = [];
@@ -2437,7 +2502,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await ctx.close();
     }
+    }
 
+    if (section("phone")) {
     // the map on a phone: discoveries survive a reload; in portrait the map pans with a finger, zooms with a pinch, and a
     // tap opens a place's panel as a bottom sheet; every control is a 44 px target inside the screen; in landscape the
     // panel moves to the side
@@ -2540,7 +2607,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await ctx.close();
     }
+    }
 
+    if (section("nomodels")) {
     // the aircraft models fail to download: the game starts with the procedural plane, which flies and is dressed
     {
         // no service worker here: on a busy PC it had the page before the models were asked for, and its own fetches get past
@@ -2581,7 +2650,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await fctx.close();
     }
+    }
 
+    if (section("settlements")) {
     // ---------- step 5a-5: settlements and airfields on generated land (world/sites.js, world/fields.js) ----------
     {
         const imp = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
@@ -2804,7 +2875,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         check("a version-10 save loads with its upgrades and no floats (save version 12)", m11.lost.length === 0 && m11.version === 12 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
             m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
     }
+    }
 
+    if (section("sea")) {
     // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
     {
         const sea = await page.evaluate(() => {
@@ -3009,7 +3082,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         const hang = await page.evaluate(async () => { const H = await import("/src/ui/hangar.js"), U = await import("/src/data/upgrades.js"); return { missing: U.UPGRADES.filter(u => !H.FOCUS[u.id]).map(u => u.id) }; });
         check("the hangar has a view of every upgrade", hang.missing.length === 0, hang.missing.join(", ") || "all of them");
     }
+    }
 
+    if (section("scenery")) {
     // ---------- step 4b: the island scenery from assets/env/ ----------
     // every model the scenery data names is in the manifest, and every env model in the manifest is named there
     {
@@ -3173,6 +3248,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await sp.close();
     }
+    }
+    if (section("cover")) {
     // (?noepic here and on the pages below that test the chain islands: Veilcrown has its own test, on the GPU)
     // the ground cover (world/cover.js, world/groundcover.js): grass and flowers round the camera, by the ground's rules
     // (nothing on or beside a strip, on its apron, in the sea, on sand or rock), the same clumps in the same spots
@@ -3263,6 +3340,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await gp.close();
     }
+    }
+    if (section("balanced")) {
     // Balanced (a phone) at the strip with the scenery in: the frame draws few enough objects (the CPU cost of a frame
     // on a phone is per object drawn), the ground takes the half-size textures, the props share one atlas
     {
@@ -3292,6 +3371,8 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await bp.close();
     }
+    }
+    if (section("noscenery")) {
     // the scenery fails to download: the islands keep their procedural ground, palms and buildings, and the game flies
     {
         // no service worker here: its own fetches would get past the page's route and download the files anyway
@@ -3317,7 +3398,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await nctx.close();
     }
+    }
 
+    if (section("assets")) {
     // assets: the loading screen waits for the required files, but never for ever and never for a broken one
     {
         const ap = await browser.newPage({ viewport: { width: 800, height: 600 } }), aerr = [];
@@ -3364,7 +3447,9 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         await ctx.close();
     }
+    }
 
+    if (section("addons")) {
     // the vendored add-ons on WebGL2
     const addGL = await page.evaluate(addonCheck);
     check("the add-ons load and the post effects render on WebGL2", !addGL.webgpu && addGL.bad.length === 0 && Object.values(addGL.post).every(v => v === "ok") && Object.values(addGL.chain).every(v => v === "ok"),
@@ -3373,16 +3458,20 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
     // this browser has no WebGPU, so the renderer must have fallen back to WebGL2
     const backend = await page.evaluate(async () => (await import("/src/render/graphics.js")).usingWebGPU);
     check("without WebGPU the game falls back to WebGL2", backend === false, backend ? "WebGPU" : "WebGL2");
+    }
 
+    if (section("webgpu")) {
     // the real WebGPU backend: SwiftShader's Vulkan driver gives Playwright's Chromium a working adapter where it can
-    // (Linux); otherwise the installed Chrome on the real GPU, as tests/shots.js uses
+    // (Linux); otherwise the installed Chrome on the real GPU, as tests/shots.js uses.
+    // On Linux the first needs a Vulkan driver installed (Mesa's, see .github/workflows/tests.yml): without one Chromium
+    // can't make the canvas's shared image, and the WebGPU device is lost after a few frames
     {
         const gerr = [];
         let gpuBrowser = null, gp = null, via = "";
         for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"] }],
             ["installed Chrome", { channel: "chrome", headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] }]]) {
             let b;
-            try { b = await chromium.launch(opts); } catch (e) { continue; }
+            try { b = playing("full", await chromium.launch(opts)); } catch (e) { continue; }
             const p = await b.newPage({ viewport: { width: 480, height: 270 } });
             p.on("pageerror", e => gerr.push(e.message));
             p.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
@@ -3435,11 +3524,19 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
             });
             check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
+            // (the frames of The Blank still waiting to be drawn come first: without a graphics card they are a minute's
+            // work, which would come off the time the Choir's pieces have to come in)
+            await gp.evaluate(async () => { await (await import("/src/render/graphics.js")).renderer.backend.device.queue.onSubmittedWorkDone(); });
             const cho = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
-                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 }; out.in = await s.epic.ready(frame, 90000);
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 };
+                // every piece in: waited for as long as the number left keeps falling (a computer without a graphics card
+                // needs minutes), but not 90 s without a fall, nor more than 400 s in all
+                { const left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
+                    while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await wait(15); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
+                    out.queue = was; out.wait = `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left, the last fall ${((t - fell) / 1000).toFixed(0)} s before the end`; }
                 const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
-                out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; out.queue = out.in.queue; delete out.in; s.freeCam = null; s.state = "fly";
+                out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
             });
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
@@ -3462,11 +3559,23 @@ function check(name, ok, detail) { results.push(ok); console.log(`${ok ? "PASS" 
         }
         if (gpuBrowser) await gpuBrowser.close();
     }
+    }
 
-    check("no page errors", errors.length === 0, errors.join(" | ") || "none");
+    if (section("free")) {
+    // free flying (src/mode.js), on pages of its own: tests/free.test.js
+    await freeTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
+    }
+
+    const unmet = PARTS.flat().filter(n => !met.includes(n));
+    if (unmet.length) throw new Error(`sections in tests/parts.js that are not here: ${unmet.join(", ")}`);
+    // every part must be free of page errors; the check by that name is the last part's, so that it is counted once
+    if (!PART || PART.k === PART.n) check("no page errors", errors.length === 0, errors.join(" | ") || "none");
+    else if (errors.length) { results.push(false); console.log(`FAIL  page errors in this part: ${errors.join(" | ")}`); }
     await browser.close();
     srv.closeAllConnections(); srv.close();
     const failed = results.filter(r => !r).length;
     console.log(failed ? `${failed} of ${results.length} failed` : `all ${results.length} passed`);
+    // written last: a part that stopped half-way leaves no file, and tests/parts.js then fails for it
+    if (PART && PART.out) fs.writeFileSync(PART.out, JSON.stringify({ part: PART.k, of: PART.n, seconds: Math.round((Date.now() - started) / 1000), pageErrors: errors, checks: named }, null, 1));
     process.exit(failed ? 1 : 0);
 })();

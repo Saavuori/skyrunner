@@ -8,6 +8,8 @@
 //   skyrunner-v2              the settings, and which slot is in use
 //   skyrunner-v2-slot0..2     each slot's game: version, savedAt and the fields of DEF that aren't settings
 //   skyrunner-v2-slotN.bak    the slot as it was before the last write, if it was good then
+//   skyrunner-v2-free0..2     free flying's own record beside each slot (src/free.js), in the same format, with its
+//                             own .bak and .bad
 //   skyrunner-v2-slotN.bad    the raw text of a slot that couldn't be read, kept so nothing is ever thrown away
 //   skyrunner-islands-v1      the save before slots (version 1). Moved into slot 1 once, then left alone, so an
 //                             older copy of the game (an old service-worker cache) still finds it
@@ -26,7 +28,7 @@ import { cleanBases, newBases } from "./bases.js";
 
 export const VERSION = 12, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
-export const slotKey = n => `skyrunner-v2-slot${n}`;
+export const slotKey = n => `skyrunner-v2-slot${n}`, freeKey = n => `skyrunner-v2-free${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
 export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, tiltCal: null, tiltSens: 1, haptics: true, layout: {} };
 // The graphics effects (render/post.js): each null to follow the Graphics setting's tier, or the player's own choice
@@ -193,7 +195,8 @@ export function normalize(s) {
     if (!s.owned.includes(START)) s.owned.unshift(START);
     if (!AIRCRAFT[s.plane] || !s.owned.includes(s.plane)) s.plane = START;
     if (!Array.isArray(s.visited)) s.visited = [];
-    if (typeof s.at === "string" && !s.visited.includes(s.at)) s.visited.push(s.at);
+    // (free flying can start at a strip never landed on)
+    if (typeof s.at === "string" && !s.visited.includes(s.at) && s.mode !== "free") s.visited.push(s.at);
     if (!s.places || typeof s.places !== "object" || Array.isArray(s.places)) s.places = {};
     if (!Array.isArray(s.leads)) s.leads = [];
     s.tracks = cleanTracks(s.tracks);
@@ -248,9 +251,12 @@ export function memoryStore(init = {}) {
     return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k), dump: () => Object.fromEntries(m) };
 }
 
-export function saveStore(store) {
+// key: where each slot's game is. Free flying (src/free.js) gives freeKey, and seed(rec): its first record for a slot whose
+// full game is rec (null for none). It then never writes the slots themselves, but for a file the player imports.
+export function saveStore(store, { key = slotKey, seed = null } = {}) {
     const get = k => { try { return store.getItem(k); } catch (e) { return null; } };
     const set = (k, v) => { try { store.setItem(k, v); return true; } catch (e) { return false; } };
+    const read = (n, k = key) => parse(get(k(n))) || parse(get(k(n) + ".bak"));
     let prefs = null;
     try { prefs = JSON.parse(get(PREFS_KEY)); } catch (e) {}
     if (prefs && typeof prefs === "object") { const v = prefs.version; migratePrefs(prefs); if (v !== prefs.version) set(PREFS_KEY, JSON.stringify(prefs)); }
@@ -267,18 +273,18 @@ export function saveStore(store) {
         get slot() { return prefs.slot; },
         // a slot's game with the settings, ready to play; note says what happened if it had to be rescued
         load(n = prefs.slot) {
-            const text = get(slotKey(n)), s = parse(text);
+            const text = get(key(n)), s = parse(text);
             let note = "";
             if (s) return { save: fillSettings(Object.assign(s, settings(prefs))), note };
-            const bak = parse(get(slotKey(n) + ".bak"));
+            const bak = parse(get(key(n) + ".bak"));
             if (text != null) {
                 // damaged: keep the raw text aside, then fall back to the backup, or to a new game if there is none
-                set(slotKey(n) + ".bad", text);
+                set(key(n) + ".bad", text);
                 note = bak ? `Slot ${n + 1}'s save was damaged, so its backup${bak.savedAt ? " from " + new Date(bak.savedAt).toLocaleString() : ""} is back.` : `Slot ${n + 1}'s save was damaged and had no backup: it starts over (the damaged copy is kept).`;
             }
-            const out = bak || fresh();
+            const out = bak || (seed ? seed(read(n, slotKey)) : fresh());
             // write the rescue back at once, so the warning comes up once and not at every start
-            if (text != null) set(slotKey(n), JSON.stringify(game(out)));
+            if (text != null) set(key(n), JSON.stringify(game(out)));
             return { save: fillSettings(Object.assign(out, settings(prefs))), note };
         },
         // write the live save into its slot; the copy it replaces becomes the backup, if it was good
@@ -286,23 +292,37 @@ export function saveStore(store) {
             if (s.newer) return false;   // from a newer game: writing it back would lose what this one doesn't know
             Object.assign(prefs, settings(s), { slot: n });
             set(PREFS_KEY, JSON.stringify(prefs));
-            const was = get(slotKey(n));
-            if (parse(was)) set(slotKey(n) + ".bak", was);
-            return set(slotKey(n), JSON.stringify(game(s)));
+            const was = get(key(n));
+            if (parse(was)) set(key(n) + ".bak", was);
+            return set(key(n), JSON.stringify(game(s)));
         },
         // play another slot from now on (load() it to get its game)
         use(n) { prefs.slot = n; set(PREFS_KEY, JSON.stringify(prefs)); },
         // for the slot picker: null for an empty slot
         summary(n) {
-            const s = parse(get(slotKey(n))) || parse(get(slotKey(n) + ".bak"));
-            return s && { islands: reachOf(s.visited) + 1, coins: s.coins, plane: (AIRCRAFT[s.plane] || AIRCRAFT[START]).name, savedAt: s.savedAt, trips: s.trips };
+            const s = read(n) || (seed && read(n, slotKey));
+            return s && { visited: s.visited.length, finds: (s.finds || []).length, islands: reachOf(s.visited) + 1, coins: s.coins, plane: (AIRCRAFT[s.plane] || AIRCRAFT[START]).name, savedAt: s.savedAt, trips: s.trips };
         },
         // a slot as a file to keep or move to another device
-        exportText(s) { return JSON.stringify({ game: "skyrunner", kind: "save", version: VERSION, exported: new Date().toISOString(), save: game(s) }, null, 1); },
+        // (free flying's file holds its record and, as it stands, the full game in the slot)
+        exportText(s) {
+            const f = { game: "skyrunner", kind: "save", version: VERSION, exported: new Date().toISOString() }, full = seed && read(prefs.slot, slotKey);
+            if (!seed) f.save = game(s); else { if (full) f.save = full.newer ? JSON.parse(get(slotKey(prefs.slot))) : game(full); f.free = game(s); }
+            return JSON.stringify(f, null, 1);
+        },
         // a file's text as a game (without the settings, which stay this device's own); throws with a reason
         importText(text) {
             let o;
             try { o = JSON.parse(text); } catch (e) { throw new Error("That file isn't a Sky Runner save."); }
+            // free flying: its own record if the file has one, else a first record from the file's game; and the file's
+            // game goes back into the slot with it (adopt)
+            if (seed && o && o.free && typeof o.free === "object") {
+                const s = parse(JSON.stringify(o.free));
+                if (!s) throw new Error("That save is damaged.");
+                if (s.newer) throw new Error("That save is from a newer version of the game: update this one first.");
+                for (const k of SETTINGS) delete s[k];
+                return Object.defineProperty(fillSettings(Object.assign(s, settings(prefs))), "full", { value: parse(JSON.stringify(o.save || null)) });
+            }
             const raw = o && o.game === "skyrunner" ? o.save : o;
             if (!raw || typeof raw !== "object" || !("coins" in raw) || !("max" in raw || "visited" in raw)) throw new Error("That file isn't a Sky Runner save.");
             const s = normalize(migrate(JSON.parse(JSON.stringify(raw))));
@@ -310,7 +330,12 @@ export function saveStore(store) {
             const bad = problems(s);
             if (bad.length) throw new Error(`That save is damaged (${bad.join(", ")}).`);
             for (const k of SETTINGS) delete s[k];
-            return fillSettings(Object.assign(s, settings(prefs)));
+            return seed ? Object.defineProperty(fillSettings(Object.assign(seed(s), settings(prefs))), "full", { value: s }) : fillSettings(Object.assign(s, settings(prefs)));
+        },
+        // an imported game into the slot in use
+        adopt(s) {
+            if (seed && s.full && !s.full.newer) { const k = slotKey(prefs.slot), was = get(k); if (parse(was)) set(k + ".bak", was); set(k, JSON.stringify(game(s.full))); }
+            return api.persist(s);
         },
     };
     return api;
