@@ -6,7 +6,7 @@
 # where they started, so nothing jumps when one clip turns into another. Their `path` in the sidecar says where the nose, the
 # middle and the flukes are (metres over the cruising depth), and `marks` when what happens happens.
 import numpy as np
-from creature_core import P, Tube, Ell, ball, smooth, normalize
+from creature_core import Field, P, Tube, Ell, ball, smooth, normalize
 from creature_rig import curve, TAU
 
 SPINE = ['hips', 'spine1', 'spine2', 'chest', 'head']; TAIL = ['tail1', 'tail2', 'tail3', 'tail4', 'flk']
@@ -114,24 +114,56 @@ def scars(X, n, length, width, mask, seed=3, rake=1, gap=.02, slope=None):
     return out
 
 
+def trunk(X, wide):
+    """1 on the body, falling to 0 over `wide` metres where a flipper or the flukes grow out of it: nothing painted on the body ends in a cut."""
+    from scipy.spatial import cKDTree
+    limb = np.isin(X.chart, ['ffl', 'in_ffl', 'fluke', 'in_fluke', 'dorsal']); o = np.where(limb, 0.0, 1.0); q = np.flatnonzero(limb); b = np.flatnonzero(~limb)
+    if len(q) and len(b): d, _ = cKDTree(X.p[q[::max(1, len(q) // 40000)]]).query(X.p[b], workers=4, distance_upper_bound=wide); o[b] = smooth(.12, 1, np.minimum(d / wide, 1))
+    return o
+
+
+def barnacles(X, grow, size, seed=1):
+    """Barnacles in crusts and singles: (height 0..1, crown 0..1, hole 0..1, tone 0..1). No two alike: worn, tilted, some shut, some broken off to a scar."""
+    wob = 1 + .55 * (X.noise(size * .9, 2, 1, o=seed) - .5); h = np.zeros(len(X.p)); hole = h.copy(); tone = h.copy()
+    for i, (sp, r, share) in enumerate(((2.0, .95, .30), (1.15, .55, .62), (.62, .30, .55))):
+        a, rr = X.studs(size * sp, size * r, share * grow, seed * 10 + i); t = 1 - a * a; e = np.sqrt(np.clip(1 - t * wob ** 2, 0, 1)) * (a > 0); tall = .35 + .65 * (rr * 7.3 % 1); v = e * tall
+        up = v > h; h = np.where(up, v, h); tone = np.where(up, rr * 3.7 % 1, tone); hole = np.where(up, smooth(.86, .97, e) * (rr * 5.1 % 1 > .45), hole)
+    return h, smooth(.18, .60, h), hole, tone
+
+
 def pleats(X, n, frm, to, half=1.25, depth=.03, sharp=.32):
     """Throat grooves: n to a side, from f = frm (the chin) back to f = to, up to `half` radians round from the middle of the
     belly. Returns (height, how deep in a groove 0..1, where they are 0..1)."""
     a = np.arctan2(X.u, -X.v); w = (1 - smooth(half * .86, half, a)) * smooth(to, to + .16 * (frm - to), X.f) * (X.v < .35)
-    a = a + .035 * (X.noise(.35 * X.D.SIZE, 2) - .5) * 2; ph = a / half * n; d = np.abs((ph % 1) - .5) * 2      # 0 in the middle of a ridge, 1 in the groove
-    # some grooves end early, one running into the next
-    cut = smooth(0, .22, (np.sin(np.floor(ph) * 12.9898) * 43758.5453 % 1) * .5 + smooth(to, frm, X.f) * 1.3 - .10); g = smooth(1 - sharp, 1, d) * cut * w
+    a = a + .035 * (X.noise(.35 * X.D.SIZE, 2) - .5) * 2; ph = a / half * n; d = np.abs((ph % 1) - .5) * 2; no = np.round(ph)      # 0 in the middle of a ridge, 1 in the groove; which groove
+    # each fades out where it will: some early, some late, at both ends, and none is as deep all along
+    r1, r2, on = np.sin(no * 12.9898) * 43758.5453 % 1, np.sin(no * 78.233) * 12543.123 % 1, np.clip((frm - X.f) / (frm - to), 0, 1)
+    cut = smooth(0, .34, 1.02 - .42 * r1 - on) * smooth(0, .12, on - .10 * r2) * (.65 + .35 * X.noise(.5 * X.D.SIZE * .4, 2)); g = smooth(1 - sharp, 1, d) ** 1.4 * cut * w
     return -depth * g, g, w
+
+
+def line(f, x, y, soft):
+    """A smooth curve through points (a mouth has no corners): y at f, rounded over `soft` metres."""
+    g = np.linspace(x[0] - 4 * soft, x[-1] + 4 * soft, 800); v = np.interp(g, x, y); a = (y[1] - y[0]) / (x[1] - x[0]); v = np.where(g < x[0], y[0] + a * (g - x[0]), v); k = np.exp(-.5 * ((g[:, None] - g[None]) / soft) ** 2); return np.interp(f, g, (k @ v) / k.sum(1))
+
+
+LID = (1.28, .84)      # the eye's opening: longer than it is high
 
 
 def eyepaint(X, col, h, rough, r=1.0, dark='1a1c1e'):
     """A dark eye with a pale brow of wrinkles round it."""
     from creature_skin import hexc, mix
-    m = X.mat == 'eye'; col[m] = hexc('120e0b'); h[m] = 0; rough[m] = .05
-    d = np.linalg.norm(X.p - P(*X.D.EYE['c']), axis=1) / (X.D.EYE['r'] * r); lid = np.exp(-((d - 1.35) / .28) ** 2); fold = np.exp(-((d - 2.1) / .22) ** 2) * .6 + np.exp(-((d - 2.9) / .3) ** 2) * .3
-    h = h - .22 * X.D.EYE['r'] * fold * ~m; col = mix(col, hexc(dark)[None], .75 * lid * ~m); return col, h, rough
+    m = X.mat == 'eye'; col[m] = hexc('120e0b'); h[m] = 0; rough[m] = .14
+    if 'at' not in X.D.EYE: X.D.hard(0)
+    o, n = X.p - X.D.EYE['at'], X.D.EYE['n']; a = normalize(np.cross(n, [0, 0, 1.0])); b = np.cross(a, n); q = np.stack([o @ a / LID[0], o @ b / LID[1], o @ n], 1) / (X.D.EYE['r'] * r); d = np.linalg.norm(q, axis=1);     # the lid: a soft raised ring right round the ball, a crease outside it, a fainter one beyond
+    lid = 1 - smooth(.9, 1.7, d); above = smooth(-.4, .8, q[:, 1]); ring = np.exp(-((d - 1.35) / .34) ** 2) * (.55 + .45 * above); fold = np.exp(-((d - 2.05) / .26) ** 2) * (.25 + .75 * above)
+    h = h + X.D.EYE['r'] * (.16 * ring - .20 * fold) * ~m; col = mix(col, hexc(dark)[None], (.80 * lid + .30 * fold) * ~m); return col, h, rough
 
 
-def eyeball(D, lod, segs=((12, 8), (8, 5), (5, 4))):
+def eyeball(D, lod, parts, segs=((16, 10), (10, 6), (6, 4)), out=.42):
+    """The eye: a low dome whose rim lies in the skin all the way round, set on the sculpture where D['c'] says, square to it."""
     if lod > 2: return []
-    v, f, t = ball(D['c'], D['r'], *segs[lod]); return [('eye', 'eye', 'head', v, f, t)]
+    if 'at' not in D:
+        F = Field(parts); q = F.project(P(*D['c'])[None], D['r'] * .3, 12, D['r'] * 4); D['at'], D['n'] = q[0].astype(float), F.normals(q, D['r'])[0].astype(float); print('eye set at', D['at'].round(3), 'normal', D['n'].round(2))
+    n = D['n']; a = normalize(np.cross(n, [0, 0, 1.0])); b = np.cross(n, a); v, f, t = ball((0, 0, 0), 1, *segs[lod]); v = np.asarray(v, float)      # (its poles along n: rings that lie with the skin)
+    return [('eye', 'eye', 'head', D['at'] + D['r'] * (v[:, :1] * a * LID[0] + v[:, 1:2] * b * LID[1] * np.sign(np.cross(a, b) @ n) + (v[:, 2:] - .30) * n * out), f, t)]

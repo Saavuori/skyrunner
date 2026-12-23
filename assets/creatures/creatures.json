@@ -38,6 +38,23 @@
     "skysail",
     "marine"
    ]
+  },
+  "creatures.Dolphins": {
+   "color": "dolphins_color.webp",
+   "normal": "dolphins_normal.webp",
+   "orm": "dolphins_orm.webp",
+   "used_by": [
+    "dolphin"
+   ]
+  },
+  "creatures.Whales": {
+   "color": "whales_color.webp",
+   "normal": "whales_normal.webp",
+   "orm": "whales_orm.webp",
+   "used_by": [
+    "humpback",
+    "bluewhale"
+   ]
   }
  },
  "creatures": [
@@ -199,10 +216,10 @@
     {
      "name": "idle",
      "loop": true,
-     "seconds": 9.0,
-     "fps": 15.0,
+     "seconds": 9,
+     "fps": 15,
      "frames": 135,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 136
@@ -210,10 +227,10 @@
     {
      "name": "graze",
      "loop": true,
-     "seconds": 10.0,
-     "fps": 15.0,
+     "seconds": 10,
+     "fps": 15,
      "frames": 150,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 2.2,
      "texture_row": 136,
      "texture_rows": 151,
@@ -231,16 +248,16 @@
      "texture_row": 287,
      "texture_rows": 68,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
-      "lowest": 0.0
+      "worst": 0,
+      "mean": 0,
+      "lowest": 0
      }
     },
     {
      "name": "run",
      "loop": true,
      "seconds": 1.6,
-     "fps": 30.0,
+     "fps": 30,
      "frames": 48,
      "speed_mps": 3.15,
      "stride_m": 5.04,
@@ -248,8 +265,8 @@
      "texture_row": 355,
      "texture_rows": 49,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
+      "worst": 0,
+      "mean": 0,
       "lowest": -0.009
      },
      "note": "an amble: a sauropod never gallops"
@@ -257,10 +274,10 @@
     {
      "name": "look",
      "loop": true,
-     "seconds": 7.0,
-     "fps": 15.0,
+     "seconds": 7,
+     "fps": 15,
      "frames": 105,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 1.6,
      "texture_row": 404,
      "texture_rows": 106,
@@ -270,9 +287,9 @@
      "name": "call",
      "loop": false,
      "seconds": 6.5,
-     "fps": 24.0,
+     "fps": 24,
      "frames": 156,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.8,
      "texture_row": 510,
      "texture_rows": 156,
@@ -288,7 +305,7 @@
    "bounds_gltf": {
     "min": [
      -1.517,
-     0.0,
+     0,
      -12.628
     ],
     "max": [
@@ -309,17 +326,17 @@
      8.266
     ],
     "mouth": [
-     0.0,
+     0,
      9.644,
      8.729
     ],
     "chest": [
-     0.0,
+     0,
      4.4,
      1.8
     ],
     "tail_tip": [
-     0.0,
+     0,
      2.42,
      -12.6
     ]
@@ -331,7 +348,7 @@
    "kind": "sauropod (titanosaur)",
    "what": "the giants' young, always on the inside of the herd",
    "length_m": 8.1,
-   "height_m": 4.0,
+   "height_m": 4,
    "hip_height_m": 2.2,
    "mass_kg": 2300,
    "speeds": {
@@ -487,7 +504,7 @@
      "seconds": 5.833,
      "fps": 14.916,
      "frames": 87,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 88
@@ -498,7 +515,7 @@
      "seconds": 6.481,
      "fps": 14.967,
      "frames": 97,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 1.43,
      "texture_row": 88,
      "texture_rows": 98,
@@ -516,9 +533,9 @@
      "texture_row": 186,
      "texture_rows": 45,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
-      "lowest": -0.0
+      "worst": 0,
+      "mean": 0,
+      "lowest": 0
      }
     },
     {
@@ -533,8 +550,8 @@
      "texture_row": 231,
      "texture_rows": 32,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
+      "worst": 0,
+      "mean": 0,
       "lowest": -0.004
      },
      "note": "an amble: a sauropod never gallops"
@@ -545,7 +562,7 @@
      "seconds": 4.537,
      "fps": 14.989,
      "frames": 68,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 1.04,
      "texture_row": 263,
      "texture_rows": 69,
@@ -557,7 +574,7 @@
      "seconds": 4.212,
      "fps": 23.976,
      "frames": 101,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.52,
      "texture_row": 332,
      "texture_rows": 101,
@@ -573,7 +590,7 @@
    "bounds_gltf": {
     "min": [
      -0.637,
-     -0.0,
+     0,
      -4.669
     ],
     "max": [
@@ -594,17 +611,17 @@
      2.934
     ],
     "mouth": [
-     0.0,
+     0,
      3.333,
      3.249
     ],
     "chest": [
-     0.0,
+     0,
      1.848,
      0.756
     ],
     "tail_tip": [
-     0.0,
+     0,
      1.129,
      -4.659
     ]
@@ -762,10 +779,10 @@
     {
      "name": "idle",
      "loop": true,
-     "seconds": 6.0,
-     "fps": 15.0,
+     "seconds": 6,
+     "fps": 15,
      "frames": 90,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 91
@@ -776,7 +793,7 @@
      "seconds": 5.25,
      "fps": 15.048,
      "frames": 79,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.75,
      "texture_row": 91,
      "texture_rows": 80,
@@ -794,9 +811,9 @@
      "texture_row": 171,
      "texture_rows": 47,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
-      "lowest": -0.0
+      "worst": 0,
+      "mean": 0,
+      "lowest": 0
      }
     },
     {
@@ -811,9 +828,9 @@
      "texture_row": 218,
      "texture_rows": 21,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
-      "lowest": -0.0
+      "worst": 0,
+      "mean": 0,
+      "lowest": 0
      },
      "note": "a heavy trot, all feet just clear of the ground twice a stride"
     },
@@ -823,7 +840,7 @@
      "seconds": 4.5,
      "fps": 15.111,
      "frames": 68,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.52,
      "texture_row": 239,
      "texture_rows": 69,
@@ -835,7 +852,7 @@
      "seconds": 3.4,
      "fps": 24.118,
      "frames": 82,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.3,
      "texture_row": 308,
      "texture_rows": 82,
@@ -851,7 +868,7 @@
    "bounds_gltf": {
     "min": [
      -1.047,
-     0.0,
+     0,
      -4.22
     ],
     "max": [
@@ -872,17 +889,17 @@
      2.849
     ],
     "mouth": [
-     0.0,
+     0,
      0.533,
      3.437
     ],
     "chest": [
-     0.0,
+     0,
      1.88,
      0.9
     ],
     "tail_tip": [
-     0.0,
+     0,
      0.88,
      -4.2
     ]
@@ -1034,7 +1051,7 @@
      "seconds": 6.48,
      "fps": 14.969,
      "frames": 97,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 98
@@ -1045,7 +1062,7 @@
      "seconds": 5.04,
      "fps": 15.079,
      "frames": 76,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.58,
      "texture_row": 98,
      "texture_rows": 77,
@@ -1063,9 +1080,9 @@
      "texture_row": 175,
      "texture_rows": 41,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
-      "lowest": -0.0
+      "worst": 0,
+      "mean": 0,
+      "lowest": 0
      }
     },
     {
@@ -1080,9 +1097,9 @@
      "texture_row": 216,
      "texture_rows": 20,
      "foot_slide_mps": {
-      "worst": 0.0,
-      "mean": 0.0,
-      "lowest": -0.0
+      "worst": 0,
+      "mean": 0,
+      "lowest": 0
      },
      "note": "a bustling amble, the club held clear of the ground"
     },
@@ -1092,7 +1109,7 @@
      "seconds": 4.32,
      "fps": 15.046,
      "frames": 65,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.5,
      "texture_row": 236,
      "texture_rows": 66,
@@ -1102,9 +1119,9 @@
      "name": "call",
      "loop": false,
      "seconds": 3,
-     "fps": 24.0,
+     "fps": 24,
      "frames": 72,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.29,
      "texture_row": 302,
      "texture_rows": 72,
@@ -1120,7 +1137,7 @@
    "bounds_gltf": {
     "min": [
      -1.38,
-     0.0,
+     0,
      -4.05
     ],
     "max": [
@@ -1141,17 +1158,17 @@
      2.149
     ],
     "mouth": [
-     0.0,
+     0,
      0.667,
      2.401
     ],
     "chest": [
-     0.0,
+     0,
      1.2,
      0.75
     ],
     "tail_tip": [
-     0.0,
+     0,
      0.72,
      -3.95
     ]
@@ -1316,7 +1333,7 @@
      "seconds": 5.46,
      "fps": 15.018,
      "frames": 82,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 83
@@ -1327,7 +1344,7 @@
      "seconds": 5.07,
      "fps": 14.99,
      "frames": 76,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.78,
      "texture_row": 83,
      "texture_rows": 77,
@@ -1347,7 +1364,7 @@
      "foot_slide_mps": {
       "worst": 0.0031,
       "mean": 0.0001,
-      "lowest": -0.0
+      "lowest": 0
      }
     },
     {
@@ -1364,7 +1381,7 @@
      "foot_slide_mps": {
       "worst": 0.0247,
       "mean": 0.0009,
-      "lowest": -0.0
+      "lowest": 0
      },
      "note": "a long trot, all feet clear of the ground twice a stride"
     },
@@ -1374,7 +1391,7 @@
      "seconds": 4.29,
      "fps": 14.918,
      "frames": 64,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.55,
      "texture_row": 227,
      "texture_rows": 65,
@@ -1386,7 +1403,7 @@
      "seconds": 4.2,
      "fps": 24.048,
      "frames": 101,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.31,
      "texture_row": 292,
      "texture_rows": 101,
@@ -1402,7 +1419,7 @@
    "bounds_gltf": {
     "min": [
      -0.628,
-     0.0,
+     0,
      -5.218
     ],
     "max": [
@@ -1423,17 +1440,17 @@
      2.931
     ],
     "mouth": [
-     0.0,
+     0,
      2.205,
      3.49
     ],
     "chest": [
-     0.0,
-     2.0,
+     0,
+     2,
      1.05
     ],
     "tail_tip": [
-     0.0,
+     0,
      1.86,
      -5.2
     ]
@@ -1601,7 +1618,7 @@
      "seconds": 5.95,
      "fps": 14.958,
      "frames": 89,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 90
@@ -1612,7 +1629,7 @@
      "seconds": 5.1,
      "fps": 14.902,
      "frames": 76,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.85,
      "texture_row": 90,
      "texture_rows": 77,
@@ -1659,7 +1676,7 @@
      "seconds": 4.25,
      "fps": 15.059,
      "frames": 64,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.59,
      "texture_row": 235,
      "texture_rows": 65,
@@ -1671,7 +1688,7 @@
      "seconds": 4.4,
      "fps": 24.091,
      "frames": 106,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.34,
      "texture_row": 300,
      "texture_rows": 106,
@@ -1708,17 +1725,17 @@
      3.405
     ],
     "mouth": [
-     0.0,
+     0,
      3.113,
      4.256
     ],
     "chest": [
-     0.0,
+     0,
      3.06,
      1.4
     ],
     "tail_tip": [
-     0.0,
+     0,
      2.8,
      -6.5
     ]
@@ -1877,7 +1894,7 @@
      "seconds": 4.34,
      "fps": 14.977,
      "frames": 65,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.4,
      "texture_row": 0,
      "texture_rows": 66
@@ -1888,7 +1905,7 @@
      "seconds": 3.1,
      "fps": 14.839,
      "frames": 46,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.31,
      "texture_row": 66,
      "texture_rows": 47,
@@ -1898,7 +1915,7 @@
      "name": "walk",
      "loop": true,
      "seconds": 0.7,
-     "fps": 30.0,
+     "fps": 30,
      "frames": 21,
      "speed_mps": 1.15,
      "stride_m": 0.805,
@@ -1908,7 +1925,7 @@
      "foot_slide_mps": {
       "worst": 0.0009,
       "mean": 0.0001,
-      "lowest": 0.0
+      "lowest": 0
      }
     },
     {
@@ -1925,7 +1942,7 @@
      "foot_slide_mps": {
       "worst": 0.0047,
       "mean": 0.0004,
-      "lowest": -0.0
+      "lowest": 0
      },
      "note": "wings half open for balance; both feet are off the ground twice a stride"
     },
@@ -1935,7 +1952,7 @@
      "seconds": 2.48,
      "fps": 14.919,
      "frames": 37,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.43,
      "texture_row": 158,
      "texture_rows": 38,
@@ -1947,7 +1964,7 @@
      "seconds": 2.2,
      "fps": 24.091,
      "frames": 53,
-     "speed_mps": 0.0,
+     "speed_mps": 0,
      "fade_s": 0.25,
      "texture_row": 196,
      "texture_rows": 53,
@@ -1984,17 +2001,17 @@
      0.773
     ],
     "mouth": [
-     0.0,
+     0,
      1.035,
      0.953
     ],
     "chest": [
-     0.0,
+     0,
      0.8,
      0.28
     ],
     "tail_tip": [
-     0.0,
+     0,
      0.88,
      -1.3
     ]
@@ -2160,7 +2177,7 @@
      "name": "glide",
      "loop": true,
      "seconds": 6,
-     "fps": 15.0,
+     "fps": 15,
      "frames": 90,
      "speed_mps": 15.5,
      "fade_s": 0.8,
@@ -2183,10 +2200,10 @@
     {
      "name": "climb",
      "loop": true,
-     "seconds": 1.0,
-     "fps": 30.0,
+     "seconds": 1,
+     "fps": 30,
      "frames": 30,
-     "speed_mps": 14.0,
+     "speed_mps": 14,
      "fade_s": 0.5,
      "texture_row": 132,
      "texture_rows": 31,
@@ -2196,7 +2213,7 @@
      "name": "soar",
      "loop": true,
      "seconds": 7,
-     "fps": 15.0,
+     "fps": 15,
      "frames": 105,
      "speed_mps": 14,
      "fade_s": 1.4,
@@ -2208,7 +2225,7 @@
      "name": "look",
      "loop": true,
      "seconds": 5,
-     "fps": 20.0,
+     "fps": 20,
      "frames": 100,
      "speed_mps": 15.5,
      "fade_s": 0.8,
@@ -2232,7 +2249,7 @@
      "name": "stoop",
      "loop": true,
      "seconds": 2.4,
-     "fps": 20.0,
+     "fps": 20,
      "frames": 48,
      "speed_mps": 27,
      "fade_s": 0.7,
@@ -2271,12 +2288,12 @@
      2.788
     ],
     "mouth": [
-     0.0,
+     0,
      0.034,
      4.207
     ],
     "chest": [
-     0.0,
+     0,
      0.06,
      0.4
     ]
@@ -2432,7 +2449,7 @@
      "fps": 24.062,
      "frames": 77,
      "speed_mps": 1.9,
-     "fade_s": 1.0,
+     "fade_s": 1,
      "texture_row": 0,
      "texture_rows": 78,
      "note": "level under water: put the instance 1.5 m or more below the surface"
@@ -2441,7 +2458,7 @@
      "name": "run",
      "loop": true,
      "seconds": 1.5,
-     "fps": 30.0,
+     "fps": 30,
      "frames": 45,
      "speed_mps": 4.6,
      "fade_s": 0.6,
@@ -2453,7 +2470,7 @@
      "name": "idle",
      "loop": true,
      "seconds": 8,
-     "fps": 15.0,
+     "fps": 15,
      "frames": 120,
      "speed_mps": 0.35,
      "fade_s": 1.5,
@@ -2465,7 +2482,7 @@
      "name": "surface",
      "loop": false,
      "seconds": 5,
-     "fps": 24.0,
+     "fps": 24,
      "frames": 120,
      "speed_mps": 1.2,
      "fade_s": 0.8,
@@ -2477,7 +2494,7 @@
      "name": "dive",
      "loop": false,
      "seconds": 4.5,
-     "fps": 24.0,
+     "fps": 24,
      "frames": 108,
      "speed_mps": 1.6,
      "fade_s": 0.8,
@@ -2489,7 +2506,7 @@
      "name": "look",
      "loop": true,
      "seconds": 6,
-     "fps": 15.0,
+     "fps": 15,
      "frames": 90,
      "speed_mps": 0.2,
      "fade_s": 1.2,
@@ -2501,7 +2518,7 @@
      "name": "call",
      "loop": false,
      "seconds": 4.5,
-     "fps": 24.0,
+     "fps": 24,
      "frames": 108,
      "speed_mps": 0.2,
      "fade_s": 0.8,
@@ -2524,7 +2541,7 @@
     ],
     "max": [
      2.314,
-     0.0,
+     0,
      7.06
     ]
    },
@@ -2540,19 +2557,2960 @@
      6.717
     ],
     "mouth": [
-     0.0,
+     0,
      -0.36,
      6.995
     ],
     "chest": [
-     0.0,
+     0,
      -0.44,
      0.75
     ],
     "tail_tip": [
-     0.0,
+     0,
      -0.46,
      -4.6
+    ]
+   }
+  },
+  {
+   "id": "dolphin",
+   "name": "Bottlenose dolphin",
+   "kind": "toothed whale of warm coasts",
+   "what": "company on the bow wave",
+   "water": true,
+   "wet": true,
+   "cruise_m": 1.3,
+   "length_m": 2.6,
+   "height_m": 0.69,
+   "mass_kg": 230,
+   "speeds": {
+    "swim": 2.8,
+    "fast": 7,
+    "ride": 4.2,
+    "glide": 1.5
+   },
+   "herd": {
+    "min": 5,
+    "max": 12,
+    "young": 1,
+    "spacing_m": 3.2
+   },
+   "habitat": [
+    "lagoon",
+    "coast",
+    "strait"
+   ],
+   "diet": "fish",
+   "senses": {
+    "notice_m": 900,
+    "look_m": 60,
+    "wake_m": 0,
+    "flee_m": 12,
+    "foot_notice_m": 0,
+    "foot_flee_m": 0
+   },
+   "group_speed_variation": 0.1,
+   "turn_radius_m": 3,
+   "behaviour": "Travels in a loose group, up to breathe every half minute, never all at once. Comes to the bow of anything that moves slowly over the water, and under a low slow aircraft, and leaps beside it.",
+   "sounds": [
+    {
+     "id": "blow",
+     "what": "a short sharp puff",
+     "clips": [
+      "surface"
+     ],
+     "hear_m": 220
+    },
+    {
+     "id": "splash",
+     "what": "a clean entry, or a slap flat on the side",
+     "clips": [
+      "leap",
+      "leap_turn"
+     ],
+     "hear_m": 300
+    },
+    {
+     "id": "call",
+     "what": "rising whistles and a run of clicks, thin through the water",
+     "clips": [
+      "glide",
+      "ride"
+     ],
+     "hear_m": 90
+    }
+   ],
+   "material": "creatures.Dolphins",
+   "atlas": "dolphins",
+   "bones": 20,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "head",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "flk",
+    "breath",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R",
+    "ffl3_L",
+    "ffl3_R",
+    "tip_L",
+    "tip_R"
+   ],
+   "files": {
+    "skinned": "dolphin.glb",
+    "herd": "dolphin_herd.glb",
+    "bones": "dolphin_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "dolphin_LOD0",
+     "herd_node": null,
+     "triangles": 5774,
+     "vertices": 3210,
+     "to_m": 16
+    },
+    {
+     "lod": 1,
+     "node": "dolphin_LOD1",
+     "herd_node": "dolphin_herd_LOD1",
+     "triangles": 1898,
+     "vertices": 1160,
+     "to_m": 55
+    },
+    {
+     "lod": 2,
+     "node": "dolphin_LOD2",
+     "herd_node": "dolphin_herd_LOD2",
+     "triangles": 590,
+     "vertices": 451,
+     "to_m": 170
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "dolphin_herd_LOD3",
+     "triangles": 146,
+     "vertices": 150,
+     "to_m": 900
+    }
+   ],
+   "clips": [
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 0.9,
+     "fps": 30,
+     "frames": 27,
+     "speed_mps": 2.8,
+     "fade_s": 0.35,
+     "texture_row": 0,
+     "texture_rows": 28,
+     "note": "level, under water"
+    },
+    {
+     "name": "fast",
+     "loop": true,
+     "seconds": 0.46,
+     "fps": 39.13,
+     "frames": 18,
+     "speed_mps": 7,
+     "fade_s": 0.25,
+     "texture_row": 28,
+     "texture_rows": 19,
+     "note": "flat out, just under the surface"
+    },
+    {
+     "name": "ride",
+     "loop": true,
+     "seconds": 3.6,
+     "fps": 23.889,
+     "frames": 86,
+     "speed_mps": 4.2,
+     "fade_s": 0.4,
+     "texture_row": 47,
+     "texture_rows": 87,
+     "note": "riding a bow wave or keeping pace: glides and a few beats"
+    },
+    {
+     "name": "glide",
+     "loop": true,
+     "seconds": 4,
+     "fps": 20,
+     "frames": 80,
+     "speed_mps": 1.5,
+     "fade_s": 0.6,
+     "texture_row": 134,
+     "texture_rows": 81,
+     "note": "hardly moving, looking about"
+    },
+    {
+     "name": "look",
+     "loop": false,
+     "seconds": 4.5,
+     "fps": 24,
+     "frames": 108,
+     "speed_mps": 1.8,
+     "fade_s": 0.5,
+     "texture_row": 215,
+     "texture_rows": 108,
+     "path": [
+      [
+       0,
+       -0.005,
+       -0.007,
+       0.048,
+       -1.4,
+       0
+      ],
+      [
+       0.047,
+       0.034,
+       0.016,
+       0.103,
+       1.4,
+       2.5
+      ],
+      [
+       0.084,
+       0.12,
+       0.1,
+       0.134,
+       2.4,
+       11.5
+      ],
+      [
+       0.131,
+       0.292,
+       0.274,
+       0.22,
+       1,
+       31
+      ],
+      [
+       0.178,
+       0.486,
+       0.456,
+       0.405,
+       -1,
+       52.6
+      ],
+      [
+       0.215,
+       0.607,
+       0.562,
+       0.552,
+       -1,
+       65.3
+      ],
+      [
+       0.262,
+       0.672,
+       0.615,
+       0.637,
+       -0.3,
+       71.7
+      ],
+      [
+       0.308,
+       0.679,
+       0.619,
+       0.643,
+       0.6,
+       72
+      ],
+      [
+       0.346,
+       0.679,
+       0.621,
+       0.625,
+       0.8,
+       72
+      ],
+      [
+       0.393,
+       0.674,
+       0.622,
+       0.599,
+       0.2,
+       72
+      ],
+      [
+       0.439,
+       0.67,
+       0.621,
+       0.598,
+       -0.6,
+       72
+      ],
+      [
+       0.477,
+       0.67,
+       0.619,
+       0.618,
+       -0.7,
+       72
+      ],
+      [
+       0.523,
+       0.675,
+       0.618,
+       0.643,
+       -0.1,
+       72
+      ],
+      [
+       0.561,
+       0.679,
+       0.619,
+       0.643,
+       0.6,
+       72
+      ],
+      [
+       0.607,
+       0.678,
+       0.621,
+       0.619,
+       0.7,
+       72
+      ],
+      [
+       0.654,
+       0.673,
+       0.622,
+       0.596,
+       0,
+       72
+      ],
+      [
+       0.692,
+       0.67,
+       0.621,
+       0.598,
+       -0.6,
+       72
+      ],
+      [
+       0.738,
+       0.664,
+       0.612,
+       0.618,
+       -0.7,
+       71.3
+      ],
+      [
+       0.785,
+       0.602,
+       0.546,
+       0.585,
+       0.1,
+       63.8
+      ],
+      [
+       0.822,
+       0.491,
+       0.44,
+       0.482,
+       1.3,
+       51.3
+      ],
+      [
+       0.869,
+       0.297,
+       0.272,
+       0.249,
+       1.7,
+       31
+      ],
+      [
+       0.916,
+       0.108,
+       0.116,
+       0.028,
+       -0.6,
+       12.6
+      ],
+      [
+       0.953,
+       0.016,
+       0.031,
+       -0.03,
+       -2.3,
+       3.4
+      ],
+      [
+       1,
+       -0.008,
+       -0.006,
+       0.031,
+       -1.8,
+       0
+      ]
+     ],
+     "note": "one-shot: turns on its side, one eye up, and back"
+    },
+    {
+     "name": "surface",
+     "loop": false,
+     "seconds": 2.8,
+     "fps": 30,
+     "frames": 84,
+     "speed_mps": 2.8,
+     "fade_s": 0.3,
+     "texture_row": 323,
+     "texture_rows": 84,
+     "marks": {
+      "blow": 0.42,
+      "slip": 0.78
+     },
+     "path": [
+      [
+       0,
+       -0.007,
+       -0.011,
+       0.075,
+       -2.1,
+       0
+      ],
+      [
+       0.048,
+       0.191,
+       0.027,
+       0,
+       8.3,
+       0
+      ],
+      [
+       0.084,
+       0.379,
+       0.11,
+       -0.07,
+       15.6,
+       0
+      ],
+      [
+       0.133,
+       0.608,
+       0.263,
+       -0.133,
+       20.7,
+       0
+      ],
+      [
+       0.169,
+       0.764,
+       0.396,
+       -0.135,
+       21.4,
+       0
+      ],
+      [
+       0.217,
+       0.956,
+       0.579,
+       -0.025,
+       19.5,
+       0
+      ],
+      [
+       0.265,
+       1.12,
+       0.758,
+       0.205,
+       17.9,
+       0
+      ],
+      [
+       0.301,
+       1.214,
+       0.885,
+       0.397,
+       17.3,
+       0
+      ],
+      [
+       0.349,
+       1.3,
+       1.039,
+       0.636,
+       16.5,
+       0
+      ],
+      [
+       0.386,
+       1.324,
+       1.135,
+       0.785,
+       14.8,
+       0
+      ],
+      [
+       0.434,
+       1.297,
+       1.225,
+       0.944,
+       10.6,
+       0
+      ],
+      [
+       0.482,
+       1.205,
+       1.266,
+       1.073,
+       4.7,
+       0
+      ],
+      [
+       0.518,
+       1.102,
+       1.261,
+       1.151,
+       -0.2,
+       0
+      ],
+      [
+       0.566,
+       0.932,
+       1.208,
+       1.226,
+       -7,
+       0
+      ],
+      [
+       0.614,
+       0.74,
+       1.105,
+       1.271,
+       -13.1,
+       0
+      ],
+      [
+       0.651,
+       0.591,
+       1,
+       1.288,
+       -16.5,
+       0
+      ],
+      [
+       0.699,
+       0.401,
+       0.834,
+       1.274,
+       -18.5,
+       0
+      ],
+      [
+       0.735,
+       0.268,
+       0.699,
+       1.211,
+       -18.4,
+       0
+      ],
+      [
+       0.783,
+       0.107,
+       0.518,
+       1.026,
+       -17.1,
+       0
+      ],
+      [
+       0.831,
+       -0.035,
+       0.345,
+       0.75,
+       -17,
+       0
+      ],
+      [
+       0.867,
+       -0.137,
+       0.225,
+       0.522,
+       -17.4,
+       0
+      ],
+      [
+       0.916,
+       -0.207,
+       0.089,
+       0.286,
+       -16.4,
+       0
+      ],
+      [
+       0.952,
+       -0.185,
+       0.017,
+       0.168,
+       -12.9,
+       0
+      ],
+      [
+       1,
+       -0.02,
+       -0.011,
+       0.056,
+       -3.1,
+       0
+      ]
+     ],
+     "note": "one-shot: a breath"
+    },
+    {
+     "name": "leap",
+     "loop": false,
+     "seconds": 4.045,
+     "fps": 29.916,
+     "frames": 121,
+     "speed_mps": 5.6,
+     "fade_s": 0.25,
+     "texture_row": 407,
+     "texture_rows": 121,
+     "marks": {
+      "out": 0.254,
+      "in": 0.58
+     },
+     "path": [
+      [
+       0,
+       -0.029,
+       -0.023,
+       0.15,
+       -4.8,
+       0
+      ],
+      [
+       0.042,
+       -0.118,
+       -0.074,
+       0.272,
+       -0.1,
+       0
+      ],
+      [
+       0.083,
+       -0.22,
+       -0.137,
+       -0.042,
+       1.4,
+       0
+      ],
+      [
+       0.133,
+       -0.22,
+       -0.177,
+       -0.442,
+       -2.7,
+       0
+      ],
+      [
+       0.175,
+       0.062,
+       -0.101,
+       -0.373,
+       2.8,
+       0
+      ],
+      [
+       0.217,
+       0.655,
+       0.193,
+       -0.13,
+       22.5,
+       0
+      ],
+      [
+       0.258,
+       1.431,
+       0.792,
+       0.051,
+       44.9,
+       0
+      ],
+      [
+       0.308,
+       2.414,
+       1.858,
+       0.761,
+       44.6,
+       0
+      ],
+      [
+       0.35,
+       2.885,
+       2.536,
+       1.636,
+       33.2,
+       0
+      ],
+      [
+       0.392,
+       3.023,
+       2.938,
+       2.306,
+       19.4,
+       0
+      ],
+      [
+       0.433,
+       2.829,
+       3.059,
+       2.785,
+       3.3,
+       0
+      ],
+      [
+       0.475,
+       2.376,
+       2.906,
+       3.018,
+       -13,
+       0
+      ],
+      [
+       0.525,
+       1.579,
+       2.372,
+       2.869,
+       -29.7,
+       0
+      ],
+      [
+       0.567,
+       0.712,
+       1.638,
+       2.358,
+       -40.3,
+       0
+      ],
+      [
+       0.608,
+       -0.166,
+       0.735,
+       1.455,
+       -39.4,
+       0
+      ],
+      [
+       0.65,
+       -0.623,
+       0.072,
+       0.647,
+       -29.5,
+       0
+      ],
+      [
+       0.692,
+       -0.76,
+       -0.344,
+       0.074,
+       -19.1,
+       0
+      ],
+      [
+       0.742,
+       -0.719,
+       -0.577,
+       -0.416,
+       -7.3,
+       0
+      ],
+      [
+       0.783,
+       -0.597,
+       -0.608,
+       -0.636,
+       -0.7,
+       0
+      ],
+      [
+       0.825,
+       -0.397,
+       -0.54,
+       -0.573,
+       6.4,
+       0
+      ],
+      [
+       0.867,
+       -0.179,
+       -0.391,
+       -0.515,
+       13.5,
+       0
+      ],
+      [
+       0.917,
+       -0.008,
+       -0.182,
+       -0.534,
+       10.8,
+       0
+      ],
+      [
+       0.958,
+       0.047,
+       -0.057,
+       -0.346,
+       3.2,
+       0
+      ],
+      [
+       1,
+       0.035,
+       -0.009,
+       -0.009,
+       -0.9,
+       0
+      ]
+     ],
+     "note": "one-shot: clean out, over and in"
+    },
+    {
+     "name": "leap_low",
+     "loop": false,
+     "seconds": 3.561,
+     "fps": 30.047,
+     "frames": 107,
+     "speed_mps": 6.6,
+     "fade_s": 0.25,
+     "texture_row": 528,
+     "texture_rows": 107,
+     "marks": {
+      "out": 0.293,
+      "in": 0.523
+     },
+     "path": [
+      [
+       0,
+       -0.014,
+       -0.022,
+       0.136,
+       -4.1,
+       0
+      ],
+      [
+       0.047,
+       0.054,
+       -0.009,
+       0.194,
+       6.2,
+       0
+      ],
+      [
+       0.085,
+       0.089,
+       0.036,
+       -0.044,
+       8.3,
+       0
+      ],
+      [
+       0.132,
+       0.149,
+       0.108,
+       -0.255,
+       1.8,
+       0
+      ],
+      [
+       0.17,
+       0.298,
+       0.186,
+       -0.073,
+       0.4,
+       0
+      ],
+      [
+       0.217,
+       0.659,
+       0.377,
+       0.309,
+       12.1,
+       0
+      ],
+      [
+       0.264,
+       1.125,
+       0.725,
+       0.411,
+       26.3,
+       0
+      ],
+      [
+       0.302,
+       1.511,
+       1.109,
+       0.368,
+       29.1,
+       0
+      ],
+      [
+       0.349,
+       1.905,
+       1.615,
+       0.94,
+       21.3,
+       0
+      ],
+      [
+       0.387,
+       1.949,
+       1.857,
+       1.455,
+       12.7,
+       0
+      ],
+      [
+       0.434,
+       1.73,
+       1.914,
+       1.841,
+       -1.4,
+       0
+      ],
+      [
+       0.481,
+       1.255,
+       1.699,
+       1.953,
+       -15.1,
+       0
+      ],
+      [
+       0.519,
+       0.721,
+       1.335,
+       1.815,
+       -25,
+       0
+      ],
+      [
+       0.566,
+       0.278,
+       0.815,
+       1.246,
+       -21.9,
+       0
+      ],
+      [
+       0.613,
+       0.059,
+       0.433,
+       0.786,
+       -16.5,
+       0
+      ],
+      [
+       0.651,
+       -0.042,
+       0.212,
+       0.501,
+       -12.4,
+       0
+      ],
+      [
+       0.698,
+       -0.122,
+       0.03,
+       0.207,
+       -7.3,
+       0
+      ],
+      [
+       0.736,
+       -0.156,
+       -0.052,
+       -0.019,
+       -5.3,
+       0
+      ],
+      [
+       0.783,
+       -0.157,
+       -0.112,
+       -0.096,
+       -5.3,
+       0
+      ],
+      [
+       0.83,
+       -0.083,
+       -0.121,
+       0.021,
+       1.2,
+       0
+      ],
+      [
+       0.868,
+       -0.024,
+       -0.087,
+       -0.034,
+       6,
+       0
+      ],
+      [
+       0.915,
+       -0.002,
+       -0.032,
+       -0.203,
+       3.7,
+       0
+      ],
+      [
+       0.953,
+       -0.008,
+       -0.009,
+       -0.194,
+       -1.5,
+       0
+      ],
+      [
+       1,
+       -0.005,
+       -0.01,
+       0.031,
+       -2.9,
+       0
+      ]
+     ],
+     "note": "one-shot: the low fast leaps of a group on its way"
+    },
+    {
+     "name": "leap_turn",
+     "loop": false,
+     "seconds": 4.159,
+     "fps": 30.058,
+     "frames": 125,
+     "speed_mps": 4.6,
+     "fade_s": 0.25,
+     "texture_row": 635,
+     "texture_rows": 125,
+     "marks": {
+      "out": 0.247,
+      "land": 0.591
+     },
+     "path": [
+      [
+       0,
+       -0.037,
+       -0.024,
+       0.157,
+       -5.1,
+       0
+      ],
+      [
+       0.04,
+       -0.189,
+       -0.093,
+       0.317,
+       -3,
+       0
+      ],
+      [
+       0.089,
+       -0.351,
+       -0.202,
+       -0.081,
+       -2.1,
+       0
+      ],
+      [
+       0.129,
+       -0.331,
+       -0.254,
+       -0.479,
+       -3.7,
+       0
+      ],
+      [
+       0.177,
+       0.11,
+       -0.149,
+       -0.509,
+       7.6,
+       0
+      ],
+      [
+       0.218,
+       0.835,
+       0.215,
+       -0.309,
+       31.8,
+       0
+      ],
+      [
+       0.258,
+       1.75,
+       0.92,
+       0.016,
+       55.4,
+       0
+      ],
+      [
+       0.306,
+       2.841,
+       2.093,
+       0.959,
+       50.6,
+       0
+      ],
+      [
+       0.347,
+       3.375,
+       2.815,
+       1.848,
+       39.6,
+       3.2
+      ],
+      [
+       0.395,
+       3.529,
+       3.309,
+       2.69,
+       21.4,
+       19.6
+      ],
+      [
+       0.435,
+       3.284,
+       3.406,
+       3.254,
+       1.9,
+       42.5
+      ],
+      [
+       0.476,
+       2.831,
+       3.231,
+       3.575,
+       -17,
+       67.5
+      ],
+      [
+       0.524,
+       2.2,
+       2.694,
+       3.302,
+       -26.5,
+       90.5
+      ],
+      [
+       0.565,
+       1.487,
+       1.965,
+       2.595,
+       -26.8,
+       99
+      ],
+      [
+       0.605,
+       0.484,
+       0.981,
+       1.631,
+       -27.7,
+       100
+      ],
+      [
+       0.653,
+       -0.345,
+       0.039,
+       0.536,
+       -20.8,
+       100
+      ],
+      [
+       0.694,
+       -0.699,
+       -0.435,
+       -0.102,
+       -13.9,
+       100
+      ],
+      [
+       0.742,
+       -0.804,
+       -0.703,
+       -0.578,
+       -5.2,
+       97.1
+      ],
+      [
+       0.782,
+       -0.737,
+       -0.736,
+       -0.736,
+       -0.1,
+       84.5
+      ],
+      [
+       0.823,
+       -0.549,
+       -0.654,
+       -0.73,
+       4.9,
+       62.6
+      ],
+      [
+       0.871,
+       -0.26,
+       -0.444,
+       -0.574,
+       11.9,
+       32
+      ],
+      [
+       0.911,
+       -0.098,
+       -0.239,
+       -0.527,
+       9.5,
+       11.8
+      ],
+      [
+       0.96,
+       0.007,
+       -0.06,
+       -0.3,
+       1.2,
+       0.8
+      ],
+      [
+       1,
+       0.013,
+       -0.009,
+       0.019,
+       -2,
+       0
+      ]
+     ],
+     "note": "one-shot: high, turning over on its way down, and in on its side: a great splash"
+    }
+   ],
+   "bone_texture": {
+    "width": 40,
+    "height": 760,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 486400
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.38,
+     -0.265,
+     -1.362
+    ],
+    "max": [
+     0.38,
+     0.424,
+     1.283
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.149,
+     -0.028,
+     0.862
+    ],
+    "eye_R": [
+     -0.149,
+     -0.028,
+     0.862
+    ],
+    "mouth": [
+     0,
+     -0.052,
+     1.27
+    ],
+    "chest": [
+     0,
+     0,
+     0.62
+    ],
+    "tail_tip": [
+     0,
+     0,
+     -1.1
+    ]
+   }
+  },
+  {
+   "id": "humpback",
+   "name": "Humpback whale",
+   "kind": "baleen whale",
+   "what": "the one that leaps",
+   "water": true,
+   "wet": true,
+   "cruise_m": 3.4,
+   "length_m": 14,
+   "height_m": 3.1,
+   "mass_kg": 30000,
+   "speeds": {
+    "swim": 1.9,
+    "glide": 0.9
+   },
+   "herd": {
+    "min": 1,
+    "max": 3,
+    "young": 1,
+    "spacing_m": 22
+   },
+   "habitat": [
+    "channel",
+    "open sea"
+   ],
+   "diet": "krill and small fish",
+   "senses": {
+    "notice_m": 1500,
+    "look_m": 200,
+    "wake_m": 0,
+    "flee_m": 70,
+    "foot_notice_m": 0,
+    "foot_flee_m": 0
+   },
+   "group_speed_variation": 0.06,
+   "turn_radius_m": 26,
+   "behaviour": "Breathes four or five times, a plume each time, then humps its back, lifts its tail and is gone for some minutes; comes up a few hundred metres further on. Now and then it rolls with a flipper in the air, and rarely it leaps.",
+   "sounds": [
+    {
+     "id": "blow",
+     "what": "a huge hollow breath out, then in",
+     "clips": [
+      "blow",
+      "dive"
+     ],
+     "hear_m": 1500
+    },
+    {
+     "id": "splash",
+     "what": "thirty tonnes flat on the water",
+     "clips": [
+      "breach",
+      "roll"
+     ],
+     "hear_m": 2500
+    },
+    {
+     "id": "call",
+     "what": "a slow song of groans, creaks and rising cries",
+     "clips": [
+      "glide"
+     ],
+     "hear_m": 260
+    }
+   ],
+   "material": "creatures.Whales",
+   "atlas": "whales",
+   "bones": 20,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "head",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "flk",
+    "breath",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R",
+    "ffl3_L",
+    "ffl3_R",
+    "tip_L",
+    "tip_R"
+   ],
+   "files": {
+    "skinned": "humpback.glb",
+    "herd": "humpback_herd.glb",
+    "bones": "humpback_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "humpback_LOD0",
+     "herd_node": null,
+     "triangles": 10974,
+     "vertices": 6099,
+     "to_m": 45
+    },
+    {
+     "lod": 1,
+     "node": "humpback_LOD1",
+     "herd_node": "humpback_herd_LOD1",
+     "triangles": 3198,
+     "vertices": 1986,
+     "to_m": 150
+    },
+    {
+     "lod": 2,
+     "node": "humpback_LOD2",
+     "herd_node": "humpback_herd_LOD2",
+     "triangles": 872,
+     "vertices": 663,
+     "to_m": 480
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "humpback_herd_LOD3",
+     "triangles": 200,
+     "vertices": 196,
+     "to_m": 2600
+    }
+   ],
+   "clips": [
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 5.2,
+     "fps": 15,
+     "frames": 78,
+     "speed_mps": 1.9,
+     "fade_s": 1.6,
+     "texture_row": 0,
+     "texture_rows": 79,
+     "note": "level, under water"
+    },
+    {
+     "name": "glide",
+     "loop": true,
+     "seconds": 9,
+     "fps": 12,
+     "frames": 108,
+     "speed_mps": 0.9,
+     "fade_s": 2,
+     "texture_row": 79,
+     "texture_rows": 109,
+     "note": "hanging in the water, or resting at the surface"
+    },
+    {
+     "name": "blow",
+     "loop": false,
+     "seconds": 10,
+     "fps": 20,
+     "frames": 200,
+     "speed_mps": 1.9,
+     "fade_s": 1.2,
+     "texture_row": 188,
+     "texture_rows": 200,
+     "marks": {
+      "blow": 0.4,
+      "slip": 0.86
+     },
+     "path": [
+      [
+       0,
+       -0.03,
+       -0.06,
+       0.525,
+       -1.1,
+       0
+      ],
+      [
+       0.045,
+       1.13,
+       0.077,
+       -0.418,
+       9.4,
+       0
+      ],
+      [
+       0.085,
+       1.942,
+       0.328,
+       -0.916,
+       15.7,
+       0
+      ],
+      [
+       0.131,
+       2.616,
+       0.677,
+       -1.232,
+       19.7,
+       0
+      ],
+      [
+       0.176,
+       3.116,
+       1.06,
+       -1.372,
+       21,
+       0
+      ],
+      [
+       0.216,
+       3.434,
+       1.397,
+       -1.279,
+       20.2,
+       0
+      ],
+      [
+       0.261,
+       3.663,
+       1.749,
+       -0.915,
+       18.1,
+       0
+      ],
+      [
+       0.307,
+       3.749,
+       2.054,
+       -0.346,
+       15.4,
+       0
+      ],
+      [
+       0.347,
+       3.627,
+       2.28,
+       0.191,
+       12.8,
+       0
+      ],
+      [
+       0.392,
+       3.36,
+       2.471,
+       0.848,
+       9.6,
+       0
+      ],
+      [
+       0.437,
+       2.962,
+       2.589,
+       1.501,
+       6,
+       0
+      ],
+      [
+       0.477,
+       2.515,
+       2.626,
+       2.045,
+       2.7,
+       0
+      ],
+      [
+       0.523,
+       1.936,
+       2.59,
+       2.582,
+       -1.2,
+       0
+      ],
+      [
+       0.563,
+       1.387,
+       2.491,
+       2.965,
+       -4.5,
+       0
+      ],
+      [
+       0.608,
+       0.765,
+       2.312,
+       3.247,
+       -7.9,
+       0
+      ],
+      [
+       0.653,
+       0.169,
+       2.071,
+       3.34,
+       -10.8,
+       0
+      ],
+      [
+       0.693,
+       -0.323,
+       1.816,
+       3.259,
+       -13.2,
+       0
+      ],
+      [
+       0.739,
+       -0.819,
+       1.493,
+       3.017,
+       -15.6,
+       0
+      ],
+      [
+       0.784,
+       -1.23,
+       1.143,
+       2.693,
+       -17.8,
+       0
+      ],
+      [
+       0.824,
+       -1.496,
+       0.823,
+       2.41,
+       -19.2,
+       0
+      ],
+      [
+       0.869,
+       -1.631,
+       0.468,
+       2.165,
+       -19.5,
+       0
+      ],
+      [
+       0.915,
+       -1.508,
+       0.155,
+       1.94,
+       -17.2,
+       0
+      ],
+      [
+       0.955,
+       -1.139,
+       -0.039,
+       1.504,
+       -12.2,
+       0
+      ],
+      [
+       1,
+       -0.037,
+       -0.058,
+       0.509,
+       -1.3,
+       0
+      ]
+     ],
+     "note": "one-shot: comes up, blows, breathes in, and slides under"
+    },
+    {
+     "name": "roll",
+     "loop": false,
+     "seconds": 19,
+     "fps": 20,
+     "frames": 380,
+     "speed_mps": 0.7,
+     "fade_s": 1.6,
+     "texture_row": 388,
+     "texture_rows": 380,
+     "marks": {
+      "out": 0.24,
+      "slap": 0.64,
+      "slip": 0.92
+     },
+     "path": [
+      [
+       0,
+       -0.011,
+       -0.021,
+       0.19,
+       -0.4,
+       0
+      ],
+      [
+       0.042,
+       0.14,
+       0.102,
+       0.319,
+       0.5,
+       0
+      ],
+      [
+       0.087,
+       0.763,
+       0.72,
+       0.801,
+       1.1,
+       5.6
+      ],
+      [
+       0.129,
+       1.59,
+       1.559,
+       1.458,
+       1,
+       26.6
+      ],
+      [
+       0.174,
+       2.22,
+       2.216,
+       2.081,
+       0.2,
+       57
+      ],
+      [
+       0.216,
+       2.301,
+       2.368,
+       2.39,
+       -0.7,
+       77.2
+      ],
+      [
+       0.261,
+       2.233,
+       2.352,
+       2.477,
+       -1.2,
+       82
+      ],
+      [
+       0.303,
+       2.243,
+       2.335,
+       2.459,
+       -0.9,
+       82
+      ],
+      [
+       0.348,
+       2.323,
+       2.328,
+       2.369,
+       -0.1,
+       82
+      ],
+      [
+       0.391,
+       2.415,
+       2.334,
+       2.272,
+       0.8,
+       82
+      ],
+      [
+       0.435,
+       2.47,
+       2.351,
+       2.221,
+       1.2,
+       82
+      ],
+      [
+       0.478,
+       2.448,
+       2.367,
+       2.252,
+       0.8,
+       82
+      ],
+      [
+       0.522,
+       2.361,
+       2.372,
+       2.348,
+       -0.1,
+       82
+      ],
+      [
+       0.565,
+       2.272,
+       2.364,
+       2.441,
+       -0.9,
+       82
+      ],
+      [
+       0.609,
+       2.228,
+       2.346,
+       2.48,
+       -1.2,
+       82
+      ],
+      [
+       0.652,
+       2.262,
+       2.332,
+       2.436,
+       -0.7,
+       82
+      ],
+      [
+       0.697,
+       2.355,
+       2.328,
+       2.335,
+       0.2,
+       82
+      ],
+      [
+       0.739,
+       2.44,
+       2.339,
+       2.249,
+       1,
+       81.7
+      ],
+      [
+       0.784,
+       2.453,
+       2.357,
+       2.244,
+       1.1,
+       70.7
+      ],
+      [
+       0.826,
+       2.254,
+       2.236,
+       2.08,
+       0.6,
+       45.4
+      ],
+      [
+       0.871,
+       1.582,
+       1.617,
+       1.402,
+       -0.4,
+       16.3
+      ],
+      [
+       0.913,
+       0.737,
+       0.782,
+       0.662,
+       -1.1,
+       1.6
+      ],
+      [
+       0.958,
+       0.107,
+       0.133,
+       0.201,
+       -1.1,
+       0
+      ],
+      [
+       1,
+       -0.013,
+       -0.021,
+       0.186,
+       -0.4,
+       0
+      ]
+     ],
+     "note": "one-shot: rolls on its side, holds a flipper up, slaps it down"
+    },
+    {
+     "name": "dive",
+     "loop": false,
+     "seconds": 17,
+     "fps": 20,
+     "frames": 340,
+     "speed_mps": 1.1,
+     "fade_s": 1.4,
+     "texture_row": 768,
+     "texture_rows": 340,
+     "marks": {
+      "blow": 0.11,
+      "flukes": 0.55,
+      "slip": 0.72,
+      "sink": [
+       0.6,
+       1,
+       11
+      ]
+     },
+     "path": [
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0.044,
+       2.323,
+       0.792,
+       -0.731,
+       14.1,
+       0
+      ],
+      [
+       0.086,
+       3.136,
+       1.966,
+       0.82,
+       11.7,
+       0
+      ],
+      [
+       0.13,
+       2.896,
+       2.636,
+       2.219,
+       3.6,
+       0
+      ],
+      [
+       0.174,
+       2.414,
+       2.573,
+       2.592,
+       -1.1,
+       0
+      ],
+      [
+       0.218,
+       1.879,
+       2.464,
+       2.87,
+       -3.8,
+       0
+      ],
+      [
+       0.26,
+       1.002,
+       2.35,
+       2.935,
+       -7.1,
+       0
+      ],
+      [
+       0.304,
+       -0.284,
+       2.158,
+       3.1,
+       -12.5,
+       0
+      ],
+      [
+       0.348,
+       -1.57,
+       1.883,
+       3.447,
+       -19.2,
+       0
+      ],
+      [
+       0.392,
+       -2.806,
+       1.437,
+       3.923,
+       -27.1,
+       0
+      ],
+      [
+       0.434,
+       -4.142,
+       0.764,
+       4.27,
+       -35.7,
+       0
+      ],
+      [
+       0.478,
+       -5.467,
+       -0.006,
+       4.492,
+       -44.5,
+       0
+      ],
+      [
+       0.522,
+       -6.772,
+       -0.92,
+       5.317,
+       -57.3,
+       0
+      ],
+      [
+       0.566,
+       -7.849,
+       -1.77,
+       5.513,
+       -70.5,
+       0
+      ],
+      [
+       0.608,
+       -8.684,
+       -2.441,
+       4.963,
+       -77.5,
+       0
+      ],
+      [
+       0.652,
+       -9.314,
+       -3.024,
+       4.391,
+       -79.7,
+       0
+      ],
+      [
+       0.696,
+       -9.813,
+       -3.523,
+       3.893,
+       -79.7,
+       0
+      ],
+      [
+       0.74,
+       -9.863,
+       -3.574,
+       3.841,
+       -79.6,
+       0
+      ],
+      [
+       0.782,
+       -9.255,
+       -3.145,
+       4.175,
+       -72.2,
+       0
+      ],
+      [
+       0.826,
+       -7.743,
+       -2.398,
+       3.976,
+       -55.9,
+       0
+      ],
+      [
+       0.87,
+       -5.832,
+       -1.667,
+       2.909,
+       -40.7,
+       0
+      ],
+      [
+       0.914,
+       -3.41,
+       -0.913,
+       1.78,
+       -24,
+       0
+      ],
+      [
+       0.956,
+       -1.229,
+       -0.35,
+       0.703,
+       -8.7,
+       0
+      ],
+      [
+       1,
+       -0.008,
+       -0.003,
+       0.015,
+       -0.1,
+       0
+      ]
+     ],
+     "note": "one-shot: a breath, a high round of the back, the tail lifted out; goes on down by `sink`"
+    },
+    {
+     "name": "breach",
+     "loop": false,
+     "seconds": 12,
+     "fps": 30,
+     "frames": 360,
+     "speed_mps": 1.5,
+     "fade_s": 1,
+     "texture_row": 1108,
+     "texture_rows": 360,
+     "marks": {
+      "out": 0.285,
+      "land": 0.525,
+      "slip": 0.94
+     },
+     "path": [
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0.045,
+       -1.57,
+       -0.544,
+       0.596,
+       -8.7,
+       0
+      ],
+      [
+       0.086,
+       -3.405,
+       -1.451,
+       0.234,
+       -22.1,
+       0
+      ],
+      [
+       0.131,
+       -2.609,
+       -2.451,
+       -0.799,
+       1.6,
+       0
+      ],
+      [
+       0.173,
+       -1.601,
+       -3.046,
+       -6.338,
+       14.7,
+       0
+      ],
+      [
+       0.217,
+       1.533,
+       -3.226,
+       -7.953,
+       43.3,
+       0
+      ],
+      [
+       0.262,
+       3.468,
+       -2.188,
+       -8.695,
+       68.2,
+       0
+      ],
+      [
+       0.304,
+       5.588,
+       -0.082,
+       -6.886,
+       60.2,
+       0
+      ],
+      [
+       0.348,
+       8.821,
+       2.948,
+       -3.594,
+       62.8,
+       7.5
+      ],
+      [
+       0.39,
+       10.713,
+       5.024,
+       -1.132,
+       58,
+       35.9
+      ],
+      [
+       0.435,
+       10.534,
+       5.665,
+       0.094,
+       48.9,
+       80
+      ],
+      [
+       0.479,
+       7.325,
+       4.845,
+       1.464,
+       25.5,
+       115.6
+      ],
+      [
+       0.521,
+       3.76,
+       3.082,
+       1.88,
+       8.1,
+       127.7
+      ],
+      [
+       0.565,
+       2.195,
+       1.946,
+       1.655,
+       2.2,
+       128
+      ],
+      [
+       0.61,
+       1.931,
+       1.902,
+       1.869,
+       0.3,
+       128
+      ],
+      [
+       0.652,
+       1.838,
+       1.895,
+       1.963,
+       -0.5,
+       128
+      ],
+      [
+       0.696,
+       1.709,
+       1.846,
+       2.007,
+       -1.2,
+       126.4
+      ],
+      [
+       0.738,
+       1.495,
+       1.699,
+       1.937,
+       -1.8,
+       114.2
+      ],
+      [
+       0.783,
+       1.218,
+       1.48,
+       1.787,
+       -2.3,
+       87
+      ],
+      [
+       0.827,
+       0.888,
+       1.193,
+       1.55,
+       -2.7,
+       52.1
+      ],
+      [
+       0.869,
+       0.414,
+       0.743,
+       1.128,
+       -2.9,
+       22.8
+      ],
+      [
+       0.914,
+       -0.032,
+       0.292,
+       0.671,
+       -2.9,
+       4.3
+      ],
+      [
+       0.955,
+       -0.06,
+       0.093,
+       0.273,
+       -1.4,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0.001,
+       0,
+       0
+      ]
+     ],
+     "note": "one-shot: up from below, two thirds out, over on to its back"
+    }
+   ],
+   "bone_texture": {
+    "width": 40,
+    "height": 1468,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 939520
+   },
+   "bounds_gltf": {
+    "min": [
+     -4.421,
+     -1.66,
+     -7.436
+    ],
+    "max": [
+     4.421,
+     1.563,
+     7.062
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     1.268,
+     -0.312,
+     3.62
+    ],
+    "eye_R": [
+     -1.268,
+     -0.312,
+     3.62
+    ],
+    "mouth": [
+     0,
+     -0.28,
+     6.9
+    ],
+    "chest": [
+     0,
+     0,
+     3
+    ],
+    "tail_tip": [
+     0,
+     0,
+     -6.3
+    ]
+   }
+  },
+  {
+   "id": "bluewhale",
+   "name": "Blue whale",
+   "kind": "baleen whale",
+   "what": "the biggest animal there has ever been",
+   "water": true,
+   "wet": true,
+   "cruise_m": 4.4,
+   "length_m": 25,
+   "height_m": 3.6,
+   "mass_kg": 110000,
+   "speeds": {
+    "swim": 2.9,
+    "glide": 1.3
+   },
+   "herd": {
+    "min": 1,
+    "max": 2,
+    "young": 0,
+    "spacing_m": 45
+   },
+   "habitat": [
+    "open sea"
+   ],
+   "diet": "krill",
+   "senses": {
+    "notice_m": 1500,
+    "look_m": 200,
+    "wake_m": 0,
+    "flee_m": 90,
+    "foot_notice_m": 0,
+    "foot_flee_m": 0
+   },
+   "group_speed_variation": 0.05,
+   "turn_radius_m": 48,
+   "behaviour": "Holds its way over deep water. A tall straight plume, a back that goes on and on, the little fin last; four or five breaths, then down for some minutes.",
+   "sounds": [
+    {
+     "id": "blow",
+     "what": "a deep roar of breath, as from a pipe",
+     "clips": [
+      "blow",
+      "dive"
+     ],
+     "hear_m": 1800
+    },
+    {
+     "id": "call",
+     "what": "a long note so low that it is felt",
+     "clips": [
+      "glide",
+      "swim"
+     ],
+     "hear_m": 300
+    }
+   ],
+   "material": "creatures.Whales",
+   "atlas": "whales",
+   "bones": 20,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "head",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "flk",
+    "breath",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R",
+    "ffl3_L",
+    "ffl3_R",
+    "tip_L",
+    "tip_R"
+   ],
+   "files": {
+    "skinned": "bluewhale.glb",
+    "herd": "bluewhale_herd.glb",
+    "bones": "bluewhale_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "bluewhale_LOD0",
+     "herd_node": null,
+     "triangles": 10174,
+     "vertices": 5633,
+     "to_m": 55
+    },
+    {
+     "lod": 1,
+     "node": "bluewhale_LOD1",
+     "herd_node": "bluewhale_herd_LOD1",
+     "triangles": 3000,
+     "vertices": 1837,
+     "to_m": 190
+    },
+    {
+     "lod": 2,
+     "node": "bluewhale_LOD2",
+     "herd_node": "bluewhale_herd_LOD2",
+     "triangles": 832,
+     "vertices": 652,
+     "to_m": 620
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "bluewhale_herd_LOD3",
+     "triangles": 190,
+     "vertices": 187,
+     "to_m": 3000
+    }
+   ],
+   "clips": [
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 6.4,
+     "fps": 15,
+     "frames": 96,
+     "speed_mps": 2.9,
+     "fade_s": 2,
+     "texture_row": 0,
+     "texture_rows": 97,
+     "note": "level, under water"
+    },
+    {
+     "name": "glide",
+     "loop": true,
+     "seconds": 11,
+     "fps": 10,
+     "frames": 110,
+     "speed_mps": 1.3,
+     "fade_s": 2.4,
+     "texture_row": 97,
+     "texture_rows": 111,
+     "note": "hanging in the water, or resting at the surface"
+    },
+    {
+     "name": "blow",
+     "loop": false,
+     "seconds": 15,
+     "fps": 15,
+     "frames": 225,
+     "speed_mps": 2.9,
+     "fade_s": 1.6,
+     "texture_row": 208,
+     "texture_rows": 225,
+     "marks": {
+      "blow": 0.36,
+      "slip": 0.9
+     },
+     "path": [
+      [
+       0,
+       -0.041,
+       -0.08,
+       0.755,
+       -0.5,
+       0
+      ],
+      [
+       0.045,
+       1.55,
+       0.231,
+       -0.418,
+       7,
+       0
+      ],
+      [
+       0.085,
+       2.292,
+       0.606,
+       -0.665,
+       9.6,
+       0
+      ],
+      [
+       0.129,
+       2.942,
+       1.078,
+       -0.827,
+       11.1,
+       0
+      ],
+      [
+       0.174,
+       3.433,
+       1.566,
+       -0.866,
+       11.1,
+       0
+      ],
+      [
+       0.219,
+       3.779,
+       2.025,
+       -0.633,
+       10,
+       0
+      ],
+      [
+       0.259,
+       3.987,
+       2.395,
+       -0.178,
+       8.5,
+       0
+      ],
+      [
+       0.304,
+       4.11,
+       2.746,
+       0.519,
+       6.8,
+       0
+      ],
+      [
+       0.348,
+       3.993,
+       3.033,
+       1.176,
+       5.3,
+       0
+      ],
+      [
+       0.393,
+       3.777,
+       3.245,
+       1.829,
+       3.9,
+       0
+      ],
+      [
+       0.433,
+       3.499,
+       3.368,
+       2.356,
+       2.6,
+       0
+      ],
+      [
+       0.478,
+       3.105,
+       3.423,
+       2.849,
+       1.2,
+       0
+      ],
+      [
+       0.522,
+       2.635,
+       3.389,
+       3.233,
+       -0.2,
+       0
+      ],
+      [
+       0.567,
+       2.111,
+       3.267,
+       3.489,
+       -1.6,
+       0
+      ],
+      [
+       0.607,
+       1.61,
+       3.088,
+       3.588,
+       -2.8,
+       0
+      ],
+      [
+       0.652,
+       1.037,
+       2.82,
+       3.53,
+       -4.1,
+       0
+      ],
+      [
+       0.696,
+       0.462,
+       2.491,
+       3.302,
+       -5.5,
+       0
+      ],
+      [
+       0.741,
+       -0.101,
+       2.107,
+       2.964,
+       -7.1,
+       0
+      ],
+      [
+       0.781,
+       -0.578,
+       1.722,
+       2.651,
+       -8.6,
+       0
+      ],
+      [
+       0.826,
+       -1.038,
+       1.261,
+       2.392,
+       -10.1,
+       0
+      ],
+      [
+       0.871,
+       -1.363,
+       0.785,
+       2.3,
+       -10.8,
+       0
+      ],
+      [
+       0.915,
+       -1.469,
+       0.338,
+       2.267,
+       -10.2,
+       0
+      ],
+      [
+       0.955,
+       -1.3,
+       0.012,
+       2.092,
+       -8.2,
+       0
+      ],
+      [
+       1,
+       -0.049,
+       -0.079,
+       0.74,
+       -0.6,
+       0
+      ]
+     ],
+     "note": "one-shot: comes up, blows, and a long back slides by"
+    },
+    {
+     "name": "dive",
+     "loop": false,
+     "seconds": 23,
+     "fps": 15,
+     "frames": 345,
+     "speed_mps": 1.9,
+     "fade_s": 1.8,
+     "texture_row": 433,
+     "texture_rows": 345,
+     "marks": {
+      "blow": 0.1,
+      "flukes": 0.55,
+      "slip": 0.72,
+      "sink": [
+       0.6,
+       1,
+       16
+      ]
+     },
+     "path": [
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0.044,
+       3.198,
+       1.093,
+       -1.115,
+       11.1,
+       0
+      ],
+      [
+       0.087,
+       4.242,
+       2.716,
+       1.08,
+       8.8,
+       0
+      ],
+      [
+       0.131,
+       3.732,
+       3.504,
+       2.978,
+       2.1,
+       0
+      ],
+      [
+       0.174,
+       3.031,
+       3.391,
+       3.578,
+       -1.7,
+       0
+      ],
+      [
+       0.218,
+       2.291,
+       3.223,
+       3.991,
+       -3.7,
+       0
+      ],
+      [
+       0.262,
+       1.052,
+       3.04,
+       4.045,
+       -6.3,
+       0
+      ],
+      [
+       0.305,
+       -0.7,
+       2.751,
+       4.26,
+       -10.3,
+       0
+      ],
+      [
+       0.349,
+       -2.515,
+       2.343,
+       4.738,
+       -15.4,
+       0
+      ],
+      [
+       0.392,
+       -4.156,
+       1.786,
+       5.392,
+       -21,
+       0
+      ],
+      [
+       0.436,
+       -6.038,
+       0.894,
+       5.908,
+       -27.2,
+       0
+      ],
+      [
+       0.48,
+       -7.994,
+       -0.125,
+       6.331,
+       -33.6,
+       0
+      ],
+      [
+       0.52,
+       -10.238,
+       -1.375,
+       8.089,
+       -44.2,
+       0
+      ],
+      [
+       0.564,
+       -12.223,
+       -2.698,
+       9.528,
+       -56.3,
+       0
+      ],
+      [
+       0.608,
+       -13.625,
+       -3.728,
+       9.127,
+       -61.6,
+       0
+      ],
+      [
+       0.651,
+       -14.501,
+       -4.494,
+       8.459,
+       -62.8,
+       0
+      ],
+      [
+       0.695,
+       -15.119,
+       -5.137,
+       7.793,
+       -62.5,
+       0
+      ],
+      [
+       0.738,
+       -15.141,
+       -5.224,
+       7.646,
+       -61.8,
+       0
+      ],
+      [
+       0.782,
+       -13.824,
+       -4.542,
+       7.59,
+       -55.1,
+       0
+      ],
+      [
+       0.826,
+       -10.946,
+       -3.37,
+       6.204,
+       -41.8,
+       0
+      ],
+      [
+       0.869,
+       -7.828,
+       -2.284,
+       4.059,
+       -29.8,
+       0
+      ],
+      [
+       0.913,
+       -4.521,
+       -1.289,
+       2.38,
+       -17.6,
+       0
+      ],
+      [
+       0.956,
+       -1.502,
+       -0.482,
+       0.856,
+       -5.8,
+       0
+      ],
+      [
+       1,
+       -0.01,
+       -0.005,
+       0.022,
+       0,
+       0
+      ]
+     ],
+     "note": "one-shot: a breath, the back rounds, the tail lifts out low and wide; goes on down by `sink`"
+    }
+   ],
+   "bone_texture": {
+    "width": 40,
+    "height": 778,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 497920
+   },
+   "bounds_gltf": {
+    "min": [
+     -3.648,
+     -2.039,
+     -13.111
+    ],
+    "max": [
+     3.648,
+     1.548,
+     12.499
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     1.655,
+     -0.383,
+     6.72
+    ],
+    "eye_R": [
+     -1.655,
+     -0.383,
+     6.72
+    ],
+    "mouth": [
+     0,
+     -0.5,
+     12.45
+    ],
+    "chest": [
+     0,
+     0,
+     5.6
+    ],
+    "tail_tip": [
+     0,
+     0,
+     -11.4
     ]
    }
   }

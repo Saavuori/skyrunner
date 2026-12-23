@@ -4,11 +4,12 @@ import { listedAsset, wantAsset } from "../assets.js";
 import { save } from "../progress.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
-import { SPECIES, TIERS } from "../data/creatures.js";
+import { SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { makeHerds } from "./herds.js";
 import { voicesFrame, hushVoices } from "./voices.js";
+import { deepMaterial, deepSkin, wetSkin } from "./wetskin.js";
 
 // ---------- the great animals, drawn ----------
 // docs/ARCHITECTURE.md ("The great animals"). src/life/herds.js says where every animal of an authored island is and what
@@ -94,8 +95,9 @@ function wantWhole(K) {
 // iA: where (from the island's middle) and heading; iB: the two rows of the bone texture, how far from the second to the
 // first, size; iC: pitch, roll, tone, how far the head and neck are turned (herds.js gaze)
 const turnBy = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
-const TURNS = id => SPECIES[id].neck[0] > 0;
-function creatureMaterial(V, K, lod) {
+const WET = id => !!SEA_LIFE.kinds[id];
+const TURNS = id => SPECIES[id] && SPECIES[id].neck[0] > 0;
+function creatureMaterial(V, K, lod, deep = false) {
     const iA = attribute("iA", "vec4"), iB = attribute("iB", "vec4"), iC = attribute("iC", "vec4"), pos = attribute("position", "vec3"), nrm = attribute("normal", "vec3"), bone = attribute("aBone", "vec4");
     const at = (x, y) => textureLoad(K.bones, ivec2(x, y)), fade = iB.z, blend = lod < 3;
     // a bone's turn and move now: between two frames of its clip, and between two clips
@@ -123,19 +125,25 @@ function creatureMaterial(V, K, lod) {
         const cr = iC.y.cos(), sr = iC.y.sin(), a = vec3(v.x.mul(cr).sub(v.y.mul(sr)), v.x.mul(sr).add(v.y.mul(cr)), v.z), cp = iC.x.cos(), sp = iC.x.sin(), b = vec3(a.x, a.y.mul(cp).sub(a.z.mul(sp)), a.y.mul(sp).add(a.z.mul(cp))), c = iA.w.cos(), s = iA.w.sin();
         return vec3(b.x.mul(c).add(b.z.mul(s)), b.y, b.z.mul(c).sub(b.x.mul(s)));
     };
-    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.7 });
+    const m = deep ? deepMaterial() : new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.7 });
     m.positionNode = place(P.toVar().mul(iB.w)).add(iA.xyz);
     const Nv = normalize(varying(cameraViewMatrix.mul(vec4(place(normalize(N)), 0)).xyz)), [color, normal, orm] = K.tex, t = uv();
+    // (the animals of the sea: iC.w is the height of the water over them, wetskin.js)
+    if (deep) return deepSkin(m, texture(color, t).rgb.mul(varying(floor(iC.z).div(100))), Nv, varying(iC.w));
     if (lod < 2 && normal) {
         // the normal map, its frame found from how the picture lies on the screen (the models carry no tangents)
         const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1);
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
-    m.colorNode = vec4(texture(color, t).rgb.mul(varying(iC.z.mul(lightAt(V.U, iA.xz.add(V.U.at))))), 1);
+    const tone = WET(K.c.id) ? vec3(floor(iC.z).div(100)) : vec3(iC.z);
+    m.colorNode = vec4(texture(color, t).rgb.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
-    m.hazeNode = tallHaze;
+    if (V.U) m.hazeNode = tallHaze;
+    if (WET(K.c.id)) wetSkin(m, varying(iC.w), varying(iB.w), varying(fract(iC.z).mul(12)));
     return m;
 }
+// (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.tone;
 const STRIDE = 12;
 function instanced(V, src, cap, mat, name) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
@@ -169,18 +177,22 @@ async function wake(V, L) {
     if (!await listedAsset("creature.data")) { L.state = "none"; return; }
     const art = await wantAsset("creature.data");
     if (!art || V.dead) { L.state = "none"; return; }
-    const T = tier(), W = makeHerds(V.isle.D, V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
+    const T = tier(), W = V.make ? V.make(art) : makeHerds(V.isle.D, V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
     L.shade = patches(V, W.agents.length);
     for (const c of art.creatures) {
         const n = W.agents.filter(a => a.id === c.id).length; if (!n) continue;
         const k = { c, n, kit: null, sets: [] }; L.kinds.set(c.id, k);
-        kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; });
+        k.load = () => { k.load = null; kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; }); };
+        // (the open sea fetches a kind only once one is near)
+        if (!V.wants) k.load();
     }
     L.W = W; L.state = "on";
 }
-export function dropCreatures(V) { const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.me.material.dispose(); if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
+export function dropCreatures(V) { const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.material.dispose(); if (s.under) s.under.me.material.dispose(); } if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
 function setOf(V, k, lod) {
-    if (!k.sets[lod]) { const cap = lod === 0 ? 4 : k.n; k.sets[lod] = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod), `creature ${k.c.id} ${lod}`); k.sets[lod].cap = cap; k.sets[lod].tris = k.kit.lods[lod].index.count / 3; }
+    if (!k.sets[lod]) { const cap = lod === 0 ? (WET(k.c.id) ? 3 : 4) : k.n; k.sets[lod] = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod), `creature ${k.c.id} ${lod}`); k.sets[lod].cap = cap; k.sets[lod].tris = k.kit.lods[lod].index.count / 3;
+        // what is under the water is drawn right after the sea, by a draw of its own: only one that breaks the surface is in both
+        if (WET(k.c.id)) { const u = k.sets[lod].under = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod, true), `creature ${k.c.id} ${lod} under`); u.me.renderOrder = -0.5; u.me.receiveShadow = false; u.cap = cap; u.tris = k.sets[lod].tris; } }
     return k.sets[lod];
 }
 const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(), up = new THREE.Vector3();
@@ -189,28 +201,31 @@ function craft(V) {
     const p = st.pos, x = p.x - V.isle.X, z = p.z - V.isle.Z;
     if (p.y < -50 || Math.abs(x) > V.isle.D.R + 2000 || Math.abs(z) > V.isle.D.R + 2000) return null;
     const v = st.vel, speed = Math.hypot(v.x, v.y, v.z); up.set(1, 0, 0).applyQuaternion(st.q);
-    return { x, y: p.y, z, vx: v.x, vy: v.y, vz: v.z, speed, power: Math.min(1, Math.max(0, st.rpm || 0)), bank: -Math.asin(Math.max(-1, Math.min(1, up.y))), parked: st.wheels > 0 && speed < 1.5 };
+    return { x, y: p.y, z, vx: v.x, vy: v.y, vz: v.z, speed, power: Math.min(1, Math.max(0, st.rpm || 0)), bank: -Math.asin(Math.max(-1, Math.min(1, up.y))), parked: st.wheels > 0 && speed < 1.5, afloat: st.afloat > 0, hd: Math.atan2(up.z, -up.x) };
 }
 export function creaturesFrame(V, cam, dt) {
     const L = V.creatures, T = tier();
     if (L.state === "far" && V.near < T.wake) { L.state = "asked"; wake(V, L).catch(e => { console.warn("creatures:", e); L.state = "none"; }); }
     if (L.state !== "on") return;
-    if (V.near > T.wake + 3000) { for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.me.visible = false; L.shade.me.visible = false; hushVoices(); return; }
+    if (V.near > T.wake + 3000) { for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.visible = false; if (s.under) s.under.me.visible = false; } L.shade.me.visible = false; hushVoices(); return; }
     const W = L.W, X = V.isle.X, Z = V.isle.Z, eye = { x: cam.x - X, y: cam.y, z: cam.z - Z }, P = craft(V);
     // (no step longer than a twentieth of a second, and after a long gap no catching up)
     const events = []; for (let left = Math.min(dt, 0.25); left > 1e-5;) { const h = Math.min(left, 0.05); events.push(...W.step(h, P, eye)); left -= h; }
     if (P) { L.last += dt; if (L.last > 0.25) { L.last = 0; for (const id of W.seen(P)) L.seen.add(id); } }
-    voicesFrame(V, W, eye, events, dt);
+    if (V.wants) for (const k of L.kinds.values()) if (k.load && V.wants(k.c.id)) k.load();
+    (V.heard || voicesFrame)(V, W, eye, events, dt);
     // ----- who is drawn as what -----
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
-    for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.n = 0;
+    for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.n = 0; if (s.under) s.under.n = 0; }
     const near = [], shade = L.shade; shade.n = 0; LIFE.drawn = LIFE.triangles = LIFE.draws = 0;
     for (const a of W.agents) {
+        if (a.gone) { a.d = 1e9; continue; }
         const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
         a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
         const far = Math.min(T.far, k.c.lods[3].to_m * T.lod);
-        if (a.d > far) { a.d = 1e9; continue; }
+        // (nothing is seen of one deep under the water)
+        if (a.d > far || (a.sea !== undefined && a.sea - a.y > SEA_LIFE.sight + k.c.height_m)) { a.d = 1e9; continue; }
         a.show = Math.min(1, (far - a.d) / (far * 0.12));
         ball.center.set(a.x + X, a.y + k.c.height_m * 0.5, a.z + Z); ball.radius = Math.max(k.c.length_m, k.c.wingspan_m || 0) * 0.62 + (a.d < 160 ? 14 : 1);
         if (!fr.intersectsSphere(ball)) { a.d = 1e9; continue; }
@@ -223,17 +238,24 @@ export function creaturesFrame(V, cam, dt) {
     for (const a of W.agents) {
         if (a.d > 1e8) { a.was0 = false; continue; }
         a.was0 = a.lod === 0;
-        const s = setOf(V, a.k3, a.lod); if (s.n >= s.cap) continue;
-        const o = s.n++ * STRIDE, B = s.buf.array, row = a.clip.texture_row + a.frame, last = a.last ? a.last.clip.texture_row + a.last.frame : row;
-        B[o] = a.x; B[o + 1] = a.y; B[o + 2] = a.z; B[o + 3] = a.hd; B[o + 4] = row; B[o + 5] = last; B[o + 6] = a.last ? a.fade * a.fade * (3 - 2 * a.fade) : 1; B[o + 7] = a.size * a.show;
-        B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = a.tone; B[o + 11] = a.gaze; LIFE.drawn++;
+        const set = setOf(V, a.k3, a.lod), part = set.under ? W.parts(a) : 1, row = a.clip.texture_row + a.frame, last = a.last ? a.last.clip.texture_row + a.last.frame : row; let shown = false;
+        for (const s of [part & 1 ? set : null, part & 2 ? set.under : null]) {
+            if (!s || s.n >= s.cap) continue;
+            const o = s.n++ * STRIDE, B = s.buf.array; shown = true;
+            B[o] = a.x; B[o + 1] = a.y; B[o + 2] = a.z; B[o + 3] = a.hd; B[o + 4] = row; B[o + 5] = last; B[o + 6] = a.last ? a.fade * a.fade * (3 - 2 * a.fade) : 1; B[o + 7] = a.size * a.show;
+            B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = coatOf(a); B[o + 11] = a.gaze;
+        }
+        if (!shown) continue;
+        LIFE.drawn++;
         if (a.foot && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
             const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
         }
     }
-    for (const k of L.kinds.values()) k.sets.forEach((s, lod) => {
+    for (const k of L.kinds.values()) k.sets.flatMap((s, lod) => s && s.under ? [[s, lod], [s.under, 9]] : [[s, lod]]).forEach(([s, lod]) => {
         if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
         s.buf.needsUpdate = true; s.me.castShadow = T.shadows && lod < 2; LIFE.draws++; LIFE.triangles += s.n * s.tris;
+        // (the open sea's middle moves)
+        if (V.wants) s.me.position.set(X, 0, Z);
     });
     shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) shade.buf.needsUpdate = true;
 }

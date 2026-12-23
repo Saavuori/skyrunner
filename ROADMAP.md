@@ -21,6 +21,23 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Dolphins and whales (23 December 2026)
+
+Three animals of the open sea, made here (`art/scripts/creature_cetacean.py`, `creature_def_dolphin.py`, `creature_def_humpback.py`, `creature_def_bluewhale.py`)
+and drawn by the system of the great animals (`docs/ARCHITECTURE.md`, "The dolphins and the whales").
+
+- **The dolphin**, 2.6 m, in schools of 5 to 12: they breathe, leap, leap with a turn, ride at the bow of a flying boat on the water, circle one that lies still and
+  boats at anchor, and come under a low slow aircraft. They leap no nearer than 12 m to anything afloat and never touch a hull.
+- **The humpback**, 14 m, with long flippers and a knobbly head, sometimes a mother with her calf: it blows, rolls on its side, lifts its tail as it dives, and now and then breaches.
+- **The blue whale**, 25 m: a plume 9 m high that is seen from a kilometre away. Whales come up for a few breaths and are gone for two to four minutes.
+- **The sea answers:** they ride the real waves, water runs off their backs, rings, foam and splashes follow them, and under the water they are a dark, blurred shape,
+  fainter with depth.
+- **Where:** four schools round Home Key, so whoever flies out over the sea meets dolphins within a minute and a half; whales between the islands and off Veilcrown, the
+  Stone Choir and The Blank; and in the generated seas wherever the water suits them, the same for everybody.
+- **Manners:** no part of a whale comes up within 30 m of an aircraft on the water or a boat; they dive from a low aircraft; they keep off the water in front of strips.
+- **Sound:** breaths, splashes, whistles, and the humpback's song faintly when you are on the water near one. All synthesised.
+- **Tests:** `node tests/sealife.test.js` runs hours of it in half a minute, without a page; `tests/flight.test.js` runs the same. New scenes 290 to 306 in `tests/shots.js`.
+
 ## The Tide Runner lands without being thrown up (23 December 2026)
 
 A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw it as much as 15 m high. It then stalled and fell on its bow, now and then hard enough to break the hull.

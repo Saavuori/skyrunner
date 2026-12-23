@@ -3684,6 +3684,130 @@
       "color": false,
       "version": 1,
       "size": 787538
+    },
+    {
+      "id": "creature.dolphin",
+      "path": "creatures/dolphin.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 4,
+      "size": 264704
+    },
+    {
+      "id": "creature.dolphin.herd",
+      "path": "creatures/dolphin_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 4,
+      "size": 104136
+    },
+    {
+      "id": "creature.dolphin.bones",
+      "path": "creatures/dolphin_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 486400
+    },
+    {
+      "id": "creature.tex.dolphins_color",
+      "path": "creatures/dolphins_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 4,
+      "size": 27124
+    },
+    {
+      "id": "creature.tex.dolphins_normal",
+      "path": "creatures/dolphins_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 4,
+      "size": 31778
+    },
+    {
+      "id": "creature.tex.dolphins_orm",
+      "path": "creatures/dolphins_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 4,
+      "size": 9630
+    },
+    {
+      "id": "creature.tex.whales_color",
+      "path": "creatures/whales_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 4,
+      "size": 288258
+    },
+    {
+      "id": "creature.tex.whales_normal",
+      "path": "creatures/whales_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 4,
+      "size": 448680
+    },
+    {
+      "id": "creature.tex.whales_orm",
+      "path": "creatures/whales_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 5,
+      "size": 49098
+    },
+    {
+      "id": "creature.humpback",
+      "path": "creatures/humpback.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 4,
+      "size": 423560
+    },
+    {
+      "id": "creature.humpback.herd",
+      "path": "creatures/humpback_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 3,
+      "size": 165992
+    },
+    {
+      "id": "creature.humpback.bones",
+      "path": "creatures/humpback_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 939520
+    },
+    {
+      "id": "creature.bluewhale",
+      "path": "creatures/bluewhale.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 4,
+      "size": 274568
+    },
+    {
+      "id": "creature.bluewhale.herd",
+      "path": "creatures/bluewhale_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 4,
+      "size": 156412
+    },
+    {
+      "id": "creature.bluewhale.bones",
+      "path": "creatures/bluewhale_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 497920
     }
   ]
 }

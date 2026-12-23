@@ -10,6 +10,7 @@ const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
 const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
+const { seaLifeTest } = require("./sealife.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -1282,6 +1283,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("trees keep off the rock, and fallen stones off the strips and the herds' places", trees > 500 && onRock === 0 && stones > 100 && !bad.length, `${trees} trees, ${onRock} on rock; ${stones} boulders, ${[...new Set(bad)].join(", ") || "none in the way"}`);
     }
+    await seaLifeTest(check);
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {

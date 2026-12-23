@@ -3,27 +3,27 @@
 # flukes with a notch on a tail stock that is a tall narrow blade. Slate cape, paler flanks, off-white belly.
 import numpy as np
 from creature_core import Tube, Ell, P, smooth
-from creature_cetacean import skeleton, Swim, steer, marked, ease, bump, eyeball, scars, eyepaint
+from creature_cetacean import skeleton, Swim, steer, marked, ease, bump, eyeball, scars, eyepaint, trunk
 
-ID = 'dolphin'; LENGTH = 2.6; SIZE = 1.0; VOXEL = .0052
+ID = 'dolphin'; LENGTH = 2.6; SIZE = 1.0; VOXEL = .0029
 AT = dict(hips=-.10, spine1=.14, spine2=.38, chest=.62, head=.82, tail1=-.34, tail2=-.56, tail3=-.77, tail4=-.95, flk=-1.10)
 J, TIP = skeleton(LENGTH, 1.27, AT, [(.165, .66, -.105), (.235, .57, -.165), (.300, .47, -.212), (.375, .335, -.262)], [(.10, -1.215, .0), (.31, -1.355, .0)])
 PARTS = [
     Tube('axis', [(0, -1.235, .0, .016, .020, .020), (0, -1.10, .0, .024, .046, .046), (0, -.95, .0, .034, .072, .070), (0, -.75, .0, .058, .108, .108), (0, -.50, .0, .104, .152, .154), (0, -.20, .0, .160, .192, .202), (0, .10, .0, .203, .216, .232), (0, .35, .0, .222, .224, .240),
-                  (0, .56, .0, .214, .212, .226), (0, .74, .0, .186, .188, .198), (0, .88, -.002, .152, .168, .158), (0, .965, -.008, .130, .149, .126), (0, 1.03, -.018, .100, .118, .092), (0, 1.07, -.028, .064, .080, .056)],
+                  (0, .56, .0, .214, .212, .226), (0, .74, .0, .186, .188, .198), (0, .87, -.004, .152, .160, .156), (0, .94, -.012, .126, .130, .124), (0, .99, -.022, .099, .092, .088), (0, 1.025, -.032, .074, .056, .056)], cap=.8,
          k=.10, n=240, soft=.09, bones=['flk', 'tail4', 'tail3', 'tail2', 'tail1', 'hips', 'spine1', 'spine2', 'chest', 'head'], sections=[('tail', (0, -.62, 0)), ('body', (0, .70, 0)), ('head', None)]),
     # the beak: an upper half and a slightly longer lower one, a line between them that turns up at the corner
-    Tube('skull', [(0, .95, -.030, .092, .050, .040), (0, 1.06, -.044, .068, .036, .022), (0, 1.13, -.049, .050, .028, .017), (0, 1.20, -.050, .041, .023, .015), (0, 1.245, -.051, .031, .018, .012), (0, 1.262, -.052, .016, .010, .008)], k=.030, bones=['head'], n=60, soft=.03, group='head'),
+    Tube('skull', [(0, .95, -.030, .092, .050, .040), (0, 1.06, -.044, .068, .036, .022), (0, 1.13, -.049, .050, .028, .017), (0, 1.20, -.050, .041, .023, .015), (0, 1.245, -.051, .031, .018, .012), (0, 1.262, -.052, .016, .010, .008)], k=.062, bones=['head'], n=60, soft=.03, group='head'),
     Tube('jaw', [(0, .90, -.098, .088, .030, .046), (0, 1.04, -.088, .062, .022, .032), (0, 1.13, -.083, .047, .022, .024), (0, 1.21, -.080, .037, .021, .019), (0, 1.255, -.078, .027, .020, .013), (0, 1.272, -.075, .014, .012, .008)], k=.007, bones=['head'], n=60, soft=.03, group='head'),
-    Ell('cheek', (.088, .90, -.050), (.050, .110, .055), k=.06, group='head', bone='head'), Ell('blow', (0, .872, .176), (.020, .008, .012), k=.012, sub=True, group='head'), Ell('blow2', (0, .888, .170), (.028, .012, .006), k=.012, group='head'),
+    Ell('cheek', (.088, .90, -.050), (.050, .110, .055), k=.06, group='head', bone='head'),
     Ell('ear', (.156, .80, -.032), (.006, .004, .004), k=.006, sub=True, group='head'),
     # fins: (x, f, z, half the chord, half the thickness either way)
-    Tube('dorsal', [(0, .050, .120, .200, .034, .034), (0, .015, .200, .160, .023, .023), (0, -.030, .255, .120, .0165, .0165), (0, -.090, .318, .080, .0115, .0115), (0, -.150, .370, .048, .0075, .0075), (0, -.197, .403, .023, .005, .005), (0, -.220, .416, .009, .003, .003)], k=.085, axis=(0, -1, 0), bones=['spine1'], n=60, soft=.05, group='dorsal', cap=1.2),
-    Tube('ffl', [(.100, .69, -.070, .100, .045, .045), (.165, .655, -.108, .088, .026, .026), (.222, .590, -.156, .079, .0175, .0175, 2.1), (.278, .510, -.198, .062, .0125, .0125, 2.1), (.325, .430, -.231, .043, .008, .008), (.358, .368, -.252, .022, .005, .005), (.374, .336, -.261, .008, .003, .003)], k=.05, axis=(0, -1, 0), bones=['chest', 'ffl1.L', 'ffl2.L', 'ffl3.L'], n=60, soft=.04, group='ffl', cap=1.2),
-    Tube('fluke', [(0, -1.185, .0, .080, .017, .017), (.045, -1.198, .0, .092, .0165, .0165), (.10, -1.225, .0, .084, .0135, .0135), (.17, -1.265, .0, .064, .010, .010), (.235, -1.306, .0, .040, .007, .007), (.285, -1.340, .0, .019, .0045, .0045), (.308, -1.356, .0, .007, .003, .003)], k=.030, axis=(0, -1, 0), bones=['flk', 'tip.L'], n=70, soft=.04, group='fluke', cap=1.1),
+    Tube('dorsal', [(0, .050, .120, .200, .034, .034, 2.7), (0, .015, .200, .160, .023, .023, 2.7), (0, -.030, .255, .120, .0165, .0165, 2.7), (0, -.090, .318, .080, .0115, .0115, 2.7), (0, -.150, .370, .048, .0075, .0075, 2.7), (0, -.197, .403, .023, .005, .005, 2.7), (0, -.220, .416, .009, .003, .003, 2.7)], k=.085, axis=(0, -1, 0), bones=['spine1'], n=60, soft=.05, group='dorsal', cap=1.2),
+    Tube('ffl', [(.100, .69, -.070, .100, .045, .045, 2.7), (.165, .655, -.108, .088, .026, .026, 2.7), (.222, .590, -.156, .079, .0175, .0175, 2.7), (.278, .510, -.198, .062, .0125, .0125, 2.7), (.325, .430, -.231, .043, .008, .008, 2.7), (.358, .368, -.252, .022, .005, .005, 2.7), (.374, .336, -.261, .008, .003, .003, 2.7)], k=.05, axis=(0, -1, 0), bones=['chest', 'ffl1.L', 'ffl2.L', 'ffl3.L'], n=60, soft=.04, group='ffl', cap=1.2),
+    Tube('fluke', [(0, -1.185, .0, .080, .017, .017, 2.7), (.045, -1.198, .0, .092, .0165, .0165, 2.7), (.10, -1.225, .0, .084, .0135, .0135, 2.7), (.17, -1.265, .0, .064, .010, .010, 2.7), (.235, -1.306, .0, .040, .007, .007, 2.7), (.285, -1.340, .0, .019, .0045, .0045, 2.7), (.308, -1.356, .0, .007, .003, .003, 2.7)], k=.030, axis=(0, -1, 0), bones=['flk', 'tip.L'], n=70, soft=.04, group='fluke', cap=1.1),
     Ell('notch', (0, -1.290, 0), (.013, .034, .05), k=.012, sub=True, group='none')]
 EYE = dict(c=(.1495, .862, -.028), r=.0165); LOOK = (1, .15, -.1); MOUTH_BACK = (0, .93, -.06)
-def hard(lod): return eyeball(EYE, lod)
+def hard(lod): return eyeball(EYE, lod, PARTS)
 
 
 TRIS = (5200, 1700, 520, 150); REGION = (2048, 1024); TURNS = (0, 30, 60, 90, 120, 150); DENSITY = {'head': 1.9, 'eye+': 3.0, 'eye-': .5, 'in_ffl': .9, 'under': .9}
@@ -74,7 +74,7 @@ def paint(X):
     from creature_skin import hexc, mix, noise
     f, z, x, d, c = X.f, X.z, X.x, X.dorsal, X.chart; one = np.ones((len(f), 3)); fk = np.isin(c, ['fluke', 'in_fluke']); fin = c == 'dorsal'
     # the flipper by where it leaves the body, not by its chart: the colours run into each other
-    ff = smooth(.232, .272, np.hypot(x, z)) * smooth(.16, .19, x) * smooth(-.05, -.08, z) * (f > .28) * (f < .84); body = ~(fk | fin)
+    ff = smooth(.232, .272, np.hypot(x, z)) * smooth(.16, .19, x) * smooth(-.05, -.08, z) * (f > .28) * (f < .84); body = ~(fk | fin); trunk_ = trunk(X, .07)
     # the cape: dark over the back, dipping under the fin; a paler flank; a white belly that thins out behind the vent
     line = .30 - .42 * np.exp(-((f + .06) / .30) ** 2) - .18 * np.exp(-((f - .80) / .22) ** 2) + .10 * (X.noise(.22, 3) - .5); low = -.56 - .20 * smooth(.2, .75, f) * (1 - smooth(.95, 1.15, f)) - .46 * smooth(-.30, -.75, f) + .10 * (X.noise(.30, 3, 1) - .5)
     cape = smooth(-.16, .22, d - line); belly = 1 - smooth(-.17, .13, d - low)
@@ -88,10 +88,11 @@ def paint(X):
     m = -.0655 + .030 * smooth(1.05, .93, f); g = np.exp(-((z - m) / .0042) ** 2) * smooth(.905, .93, f) * (x > .004) * body; lip = np.exp(-((z - m + .011) / .007) ** 2) * smooth(.93, .97, f) * body; col = mix(col, hexc('23272a')[None], .85 * g); col = mix(col, hexc('cfccc4')[None], .4 * lip)
     col = mix(col, mix(slate[None] * one, hexc('6d7882')[None], .55 * smooth(.1, -.3, X.n[:, 2]) * (.4 + .6 * X.noise(.12, 3))), np.maximum(ff, fk)); col = np.where(fin[:, None], mix(slate[None] * one, hexc('525d66')[None], .5 * X.noise(.15, 3)), col)
     # what a life in company leaves: rakes of teeth in fours, single scratches, a few round healed bites, worn pale fin edges
-    up = (d > -.45) & (f < 1.0); rake = scars(X, 9, .11, .0026, up & (ff < .5), 11, 4, .010); one_ = scars(X, 26, .16, .0022, up, 5); tr = np.clip(rake + .8 * one_, 0, 1); col = mix(col, hexc('a9b1b5')[None], .52 * tr)
+    up = (d > -.45) & (f < 1.0); rake = scars(X, 4, .07, .0018, up & (ff < .5) & (f < .7), 11, 4, .008); one_ = scars(X, 8, .06, .0016, up & (X.near(*EYE['c'], .22) < .05), 5); tr = np.clip(rake + .8 * one_, 0, 1); col = mix(col, hexc('a9b1b5')[None], .20 * tr)
     nick = fin * smooth(.012, .0, x) * 0; wear = np.clip(fin * smooth(.36, .44, z) + fk * smooth(.24, .30, x) + ff * smooth(.33, .37, x), 0, 1); col = mix(col, hexc('8e989d')[None], .45 * wear * X.noise(.03, 3))
-    rings = X.folds(f, .030, 7, 2.2) * body * (1 - beak) * (.10 + .90 * np.clip(X.near(.14, .70, -.09, .16) + X.near(.1, .92, -.1, .14), 0, 1)); hgt = -.0011 * g * 2.4 - .0006 * tr + .0014 * (X.noise(.09, 3) - .5) - .0005 * rings
-    bh = X.near(0, .872, .172, .034); col = mix(col, hexc('15181a')[None], .9 * smooth(.35, .85, bh)); col = mix(col, slate[None], .5 * X.near(*ey, .05)); rough = .30 + .07 * X.noise(.05, 3) + .10 * tr
+    rings = X.folds(f, .030, 7, 2.2) * trunk_ * (1 - beak) * (.10 + .90 * np.clip(X.near(.14, .70, -.09, .16) + X.near(.1, .92, -.1, .14), 0, 1)); hgt = -.0011 * g * 2.4 - .0006 * tr + .0014 * (X.noise(.09, 3) - .5) - .0005 * rings
+    # the blowhole: one crescent, its horns forward, level with the skin
+    q = np.hypot(x, f - .882); bh = np.exp(-((q - .021) / .0024) ** 2) * smooth(.892, .880, f) * (d > .7) * body; hgt = hgt - .0030 * bh; col = mix(col, hexc('15181a')[None], .85 * bh); col = mix(col, slate[None], .5 * X.near(*ey, .05)); rough = .52 + .10 * X.noise(.05, 3) + .10 * tr
     col = col * (.93 + .14 * X.noise(.045, 4, 1))[:, None] * (.96 + .08 * X.noise(.4, 3))[:, None] * (1 - .06 * rings)[:, None]; col, hgt, rough = eyepaint(X, col, hgt, rough, dark='2a3036'); return col, hgt, rough
 
 

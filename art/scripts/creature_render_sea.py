@@ -12,6 +12,11 @@ from creature_render import setup, flat, Beast, person, cam, shot, sheet, frame_
 def wet(b):
     for o in b.mesh:
         p = o.data.materials[0].node_tree.nodes['Principled BSDF']; p.inputs['Coat Weight'].default_value = .55; p.inputs['Coat Roughness'].default_value = .16
+        # (rough edges, the lips and the ridge of the head, never shine like glass: src/life/wetskin.js)
+        nt = o.data.materials[0].node_tree; r = p.inputs['Roughness']
+        if r.is_linked and not p.inputs['Coat Roughness'].is_linked:
+            s, m = nt.nodes.new('ShaderNodeMath'), nt.nodes.new('ShaderNodeMath'); s.operation, m.operation = 'SUBTRACT', 'MAXIMUM'; s.inputs[1].default_value = .45; m.inputs[1].default_value = .16
+            nt.links.new(r.links[0].from_socket, s.inputs[0]); nt.links.new(s.outputs[0], m.inputs[0]); nt.links.new(m.outputs[0], p.inputs['Coat Roughness'])
 
 
 if __name__ == '__main__':

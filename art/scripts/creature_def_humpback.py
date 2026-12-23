@@ -4,9 +4,9 @@
 import numpy as np
 from creature_core import Tube, Ell, P, smooth
 from creature_rig import curve
-from creature_cetacean import skeleton, Swim, steer, marked, ease, bump, eyeball, scars, pleats, eyepaint
+from creature_cetacean import skeleton, Swim, steer, marked, ease, bump, eyeball, scars, pleats, eyepaint, line, trunk, barnacles
 
-ID = 'humpback'; LENGTH = 14.0; SIZE = 5.0; VOXEL = .027
+ID = 'humpback'; LENGTH = 14.0; SIZE = 5.0; VOXEL = .019
 AT = dict(hips=-.9, spine1=.5, spine2=1.8, chest=3.0, head=3.9, tail1=-2.2, tail2=-3.4, tail3=-4.5, tail4=-5.5, flk=-6.3)
 J, TIP = skeleton(LENGTH, 6.9, AT, [(1.28, 2.45, -.62), (2.10, 1.75, -1.00), (3.15, .85, -1.32), (4.35, -.55, -1.55)], [(.75, -6.75, .0), (2.35, -7.30, .0)])
 PARTS = [
@@ -14,11 +14,11 @@ PARTS = [
                   (0, 4.0, -.12, 1.33, .58, 1.36, 2.1), (0, 5.0, -.20, 1.12, .32, 1.06, 2.2), (0, 5.9, -.24, .82, .19, .72, 2.2), (0, 6.5, -.24, .52, .13, .44, 2.1), (0, 6.86, -.22, .24, .08, .20)],
          k=.55, n=260, soft=.5, bones=['flk', 'tail4', 'tail3', 'tail2', 'tail1', 'hips', 'spine1', 'spine2', 'chest', 'head'], sections=[('tail', (0, -3.2, 0)), ('body', (0, 2.6, 0)), ('head', None)]),
     # the upper jaw: narrower than the lower, flat on top, lying in it with a lip all round
-    Tube('skull', [(0, 2.3, .34, 1.14, .84, .6), (0, 3.2, .36, 1.10, .69, .5), (0, 4.2, .27, .95, .46, .4, 2.2), (0, 5.1, .14, .74, .29, .3, 2.3), (0, 5.9, .02, .50, .20, .22, 2.3), (0, 6.45, -.05, .29, .14, .16, 2.2), (0, 6.76, -.09, .11, .08, .08)], k=.085, bones=['chest', 'head'], n=90, soft=.4, group='head'),
+    Tube('skull', [(0, 2.3, .34, 1.14, .84, .6), (0, 3.2, .36, 1.10, .69, .5), (0, 4.2, .27, .95, .47, .4, 2.05), (0, 5.1, .14, .74, .32, .3, 2.05), (0, 5.9, .02, .50, .23, .22, 2.05), (0, 6.45, -.05, .29, .155, .16, 2.0), (0, 6.76, -.09, .11, .08, .08)], k=.13, bones=['chest', 'head'], n=90, soft=.4, group='head'),
     Tube('ridge', [(0, 3.75, .74, .085, .05, .1), (0, 4.5, .60, .075, .06, .1), (0, 5.4, .36, .06, .05, .1), (0, 6.2, .13, .05, .03, .1)], k=.13, n=40, skin=False, group='head'),
     # the guard in front of the blowholes, and the pair of them
-    Ell('guard', (.10, 3.55, .985), (.17, .24, .10), pitch=8, k=.16, group='head'), Ell('blow', (.095, 3.27, 1.10), (.022, .17, .05), yaw=9, k=.05, sub=True, group='head'), Ell('blowlip', (.17, 3.27, 1.05), (.06, .24, .07), yaw=9, k=.08, group='head'),
-    Ell('chin', (0, 6.38, -.62), (.24, .28, .16), k=.16, group='head', bone='head'), Ell('lid', (1.205, 3.62, -.29), (.06, .17, .10), k=.12, group='head', bone='head'), Ell('socket', (1.345, 3.62, -.315), (.045, .085, .055), k=.05, sub=True, group='head'),
+    Ell('guard', (.06, 3.56, .965), (.20, .30, .115), pitch=8, k=.22, group='head'), Ell('blowlip', (.10, 3.22, .985), (.17, .40, .075), k=.20, group='head'),
+    Ell('chin', (0, 6.38, -.62), (.24, .28, .16), k=.16, group='head', bone='head'), Ell('lid', (1.215, 3.62, -.29), (.06, .20, .13), k=.14, group='head', bone='head'),
     # fins
     # the fin runs along the back, its height the `up` radius: a long low ramp, a blunt hook, a steep back edge
     Tube('dorsal', [(0, -1.05, .98, .20, .12, .2), (0, -1.45, .98, .19, .26, .2), (0, -1.85, .96, .165, .38, .2), (0, -2.20, .94, .135, .52, .2), (0, -2.48, .92, .105, .645, .2), (0, -2.66, .90, .080, .665, .2), (0, -2.78, .89, .060, .55, .2), (0, -2.87, .88, .05, .33, .2), (0, -2.98, .86, .05, .15, .2)], k=.20, bones=['tail1'], n=70, soft=.3, group='dorsal'),
@@ -34,8 +34,8 @@ PARTS = [
         (.66, 3.95, .60, .066), (.68, 4.30, .52, .080), (.64, 4.64, .44, .085), (.58, 4.97, .355, .080), (.51, 5.29, .275, .085), (.435, 5.60, .20, .075), (.36, 5.90, .125, .070), (.28, 6.17, .06, .060), (.20, 6.42, .0, .055),
         (.40, 4.45, .60, .055), (.36, 4.85, .50, .060), (.30, 5.25, .385, .055),
         (1.10, 4.72, -.20, .070), (.985, 5.12, -.21, .085), (.85, 5.50, -.225, .080), (.70, 5.86, -.235, .078), (.54, 6.17, -.24, .070), (.38, 6.44, -.245, .066), (.80, 5.28, -.62, .06), (.60, 5.78, -.58, .066), (.40, 6.18, -.52, .062)))]]
-EYE = dict(c=(1.268, 3.62, -.312), r=.075); LOOK = (1, .1, -.12); MOUTH_BACK = (0, 4.0, 0)
-def hard(lod): return eyeball(EYE, lod)
+EYE = dict(c=(1.268, 3.62, -.312), r=.062); LOOK = (1, .1, -.12); MOUTH_BACK = (0, 4.0, 0)
+def hard(lod): return eyeball(EYE, lod, PARTS)
 
 
 TRIS = (10400, 3000, 800, 200); REGION = (2048, 2048); DENSITY = {'head': 1.45, 'eye+': 3.0, 'eye-': .5, 'in_ffl': .9, 'under': .9}
@@ -43,7 +43,7 @@ BREATH = ((0, 1.6, -.1), (1.9, 2.6, 1.7), .5); RELAX = 4
 
 
 def importance(V):
-    f = -V[:, 1]; w = np.full(len(V), .28); w[f > 3.2] = .66; w[V[:, 0] > 1.6] = .72; w[f < -6.1] = .76; w[(f < -1.7) & (f > -3.0) & (V[:, 2] > 1.05)] = .7; return w
+    f = -V[:, 1]; w = np.full(len(V), .28); w[f > 3.2] = .66; w[(f > 3.6) & (V[:, 2] > -.14)] = .85; w[V[:, 0] > 1.6] = .72; w[f < -6.1] = .76; w[(f < -1.7) & (f > -3.0) & (V[:, 2] > 1.05)] = .7; return w
 
 
 def chart_rules(c, p, n):
@@ -83,12 +83,12 @@ def clips(rig, Clip):
 # ---------- skin ----------
 def paint(X, D=None):
     from creature_skin import hexc, mix, noise
-    f, z, x, d, c = X.f, X.z, X.x, X.dorsal, X.chart; one = np.ones((len(f), 3)); ff = np.isin(c, ['ffl', 'in_ffl']); fk = np.isin(c, ['fluke', 'in_fluke']); fin = c == 'dorsal'; body = ~(ff | fk | fin); below = X.n[:, 2] < 0
+    f, z, x, d, c = X.f, X.z, X.x, X.dorsal, X.chart; one = np.ones((len(f), 3)); ff = np.isin(c, ['ffl', 'in_ffl']); fk = np.isin(c, ['fluke', 'in_fluke']); fin = c == 'dorsal'; bone_ = ~(ff | fk | fin); body = bone_ * trunk(X, .55); below = X.n[:, 2] < 0
     dark, mid = hexc('23282c'), hexc('3a4145'); col = mix(dark * one, mid[None], X.noise(1.1, 4) * smooth(-.5, .4, d + .4)); white = hexc('cfcdc4')
     # grooves of the throat
-    hp, g, w = pleats(X, 13, 6.55, -.5, 1.30, .055, .30); hp, g = hp * body, g * body
+    hp, g, w = pleats(X, 13, 6.55, -.5, 1.30, .050, .62); hp, g = hp * body, g * body
     # white: patches on the throat and belly with ragged, spattered edges; the flippers, all below and most of the leading edge above; under the flukes
-    r = X.noise(.75, 5, 1); pat = smooth(.50, .60, r + .30 * (smooth(-.35, -.95, d) - .62) + .12 * smooth(3.5, -.5, f)) * smooth(.10, -.30, d + .5 * (X.noise(.9, 4, 1) - .5)) * np.maximum(body, ff * smooth(1.95, 1.50, x)); col = mix(col, white[None], .90 * pat)
+    r = X.noise(.75, 5, 1); pat = smooth(.50, .60, r + .30 * (smooth(-.35, -.95, d) - .62) + .12 * smooth(3.5, -.5, f)) * smooth(.10, -.30, d + .5 * (X.noise(.9, 4, 1) - .5)) * np.maximum(bone_, ff * smooth(1.95, 1.50, x)); col = mix(col, white[None], .90 * pat)
     lead = np.clip((-.62 * (x - 1.28) + 2.90 - f) / .95, 0, 1); q = np.where(below, smooth(.30, .44, X.noise(.55, 4) + .22), smooth(.52, .66, X.noise(.60, 5, 1) + .34 * (1 - lead) - .10 + .10 * smooth(1.6, 3.6, x))) * ff * smooth(1.50, 1.95, x + .5 * (X.noise(.4, 3) - .5)); col = mix(col, white[None], .93 * q)
     u = below & fk; e = np.clip((f + 7.42 + .10 * np.abs(x - .3)) / .9, 0, 1); q = u * smooth(.40, .55, X.noise(.62, 5) + .42 * smooth(0, .4, e) * smooth(1.05, .6, e) - .18 + .16 * smooth(.1, .8, x)); col = mix(col, white[None], .90 * q)
     # knobs a little paler and worn, a wart in the middle of each; barnacles at the chin, along the flippers and the flukes' tips
@@ -96,14 +96,18 @@ def paint(X, D=None):
     for p in PARTS:
         if p.name.startswith(('knob', 'fk')): kn = np.maximum(kn, 1 - smooth(.6, 1.35, np.linalg.norm(X.p - p.c, axis=1) / p.r[0]))
     col = mix(col, hexc('596064')[None], .55 * kn * (.4 + .6 * X.noise(.05, 3)))
-    grow = np.clip(X.near(0, 6.35, -.68, .75) * 1.4 + .75 * kn * smooth(.45, .7, X.noise(.5, 2)) + fk * smooth(1.7, 2.3, x) * .8 + ff * smooth(3.4, 4.3, x) * .5 + .22 * smooth(.62, .82, X.noise(.8, 4, 1)) * smooth(-.15, -.6, d) * body * smooth(-1, 1.5, f), 0, 1); st, sr = X.studs(.075, .038, .55 * grow, 1); st2, _ = X.studs(.04, .017, .5 * grow, 2); ba = np.maximum(st, st2); crown = smooth(.35, .8, ba); col = mix(col, hexc('a9a594')[None], .86 * crown * (.6 + .4 * sr)); hole = smooth(.88, .98, ba); col = mix(col, hexc('3b3a34')[None], .7 * hole)
+    grow = np.clip(X.near(0, 6.35, -.68, .70) * 1.2 * smooth(.38, .62, X.noise(.30, 3, 1)) + .75 * kn * smooth(.45, .7, X.noise(.5, 2)) + fk * smooth(1.7, 2.3, x) * .8 + ff * smooth(3.4, 4.3, x) * .5 + .22 * smooth(.62, .82, X.noise(.8, 4, 1)) * smooth(-.15, -.6, d) * body * smooth(-1, 1.5, f), 0, 1); ba, crown, hole, sr = barnacles(X, grow, .040); col = mix(col, mix(hexc('6f6d62') * one, hexc('a39e8c')[None], sr), .80 * crown); col = mix(col, hexc('3b3a34')[None], .65 * hole)
     # scars: pale rings where barnacles were, long scratches, rakes along the flukes and flippers
-    ring_, rr = X.studs(.20, .055, .30 * smooth(.5, .7, X.noise(1.3, 2, 1)) * smooth(.6, .2, d), 4); ring = np.exp(-((ring_ - .5) / .16) ** 2) * (ring_ > 0); sc = np.clip(scars(X, 60, 1.1, .012, np.ones(len(f)), 5) + scars(X, 20, .7, .012, (fk | ff | (f < 0)), 9, 5, .055), 0, 1); col = mix(col, hexc('9aa0a0')[None], .50 * sc); col = mix(col, hexc('8b9192')[None], .34 * ring)
+    where = np.clip(X.near(1.0, 4.6, -.9, 1.6) + .7 * X.near(1.4, 1.6, -.5, 1.5), 0, 1) * smooth(.52, .66, X.noise(.8, 2, 1)) * smooth(.35, -.1, d) * body; ring = 0      # (few, of every size, each worn away along part of its rim)
+    for sp, r_, k_ in ((.42, .060, 4), (.55, .034, 6), (.75, .085, 8)): a_, rr = X.studs(sp, r_, .016 * where, k_); ring = np.maximum(ring, smooth(0, .75, a_) * (.55 + .45 * smooth(.95, .5, a_)) * smooth(.36, .66, X.noise(.07, 3, 1, o=k_)) * (.3 + .7 * rr))
+    sc = np.clip(scars(X, 14, .45, .009, (d > -.3) & (body > .5) & (X.near(1.3, 4.2, -.4, 1.3) < .05), 5) + scars(X, 4, .30, .008, (fk | (f < -2)), 9, 4, .04), 0, 1); col = mix(col, hexc('848b8c')[None], .20 * sc); col = mix(col, hexc('6d7475')[None], .22 * ring)
     # the line of the mouth: from the tip back along the lip, down and under the eye
-    lip = np.interp(f, [3.2, 3.6, 4.0, 4.6, 5.2, 5.8, 6.4, 6.8], [-.66, -.47, -.17, -.02, -.05, -.10, -.15, -.17]); m = np.exp(-((z - lip) / .032) ** 2) * smooth(3.25, 3.5, f) * body * (x > .05) * (d < .75); col = mix(col, hexc('101315')[None], .75 * m)
-    hgt = hp + .030 * np.sqrt(np.clip(ba, 0, 1)) - .030 * hole * ba - .022 * m - .004 * sc - .005 * ring + .020 * (X.noise(.55, 4) - .5) + .0045 * (X.noise(.07, 3) - .5) - .010 * X.folds(f + .4 * z, .22, 7, 3) * np.clip(X.near(1.2, 2.5, -.5, 1.5) + .4 * smooth(-3, -5.5, f), 0, 1) * ~fk
-    col = mix(col, hexc('15181a')[None], .72 * g); col = mix(col, hexc('0c0e0f')[None], .9 * X.near(.10, 3.27, 1.03, .16) * (np.abs(x - .095) < .05)); fre = X.near(1.22, 3.62, -.3, .45)
-    rough = .34 + .10 * X.noise(.25, 3) + .30 * crown + .06 * sc; col = col * (.90 + .20 * X.noise(.16, 4, 1))[:, None] * (.93 + .14 * X.noise(.035, 3))[:, None]; hgt = hgt - .010 * X.folds(np.hypot(f - 3.62, z + .3), .10, 6, 3) * fre
+    lip = line(f, [3.1, 3.6, 4.0, 4.6, 5.2, 5.8, 6.4, 6.8], [-.74, -.50, -.21, -.04, -.05, -.10, -.15, -.17], .22); m = np.exp(-((z - lip) / .032) ** 2) * smooth(3.15, 3.75, f) * body * (x > .05) * (d < .75); col = mix(col, hexc('101315')[None], .75 * m)
+    # the blowholes: two slits in the one low mound, closer together in front
+    slit = np.exp(-((x - (.055 + .16 * (3.42 - f))) / .013) ** 2) * smooth(3.02, 3.10, f) * (1 - smooth(3.38, 3.45, f)) * (d > .7) * body
+    hgt = hp + .030 * np.sqrt(np.clip(ba, 0, 1)) - .030 * hole * ba - .022 * m - .003 * sc - .0012 * ring - .030 * slit + .020 * (X.noise(.55, 4) - .5) + .0045 * (X.noise(.07, 3) - .5) - .010 * X.folds(f + .4 * z, .22, 7, 3) * np.clip(X.near(1.2, 2.5, -.5, 1.5) + .4 * smooth(-3, -5.5, f), 0, 1) * ~fk
+    col = mix(col, hexc('15181a')[None], .72 * g); col = mix(col, hexc('0c0e0f')[None], .85 * slit); fre = X.near(1.22, 3.62, -.3, .45)
+    rough = .58 + .12 * X.noise(.25, 3) + .20 * crown + .06 * sc + .34 * np.exp(-((z - lip - .08) / .17) ** 2) * smooth(3.4, 4.2, f) * body; col = col * (.90 + .20 * X.noise(.16, 4, 1))[:, None] * (.93 + .14 * X.noise(.035, 3))[:, None]; hgt = hgt - .010 * X.folds(np.hypot(f - 3.62, z + .3), .10, 6, 3) * fre
     return eyepaint(X, col, hgt, rough, dark='16191b')
 
 

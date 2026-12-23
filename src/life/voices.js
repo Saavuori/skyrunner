@@ -11,10 +11,10 @@ import { SPECIES } from "../data/creatures.js";
 // insects that swell and fade, birds by day, frogs and crickets by night. As loud as they are near, dulled by distance,
 // from the side they are on. Sounds never stop the game: without an AudioContext there are none.
 export const VOICES = { calls: 0, steps: 0, beats: 0, birds: 0, forest: 0, choir: 0 };
-const live = () => ac && (state === "fly" || state === "crashed" || state === "replay");
+export const live = () => ac && (state === "fly" || state === "crashed" || state === "replay");
 const pan = (x, z) => { const e = camera.matrixWorld.elements, d = Math.hypot(x, z) || 1; return Math.max(-0.8, Math.min(0.8, (x * e[0] + z * e[2]) / d * 0.8)); };
 // out: a gain into a filter (the air takes the high notes first) and a side
-function mouth(dx, dy, dz, hear, loud) {
+export function mouth(dx, dy, dz, hear, loud) {
     const d = Math.hypot(dx, dy, dz), k = loud * Math.min(1, (hear * 0.05) / (d + hear * 0.03)) * Math.max(0, 1 - d / hear);
     if (k < 0.003) return null;
     const g = ac.createGain(), f = ac.createBiquadFilter(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
@@ -33,8 +33,8 @@ const NOTE = {
     moan: { pitch: [[0, 0.9], [0.4, 1.25], [1, 0.8]], amp: [[0, 0], [0.3, 1], [0.7, 0.8], [1, 0]], open: [240, 620], wave: "triangle", flutter: [3.6, 0.03], rough: 0.02, gain: 0.8 },
 };
 let hiss = null;
-function noise() { if (!hiss) { const n = ac.sampleRate * 2, d = (hiss = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } return hiss; }
-const line = (p, L, t, T, k) => { p.setValueAtTime(L[0][1] * k + (k > 1 ? 0 : 0.0001), t); for (const [a, v] of L.slice(1)) p.linearRampToValueAtTime(v * k + 0.0001, t + a * T); };
+export function noise() { if (!hiss) { const n = ac.sampleRate * 2, d = (hiss = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } return hiss; }
+export const line = (p, L, t, T, k) => { p.setValueAtTime(L[0][1] * k + (k > 1 ? 0 : 0.0001), t); for (const [a, v] of L.slice(1)) p.linearRampToValueAtTime(v * k + 0.0001, t + a * T); };
 export function call(kind, hz, secs, dx, dy, dz, hear, loud = 0.5) {
     if (!live()) return;
     const o = mouth(dx, dy, dz, hear, loud), S = NOTE[kind]; if (!o || !S) return;
@@ -48,7 +48,7 @@ export function call(kind, hz, secs, dx, dy, dz, hear, loud = 0.5) {
 }
 // a dull thud, or the whoosh of a wing: noise through a low filter, quickly up and slowly away. The filter lets only a sliver
 // of the noise through, the less the lower it is: made up for, so a heavy tread is heard and not only sent
-function thump(dx, dy, dz, hear, loud, hz, secs) {
+export function thump(dx, dy, dz, hear, loud, hz, secs) {
     if (!live()) return false;
     const o = mouth(dx, dy, dz, hear, loud); if (!o) return false;
     const t = ac.currentTime + 0.005, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();

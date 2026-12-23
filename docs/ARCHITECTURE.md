@@ -86,6 +86,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
 | The great animals | `data/creatures.js`, `life/herds.js`, `life/creatures.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
@@ -414,6 +415,21 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
+
+**The dolphins and the whales** live in the open sea, not on an island. They are drawn by `life/creatures.js` like the others; the rest is their own:
+
+- **`life/seahomes.js`, where they live.** Each tile of the planet at `SEA_LIFE.level` may be home to one school and one group of whales, drawn from the world's
+  named streams, if the water there is as deep and as far from land as they want. `always` are those there in any world. Home IDs and seeds are stable.
+- **`life/pods.js`, what they do** (no drawing, runs in Node, 20 steps a second or as the frame comes). The caller gives it the sea floor, the waves, the strips' water, the homes
+  near by and the boats; it gives back `events` (blow, splash, call and so on). A school has a middle that travels, each dolphin a place round it; whales have
+  states (`up`, `under`). `clearance(a)` is the distance from the nearest part of an animal, flippers and flukes included, to the nearest hull: every rule about keeping off uses it.
+- **`SEA_LIFE.owed`** keeps the promises: over whales' water with none seen for a while, the next to rise does so ahead of the aircraft; a school nobody can see is moved
+  on to the way of someone who flies out low.
+- **`life/opensea.js`, the join.** One view whose middle moves along with the camera. It looks after the floating origin (`shiftSeaLife`), makes spray (`life/seaspray.js`),
+  rings and sound (`life/seavoices.js`) of the events, and answers `seaLifeAt` for the aircraft's collisions.
+- **`life/wetskin.js`, how they look.** Each is drawn twice: what is over the water, wet, with water running off; and what is under it, right after the sea, its own
+  colour lost with depth. It needs no picture of what is under the sea, so it costs the same on every tier and on both backends.
+- **The budget:** `SEA_LIFE.budget`, draws and triangles in one view by tier. The Quest build has a port of `pods.js`, so a change to the behaviour changes there too.
 
 **The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
 

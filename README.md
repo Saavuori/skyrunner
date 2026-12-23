@@ -25,6 +25,8 @@ The tank is full at every start and fills again wherever you stop, on a runway, 
 
 Fifteen islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. All of them are on the map from the start. The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
+The sea is lived in too. Schools of dolphins swim off Home Key; whichever way you fly out, you will meet some before long. Fly low and slow and they race you. Put a floatplane or the flying boat down and wait, and they come to see who it is. Further out, between the islands, look for a tall puff of mist: a humpback or a blue whale, up for a few breaths before it dives for minutes. Seen from above they are dark shapes under the water long before they come up. They keep out of your way, and an aircraft that does hit one comes off worse.
+
 The map doesn't show everything. Land at a new strip and you may hear of a place no chart has: it appears as a dashed circle, and the rest is up to you. Some islands hide more than themselves. Whatever you find goes on your map, and any strip on it becomes a place to start from.
 
 **On the map** (M, or the pause menu), tap a place and choose *Guide me there* to turn the arrow and the landing lights to it, or *Start from here*.
