@@ -21,6 +21,14 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## A new name: Farwing: Lost Islands (24 December 2026)
+
+Sky Runner is now **Farwing: Lost Islands**, Farwing for short, here and on the headset.
+
+- **Where it reads:** the loading screen, the menu, the page's title, the home-screen app, the hangar and its crates, the messages about saved games (an exported file is `farwing-slot1-….json`) and the README.
+- **The first aeroplane** had the same name as the game. It is now the **Island Runner** (`src/data/aircraft.js`, version 8); its key, `runner`, is as it was. Its fin says *Farwing* in the lettering it had: `art/scripts/sr_letter.py` paints the name alone on the texture there is, for both levels of detail. The plates in the Quest cockpits of this aeroplane and the Hopper are redrawn too.
+- **What stays:** the keys saves are stored under, the export's format, the offline cache's name, file names and addresses. Old saves and old exported files work as before.
+
 ## A sea with some size (23 December 2026)
 
 The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
