@@ -73,10 +73,11 @@ def tunnel(ctx):
     # fuel selector on the front of the tunnel top
     Mf = RN.frame((0, 1.70, z1 + 0.004), (1, 0, 0), (0, 1, 0), (0, 0, 1))
     B.fuel_selector(ctx, Mf, scale=0.85)
-    # Johnson-bar flap lever: pivots on the tunnel's left side, lies forward at UP and is pulled up for flap
-    piv = Vector((-TUN_W / 2 - 0.012, 1.02, z1 - 0.02))
-    V, F = C.rbox((0.012, 0.07, 0.05), 0.004, 2)
-    ctx.add('TN_flapbracket', V + tuple(piv) + (0.004, 0, 0), F, 'steel')
+    # Johnson-bar flap lever: pivots on the tunnel's top behind the seats, lies forward between them at UP, its grip at the
+    # pilot's hip, and is pulled up for flap (docs/CABIN.md in skyrunnerVR)
+    piv = Vector((0, 0.685, z1 + 0.025))
+    V, F = C.rbox((0.024, 0.07, 0.05), 0.004, 2)
+    ctx.add('TN_flapbracket', V + tuple(piv), F, 'steel')
     path = B._catmull([(0, 0, 0), (0, 0.14, 0.035), (0, 0.30, 0.05), (0, 0.40, 0.058)], 6)
     Vl, Fl = C.tube(path, 0.0085, seg=12)
     grip = B._catmull([(0, 0.40, 0.058), (0, 0.46, 0.062), (0, 0.52, 0.064)], 4)
@@ -85,14 +86,11 @@ def tunnel(ctx):
     Vb = Vb @ C.rot('X', -math.pi / 2).T + (0, 0.522, 0.064)
     V, F = C.merge((Vl, Fl), (Vg, Fg), (Vb, Fb))
     mi = [0] * len(Fl) + [1] * len(Fg) + [2] * len(Fb)
-    # it points aft from the pivot (towards the pilot)
-    V = V * (1, -1, 1)
-    F = [tuple(reversed(f)) for f in F]
     o = ctx.add('CTL_FLAP', V, F, ['steel', 'grip', 'chrome'], mi=mi, slot='Controls', parent=ctx.root, local=Matrix.Translation(piv))
     C.drive(o, [dict(kind='rotate', axis=[1, 0, 0], input='flap_select', unit='0 UP, 1 10°, 2 30° (web flapPos)', rest_deg=0.0,
-                     deg_per_unit=-17.0, min=0, max=2, note='pulling the handle up (rotating the aft end upwards) sets more flap')])
+                     deg_per_unit=17.0, min=0, max=2, note='pulling the handle up (rotating the forward end upwards) sets more flap')])
     ctx.moving.append(o)
-    Mp = RN.frame((-TUN_W / 2 - 0.0005, 0.90, z1 - 0.06), (0, -1, 0), (0, 0, 1), (-1, 0, 0))
+    Mp = RN.frame((0.036, 1.238, z1 + 0.0035), (1, 0, 0), (0, 1, 0), (0, 0, 1))
     B.placard(ctx, 'flapjb', Mp, 0, 0, d=0.0004, scale=0.85)
 
 

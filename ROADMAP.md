@@ -1154,6 +1154,9 @@ round a seated person (`art/scripts/cabin_fit.py`, `cockpit_*.py`, `helicopter_c
 frame is 3 cm wider each side. The web game itself is unchanged, and so are the flight models. The Blender models and their
 exports have not been built again from these scripts yet; the Quest repository has the measured rooms in `docs/CABIN.md`.
 
+The flap levers came nearer the pilot the same way: the Twin Runner's above its indicator, the Sky Runner's on a small housing
+out of the panel, the Bush Runner's bar forward between the seats.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
