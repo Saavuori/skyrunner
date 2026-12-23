@@ -1086,7 +1086,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), st = s.st, out = {};
         const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest, finds: sv.finds || [], dev: !!sv.dev }));
         const blank = s.epic.epicIsle("blank"), far = s.island(12), what = () => JSON.stringify([sv.places, sv.leads, sv.visited, sv.finds, sv.at]);
-        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], dev: false });
+        // no flights in the log either (put back at the end): the map picks a flight's path within a finger's reach before the
+        // bare ground, and the paths left by the checks before this one, such as the 3-minute climbs, cross the spots tapped here
+        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], tracks: [], dev: false });
         s.refreshLand(); s.respawn(); s.arrive();
         const ids = () => s.atlas.model.places.map(p => p.id), act = a => $("mapSheet").querySelector(`[data-act="${a}"]`);
         s.map.hub();
