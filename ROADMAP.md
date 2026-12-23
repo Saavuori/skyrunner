@@ -1140,6 +1140,13 @@ A round of tuning after it (22 December 2026):
 - **Sound:** `node tests/listen.js` writes the calls, herds, forest, river and falls to WAV files with a table of their levels. Heard that way, the beds
   of noise repeated every two seconds and heavy footfalls could hardly be heard; both are mended.
 
+## Cabins for a person of 180 cm (the Quest build's art)
+
+In the headset the cabins were too small: the head was through the aeroplanes' roof. The build scripts now shape them
+round a seated person (`art/scripts/cabin_fit.py`, `cockpit_*.py`, `helicopter_cabin.py`), and the paraglider trike's seat
+frame is 3 cm wider each side. The web game itself is unchanged, and so are the flight models. The Blender models and their
+exports have not been built again from these scripts yet; the Quest repository has the measured rooms in `docs/CABIN.md`.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

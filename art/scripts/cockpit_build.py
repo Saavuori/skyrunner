@@ -10,6 +10,7 @@ import cockpit_mats as M
 import cockpit_spec as S
 import sr_fus as FU
 import sr_build as SB
+import cabin_fit as FIT
 
 FLOOR = -0.50          # Blender Z of the cabin floor (game y)
 INSET = 0.035          # lining inside the skin
@@ -83,8 +84,29 @@ class Ctx:
         return o
 
     def hw(self, Y, Z):
-        """inside half width of the lining at Blender (Y, Z)"""
-        return float(self.fus.x_at(np.array([-Y]), np.array([Z]))[0]) - INSET
+        """inside half width of the lining at Blender (Y, Z), in the cabin as fitted to a person (cabin_fit.py)"""
+        # the height that fit() puts at Z (it only ever raises or lowers with y and z here)
+        lo, hi = Z - 0.3, Z + 0.1
+        for _ in range(40):
+            m = (lo + hi) / 2
+            if FIT.fit((0.2, m, -Y), self.ac)[0, 1] < Z:
+                lo = m
+            else:
+                hi = m
+        x = float(self.fus.x_at(np.array([-Y]), np.array([lo]))[0]) - INSET
+        return float(FIT.fit((x, lo, -Y), self.ac)[0, 0])
+
+
+def fit_mesh(o, ac):
+    """a mesh object (no parent transform but its own) through cabin_fit.fit: Blender (x, y, z) is game (x, z, -y)"""
+    W = np.array(o.matrix_world); A, t = W[:3, :3], W[:3, 3]
+    me = o.data
+    co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
+    g = (co.reshape(-1, 3) @ A.T + t)[:, [0, 2, 1]] * (1, 1, -1)
+    f = FIT.fit(g, ac)
+    b = np.stack([f[:, 0], -f[:, 2], f[:, 1]], 1)
+    me.vertices.foreach_set('co', ((b - t) @ np.linalg.inv(A).T).ravel())
+    me.update()
 
 
 def P(R, t):
@@ -210,6 +232,13 @@ def load_exterior(ac):
             continue
         c.objects.link(o)
         keep.append(o)
+    # the same change of shape as the Quest build's own exterior gets (tools/convert-aircraft.py)
+    bpy.context.view_layer.update()
+    for o in keep:
+        if o.type == 'MESH':
+            if o.data.users > 1:
+                o.data = o.data.copy()
+            fit_mesh(o, ac)
     # the prop blades other than the default set start hidden in the game
     for o in keep:
         if o.name.split('.')[-1].startswith('Blades_'):
@@ -278,6 +307,15 @@ def glass_from_exterior(ctx):
 
 # ---------------------------------------------------------------- shell
 def shell(ctx):
+    had = set(ctx.c.all_objects)
+    _shell(ctx)
+    bpy.context.view_layer.update()
+    for o in set(ctx.c.all_objects) - had:
+        if o.type == 'MESH':
+            fit_mesh(o, ctx.ac)
+
+
+def _shell(ctx):
     fus = ctx.fus
     za, zb = -2.30, ctx.zb
     holes = list(ctx.windows.values())
@@ -314,7 +352,7 @@ def shell(ctx):
         if True:
             lip = np.array([C.g2b(p) for p in fus.point(szp[:, 0], szp[:, 1], -INSET - 0.004)])
             lip[:, 2] = np.minimum(lip[:, 2], HEAD - 0.004)
-            Vt, Ft = C.tube(np.vstack([lip, lip[:1]]), 0.011, seg=8, caps=False)
+            Vt, Ft = C.tube(np.vstack([lip, lip[:1]]), 0.007, seg=8, caps=False)      # (slim: it is all pillar to the eye)
             ctx.add(f'CK_lip_{name}', Vt, Ft, 'trim')
     # firewall (behind the pedals) and the baggage bulkhead
     for zz, nm, flip in [(za, 'CK_firewall', False), (zb, 'CK_bulkhead', True)]:
@@ -410,7 +448,8 @@ def roof(ctx, x, Y):
 
 
 def overhead(ctx):
-    """headliner furniture: centre console with fresh-air vents and the dome light, sun visors on their rods"""
+    """headliner furniture: centre console with fresh-air vents and the dome light
+    (no sun visors: on the headset they hung in the top of the windscreen)"""
     Yc0, Yc1 = 1.36, 0.40
     zt = min(roof(ctx, 0, Y) for Y in np.linspace(Yc1, Yc0, 12))
     V, F = C.rbox((0.16, Yc0 - Yc1, 0.03), 0.012, 3)
@@ -424,18 +463,6 @@ def overhead(ctx):
             ctx.add(f'CK_venteye_{x:+.2f}_{Y:.2f}', V + (x, Y, HEAD_ - 0.035), F, 'chrome' if ctx.twin else 'metal')
     V, F = C.lathe([(0, 0), (0.05, 0), (0.048, -0.008), (0.035, -0.013), (0, -0.014)], 28)
     ctx.add('CK_domelight', V + (0, 0.9, HEAD_ - 0.035), F, 'white')
-    for side in (-1, 1):
-        x0 = side * 0.27
-        # the visor stowed up against the headliner, just behind the windscreen top
-        zr = min(roof(ctx, x0 + dx, Y) for dx in (-0.15, 0, 0.15) for Y in (1.22, 1.40))
-        V, F = C.rbox((0.27, 0.15, 0.010), 0.005, 3)
-        R = C.rot('X', math.radians(-3))
-        V = V @ R.T + (x0, 1.32, zr - 0.016)
-        o = ctx.add(f'CK_visor_{side:+d}', V, F, 'trim')
-        C.subsurf(o, 1)
-        path = [(x0 - side * 0.17, 1.395, zr - 0.012), (x0 + side * 0.17, 1.395, zr - 0.012)]
-        V, F = C.tube(path, 0.004, seg=8)
-        ctx.add(f'CK_visorrod_{side:+d}', V, F, 'metal')
 
 
 # ---------------------------------------------------------------- panel
@@ -478,7 +505,7 @@ def panel(ctx, holes_extra=()):
     o = C.extrude_shape(ctx.n('CK_panel'), [ol] + holes, 0.004, ctx.c, bevel=0.0012, bevel_seg=2,
                         M=plate_frame(0, 0, -0.0032), mats=[ctx.mat('panel')], slot='Panel', parent=ctx.root)
     # the sub-panel behind the openings (dark), so no gap shows into the nose
-    V, F = quad(1.2, 0.6, -0.08)
+    V, F = quad(1.02, 0.45, -0.08)       # (inside the panel's outline: its corners used to stand above the hood)
     Mf = plate_frame(0, 0, 0)
     ctx.add('CK_panelback', frame_world(Mf, np.array([(p[0], p[1], p[2]) for p in V])), F, 'black')
     # a lower lip: the panel's bottom edge is rolled back to the firewall
@@ -490,12 +517,12 @@ def glareshield(ctx):
     v1 = S.PANEL_V[1]
     prof = []
     # rolled lip in plate coords (d out, v up) then forward over the hood in world (Y, Z)
-    lip = [(-0.004, v1 - 0.010), (0.018, v1 - 0.012), (0.040, v1 + 0.000), (0.052, v1 + 0.018), (0.046, v1 + 0.036),
-           (0.026, v1 + 0.046)]
+    lip = [(-0.004, v1 - 0.010), (0.018, v1 - 0.012), (0.036, v1 - 0.004), (0.044, v1 + 0.007), (0.038, v1 + 0.018),
+           (0.022, v1 + 0.024)]
     pts = [tuple(C.panel_pt(0, vv, dd)) for dd, vv in lip]
     yz = [(p[1], p[2]) for p in pts]
     ytop = pts[-1][2]
-    for Y, dz in ((1.98, 0.006), (2.04, 0.008), (2.10, 0.006), (2.16, 0.0)):
+    for Y, dz in ((1.98, 0.000), (2.04, -0.008), (2.10, -0.020), (2.16, -0.036)):
         yz.append((Y, ytop + dz))
     yz = np.array(yz)
     nx = 41
@@ -881,8 +908,11 @@ def ignition(ctx):
 
 
 def compass(ctx):
-    """the wet compass on a post on the glare shield, its window facing the pilot"""
-    Y, Z = 1.995, 0.515
+    """the wet compass, hung from the windscreen's header (over the glare shield it stood in the view), its window
+    facing the pilot"""
+    Y = 1.46
+    top = roof(ctx, 0, Y)
+    Z = top - 0.062
     base = Vector((0, Y, Z))
     V, F = C.rbox((0.066, 0.058, 0.058), 0.014, 3)
     o = ctx.add('CMP_housing', V + (0, Y, Z), F, 'black')
@@ -897,10 +927,12 @@ def compass(ctx):
     # lubber line (white) just inside the lens
     V, F = C.rbox((0.0012, 0.001, 0.016), 0.0002, 1)
     ctx.add('CMP_lubber', V + (0, Y - 0.0255, Z), F, 'INST', uv=np.tile(S.swatch_uv(ctx.ac, 'white'), (len(V), 1)), sharp=None)
-    # post and foot down to the hood, and the correction card on the post
-    V, F = C.rbox((0.03, 0.02, 0.06), 0.004, 2)
-    ctx.add('CMP_post', V + (0, Y + 0.005, Z - 0.05), F, 'black')
-    Mf = Matrix.Translation((0, Y - 0.0055, Z - 0.062)) @ Matrix.Rotation(math.radians(90), 4, 'X')
+    # its stem up to the header, and the correction card under it
+    V, F = C.rbox((0.03, 0.02, 0.05), 0.004, 2)
+    ctx.add('CMP_post', V + (0, Y + 0.005, Z + 0.045), F, 'black')
+    V, F = C.rbox((0.036, 0.004, 0.022), 0.0015, 1)
+    ctx.add('CMP_cardback', V + (0, Y - 0.0035, Z - 0.040), F, 'black')
+    Mf = Matrix.Translation((0, Y - 0.0058, Z - 0.040)) @ Matrix.Rotation(math.radians(90), 4, 'X')
     placard(ctx, 'compcard', Mf, 0, 0, d=0.0004, scale=0.62)
     # the card: a band read through the window plus its top disc, turning about the vertical
     n = 96
@@ -952,6 +984,18 @@ def _fix_compass_uv(card, n, r):
 
 # ---------------------------------------------------------------- seats and belts
 def seat(ctx, name, x, Yc, kind='front', style='vinyl', belts='3pt'):
+    """a seat (_seat); a front one is exported as a node of its own (SEAT_L, SEAT_R), so the game can slide it on its
+    rails with the pilot's seat setting. Its light and textures are baked with the rest of the still interior."""
+    had = set(ctx.c.all_objects)
+    _seat(ctx, name, x, Yc, kind, style, belts)
+    if kind == 'front':
+        for o in set(ctx.c.all_objects) - had:
+            if '_frail' in o.name or '_hole' in o.name:       # the rails stay on the floor
+                continue
+            o['node'] = 'SEAT_L' if x < 0 else 'SEAT_R'
+
+
+def _seat(ctx, name, x, Yc, kind, style, belts):
     """a seat facing forward (+Y): frame on rails, cushion with channel-stitched pleats and piping, reclined back
     with pleats, a headrest on front seats, and belts"""
     front = kind == 'front'
@@ -1059,7 +1103,7 @@ def belt(ctx, name, x, Yc, ztop, bc, rb, bh, front, kind):
     top = bc + rb @ np.array([0, 0.06, bh])
     if kind == '3pt':
         # shoulder belt from the door post above the outboard shoulder across the chest to the buckle
-        a = np.array([x + s * 0.30, Yc - 0.20, 0.55])
+        a = np.array([s * (ctx.hw(Yc - 0.20, 0.66) - 0.012), Yc - 0.20, 0.66])
         b = top + rb @ np.array([s * 0.14, 0.02, -0.02])
         c_ = bc + rb @ np.array([-s * 0.02, 0.075, bh * 0.45])
         V, F = _strap([a, b, c_, buck + (0, 0, 0.012)], 0.046)
@@ -1170,11 +1214,11 @@ def yoke_wheel(style):
         parts.append((Vp, Fp, 3))
     for s in (-1, 1):
         if style == 'twin':
-            path = [(s * 0.04, -0.022, 0.0), (s * 0.09, -0.026, 0.0), (s * 0.13, -0.03, 0.012), (s * 0.152, -0.032, 0.045),
-                    (s * 0.150, -0.032, 0.085), (s * 0.137, -0.028, 0.108)]
+            path = [(s * 0.04, -0.022, 0.0), (s * 0.105, -0.026, 0.0), (s * 0.155, -0.03, 0.012), (s * 0.180, -0.032, 0.048),
+                    (s * 0.177, -0.032, 0.092), (s * 0.163, -0.028, 0.118)]
         else:
-            path = [(s * 0.04, -0.022, 0.0), (s * 0.085, -0.026, -0.004), (s * 0.122, -0.03, 0.006), (s * 0.140, -0.032, 0.035),
-                    (s * 0.142, -0.032, 0.070), (s * 0.136, -0.03, 0.098)]
+            path = [(s * 0.04, -0.022, 0.0), (s * 0.102, -0.026, -0.004), (s * 0.146, -0.03, 0.006), (s * 0.168, -0.032, 0.037),
+                    (s * 0.170, -0.032, 0.076), (s * 0.163, -0.03, 0.108)]
         P = _catmull(path, 6)
         n = len(P)
         L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = L / L[-1]
@@ -1203,7 +1247,7 @@ def sticks(ctx):
     """the Bush Runner's control sticks: a gimbal at the floor (roll outer, pitch inner), a rubber boot, a bent tube and
     a moulded grip with a push-to-talk trigger and a trim hat"""
     for who, x in (('L', -0.29), ('R', 0.29)):
-        piv = Vector((x, 1.48, FLOOR + 0.03))
+        piv = Vector((x, 1.56, FLOOR + 0.03))
         # boot (static): bellows round the stick base
         prof = []
         for k in range(9):
