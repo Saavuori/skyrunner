@@ -73,6 +73,10 @@ def fit(id_, D):
         N = fld.normals(V, e * (.5, .7, 1.5, 2.5)[lod]); N[mid, 0] = 0; N = normalize(N)
         fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(fn, axis=1)
         flipped = (fn * N[F].mean(1)).sum(1) < 0; F = F[ar > 1e-10]; print(id_, 'LOD', lod, 'faces turned over by the fit', int(flipped.sum()))
+        if lod == 3 and getattr(D, 'FAR', None):      # on a sheet (a frill) a corner can take the other side's normal: then its faces' own
+            m = np.zeros_like(N)
+            for k in range(3): np.add.at(m, F[:, k], fn[ar > 1e-10])
+            m[mid, 0] = 0; m = normalize(m); k = (N * m).sum(1) < .3; N[k] = m[k]
         ch = charts(D, V, F); mat = np.full(len(F), 'skin', object); bone = np.full(len(V), '', object); t = np.zeros(len(V)); part = np.full(len(F), 'skin', object)
         VV, FF, NN, off = [V], [F], [N], len(V); CH, MT, BN, TT = [ch], [mat], [bone], [np.zeros((len(V), 2))]
         hw, hn = [], []

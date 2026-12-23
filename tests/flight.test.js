@@ -1168,6 +1168,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         check("the Stone Choir's rows, hours and notes", flown.join() === "1,1,1,0,0" && !stateless && noon === "01001" && new Set(chords).size === 4 && chords[0] && chords[1].includes("49") && !chords[3],
             `the Nave end to end, at two cadences and backwards ${flown.slice(0, 3).join()}, too slowly ${flown[3]}, joined half way ${flown[4]}; the junk at 9, 12 and 14 h and the swifts at 12 and 18 h: ${noon}; chords ${chords.map(c => c || "silence").join(" / ")} Hz`);
     }
+    // every animal's models, the furthest too, have the whole animal: nose, tail and feet (the furthest horned one once had no body)
+    {
+        const ids = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")).creatures.map(c => c.id), bad = []; let n = 0, least = 1;
+        for (const id of ids) {
+            const b = fs.readFileSync(path.join(ROOT, `assets/creatures/${id}_herd.glb`)), g = JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
+            const box = g.meshes.map(m => g.accessors[m.primitives[0].attributes.POSITION]), size = (a, k) => a.max[k] - a.min[k];
+            box.forEach((a, i) => { n++; for (let k = 0; k < 3; k++) { const s = size(a, k) / size(box[0], k); least = Math.min(least, s); if (s < 0.7) bad.push(`${g.meshes[i].name} ${"xyz"[k]} ${s.toFixed(2)}`); } });
+        }
+        check("an animal far off is still a whole animal", !bad.length && n === ids.length * 3, bad.join(", ") || `${n} models of ${ids.length} animals, at least ${(least * 100).toFixed(0)}% of the finest one's length, width and height`);
+    }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {

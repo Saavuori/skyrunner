@@ -40,6 +40,15 @@ For now the game is just flying: pick any aircraft, pick a place, and go. Delive
 - **"Charted" is no longer lost:** charting the island you are heading for also starts the approach to it, and "On final" took
   the message's place at once. It now comes after it, 5 seconds later.
 
+## The horned animals far off have their bodies back (22 December 2026)
+
+- The furthest model of the horned animal was a head and shoulders with no body, legs or tail
+  (`docs/art/creatures/horned_far.jpg`: the next model, the old furthest one, the new one). Blender's decimation cannot
+  collapse the sheets of the frill and took everything else instead. `far()` in `art/scripts/creature_mesh.py` now makes
+  that one model from the next finer one: 156 triangles (it was 230) and the whole animal. The small runner's furthest
+  model had lost the end of its tail the same way, and has it back (72 triangles; it was 74). Nothing else in the art changed.
+- A test measures every animal's models against its finest one.
+
 ## The Tide Runner: a flying boat (22 December 2026)
 
 - A fourth aircraft, original, in the spirit of the modern two-seat amphibians (`docs/AMPHIBIAN.md`: the research, its

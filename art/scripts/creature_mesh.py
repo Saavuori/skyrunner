@@ -23,6 +23,44 @@ def cos(m):
     v = np.zeros(len(m.vertices) * 3, 'f'); m.vertices.foreach_get('co', v); return v.reshape(-1, 3)
 
 
+def far(V, F, target, keep):
+    """The furthest model of an animal whose head has sheets (a frill) that Blender's decimation cannot collapse: it stops at
+    about 100 faces there and takes all the rest from the body. Plain quadric edge collapse of a half that is already simple,
+    which may leave edges with more than two faces. keep: what a vertex's removal costs, times this."""
+    V = np.array(V, 'f8'); F = [tuple(int(i) for i in f) for f in F]; mid = V[:, 0] < 1e-4; Q = np.zeros((len(V), 4, 4)); count = {}
+    def plane(p, n, w):
+        q = np.append(n, -n @ p); return np.outer(q, q) * w
+    for f in F:
+        n = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); a = np.linalg.norm(n)
+        for i in f: Q[i] += plane(V[f[0]], n / max(a, 1e-12), a / 2)
+        for i, j in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): count.setdefault((min(i, j), max(i, j)), []).append((n / max(a, 1e-12), a))
+    for (i, j), fs in count.items():      # the open edge along the middle is the animal's outline from the side: kept in its place
+        if len(fs) == 1:
+            e = V[j] - V[i]; n = np.cross(e, fs[0][0]); q = plane(V[i], n / max(np.linalg.norm(n), 1e-12), (e @ e) * 2); Q[i] += q; Q[j] += q
+    K = np.asarray(keep, 'f8').copy()
+    while len(F) > target:
+        best = None; of = {}
+        for k, f in enumerate(F):
+            for i in f: of.setdefault(i, []).append(k)
+        for i, j in {(min(a, b), max(a, b)) for f in F for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0]))}:
+            q = Q[i] + Q[j]; at = [V[i]] if mid[i] and not mid[j] else [V[j]] if mid[j] and not mid[i] else [V[i], V[j], (V[i] + V[j]) / 2]
+            for p in at:
+                h = np.append(p, 1); c = (h @ q @ h + 1e-5 * ((V[i] - V[j]) ** 2).sum()) * max(K[i], K[j])
+                if best is not None and c >= best[0]: continue
+                bad = False
+                for k in set(of[i]) ^ set(of[j]):      # no face may turn over
+                    f = F[k]; a = V[list(f)]; b = np.array([p if x in (i, j) else V[x] for x in f]); n0, n1 = np.cross(a[1] - a[0], a[2] - a[0]), np.cross(b[1] - b[0], b[2] - b[0])
+                    if n0 @ n1 < .15 * np.linalg.norm(n0) * np.linalg.norm(n1) or np.linalg.norm(n1) < 1e-7: bad = True; break
+                if not bad: best = (c, i, j, p)
+        if best is None: break
+        _, i, j, p = best; V[i] = p; Q[i] += Q[j]; K[i] = max(K[i], K[j]); mid[i] |= mid[j]; seen = set(); G = []
+        for f in F:
+            f = tuple(i if x == j else x for x in f)
+            if len(set(f)) == 3 and frozenset(f) not in seen: seen.add(frozenset(f)); G.append(f)
+        F = G
+    used = np.unique(np.array(F)); ren = np.zeros(len(V), 'i4'); ren[used] = np.arange(len(used)); return V[used].astype('f4'), ren[np.array(F)]
+
+
 def lods(id_, D):
     z = np.load(os.path.join(BUILD, id_ + '_high.npz')); out = {}
     for lod, target in enumerate(D.TRIS):
@@ -35,6 +73,7 @@ def lods(id_, D):
         md = o.modifiers.new('d', 'DECIMATE'); md.ratio = ratio; md.vertex_group = 'keep'; md.vertex_group_factor = getattr(D, 'KEEP', 1.0); md.use_collapse_triangulate = True
         dg = bpy.context.evaluated_depsgraph_get(); m = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
         out[f'v{lod}'], out[f'f{lod}'] = cos(m), tris(m)
+        if lod == 3 and getattr(D, 'FAR', None): v = out['v2']; out['v3'], out['f3'] = far(v, out['f2'], target // 2, 1 + D.FAR * D.importance(v))
         print(id_, 'LOD', lod, len(out[f'f{lod}']) * 2, 'triangles')
         bpy.data.objects.remove(o); bpy.data.meshes.remove(m)
     np.savez(os.path.join(BUILD, id_ + '_lods.npz'), **out)
