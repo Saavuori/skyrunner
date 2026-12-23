@@ -1,7 +1,7 @@
 # Sky Runner aircraft models
 
-Five original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
-No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`). Textures are kept as
+Six original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
+No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`, the Loop Runner: `art/blender/loop.blend`). Textures are kept as
 files under `art/textures/` and are not packed into the .blend. Preview renders are in `docs/art/`.
 
 | file | size | visible tris | hidden-by-default tris | textures |
@@ -11,11 +11,13 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
 | `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `jet.glb` | 0.63 MB | 43,473 | 0 | 10 WebP |
+| `loop.glb` | 0.71 MB | 42,711 | 0 | 10 WebP |
 | `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
 | `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
 | `jet_lod1.glb` | 0.39 MB | 4,678 | 0 | 6 WebP |
+| `loop_lod1.glb` | 0.48 MB | 4,949 | 0 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -232,3 +234,8 @@ P.save()
 ```
 
 Each aircraft takes about 6 minutes on an RTX 5060 Ti (Cycles OptiX). The bakes dominate.
+
+**Loop (the Loop Runner).** `art/scripts/loop_build.py`, `loop_tex.py`, `loop_main.py`. One `Prop` with one set of `Blades`, no upgrade
+parts. An open cockpit for one, in the middle: `StickL`, `PedalLL` and `PedalLR`, and on the left rail `Throttle`, `FlapLever` and
+`BrakeLever`, turning about local X. The spoilers are on the lower wing. The pilot's eye is at (0, 0.72, 0.95); the tyres' bottoms are
+at y = -1.35 (mains) and -1.31 (nose), legs at full reach.

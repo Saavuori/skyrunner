@@ -84,6 +84,22 @@
       "size": 391292
     },
     {
+      "id": "aircraft.loop",
+      "path": "aircraft/loop.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 707556
+    },
+    {
+      "id": "aircraft.loop.lod1",
+      "path": "aircraft/loop_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 476544
+    },
+    {
       "id": "env.palm_a",
       "path": "env/vegetation/palm_a.glb",
       "kind": "gltf",
