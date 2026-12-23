@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { attribute, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
+import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { save } from "../progress.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
-import { SPECIES, TIERS } from "../data/creatures.js";
+import { LIZARD, SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { makeHerds } from "./herds.js";
@@ -114,7 +114,9 @@ function creatureMaterial(V, K, lod) {
     else if (lod === 3) add(bone.x, float(1));
     else { add(bone.x, bone.z); add(bone.y, float(1).sub(bone.z)); }
     // the head and neck turned towards what it watches: about the upright through the neck's root
+    let squeeze = null;      // (the loose skin of a lizard's neck: how much it is pressed together, on the side the head turns to, or drawn out on the other)
     if (K.neck && TURNS(K.c.id)) {
+        if (SPECIES[K.c.id].lizard) { const q = attribute("aNeck", "float"); squeeze = q.mul(float(1).sub(q)).mul(4).mul(normalize(N).x).mul(iC.w).toVar(); P = P.add(normalize(N).mul(squeeze.max(0).mul(LIZARD.fold * K.c.length_m))); }
         const g = iC.w.mul(attribute("aNeck", "float")).toVar(), c = g.cos().toVar(), s = g.sin().toVar(), at = vec3(...K.neck), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
         P = turn(P.toVar().sub(at)).add(at); N = turn(N.toVar());
     }
@@ -128,7 +130,8 @@ function creatureMaterial(V, K, lod) {
     const Nv = normalize(varying(cameraViewMatrix.mul(vec4(place(normalize(N)), 0)).xyz)), [color, normal, orm] = K.tex, t = uv();
     if (lod < 2 && normal) {
         // the normal map, its frame found from how the picture lies on the screen (the models carry no tangents)
-        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1);
+        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1).toVar();
+        if (squeeze) { const f = clamp(varying(squeeze).mul(1.6).add(1), 0.45, 2.2); n.x.mulAssign(f); n.y.mulAssign(f); }
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)

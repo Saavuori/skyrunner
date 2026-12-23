@@ -116,15 +116,15 @@
    "node": "iguana_LOD0",
    "herd_node": null,
    "triangles": 8982,
-   "vertices": 5678,
+   "vertices": 5687,
    "to_m": 9
   },
   {
    "lod": 1,
    "node": "iguana_LOD1",
    "herd_node": "iguana_herd_LOD1",
-   "triangles": 2998,
-   "vertices": 2334,
+   "triangles": 2996,
+   "vertices": 2329,
    "to_m": 26
   },
   {
@@ -132,15 +132,15 @@
    "node": "iguana_LOD2",
    "herd_node": "iguana_herd_LOD2",
    "triangles": 866,
-   "vertices": 894,
+   "vertices": 901,
    "to_m": 85
   },
   {
    "lod": 3,
    "node": null,
    "herd_node": "iguana_herd_LOD3",
-   "triangles": 130,
-   "vertices": 170,
+   "triangles": 128,
+   "vertices": 168,
    "to_m": 420
   }
  ],
@@ -300,7 +300,7 @@
   "min": [
    -0.214,
    0.0,
-   -1.823
+   -1.737
   ],
   "max": [
    0.214,

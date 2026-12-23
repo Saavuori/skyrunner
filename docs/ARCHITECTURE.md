@@ -416,6 +416,10 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **Perches** (`perches` on an island or in `NEARBY`: `searock`, `driftlog`) are things to lie on. Their art has the height of their top on a grid and
   the spots that suit, so `W.surface(x, z)` is the ground or the top of one, and a lizard's belly follows it end to end. They are drawn as animals that never move.
 - **No two alike:** `sizes` and `coats` in `SPECIES`: each animal is somewhere between two sizes, and its picture is multiplied by a colour between two.
+  The first of a group is an old one (`elder`), larger than all the others.
+- **Loose skin:** the folds on the dragon's neck and flanks are part of the model. When a lizard turns its head, the skin on the inside of the bend swells
+  by up to `LIZARD.fold` × its length and its relief deepens, and on the outside both go flat (`squeeze` in `life/creatures.js`, from the same `aNeck` weights that
+  turn the head). The scales come from `Tex.beads` in `creature_skin.py`: seeds moved into even places first, so they are round and of one size.
 - **`life/nearby.js`**: `NEARBY` puts groups on the start islands, which have no `epic` view. It gives `creatures.js` the same few things an authored island's
   view does (the ground, the water, who lives there), so there is one system. Home Key has all three kinds, within a short walk of the strip.
 - **The budget:** `LIZARD.budget.triangles`, the worst one group and its perches can cost, is checked by `tests/flight.test.js`.

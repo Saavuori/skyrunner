@@ -26,6 +26,16 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -.52, .43), 'spine1': ('hips',
      'scap.L': ('chest', .10, .50, .46), 'arm.L': ('scap.L', .145, .560, .360), 'fore.L': ('arm.L', .300, .430, .265), 'hand.L': ('fore.L', .335, .585, .085), 'fingers.L': ('hand.L', .365, .645, .026),
      'lid.L': ('head',) + EYE['c']}
 TIP = {'head': H(0, .335, -.02), 'jaw': Jw(0, .315, -.055), 'tongue2': Jw(0, .305, -.055), 'throat': H(0, .10, -.12), 'tail6': (0, -2.62, .026), 'toes.L': (.520, -.350, 0), 'fingers.L': (.385, .775, 0), 'breath': (0, 0, .2), 'lid.L': H(.09, .165, .03)}
+def on(f, a, r, sink=.55):
+    """A roll of skin on the trunk's own surface: so far forwards, a degrees up from its side, r thick, half sunk in."""
+    T = np.array([(-.60, .410, .142, .130, .172), (-.40, .425, .178, .134, .200), (-.12, .430, .222, .142, .232), (.15, .432, .228, .146, .238), (.40, .438, .200, .140, .215), (.60, .458, .164, .126, .180), (.78, .488, .134, .116, .150), (.93, .520, .116, .102, .128), (1.07, .548, .098, .076, .096)]); z, w, u, d = (np.interp(f, T[:, 0], T[:, i]) for i in range(1, 5)); c, s = np.cos(np.radians(a)), np.sin(np.radians(a))
+    return (max(0, w * c - r * sink * c), f, z + (u if s > 0 else d) * s - r * sink * s, r * .95, r * .85, r)
+
+
+def roll(name, f, lean, a0, a1, r, bone, group='neck', k=.022):
+    A = np.linspace(a0, a1, 7); return Tube(name, [on(f + lean * (a - (a0 + a1) / 2) / 100, a, r * q) for a, q in zip(A, (.35, .7, .95, 1.05, 1, .8, .5))], k=k, axis=(0, 1, 0), bones=[bone], n=40, soft=.025, group=group)
+
+
 PARTS = [
     Tube('axis', [(0, -2.60, .024, .007, .010, .010), (0, -2.38, .038, .015, .022, .022), (0, -2.10, .066, .025, .038, .038), (0, -1.76, .118, .037, .056, .056), (0, -1.40, .193, .052, .076, .078), (0, -1.06, .285, .075, .098, .108, 2.1), (0, -.80, .365, .108, .120, .142, 2.1), (0, -.60, .410, .142, .130, .172, 2.1),
                   (0, -.40, .425, .178, .134, .200, 2.15), (0, -.12, .430, .222, .142, .232, 2.2), (0, .15, .432, .228, .146, .238, 2.2), (0, .40, .438, .200, .140, .215, 2.15), (0, .60, .458, .164, .126, .180, 2.1), (0, .78, .488, .134, .116, .150), (0, .93, .520, .116, .102, .128), (0, 1.07, .548, .098, .076, .096), (0, 1.16, .548, .082, .056, .076)],
@@ -35,6 +45,9 @@ PARTS = [
     Ell('pouch', (.0, .90, .418), (.066, .15, .052), pitch=16, k=.06, group='neck', bone='throat', soft=.035), Ell('nape', (.058, .87, .520), (.040, .13, .050), pitch=14, yaw=-6, k=.045, group='neck'), Ell('belly', (0, .02, .285), (.17, .38, .085), k=.09, group='body', bone='breath', soft=.06),
     Tube('foldring', [(.0, .745, .352, .030, .024, .024), (.080, .742, .390, .022, .022, .022), (.112, .725, .465, .018, .018, .018), (.080, .700, .550, .010, .010, .010)], k=.05, axis=(0, 1, 0), bones=['neck1'], n=28, soft=.03, group='neck'),
     Tube('foldring2', [(.0, .845, .392, .026, .020, .020), (.072, .840, .425, .018, .018, .018), (.090, .825, .490, .012, .012, .012)], k=.045, axis=(0, 1, 0), bones=['neck2'], n=24, soft=.03, group='neck'),
+    # the loose skin: rolls round the neck, no two alike, and slack folds along the flank and before the haunch
+    roll('slack0', .700, .05, 34, -84, .0190, 'neck1'), roll('slack1', .772, .03, 46, -88, .0165, 'neck1'), roll('slack2', .836, .06, 22, -84, .0180, 'neck2'), roll('slack3', .900, .02, 40, -88, .0145, 'neck2'), roll('slack4', .955, .05, 12, -86, .0150, 'neck3'),
+    Tube('flankfold', [on(f_, a_, r_) for f_, a_, r_ in ((.38, -14, .011), (.22, -27, .021), (.02, -33, .025), (-.18, -29, .022), (-.36, -16, .012))], k=.035, bones=['chest', 'spine2', 'spine1', 'hips'], n=60, soft=.05, group='body'), roll('slack5', -.300, .10, 24, -52, .0200, 'spine1', 'body', .03), roll('slack6', -.200, .08, 4, -58, .0150, 'spine1', 'body', .03), roll('slack7', .395, -.08, 10, -56, .0170, 'chest', 'body', .03),
     # hind leg
     Tube('thigh', [(.080, -.550, .395, .112, .112, .112), (.18, -.500, .378, .104, .106, .106), (.27, -.425, .345, .090, .090, .090), (.335, -.376, .312, .070, .070, .070)], k=.07, axis=(0, 1, 0), bones=['thigh.L'], n=36, soft=.045, group='hind'), Ell('calf', (.362, -.440, .240), (.052, .066, .098), pitch=-47, k=.04, group='hind', bone='shin.L', soft=.03),
     Tube('shin', [(.335, -.372, .318, .066, .068, .070), (.358, -.440, .240, .064, .064, .070), (.378, -.540, .150, .050, .049, .052), (.386, -.612, .100, .046, .044, .046)], k=.04, bones=['shin.L'], n=28, soft=.03, group='hind'),
@@ -49,7 +62,7 @@ PARTS = [
     Ell('snout', H(.0240, .292, .0100), (.0230, .034, .0170), yaw=-10, pitch=-14, k=.018, group='head'), Tube('lip', [H(.0800, .055, -.0370) + (.007, .008, .008), H(.0700, .130, -.0350) + (.007, .0075, .0075), H(.0560, .215, -.0340) + (.006, .007, .007), H(.0490, .275, -.0340) + (.006, .006, .006), H(.0370, .315, -.0330) + (.005, .005, .005)], k=.012, bones=['head'], n=40, soft=.018, group='head'),
     Ell('lids', H(.0600, .159, .0290), (.0200, .0250, .0200), yaw=-10, k=.012, group='head'), Ell('socket', H(.0790, .1605, .0290), (.0130, .0185, .0128), yaw=-10, k=.005, sub=True, group='head'), Ell('nostril', H(.0480, .300, .0030), (.0100, .0115, .0072), yaw=30, pitch=15, k=.006, sub=True, group='head'), Ell('ear', H(.1010, .000, -.012), (.0140, .0120, .0190), pitch=12, k=.010, sub=True, group='head'),
     Tube('jaw', [Jw(0, -.030, -.082) + (.070, .030, .036), Jw(0, .055, -.0790) + (.0790, .027, .036, 2.4), Jw(0, .145, -.0720) + (.0655, .024, .030, 2.6), Jw(0, .225, -.0660) + (.0540, .020, .026, 2.6), Jw(0, .280, -.0610) + (.0445, .016, .022, 2.5), Jw(0, .310, -.0590) + (.0350, .011, .018, 2.3)], k=.010, bones=['jaw'], n=60, soft=.010, group='jaw'),
-    Tube('underlip', [Jw(.0670, .045, -.0590) + (.010, .016, .018), Jw(.0580, .130, -.0540) + (.0095, .016, .018), Jw(.0470, .215, -.0520) + (.009, .015, .017), Jw(.0400, .272, -.0510) + (.0085, .013, .015), Jw(.0275, .303, -.0510) + (.008, .010, .012), Jw(.0060, .315, -.0540) + (.008, .008, .010)], k=.012, bones=['jaw'], n=40, soft=.010, group='jaw'), Ell('gullet', H(0, -.005, -.075), (.075, .075, .042), pitch=8, k=.035, group='head', bone='head'), Ell('jowl', H(.0560, .010, -.0880), (.028, .070, .026), pitch=8, k=.026, group='neck', bone='throat', soft=.03),
+    Tube('underlip', [Jw(.0670, .045, -.0590) + (.010, .016, .018), Jw(.0580, .130, -.0540) + (.0095, .016, .018), Jw(.0470, .215, -.0520) + (.009, .015, .017), Jw(.0400, .272, -.0510) + (.0085, .013, .015), Jw(.0275, .303, -.0510) + (.008, .010, .012), Jw(.0060, .315, -.0540) + (.008, .008, .010)], k=.012, bones=['jaw'], n=40, soft=.010, group='jaw'), Ell('gullet', H(0, -.005, -.075), (.075, .075, .042), pitch=8, k=.035, group='head', bone='head'), Ell('bag', H(0, -.020, -.118), (.060, .095, .034), pitch=14, k=.035, group='neck', bone='throat', soft=.035), Ell('jowl', H(.0560, .010, -.0880), (.028, .070, .026), pitch=8, k=.026, group='neck', bone='throat', soft=.03),
 ]
 HIND = [((.410, -.498, .024), -8, .085, .0172), ((.428, -.490, .024), 7, .115, .0178), ((.447, -.487, .024), 21, .140, .0182), ((.467, -.496, .024), 36, .152, .0178), ((.458, -.560, .026), 76, .090, .0165)]
 FORE = [((.322, .640, .024), -26, .070, .0162), ((.340, .655, .024), -6, .092, .0168), ((.360, .660, .024), 13, .102, .0170), ((.380, .654, .024), 33, .092, .0168), ((.392, .628, .024), 62, .070, .0158)]
@@ -99,31 +112,31 @@ def clips(rig, Clip):
         graze=dict(T=8, bow=8, head=-6, z=.035, sweep=17, dig=1, note='smells the ground with its tongue, then scrapes at it with the left forefoot', flicks=[.04, .11, .18, .26, .34, .42]),
         walk=dict(v=.80, T=1.35, phase=W, duty={'hind': .70, 'fore': .69}, lift={'hind': .10, 'fore': .10}, toe={'hind': 13, 'fore': 11}, foot={'hind': 42, 'fore': 34}, width={'hind': .03, 'fore': .02}, shift={'hind': .01, 'fore': -.03}, swing=15, bend=2.6, bob=.02, roll=2.6, drop=.05, neck=3, head=-3, flicks=[.30, .40], wave=.60, out=2),
         run=dict(v=3.4, T=.56, phase=R, duty={'hind': .44, 'fore': .42}, lift={'hind': .15, 'fore': .14}, toe={'hind': 16, 'fore': 14}, foot={'hind': 50, 'fore': 42}, width={'hind': .04, 'fore': .03}, shift={'hind': .0, 'fore': -.02}, swing=21, bob=.05, roll=4.5, drop=.05, neck=8, head=-4, gape=5, up=[.02, .05, .08, .10, .11, .11], wave=.72, tail=.95, out=2, note='a short burst: the tail held off the ground'),
-        look=dict(T=8, neck=30, head=-16, body=6, roll=4), call=dict(T=4.2, neck=12, head=8, gape=25, swell=.17, bag=.75, body=1, arch=13, lash=36, note='a long hoarse hiss from 24% to 78%, the throat and flanks swollen'),
+        look=dict(T=8, neck=30, head=-16, body=6, roll=4), call=dict(T=4.2, neck=12, head=8, gape=25, swell=.17, bag=1.05, body=1, arch=13, lash=36, note='a long hoarse hiss from 24% to 78%, the throat and flanks swollen'),
         swim=dict(T=1.5, v=1.1, swing=13, neck=10, head=-6, level=.96, hind=(-.17, -.52, .42, -25), fore=(-.13, -.46, .42, -20))))
 
 
 def paint(X):
     from creature_skin import hexc, mix, noise
     from creature_common import hide, finish, mouthpaint, hardpaint
-    from creature_lizard import small
+    from creature_lizard import small, wet
     z, f, d, s, c = X.z, X.f, X.dorsal, X.s, X.chart; ca, sa = np.cos(HA), np.sin(HA); hf = (f - HP[0]) * ca + (z - HP[1]) * sa; hz = -(f - HP[0]) * sa + (z - HP[1]) * ca
     head = np.isin(c, ['head', 'jaw', 'palate', 'tongue']); hm = np.where(head, smooth(-.06, .05, hf), 0); limb = (np.char.find(c, 'hind') >= 0) | (np.char.find(c, 'fore') >= 0) | (c == 'sole'); lm = X.soft(limb, .05); trunk = np.isin(c, ['body', 'under', 'neck', 'tail', 'tail3'])
     # beads: finer on the legs and flanks, bigger along the back, plates on the head, square rows under the belly
-    size = np.where(trunk, .0092 + .0030 * smooth(-.1, .7, d) - .0022 * smooth(-1.2, -2.4, f), .0092); size = np.where(head, .0074 - .0022 * smooth(.12, .30, hf) + .0016 * smooth(.0, .06, hz) * (c == 'head') - .001 * (c == 'jaw'), size); size = np.where(limb & (z < .10), .0088, size)
-    h, crease, dome, r, _, st, sr = hide(X, size, {'hind': (.28, .11), 'fore': (.24, .09)}, rel=.26, fold=.55, bead=.85)
+    size = np.where(trunk, .0078 + .0012 * smooth(-.1, .7, d) - .0012 * smooth(-1.2, -2.4, f), .0076); size = np.where(head, .0047 + .0026 * smooth(.20, .31, hf) + .0010 * smooth(.02, .06, hz) * (c == 'head') + .0014 * smooth(.012, .004, np.abs(hz + .040)) * smooth(.05, .09, hf), size); size = np.where(c == 'neck', .0050 + .0028 * smooth(-.01, -.20, hf), size); size = np.where(limb & (z < .10), .0072, size)
+    h, crease, dome, r, _, st, sr = hide(X, size, {'hind': (.28, .11), 'fore': (.24, .09)}, rel=.17, fold=.55, bead=.95, even=True)
     k = X.D.SIZE / 5; h = np.asarray(h, float)
     # the loose skin: rings round the neck, slack folds along the flank and before the haunch and shoulder
-    nk = X.soft(c == 'neck', .05) * (1 - hm); wob = X.noise(.10, 3) - .5; n1 = X.folds(s + .05 * wob + .10 * (1 - d) * .3, .030, 9, 2.6, 0, 11) * nk * (1 - .55 * smooth(.5, 1, d)); long = X.folds(z + .30 * wob * .3 + .10 * f * .2, .034, 9, 3.0, 1, 23) * np.isin(c, ['body', 'under', 'neck']) * (1 - smooth(.30, .75, np.abs(d + .15)))
-    arm = np.clip(X.near(.15, .56, .37, .20) + X.near(.13, -.52, .39, .22), 0, 1); a1 = X.folds(f + .4 * z, .026, 7, 3, 1, 51) * arm; h -= .0052 * n1 + .0030 * long + .0034 * a1; crease = np.clip(crease + .85 * n1 + .55 * long + .6 * a1, 0, 1)
+    nk = X.soft(c == 'neck', .05) * (1 - hm); wob = X.noise(.10, 3) - .5; n1 = np.maximum(X.folds(s + .05 * wob + .10 * (1 - d) * .3, .046, 9, 2.0, 0, 11), .6 * X.folds(s + .05 * wob + .10 * (1 - d) * .3, .021, 9, 2.6, 0, 31)) * nk * (1 - .55 * smooth(.5, 1, d)); long = X.folds(z + .30 * wob * .3 + .10 * f * .2, .034, 9, 3.0, 1, 23) * np.isin(c, ['body', 'under', 'neck']) * (1 - smooth(.30, .75, np.abs(d + .15)))
+    arm = np.clip(X.near(.15, .56, .37, .20) + X.near(.13, -.52, .39, .22), 0, 1); a1 = X.folds(f + .4 * z, .026, 7, 3, 1, 51) * arm; sl = X.folds(f + .22 * z + .04 * wob, .040, 8, 2.4, 0, 71) * np.isin(c, ['body', 'under']) * (1 - smooth(.25, .7, np.abs(d + .1))) * smooth(-.42, -.18, f) * smooth(.42, .2, f); h -= .0072 * n1 + .0046 * long + .0044 * a1 + .0036 * sl; crease = np.clip(crease + .60 * n1 + .45 * long + .5 * a1 + .4 * sl, 0, 1)
     # colours: dry mud, darker over the back, rust on the legs, neck and flanks, pale patches where old skin hangs on
     m1, m2, m3 = X.noise(.22, 4), X.noise(.075, 4, 1), X.noise(.45, 3, 1, o=9); col = mix(hexc('6f6553'), hexc('4c463b'), smooth(-.2, .9, d + 1.1 * (m1 - .5))); col = mix(col, hexc('8b7d64')[None], .75 * (1 - smooth(-.95, -.25, d + .5 * (m2 - .5))) * trunk)
     rust = smooth(.40, .74, m3 + .10 * lm + .07 * nk + .22 * (m2 - .5) - .03); col = mix(col, hexc('7a5440')[None], .46 * rust * (.6 + .4 * r)); pale = smooth(.60, .72, m2 * .6 + m1 * .4) * (1 - .4 * hm) * smooth(.01, .07, X.x + .03 * (m2 - .5)); col = mix(col, hexc('a3957a')[None], .50 * pale); col = mix(col, hexc('38342d')[None], .55 * smooth(.56, .72, X.noise(.13, 4, 0, o=21)) * (1 - pale) * (.35 + .65 * smooth(.0, .06, X.x)))
-    col = mix(col, (mix(hexc('675d4c'), hexc('8a7b61'), smooth(.02, .27, hf + .10 * (m2 - .5)))), .80 * hm); col = mix(col, hexc('9a8564')[None], .45 * hm * smooth(-.02, -.055, hz) * (c != 'palate')); one = r > .86; col = np.where(one[:, None], col * 1.20, col); col = np.where((r < .10)[:, None], col * .78, col)
+    col = mix(col, (mix(hexc('675d4c'), hexc('8a7b61'), smooth(.02, .27, hf + .10 * (m2 - .5)))), .80 * hm); col = mix(col, hexc('9a8564')[None], .45 * hm * smooth(-.02, -.055, hz) * (c != 'palate')); one = r > .90; col = np.where(one[:, None], col * 1.12, col); col = np.where((r < .08)[:, None], col * .88, col)
     lowtail = smooth(-1.3, -2.3, f); col = mix(col, hexc('4a4236')[None], .45 * lowtail * smooth(.45, .60, noise(np.stack([s / .11, s * 0, s * 0], 1) + 3, 1)))
     eye = X.near(*EYE['c'], .040) * hm; col = mix(col, hexc('2a251f')[None], .62 * np.clip(eye * 1.4 - .35, 0, 1)); nos = X.near(*H(.050, .300, .003), .017) * hm; col = mix(col, hexc('17120f')[None], np.clip(nos * 1.5 - .3, 0, 1)); ear = X.near(*H(.098, 0, -.012), .026) * (hf < .06); col = mix(col, hexc('1d1713')[None], np.clip(ear * 1.6 - .45, 0, 1)); h -= .003 * np.clip(ear * 1.5 - .4, 0, 1)
     # the lips: a row of longer scales, slightly paler, with a dark line where they meet
-    col = finish(X, col, r, dome, crease, '9c8d72', .055); rough = .74 + .10 * crease - .06 * dome; col, h, rough = mouthpaint(X, col, h, rough, 'a86f62', '6d3a38'); col, h, rough = hardpaint(X, col, h, rough, '6b3f1c', claw=('3d342a', '14110e'), pupil='round')
+    col = finish(X, col, r, dome, crease, '9c8d72', .055); rough = .74 + .10 * crease - .06 * dome; col, h, rough = mouthpaint(X, col, h, rough, 'a86f62', '6d3a38'); col, h, rough = hardpaint(X, col, h, rough, '6b3f1c', claw=('3d342a', '14110e'), pupil='round'); col, h, rough = wet(X, col, h, rough, '1a1410')
     return small(X, col, h, rough, ('5d5344', '8a7b61'), ('b99a55', 'd8c07c'))
 
 

@@ -293,7 +293,7 @@ export const ISLES = [
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
             plain: { at: [1520, -780], r: 330, do: "graze" }, plainwest: { at: [560, -880], r: 220, do: "graze" }, meadow: { at: [820, 2020], r: 230, do: "graze" }, mid: { at: [-380, 640], r: 170, do: "graze" },
             northfoot: { at: [640, -1560], r: 130, do: "graze" }, tar: { at: [2010, 1880], r: 110, do: "graze" }, lair: { at: [-1760, 1960], r: 50, do: "rest" }, nests: { at: [-330, -2420], r: 120, do: "rest" }, lake: { at: [1050, 520], r: 330, do: "swim" },
-            barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouth: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4260, -806], r: 20, do: "rest" },
+            barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouthsand: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4260, -806], r: 20, do: "rest" },
         },
         trails: [
             ["northshore", [1450, -480], "plain"], ["plain", [1180, -980], [860, -920], "plainwest"], ["plainwest", [520, -1220], "northfoot"], ["northshore", [1800, -230], [2040, -40], "eastshore"],
@@ -319,7 +319,7 @@ export const ISLES = [
             { species: "marine", n: 3, at: [1050, 520], r: 480 },
             // (the big lizards: src/life/lizards.js. On the dry ground above the bar, by the river beside it, and at its mouth)
             { species: "dragon", n: 2, haunts: ["barslope"], stay: true }, { species: "iguana", n: 6, haunts: ["barbank"], stay: true },
-            { species: "dragon", n: 1, haunts: ["mouth"], stay: true }, { species: "iguana_shore", n: 8, haunts: ["mouthrocks"], stay: true },
+            { species: "dragon", n: 1, haunts: ["mouthsand"], stay: true }, { species: "iguana_shore", n: 8, haunts: ["mouthrocks"], stay: true },
         ],
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
         perches: [

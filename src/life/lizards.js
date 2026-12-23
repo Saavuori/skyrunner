@@ -135,7 +135,7 @@ export function makeLizards(D, T) {
             a.v = 0; if (a.clip.name !== "look") setClip(a, "look");
             if (t && t.e < near * 1.35) a.cool = 3 + a.lag * 4; else if ((a.cool -= dt) < 0) { a.hot = 0; rest(a); }
             // one goes, and those beside it go after it
-            if (t && t.e < go) slip(a, t); else if (t && t.e < near && H.all.some(o => o !== a && (o.mode === "slip" || o.mode === "swim") && o.t > 0.3 + a.lag * 1.5 && Math.hypot(o.home.x - a.x, o.home.z - a.z) < 9)) slip(a, t);
+            if (t && t.e < go) slip(a, t); else if (t && t.e < near && H.all.some(o => o !== a && (o.mode === "slip" || o.mode === "swim" || o.mode === "under" && o.t < 12) && o.t > 0.3 + a.lag * 1.5 && Math.hypot(o.home.x - a.x, o.home.z - a.z) < 9)) slip(a, t);
             return;
         }
         a.t += dt;

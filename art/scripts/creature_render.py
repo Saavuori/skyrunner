@@ -124,7 +124,7 @@ if __name__ == '__main__':
         for i in ims: os.remove(i)
     elif mode == 'sheet':
         # one animal on one sheet beside a person of 1.80 m: the side, the front, from above, the head, and a strip of the walk
-        s = setup(1500, 800); ground((.42, .38, .30)); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; mid = -(hi.y + lo.y) / 2; b.play('idle', .02); person(-(hi.x + .55), mid + L * .08, 90, tall=1.8); span = max(L * 1.12, 3.5)
+        s = setup(1500, 800); ground((.42, .38, .30)); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; mid = -(hi.y + lo.y) / 2; b.play('idle', .02); person(-(hi.x + .55), mid + L * .08, 90, tall=1.8 / float(os.environ.get('CREATURE_SIZE', 1))); span = max(L * 1.12, 3.5)
         ims = []; cam((60, mid, .82), (0, mid, .82), ortho=span); ims.append(shot(tmp(0)))
         cam((0, -60, .82), (-.3, 0, .82), ortho=3.5); ims.append(shot(tmp(1))); cam((-.35, mid, 60), (-.35, mid, 0), ortho=span * 1.02); s.camera.rotation_euler = (0, 0, R(90)); ims.append(shot(tmp(2)))
         bpy.context.view_layer.update(); w = b.arm.matrix_world; m = b.arm.pose.bones['head']; P = importlib.import_module('creature_core').P; h0, h1 = Vector(P(*b.D.J['head'][1:])), Vector(P(*b.D.TIP['head'])); k = (h1 - h0).length * 1.55; c = w @ (m.matrix @ m.bone.matrix_local.inverted() @ (b.arm.matrix_world.inverted() @ h0.lerp(h1, .42))); d = Vector((.80, -.55, .22)).normalized(); cam(c + d * k * 2.2, c, 70); ims.append(shot(tmp(3)))

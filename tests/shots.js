@@ -664,14 +664,15 @@ const SCENES = [
     { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
     { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
     // the big lizards: on Home Key, The Blank and Veilcrown
-    { name: "282-lizards-shore", run: () => SH.lizard("iguana_shore", 6, [3.2, 1.5, 4.2], { aim: [0, 0, 0], fov: 60 }) },
-    { name: "283-lizards-shore-near", run: () => SH.lizard("iguana_shore", 1, [0.9, 0.55, 1.5], { aim: [0, 0.15, 0.35] }) },
-    { name: "284-lizards-green", run: () => SH.lizard("iguana", 1, [2.2, 0.9, 1.2], { aim: [0, 0.1, 0] }) },
-    { name: "285-lizards-green-head", run: () => SH.lizard("iguana", 3, [0.6, 0.35, 1.15], { aim: [0, 0.2, 0.6], fov: 38 }) },
+    { name: "282-lizards-shore", run: () => SH.lizard("iguana_shore", 6, [3.8, 1.6, 4.6], { aim: [0, 0, 0], fov: 60 }) },
+    { name: "283-lizards-shore-near", run: () => SH.lizard("iguana_shore", 1, [1.2, 0.7, 1.9], { aim: [0, 0.15, 0.35] }) },
+    { name: "284-lizards-green", run: () => SH.lizard("iguana", 1, [2.6, 1.1, 1.4], { aim: [0, 0.1, 0] }) },
+    { name: "285-lizards-green-head", run: () => SH.lizard("iguana", 3, [0.8, 0.45, 1.5], { aim: [0, 0.2, 0.6], fov: 38 }) },
     { name: "286-lizards-dragon", run: () => SH.lizard("dragon", 0, [4, 1.6, 2.6], { fov: 55 }) },
-    { name: "287-lizards-dragon-hiss", run: () => SH.lizard("dragon", 0, [1.4, 1.2, 3.6], { foot: 5, wait: 9, clip: "call", frame: 0.45, aim: [0, 0.45, 1] }) },
+    { name: "287-lizards-dragon-hiss", run: () => SH.lizard("dragon", 0, [1.1, 0.95, 3.2], { foot: 5, wait: 9, clip: "call", frame: 0.45, aim: [0, 0.45, 1] }) },
     { name: "288-lizards-blank", run: () => SH.lizard("dragon", 0, [5.5, 1.7, 5], { key: "blank", clip: "walk", frame: 0.3, fov: 55 }) },
     { name: "289-lizards-veilcrown", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "veilcrown", aim: [0, 0, 0], fov: 58 }) },
+    { name: "290-lizards-dragon-walk", run: () => SH.lizard("dragon", 0, [3, 1.5, 0.9], { clip: "walk", frame: 0.55, aim: [0, 0.3, 0.2], fov: 62 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats

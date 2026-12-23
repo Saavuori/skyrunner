@@ -15,7 +15,8 @@ export const VERSION = 2;
 //   feet    how many footfalls a stride, for the sound
 // The big lizards (src/life/lizards.js) take things their own way: "slip" makes off to the water one after another; "hold"
 // stays, turns to face you, hisses and may rush, stopping short. They also have
-//   sizes   the least and the greatest, × the art's own; coats: the two colours their pictures are multiplied by, each animal
+//   sizes   the least and the greatest, × the art's own (the dragon 4 m, the iguanas 2 and 1.6 m nose to tail); elder: the
+//           first of a group is an old male, this size; coats: the two colours their pictures are multiplied by, each animal
 //           somewhere between them
 //   lizard  low: how high (m) over the sea they lie at least; span: how far (m) to each side the ground must be fit to lie on
 export const SPECIES = {
@@ -28,9 +29,9 @@ export const SPECIES = {
     runner: { nerve: "curious", rest: [50, 130], still: [2, 7], tilt: 0.5, see: 160, feet: 2, neck: [1.25, 2.6], voice: { kind: "bark", hz: 420, secs: 0.9 } },
     skysail: { nerve: "none", rest: [60, 120], still: [6, 12], tilt: 0, see: 400, feet: 0, neck: [0, 0], voice: { kind: "croak", hz: 310, secs: 1.1 } },
     marine: { nerve: "dive", rest: [60, 120], still: [6, 14], tilt: 0, see: 260, feet: 0, neck: [0, 0], voice: { kind: "moan", hz: 96, secs: 2.6 } },
-    dragon: { nerve: "hold", rest: [200, 400], still: [9, 26], tilt: 1, see: 70, feet: 4, neck: [0.85, 0.9], voice: { kind: "hiss", hz: 90, secs: 2.6 }, sizes: [0.8, 1.1], coats: [[0.84, 0.86, 0.9], [1.14, 1.0, 0.86]], lizard: { low: 0.7, span: 1.1 } },
-    iguana: { nerve: "slip", rest: [200, 400], still: [6, 20], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 160, secs: 0.5 }, sizes: [0.74, 1.12], coats: [[0.86, 1.0, 0.92], [1.16, 1.0, 0.74]], lizard: { low: 0.4, span: 0.5 } },
-    iguana_shore: { nerve: "slip", rest: [200, 400], still: [7, 24], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 130, secs: 0.6 }, sizes: [0.72, 1.12], coats: [[0.82, 0.88, 0.94], [1.24, 1.0, 0.88]], lizard: { low: 0.35, span: 0.5 } },
+    dragon: { nerve: "hold", rest: [200, 400], still: [9, 26], tilt: 1, see: 70, feet: 4, neck: [0.85, 0.9], voice: { kind: "hiss", hz: 90, secs: 2.6 }, sizes: [0.9, 1.06], elder: 1.14, coats: [[0.84, 0.86, 0.9], [1.14, 1.0, 0.86]], lizard: { low: 0.7, span: 1.1 } },
+    iguana: { nerve: "slip", rest: [200, 400], still: [6, 20], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 160, secs: 0.5 }, sizes: [1.2, 1.5], elder: 1.68, coats: [[0.86, 1.0, 0.92], [1.16, 1.0, 0.74]], lizard: { low: 0.4, span: 0.5 } },
+    iguana_shore: { nerve: "slip", rest: [200, 400], still: [7, 24], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 130, secs: 0.6 }, sizes: [1.28, 1.6], elder: 1.8, coats: [[0.82, 0.88, 0.94], [1.24, 1.0, 0.88]], lizard: { low: 0.35, span: 0.5 } },
 };
 
 // Herds.
@@ -63,9 +64,9 @@ export const DEEP = { under: [45, 110], up: [50, 110], scare: 110, depth: 3.6 };
 //           you, how far (m) at most, how far short of someone on foot and of an aircraft it stops, seconds before another
 export const LIZARD = {
     craft: { parked: 1, idling: 1.6, taxi: 2.2, flying: 3.5 },
-    steep: 0.55, room: 0.42, reach: 28, deep: 0.34, afloat: 0.13, under: 1.5, swim: [4, 8], hide: [24, 55],
-    budget: { triangles: 62000 },
-    hiss: [6, 11], rush: { at: 0.7, most: 2.6, short: 1.9, craft: 5.5, again: [15, 26] },
+    steep: 0.55, room: 0.42, reach: 28, deep: 0.28, afloat: 0.13, under: 1.5, swim: [4, 8], hide: [24, 55],
+    fold: 0.0045, budget: { triangles: 62000 },
+    hiss: [6, 11], rush: { at: 0.85, most: 2.6, short: 1.9, craft: 5.5, again: [15, 26] },
 };
 
 // What each tier draws: share of each herd; skinned: how many of the nearest are drawn with their skeletons, and within

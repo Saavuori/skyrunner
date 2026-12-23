@@ -165,6 +165,14 @@ def claw(base, ang, long, clen, r, seg, rings):
     v, f, t = horn([at(-.35 * clen, r * .95), at(.30 * clen, r * 1.30), at(.75 * clen, r * .85), at(clen, r * .05)], [r * .62, r * .60, r * .34, 0], seg, rings, axis=(c, s, 0), flat=.62); return v, orient(v, f), t
 
 
+def wet(X, col, h, rough, dark):
+    """The eye's edge: a thin dark rim, wet, and small smooth skin round it."""
+    from creature_core import smooth
+    from creature_skin import hexc, mix
+    E = X.D.EYE; q = np.linalg.norm(X.p - P(*E['c']), axis=1) / E['r']; m = X.skin; rim = np.where(m, 1 - smooth(1.02, 1.30, q), 0); near = np.where(m, 1 - smooth(1.35, 2.0, q), 0)
+    col = mix(col, hexc(dark)[None], .85 * rim); rough = rough + (.16 - rough) * rim; return col, h * (1 - .75 * near) + near * .035 * E['r'] * np.sin(q * 26) * (1 - rim), rough
+
+
 def small(X, col, h, rough, lidc, tonguec):
     """The skin of the lids and the tongue: two colours each, dark to light."""
     from creature_skin import hexc, mix

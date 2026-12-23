@@ -76,6 +76,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     function animal(id, herd, x, z) {
         const k = kinds.get(id), S = k.ways.sizes, R = S ? RL : R0;
         const a = { k, id, herd, R, x, z, y: C.ground(x, z), hd: R() * TAU, pitch: 0, roll: 0, size: S ? lerp(S, R()) : 1 + (R() - 0.5) * 0.16, tone: 0.9 + R() * 0.2, clip: null, frame: 0, rate: 1, last: null, fade: 1, fadeS: 0.4, wait: R() * 6, goal: null, v: 0, plan: null, slot: { x: 0, z: 0 }, lag: R(), up: true, gaze: 0, dread: 0 };
+        if (S && !herd.all.length && herd.q.n > 1) a.size = k.ways.elder;
         a.clip = k.clip.idle || k.clip.glide; a.frame = R() * a.clip.frames;
         // the plane it stands on: a height and two slopes, looked up now and then as it walks
         a.foot = { x, z, h: a.y, gx: 0, gz: 0, t: 0 };
@@ -87,7 +88,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         if (!force && Math.hypot(a.x - F.x, a.z - F.z) < (small ? 0.12 : 0.9) && !(small && Math.abs(wrap(a.hd - F.hd)) > 0.2)) return;
         // (a lizard lies on what is under its belly from end to end, a perch too)
         if (small) {
-            const s = Math.sin(a.hd), c = Math.cos(a.hd), w = e * 0.4, at = (on, off) => small(a.x + s * on + c * off, a.z + c * on - s * off), h = at(0, 0), f = at(e, 0), b = at(-e, 0), l = at(0, w), r = at(0, -w), up = (f - b) / (2 * e), side = (l - r) / (2 * w);
+            const s = Math.sin(a.hd), c = Math.cos(a.hd), w = e * 0.4, at = (on, off) => small(a.x + s * on + c * off, a.z + c * on - s * off), h = at(0, 0), f = at(e, 0), b = at(-e, 0), l = at(0, w), r = at(0, -w), up = clamp((f - b) / (2 * e), -0.75, 0.75), side = clamp((l - r) / (2 * w), -0.75, 0.75);
             F.gx = up * s + side * c; F.gz = up * c - side * s; F.x = a.x; F.z = a.z; F.hd = a.hd; F.h = Math.max(h, (f + b) / 2, (l + r) / 2); F.deep = 0; return;
         }
         const h = C.ground(a.x, a.z), w = C.water(a.x, a.z);
