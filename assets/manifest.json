@@ -144,8 +144,8 @@
       "path": "env/biome/tree_pine.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 1679364
+      "version": 3,
+      "size": 1642872
     },
     {
       "id": "env.tree_spruce",
@@ -488,16 +488,16 @@
       "path": "env/vegetation/sapling_birch.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 1465608
+      "version": 2,
+      "size": 1429116
     },
     {
       "id": "env.sapling_spruce",
       "path": "env/vegetation/sapling_spruce.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 1452140
+      "version": 2,
+      "size": 1415648
     },
     {
       "id": "env.ferry",
@@ -608,24 +608,24 @@
       "path": "env/vegetation/bush_berry.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 1738472
+      "version": 2,
+      "size": 1701980
     },
     {
       "id": "env.bush_rose",
       "path": "env/vegetation/bush_rose.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 1743868
+      "version": 2,
+      "size": 1707376
     },
     {
       "id": "env.bush_juniper",
       "path": "env/vegetation/bush_juniper.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 1750396
+      "version": 2,
+      "size": 1713904
     },
     {
       "id": "env.waterfall",
@@ -1593,7 +1593,7 @@
       "path": "env/impostors/impostors.json",
       "kind": "json",
       "lazy": true,
-      "version": 5,
+      "version": 6,
       "size": 54606
     },
     {
@@ -1754,8 +1754,8 @@
       "path": "env/impostors/tree_pine_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
-      "size": 54218
+      "version": 3,
+      "size": 44134
     },
     {
       "id": "env.imp.tree_pine.normal",
@@ -1763,8 +1763,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 69908
+      "version": 3,
+      "size": 62592
     },
     {
       "id": "env.imp.tree_spruce",

@@ -368,7 +368,7 @@
    1024,
    512
   ],
-  "kb": 52.9,
+  "kb": 43.1,
   "views": [
    "front (left half)",
    "side (right half)"
@@ -379,15 +379,15 @@
   "plant_top_m": 23.62,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
-   82.9,
-   84.5,
-   52.2
+   71.6,
+   83.6,
+   51.8
   ],
   "normal_file": "impostors/tree_pine_impostor_normal.webp",
-  "normal_kb": 68.3,
+  "normal_kb": 61.1,
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_file": "impostors/tree_pine_impostor_top.webp",
-  "top_kb": 41.5,
+  "top_kb": 36.7,
   "top_views": [
    "albedo (left half)",
    "normal (right half)"

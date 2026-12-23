@@ -57,6 +57,7 @@ The trees looked too much alike: a few models at nearly one size, mixed evenly e
   half as wide again; what would stand wholly under a wide crown is left out.
 - **Stands:** a forest is a patchwork, each stand with its own shade of green. Each stand has a few kinds of its own and runs into the next; young trees, ferns and dead
   trunks keep to clearings and edges. On the authored islands, the island chain and the generated world.
+- **Pine needles** are drawn thicker, so a pine keeps its crown at a middle distance; they were a pixel wide and vanished.
 - **Leaves:** smaller on the rainforest tree, the broadleaf and the oak. Crowns are darker inside, underneath and towards the rim, near
   and far alike. Each kind has its own green, and one tree in many is in flower.
 - **The same colour near and far:** each tree's own colour (its leaves', its wood's, its flowers') is worked out once
