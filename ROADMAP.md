@@ -21,6 +21,12 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Low flying disturbs the water (23 December 2026)
+
+- **Low and level**, the air under the wings ruffles a wide strip behind the plane and tears flecks of foam off it, from about 15 m down and more the lower it flies.
+- **Banked low**, a narrow streak runs under the lower wing tip instead.
+- **A wing tip that cuts a wave** (`TIP` in `src/data/sea.js`: to 0.5 m deep, at 18 m/s or faster, for 0.6 s) throws up spray, costs some speed and pulls the plane towards that wing. Deeper, slower or longer is a crash, as any touch was before.
+
 ## A sea with some size (23 December 2026)
 
 The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
