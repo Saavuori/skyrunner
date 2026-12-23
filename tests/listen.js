@@ -87,7 +87,7 @@ function wav(ch) { const n = ch[0].length, b = Buffer.alloc(44 + n * 4); b.write
 
 (async () => {
     fs.mkdirSync(OUT, { recursive: true });
-    const srv = await serve(), browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), page = await browser.newPage(), errors = [];
+    const srv = await serve(), browser = require("./mode.js").playing("full", await chromium.launch({ headless: true, args: ["--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] })), page = await browser.newPage(), errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(`http://localhost:${srv.address().port}/index.html?webgl&noenv`); await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 }); await page.evaluate(() => window.__sky.ready);
     // (the game itself stands still: only its sounds are wanted)

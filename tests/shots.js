@@ -32,6 +32,20 @@ function helpers() {
     let now = performance.now();
     window.SH = {
         frames(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { now += dt * 1000; window.__raf(now); } },
+        // free flying's scenes: in the menu, just landed at Turtle Key, or in the air near Home Key, always by daylight
+        click(sel) { document.querySelector(sel).click(); },
+        free(what) {
+            const s = window.__sky, sv = s.save;
+            s.map.close();
+            Object.assign(sv, { at: "home.strip.00", plane: "runner", dest: null }); s.spec(); s.clock = 10; sv.clock = 10;
+            s.free.flyNow(); s.setWeather("fair"); s.setCam("chase", true);
+            if (what === "menu") { this.click("#bMenu"); this.frames(3); return; }
+            if (what === "fly") { this.air({ ahead: 900, alt: 160, kt: 78, yaw: 0.5 }); this.frames(20); return; }
+            sv.at = "home.strip.easy.00"; s.respawn();
+            const is = s.islandOf(sv.at), rw = is.rw, st = s.st;
+            Object.assign(s.meas, { kind: "landing", strip: is, past: 60, td: st.pos.clone() }); st.pos.x += rw.dx * 60; st.pos.z += rw.dz * 60; st.lastSink = 0.8; st.lastDrift = 0;
+            this.frames(5); if (s.state === "fly") s.arrive(); this.frames(3);
+        },
         // fly the real simulation for secs of game time, with keys held
         // the exploration map's scenes (Release 2): a new game's discoveries, or a game some way in: three islands
         // visited along flown tracks (one ending in a crash), one charted, a few sighted, and the leads they gave
@@ -692,6 +706,18 @@ const SCENES = [
     { name: "area-field-1500ft-cloud", area: true, run: () => SH.area("field", 457, 12, "showers", 0) },
     { name: "area-craft-shade", area: true, run: () => SH.craftShade(3) },
     { name: "area-craft-above", area: true, run: () => SH.craftShade(220) },
+    // free flying (src/mode.js; --only=free for these alone): the menu, the card after a landing, the pause menu, the map,
+    // a flight, a crash; each at the size of a desktop and of a phone, both ways up
+    ...[["", null], ["-phone", { width: 390, height: 844 }], ["-phone-wide", { width: 844, height: 390 }]].flatMap(([s, vp]) => [
+        { name: "free-menu" + s, free: true, vp, run: () => { SH.free("menu"); } },
+        { name: "free-menu-tide" + s, free: true, vp, run: () => { SH.free("menu"); SH.click('#pMenu [data-plane="tide"]'); SH.frames(3); } },
+        { name: "free-landed" + s, free: true, vp, run: () => { SH.free("landed"); } },
+        { name: "free-change" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.click("#bChange"); SH.frames(2); } },
+        { name: "free-pause" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.frames(1); } },
+        { name: "free-fly" + s, free: true, vp, run: () => { SH.free("fly"); SH.frames(4); } },
+        { name: "free-crash" + s, free: true, vp, run: async () => { SH.free("fly"); __sky.st.pos.y = 0.3; __sky.st.vel.set(0, -30, -40); for (let i = 0; i < 40 && __sky.state === "fly"; i++) SH.frames(1); await new Promise(ok => setTimeout(ok, 1600)); SH.frames(2); } },
+        { name: "free-map" + s, free: true, vp, run: () => { SH.free("fly"); __sky.map.flight(); __sky.map.select("home.easy.01", { center: true }); } },
+    ]),
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
 ];
 
@@ -700,13 +726,19 @@ const SCENES = [
     const srv = await serve();
     // the installed Chrome (or SHOTS_CHANNEL=chromium / msedge) in new headless mode, which renders on the GPU;
     // Playwright's headless shell would fall back to SwiftShader
-    const opts = { headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] };
+    const opts = { headless: true, args: ["--mute-audio", "--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] };
     let browser;
     for (const channel of [process.env.SHOTS_CHANNEL, "chrome", "msedge", "chromium"].filter(Boolean)) {
         try { browser = await chromium.launch(Object.assign({ channel }, opts)); console.log("browser:", channel); break; } catch (e) { console.log(`no ${channel}: ${e.message.split("\n")[0]}`); }
     }
-    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const errors = [];
+    // the scenes of the full game on one page, those of free flying (free: true; src/mode.js) on another
+    const wanted = sc => ONLY.length ? ONLY.includes(sc.name) || ONLY.some(o => o === "free" && sc.free) || (sc.area && ONLY.some(o => o === "area" || (o.endsWith("*") && sc.name.startsWith(o.slice(0, -1))))) : !sc.area;
+    for (const mode of ["full", "free"]) {
+    const scenes = SCENES.filter(sc => wanted(sc) && !!sc.free === (mode === "free"));
+    if (!scenes.length) continue;
+    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    await page.addInitScript(m => { window.__skyMode = m; }, mode);
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
     // --gfx=balanced: the phone setting from the start (it fetches its own, smaller files)
@@ -733,9 +765,8 @@ const SCENES = [
         return out;
     });
     console.log("renderer:", JSON.stringify(info));
-    for (const sc of SCENES) {
-        // (--only=area runs the whole test area, --only=area-beach* part of it)
-        if (ONLY.length ? !ONLY.includes(sc.name) && !(sc.area && ONLY.some(o => o === "area" || (o.endsWith("*") && sc.name.startsWith(o.slice(0, -1))))) : sc.area) continue;
+    for (const sc of scenes) {
+        // (--only=area runs the whole test area, --only=area-beach* part of it, --only=free free flying's scenes)
         const t0 = Date.now();
         try {
             // every scene starts from the chase camera, outside any replay
@@ -755,6 +786,8 @@ const SCENES = [
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);
             if (sc.vp) { await page.evaluate(() => __sky.map.close()); await page.setViewportSize({ width: W, height: H }); }
         } catch (e) { console.log(`FAIL  ${sc.name}: ${e.message.split("\n")[0]}`); errors.push(sc.name + ": " + e.message.split("\n")[0]); }
+    }
+    await page.close();
     }
     console.log(errors.length ? "errors:\n  " + errors.join("\n  ") : "no page errors");
     await browser.close(); srv.close();
