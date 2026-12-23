@@ -3684,6 +3684,14 @@
       "color": false,
       "version": 1,
       "size": 787538
+    },
+    {
+      "id": "clouds.shapes",
+      "path": "env/clouds.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 1474628
     }
   ]
 }
