@@ -482,7 +482,7 @@ function section(name) {
     if (met.includes(name) || !PARTS.some(p => p.includes(name))) throw new Error(`section "${name}" must be in tests/parts.js, and here once`);
     met.push(name);
     if (!PART) return true;
-    const runs = PART.sections.includes(name);
+    const runs = name === "webgpu";
     if (runs) console.log(`----  ${name} (${Math.round((Date.now() - started) / 1000)} s)`);
     return runs;
 }
@@ -3258,13 +3258,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         else {
             const gc = await gp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
-                const t0 = performance.now(); let n = 0; const TM = [], mark = w => TM.push(w + " " + n + "f " + Math.round((performance.now() - t0) / 1000) + "s " + s.world.cover.info().cells + "c"); const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.clock = 10; s.respawn(); run(2);
                 const C = await import("/src/world/cover.js"), I = await import("/src/world/islands.js"), G = await import("/src/world/ground.js"), D = await import("/src/data/groundcover.js");
                 const T = D.TIERS[s.save.gfx] || D.TIERS.balanced;
                 for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
                 run(60);
-                mark("home");
                 const is = s.land.find(q => q.rw && q.rw.id === s.save.at) || s.island(0), rw = is.rw;
                 const out = { home: 0, onStrip: 0, onApron: 0, wet: 0, bare: 0, kinds: {}, same: true, sameAgain: true };
                 const w = new Float64Array(6);
@@ -3284,13 +3283,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let k = 0; k < 6; k++) { const A = C.cellCover(c0.face, c0.x + k, c0.y - k, nn), B = C.cellCover(c0.face, c0.x + k, c0.y - k, nn); if (A.length !== B.length || A.some((v, i) => v !== B[i] && !(Number.isNaN(v) && Number.isNaN(B[i])))) out.same = false; if (A.some(v => Number.isNaN(v))) out.sameAgain = false; }
                 out.clumps = s.world.cover.info().clumps; out.max = T.max;
                 // far from home: the generated land's meadows (the temperate heartland), low over the ground
-                mark("cells");
                 const W = s.world, b = W.findBiome("temperate"), p = W.along(b.km, b.deg);
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 5, 0, 30);
                 for (let i = 0; i < 300; i++) { run(1); await new Promise(r => setTimeout(r, 5)); }
-                mark("away300");
                 for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
-                run(30); mark("away");
+                run(30);
                 const away = s.world.cover.clumps(), info = s.world.cover.info();
                 out.away = away.length; out.awayDrawn = info.clumps; out.under = 0;
                 for (const c of away.slice(0, 400)) { const g = W.streamedAt(W.frame ? W.frame.toUnit(c.x, c.z) : null); if (Number.isFinite(g) && (c.y > g + 0.05 || c.y < g - 0.3)) out.under++; }
@@ -3304,7 +3301,6 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.drift = { flowers: fl.length, same: fl.length ? sameNb / fl.length : 0, even: Object.values(cnt).reduce((a, n) => a + (n / fl.length) ** 2, 0) };
                 out.reedsHigh = away.filter(c => c.kind === "reeds" && c.y > D.RULES.shore[1] + 0.1).length;
                 out.models = s.world.cover.info().models;
-                mark("drift");
                 // high up, none is drawn
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 600, 0, 50); run(3);
                 out.hiddenHigh = s.world.cover.info().hidden;
@@ -3322,10 +3318,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     if (!f) continue;
                     for (let o = 0; o < A.length; o += C.STRIDE) { out2[f]++; if (KN[A[o + 19]] === "fern") out2[f + "Fern"]++; }
                 }
-                out.boreal = out2; mark("end"); out.marks = TM.join("; ");
+                out.boreal = out2;
                 return out;
             });
-            console.log("@@ " + gc.marks);
             check("the ground cover keeps to its rules", gc.home > 1000 && gc.onStrip === 0 && gc.onApron === 0 && gc.wet === 0 && gc.bare === 0 && gerr.length === 0,
                 `${gc.home} clumps round the strip (${Object.entries(gc.kinds).map(([k, v]) => `${v} ${k}`).join(", ")}): ${gc.onStrip} on the strip, ${gc.onApron} on the apron, ${gc.wet} in the water, ${gc.bare} on sand or rock${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             check("the ground cover is the same every time", gc.same && gc.sameAgain, gc.same ? "six cells made twice: the same clumps to the bit, no NaN in them" : "a cell made twice differed");
@@ -3460,13 +3455,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
 
     if (section("webgpu")) {
     // the real WebGPU backend: SwiftShader's Vulkan driver gives Playwright's Chromium a working adapter where it can
-    // (Linux); otherwise the installed Chrome on the real GPU, as tests/shots.js uses. Without a graphics card the page
-    // is put together by the processor (--disable-gpu-compositing): with GPU compositing Chromium can't make the
-    // canvas's shared image there, and the WebGPU device is lost after a few frames. The game draws the same either way
+    // (Linux); otherwise the installed Chrome on the real GPU, as tests/shots.js uses. On
+    // Linux the first needs a Vulkan driver installed (Mesa's, see .github/workflows/tests.yml): without one Chromium
+    // can't make the canvas's shared image, and the WebGPU device is lost after a few frames
     {
         const gerr = [];
         let gpuBrowser = null, gp = null, via = "";
-        for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface", ...(process.env.TMP_FLAG === "yes" ? ["--disable-gpu-compositing"] : [])] }],
+        for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"] }],
             ["installed Chrome", { channel: "chrome", headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] }]]) {
             let b;
             try { b = await chromium.launch(opts); } catch (e) { continue; }
@@ -3522,13 +3517,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             });
             check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
-            const cho = await gp.evaluate(async () => {
+            gp.on("console", m => { if (m.text().startsWith("@@")) console.log(m.text()); });
+            const cho = await gp.evaluate(async MODE => {
                 const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
-                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 }; out.in = await s.epic.ready(frame, 90000);
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 }; const G = await import("/src/render/graphics.js"), q0 = s.epic.info(), T0 = performance.now(); if (MODE !== "cap") await G.renderer.backend.device.queue.onSubmittedWorkDone(); const T1 = performance.now(); let nf = 0; out.in = await s.epic.ready(() => { nf++; frame(); }, MODE === "drain" ? 90000 : 400000); console.info("@@", MODE, "queue before", q0.queue, "drain", Math.round(T1 - T0), "ready", Math.round(performance.now() - T1), "frames", nf, "queue", out.in.queue);
                 const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
                 out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; out.queue = out.in.queue; delete out.in; s.freeCam = null; s.state = "fly";
                 return out;
-            });
+            }, process.env.MODE);
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
             check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,

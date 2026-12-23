@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [7]
-        flag: ['yes', 'no']
-        n: [1, 2]
+        flag: [drain, both, cap]
+        n: [1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,7 +39,7 @@ jobs:
       - name: The flight model, the game's rules, saves and assets
         run: node tests/flight.test.js --part ${{ matrix.part }}/7 --out "$RUNNER_TEMP/part-${{ matrix.part }}.json"
         env:
-          TMP_FLAG: ${{ matrix.flag }}
+          MODE: ${{ matrix.flag }}
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
       - name: This part's checks, for the last job
         if: ${{ !cancelled() }}
