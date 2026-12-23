@@ -37,6 +37,7 @@ import { fits } from "./progress.js";
 import { foldWings, folding } from "./ui/hangar.js";
 import { boat } from "./plane/boat.js";
 import { jetBody } from "./plane/jet.js";
+import { likeness } from "./plane/likeness.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -408,7 +409,7 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, spraying, wheelAt,
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt,
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,

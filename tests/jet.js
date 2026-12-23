@@ -73,9 +73,8 @@ function judge(o, check) {
     check("the jet flies the same at 30, 60 and 144 fps", w < 1e-6, `largest difference ${w.toExponential(1)} after 12 s`);
     check("the jet leaves its strip and folds its wheels, and has them out again when slow", !o.strip.crashed && o.strip.m > 100 && o.strip.m < 420 && o.strip.up === 0 && o.strip.down === 1, o.strip.crashed || `3 m high after ${f(o.strip.m, 0)} m; wheels ${o.strip.up} at ${f(o.strip.kt, 0)} kt, ${o.strip.down} when slow`);
 }
-module.exports = { fly, judge };
-// on its own: node tests/jet.js [--gpu]   these checks alone, in the game's page (the whole suite runs them too)
-if (require.main === module) (async () => {
+// one aircraft's checks alone, in the game's page: node tests/jet.js [--gpu] (the whole suite runs them too)
+const alone = async (id, fly, judge) => {
     const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright"), ROOT = path.join(__dirname, "..");
     const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm", ".glb": "model/gltf-binary" };
     const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
@@ -88,9 +87,11 @@ if (require.main === module) (async () => {
         const check = (n, ok, d) => { if (!ok) bad++; console.log(`${ok ? "ok  " : "FAIL"} ${n}: ${d}`); };
         const wrong = await p.evaluate(async () => (await import("/src/data/validate.js")).validateContent()); check("the content passes its checks", wrong.length === 0, wrong.join("; ") || "all of it");
         // (each frame drawn once with the jet in it, outside and from the seat: the panel, the wheels and the sound run)
-        const drawn = await p.evaluate(async () => { const s = window.__sky, t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); }; const keep = s.save.plane; await s.wantModels("jet"); s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); run(3); const o = { rig: !!s.AIR.rig, missing: s.AIR.rig ? s.AIR.rig.missing : null, shown: s.modelRoot().visible }; s.setCam("cockpit", true); run(3); o.eye = s.state; s.setCam("chase", true); run(1); s.save.plane = keep; s.spec(); s.dress(); return o; });
-        check("the jet is drawn, outside and from the seat", drawn.shown && drawn.eye === "fly" && !(drawn.missing || []).length, JSON.stringify(drawn));
+        const drawn = await p.evaluate(async id => { const s = window.__sky, t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); }; const keep = s.save.plane; await s.wantModels(id); s.save.plane = id; s.spec(); s.dress(); s.respawn(); run(3); const o = { rig: !!s.AIR.rig, missing: s.AIR.rig ? s.AIR.rig.missing : null, shown: s.modelRoot().visible }; s.setCam("cockpit", true); run(3); o.eye = s.state; s.setCam("chase", true); run(1); s.save.plane = keep; s.spec(); s.dress(); return o; }, id);
+        check("the " + id + " is drawn, outside and from the seat", drawn.shown && drawn.eye === "fly" && !(drawn.missing || []).length, JSON.stringify(drawn));
         judge(await p.evaluate(fly), check); check("no page errors", errors.length === 0, errors.join(" | ") || "none");
     } catch (e) { bad++; console.log("FAIL", e.message, errors.join(" | ")); }
     console.log(bad ? `${bad} failed` : "all passed"); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
-})();
+};
+module.exports = { fly, judge, alone };
+if (require.main === module) alone("jet", fly, judge);

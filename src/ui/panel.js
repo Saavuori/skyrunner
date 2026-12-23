@@ -111,9 +111,10 @@ function drawJet(kt, alt, fpm, pitch, roll) {
     panelTex.needsUpdate = true;
 }
 const state0 = m => m > 99 ? "99+ min" : Math.round(m) + " min left";
+let gNeedle = 1;
 export function drawPanel(kt, alt, fpm, pitch, roll) {
     const kind = frameOf(save.plane).panel;
-    if (kind) return (kind === "jet" ? drawJet : drawBoat)(kt, alt, fpm, pitch, roll);
+    if (kind === "jet" || kind === "aoa") return (kind === "jet" ? drawJet : drawBoat)(kt, alt, fpm, pitch, roll);
     const g = pctx, R = 96, xs = [125, 318, 512, 706, 899], cy = 100;
     const bg = g.createLinearGradient(0, 0, 0, 300); bg.addColorStop(0, "#2c2f33"); bg.addColorStop(1, "#1d1f22"); g.fillStyle = bg; g.fillRect(0, 0, 1024, 300);
     // airspeed
@@ -137,10 +138,17 @@ export function drawPanel(kt, alt, fpm, pitch, roll) {
     needle(xs[2], cy, R * 0.55, alt / 10000 * 6.2832, 8);
     needle(xs[2], cy, R * 0.82, (alt % 1000) / 1000 * 6.2832, 4);
     // vertical speed
-    gauge(xs[3], cy, R, "VERT FT/MIN");
-    const vsA = v => -Math.PI / 2 + clamp(v, -2000, 2000) / 2000 * 2.7;
-    ticks(xs[3], cy, R, -Math.PI / 2 - 2.7, -Math.PI / 2 + 2.7, 8, i => Math.abs(i - 4) * 5);
-    needle(xs[3], cy, R * 0.8, vsA(fpm));
+    if (kind === "aero") {
+        // on an aerobatic aircraft, the load on the wings in g instead: 1 to the left, green as far as it may be pulled and pushed
+        const L = SP.load || [-3, 5], gA = v => -Math.PI / 2 + (clamp(v, -5, 7) - 1) / 6 * 2.6; gNeedle += (st.gz - gNeedle) * 0.25;
+        gauge(xs[3], cy, R, "LOAD g"); g.strokeStyle = "#2fbf4a"; g.lineWidth = 7; g.beginPath(); g.arc(xs[3], cy, R * 0.93, gA(L[0]) - Math.PI / 2, gA(L[1]) - Math.PI / 2); g.stroke();
+        ticks(xs[3], cy, R, gA(-5), gA(7), 12, i => i - 5); needle(xs[3], cy, R * 0.8, gA(gNeedle));
+    } else {
+        gauge(xs[3], cy, R, "VERT FT/MIN");
+        const vsA = v => -Math.PI / 2 + clamp(v, -2000, 2000) / 2000 * 2.7;
+        ticks(xs[3], cy, R, -Math.PI / 2 - 2.7, -Math.PI / 2 + 2.7, 8, i => Math.abs(i - 4) * 5);
+        needle(xs[3], cy, R * 0.8, vsA(fpm));
+    }
     // engine
     gauge(xs[4], cy, R, "RPM x100");
     const rA = r => -2.4 + clamp(r, 0, 3000) / 3000 * 4.8;

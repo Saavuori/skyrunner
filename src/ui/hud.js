@@ -5,6 +5,7 @@ import { appr, rwyNum } from "../world/beacons.js";
 import { ac, chime, eng, eng2, engGain, horn, hornGain, jetSound, windF, windGain } from "../audio.js";
 import { _f, _r, _u, sinkLimit, st, wind, windOn } from "../flight/physics.js";
 import { gearWrong } from "../flight/hull.js";
+import { frameOf } from "../plane/frame.js";
 import { insideView } from "../render/cameras.js";
 import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
@@ -60,8 +61,10 @@ export function hud(dt) {
         const vo = AC[save.plane].sound, ef = (40 + st.rpm * 80 + V * 0.4) * (vo ? vo.pitch : 1), bark = vo ? vo.bark : 3;
         eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * bark, ac.currentTime, 0.15);
         const wv = state === "fly" ? V : 0;
-        windGain.gain.setTargetAtTime(Math.min(0.09, (wv / 70) ** 2 * 0.07) * (insideView() ? 0.6 : 1), ac.currentTime, 0.3);
-        windF.frequency.setTargetAtTime(300 + wv * 18, ac.currentTime, 0.3);
+        // (in an open cockpit the wind is all round the head: louder there than outside, and lower)
+        const open = insideView() && frameOf(save.plane).open;
+        windGain.gain.setTargetAtTime(open ? Math.min(0.16, (wv / 60) ** 1.6 * 0.12) : Math.min(0.09, (wv / 70) ** 2 * 0.07) * (insideView() ? 0.6 : 1), ac.currentTime, 0.3);
+        windF.frequency.setTargetAtTime((open ? 220 : 300) + wv * (open ? 14 : 18), ac.currentTime, 0.3);
     }
     // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds
     const lim = sinkLimit(), scale = lim * 1.6;

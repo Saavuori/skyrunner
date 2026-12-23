@@ -1,7 +1,7 @@
 // ---------- where things are on each airframe ----------
 // The three landplanes share one layout (the pilot's eye, the cameras on the airframe, what the hangar looks at), which
 // is written where it is used. An aircraft shaped differently has its own here: the Tide Runner, with its engine
-// behind the cabin, its low nose and its short legs, and the Jet Runner. Metres in the aircraft's frame: x right, y up, z aft.
+// behind the cabin, its low nose and its short legs, the Jet Runner, and the open Loop Runner. Metres in the aircraft's frame: x right, y up, z aft.
 export const FRAMES = {
     tide: {
         // the tyres' bottoms with the legs at full reach (src/data/hull.js gear.at)
@@ -37,6 +37,19 @@ export const FRAMES = {
         focus: { engine: { at: [0, 0.7, 1.4], d: 5.2, el: 0.3, az: -2.3 } },
         // the instruments: large figures of speed, height and engine (ui/panel.js)
         panel: "jet",
+    },
+    loop: {
+        tyre: -1.35, nose: -1.31,
+        // in the middle, with nothing round the head; the wind is loud there (`open`, ui/hud.js)
+        eye: { eye: [0, 0.72, 0.95], at: [0, -0.3, -9] }, open: true,
+        mounts: {
+            wing: { eye: [-3.6, 0.55, 2.7], at: [-0.1, 0.45, -1.2], span: true },
+            tail: { eye: [0, 2.2, 5.0], at: [0, 0.7, -5] },
+            nose: { eye: [0.5, 0.8, -3.0], at: [0, 0.6, 1.5] },
+        },
+        focus: { engine: { at: [0, 0, -1.4], d: 4.2, el: 0.2, az: -0.7 } },
+        // the usual dials, with the load on the wings in place of the climb (ui/panel.js)
+        panel: "aero",
     },
 };
 const NONE = {};

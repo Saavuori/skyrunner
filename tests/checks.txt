@@ -141,6 +141,9 @@ the tide model's upgrade parts follow the levels
 the jet model loads with every part
 the jet model's parts move
 the jet model wears no upgrade parts
+the loop model loads with every part
+the loop model's parts move
+the loop model wears no upgrade parts
 the models' tyres sit on the ground at rest
 a 180 cm pilot fits the Tide Runner's cabin
 a 180 cm pilot fits the Jet Runner's cabin
@@ -192,6 +195,7 @@ the phone's flight UI is short, a tap opens the rest, and old layouts still fit
 the procedural plane's static parts are batched
 without its model the flying boat has a likeness made in code
 without its model the jet has a likeness made in code
+without its model the Loop Runner has a likeness made in code
 without the aircraft models the procedural plane flies
 settlements are placed the same everywhere
 nothing grows on the generated strips, their aprons or approaches
@@ -243,6 +247,10 @@ the jet's stall is a level mush
 the turbine takes seconds from idle, half that from its approach idle; the air brakes slow it
 the jet flies the same at 30, 60 and 144 fps
 the jet leaves its strip and folds its wheels, and has them out again when slow
+the Loop Runner is off the strip in 120 m and climbs well
+it rolls fast and loops from level flight
+its engine runs upside down
+it spins when asked to, and comes out by itself
 the shader draws the surface physics rides
 the golden flights fly as stored
 floats: they stand on a runway on their own wheels, and fly off it

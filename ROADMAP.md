@@ -21,6 +21,21 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Loop Runner: an open aerobatic biplane (23 December 2026)
+
+A small biplane for one, free to choose like the others: 119 kt flat out, about 2,450 ft/min, off the ground in 83 m.
+
+- **Aerobatics:** 198 degrees of roll a second at 87 kt and 239 at 113 (milder when slow, so that a clumsy turn does not roll over),
+  4.8 g at the most, a loop from level flight in 9 s, an engine that runs inverted.
+- **It spins when asked** (stick back, rudder over, slow) and stops in under a second when let go; then the tail brings the nose
+  up at up to 3.5 g. 8 s later it is about 130 m lower in Pilot, 60 m in Arcade. The other aircraft have no spin.
+- An aircraft may now have `air` (how its wings answer) and `body` (its wheels and hard points) of its own in `data/aircraft.js`;
+  without them everything flies as before.
+- Its own model, a g meter on the panel, loud wind round the head in the open seat. Nothing stands in the view ahead: the windscreen
+  ends below the line of sight and the upper wing begins 22 degrees above it.
+- `plane/likeness.js` makes the plain shape shown until a model has loaded, from one table entry an aircraft.
+- Tests: `tests/loop.js` (also on its own: `node tests/loop.js`).
+
 ## The Jet Runner: a turbine jet (23 December 2026)
 
 A small jet for two, free to choose like the others: 289 kt flat out, a sustained climb of about 5,100 ft/min near 175 kt, 20
