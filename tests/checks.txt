@@ -1,0 +1,284 @@
+take-off run
+same physics at any frame rate
+the same flight at 30, 60 and 144 fps
+a sideslip takes the wing's lift away
+a knife edge can't be held
+full rudder holds about 15° of sideslip
+the slipstream strengthens the rudder slow at full power
+upside down the engine starves and the push takes most of the stick
+Arcade's auto-trim doesn't trim for flying upside down
+grass and gravel lengthen the take-off run
+brakes stop you sooner on asphalt
+unpaved strips are bumpy
+taking off uphill takes more runway
+clean stall speed
+cargo raises the stall speed
+wings stay level in an unstalled pull
+a wing drops in a full stall
+assists soften the wing drop
+a stall is recoverable
+a straight touchdown in calm air counts as straight
+touching down in a crab slides the wheels sideways
+assists straighten the nose before touchdown
+a loaded hold pitches the nose up
+trim sets the hands-off speed
+an idling engine glides about 10 to 1
+closing the throttle slows the plane
+full power tops out near 120 kt
+manual trim winds and stays
+full-power climb runs in the green
+a long run-up overheats the engine
+the weather changes between flights
+still air from Home Key and to or from the easy islands
+air sinks under a shower
+flying through a shower costs height and is bumpy
+the sun crosses the sky and sets
+the sky is blue at noon and paler at the horizon
+the sunlight reddens and weakens as the sun sets
+stratus with showers, none on a fair day; clouds repeat for a seed
+lights come on at night
+the clock runs in flight
+an easy island beside every main island
+easy islands are destinations
+island types
+the bush plane is the short-field one
+every aircraft glides like a light plane, the bush plane slowest in the cruise
+the flying boat is slow, carries less, and mushes where the others stall
+the twin carries more and takes more crosswind
+replays play back and return
+slow frames lower the resolution
+the service worker caches every module
+far forests are thinned, near ones are not
+the frame-stats readout reports fps and draw calls
+developer mode makes upgrades and aircraft free
+the hub's areas all render
+the destination picked takes its load aboard, and the plane stays where it stopped
+the pause menu reopens the hub while parked, and pays nothing twice
+a purchase takes a confirming tap
+an overload blocks the take-off and says why
+a strip without a hangar shows upgrades as unavailable
+a new game reveals only its home strip and the leads to the next islands
+sighting, charting and visiting take their actions, in order
+discovery states never go back
+flying low over a place charts it in the real flight loop
+developer mode's map shows every place and changes nothing
+developer mode teleports to a strip and into the air anywhere
+developer mode shows the Stone Choir and teleports over it clear of the stones
+the map opens from the hub and from the pause menu
+the destination panel hides what isn't known
+a destination picked on the map becomes the next leg
+flight tracks are thinned, bounded and saved
+a version-5 save migrates with all its progress, and its discoveries earned
+the authored islands hold together: strips level with a clear way in, gates open, water in its bed
+hidden things are found by flying through, near or at night, and pay once
+the Stone Choir's rows, hours and notes
+the great animals keep their feet: no sliding, drowning or climbing in a quarter of an hour
+the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited
+the plains have thickets and lone trees, off the trails and out of the herds' way
+no great animal is put in deep water or on top of another, on any island
+animals that look up turn their heads towards the aircraft, and back
+Veilcrown's last secret points to the Stone Choir, and the Stone Choir's to The Blank, which is on no chart before
+Veilcrown is found like any island, only from further off
+landing on its strips: the first pays, the hidden one is a find
+arches are solid, their openings aren't, and lakes are water
+a floatplane can alight on the crater lake
+a version-11 save migrates with all its progress and no finds yet
+pay grows with distance, load and difficulty
+every strip's landing difficulty is a level from 1 to 5
+Fly to lists the charted strips with distance, difficulty and pay, then the places to explore
+a destination picked on the list loads the suggested load and heads there
+the load is set by the crate, capped at what the aircraft lifts, and the pay follows it
+the map's Fly here picks the same destination, load and pay as the list
+a place not charted is flown to for no pay
+the HUD shows the destination and the load
+a delivery pays its quote on landing, with the breakdown on the receipt
+a version-7 save's contract becomes a plain delivery
+a visited strip is bought once, for its price, only with the coins for it
+practice strips, hubs and ports aren't for sale, each with a reason
+a strip is sold at a disclosed share, never Home Key
+an owned strip takes at most two upgrades, each once, where they make sense
+what the strips bring a delivery: a trade-off, and the owner's bonus
+a delivery pays the owner's bonus and one line for your strips, and the receipt adds up
+gear repairs are free at your own strip, and coins never go below zero
+the hub's card buys a strip once, however fast it is tapped
+repositioning needs the aircraft parked at a strip you own, nothing aboard, and a strip you own to go to
+the reposition preview shows distance, cost, time and arrival, then moves for coins and game time
+a reposition awards nothing and is logged apart from the flights
+the map flags your strips and offers Reposition from the hub, not in flight
+a home base is chosen without moving, and everything survives a save and load
+Arcade coordinates turns, Pilot doesn't
+Simulation runs its systems, Pilot doesn't
+save.assist maps onto the profiles
+assists become control profiles (save version 3)
+graphics effects become settings (save version 4)
+input curves
+input settings and the touch layout persist
+gamepad controls
+vibration on touchdown
+every camera view draws
+C cycles the cameras, free-look springs back
+the replay director cuts between angles
+the plane's static parts are batched
+the merged plane keeps every moving part moving
+the runner model loads with every part
+the runner model's parts move
+the runner model's upgrade parts follow the levels
+the bush model loads with every part
+the bush model's parts move
+the bush model's upgrade parts follow the levels
+the twin model loads with every part
+the twin model's parts move
+the twin model's upgrade parts follow the levels
+the tide model loads with every part
+the tide model's parts move
+the tide model's upgrade parts follow the levels
+the models' tyres sit on the ground at rest
+a 180 cm pilot fits the Tide Runner's cabin
+from the seat the spinner is hidden and no propeller disc hangs in the windscreen
+the cockpit camera sits behind the panel
+the content checks pass
+the content checks catch mistakes
+the world's maths matches the stored values in Node
+the world's maths is the same in the browser as in Node
+the strips are exactly flat under the wheels
+neighbouring tiles agree on their shared edges
+world generation uses only the deterministic maths
+the planet has a believable share of land and no seams
+the home archipelago sits on a submerged bank in open sea
+the climate is warm at the equator, cold at the poles and on the mountains
+the basins drain every cell to the sea, downhill, without loops
+the fine drainage runs downhill, without loops, and agrees across the regions' border
+a macro-region's drainage takes under 4 s
+macro-regions are kept in memory by tile and generator version
+neighbouring tiles meet without cracks
+the ground under the wheels is the drawn surface
+the generated ground stays under the archipelago's sea
+the biomes are the same every time, and proper blends
+the biomes blend from one to the next
+each family grows where its climate is
+a streamed tile's plants and ground come from its biome
+the undergrowth grows by the biome, at the forest's edges
+the floating origin moves without moving the aircraft
+7000 km from home the numbers stay small
+a tile made in a worker is the one made on the main thread
+the streamed tiles come in within the tier's budget
+the ground under the wheels is where the tiles are drawn
+tiles no longer wanted are dropped from the queue
+memory stays bounded on a long flight
+without workers the main thread makes the tiles
+save version 5 migrates every kind of place
+the plane is drawn smoothly between fixed physics steps
+a version-1 save moves into slot 1 with every field
+island numbers become stable IDs (save version 5)
+a damaged save comes back from its backup
+save slots are kept apart
+export and import
+the menu's save slots
+an old save resumes in the same place
+Export and Import in the menu
+discoveries survive a reload
+the map works by touch on a phone
+the phone's flight UI is short, a tap opens the rest, and old layouts still fit
+the procedural plane's static parts are batched
+without its model the flying boat has a likeness made in code
+without the aircraft models the procedural plane flies
+settlements are placed the same everywhere
+nothing grows on the generated strips, their aprons or approaches
+generated strips are flat where the wheels meet them
+every generated strip suits the starting aircraft, light
+the strips' surfaces and sizes follow the settlement
+the ferry carries the aircraft to the mainland and back
+the aircraft stands and lands on a generated strip
+discovery's four states work at generated places
+a delivery to a generated airfield pays by distance and difficulty
+a version-8 save loads with the settlements' version (save version 12)
+repositioning reaches a generated airfield you own, across the frames, and back
+a version-9 save loads with Home Key owned (save version 12)
+a version-10 save loads with its upgrades and no floats (save version 12)
+the sea state follows the wind and the weather
+physics rides the surface the shader is sent
+the sea's golden values
+waves shoal on a beach and die on it
+calm in an island's lee, surf on its windward shore
+floats: at rest on a calm sea, riding a rough one
+floats: a take-off from calm water, and from a breeze
+floats: a calm-water landing is as easy as a runway's
+floats: a rough sea is harder
+the same run on the water at 30, 60 and 144 fps
+the water run's golden values
+floats: on its side it capsizes, dropped hard it breaks
+a wheeled aircraft ditches on the wave, not at height zero
+a wake behind the floats
+the flying boat floats level on its hull and sponsons, and rides a rough sea
+it leaves the water in every sea, sooner than on floats
+no porpoising on the step, hands off or flown
+it lands on the water with its wheels left up
+the water rudder turns it at a taxi
+stick hard back or forward on the step doesn't throw it
+the hull's run on the water is the same at 30, 60 and 144 fps
+the stall is a gentle mush
+it takes off from a strip and puts its wheels away
+the stick hard back on the strip scrapes the bumper and flies
+its wheels come down by themselves for a strip
+wheels up on a strip is a slide, not a crash
+dropped hard the hull breaks, on its side it capsizes
+the Floats upgrade does nothing to a flying boat
+the shader draws the surface physics rides
+the golden flights fly as stored
+floats: they stand on a runway on their own wheels, and fly off it
+the hangar has a view of every upgrade
+the scenery models and the manifest agree
+the scanned surfaces are listed, credited and light on a phone
+the land's horizons are the highest ground in each direction
+the grade keeps greys in order and whites white, and calms screen greens
+a hill's shadow falls on the aircraft behind it, not on one above it
+the plants' heights match their models
+the scenery loads and replaces the procedural plants
+the plants keep to their rules
+the home islands have undergrowth by their ground, clear of strips, beaches and water
+the bushes and saplings sway by their wind channel
+the scenery is the same every time
+the scenery draws in a fixed number of batches
+the impostors look like their models
+the ground cover keeps to its rules
+the ground cover is the same every time
+the meadow's flowers stand in drifts of one kind, the reeds by the water
+the flowers' heads have their shapes, and the boreal ferns keep under the trees
+the ground cover grows on the generated land and stays within its caps
+a phone's frame stays within its object budget
+Balanced draws the test area with the small scans
+Balanced fetches the small ground textures
+without the scenery files the procedural islands stay
+models load on WebGL2 (Draco, meshopt, KTX2, WebP)
+the loading screen gives up on late and broken files
+the game's own manifest loads
+the service worker caches assets by version
+the add-ons load and the post effects render on WebGL2
+without WebGPU the game falls back to WebGL2
+the game renders on WebGPU
+the world's maths is the same in SwiftShader Vulkan
+The Blank's herds are fetched only when near, and drawn
+The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things
+Veilcrown is drawn: a silhouette from home, the whole island close by
+the add-ons load and the post effects render on WebGPU
+models load on WebGPU (Draco, meshopt, KTX2, WebP)
+free flying is the game as it opens, with every aircraft to pick on a new save
+every ordinary island is a place to start, and no hidden one is named
+aircraft take off and land in free flying
+running dry never ends the flight
+after a crash one tap starts again, or another aircraft and place
+the aircraft can be changed in the middle of a flight
+the map guides you to a place, or starts you from it
+the landing can be watched again from the card
+the mainland can be flown from, by the list and by the map, and left again
+an island found becomes a place to start
+no word of money, freight or ownership anywhere in free flying
+free flying on an empty slot leaves it empty
+an old save comes through free flights byte for byte
+free flying starts from what the old game had found, without its load or upgrades
+a file of free flying carries the full game too
+switched to the full game, everything is still there
+and free flying goes on where it was
+slots and starting afresh leave the full game alone
+no page errors in free flying
+no page errors
