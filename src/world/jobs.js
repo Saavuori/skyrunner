@@ -13,7 +13,7 @@ export { CRATE };
 // ---------- cargo and flight numbers ----------
 export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 // the range on a full tank, cruising (m)
-export const rangeEst = () => SP.cap / (SP.burn * 0.7) * 46;
+export const rangeEst = () => SP.jet ? SP.cap / (SP.burn * 0.51) * 103 : SP.cap / (SP.burn * 0.7) * 46;
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
 export const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * flaps)));
 const kts = v => Math.round(v * 1.944 / 5) * 5;
@@ -24,10 +24,17 @@ export function runEstimate(m, roll = 0.02, grade = 0) {
     const vlo = stallV(m, 0) * 1.03, h = 0.02, CL = 0.6, cd = cdAirframe(CL);
     let v = 0, x = 0;
     for (let i = 0; i < 5000 && v < vlo; i++) {
-        const qd = 0.6125 * v * v, a = (propForce(1, v, qd) - qd * SP.S * cd - roll * Math.max(0, m * 9.81 - qd * SP.S * CL)) / m - 9.81 * grade;
+        const qd = 0.6125 * v * v, a = ((SP.jet ? SP.thrust * (1 - SP.jet.lapse * v) : propForce(1, v, qd)) - qd * SP.S * cd - roll * Math.max(0, m * 9.81 - qd * SP.S * CL)) / m - 9.81 * grade;
         v += a * h; x += v * h;
     }
     return x + vlo * 0.5;
+}
+// how a strip suits a jet, from the length it needs to stop there: "" with room to spare, else "short" or "very short"
+// (nothing is barred; for the other aircraft always ""). J: the aircraft's `jet` in src/data/aircraft.js
+export function stripSuits(rw, J) {
+    if (!J || !rw) return "";
+    const k = rw.len / (J.strip.stop[rw.surf] || J.strip.stop.grass);
+    return k >= J.strip.good ? "" : k >= J.strip.short ? "short" : "very short";
 }
 // the heaviest load that still leaves thrust of a quarter of the weight, enough to climb away over the hills
 export const liftCrates = () => Math.max(0, Math.min(SP.crates, Math.floor((SP.thrust / (0.25 * 9.81) - MASS) / CRATE)));
