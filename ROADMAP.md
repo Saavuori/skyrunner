@@ -30,6 +30,21 @@ Islands with somebody's traces on them, and small life on their shores. Nothing 
 - **Solid:** an aircraft that flies into a house crashes. Trees, rocks, bushes and grass make way for each place without moving any other plant.
 - **Kept small:** a place is one draw (two with its path), fine only within 40 m; the most in view from anywhere is about 21,000 triangles in 13 draws. `tests/sights.test.js` holds that, and that every room can be walked into and out of.
 
+## The Tide Runner lands without being thrown up (23 December 2026)
+
+A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw it as much as 15 m high. It then stalled and fell on its bow, now and then hard enough to break the hull.
+
+- **The cause** was the planing plates behind the bow: on a steep face each pushed with up to 7,000 N. They now push at most 2,000 N (the bow keeps its 7,000, to hold the nose up), the water gives less back to a hull on its way out of it and holds it when it rises faster than 2.2 m/s, and its pitching in the water is damped (`rise` in `src/data/hull.js`). The knock that breaks the hull is as it was.
+- **512 landings in each sea**, 16 headings and 32 moments in the waves, by a pilot who flares again after a hop:
+
+| | Hulls broken, before and now | Highest after the first touch, before and now | Take-off run, before and now |
+|---|---|---|---|
+| Fair | 0, 0 | 8.2 m, 1.4 m | 233 m, 242 m |
+| Scattered | 6, 0 | 11.9 m, 2.2 m | 230 m, 239 m |
+| Showers | 16, 0 | 13.1 m, 2.8 m | 216 m, 236 m |
+
+- **Two flight tests** (`tests/tide.js`): a wave face doesn't throw it into the air, and its bow doesn't dig in.
+
 ## Rocky hills (23 December 2026)
 
 The Blank's hills looked alike: one soft surface, rock wherever it was steep. Now one map says what lies where (`src/world/land.js`), and everything goes by it.
@@ -38,6 +53,10 @@ The Blank's hills looked alike: one soft surface, rock wherever it was steep. No
 - **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
 - **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
 - Next: the hills' shapes (ledges, broken crests), and the other islands.
+
+## No line across the mountains (23 December 2026)
+
+A thin bright line ran dead level across the big islands at eye height, plain in 4K pictures. The haze over something tall (`tallHaze` in `src/world/epicland.js`) is thinned by the mean height of the way to it, but within 4 m of the eye's own height it was not thinned at all: a band 8 m tall in full haze. It now takes the thinning at that height. A test looks at a wall 5 km off from 160, 450 and 1,100 m, and three new shots (224 to 226) look at Veilcrown level from the sea.
 
 ## More power (23 December 2026)
 
