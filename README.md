@@ -12,7 +12,7 @@ A flying game in the browser, built with [three.js](https://threejs.org/). Pick 
 
 There is nothing you have to do. The arrow at the top points to the nearest strip you haven't landed on; follow it or don't. When you land and stop, a card says how the landing went, and you can fly on, take another aircraft or start somewhere else. The same choice is in the pause menu at any time, even in mid-air.
 
-The tank is full at every start and fills again wherever you stop, on a runway, a meadow or the water. If you crash, one tap puts you back on the runway.
+The tank is full at every start and fills again wherever you stop, on a runway, a meadow or the water. If you crash, one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash.
 
 ## The aircraft
 
