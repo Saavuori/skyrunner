@@ -1454,6 +1454,30 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `${ep.main.lines.join(", ")} (+${ep.main.paid}); ${ep.mere.lines.join(", ")} (+${ep.mere.paid}); ${ep.ledge.lines.join(", ")} (+${ep.ledge.paid}), again +${ep.ledge2.paid}; Mere Strip one way in any wind (${ep.sense}), difficulty ${ep.diff}`);
     check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its arch: ${ep.leg}; onto the Mere: ${ep.lake}`);
     check("a floatplane can alight on the crater lake", ep.floats.state === "fly" && ep.floats.afloat >= 4 && ep.floats.y > 0.5 && ep.floats.y < 3 && ep.floats.v < 6, JSON.stringify(ep.floats));
+    // the haze over something tall, out of the real shader (tallHaze): a wall 5 km off, seen level from three heights, has no
+    // step in its haze anywhere up it. (Level with the eye it was once full haze: a bright line across every mountain)
+    const hz = await page.evaluate(async () => {
+        const T = await import("three"), N = await import("three/tsl"), G = await import("/src/render/graphics.js"), S = await import("/src/render/sky.js"), { tallHaze } = await import("/src/world/epicland.js");
+        const w = 4, h = 600, rt = new T.RenderTarget(w, h, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), was = S.fogDensity.value, out = [];
+        rt.texture.generateMipmaps = false;
+        const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); m.fragmentNode = N.vec4(tallHaze, N.positionWorld.y, 0, 1); m.userData.flat = true;
+        const q = new T.Mesh(new T.PlaneGeometry(4000, 6000), m), sc = new T.Scene(), cam = new T.PerspectiveCamera(10, w / h, 1, 20000); q.position.z = -5000; q.frustumCulled = false; sc.add(q);
+        const held = window.requestAnimationFrame;
+        try {
+            S.fogDensity.value = 0.0001;
+            for (const y of [160, 450, 1100]) {
+                cam.position.set(0, y, 0); cam.updateMatrixWorld();
+                G.renderer.setRenderTarget(rt); G.renderer.render(sc, cam); G.renderer.setRenderTarget(null);
+                window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 5);
+                const a = await G.renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); window.requestAnimationFrame = held;
+                let step = 0, at = 0, near = 1e9, lo = 1, hi = 0;
+                for (let j = 0; j < h; j++) { const v = a[j * w * 4], Y = a[j * w * 4 + 1]; near = Math.min(near, Math.abs(Y - y)); lo = Math.min(lo, v); hi = Math.max(hi, v); if (j) { const d = Math.abs(v - a[(j - 1) * w * 4]); if (d > step) { step = d; at = Y; } } }
+                out.push({ y, step, at, near, lo, hi });
+            }
+        } finally { window.requestAnimationFrame = held; S.fogDensity.value = was; rt.dispose(); m.dispose(); q.geometry.dispose(); }
+        return out;
+    });
+    check("the haze has no line level with the eye, from three heights", hz.length === 3 && hz.every(r => r.near < 2 && r.lo > 0.02 && r.hi < 0.4 && r.step < 0.003), hz.map(r => `${r.y} m up: haze ${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}, largest step ${r.step.toFixed(4)} at ${r.at.toFixed(0)} m`).join("; "));
     // a version-11 save (before the finds) keeps everything and starts with none found, and hears of the islands
     const m10 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
