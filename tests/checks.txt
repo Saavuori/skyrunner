@@ -213,6 +213,7 @@ floats: a rough sea is harder
 the same run on the water at 30, 60 and 144 fps
 the water run's golden values
 floats: on its side it capsizes, dropped hard it breaks
+a wing tip that brushes the water flies on, one deep in it does not
 a wheeled aircraft ditches on the wave, not at height zero
 a wake behind the floats
 the flying boat floats level on its hull and sponsons, and rides a rough sea

@@ -3060,6 +3060,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             // dropped onto the water from height
             out.drop = (() => { setup({}); onSea(9, 20); st.vel.y = -7; for (let i = 0; i < 600; i++) { s.tick(1 / 60); if (s.state !== "fly") return why(); } return "afloat"; })();
             // a wheeled aircraft meets the same surface: it ditches where the wave is, not at height zero
+            // a low turn on a still sea, 45 degrees over and the low tip a hand above the water, sinking at vy: held, it is deep in; rolled out
+            // when the tip touches, it flies on
+            out.brush = [30, 60, 144].map(fps => [0.5, 3].map(vy => { setup({ floats: 0, wind: 0, wx: "calm" }); onSea(3.3, 46); st.q.set(0, 0, -Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)); st.vel.y = -vy; st.thr = 0.6; let deep = 0, wet = 0, t0 = -1;
+                for (let i = 0; i < fps * 4; i++) { if (vy < 1 && t0 >= 0) { s.stick.x = -1; s.stick.y = 0.5; } else { s.stick.x = 0; s.stick.y = 0.35; } s.tick(1 / fps); if (s.state !== "fly") return { crashed: why(), deep }; if (st.tip) { if (t0 < 0) t0 = i; deep = Math.max(deep, Math.abs(st.tip)); wet = st.tipT; } }
+                return { deep, wet, y: st.pos.y }; }));
             out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
                 for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
             // the wake and the ring it leaves, drawn from the same place
@@ -3096,6 +3101,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const RUN = [-146.1464, 1.4012, -88.0441, 0.0309, 0.3980, -0.0045, 0.9169, -10.4249, -0.1018, -8.8714];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
+        check("a wing tip that brushes the water flies on, one deep in it does not", sea.brush.every(([a, b]) => !a.crashed && a.deep > 0.01 && a.deep < 0.5 && b.crashed === "Ditched in the sea"), JSON.stringify(sea.brush));
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)

@@ -71,7 +71,7 @@ export function validateContent(C = CONTENT) {
 
     // the sea's waves and the floats (world/waves.js, flight/physics.js)
     if (C.sea) {
-        const { SEA, FLOATS } = C.sea, kinds = Object.keys(C.weather.WEATHER);
+        const { SEA, FLOATS, TIP } = C.sea, kinds = Object.keys(C.weather.WEATHER);
         num("sea.SEA.g", SEA.g, 1, 30); int("sea.SEA.seed", SEA.seed, 0);
         const W = SEA.wind, SW = SEA.swell;
         num("sea.wind.hs[0]", W.hs[0], 0, 0.01); num("sea.wind.hs[1]", W.hs[1], 0, 0.1); num("sea.wind.tp", W.tp, 0.05, 1); num("sea.wind.breath", W.breath, 0.1, 5); num("sea.wind.gust", W.gust, 0, 2);
@@ -98,6 +98,7 @@ export function validateContent(C = CONTENT) {
         num("sea.foam.wind[0]", SEA.foam.wind[0], 0, 30); num("sea.foam.wind[1]", SEA.foam.wind[1], SEA.foam.wind[0] + 0.1, 40); num("sea.foam.streak", SEA.foam.streak, 0, SEA.foam.wind[1]);
         // the floats: under the wheels' reach on the ground, enough buoyancy to carry the heaviest aircraft loaded, and
         // they must sit above their wheels
+        num("sea.TIP.deep", TIP.deep, 0, 2); num("sea.TIP.v", TIP.v, 5, 60); num("sea.TIP.hold", TIP.hold, 0, 5); num("sea.TIP.drag", TIP.drag, 0, 50); num("sea.TIP.lift", TIP.lift, 0, 50);
         num("sea.FLOATS.x", FLOATS.x, 0.5, 4); num("sea.FLOATS.y", FLOATS.y, -4, -0.5); num("sea.FLOATS.depth", FLOATS.depth, 0.2, 2); num("sea.FLOATS.drop", FLOATS.drop, 0, 2);
         if (!Array.isArray(FLOATS.along) || FLOATS.along.length < 2) bad("sea.FLOATS.along", "needs at least a bow and a stern point"); else FLOATS.along.forEach((z, i) => { num(`sea.FLOATS.along[${i}]`, z, -8, 8); if (i && z <= FLOATS.along[i - 1]) bad("sea.FLOATS.along", "from the bow (−z) back"); });
         if (!(-1.55 - FLOATS.drop < FLOATS.y - 0.1)) bad("sea.FLOATS.drop", "the wheels must stand at least 0.1 m below the keels");
