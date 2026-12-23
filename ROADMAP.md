@@ -21,6 +21,16 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## A sea with some size (23 December 2026)
+
+The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
+
+- **Heights** (wind sea and swell together): calm nearly flat as before (0.15 m), hazy 0.6 m, fair about 1 m, scattered clouds about 1.5 m, showers about 2 m. Most of it is a long swell, so an aircraft rides over it instead of being hammered.
+- **Sets.** `fan` (new, by weather) spreads the four swells wider round their common direction, so crests come in sets, begin and end, instead of running as even lines.
+- **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
+- The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
+- **The wind's streaks** come in bunches; one and the same streak used to stand in a row every 11 m.
+
 ## The Tide Runner lands without being thrown up (23 December 2026)
 
 A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw it as much as 15 m high. It then stalled and fell on its bow, now and then hard enough to break the hull.
@@ -44,6 +54,10 @@ The Blank's hills looked alike: one soft surface, rock wherever it was steep. No
 - **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
 - **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
 - Next: the hills' shapes (ledges, broken crests), and the other islands.
+
+## No line across the mountains (23 December 2026)
+
+A thin bright line ran dead level across the big islands at eye height, plain in 4K pictures. The haze over something tall (`tallHaze` in `src/world/epicland.js`) is thinned by the mean height of the way to it, but within 4 m of the eye's own height it was not thinned at all: a band 8 m tall in full haze. It now takes the thinning at that height. A test looks at a wall 5 km off from 160, 450 and 1,100 m, and three new shots (224 to 226) look at Veilcrown level from the sea.
 
 ## More power (23 December 2026)
 

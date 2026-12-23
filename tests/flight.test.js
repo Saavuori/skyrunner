@@ -1403,6 +1403,30 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `${ep.main.lines.join(", ")} (+${ep.main.paid}); ${ep.mere.lines.join(", ")} (+${ep.mere.paid}); ${ep.ledge.lines.join(", ")} (+${ep.ledge.paid}), again +${ep.ledge2.paid}; Mere Strip one way in any wind (${ep.sense}), difficulty ${ep.diff}`);
     check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its arch: ${ep.leg}; onto the Mere: ${ep.lake}`);
     check("a floatplane can alight on the crater lake", ep.floats.state === "fly" && ep.floats.afloat >= 4 && ep.floats.y > 0.5 && ep.floats.y < 3 && ep.floats.v < 6, JSON.stringify(ep.floats));
+    // the haze over something tall, out of the real shader (tallHaze): a wall 5 km off, seen level from three heights, has no
+    // step in its haze anywhere up it. (Level with the eye it was once full haze: a bright line across every mountain)
+    const hz = await page.evaluate(async () => {
+        const T = await import("three"), N = await import("three/tsl"), G = await import("/src/render/graphics.js"), S = await import("/src/render/sky.js"), { tallHaze } = await import("/src/world/epicland.js");
+        const w = 4, h = 600, rt = new T.RenderTarget(w, h, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), was = S.fogDensity.value, out = [];
+        rt.texture.generateMipmaps = false;
+        const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); m.fragmentNode = N.vec4(tallHaze, N.positionWorld.y, 0, 1); m.userData.flat = true;
+        const q = new T.Mesh(new T.PlaneGeometry(4000, 6000), m), sc = new T.Scene(), cam = new T.PerspectiveCamera(10, w / h, 1, 20000); q.position.z = -5000; q.frustumCulled = false; sc.add(q);
+        const held = window.requestAnimationFrame;
+        try {
+            S.fogDensity.value = 0.0001;
+            for (const y of [160, 450, 1100]) {
+                cam.position.set(0, y, 0); cam.updateMatrixWorld();
+                G.renderer.setRenderTarget(rt); G.renderer.render(sc, cam); G.renderer.setRenderTarget(null);
+                window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 5);
+                const a = await G.renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); window.requestAnimationFrame = held;
+                let step = 0, at = 0, near = 1e9, lo = 1, hi = 0;
+                for (let j = 0; j < h; j++) { const v = a[j * w * 4], Y = a[j * w * 4 + 1]; near = Math.min(near, Math.abs(Y - y)); lo = Math.min(lo, v); hi = Math.max(hi, v); if (j) { const d = Math.abs(v - a[(j - 1) * w * 4]); if (d > step) { step = d; at = Y; } } }
+                out.push({ y, step, at, near, lo, hi });
+            }
+        } finally { window.requestAnimationFrame = held; S.fogDensity.value = was; rt.dispose(); m.dispose(); q.geometry.dispose(); }
+        return out;
+    });
+    check("the haze has no line level with the eye, from three heights", hz.length === 3 && hz.every(r => r.near < 2 && r.lo > 0.02 && r.hi < 0.4 && r.step < 0.003), hz.map(r => `${r.y} m up: haze ${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}, largest step ${r.step.toFixed(4)} at ${r.at.toFixed(0)} m`).join("; "));
     // a version-11 save (before the finds) keeps everything and starts with none found, and hears of the islands
     const m10 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
@@ -3098,11 +3122,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             return out;
         });
         const f = (v, n = 2) => v == null ? "?" : (+v).toFixed(n), [cs, fs2, rs2] = sea.states;
-        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.3 && fs2.hs < 0.6 && rs2.hs > 1 && rs2.hs < 1.8 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
+        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.8 && fs2.hs < 1.2 && rs2.hs > 1.7 && rs2.hs < 2.4 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
             sea.states.map(x => `${x.wx}: Hs ${f(x.hs)} m, steepness ${f(x.steep)}, whitecaps ${f(x.cap)}`).join("; "));
         check("physics rides the surface the shader is sent", sea.agree.worst < 0.02 && sea.agree.slope < 0.05 && sea.agree.high > 0.8,
             `400 points of a rough sea (to ±${f(sea.agree.high)} m): height within ${sea.agree.worst.toExponential(1)} m, slope within ${sea.agree.slope.toExponential(1)}`);
-        const GOLD = [1.2167269475243014, 109.12, 10.550640632914675, 0.28455432155758714, -0.033249996787802036, -0.42552678450010184];
+        const GOLD = [2.039246053038182, 142.6, 10.550640632914675, 0.03493820407026161, -0.03886583022349263, -0.6533654368594928];
         check("the sea's golden values", sea.golden.every((v, i) => Math.abs(v - GOLD[i]) < 1e-9), sea.golden.map(v => v.toPrecision(12)).join(", "));
         const sh = sea.shore;
         check("waves shoal on a beach and die on it", sh.shoal[0] === 1 && sh.shoal[1] > 1 && sh.shoal[2] > sh.shoal[1] && sh.shoal[3] >= sh.shoal[2] && sh.shoal[4] < sh.shoal[3] && sh.shoal[5] === 0,
@@ -3123,7 +3147,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
         const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
         check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
-        const RUN = [-146.1464, 1.4012, -88.0441, 0.0309, 0.3980, -0.0045, 0.9169, -10.4249, -0.1018, -8.8714];
+        const RUN = [-140.9178, 1.7067, -85.6801, 0.0288, 0.4246, -0.0018, 0.9049, -10.3179, -0.1819, -8.1153];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
