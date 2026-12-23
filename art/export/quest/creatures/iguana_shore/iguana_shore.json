@@ -122,7 +122,7 @@
    "lod": 1,
    "node": "iguana_shore_LOD1",
    "herd_node": "iguana_shore_herd_LOD1",
-   "triangles": 2880,
+   "triangles": 2878,
    "vertices": 2197,
    "to_m": 26
   },
@@ -299,7 +299,7 @@
   "min": [
    -0.212,
    0.0,
-   -1.541
+   -1.272
   ],
   "max": [
    0.212,

@@ -78,7 +78,6 @@ def rocks(l, S):
     V, N, F, U = [], [], [], []; k = 0
     for i, (f, big) in enumerate(S):
         n = [7, 4, 2, 1][l] + (1 if big and l < 3 else 0)
-        if l == 3 and not big: continue
         d, fc, g = lattice(n); v = f(d); e = .02; t1 = normalize(np.cross(d, np.where(np.abs(d[:, 2:3]) < .9, [[0, 0, 1.0]], [[1.0, 0, 0]]))); t2 = np.cross(d, t1); nn = normalize(np.cross(f(normalize(d + e * t1)) - f(normalize(d - e * t1)), f(normalize(d + e * t2)) - f(normalize(d - e * t2)))); nn *= np.sign((nn * (v - v.mean(0))).sum(1, keepdims=True) + 1e-9)
         t = v[fc]; uv = np.zeros((len(fc), 3, 2))
         for ax in range(3): o = [q for q in range(3) if q != ax]; m = g == ax; uv[m] = t[m][..., o] / 1.7 + [i * .37, i * .61]
@@ -108,7 +107,7 @@ def log(l, D):
         fc = np.array(fc); v, n_ = np.array(v), np.array(n_); x = np.cross(v[fc[:, 1]] - v[fc[:, 0]], v[fc[:, 2]] - v[fc[:, 0]]); bad = (x * n_[fc].mean(1)).sum(1) < 0; uv = np.array(uv); fc[bad] = fc[bad][:, ::-1]; uv[bad] = uv[bad][:, ::-1]; V.append(v); N.append(n_); F.append(fc + k0); U.append(uv)
     tube(D.TRUNK, D.GIRTH, ns, na, 0, .82)
     for i, (C, R) in enumerate(D.STUBS):
-        if l < [3, 3, 2][min(i // 2, 2)]: tube(np.array(C, float), np.array(R, float), [4, 2, 1, 1][l], [8, 6, 4, 3][l], .31 * (i + 1))
+        if l < [4, 4, 2][min(i // 2, 2)]: tube(np.array(C, float), np.array(R, float), [4, 2, 1, 1][l], [8, 6, 4, 3][l], .31 * (i + 1))
     return np.concatenate(V), np.concatenate(N), np.concatenate(F), np.concatenate(U)
 
 

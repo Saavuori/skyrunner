@@ -1085,8 +1085,8 @@
    "lod": 3,
    "node": null,
    "herd_node": "driftlog_herd_LOD3",
-   "triangles": 32,
-   "vertices": 32,
+   "triangles": 80,
+   "vertices": 104,
    "to_m": 600
   }
  ],

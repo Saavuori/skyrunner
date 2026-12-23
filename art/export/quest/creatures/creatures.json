@@ -3050,7 +3050,7 @@
      "node": "iguana_LOD0",
      "herd_node": null,
      "triangles": 8982,
-     "vertices": 5687,
+     "vertices": 5685,
      "to_m": 9
     },
     {
@@ -3058,7 +3058,7 @@
      "node": "iguana_LOD1",
      "herd_node": "iguana_herd_LOD1",
      "triangles": 2996,
-     "vertices": 2329,
+     "vertices": 2328,
      "to_m": 26
     },
     {
@@ -3234,7 +3234,7 @@
     "min": [
      -0.214,
      0.0,
-     -1.737
+     -1.613
     ],
     "max": [
      0.214,
@@ -3394,7 +3394,7 @@
      "lod": 1,
      "node": "iguana_shore_LOD1",
      "herd_node": "iguana_shore_herd_LOD1",
-     "triangles": 2880,
+     "triangles": 2878,
      "vertices": 2197,
      "to_m": 26
     },
@@ -3571,7 +3571,7 @@
     "min": [
      -0.212,
      0.0,
-     -1.541
+     -1.272
     ],
     "max": [
      0.212,
@@ -6534,8 +6534,8 @@
      "lod": 3,
      "node": null,
      "herd_node": "searock_herd_LOD3",
-     "triangles": 40,
-     "vertices": 80,
+     "triangles": 90,
+     "vertices": 180,
      "to_m": 700
     }
    ],
@@ -7659,8 +7659,8 @@
      "lod": 3,
      "node": null,
      "herd_node": "driftlog_herd_LOD3",
-     "triangles": 32,
-     "vertices": 32,
+     "triangles": 80,
+     "vertices": 104,
      "to_m": 600
     }
    ],

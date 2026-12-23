@@ -2923,8 +2923,8 @@
    "lod": 3,
    "node": null,
    "herd_node": "searock_herd_LOD3",
-   "triangles": 40,
-   "vertices": 80,
+   "triangles": 90,
+   "vertices": 180,
    "to_m": 700
   }
  ],

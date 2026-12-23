@@ -2287,8 +2287,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 4,
-      "size": 109416
+      "version": 5,
+      "size": 109418
     },
     {
       "id": "creature.duckbill",
@@ -2351,8 +2351,8 @@
       "path": "creatures/driftlog_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 34984
+      "version": 2,
+      "size": 38736
     },
     {
       "id": "creature.driftlog.bones",
@@ -2549,8 +2549,8 @@
       "path": "creatures/iguanas_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 4,
-      "size": 274216
+      "version": 5,
+      "size": 278464
     },
     {
       "id": "creature.tex.iguanas_normal",
@@ -2558,8 +2558,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 4,
-      "size": 800572
+      "version": 5,
+      "size": 811184
     },
     {
       "id": "creature.tex.iguanas_orm",
@@ -2567,8 +2567,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 4,
-      "size": 49816
+      "version": 5,
+      "size": 50342
     },
     {
       "id": "creature.sauropod",
@@ -2655,8 +2655,8 @@
       "path": "creatures/searock_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 112756
+      "version": 2,
+      "size": 117868
     },
     {
       "id": "creature.searock.bones",
@@ -2791,16 +2791,16 @@
       "path": "creatures/iguana.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 3,
-      "size": 478244
+      "version": 4,
+      "size": 478448
     },
     {
       "id": "creature.iguana.herd",
       "path": "creatures/iguana_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 3,
-      "size": 190848
+      "version": 4,
+      "size": 190800
     },
     {
       "id": "creature.iguana.bones",
@@ -2815,16 +2815,16 @@
       "path": "creatures/iguana_shore.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 474112
+      "version": 3,
+      "size": 474344
     },
     {
       "id": "creature.iguana_shore.herd",
       "path": "creatures/iguana_shore_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 179896
+      "version": 3,
+      "size": 179884
     },
     {
       "id": "creature.iguana_shore.bones",
