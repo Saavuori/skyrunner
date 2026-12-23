@@ -63,7 +63,7 @@ export function spec() {
     SP.body = A.jet || A.body || null;
     // how its wing and tail differ from the Sky Runner's (aircraft.js air); 1 and none change nothing
     const W = A.air || NO_AIR;
-    SP.k *= W.k ?? 1; SP.propV *= W.propV ?? 1; SP.wide = W.span ?? 1; SP.roll = W.roll ?? 1; SP.soft = W.soft ?? 0; SP.load = W.load || null; SP.push = W.push ?? 0.25; SP.neg = W.neg ?? NEG_STALL; SP.feed = !!W.feed; SP.spin = W.spin ?? 0; SP.level = W.level ?? 0;
+    SP.k *= W.k ?? 1; SP.propV *= W.propV ?? 1; SP.wide = W.span ?? 1; SP.roll = W.roll ?? 1; SP.soft = W.soft ?? 0; SP.load = W.load || null; SP.push = W.push ?? 0.25; SP.neg = W.neg ?? NEG_STALL; SP.feed = !!W.feed; SP.spin = W.spin ?? 0; SP.level = W.level ?? 0; SP.bulk = W.bulk ?? 1;
     if (A.sail) SP.sail = A.sail;
     // (only a jet has this key)
     if (A.jet) SP.jet = A.jet;

@@ -1,7 +1,7 @@
 // ---------- where things are on each airframe ----------
 // The three landplanes share one layout (the pilot's eye, the cameras on the airframe, what the hangar looks at), which
 // is written where it is used. An aircraft shaped differently has its own here: the Tide Runner, with its engine
-// behind the cabin, its low nose and its short legs, the Jet Runner, the open Loop Runner, and the Swift Runner. Metres in the aircraft's frame: x right, y up, z aft.
+// behind the cabin, its low nose and its short legs, the Jet Runner, the open Loop Runner, the Swift Runner, the Wind Runner and the large Haul Runner. Metres in the aircraft's frame: x right, y up, z aft.
 export const FRAMES = {
     tide: {
         // the tyres' bottoms with the legs at full reach (src/data/hull.js gear.at)
@@ -74,6 +74,18 @@ export const FRAMES = {
         focus: { engine: { at: [0, -0.1, -1.8], d: 4.4, el: 0.2, az: -0.7 } },
         // the usual dials, the climb's finer: it shows where the air rises
         speeds: { to: 160, arcs: [[36, 75], [42, 95], [95, 120]] }, climb: 1000,
+    },
+    haul: {
+        tyre: -2.4, nose: -2.4,
+        // in the middle of the glass nose; twice as large as the others, it is watched from farther off (`far`)
+        eye: { eye: [0, 0.27, -5.3], at: [0, -1.2, -15] }, far: 1.6,
+        mounts: {
+            wing: { eye: [-10.6, 2.6, 4.2], at: [-0.6, 0.4, -2.2], span: true },
+            tail: { eye: [0, 6.2, 11.4], at: [0, 0.6, -6] },
+            nose: { eye: [1.3, -0.2, -10.6], at: [0, 0.2, 1.5] },
+        },
+        focus: { all: { at: [0, 0.3, 0.8], d: 14.5, el: 0.2, az: 0.75 }, engine: { at: [3.35, 1.2, -1.6], d: 6.5, el: 0.1, az: 0.6 } },
+        speeds: { to: 200, arcs: [[48, 90], [56, 125], [125, 160]] },
     },
 };
 const NONE = {};

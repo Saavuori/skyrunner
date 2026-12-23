@@ -1,7 +1,7 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 10;
+export const VERSION = 11;
 
 // The Sky Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
@@ -38,6 +38,8 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   angle its wing holds to upside down (rad); feed: true, its engine runs on in any attitude; spin: how fast it spins
 //   (rad/s) with the stick held back and the rudder over, and not at all without it; level: it trims itself, let go it holds
 //   at most this many g however fast it flies
+//   and in `air`, bulk: how much more side its fuselage and fin show to a sideways airflow (×); in `body`, legs: a heavy one's
+//   springs, how much stiffer (k) and how much more its weight resists being turned by its wheels (turn), both ×
 //   sail: a motor glider: it feels the rising air (flight/lift.js), and with the throttle closed for `off` s in the air its engine
 //   stops and the propeller folds away in `fold` s; open the throttle and it comes out and the engine starts
 //   sound: { pitch (× the Sky Runner's), bark (the upper voice's multiple of it), gain }: the engine's voice
@@ -89,6 +91,16 @@ export const AIRCRAFT = {
             hard: [["Belly strike", 0, -0.55, -0.2], ["Tail strike", 0, 0.05, 3.6], ["Wingtip strike", 8.35, 0.35, 0.35], ["Wingtip strike", -8.35, 0.35, 0.35], ["Flipped over", 0, 1.1, -0.2], ["Flipped over", 0, 1.6, 4.1], ["Nosed in", 0, -0.45, -2.6]],
         },
         desc: "A slender motor glider with very long wings. Climb with its small engine, close the throttle and the engine stops: then sail in silence along hills that face the wind and under the white clouds, where the air rises. From a kilometre up it glides more than thirty.",
+    },
+    haul: { name: "Haul Runner", cost: 5200, mass: 5200, S: 4, flap: 0.5, drag: 0.95, thrust: 5.3, prop: 3.6, burn: 3.6, cap: 6, crates: 8, sink: 0.8, side: 1.5, pf: 0, rough: 0.7, inertia: 1.7, tyre: 1.8, paint: "#5b6b57",
+        without: ["eff", "floats", "tank", "wing", "gear", "hold"], drop: 0.15, stall: 0.5, settle: 20, sound: { pitch: 0.62, bark: 3, gain: 1.15 },
+        air: { k: 0.8, span: 2.3, propV: 1.05, roll: 0.55, load: [-1, 2.6], bulk: 4 },
+        body: {
+            legs: { k: 5.2, turn: 20 },
+            ride: 2.29, at: [[1.95, -2.4, 0.75], [-1.95, -2.4, 0.75], [0, -2.4, -6.1], [0, -0.75, 6.2]],
+            hard: [["Belly strike", 0, -1.6, 0], ["Tail strike", 0, 0.2, 8.6], ["Wingtip strike", 11.9, 1.9, 0], ["Wingtip strike", -11.9, 1.9, 0], ["Flipped over", 0, 2.1, 0], ["Flipped over", 0, 5, 9.6], ["Nosed in", 0, -1.2, -7.8]],
+        },
+        desc: "A big freighter with four engines, a high wing and a ramp at the back. Heavy, steady and loud, and yet at home on grass. Leave your seat, walk through its hold and down the ramp.",
     },
 };
 // the one every new game starts with

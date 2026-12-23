@@ -149,7 +149,7 @@ function mounted(pos, q, m, yaw = 0, pitch = 0) {
     camera.quaternion.copy(q).multiply(_q);
 }
 function chase(dt, pos, q, inside) {
-    const k = motion(), L = cam.look;
+    const k = motion(), L = cam.look, far = frameOf(save.plane).far || 1;
     _f.set(0, 0, -1).applyQuaternion(q); _u.set(0, 1, 0).applyQuaternion(q);
     camF.lerp(_f, 1 - Math.exp(-dt * 3)).normalize();
     const tall = camera.aspect < 1;
@@ -160,8 +160,8 @@ function chase(dt, pos, q, inside) {
     if (L.yaw || L.pitch) { _v.applyAxisAngle(UP, L.yaw); _r.crossVectors(_v, UP).normalize(); if (_r.lengthSq() > 0.5) _v.applyAxisAngle(_r, -L.pitch); }
     // under g the plane pulls up and away from the camera a little, and drops towards it when pushed over
     const g = clamp(cam.g - 1, -1, 2.5) * k;
-    _c.copy(pos).addScaledVector(_v, -((tall ? 19 : 17) + g * 0.5));
-    _c.y += (tall ? 3.2 : 4.5) + lag - g * 0.35;
+    _c.copy(pos).addScaledVector(_v, -((tall ? 19 : 17) * far + g * 0.5));
+    _c.y += (tall ? 3.2 : 4.5) * far + lag - g * 0.35;
     _c.y = Math.max(_c.y, Math.max(0, groundAt(_c.x, _c.z)) + 1.2);
     camera.position.copy(_c);
     camera.up.set(0, 1, 0).lerp(_u, 0.25).normalize();
@@ -175,9 +175,9 @@ function orbit(pos, q, O = cam.orbit) {
     _f.set(0, 0, -1).applyQuaternion(q); _f.y = 0;
     if (_f.lengthSq() < 1e-6) _f.set(0, 0, -1);
     _f.normalize(); _r.set(-_f.z, 0, _f.x);
-    const cp = Math.cos(O.pitch);
-    _c.copy(pos).addScaledVector(_f, -Math.cos(O.yaw) * cp * O.dist).addScaledVector(_r, Math.sin(O.yaw) * cp * O.dist);
-    _c.y += Math.sin(O.pitch) * O.dist;
+    const cp = Math.cos(O.pitch), dist = O.dist * (frameOf(save.plane).far || 1);
+    _c.copy(pos).addScaledVector(_f, -Math.cos(O.yaw) * cp * dist).addScaledVector(_r, Math.sin(O.yaw) * cp * dist);
+    _c.y += Math.sin(O.pitch) * dist;
     _c.y = Math.max(_c.y, Math.max(0, groundAt(_c.x, _c.z)) + 1.2);
     camera.position.copy(_c); camera.up.set(0, 1, 0); camera.lookAt(pos);
 }

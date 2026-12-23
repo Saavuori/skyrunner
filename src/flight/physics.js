@@ -17,6 +17,8 @@ import { firmA, jetAngle, jetForce, lawStep, warnStep, wheelsStep } from "./jet.
 // Control moments scale with dynamic pressure (plus prop wash on the tail), so the
 // controls go soft when slow and the wing stalls past ~15° angle of attack.
 const INERTIA = new V3(1300, 2300, 1000);
+// a heavy aeroplane's legs (aircraft.js body.legs): how much stiffer its springs, and how much harder it is to turn, than the Sky Runner
+const LEGS = { k: 1, turn: 1 };
 // the touchdown sink rate the gear is rated for: less when it carries more
 export const sinkLimit = () => SP.sink * Math.sqrt(MASS / (MASS + st.cargo));
 // how fast the main wheels may slide sideways as they touch down: a crabbed or drifting touchdown loads the
@@ -109,7 +111,7 @@ export function physics(dt, c) {
     // doesn't. c2: that share of the dynamic pressure, cos² of the sideslip. A plane skidding sideways loses its lift.
     const c2 = V > 2 ? (_vb.y * _vb.y + _vb.z * _vb.z) / (V * V) : 1, sb = V > 2 ? _vb.x / V : 0;
     // the control profile: Arcade tames the engine's swing, the wing drop and the stall's bite (src/data/profiles.js)
-    const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet, span = SP.span * SP.wide, G = !J && SP.body && SP.body.wheels;
+    const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet, span = SP.span * SP.wide, G = !J && SP.body && SP.body.wheels, legs = SP.body && SP.body.legs || LEGS;
     if (H) gearStep(dt, H); else if (G) wheelsStep(dt);
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < SP.neg;
@@ -132,7 +134,7 @@ export function physics(dt, c) {
         _F.addScaledVector(_a, -qd * SP.S * cd);
         // side force: the fin and fuselage push back against a sideslip, and a fully sideways flow meets their whole
         // side like a flat plate
-        _F.addScaledVector(_r, -qd * (3 * sb * Math.sqrt(c2) + SP.fuse * sb * Math.abs(sb)));
+        _F.addScaledVector(_r, -qd * SP.bulk * (3 * sb * Math.sqrt(c2) + SP.fuse * sb * Math.abs(sb)));
     }
     const pw = st.rpm;
     _F.addScaledVector(_f, J ? jetForce(pw, u) : propForce(pw, u, qd, st.hot) + (SP.sail ? st.furl * (1 - pw) * (1 - pw) * SP.prop * qd : 0));      // (folded away, a glider's propeller drags nothing)
@@ -213,7 +215,7 @@ export function physics(dt, c) {
         if (-vn > sinkMax * 1.4) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s and the gear broke. It is rated for ${sinkMax.toFixed(1)} m/s${st.cargo ? " with this load" : ""}. Flare: ease back just above the runway so you settle on.`);
         if (!wh.skid) { wheels++; sink = Math.max(sink, -vn); }
         // sprung legs with about 30 cm of travel, then a stiff stop when the gear bottoms out
-        const N = Math.max(0, 38000 * pen + (pen > 0.3 ? 500000 * (pen - 0.3) : 0) - 4200 * vn);
+        const N = Math.max(0, legs.k * (38000 * pen + (pen > 0.3 ? 500000 * (pen - 0.3) : 0) - 4200 * vn));
         _d.copy(_f); _d.y = 0;
         if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1);
         _d.normalize();
@@ -233,7 +235,7 @@ export function physics(dt, c) {
         const mu = wh.skid ? 0.4 : braking ? SP.brake * surf.brake : surf === SURF.paved ? surf.roll : surf.roll * SP.rough;
         if (!wh.skid) st.surf = surf;
         // a stiff hold when braking so a full-power run-up doesn't creep
-        _Fc.copy(_n).multiplyScalar(N).addScaledVector(_d, -clamp(vl * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * 5000, -0.85 * N, 0.85 * N));
+        _Fc.copy(_n).multiplyScalar(N).addScaledVector(_d, -clamp(vl * legs.k * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * legs.k * 5000, -0.85 * N, 0.85 * N));
         _F.add(_Fc);
         _T.add(_tq.crossVectors(_rp, _Fc));
     }
@@ -324,9 +326,9 @@ export function physics(dt, c) {
     vel.addScaledVector(_F, dt / M);
     pos.addScaledVector(vel, dt);
     _T.applyQuaternion(_qi);
-    w.x += (aX + sX + _T.x / INERTIA.x) * kI * dt;
-    w.y += (aY + sY + _T.y / INERTIA.y) * kI * dt;
-    w.z += (aZ + sZ + _T.z / INERTIA.z) * kI * dt;
+    w.x += (aX + sX + _T.x / INERTIA.x / legs.turn) * kI * dt;
+    w.y += (aY + sY + _T.y / INERTIA.y / legs.turn) * kI * dt;
+    w.z += (aZ + sZ + _T.z / INERTIA.z / legs.turn) * kI * dt;
     const wl = w.length();
     if (wl > 1e-6) { _dq.setFromAxisAngle(_a.copy(w).divideScalar(wl), wl * dt); q.multiply(_dq).normalize(); }
     if (pos.y > 3000) { pos.y = 3000; vel.y = Math.min(vel.y, 0); }

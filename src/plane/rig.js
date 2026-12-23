@@ -84,8 +84,8 @@ function rigOf(root, gltf, lod, id) {
     const TYRE = frameOf(id).tyre ?? TYRE_BOTTOM;
     const R = { id, root, lod, n, gltf, bladeMats: gltf.userData.bladeMats, surf: {}, props: [], gear: [], ups: [], lights: {}, missing: [] };
     for (const [k, name] of Object.entries(SURFACES)) { R.surf[k] = n[name]; if (!n[name]) R.missing.push(name); else n[name].userData.moves = true; }
-    // propellers (a jet has none): one in the nose, or two on the twin turning opposite ways (its right one is mirrored)
-    const props = isJet(id) ? [] : n.Prop ? [[n.Prop, 1, n.Spinner, ""]] : [[n.PropL, 1, n.SpinnerL, "L"], [n.PropR, -1, n.SpinnerR, "R"]];
+    // propellers (a jet has none): one in the nose, or two on the twin turning opposite ways (its right one is mirrored), four on the freighter
+    const props = isJet(id) ? [] : n.Prop ? [[n.Prop, 1, n.Spinner, ""]] : [[n.PropL, 1, n.SpinnerL, "L"], [n.PropR, -1, n.SpinnerR, "R"], ...n.PropL2 ? [[n.PropL2, 1, n.SpinnerL2, "L2"], [n.PropR2, -1, n.SpinnerR2, "R2"]] : []];
     for (const [node, dir, spinner, side] of props) {
         if (!node) { R.missing.push("Prop" + side); continue; }
         const named = k => node.children.find(c => (c.userData.src || c.name) === k);

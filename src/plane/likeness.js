@@ -13,7 +13,7 @@ import { J, arc, sheet, skin, slab } from "./jet.js";
 // bakes it. One entry in SHAPES makes one more.
 export const likeness = new THREE.Group();
 likeness.visible = false; plane.add(likeness);
-const M = { red: phys("#b8261f"), cream: phys("#f2e8d2"), green: phys("#1f6f4a"), orange: phys("#e0701e"), white: phys("#f2efe6"), petrol: phys("#1f7389"), wood: std("#7b4a24", { roughness: 0.4 }), steel: std("#9aa3a8", { metalness: 0.8, roughness: 0.4 }), dark: J.dark, seat: J.seat, glass: J.glass };
+const M = { red: phys("#b8261f"), cream: phys("#f2e8d2"), green: phys("#1f6f4a"), orange: phys("#e0701e"), white: phys("#f2efe6"), petrol: phys("#1f7389"), sage: phys("#4c6250"), wood: std("#7b4a24", { roughness: 0.4 }), steel: std("#9aa3a8", { metalness: 0.8, roughness: 0.4 }), dark: J.dark, seat: J.seat, glass: J.glass };
 // a wing between two half spans: a flat panel, following its dihedral; x0 0 joins the sides
 const wing = (g, m, y, up, th, pts) => { for (const sd of [1, -1]) sheet(pts.map(([x, z]) => [sd * x, z]), x => y + up * Math.abs(x), th, m, g); };
 const rod = (g, m, a, b, r, k = 1) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), o = mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m, g); o.scale.z = k; o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
@@ -94,6 +94,31 @@ const SHAPES = {
         const s = mesh(new THREE.ConeGeometry(0.14, 0.34, 18).rotateX(-Math.PI / 2), M.orange, g); s.position.set(0, -0.09, -2.47);
         return P;
     },
+    haul(g) {
+        const S = [[-8.25, 0.2, -1.0, -0.8, -0.62], [-7.7, 0.85, -1.33, -0.56, -0.34], [-6.72, 1.2, -1.55, -0.06, 0.0]], C = [[-4.6, 1.44, -1.6, 0, 1.16], [-3, 1.46, -1.6, 0.5, 1.2], [4.2, 1.46, -1.37, 0.5, 1.22], [5.5, 1.38, -0.88, 0.54, 1.18], [7.1, 1.16, -0.22, 0.64, 1.16], [8.6, 0.72, 0.28, 0.8, 1.13], [10.3, 0.1, 0.72, 0.92, 1.02]];
+        skin([...S, ...C].map(([z, w, b, s]) => arc(z, w, s, b, Math.PI, 0, 19)), M.sage, g);
+        for (const part of [S, C]) skin(part.map(([z, w, , s, t]) => arc(z, w, s, t, 0, Math.PI, 15)), part === S ? M.sage : M.cream, g);
+        skin([[-6.72, 1.2, -0.05, 0.0], [-6.3, 1.28, -0.03, 0.52], [-5.6, 1.36, -0.03, 1.05], [-4.6, 1.44, 0, 1.16]].map(([z, w, s, t]) => arc(z, w, s, t, 0, Math.PI, 15)), M.glass, g);
+        slab(g, 2.5, 0.03, 2.2, M.dark, 0, -0.85, -5.7); slab(g, 2.2, 0.36, 0.05, M.dark, 0, -0.22, -5.98); slab(g, 0.46, 0.1, 0.5, M.seat, 0, -0.5, -5.25); slab(g, 0.46, 0.7, 0.1, M.seat, 0, -0.12, -4.92).rotation.x = 0.2;
+        { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.182), new THREE.MeshBasicMaterial({ map: panelTex, toneMapped: false })); f.position.set(0, -0.2, -5.92); f.rotation.x = -0.3; g.add(f); }
+        const P = { more: [] }, wy = x => 1.36 + 0.022 * x;
+        wing(g, M.cream, 1.36, 0.022, 0.36, [[0, -1.35], [11.2, -0.9], [11.9, -0.5], [11.9, 0.9], [11.1, 1.18], [11.1, 0.76], [7.5, 0.76], [7.5, 0.98], [0, 0.98]]);
+        for (const sd of [1, -1]) {
+            const e = sd < 0 ? "L" : "R", flap = P["flap" + e] = hinge(g, sd * 4.5, wy(4.5), 0.98), ail = P["ail" + e] = hinge(g, sd * 9.3, wy(9.3), 0.76), sp = P["sp" + e] = hinge(g, sd * 5, wy(5) + 0.2, 0.44);
+            slab(flap, 5.8, 0.14, 0.7, M.cream, 0, 0, 0.35).rotation.z = sd * 0.022; slab(ail, 3.5, 0.1, 0.52, M.sage, 0, 0, 0.26).rotation.z = sd * 0.022; slab(sp, 2, 0.015, 0.36, M.cream, 0, 0, 0.18);
+            slab(g, 0.85, 0.75, 3.2, M.sage, sd * 1.75, -1.35, 0.9);
+            for (const x of [3.35, 6.6]) {
+                skin([[-2.85, 0.24], [-2.2, 0.37], [-1.2, 0.38], [0.8, 0.05]].map(([z, r]) => Array.from({ length: 19 }, (_, i) => [sd * x + r * Math.cos(i * Math.PI / 9), 1.24 + r * Math.sin(i * Math.PI / 9), z])), M.sage, g);
+                const p = hinge(g, sd * x, 1.24, -2.95); slab(p, 0.2, 2.7, 0.04, M.dark); slab(p, 2.7, 0.2, 0.04, M.dark); if (P.prop) P.more.push(p); else P.prop = p;
+                const s = mesh(new THREE.ConeGeometry(0.235, 0.5, 16).rotateX(-Math.PI / 2), M.orange, g); s.position.set(sd * x, 1.24, -3.08);
+            }
+        }
+        { const sh = new THREE.Shape(); sh.moveTo(6.8, 0.95); sh.lineTo(10.1, 0.95); sh.lineTo(10.1, 5); sh.lineTo(9.45, 5); sh.lineTo(8.2, 1.9); const f = new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }); f.rotateY(-Math.PI / 2); f.translate(0.1, 0, 0); mesh(f, M.sage, g); }
+        P.rud = hinge(g, 0, 3, 10.1); slab(P.rud, 0.14, 3.9, 0.8, M.sage, 0, 0.03, 0.4);
+        wing(g, M.cream, 0.98, 0.04, 0.2, [[0, 8.25], [4.3, 9.1], [4.3, 9.62], [0, 9.62]]); P.elev = hinge(g, 0, 1.05, 9.63); for (const sd of [1, -1]) slab(P.elev, 4.1, 0.1, 0.55, M.cream, sd * 2.15, 0, 0.27);
+        P.gear = wheels(g, "haul", [[1.95, -1.25, 0.75], [-1.95, -1.25, 0.75], [0, -1.5, -6.1]], [0.55, 0.55, 0.36], M.steel, null);
+        return P;
+    },
 };
 export const hasLikeness = id => id in SHAPES;
 const made = {}, _q = new THREE.Quaternion(); let now = null;
@@ -117,5 +142,6 @@ export function poseLikeness(p, dt) {
     const up = 1 - (p.gear ?? 1), e = up * up * (3 - 2 * up);
     P.gear.forEach((g, i) => { const f = g.userData.fold; if (f) g.quaternion.copy(foldTurn(_q, f, e)); g.position.y = g.userData.y0 + (f && up > 0 ? 0 : p.comp[i] || 0); }); if (!P.prop) return;
     P.prop.rotation.z = p.furl > 0 ? furlTo(P.prop.rotation.z, p.furl) : P.prop.rotation.z + p.spin * dt;
+    if (P.more) for (const o of P.more) o.rotation.z = P.prop.rotation.z;
     if (P.blades) for (const o of P.blades) o.quaternion.copy(foldTurn(_q, o.userData.turn, furled(p.furl || 0)));
 }
