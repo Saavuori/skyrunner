@@ -56,7 +56,8 @@ def build_nacelles(ctx):
         _fix_normals(o, lambda p, cx=cx: np.array([cx, 0.56, p[2]]))
         C.add_caps(o, False, True)
         o.data.set_sharp_from_angle(angle=math.radians(50))
-        build_cowl_face(ctx, 40, fus=nf, off=(cx, 0.5), sp=(0.0, 0.0), r_in=0.196, tag=f'nac{sd}')
+        build_cowl_face(ctx, 40, fus=nf, off=(cx, 0.5), sp=(0.0, 0.0), r_in=0.196, tag=f'nac{sd}',
+                        back=0.0015)      # in the face's own plane the duct's edge flickers in VR
         # exhaust stub on the outboard side, oil-cooler scoop underneath
         p0 = np.array([cx + sd * 0.26, 0.42, -1.45])
         sweep(ctx.n(f'body.nexh{sd}'), [p0, p0 + [sd * 0.04, -0.05, 0.08], p0 + [sd * 0.06, -0.08, 0.2]], ctx.c, radius=0.03, seg=10,
