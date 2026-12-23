@@ -2,7 +2,8 @@ import { legacyNoise as noise } from "./dmath.js";
 import { MASS, SP } from "../progress.js";
 import { landH, rwLocal } from "./islands.js";
 import { CRATE } from "../data/missions.js";
-import { SURFACES } from "../data/islands.js";
+import { GROUNDS, SURFACES } from "../data/islands.js";
+import { landKind } from "./land.js";
 import { cdAirframe, propForce } from "../flight/aero.js";
 import { atHome, frame } from "./origin.js";
 import { surfaceAt as streamedAt } from "./height.js";
@@ -55,8 +56,15 @@ export function surfaceAt(x, z) {
         const [a, c] = rwLocal(rw, x, z);
         if ((Math.abs(a) <= rw.len / 2 + 6 && Math.abs(c) <= rw.hw + 2) || (Math.abs(a) <= 8 && c > 0 && c <= rw.hw + 16) || (Math.abs(a) <= 38 && c >= rw.hw + 9 && c <= rw.hw + 51)) return SURF[rw.surf] || SURF.paved;
     }
+    // an authored island's bare rock and loose stones (world/land.js)
+    if (atHome()) for (const is of land) {
+        const E = is.epic; if (!E || !E.D.look || is.sub) continue;
+        const a = x - E.X, b = z - E.Z; if (Math.abs(a) > E.D.R || Math.abs(b) > E.D.R) continue;
+        return GROUNDS[landKind(E.C.land.at(a, b, LA))] || SURF.rough;
+    }
     return SURF.rough;
 }
+const LA = {};
 // small bumps in an unpaved surface: a few centimetres, a metre or two apart
 export const bumpAt = (S, x, z) => S.bump ? S.bump * ((noise(x * 0.55, z * 0.55) - 0.5) * 1.4 + (noise(x * 1.9 + 7, z * 1.9) - 0.5) * 0.6) : 0;
 export let land = [];

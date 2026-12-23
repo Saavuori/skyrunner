@@ -38,6 +38,15 @@ minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft
   the flight model's wheels are always out, so nobody can land without them.
 - Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
 
+## Rocky hills (23 December 2026)
+
+The Blank's hills looked alike: one soft surface, rock wherever it was steep. Now one map says what lies where (`src/world/land.js`), and everything goes by it.
+
+- **Clear parts:** grey rock faces in two kinds of stone, scree under them with fallen boulders, worn earth, grass that is dry on the sunny ribs and green with fern in the hollows, and hills with and without forest.
+- **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
+- **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
+- Next: the hills' shapes (ledges, broken crests), and the other islands.
+
 ## More power (23 December 2026)
 
 Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.
