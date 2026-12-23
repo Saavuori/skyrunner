@@ -3299,7 +3299,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.respawn(); run(2);
                 const st = await s.sceneryReady(240000); run(3);
-                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js");
+                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js"), W = await import("/src/world/sights.js");
                 const out = { st, islands: 0, plants: 0, onStrip: 0, inAppr: 0, palms: 0, palmsShore: 0, rocks: 0, cliffs: 0, cliffsSteep: 0, same: true, procHidden: true, envAirfields: 0, airfields: 0 };
                 for (const is of s.land) {
                     if (!is.flora || !is.ground) continue;
@@ -3313,7 +3313,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                         if (D.PLANTS[name].kind === "palm") { out.palms++; if (S.sample(G, G.shore, x, z) < 420) out.palmsShore++; }
                     }
                     // the same island placed again comes out the same
-                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep);
+                    // (less what would stand in a place to come upon, as world/scenery.js leaves it out)
+                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep), mine = W.placesOf(is.n);
+                    if (mine.length) { const ok = again.x.map((x, i) => !W.inSight(mine[0].P.island, x - is.x, again.z[i] - is.z, 1.6)); again.x = again.x.filter((_, i) => ok[i]); }
                     if (again.x.length !== F.n || again.x.some((v, i) => Math.abs(v - F.x[i]) > 1e-3)) out.same = false;
                     const R = S.scatterRocks(is, G, S.placeSettlements(is, G).keep);
                     R.kind.forEach((k, i) => { out.rocks++; if (/cliff/.test(S.ROCK_NAMES[k])) { out.cliffs++; if (S.sample(G, G.ny, R.x[i], R.z[i]) < Math.cos(30 * Math.PI / 180)) out.cliffsSteep++; } });
@@ -3325,15 +3327,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const G2 = await import("/src/world/ground.js"), w6 = new Float64Array(6), U = s.world.under(), UD = D.UNDERGROWTH;
                 out.under = { n: U.length, islands: new Set(U.map(u => u.island)).size, strip: 0, wet: 0, bare: 0, appr: 0, same: true, models: {} };
                 const byIs = new Map(s.land.map(is => [is.id || is.name || "", is]));
+                // (the bushes round an old beach house are put there on purpose: tests/sights.test.js sees to their ground)
+                const put = new Set(s.land.flatMap(is => W.placesOf(is.n).flatMap(T => W.growth(T.P).map(g => `${(g.x + is.x).toFixed(1)} ${(g.z + is.z).toFixed(1)}`))));
                 for (const u of U) {
                     const is = byIs.get(u.island);
                     out.under.models[u.model] = (out.under.models[u.model] || 0) + 1;
                     if (!is) continue;
                     if (!S.underClear(is, u.x, u.z)) out.under.strip++;
-                    if (u.y < UD.above) out.under.wet++;
+                    const own = put.has(`${u.x.toFixed(1)} ${u.z.toFixed(1)}`);
+                    if (u.y < UD.above && !own) out.under.wet++;
                     G2.splatWeights(is, u.y, 1, u.x, u.z, w6);
                     const tot = w6[0] + w6[1] + w6[2] + w6[3] + w6[4] + w6[5];
-                    if ((w6[0] + w6[1]) / tot > 0.5) out.under.bare++;
+                    if ((w6[0] + w6[1]) / tot > 0.5 && !own) out.under.bare++;
                     if (S.inApproach(is, u.x, u.z, u.y + 1)) out.under.appr++;
                 }
                 for (const is of s.land.filter(q => q.flora && q.ground && q.rw).slice(0, 3)) {

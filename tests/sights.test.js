@@ -56,7 +56,7 @@ async function pure(check) {
             const U = now.under || { x: [] }, U0 = was.under || { x: [] }; for (let i = 0; i < U.x.length; i++) if (S.inSight(P.island, U.x[i], U.z[i], 0.6)) bad.push(`${P.id}: undergrowth in it`); low += U0.x.length - U.x.length;
             for (let i = 0; i < (now.n || 0); i++) { const t = S.sightTree(P); if (S.inSight(P.island, now.x[i], now.z[i], 1.5) && !(t && Math.hypot(t.x - now.x[i], t.z - now.z[i]) < 0.01)) bad.push(`${P.id}: a plant stands in it`); }
         }
-        let grown = 0; for (const P of D.PLACES) for (const g of S.growth(P)) { grown++; if (S.inSight(P.island, g.x, g.z, 0.3)) bad.push(`${P.id}: a bush in the way`); }
+        let grown = 0; for (const P of D.PLACES) for (const g of S.growth(P)) { grown++; if (S.inSight(P.island, g.x, g.z, 0.3)) bad.push(`${P.id}: a bush in the way`); if (S.sightIsle(P.island).ground(g.x, g.z) < 0.9) bad.push(`${P.id}: a bush in the water`); }
         check("the plants make way for the places, and nothing else on the islands moves", !bad.length && trees === D.PLACES.filter(P => P.tree).length, bad.length ? bad.slice(0, 6).join("; ") : `${cut} of The Blank's trees and ${low} of its bushes left out, ${trees} put through a roof, ${grown} bushes round the places`);
     }
     // the animals, with somebody walking after them for a minute and a half, and an aircraft over them
@@ -105,8 +105,8 @@ async function inGame(browser, at, check, openGame) {
             const s = window.__sky; await s.ready; let now = performance.now(); window.SI = { frames(n) { for (let i = 0; i < n; i++) window.__raf(now += 1000 / 60); },
                 // the camera at a point of an island (from its middle, over the ground), nobody flying
                 look(key, x, z, up) { const S = s.world.sights, I = S.sightIsle(key), C = s.st.pos.constructor, y = Math.max(0, I.ground(x, z)) + up; s.freeCam = { pos: new C(I.X + x, y, I.Z + z), at: new C(I.X + x + 1, y - 0.2, I.Z + z), fov: 60 }; s.st.pos.set(I.X + x, y + 900, I.Z + z); s.st.vel.set(0, 0, 0); s.state = "pinned"; this.frames(4); return S.info(); },
-                // the aircraft flown level at 40 m/s through a point of the bungalow's wall
-                into() { const S = s.world.sights, T = S.placesOf(0)[0], q = T.pieces[0], C = s.st.pos.constructor; s.freeCam = null; s.respawn(); s.setWeather("fair"); s.setWind(0, 0); const st = s.st; st.parked = false; st.airT = 10; st.wheels = 0; st.pos.set(T.I.X + q.x + 60, q.y + 2.2, T.I.Z + q.z); st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); st.vel.set(-40, 0, 0); st.w.set(0, 0, 0); s.state = "fly"; let n = 0; while (s.state === "fly" && n++ < 80) { st.pos.y = q.y + 2.2; st.vel.y = 0; st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); s.tick(1 / 60); } return { state: s.state, x: st.pos.x - T.I.X - q.x, text: document.body.innerText.includes("bungalow") }; } };
+                // the aircraft flown level at 40 m/s through a point of the bungalow's wall, over the low sand on both sides of it (dunes stand 28 m off)
+                into() { const S = s.world.sights, T = S.placesOf(0)[0], q = T.pieces[0], C = s.st.pos.constructor; s.freeCam = null; s.respawn(); s.setWeather("fair"); s.setWind(0, 0); const st = s.st; st.parked = false; st.airT = 10; st.wheels = 0; st.pos.set(T.I.X + q.x + 22, q.y + 2.2, T.I.Z + q.z); st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); st.vel.set(-40, 0, 0); st.w.set(0, 0, 0); s.state = "fly"; let n = 0; while (s.state === "fly" && n++ < 80 && st.pos.x - T.I.X - q.x > -7) { st.pos.y = q.y + 2.2; st.vel.y = 0; st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); s.tick(1 / 60); } return { state: s.state, x: st.pos.x - T.I.X - q.x, text: document.body.innerText.includes("bungalow") }; } };
             window.SI.frames(2); s.respawn(); window.SI.frames(2);
         });
         return { ctx, p, errs, why };
@@ -117,8 +117,8 @@ async function inGame(browser, at, check, openGame) {
             const S = window.__sky.world.sights, on = await S.ready(60000), near = SI.look(0, 78, -446, 1.7), mid = SI.look(0, 160, -440, 20), far = SI.look(0, 74, 100, 120), gone = SI.look(0, 2400, 0, 200);
             const back = SI.look(0, 78, -446, 1.7); return { on, near, mid, far, gone, back, B: S.info().budget };
         });
-        const n = r && r.near, ok = r && r.on && n.lods.keepers === 0 && r.mid.lods.keepers === 1 && r.far.lods.keepers === 2 && !r.gone.places && n.life > 5 && n.animals["keepers.crabs"].length > 9 && n.tris <= r.B.view && n.draws + n.lifeDraws <= r.B.viewDraws && r.back.lods.keepers === 0;
-        check("the places are drawn: fine only near, and the crabs are out", ok && !G.errs.length, why || `at the bungalow ${n.tris} triangles in ${n.draws} draws, ${n.life} animals of ${n.lifeTris} in ${n.lifeDraws}; its level of detail near, at 80 m, at 550 m: ${[n, r.mid, r.far].map(q => q.lods.keepers).join(", ")}; from 2.4 km ${r.gone.places} places${G.errs.length ? "; " + G.errs.join(" | ") : ""}`);
+        const n = r && r.near, ok = r && r.on && n.lods.keepers === 0 && r.mid.lods.keepers === 1 && r.far.lods.keepers === 2 && r.gone.lods.keepers === -1 && n.life > 5 && n.animals["keepers.crabs"].length > 9 && n.tris <= r.B.view && n.draws + n.lifeDraws <= r.B.viewDraws && r.back.lods.keepers === 0;
+        check("the places are drawn: fine only near, and the crabs are out", ok && !G.errs.length, why || `at the bungalow ${n.tris} triangles in ${n.draws} draws, ${n.life} animals of ${n.lifeTris} in ${n.lifeDraws}; its level of detail near, at 80 m, at 550 m: ${[n, r.mid, r.far].map(q => q.lods.keepers).join(", ")}; from 2.4 km ${r.gone.lods.keepers}${G.errs.length ? "; " + G.errs.join(" | ") : ""}`);
         const c = why ? null : await G.p.evaluate(() => SI.into());
         check("an aircraft that flies into an old house crashes", c && c.state === "crashed" && c.x > 1 && c.x < 12, why || JSON.stringify(c));
         await G.ctx.close();
