@@ -62,11 +62,11 @@ a wave along the side.
 |---|---|---|
 | Weight flown | 640 kg and the load | 685 kg |
 | Stall | 41 kt clean, 36 kt flaps 30 (the slowest it will fly, stick hard back) | 45, 39 kt |
-| Top speed, three-quarter power | 99 kt, 87 kt | 95, 84–85 kt |
-| Climb | about 3.7 m/s (730 ft/min) | 630–800 ft/min |
+| Top speed, 70% power | 108 kt, 96 kt | 95, 84–85 kt |
+| Climb | about 7.8 m/s (1,530 ft/min) at 62 kt: twice the real one, on purpose | 630–800 ft/min |
 | Glide | about 8.5 to 1 | 9 to 1 |
-| Take-off, strip | 214 to 238 m clean, 162 m with flaps and the stick hard back | 195 m |
-| Take-off, water | off after 229 m on a calm sea | 256 m |
+| Take-off, strip | about 200 m clean, 155 m with a notch of flap | 195 m |
+| Take-off, water | clear of a calm sea after about 300 m | 256 m |
 | Landing, water | stops 256 m after touching | 213–256 m |
 | Landing, strip | stops in 52 m (the game's brakes are strong) | 162–180 m |
 

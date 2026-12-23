@@ -221,6 +221,13 @@ function helpers() {
             const st = s.st;
             return { p: [st.pos.x, st.pos.y, st.pos.z], rpm: st.rpm, cht: st.cht, flap: st.flapPos, fuel: st.fuel, kt: st.ias * KT, e: s.ctl.e };
         },
+        // Arcade from a standstill: full power and a little pull for 10 s, off the ground at the end; its automatic trim winds from 39 kt
+        sameTrim(fps) {
+            reset();
+            for (let i = 0; i < 10 * fps; i++) { s.st.thr = 1; s.stick.x = 0; s.stick.y = 0.4; s.tick(1 / fps); if (s.state !== "fly") return null; }
+            s.stick.y = 0; const st = s.st;
+            return { p: [st.pos.x, st.pos.y, st.pos.z], trim: st.trim, kt: st.ias * KT };
+        },
         // engine idling, flaps up: hold a speed with the elevator, and after 30 s to settle, measure the glide over 30 s
         idleGlide(kt) {
             reset({ assist: false });
@@ -343,6 +350,44 @@ function helpers() {
             }
             return { kt: s.st.ias * KT, dh: s.st.pos.y - 800, vs: s.st.vel.y * 196.85 };
         },
+        // a steady climb at full power and the airspeed kt with the flaps at a notch, held with the elevator by a gentle
+        // pilot: ft/min over the last 15 s of 75, and where the engine's heat settles
+        climb(kt, flaps = 0, secs = 75) {
+            reset({ assist: false });
+            inAir(600, kt / KT);
+            s.st.thr = s.st.rpm = 1; s.st.fuel = 999; s.st.flaps = s.st.flapPos = flaps;
+            const dt = 1 / 60, f = new s.st.pos.constructor();
+            let want = 0.15, y = 0, v = 0, n = 0;
+            for (let i = 0; i < secs * 60; i++) {
+                const e = s.st.ias - kt / KT, p = Math.asin(f.set(0, 0, -1).applyQuaternion(s.st.q).y);
+                want = Math.max(-0.2, Math.min(0.7, want + 0.012 * e * dt));
+                s.stick.y = Math.max(-1, Math.min(1, 5 * (want + 0.03 * e - p) - s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (i === (secs - 15) * 60) y = s.st.pos.y;
+                if (i >= (secs - 15) * 60) { v += s.st.ias; n++; }
+            }
+            return { fpm: (s.st.pos.y - y) / 15 * 196.85, kt: v / n * KT, cht: s.st.cht, hot: s.st.hot };
+        },
+        // an approach with full flaps and a little power, then full power with the stick left where it was: how far the
+        // nose rises in 15 s, the slowest it gets, and how near the wing comes to its stall
+        goAround(kt) {
+            reset({ assist: false });
+            inAir(600, kt / KT);
+            s.st.thr = s.st.rpm = 0.35; s.st.fuel = 999; s.st.flaps = s.st.flapPos = 2;
+            const dt = 1 / 60, f = new s.st.pos.constructor(), out = { pitch: -90, kt: 999, alpha: -90 };
+            for (let i = 0; i < 55 * 60; i++) {
+                const p = Math.asin(f.set(0, 0, -1).applyQuaternion(s.st.q).y);
+                if (i < 40 * 60) s.stick.y = Math.max(-1, Math.min(1, 5 * (Math.max(-0.2, Math.min(0.2, -0.06 + 0.03 * (s.st.ias - kt / KT))) - p) - s.st.w.x));
+                else s.st.thr = 1;
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (i >= 40 * 60) { out.pitch = Math.max(out.pitch, p * 180 / Math.PI); out.kt = Math.min(out.kt, s.st.ias * KT); out.alpha = Math.max(out.alpha, s.st.alpha * 180 / Math.PI); }
+            }
+            return out;
+        },
         // the trim keys wind the trim, and without assists it stays put on the ground
         trimKeys() {
             reset({ assist: false });
@@ -366,7 +411,7 @@ function helpers() {
         shower(on) {
             reset();
             inAir(250, 50);
-            s.st.thr = s.st.rpm = 0.65;
+            s.st.thr = s.st.rpm = 0.5;   // (about level flight: more would climb out of what the shower costs)
             if (on) { s.setWeather("showers", 7, s.st.pos, s.st.pos); const c = s.wx.cells[0]; c.x = 0; c.z = -1100; c.R = 700; s.wx.cells.length = 1; s.wx.therm = 0; }   // the shower alone: the cumulus around it sit at random
             s.setWind(0);
             const dt = 1 / 60;
@@ -534,6 +579,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
         frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
 
+    const tr = {};
+    for (const fps of [30, 60, 144]) tr[fps] = await page.evaluate(fps => T.sameTrim(fps), fps);
+    const trOk = tr[30] && tr[60] && tr[144], trSpread = trOk ? Math.max(...[60, 144].flatMap(k => [apart(tr[30], tr[k]), Math.abs(tr[30].trim - tr[k].trim)])) : Infinity;
+    check("the automatic trim winds the same at 30, 60 and 144 fps", trOk && tr[30].trim > 0.005 && trSpread < 1e-6,
+        trOk ? `10 s of take-off with a little pull: trim ${tr[30].trim.toFixed(4)} at ${tr[30].kt.toFixed(0)} kt, places and trims within ${trSpread.toExponential(1)}` : "crashed");
+
     // only the air flowing across the wing lifts it: in a sideslip the lift falls away with cos² of the slip
     const sl = {};
     for (const deg of [0, 40, 80]) sl[deg] = await page.evaluate(d => T.slipLift(d), deg);
@@ -570,8 +621,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `from 49 kt: paved ${stops.paved.m.toFixed(0)} m, gravel ${stops.gravel.m.toFixed(0)} m, grass ${stops.grass.m.toFixed(0)} m`);
     check("unpaved strips are bumpy", stops.gravel.shake > stops.paved.shake * 3 && stops.grass.shake > stops.paved.shake * 3,
         `gear leg jitter ${stops.paved.shake.toFixed(2)} mm a frame paved, ${stops.gravel.shake.toFixed(2)} gravel, ${stops.grass.shake.toFixed(2)} grass`);
-    const up = await page.evaluate(() => T.takeoff(1 / 60, { grade: 0.02 })), down = await page.evaluate(() => T.takeoff(1 / 60, { grade: -0.02 }));
-    check("taking off uphill takes more runway", up && down && up.m > runs.paved.m * 1.05 && down.m < runs.paved.m * 0.95, `2% uphill ${up && up.m} m, level ${runs.paved.m} m, 2% downhill ${down && down.m} m`);
+    const slope = {};
+    for (const g of [0.04, 0.02, -0.02, -0.04]) slope[g] = await page.evaluate(grade => T.takeoff(1 / 60, { grade }), g);
+    const up = slope[0.04], down = slope[-0.04], up2 = slope[0.02], down2 = slope[-0.02];
+    check("taking off uphill takes more runway", up && down && up2 && down2 && up.m > runs.paved.m * 1.05 && down.m < runs.paved.m * 0.95 && up2.m > runs.paved.m * 1.02 && down2.m < runs.paved.m * 0.98,
+        `uphill 4% ${up && up.m} m, 2% ${up2 && up2.m} m, level ${runs.paved.m} m, downhill 2% ${down2 && down2.m} m, 4% ${down && down.m} m`);
 
     const vs = await page.evaluate(() => T.stall()), vsLoaded = await page.evaluate(() => T.stall({ cargo: 400 }));
     check("clean stall speed", vs && vs > 35 && vs < 60, `${vs && vs.toFixed(1)} kt`);
@@ -759,6 +813,26 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `paved take-off ${m(P.tide.paved)} m, held up at idle it never reaches the angle where the others let go, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
+    // the climb: strong enough to be fun, at best speed and slow with a notch of flap. The heat depends on the rpm and the
+    // airspeed alone, and settles in about 3 minutes of climb: Sky Runner 227°C at 71 kt, Bush 231 at 65, Tide 234 at 62,
+    // Twin 224 at 74. That stays under the game's own "Engine hot" warning (238). At 55 kt it settles at 239: the warning
+    // is right to come there (lower the nose), but it stays under the red line (245)
+    const BEST = { runner: 71, bush: 65, tide: 62, twin: 74 }, LEAST = { runner: 1500, bush: 1650, tide: 1400, twin: 1900 }, SLOW = { runner: 56, bush: 47, tide: 51, twin: 60 }, up = {};
+    for (const id of Object.keys(BEST)) up[id] = await page.evaluate(({ id, best, slow }) => {
+        const s = __sky, had = s.save.up.engine; s.save.plane = id; s.save.up.engine = 0; s.spec();
+        const out = { best: T.climb(best, 0, 195), notch: T.climb(55, 1, 195), around: T.goAround(slow) };
+        s.save.up.engine = 5; s.spec(); out.full = T.climb(best);
+        s.save.up.engine = had; s.save.plane = "runner"; s.spec();
+        return out;
+    }, { id, best: BEST[id], slow: SLOW[id] });
+    const ids = Object.keys(BEST), fpm = r => r ? Math.round(r.fpm) : 0;
+    check("every aeroplane climbs hard at full power, slow with a notch of flap too, and stays cool", ids.every(id => { const u = up[id]; return u.best && u.notch && Math.abs(u.best.kt - BEST[id]) < 2 && Math.abs(u.notch.kt - 55) < 2
+        && u.best.fpm > LEAST[id] && u.best.fpm < LEAST[id] * 1.3 && u.notch.fpm > LEAST[id] * 0.85 && u.best.cht < 238 && u.notch.cht < 245 && u.best.hot === 1 && u.notch.hot === 1; }),
+        ids.map(id => `${id}: ${fpm(up[id].best)} ft/min at ${BEST[id]} kt, ${fpm(up[id].notch)} at 55 kt with a notch, ${up[id].best ? up[id].best.cht.toFixed(0) : "?"} and ${up[id].notch ? up[id].notch.cht.toFixed(0) : "?"}°C after 3 minutes`).join("; "));
+    check("an old save's engine upgrades add to the climb without doubling it", ids.every(id => up[id].full && up[id].full.fpm > up[id].best.fpm * 1.2 && up[id].full.fpm < up[id].best.fpm * 1.5),
+        ids.map(id => `${id}: ${fpm(up[id].full)} ft/min with all five steps`).join("; "));
+    check("full power with full flaps never carries the nose to the stall", ids.every(id => { const g = up[id].around; return g && g.pitch < 30 && g.alpha < 8 && g.kt > SLOW[id] - 8; }),
+        ids.map(id => { const g = up[id].around; return g ? `${id}: hands off from ${SLOW[id]} kt the nose rises to ${g.pitch.toFixed(0)}°, ${g.kt.toFixed(0)} kt at the slowest, ${g.alpha.toFixed(0)}° to the air` : `${id}: crashed`; }).join("; "));
     }
 
 
@@ -935,14 +1009,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // the real flight: over Gull Rock, low, for a few seconds, from a save that has only sighted it
         const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest }));
         Object.assign(sv, { places: { "home.island.00": 3, [is1.id]: D.SIGHTED }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null });
-        const y = s.landH(is1, is1.x, is1.z) + 250, over = () => {
-            s.respawn(); s.setWeather("calm"); s.setWind(0);
-            s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
-        };
-        // (the first time near a charted strip the plane is heading for, the "On final" cue takes the message's place, once
-        // for each strip: it is had here first, with Gull Rock charted, so that the message read below is the charting's)
-        sv.places[is1.id] = D.CHARTED; over(); for (let i = 0; i < 6; i++) s.tick(1 / 60);
-        s.tracks.dropTrack(); sv.places = { "home.island.00": 3, [is1.id]: D.SIGHTED }; over();
+        s.respawn(); s.setWeather("calm"); s.setWind(0);
+        const y = s.landH(is1, is1.x, is1.z) + 250;
+        s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
         for (let i = 0; i < 60 * (DD.CHART.hold + 1.5); i++) s.tick(1 / 60);
         out.flown = { lv: D.level(sv, is1.id), found: (s.tracks.live || { found: [] }).found.join(), msg: document.getElementById("msg").textContent, y: Math.round(s.st.pos.y) };
         out.saved = JSON.parse(localStorage.getItem("skyrunner-v2-slot0") || "{}").places;
@@ -957,6 +1026,25 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `charted, then asked to be sighted or unknown: ${disc.back.join()}; visited, then charted: ${disc.after.join()}; an islet charts but is never visited: ${disc.islet.join()}`);
     check("flying low over a place charts it in the real flight loop", disc.flown.lv === 2 && disc.flown.found.includes("home.island.01") && /Charted/.test(disc.flown.msg) && disc.saved && disc.saved["home.island.01"] === 2,
         `state ${disc.flown.lv} at ${disc.flown.y} m, found on this flight: ${disc.flown.found}; "${disc.flown.msg}"; saved as ${disc.saved && disc.saved["home.island.01"]}`);
+    // charting the island you are heading for also starts the approach to it: both messages are shown, one after the other.
+    // In a new game on a page of its own: the approach's message comes only the first time near a strip
+    const nw = await browser.newPage({ viewport: { width: 640, height: 360 } });
+    nw.on("pageerror", e => errors.push(e.message));
+    await nw.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    await openGame(nw, `http://localhost:${srv.address().port}/index.html?noenv`);
+    const both = await nw.evaluate(() => {
+        window.__raf(performance.now());
+        const s = __sky, is1 = s.island(1), msg = document.getElementById("msg"), seen = [];
+        s.respawn(); s.setWeather("calm"); s.setWind(0);
+        s.st.pos.set(is1.x, s.landH(is1, is1.x, is1.z) + 250, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
+        const t0 = s.st.t;
+        for (let i = 0; i < 60 * 12; i++) { s.tick(1 / 60); const b = msg.querySelector("b"), m = b ? b.textContent : ""; if (m && (!seen.length || seen[seen.length - 1].m !== m)) seen.push({ m, t: s.st.t - t0 }); }
+        return { seen, state: s.state };
+    });
+    await nw.context().close();
+    const ch = both.seen.findIndex(e => e.m === "Charted: Gull Rock"), fin = both.seen[ch + 1];
+    check("charting the island you are heading for says so before the approach's message", ch >= 0 && !!fin && fin.m === "On final" && Math.abs(fin.t - both.seen[ch].t - 5) < 0.1 && both.seen.filter(e => e.m === "On final").length === 1,
+        `${both.seen.map(e => `"${e.m}" at ${e.t.toFixed(1)} s`).join(", ")}; ${both.state}`);
 
     // the map: opens from the hub (its area's button, the small copy, a place in the list) and from the pause menu in
     // flight; Escape and ✕ close it; the destination panel shows only what is known; a destination can be picked
@@ -1005,7 +1093,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), st = s.st, out = {};
         const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest, finds: sv.finds || [], dev: !!sv.dev }));
         const blank = s.epic.epicIsle("blank"), far = s.island(12), what = () => JSON.stringify([sv.places, sv.leads, sv.visited, sv.finds, sv.at]);
-        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], dev: false });
+        // no flights in the log either (put back at the end): the map picks a flight's path within a finger's reach before the
+        // bare ground, and the paths left by the checks before this one, such as the 3-minute climbs, cross the spots tapped here
+        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], tracks: [], dev: false });
         s.refreshLand(); s.respawn(); s.arrive();
         const ids = () => s.atlas.model.places.map(p => p.id), act = a => $("mapSheet").querySelector(`[data-act="${a}"]`);
         s.map.hub();
@@ -3084,7 +3174,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
         const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
         check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
-        const RUN = [-126.984276, 1.598437, -75.791246, 0.03969698, 0.42432728, -0.00884822, 0.90459506, -8.449724, 0.288390, -6.506260];
+        const RUN = [-146.1464, 1.4012, -88.0441, 0.0309, 0.3980, -0.0045, 0.9169, -10.4249, -0.1018, -8.8714];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);

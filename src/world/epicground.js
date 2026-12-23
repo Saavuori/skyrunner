@@ -30,7 +30,7 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
         const mixA = solid ? vec4(0, 0, 0, 1) : attribute("aMix", "vec4");
         const n83 = noise(83).toVar(), n17 = noise(17, 0.13).toVar(), mid = n83.g, fine = n17.r;
         // ----- the scans at this distance's two sizes
-        const l = clamp(log(dist.div(LAND_LOD.d0)).div(Math.log(LAND_LOD.step)), 0, LAND_LOD.levels - 1.001).toVar(), l0 = floor(l).toVar(), lf = smoothstep(0.15, 0.85, l.sub(l0)).toVar(), k0 = pow(float(LAND_LOD.step), l0).toVar();
+        const l = clamp(log(dist.div(LAND_LOD.d0)).div(log(float(LAND_LOD.step))), 0, LAND_LOD.levels - 1.001).toVar(), l0 = floor(l).toVar(), lf = smoothstep(0.15, 0.85, l.sub(l0)).toVar(), k0 = pow(float(LAND_LOD.step), l0).toVar();
         // (the repeats pulled apart by the noise and by the map's own slow numbers)
         const push = vec2(n83.r.sub(0.5).mul(0.55).add(lm.b.mul(0.7)), n83.b.sub(0.5).mul(0.55).sub(lm.b.mul(0.45))).toVar();
         const read = (tex, i, uv, dx, dy) => texture(tex, uv).depth(int(i)).grad(dx, dy);

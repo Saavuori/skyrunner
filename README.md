@@ -119,6 +119,8 @@ Other modules can read a module's variables but not assign them, so the few that
 
 Which game opens is one switch, `MODE.free` in `src/data/mode.js`; the tests of the other mode ask for it themselves (`tests/mode.js`). `node tests/free.test.js` runs free flying's own checks alone.
 
+GitHub runs all of these for every pull request, in parts side by side; `node tests/flight.test.js --part 2/7` runs one part. A new check needs a line in `tests/checks.txt`, and a new section of checks a place in `tests/parts.js` (docs/ARCHITECTURE.md, "The tests on GitHub").
+
 `ROADMAP.md` lists where the game is going next.
 
 `manifest.webmanifest`, `icons/` and the service worker `sw.js` make it installable and playable offline. The service worker fetches the game's own files fresh whenever there is a connection, so updates arrive on the next launch. Change `CACHE` in `sw.js` when you change the icons or the list of cached files.
