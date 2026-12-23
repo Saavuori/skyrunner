@@ -31,20 +31,32 @@ function fly() {
         return { stuck: st.ias * KT, swing };
     }
     out.to = { hands: off({}, 0, true), calm: off({}, 0), loaded: off({ cargo: 100 }, 0), breeze: off({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => off({ wind: 9, wx: "showers" }, y)) };
+    // the waves at a set moment (o.ph), whatever was flown before
+    const phases = o => { if (o.ph === undefined) return; W.reframeSea(SEAS, Float64Array.from({ length: SEAS.n }, (_, i) => o.ph * (i + 1)), at.x, at.z); s.sea.forget(); };
     function on(o, yaw = 0) {
-        setup(o); put(25, 58 / KT, yaw); st.flaps = st.flapPos = 2; st.thr = st.rpm = 0.3; let td = null, peak = 0;
+        setup(o); phases(o); put(25, 58 / KT, yaw); st.flaps = st.flapPos = 2; st.thr = st.rpm = 0.3; let td = null, peak = 0, hop = 0;
         for (let i = 0; i < 60 * 120; i++) {
             const h = st.pos.y - 0.7, wv = st.afloat ? 0 : h > 6 ? -2.2 : -0.5;
             hold(st.afloat ? 0.06 : Math.max(-0.12, Math.min(0.16, 0.03 + (wv - st.vel.y) * 0.06 + (52 / KT - st.ias) * -0.01))); st.thr = st.afloat || td ? 0 : h > 6 ? 0.3 : 0.2;
             const V = st.ias * KT; s.tick(1 / 60);
             if (s.state !== "fly") return { crashed: why(), kt: V };
             if (st.afloat && !td) td = { kt: V, at: st.pos.clone() };
-            if (td) peak = Math.max(peak, st.impact);
-            if (td && st.vel.length() < 2.5) return { kt: td.kt, peak, run: st.pos.distanceTo(td.at), gear: st.gear };
+            if (td) { peak = Math.max(peak, st.impact); if (!st.afloat) hop = Math.max(hop, st.pos.y - 0.7 - s.sea.height(st.pos.x, st.pos.z, st.t)); }
+            if (td && st.vel.length() < 2.5) return { kt: td.kt, peak, hop, run: st.pos.distanceTo(td.at), gear: st.gear };
         }
         return { stuck: true };
     }
     out.ld = { calm: on({}), breeze: on({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => on({ wind: 9, wx: "showers" }, y)) };
+    // a wave face met at landing speed, across and down the swell: how high it is thrown after the first touch
+    out.thrown = ["fair", "showers"].map(wx => { const r = []; for (const yaw of [4.53, 5.31, 6.1]) for (const ph of [0, 0.9, 1.8, 2.7]) r.push(on({ wind: wx === "fair" ? 5 : 9, wx, ph }, yaw)); return r; });
+    // the bow under: set down at 55 kt with the nose 3° low and nobody pulling for 0.4 s; and a hard plough into the waves
+    function low(kt, yaw, ph, fast) {
+        const o = { wind: 9, wx: "showers", ph }; setup(o); phases(o); put(s.sea.height(at.x, at.z, 0) + (fast ? 2.2 : 0.6), kt / KT, yaw); st.q.setFromEuler(new (Object.getPrototypeOf(s.camera.rotation).constructor)(fast ? -0.052 : 0.052, yaw, 0, "YXZ")); if (fast) st.vel.y = -1; else st.airT = 0;
+        st.flaps = st.flapPos = fast ? 2 : 1; let wet = 0, min = 9; const v = kt / KT;
+        for (let i = 0; i < 60 * 12; i++) { s.stick.x = cl(-roll() * 2); s.stick.y = fast && wet && i - wet > 24 ? Math.max(-0.6, Math.min(0.6, 3 * (0.06 - pitch()))) : 0; st.thr = fast ? (wet ? 0 : 0.2) : Math.max(0, Math.min(1, 0.4 + (v - Math.hypot(st.vel.x, st.vel.z)) * 0.3)); s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (st.afloat && !wet) wet = i || 1; if (wet) min = Math.min(min, pitch()); }
+        return { min };
+    }
+    out.low = { fast: [0.6, 2.17, 3.74, 5.31].map((y, i) => low(55, y, i * 0.7, true)), plough: [15, 20, 25].flatMap(kt => [0.6, 3.74].map((y, i) => low(kt, y, i * 0.7, false))) };
     // turning on the water: full rudder, idling and at a taxi; the water rudder is what turns it (the same with it held up)
     function turn(thr, rud) { setup({}); put(0.8, 0); for (let i = 0; i < 240; i++) s.tick(1 / 60); s.keys.KeyE = true; const keepR = H.rudder.push; if (!rud) H.rudder.push = 0; let a = head(), sum = 0, r = 0, v = 0; const n = 60 * 20; for (let i = 0; i < n; i++) { st.thr = thr; s.tick(1 / 60); if (s.state !== "fly") { H.rudder.push = keepR; return { crashed: why() }; } if (i >= n / 2) { const b = head(); let d = b - a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; sum += d; v += Math.hypot(st.vel.x, st.vel.z) / 60; r = Math.max(r, Math.abs(roll())); a = b; } else a = head(); } H.rudder.push = keepR; delete s.keys.KeyE; return { rate: Math.abs(sum) * 57.3 / 10, radius: v / Math.abs(sum), roll: r, down: st.wrud }; }
     out.turn = { idle: turn(0, true), taxi: turn(0.25, true), noRudder: turn(0.25, false) };
@@ -89,6 +101,10 @@ function judge(o, check) {
         `calm: off the water after ${f(T.calm.off, 0)} m, 4 m high after ${f(T.calm.m, 0)} m, ${f(T.calm.s, 0)} s at ${f(T.calm.kt, 0)} kt; with 100 kg ${f(T.loaded.m, 0)} m; breeze ${f(T.breeze.m, 0)} m; rough ${T.rough.map(r => r.crashed || f(r.m, 0)).join(", ")} m; hands off ${T.hands.crashed || f(T.hands.m, 0) + " m"}`);
     check("no porpoising on the step, hands off or flown", [T.calm, T.loaded, T.hands].every(r => r.swing < 0.05), `largest swing of the nose past 20 kt: flown ${f(T.calm.swing * 57.3, 1)}°, loaded ${f(T.loaded.swing * 57.3, 1)}°, hands off ${f(T.hands.swing * 57.3, 1)}°; nose up ${f(T.calm.hump * 57.3, 1)}° over the hump`);
     check("it lands on the water with its wheels left up", [L.calm, L.breeze, ...L.rough].every(r => r.run > 0 && r.gear === 0) && L.calm.peak < 3 && L.calm.run > 100 && L.calm.run < 400, L.calm.run ? `on at ${f(L.calm.kt, 0)} kt, knock ${f(L.calm.peak)} m/s, stopped in ${f(L.calm.run, 0)} m; rough: ${L.rough.map(r => r.crashed || f(r.peak)).join(", ")} m/s` : J(L));
+    const [TF, TS] = o.thrown, hi = r => Math.max(...r.map(q => q.hop || 0)), hard = r => Math.max(...r.map(q => q.peak || 0)), lost = r => r.filter(q => q.crashed || q.stuck).length;
+    check("a wave face doesn't throw it into the air", !lost(TF) && !lost(TS) && hi(TF) < 1.5 && hi(TS) < 3.5 && hard(TS) < 5, `after the first touch it rises at most ${f(hi(TF), 1)} m on a fair day's sea and ${f(hi(TS), 1)} m in showers; hardest knock ${f(hard(TF), 1)} and ${f(hard(TS), 1)} m/s; lost ${lost(TF)} and ${lost(TS)} of 12`);
+    const G = o.low, ends = [...G.fast, ...G.plough].filter(r => r.crashed), nose = r => Math.min(...r.map(q => q.min ?? 0)) * 57.3;
+    check("its bow doesn't dig in", !ends.length && nose(G.fast) > -10 && nose(G.plough) > -10, ends.length ? J(ends) : `set down at 55 kt nose low: down to ${f(nose(G.fast), 0)}°; ploughing at 15 to 25 kt into showers' waves: ${f(nose(G.plough), 0)}°`);
     const U = o.turn;
     check("the water rudder turns it at a taxi", !U.taxi.crashed && U.idle.rate > 1.5 && U.taxi.radius < 30 && U.taxi.rate > 2 * U.noRudder.rate && U.taxi.roll < 0.15, `idling ${f(U.idle.rate, 1)}°/s; at a taxi ${f(U.taxi.rate, 1)}°/s, ${f(U.taxi.radius, 0)} m radius, leaning ${f(U.taxi.roll * 57.3, 1)}°; without the water rudder ${f(U.noRudder.rate, 1)}°/s`);
     check("stick hard back or forward on the step doesn't throw it", o.abuse.every(a => !a.crashed && a.up < 12 && a.vy < 5), o.abuse.map(a => a.crashed || `up to ${f(a.up, 1)} m, ${f(a.vy, 1)} m/s`).join("; "));
