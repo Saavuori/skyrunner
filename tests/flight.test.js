@@ -1324,6 +1324,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             for (const a of w.agents) { const water = I.C.water(a.x, a.z); if (w.surface(a.x, a.z) < (water === null ? 0 : water) + 0.2) few.push(`${I.key} ${a.id} lies in the water at ${share}`); }
         }
         check("no tier's share thins a pair of dragons", !few.length, few.slice(0, 4).join(", ") || "whole at 0.7 (the headset) and 0.55 (Balanced)");
+        // the heaps and logs of the authored islands touch the ground as it is drawn there (triangles of 5.5 m, cut along the shorter
+        // diagonal): on a ledge's edge the exact ground under a heap's middle says nothing of the drop beside it
+        const hang = []; for (const I of far) {
+            const s = 5.5, node = (i, j) => I.C.ground(i * s, j * s), drawn = (x, z) => { let u = x / s, v = z / s; const i = Math.floor(u), j = Math.floor(v); u -= i; v -= j; const a = node(i, j), b = node(i + 1, j), c = node(i, j + 1), d = node(i + 1, j + 1); return Math.abs(a - d) < Math.abs(b - c) ? (u >= v ? a + (b - a) * u + (d - b) * v : a + (d - c) * u + (c - a) * v) : u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
+            for (const p of I.D.perches) for (let a = 0; a < 8; a++) { const x = p.at[0] + Math.sin(a * Math.PI / 4) * 2, z = p.at[1] + Math.cos(a * Math.PI / 4) * 2, gap = I.C.ground(p.at[0], p.at[1]) - drawn(x, z); if (gap > 1.2) hang.push(`${I.key} ${p.id} ${p.at}: ${gap.toFixed(1)} m of air`); }
+        }
+        check("no heap of rocks or log hangs over an authored island's drawn ground", !hang.length, hang.slice(0, 4).join(", ") || "all of them lie on it");
         check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,

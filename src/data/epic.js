@@ -170,14 +170,14 @@ export const ISLES = [
             { model: "lighthouse", at: [-3700, 2860], y: -0.4, hdg: 250, s: 1.25 }, { model: "shipwreck", at: [-905, 3560], y: 0, sea: true, hdg: 215, s: 1 },
         ],
         // at first light, some mornings' mist has long necks in it (src/life/herds.js; what they are is another island's secret)
-        haunts: { shallows: { at: [820, 420], r: 200, do: "drink" }, riverbank: { at: [-3557, 976], r: 20, do: "rest" }, blackrocks: { at: [-4010, 940], r: 20, do: "rest" }, dryslope: { at: [-3586, 760], r: 26, do: "rest" } }, trails: [],
+        haunts: { shallows: { at: [820, 420], r: 200, do: "drink" }, riverbank: { at: [-3557, 976], r: 20, do: "rest" }, blackrocks: { at: [-3735, 797], r: 20, do: "rest" }, dryslope: { at: [-3586, 760], r: 26, do: "rest" } }, trails: [],
         herds: [
             { species: "sauropod", n: 4, young: 1, haunts: ["shallows"], stay: true, hours: [4.5, 7.5] },
             { species: "dragon", n: 2, least: 2, haunts: ["dryslope"], stay: true }, { species: "iguana", n: 5, haunts: ["riverbank"], stay: true }, { species: "iguana_shore", n: 7, haunts: ["blackrocks"], stay: true },
         ],
         perches: [
             { id: "driftlog", at: [-3560.2, 972.9], hd: 4.59 }, { id: "driftlog", at: [-3550.5, 970.9], hd: 5.13 },
-            { id: "searock", at: [-4010, 942.1], hd: 0.3 }, { id: "searock", at: [-4002, 941.6], hd: 1.9 }, { id: "searock", at: [-4018, 942.3], hd: 1.7 },
+            { id: "searock", at: [-3735.5, 797], hd: 0.3 }, { id: "searock", at: [-3738, 805.5], hd: 1.9 }, { id: "searock", at: [-3734.5, 788], hd: 1.7 },
         ],
         // ground trodden bare: [x, z, r]
         bare: [[760, 700, 17], [60, -330, 19]],
@@ -293,7 +293,7 @@ export const ISLES = [
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
             plain: { at: [1520, -780], r: 330, do: "graze" }, plainwest: { at: [560, -880], r: 220, do: "graze" }, meadow: { at: [820, 2020], r: 230, do: "graze" }, mid: { at: [-380, 640], r: 170, do: "graze" },
             northfoot: { at: [640, -1560], r: 130, do: "graze" }, tar: { at: [2010, 1880], r: 110, do: "graze" }, lair: { at: [-1760, 1960], r: 50, do: "rest" }, nests: { at: [-330, -2420], r: 120, do: "rest" }, lake: { at: [1050, 520], r: 330, do: "swim" },
-            barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouthsand: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4260, -806], r: 20, do: "rest" },
+            barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouthsand: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4064, -752], r: 20, do: "rest" },
         },
         trails: [
             ["northshore", [1450, -480], "plain"], ["plain", [1180, -980], [860, -920], "plainwest"], ["plainwest", [520, -1220], "northfoot"], ["northshore", [1800, -230], [2040, -40], "eastshore"],
@@ -324,7 +324,7 @@ export const ISLES = [
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
         perches: [
             { id: "driftlog", at: [2547.2, 190.3], hd: 4.98 }, { id: "driftlog", at: [2539.3, 196.5], hd: 5.61 },
-            { id: "searock", at: [4259.8, -809.6], hd: 3.49 }, { id: "searock", at: [4267.8, -811.1], hd: 5.09 }, { id: "searock", at: [4252, -808.2], hd: 2.34 },
+            { id: "searock", at: [4064, -752], hd: 3.49 }, { id: "searock", at: [4061.5, -743.5], hd: 5.09 }, { id: "searock", at: [4065, -761], hd: 2.34 },
         ],
         // the hidden things. see: found by seeing an animal of that species close enough (src/data/creatures.js), or by flying
         // with one beside you
