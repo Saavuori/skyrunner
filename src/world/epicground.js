@@ -117,7 +117,7 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             col.mulAssign(mix(float(1), float(0.74), farK));   // (from far off, sunlit, it would stand out white)
             // rust here and there, lichen in pale spots on the dry side, moss in the cracks and on the ledges of the wet
             col.assign(mix(col, col.mul(vec3(1.25, 0.98, 0.74)), smoothstep(0.56, 0.7, r83.r).mul(0.55)));
-            col.assign(mix(col, vec3(0.42, 0.43, 0.36), smoothstep(0.6, 0.74, r17.b.add(hh.sub(0.5).mul(0.3))).mul(smoothstep(0.35, 0.6, dry)).mul(0.4)));
+            col.assign(mix(col, vec3(0.42, 0.43, 0.36), smoothstep(0.6, 0.74, r17.b.add(hh.sub(0.5).mul(0.3))).mul(smoothstep(0.35, 0.6, dry)).mul(near).mul(0.4)));   // (near only: far off its noise repeats in rows)
             col.assign(mix(col, C3(K.fern).mul(1.1), smoothstep(0.62, 0.2, dry.add(r83.g.sub(0.5).mul(0.5))).mul(smoothstep(0.5, 0.36, hh.add(b.y.mul(-0.35)).add(r17.r.sub(0.5).mul(0.25)))).mul(0.8)));
             rock.assign(solid ? 1 : smoothstep(float(0.5).sub(wide), float(0.5).add(wide), rockF.add(hh.sub(0.5).mul(0.42)).sub(flat.x.sub(0.5).mul(0.2))));
             albedo.assign(mix(albedo, col, rock)); bump.assign(mix(bump, b.mul(1.5), rock)); rough.assign(mix(rough, clamp(rr, 0.6, 1), rock));
