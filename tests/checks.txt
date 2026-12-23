@@ -273,6 +273,7 @@ the add-ons load and the post effects render on WebGL2
 without WebGPU the game falls back to WebGL2
 the game renders on WebGPU
 the world's maths is the same in SwiftShader Vulkan
+a start island's lizards stand on its ground as it is drawn
 The Blank's herds are fetched only when near, and drawn
 The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things
 Veilcrown is drawn: a silhouette from home, the whole island close by

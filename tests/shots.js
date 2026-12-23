@@ -303,9 +303,9 @@ function helpers() {
             await this.isle([q[0] + 30, 90, q[1] + 30], [q[0], 5, q[1]], { key, clock });
             const V = view(), W = V.creatures.W, a = W.agents.filter(x => x.id === species)[nth], put = o => { const S = Math.sin(a.hd), c = Math.cos(a.hd); return [a.x + c * o[0] + S * o[2], a.y + o[1], a.z - S * o[0] + c * o[2]]; };
             if (foot) { const f = put([0, 0, a.k.length_m * 0.4 + foot]); W.foot = { x: f[0], z: f[2] }; for (let i = 0; i < wait * 20; i++) W.step(0.05, null); }
-            if (clip) { a.clip = a.k.clip[clip]; a.frame = a.clip.frames * frame; a.last = null; a.fade = 1; a.wait = 99; a.v = 0; }
+            const pose = () => { if (clip) { a.clip = a.k.clip[clip]; a.frame = a.clip.frames * frame; a.last = null; a.fade = 1; a.wait = 99; a.v = 0; } }; pose();
             const p = put(off), g = V.isle.C.ground(p[0], p[2]) + 0.35; if (p[1] < g) p[1] = g; await this.isle(p, put(aim), { key, clock, fov, hold: true });
-            for (let i = 0; i < 120; i++) { if (clip) a.frame = a.clip.frames * frame; this.step(); await new Promise(r => setTimeout(r, 10)); } W.foot = null; this.quiet();
+            for (let i = 0; i < 120; i++) { pose(); this.step(); await new Promise(r => setTimeout(r, 10)); } W.foot = null; this.quiet();
             const L = V.creatures.cost; console.log(`${species}: ${L.drawn} drawn, ${L.draws} draws, ${L.triangles} triangles`);
         },
         // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
@@ -678,7 +678,7 @@ const SCENES = [
     { name: "285-lizards-green-head", run: () => SH.lizard("iguana", 3, [0.8, 0.45, 1.5], { aim: [0, 0.2, 0.6], fov: 38 }) },
     { name: "286-lizards-dragon", run: () => SH.lizard("dragon", 0, [4, 1.6, 2.6], { fov: 55 }) },
     { name: "287-lizards-dragon-hiss", run: () => SH.lizard("dragon", 0, [1.1, 0.95, 3.2], { foot: 5, wait: 9, clip: "call", frame: 0.45, aim: [0, 0.45, 1] }) },
-    { name: "288-lizards-blank", run: () => SH.lizard("dragon", 0, [5.5, 1.7, 5], { key: "blank", clip: "walk", frame: 0.3, fov: 55 }) },
+    { name: "288-lizards-blank", run: () => SH.lizard("dragon", 0, [2.6, 2, 2.4], { key: "blank", clip: "walk", frame: 0.3, fov: 55 }) },
     { name: "289-lizards-veilcrown", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "veilcrown", aim: [0, 0, 0], fov: 58 }) },
     { name: "290-lizards-dragon-walk", run: () => SH.lizard("dragon", 0, [3, 1.5, 0.9], { clip: "walk", frame: 0.55, aim: [0, 0.3, 0.2], fov: 62 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },

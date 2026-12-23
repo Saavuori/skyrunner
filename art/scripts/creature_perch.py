@@ -22,10 +22,11 @@ def tile(n, cells, seed, oct=4, gain=.5):
     return np.clip(out / s, 0, 1)
 
 
-def cells(n, count, seed):
-    """Distance to the nearest and next nearest of `count` points, on a picture that repeats (in picture widths)."""
+def cells(n, count, seed, bend=None):
+    """Distance to the nearest and next nearest of `count` points, on a picture that repeats (in picture widths).
+    bend: (across, down), how far each place is moved first, so that the lines between the points are not straight."""
     from scipy.spatial import cKDTree
-    rng = np.random.default_rng(seed); p = rng.random((count, 2)); q = (np.arange(n) + .5) / n; X = np.stack(np.meshgrid(q, q), -1).reshape(-1, 2); d, i = cKDTree(p, boxsize=1).query(X, k=2, workers=4); return d[:, 0].reshape(n, n), d[:, 1].reshape(n, n), rng.random(count)[i[:, 0]].reshape(n, n)
+    rng = np.random.default_rng(seed); p = rng.random((count, 2)); q = (np.arange(n) + .5) / n; X = np.stack(np.meshgrid(q, q), -1); X = (X if bend is None else (X + np.stack(bend, -1)) % 1).reshape(-1, 2); d, i = cKDTree(p, boxsize=1).query(X, k=2, workers=4); return d[:, 0].reshape(n, n), d[:, 1].reshape(n, n), rng.random(count)[i[:, 0]].reshape(n, n)
 
 
 def write(id_, col, h, rough, ao, metres, n):
@@ -36,17 +37,18 @@ def write(id_, col, h, rough, ao, metres, n):
 
 def rockpicture(id_, n=1024, m=1.7):
     from creature_skin import hexc, mix
-    a, b, c, f = tile(n, (3, 3), 1, 6, .55), tile(n, (9, 9), 2, 5, .6), tile(n, (4, 4), 3, 4), tile(n, (60, 60), 4, 3, .7); d1, d2, r = cells(n, 26, 5); crack = 1 - smooth(.0, .012, (d2 - d1) + .02 * (b - .5)); e1, e2, _ = cells(n, 900, 6); pit = 1 - smooth(.004, .011, e1 + .010 * (b - .4))
-    h = .030 * a + .012 * b + .0045 * f + .010 * r - .012 * crack - .0035 * pit; ao = np.clip(1 - .55 * crack - .45 * pit - .8 * (ndimage.gaussian_filter(h, 9, mode="wrap") - h) / .012, .25, 1)
-    col = mix(hexc('45423e') * np.ones((n, n, 3)), hexc('5f5a53'), smooth(.35, .7, a * .5 + b * .5)); col = mix(col, hexc('2f2d2c'), smooth(.52, .72, c)); col = col * (.86 + .28 * f)[..., None] * (.93 + .14 * r)[..., None]; col = mix(col, hexc('8d887c'), .55 * smooth(.62, .74, b * .6 + tile(n, (14, 14), 8, 4) * .4)); col = mix(col, hexc('1d1b1a'), .7 * crack)
+    a, b, c, f = tile(n, (3, 3), 1, 6, .55), tile(n, (9, 9), 2, 5, .6), tile(n, (4, 4), 3, 4), tile(n, (60, 60), 4, 3, .7); bend = [.16 * (tile(n, (5, 5), k, 5, .6) - .5) for k in (11, 12)]; d1, d2, r = cells(n, 11, 5, bend); some = smooth(.50, .66, tile(n, (4, 4), 13, 3)); crack = some * (1 - smooth(.0, .007, (d2 - d1) + .012 * (b - .5)));      # (a few joints, bent, that open and close again: not a net of them)
+    e1, e2, _ = cells(n, 900, 6); pit = smooth(.35, .7, tile(n, (6, 6), 14, 3)) * (1 - smooth(.002, .008, e1 + .012 * (b - .35)))
+    h = .030 * a + .012 * b + .0045 * f + .003 * r - .009 * crack - .0035 * pit; ao = np.clip(1 - .4 * crack - .3 * pit - .8 * (ndimage.gaussian_filter(h, 9, mode="wrap") - h) / .012, .25, 1)
+    col = mix(hexc('45423e') * np.ones((n, n, 3)), hexc('5f5a53'), smooth(.35, .7, a * .5 + b * .5)); col = mix(col, hexc('2f2d2c'), smooth(.52, .72, c)); col = col * (.86 + .28 * f)[..., None] * (.97 + .06 * r)[..., None]; col = mix(col, hexc('8d887c'), .55 * smooth(.62, .74, b * .6 + tile(n, (14, 14), 8, 4) * .4)); col = mix(col, hexc('2a2725'), .5 * crack)
     write(id_, col, h, .80 + .12 * f - .1 * pit, ao, (m, m), n)
 
 
 def logpicture(id_, n=1024, m=(1.9, 1.9)):
     # the grain runs down the picture: long fibres, checks that open along it, silver over brown
     from creature_skin import hexc, mix
-    g = tile(n, (64, 3), 1, 4, .6); g2 = tile(n, (150, 5), 2, 2, .6); w = tile(n, (5, 2), 3, 4); k = np.abs(tile(n, (22, 2), 4, 4, .55) - .5) * 2; check = 1 - smooth(.015, .075, k + .05 * (w - .3)); kn1, _, _ = cells(n, 5, 9); knot = 1 - smooth(.010, .030, kn1)
-    h = .006 * g + .002 * g2 + .008 * w - .012 * check - .006 * knot; ao = np.clip(1 - .75 * check - .5 * knot, .2, 1); col = mix(hexc('8f867a') * np.ones((n, n, 3)), hexc('b3aa9c'), smooth(.35, .7, g)); col = mix(col, hexc('6d5f50'), .65 * smooth(.50, .72, w)); col = mix(col, hexc('30281f'), .85 * check); col = mix(col, hexc('4a3d30'), .6 * knot) * (.88 + .24 * g2)[..., None]; write(id_, col, h, .78 + .1 * g, ao, m, n)
+    g = tile(n, (64, 3), 1, 4, .6); g2 = tile(n, (150, 5), 2, 2, .6); w = tile(n, (5, 2), 3, 4); k = np.abs(tile(n, (22, 2), 4, 4, .55) - .5) * 2; check = smooth(.42, .62, tile(n, (7, 3), 15, 3)) * (1 - smooth(.0, .06, k + .05 * (w - .3))); kn1, _, _ = cells(n, 5, 9); knot = 1 - smooth(.010, .030, kn1)
+    h = .006 * g + .002 * g2 + .008 * w - .012 * check - .006 * knot; ao = np.clip(1 - .45 * check - .5 * knot, .2, 1); col = mix(hexc('756b5e') * np.ones((n, n, 3)), hexc('9a9082'), smooth(.35, .7, g)); col = mix(col, hexc('6d5f50'), .65 * smooth(.50, .72, w)); col = mix(col, hexc('4a3f33'), .6 * check); col = mix(col, hexc('4a3d30'), .6 * knot) * (.88 + .24 * g2)[..., None]; write(id_, col, h, .78 + .1 * g, ao, m, n)
 
 
 # ---------- shapes ----------

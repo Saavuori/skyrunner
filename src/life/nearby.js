@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { NEARBY } from "../data/creatures.js";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
-import { island, landH } from "../world/islands.js";
+import { island } from "../world/islands.js";
 import { atHome } from "../world/origin.js";
+import { drawnH } from "../world/vegetation.js";
 import { creaturesFrame, dropCreatures, makeCreatures } from "./creatures.js";
 
 // ---------- the big lizards of the islands in reach ----------
@@ -11,7 +12,7 @@ import { creaturesFrame, dropCreatures, makeCreatures } from "./creatures.js";
 // this gives the same drawing (src/life/creatures.js) what it needs of one: its ground, the sea round it, and who lives there
 // (src/data/creatures.js NEARBY). Nothing is made or fetched before one is near (TIERS.wake).
 const isles = NEARBY.map(q => {
-    const is = island(q.island), ground = (x, z) => landH(is, x, z);
+    const is = island(q.island), ground = (x, z) => drawnH(is, x, z);
     return { key: "isle " + q.island, X: is.x, Z: is.z, D: { ...q, R: is.R }, C: { ground, water: (x, z) => ground(x, z) < 0 ? 0 : null } };
 });
 export const views = new Map();

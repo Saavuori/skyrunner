@@ -130,8 +130,7 @@ function creatureMaterial(V, K, lod) {
     const Nv = normalize(varying(cameraViewMatrix.mul(vec4(place(normalize(N)), 0)).xyz)), [color, normal, orm] = K.tex, t = uv();
     if (lod < 2 && normal) {
         // the normal map, its frame found from how the picture lies on the screen (the models carry no tangents)
-        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1).toVar();
-        if (squeeze) { const f = clamp(varying(squeeze).mul(1.6).add(1), 0.45, 2.2); n.x.mulAssign(f); n.y.mulAssign(f); }
+        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n0 = texture(normal, t).xyz.mul(2).sub(1).toVar(), n = squeeze ? n0.mul(vec3(vec2(clamp(varying(squeeze).mul(1.6).add(1), 0.45, 2.2)), 1)) : n0;
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)

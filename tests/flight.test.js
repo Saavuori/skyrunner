@@ -3734,6 +3734,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.freeCam = null; s.state = "fly";
                 return out;
             });
+            // the lizards of a start island stand on its ground as it is drawn (flat triangles), not on the exact height between their corners
+            const stand = await gp.evaluate(async () => {
+                const THREE = await import("three"), { island, landH } = await import("/src/world/islands.js"), { drawnH } = await import("/src/world/vegetation.js"), is = island(0), me = is.mesh.children.find(o => o.isMesh), ray = new THREE.Raycaster(); me.updateWorldMatrix(true, false);
+                const out = { n: 0, off: 0, exact: 0 };
+                for (let i = 0; i < 60; i++) { const t = i * 2.4, r = is.R * Math.sqrt((i + 0.5) / 60) * 0.9, x = is.x + Math.cos(t) * r, z = is.z + Math.sin(t) * r; ray.set(new THREE.Vector3(x, 900, z), new THREE.Vector3(0, -1, 0)); const hit = ray.intersectObject(me, false)[0]; if (!hit) continue; out.n++; out.off = Math.max(out.off, Math.abs(hit.point.y - drawnH(is, x, z))); out.exact = Math.max(out.exact, Math.abs(hit.point.y - landH(is, x, z))); }
+                return out;
+            });
+            check("a start island's lizards stand on its ground as it is drawn", stand.n > 50 && stand.off < 0.01, `${stand.n} places: at most ${(stand.off * 100).toFixed(1)} cm off the drawn ground (the exact height: ${stand.exact.toFixed(2)} m)`);
             // The Blank: nothing of the animals fetched from out at sea; over its lake the herds drawn, the full model close by
             const bl = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("blank"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
