@@ -81,7 +81,7 @@ export function engineHeat(dt) {
 function brush(s, x, dt) {
     const v = Math.hypot(st.vel.x, st.vel.z); if (s > TIP.deep || v < TIP.v || st.tipT > TIP.hold) return false;
     st.tip = Math.sign(x) * s; st.tipT += dt; st.tipClear = 0;
-    const k = s / TIP.deep * v; _rp.copy(_wp).sub(st.pos); _Fc.set(-TIP.drag * k * st.vel.x, TIP.lift * k * v, -TIP.drag * k * st.vel.z); _F.add(_Fc); _T.add(_tq.crossVectors(_rp, _Fc));
+    const k = s / TIP.deep * v; _rp.copy(_wp).sub(st.pos); _Fc.set(-TIP.drag * k * st.vel.x, TIP.lift * k * v, -TIP.drag * k * st.vel.z); _F.add(_Fc); _Fc.x *= TIP.tug; _Fc.z *= TIP.tug; _T.add(_tq.crossVectors(_rp, _Fc));
     return true;
 }
 export function physics(dt, c) {
