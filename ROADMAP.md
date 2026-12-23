@@ -36,6 +36,13 @@ A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw
 
 - **Two flight tests** (`tests/tide.js`): a wave face doesn't throw it into the air, and its bow doesn't dig in.
 
+## Solid clouds (23 December 2026)
+
+Close to, the cumulus on Balanced and on WebGL 2 were piles of flat puffs that turned to face you. They are now solid: four cloud shapes made here (`art/scripts/clouds/make_clouds.py`), each drawn as one box that a pixel looks through, lit from six sides, flat underneath, the same cloud from wherever you look (`src/render/solidclouds.js`).
+
+- High with WebGPU keeps its volumetric clouds. The puffs are still there until the shapes have loaded (1.5 MB, once), and with `?puffs` in the address.
+- Not timed on a phone.
+
 ## Rocky hills (23 December 2026)
 
 The Blank's hills looked alike: one soft surface, rock wherever it was steep. Now one map says what lies where (`src/world/land.js`), and everything goes by it.
