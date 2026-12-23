@@ -256,7 +256,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 @media (max-height:420px){#thr{height:124px}#rud{height:44px}#left{gap:10px}#btns{gap:10px}}
 /* a phone held upright: the numbers on the left of the buttons, the approach map under them */
 @media (orientation:portrait){#top{left:var(--sl);transform:none;width:calc(100vw - var(--sl) - 112px);align-items:flex-start}#strip{justify-content:flex-start;padding-left:4px;gap:16px}
-  #strip{gap:12px;margin-bottom:16px}.val{font-size:20px}#tname{position:absolute;left:26px;top:calc(100% + 10px);max-width:200px}#nav{position:relative}
+  #strip{gap:12px;margin-bottom:16px}.val{font-size:20px}#tname{position:absolute;left:26px;top:calc(100% + 17px);max-width:200px}#nav{position:relative}
   #amapw{top:calc(var(--st) + 54px)}#msg{text-align:left}#cue{flex-wrap:wrap;white-space:normal;border-radius:16px}}
 @media (max-width:380px){#strip{gap:12px}.val{font-size:19px}}
 
