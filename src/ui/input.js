@@ -19,7 +19,7 @@ import { atlasOn } from "./atlas.js";
 // top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim.
 export const keys = {}, ctl = { e: 0, a: 0, r: 0 }, stick = { x: 0, y: 0, id: null };
 // where the pilot's hands put the controls this frame; the surfaces (ctl) follow in the physics steps (controlStep)
-const aim = { e: 0, a: 0, r: 0 };
+const aim = { e: 0, a: 0, r: 0, trim: 0 };
 export let brakeOn = false;
 addEventListener("keydown", e => {
     if (e.repeat) { keys[e.code] = true; return; }
@@ -110,11 +110,19 @@ export function pollInput() {
         } else if (state === "replay" && a === "camera") directorNext();
     }
 }
-// the control surfaces follow the pilot's hands with a short lag (about 0.14 s). Stepped with the physics (tick.js),
-// so the lag is the same at any frame rate and the surfaces move smoothly between frames.
+// the control surfaces follow the pilot's hands with a short lag (about 0.14 s), and the trim winds. Stepped with the
+// physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames.
 export function controlStep(h) {
     const s = Math.min(1, h * 7);
     ctl.e += (aim.e - ctl.e) * s; ctl.a += (aim.a - ctl.a) * s; ctl.r += (aim.r - ctl.r) * s;
+    // trim sets the angle of attack, and so the speed, the plane flies at hands-off. Arcade trims for you: a pitch
+    // input held for a while becomes the new hands-off attitude, and the trim winds back to neutral on the ground.
+    // In Pilot and Simulation the trim stays where you leave it, and you wind it yourself.
+    const P = profile(), afloat = SP.hull && st.afloat;
+    if (aim.trim) st.trim = clamp(st.trim + aim.trim * h * 0.25, -0.5, 0.3);
+    // (only within about 60° of upright: it trims for the attitude you fly, not for flying on your back or a wingtip)
+    else if (P.autoTrim && st.vel.length() > 20 && !afloat && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * h * 0.35, -0.5, 0.3);
+    else if (P.autoTrim && (st.wheels > 0 || afloat)) st.trim *= Math.max(0, 1 - h);
 }
 export function readControls(dt) {
     const k = keys, inv = save.invert ? -1 : 1, P = profile(), I = save.input, editing = edit.on;
@@ -150,14 +158,7 @@ export function readControls(dt) {
     if (pad.thrDown > 0.05) st.thr = Math.max(0, st.thr - dt * 0.8 * pad.thrDown);
     st.brake = brakeOn || !!k.Space || pad.brakeHold || (idle && pad.thrDown > 0.5);
     st.spoil = st.brake ? 1 : 0;
-    // trim sets the angle of attack, and so the speed, the plane flies at hands-off. Arcade trims for you: a pitch
-    // input held for a while becomes the new hands-off attitude, and the trim winds back to neutral on the ground.
-    // In Pilot and Simulation the trim stays where you leave it, and you wind it yourself.
-    const V = st.vel.length(), tm = clamp((trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0) + pad.trim, -1, 1);
-    if (tm) st.trim = clamp(st.trim + tm * dt * 0.25, -0.5, 0.3);
-    // (only within about 60° of upright: it trims for the attitude you fly, not for flying on your back or a wingtip)
-    else if (P.autoTrim && V > 20 && !(SP.hull && st.afloat) && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * dt * 0.35, -0.5, 0.3);
-    else if (P.autoTrim && (st.wheels > 0 || (SP.hull && st.afloat))) st.trim *= Math.max(0, 1 - dt);
+    aim.trim = clamp((trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0) + pad.trim, -1, 1);
     bBrake.classList.toggle("act", st.brake);
     const air = st.wheels === 0 && st.airT > 1;
     if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.setAttribute("aria-label", air ? "Air brake" : "Brake"); bBrake.querySelector(".lab").textContent = air ? "Air brake" : "Brake"; }

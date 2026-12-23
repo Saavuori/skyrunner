@@ -30,6 +30,23 @@ The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. 
 - **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
 - The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
 
+## More power (23 December 2026)
+
+Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.
+
+- **The engines:** `BASE.thrust` 3,000 to 5,100 N, and a propeller that pulls hard when slow and gives out sooner (`propV` 112 to 90 m/s), so the climb gains far more than the top speed. The glide, the approach and the landing are as they were.
+
+| | Best climb, ft/min | Top speed, kt | Take-off run, m | Landing run, m |
+|---|---|---|---|---|
+| Sky Runner | 892 to 1,646 | 120 to 126 | 406 to 244 | 73 |
+| Bush Runner | 957 to 1,806 | 107 to 116 | 283 to 172 | 54 |
+| Tide Runner | 761 to 1,534 | 98 to 108 | 339 to 203 | 55 |
+| Twin Runner | 1,172 to 2,083 | 128 to 131 | 386 to 240 | 84 |
+
+- **Old saves:** the engine upgrade gives 6% a step instead of 18%, so an aircraft with all five climbs about as it did, or a little better.
+- **The automatic trim** (Arcade) winds in the fixed 240 Hz steps, not once a frame, so a take-off is the same at any frame rate.
+- **Tests:** the climb at best speed and slow with a notch of flap, the engine's heat in it, the upgrades on top of it, and full power with full flaps. The golden flights are recorded again, because every one of them flies with the engine. The slope check climbs 4% as well as 2% (2% now costs a stronger engine about 3%, not 5%), and the Tide Runner may leave the water after 80 m (it takes 114 m, before 150 or more).
+
 ## Free flying (23 December 2026)
 
 For now the game is just flying: pick any aircraft, pick a place, and go. Deliveries, money, upgrades, buying aircraft and owning airstrips are out of sight, not gone: `MODE.free` in `src/data/mode.js` is the one switch, and with it off the full game is back as it was (`?mode=full` in the address shows it without changing anything).
