@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, length, max, mix, normalize, select, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, length, max, min, mix, normalize, select, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { SHADOWS, lightU } from "../render/sky.js";
@@ -86,19 +86,29 @@ export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, ga
     const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
+    const box = [];   // how much of its square card each plant's pictures fill: half its width and its top, as shares of it
     names.forEach((p, i) => {
         const t = getAsset("env.imp." + p + suffix), k = (gain && gainOf(p, gain)) || [1, 1, 1];
         g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
         const px = g.getImageData(0, 0, W, H).data;
         if (gain) for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
         data.set(px, i * W * H * 4);
+        let half = 0, top = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { half = Math.max(half, Math.abs((x % H) + 0.5 - H / 2) + 0.5); top = Math.max(top, H - y); }
+        box.push(new THREE.Vector2(half / H, top / H));
     });
     const t = new THREE.DataArrayTexture(data, W, H, names.length);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box;
     return t;
 }
+// a corner of a plant's card, no more of it than its pictures fill (and a hundredth and a pixel or so round them, for the
+// soft edge): x from the middle and y from the foot, as shares of the square; its uv is (x + 0.5, y)
+const cardCorner = (arr, layer, corner, d, size) => {
+    const b = uniformArray(arr.userData.box, "vec2").element(int(layer.add(0.5))), pad = d.mul(0.0012).div(size).add(0.01);
+    return vec2(corner.x.mul(2).mul(min(b.x.add(pad), 0.5)), corner.y.mul(min(b.y.add(pad), 1)));
+};
 // the normal pictures are drawn where the tier asks for them and every one has arrived
 const impNormalsWanted = () => !!(TIERS[save.gfx] || TIERS.balanced).impostorNormals;
 export const impNormalIds = () => impNormalsWanted() ? PLANT_NAMES.map(p => "env.imp." + p + ".normal") : [];
@@ -131,8 +141,9 @@ export function impostorShadowMesh(imp, arr, U) {
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
-    m.positionNode = C.add(right.mul(corner.x.mul(aP.w))).add(vec3(0, corner.y.mul(aP.w), 0)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
-    const u = uv(), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
+    const at = cardCorner(arr, aQ.x, corner, d, aP.w);
+    m.positionNode = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
+    const u = varying(vec2(at.x.add(0.5), at.y)), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
     m.colorNode = vec4(0, 0, 0, a);
     const me = new THREE.Mesh(imp.geometry, m);
     me.name = imp.name + " shadows"; me.frustumCulled = false; me.castShadow = true; me.receiveShadow = false; me.layers.set(SHADOW_LAYER);
@@ -169,7 +180,8 @@ export function impostorMaterial(arr, nArr, U) {
     const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN).sub(14);
     const show = step(from, d).mul(step(d, uFar)).mul(step(aQ.w, thin));
     const right = vec3(v.y, 0, v.x.negate());
-    const pos = C.add(right.mul(corner.x.mul(aP.w))).add(vec3(0, corner.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
+    const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
+    const pos = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
     // which picture: the front where you look at the plant's front or back, the side where you look across it
     const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
     const vFront = varying(smoothstep(0.45, 0.8, abs(cf))), vFlipF = varying(step(cf, 0)), vFlipS = varying(step(cs, 0));
@@ -177,7 +189,7 @@ export function impostorMaterial(arr, nArr, U) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
     const pick = (A, flipNormal) => Fn(() => {
-        const u = uv(), layer = int(vLayer.add(0.5));
+        const u = vUv, layer = int(vLayer.add(0.5));
         const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
         let a = texture(A, vec2(uf, u.y.oneMinus())).depth(layer), b = texture(A, vec2(us, u.y.oneMinus())).depth(layer);
         // a normal picture seen mirrored (from the plant's back, or its other side) has its x the other way round
