@@ -264,8 +264,9 @@ const seaMaterial = ({ displace, waves }) => {
     const capNear = sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(mix(float(0.95), float(0.62), near));
     const far1 = displace ? texture(noiseTex, p.div(37)).r : brk1, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
     const capFar = sstep(S.uCap.mul(-0.12).add(0.78), 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
-    const along = vec2(dot(p, S.uWind).div(150), dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11));
-    const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
+    // (each repeat of a streak across the wind starts elsewhere along it, and they come in bunches: else one stands in a row every 11 m)
+    const across = dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11), along = vec2(dot(p, S.uWind).div(150).add(across.mul(0.618)), across);
+    const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(sstep(0.38, 0.58, far2)).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
     const caps = max(max(capNear, capFar), streak).mul(sstep(0.3, 2, depth));
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
