@@ -1308,9 +1308,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // the high meadow on The Blank's tilted block, by the game's own physics: uphill on to it, stopped, and away again downhill, on
     // three lines beside each other in the two lightest wheeled aircraft
     {
-        const r = await page.evaluate(async()=>{const s=__sky,st=s.st,{islandOf}=await import("/src/world/islands.js"),{rideHeight}=await import("/src/flight/physics.js"),E=s.epic.epicIsle("blank"),keep=s.save.at,kp=s.save.plane,out=[];
+        const r = await page.evaluate(async()=>{const s=__sky,st=s.st,{islandOf}=await import("/src/world/islands.js"),{rideHeight}=await import("/src/flight/physics.js"),{refreshLand}=await import("/src/world/airfield.js"),E=s.epic.epicIsle("blank"),keep=s.save.at,kp=s.save.plane,out=[];
             const B=158*Math.PI/180,dn=[Math.sin(B),-Math.cos(B)],V=st.pos.constructor;const clampN=(v,a)=>Math.max(-a,Math.min(a,v));
-            for(const plane of ["bush","runner"])for(const q0 of [-15,0,15]){s.freeCam=null;s.save.plane=plane;s.spec();s.save.assist=true;s.save.at="epic.blank.strip.bar";s.respawn();s.setWeather("calm");s.setWind(0);for(const k in s.keys)delete s.keys[k];s.stick.x=s.stick.y=0;s.state="fly";
+            for(const plane of ["bush","runner"])for(const q0 of [-15,0,15]){s.freeCam=null;s.save.plane=plane;s.spec();s.save.assist=true;s.save.at="epic.blank.strip.bar";refreshLand();s.respawn();s.setWeather("calm");s.setWind(0);for(const k in s.keys)delete s.keys[k];s.stick.x=s.stick.y=0;s.state="fly";
             const wx=(a,q)=>E.X-1330+dn[0]*a-dn[1]*q,wz=(a,q)=>E.Z+40+dn[1]*a+dn[0]*q,g=(x,z)=>s.landH(islandOf("epic.blank.strip.bar"),x,z);
             const along=()=>(st.pos.x-E.X+1330)*dn[0]+(st.pos.z-E.Z-40)*dn[1],across=()=>-(st.pos.x-E.X+1330)*dn[1]+(st.pos.z-E.Z-40)*dn[0];
             const f=new V(),r=new V();const face=(d,pitch)=>{const e=new V(wx(along()+d*10,q0),0,wz(along()+d*10,q0)),p=new V(st.pos.x,0,st.pos.z);e.y=pitch*10;st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(p,e,new V(0,1,0)));};
@@ -1329,7 +1329,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             for(const k in s.keys)delete s.keys[k];const y=st.pos.y;face(1,-0.17);st.vel.set(0,0,0);st.w.set(0,0,0);st.thr=1;const a0=along();for(let t=0;t<30&&s.state==="fly";t+=dt){const sp=st.vel.length();s.stick.y=sp>24?0.35:0.1;r.set(1,0,0).applyQuaternion(st.q);{const o=across()-q0,vo=st.vel.x*-dn[1]+st.vel.z*dn[0];s.stick.x=clampN(st.wheels?-0.08*o-0.35*vo:-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);}s.tick(dt);const agl=st.pos.y-g(st.pos.x,st.pos.z);if(!off&&st.wheels===0&&agl>rideHeight()+2)off={run:+(along()-a0).toFixed(0),v:+sp.toFixed(1)};if(off)low=Math.min(low,agl);if(along()>1200)break;}
             off=Object.assign(off||{},{creep:+creep.toFixed(2),end:s.state+(s.state==="fly"?"":" "+(document.querySelector("#crashWhy")||{}).textContent+" at "+along().toFixed(0)+"/"+across().toFixed(0)),low:+low.toFixed(1)});}
             out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});delete s.keys.Space;}
-            s.save.at=keep;s.save.plane=kp;s.spec();s.respawn();return out;});
+            s.save.at=keep;s.save.plane=kp;s.spec();refreshLand();s.respawn();return out;});
         const good = q => q.touch && q.stop === "fly" && q.roll < 90 && q.off.creep < 1.5 && q.off.end === "fly" && q.off.run < 200;
         check("the Blank's high meadow can be landed on and left again", r.length === 6 && r.every(good), r.map(q => `${q.plane} ${q.touch ? `${q.roll} m to a stop` : "never down"}${q.off && q.off.run ? `, off in ${q.off.run} m` : `, ${q.why || (q.off && q.off.end)}`}`).join("; "));
     }
