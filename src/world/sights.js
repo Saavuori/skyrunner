@@ -53,13 +53,15 @@ export function placeSolid(T, x, y, z, m = 0) {
     return null;
 }
 const floorAt = (f, a, b) => { const k = f[6] ? (b - f[1]) / (f[3] - f[1]) : (a - f[0]) / (f[2] - f[0]); return f[4] + (f[5] - f[4]) * Math.min(1, Math.max(0, k)); };
-// the highest floor of the place at a point that is no higher than `top`, or null
+// the highest floor of the place at a point that is no higher than `top`, or null (a floor carries a foot EDGE m past its end:
+// nobody falls between two lengths of a boardwalk)
+const EDGE = 0.08;
 export function placeFloor(T, x, z, top = Infinity) {
     let best = null;
     for (const q of T.pieces) {
-        if (Math.abs(x - q.x) > q.shape.r || Math.abs(z - q.z) > q.shape.r) continue;
+        if (Math.abs(x - q.x) > q.shape.r + EDGE || Math.abs(z - q.z) > q.shape.r + EDGE) continue;
         const [a, b] = into(q, x, z);
-        for (const f of q.shape.floors) if (a >= f[0] && a <= f[2] && b >= f[1] && b <= f[3]) { const y = q.y + floorAt(f, a, b); if (y <= top && (best === null || y > best)) best = y; }
+        for (const f of q.shape.floors) if (a >= f[0] - EDGE && a <= f[2] + EDGE && b >= f[1] - EDGE && b <= f[3] + EDGE) { const y = q.y + floorAt(f, a, b); if (y <= top && (best === null || y > best)) best = y; }
     }
     return best;
 }
