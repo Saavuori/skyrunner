@@ -1,7 +1,7 @@
 // ---------- where things are on each airframe ----------
 // The three landplanes share one layout (the pilot's eye, the cameras on the airframe, what the hangar looks at), which
 // is written where it is used. An aircraft shaped differently has its own here: the Tide Runner, with its engine
-// behind the cabin, its low nose and its short legs, the Jet Runner, and the open Loop Runner. Metres in the aircraft's frame: x right, y up, z aft.
+// behind the cabin, its low nose and its short legs, the Jet Runner, the open Loop Runner, and the Swift Runner. Metres in the aircraft's frame: x right, y up, z aft.
 export const FRAMES = {
     tide: {
         // the tyres' bottoms with the legs at full reach (src/data/hull.js gear.at)
@@ -50,6 +50,18 @@ export const FRAMES = {
         focus: { engine: { at: [0, 0, -1.4], d: 4.2, el: 0.2, az: -0.7 } },
         // the usual dials, with the load on the wings in place of the climb (ui/panel.js)
         panel: "aero",
+    },
+    swift: {
+        tyre: -1.33, nose: -1.28,
+        eye: { eye: [0, 0.8, 0.75], at: [0, -0.3, -9] },
+        mounts: {
+            wing: { eye: [-4.7, 0.6, 3.0], at: [-0.1, 0.35, -1.6], span: true },
+            tail: { eye: [0, 2.5, 5.6], at: [0, 0.7, -5] },
+            nose: { eye: [0.5, 0.75, -4.0], at: [0, 0.6, 1.5] },
+        },
+        focus: { engine: { at: [0, -0.1, -2.1], d: 4.8, el: 0.2, az: -0.7 } },
+        // the usual dials for higher speeds: how far the airspeed's goes and its white, green and yellow arcs (kt), and the climb's (ft/min)
+        speeds: { to: 300, arcs: [[45, 110], [55, 210], [210, 280]] }, climb: 6000,
     },
 };
 const NONE = {};

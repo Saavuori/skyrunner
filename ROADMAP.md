@@ -21,6 +21,19 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Swift Runner: a racer with one big engine (23 December 2026)
+
+The fastest of the propeller aircraft, free to choose: 220 kt (the Sky Runner 126, the Jet Runner 272), about 3,400 ft/min, off the
+ground in 138 m, stopped in about 220 m on a hard strip and 260 m on gravel.
+
+- **Steady at speed:** its tail trims itself (`air.level`), so that it flies on with the stick let go at any speed instead of
+  pulling up; full back is about 4.5 g. The other aircraft fly as before.
+- **Folding wheels** on an aircraft that is not a jet (`body.wheels`): away above 50 m/s, out again below 46 or near the ground.
+- Its own model: a long nose with six short pipes a side, a clear canopy in front of a high back, tapered wings, green and cream.
+  The eye sees 10 degrees down over the nose. Under the dials a bare shelf waits for working buttons.
+- The airspeed dial and the climb dial take their scales from the aircraft (`plane/frame.js`).
+- Tests: `tests/swift.js`.
+
 ## The Loop Runner: an open aerobatic biplane (23 December 2026)
 
 A small biplane for one, free to choose like the others: 119 kt flat out, about 2,450 ft/min, off the ground in 83 m.

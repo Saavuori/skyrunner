@@ -100,6 +100,22 @@
       "size": 487832
     },
     {
+      "id": "aircraft.swift",
+      "path": "aircraft/swift.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 662440
+    },
+    {
+      "id": "aircraft.swift.lod1",
+      "path": "aircraft/swift_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 420060
+    },
+    {
       "id": "env.palm_a",
       "path": "env/vegetation/palm_a.glb",
       "kind": "gltf",

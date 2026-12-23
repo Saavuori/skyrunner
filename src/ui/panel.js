@@ -112,16 +112,17 @@ function drawJet(kt, alt, fpm, pitch, roll) {
 }
 const state0 = m => m > 99 ? "99+ min" : Math.round(m) + " min left";
 let gNeedle = 1;
+const SPEEDS = { to: 160, arcs: [[40, 85], [48, 125], [125, 150]] };
 export function drawPanel(kt, alt, fpm, pitch, roll) {
-    const kind = frameOf(save.plane).panel;
+    const { panel: kind, speeds: K = SPEEDS, climb: VS = 2000 } = frameOf(save.plane);
     if (kind === "jet" || kind === "aoa") return (kind === "jet" ? drawJet : drawBoat)(kt, alt, fpm, pitch, roll);
     const g = pctx, R = 96, xs = [125, 318, 512, 706, 899], cy = 100;
     const bg = g.createLinearGradient(0, 0, 0, 300); bg.addColorStop(0, "#2c2f33"); bg.addColorStop(1, "#1d1f22"); g.fillStyle = bg; g.fillRect(0, 0, 1024, 300);
     // airspeed
     gauge(xs[0], cy, R, "KNOTS");
-    const asA = k => -2.6 + clamp(k, 0, 160) / 160 * 5.2;
-    for (const [a, b, c] of [[40, 85, "#e8e8e8"], [48, 125, "#2fbf4a"], [125, 150, "#e8c22a"]]) { g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); g.arc(xs[0], cy, R * 0.93, asA(a) - Math.PI / 2, asA(b) - Math.PI / 2); g.stroke(); }
-    ticks(xs[0], cy, R, -2.6, 2.6, 16, i => i * 10);
+    const asA = k => -2.6 + clamp(k, 0, K.to) / K.to * 5.2;
+    for (const [i, c] of ["#e8e8e8", "#2fbf4a", "#e8c22a"].entries()) { const [a, b] = K.arcs[i]; g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); g.arc(xs[0], cy, R * 0.93, asA(a) - Math.PI / 2, asA(b) - Math.PI / 2); g.stroke(); }
+    ticks(xs[0], cy, R, -2.6, 2.6, K.to > 160 ? 12 : 16, i => i * (K.to > 160 ? 25 : 10));
     needle(xs[0], cy, R * 0.8, asA(kt));
     // attitude
     g.save(); g.beginPath(); g.arc(xs[1], cy, R * 0.92, 0, 6.2832); g.clip();
@@ -145,8 +146,8 @@ export function drawPanel(kt, alt, fpm, pitch, roll) {
         ticks(xs[3], cy, R, gA(-5), gA(7), 12, i => i - 5); needle(xs[3], cy, R * 0.8, gA(gNeedle));
     } else {
         gauge(xs[3], cy, R, "VERT FT/MIN");
-        const vsA = v => -Math.PI / 2 + clamp(v, -2000, 2000) / 2000 * 2.7;
-        ticks(xs[3], cy, R, -Math.PI / 2 - 2.7, -Math.PI / 2 + 2.7, 8, i => Math.abs(i - 4) * 5);
+        const vsA = v => -Math.PI / 2 + clamp(v, -VS, VS) / VS * 2.7;
+        ticks(xs[3], cy, R, -Math.PI / 2 - 2.7, -Math.PI / 2 + 2.7, 8, i => Math.abs(i - 4) * VS / 400);
         needle(xs[3], cy, R * 0.8, vsA(fpm));
     }
     // engine

@@ -1959,7 +1959,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const ac = await page.evaluate(async () => {
         const s = window.__sky, out = {}, keep = s.save.plane, V = s.st.pos.constructor;
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
-        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift"]) {
             await s.wantModels(id);
             const R = s.rigFor(id), F = s.lodFor(id), o = out[id] = {};
             if (!R) { o.loaded = false; continue; }
@@ -1991,7 +1991,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // wheel's contact with the ground, in the plane's frame)
         const box = new (await import("three")).Box3();
         out.tyres = {};
-        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift"]) {
             s.save.plane = id; s.spec(); s.dress(s.save.up);
             const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
             P.position.set(0, 0, 0); P.quaternion.identity();
@@ -2013,7 +2013,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.seat = {};
         const T = await import("three"), rc = new T.Raycaster();
         const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift"]) {
             s.save.plane = id; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
             const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
             const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
@@ -2048,13 +2048,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         s.save.plane = keep; s.spec(); s.dress(s.save.up);
         return out;
     });
-    for (const id of ["runner", "bush", "twin", "tide", "jet", "loop"]) {
+    for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift"]) {
         const o = ac[id], m = o.moved || {};
         check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : id === "jet" ? 0 : 1) && o.panel && o.flown,
             o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
         check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "twin" ? "1,-1" : id === "jet" ? "" : "1"),
             `${JSON.stringify(m)}`);
-        if (id === "jet" || id === "loop") check(`the ${id} model wears no upgrade parts`, o.loaded && o.counts.ups === 0, `${o.counts && o.counts.ups} of them`);
+        if (id === "jet" || id === "loop" || id === "swift") check(`the ${id} model wears no upgrade parts`, o.loaded && o.counts.ups === 0, `${o.counts && o.counts.ups} of them`);
         else check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
             `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
     }
@@ -2799,13 +2799,17 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 JB.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; jet.draws++; } }); s.setCam("cockpit", true); run(2); jet.seat = JB.visible && !s.cockpit.visible && !s.boat.visible; s.setCam("chase", true); run(2);
                 // and the Loop Runner
                 s.save.plane = "loop"; s.spec(); s.dress(); s.respawn(); run(3); const LB = s.likeness, loop = { shown: s.modelRoot() === LB && LB.visible, draws: 0, state: s.state }; LB.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; loop.draws++; } });
+                // and the Swift Runner, its wheels folding
+                s.save.plane = "swift"; s.spec(); s.dress(); s.respawn(); run(3); const swift = { shown: s.modelRoot() === LB && LB.visible, state: s.state }, lq = () => { const o = []; LB.traverse(x => { if (x.userData.fold) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); };
+                s.poseAircraft(s.REST, 0); const l0 = lq(); s.poseAircraft({ ...s.REST, gear: 0 }, 0); swift.moves = l0 !== lq();
                 s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible; jet.gone = !JB.visible; loop.gone = !LB.visible;
-                return { tide, jet, loop, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+                return { tide, jet, loop, swift, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
             });
             check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
             check("without its model the flying boat has a likeness made in code", fb.tide.shown && fb.tide.moves && fb.tide.seat && fb.tide.gone && fb.tide.draws < 60 && fb.tide.state === "fly", JSON.stringify(fb.tide));
             check("without its model the jet has a likeness made in code", fb.jet.shown && fb.jet.moves && fb.jet.seat && fb.jet.gone && fb.jet.draws < 60 && fb.jet.state === "fly", JSON.stringify(fb.jet));
             check("without its model the Loop Runner has a likeness made in code", fb.loop.shown && fb.loop.gone && fb.loop.draws < 60 && fb.loop.state === "fly", JSON.stringify(fb.loop));
+            check("without its model the Swift Runner has a likeness made in code", fb.swift.shown && fb.swift.moves && fb.swift.state === "fly", JSON.stringify(fb.swift));
             check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }
@@ -3167,6 +3171,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         { const { fly, judge } = require("./jet.js"); judge(await page.evaluate(fly), check); }
         // the Loop Runner: its rolls, loops and spins (tests/loop.js)
         { const { fly, judge } = require("./loop.js"); judge(await page.evaluate(fly), check); }
+        // the Swift Runner: its speed, its wheels (tests/swift.js)
+        { const { fly, judge } = require("./swift.js"); judge(await page.evaluate(fly), check); }
         // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
         // a float target at 1,024 points and read back, against the model the floats ride
         const gpu = await page.evaluate(async () => {
