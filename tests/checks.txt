@@ -45,6 +45,9 @@ the bush plane is the short-field one
 every aircraft glides like a light plane, the bush plane slowest in the cruise
 the flying boat is slow, carries less, and mushes where the others stall
 the twin carries more and takes more crosswind
+every aeroplane climbs hard at full power, slow with a notch of flap too, and stays cool
+an old save's engine upgrades add to the climb without doubling it
+full power with full flaps never carries the nose to the stall
 replays play back and return
 slow frames lower the resolution
 the service worker caches every module

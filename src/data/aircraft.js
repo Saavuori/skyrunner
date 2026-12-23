@@ -1,20 +1,21 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 6;
+export const VERSION = 7;
 
 // The Sky Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
 // The drag and the propeller (flight/aero.js): cd0, the drag coefficient that doesn't depend on lift (the fixed gear,
 // struts and skin), and k, the drag that grows with the square of the lift; together they give a best glide of about
 // 10 to 1 with the engine idling, as a fixed-gear high-wing plane has. propV: the airspeed (m/s) at which the
-// propeller stops pushing at full power. prop: the drag area (m²) of the propeller when the engine no longer drives
+// propeller stops pushing at full power: a strong, fine-pitched bush propeller, which climbs hard and gains little
+// at the top. prop: the drag area (m²) of the propeller when the engine no longer drives
 // it, at idle or stopped: the windmilling disc that slows the plane as soon as the throttle closes. fuse: the side
 // area (m²) of the fuselage and fin that a sideways airflow meets, so a plane skidding sideways slows like a plate.
 // rudder: how hard full rudder swings the nose, against the fin's pull back into the airflow (flight/physics.js):
 // full rudder holds about 15° of sideslip, as a light plane's does, a little more slow at full power, where the
 // propeller's slipstream blows over the rudder. floats: 1 with the Floats upgrade fitted (data/upgrades.js, data/sea.js).
-export const BASE = { thrust: 3000, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 0.8, crates: 4, cd0: 0.032, k: 0.055, propV: 112, prop: 0.25, fuse: 6, rudder: 1.6, floats: 0 };
+export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 0.8, crates: 4, cd0: 0.032, k: 0.055, propV: 90, prop: 0.25, fuse: 6, rudder: 1.6, floats: 0 };
 
 // The aircraft: the upgrades apply to whichever one you fly. Each one's numbers scale the Sky Runner's:
 //   mass (kg, empty), S wing area, flap lift per notch, drag (the lift-free drag, cd0), thrust, prop (the idle

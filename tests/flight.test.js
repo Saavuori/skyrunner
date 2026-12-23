@@ -343,6 +343,44 @@ function helpers() {
             }
             return { kt: s.st.ias * KT, dh: s.st.pos.y - 800, vs: s.st.vel.y * 196.85 };
         },
+        // a steady climb at full power and the airspeed kt with the flaps at a notch, held with the elevator by a gentle
+        // pilot: ft/min over the last 15 s of 75, and where the engine's heat settles
+        climb(kt, flaps = 0) {
+            reset({ assist: false });
+            inAir(600, kt / KT);
+            s.st.thr = s.st.rpm = 1; s.st.fuel = 999; s.st.flaps = s.st.flapPos = flaps;
+            const dt = 1 / 60, f = new s.st.pos.constructor();
+            let want = 0.15, y = 0, v = 0, n = 0;
+            for (let i = 0; i < 75 * 60; i++) {
+                const e = s.st.ias - kt / KT, p = Math.asin(f.set(0, 0, -1).applyQuaternion(s.st.q).y);
+                want = Math.max(-0.2, Math.min(0.7, want + 0.012 * e * dt));
+                s.stick.y = Math.max(-1, Math.min(1, 5 * (want + 0.03 * e - p) - s.st.w.x));
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (i === 60 * 60) y = s.st.pos.y;
+                if (i >= 60 * 60) { v += s.st.ias; n++; }
+            }
+            return { fpm: (s.st.pos.y - y) / 15 * 196.85, kt: v / n * KT, cht: s.st.cht, hot: s.st.hot };
+        },
+        // an approach with full flaps and a little power, then full power with the stick left where it was: how far the
+        // nose rises in 15 s, the slowest it gets, and how near the wing comes to its stall
+        goAround(kt) {
+            reset({ assist: false });
+            inAir(600, kt / KT);
+            s.st.thr = s.st.rpm = 0.35; s.st.fuel = 999; s.st.flaps = s.st.flapPos = 2;
+            const dt = 1 / 60, f = new s.st.pos.constructor(), out = { pitch: -90, kt: 999, alpha: -90 };
+            for (let i = 0; i < 55 * 60; i++) {
+                const p = Math.asin(f.set(0, 0, -1).applyQuaternion(s.st.q).y);
+                if (i < 40 * 60) s.stick.y = Math.max(-1, Math.min(1, 5 * (Math.max(-0.2, Math.min(0.2, -0.06 + 0.03 * (s.st.ias - kt / KT))) - p) - s.st.w.x));
+                else s.st.thr = 1;
+                s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
+                s.tick(dt);
+                if (s.state !== "fly") return null;
+                if (i >= 40 * 60) { out.pitch = Math.max(out.pitch, p * 180 / Math.PI); out.kt = Math.min(out.kt, s.st.ias * KT); out.alpha = Math.max(out.alpha, s.st.alpha * 180 / Math.PI); }
+            }
+            return out;
+        },
         // the trim keys wind the trim, and without assists it stays put on the ground
         trimKeys() {
             reset({ assist: false });
@@ -752,6 +790,23 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `paved take-off ${m(P.tide.paved)} m, held up at idle it never reaches the angle where the others let go, ${topOf(P.tide).toFixed(0)} kt flat out, ${glideOf(P.tide).toFixed(1)} to 1 idling, ${P.tide.crates} crates`);
     check("the twin carries more and takes more crosswind", P.twin.paved && P.twin.crates === P.runner.crates + 4 && P.twin.cap > P.runner.cap * 1.5 && P.twin.side > P.runner.side * 1.3 && P.twin.vs > P.runner.vs,
         `paved take-off ${m(P.twin.paved)} m, ${P.twin.crates} crates, ${P.twin.cap.toFixed(0)} L, crosswind limit ${P.twin.side.toFixed(2)} m/s, stall ${P.twin.vs.toFixed(0)} kt`);
+    // the climb: strong enough to be fun, at best speed and slow with a notch of flap; the engine never near its red line
+    const BEST = { runner: 71, bush: 65, tide: 62, twin: 74 }, LEAST = { runner: 1500, bush: 1650, tide: 1400, twin: 1900 }, SLOW = { runner: 56, bush: 47, tide: 51, twin: 60 }, up = {};
+    for (const id of Object.keys(BEST)) up[id] = await page.evaluate(({ id, best, slow }) => {
+        const s = __sky, had = s.save.up.engine; s.save.plane = id; s.save.up.engine = 0; s.spec();
+        const out = { best: T.climb(best), notch: T.climb(55, 1), around: T.goAround(slow) };
+        s.save.up.engine = 5; s.spec(); out.full = T.climb(best);
+        s.save.up.engine = had; s.save.plane = "runner"; s.spec();
+        return out;
+    }, { id, best: BEST[id], slow: SLOW[id] });
+    const ids = Object.keys(BEST), fpm = r => r ? Math.round(r.fpm) : 0;
+    check("every aeroplane climbs hard at full power, slow with a notch of flap too, and stays cool", ids.every(id => { const u = up[id]; return u.best && u.notch && Math.abs(u.best.kt - BEST[id]) < 2 && Math.abs(u.notch.kt - 55) < 2
+        && u.best.fpm > LEAST[id] && u.best.fpm < LEAST[id] * 1.3 && u.notch.fpm > LEAST[id] * 0.85 && Math.max(u.best.cht, u.notch.cht) < 230 && u.best.hot === 1; }),
+        ids.map(id => `${id}: ${fpm(up[id].best)} ft/min at ${BEST[id]} kt, ${fpm(up[id].notch)} at 55 kt with a notch, ${up[id].best ? up[id].best.cht.toFixed(0) : "?"}°C`).join("; "));
+    check("an old save's engine upgrades add to the climb without doubling it", ids.every(id => up[id].full && up[id].full.fpm > up[id].best.fpm * 1.2 && up[id].full.fpm < up[id].best.fpm * 1.5),
+        ids.map(id => `${id}: ${fpm(up[id].full)} ft/min with all five steps`).join("; "));
+    check("full power with full flaps never carries the nose to the stall", ids.every(id => { const g = up[id].around; return g && g.pitch < 30 && g.alpha < 8 && g.kt > SLOW[id] - 8; }),
+        ids.map(id => { const g = up[id].around; return g ? `${id}: hands off from ${SLOW[id]} kt the nose rises to ${g.pitch.toFixed(0)}°, ${g.kt.toFixed(0)} kt at the slowest, ${g.alpha.toFixed(0)}° to the air` : `${id}: crashed`; }).join("; "));
     }
 
 
