@@ -61,6 +61,7 @@ a new game reveals only its home strip and the leads to the next islands
 sighting, charting and visiting take their actions, in order
 discovery states never go back
 flying low over a place charts it in the real flight loop
+charting the island you are heading for says so before the approach's message
 developer mode's map shows every place and changes nothing
 developer mode teleports to a strip and into the air anywhere
 developer mode shows the Stone Choir and teleports over it clear of the stones

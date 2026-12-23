@@ -928,14 +928,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // the real flight: over Gull Rock, low, for a few seconds, from a save that has only sighted it
         const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest }));
         Object.assign(sv, { places: { "home.island.00": 3, [is1.id]: D.SIGHTED }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null });
-        const y = s.landH(is1, is1.x, is1.z) + 250, over = () => {
-            s.respawn(); s.setWeather("calm"); s.setWind(0);
-            s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
-        };
-        // (the first time near a charted strip the plane is heading for, the "On final" cue takes the message's place, once
-        // for each strip: it is had here first, with Gull Rock charted, so that the message read below is the charting's)
-        sv.places[is1.id] = D.CHARTED; over(); for (let i = 0; i < 6; i++) s.tick(1 / 60);
-        s.tracks.dropTrack(); sv.places = { "home.island.00": 3, [is1.id]: D.SIGHTED }; over();
+        s.respawn(); s.setWeather("calm"); s.setWind(0);
+        const y = s.landH(is1, is1.x, is1.z) + 250;
+        s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
         for (let i = 0; i < 60 * (DD.CHART.hold + 1.5); i++) s.tick(1 / 60);
         out.flown = { lv: D.level(sv, is1.id), found: (s.tracks.live || { found: [] }).found.join(), msg: document.getElementById("msg").textContent, y: Math.round(s.st.pos.y) };
         out.saved = JSON.parse(localStorage.getItem("skyrunner-v2-slot0") || "{}").places;
@@ -950,6 +945,25 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `charted, then asked to be sighted or unknown: ${disc.back.join()}; visited, then charted: ${disc.after.join()}; an islet charts but is never visited: ${disc.islet.join()}`);
     check("flying low over a place charts it in the real flight loop", disc.flown.lv === 2 && disc.flown.found.includes("home.island.01") && /Charted/.test(disc.flown.msg) && disc.saved && disc.saved["home.island.01"] === 2,
         `state ${disc.flown.lv} at ${disc.flown.y} m, found on this flight: ${disc.flown.found}; "${disc.flown.msg}"; saved as ${disc.saved && disc.saved["home.island.01"]}`);
+    // charting the island you are heading for also starts the approach to it: both messages are shown, one after the other.
+    // In a new game on a page of its own: the approach's message comes only the first time near a strip
+    const nw = await browser.newPage({ viewport: { width: 640, height: 360 } });
+    nw.on("pageerror", e => errors.push(e.message));
+    await nw.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    await openGame(nw, `http://localhost:${srv.address().port}/index.html?noenv`);
+    const both = await nw.evaluate(() => {
+        window.__raf(performance.now());
+        const s = __sky, is1 = s.island(1), msg = document.getElementById("msg"), seen = [];
+        s.respawn(); s.setWeather("calm"); s.setWind(0);
+        s.st.pos.set(is1.x, s.landH(is1, is1.x, is1.z) + 250, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
+        const t0 = s.st.t;
+        for (let i = 0; i < 60 * 12; i++) { s.tick(1 / 60); const b = msg.querySelector("b"), m = b ? b.textContent : ""; if (m && (!seen.length || seen[seen.length - 1].m !== m)) seen.push({ m, t: s.st.t - t0 }); }
+        return { seen, state: s.state };
+    });
+    await nw.context().close();
+    const ch = both.seen.findIndex(e => e.m === "Charted: Gull Rock"), fin = both.seen[ch + 1];
+    check("charting the island you are heading for says so before the approach's message", ch >= 0 && !!fin && fin.m === "On final" && Math.abs(fin.t - both.seen[ch].t - 5) < 0.1 && both.seen.filter(e => e.m === "On final").length === 1,
+        `${both.seen.map(e => `"${e.m}" at ${e.t.toFixed(1)} s`).join(", ")}; ${both.state}`);
 
     // the map: opens from the hub (its area's button, the small copy, a place in the list) and from the pause menu in
     // flight; Escape and ✕ close it; the destination panel shows only what is known; a destination can be picked
