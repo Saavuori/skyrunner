@@ -38,6 +38,16 @@ minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft
   the flight model's wheels are always out, so nobody can land without them.
 - Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
 
+## A sea with some size (23 December 2026)
+
+The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
+
+- **Heights** (wind sea and swell together): calm nearly flat as before (0.15 m), hazy 0.6 m, fair about 1 m, scattered clouds about 1.5 m, showers about 2 m. Most of it is a long swell, so an aircraft rides over it instead of being hammered.
+- **Sets.** `fan` (new, by weather) spreads the four swells wider round their common direction, so crests come in sets, begin and end, instead of running as even lines.
+- **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
+- The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
+- **The wind's streaks** come in bunches; one and the same streak used to stand in a row every 11 m.
+
 ## The Tide Runner lands without being thrown up (23 December 2026)
 
 A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw it as much as 15 m high. It then stalled and fell on its bow, now and then hard enough to break the hull.
