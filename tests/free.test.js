@@ -160,6 +160,39 @@ async function freeTest(browser, base, check, openGame) {
     check("the map guides you to a place, or starts you from it", map.guide.to === "Coral Cay" && map.guide.moved === 0 && map.guide.wind === 4 && map.guide.appr && map.start.at === "home.strip.easy.02" && map.start.state === "fly" && !map.start.open,
         `guided to ${map.guide.to} in the air, the wind still ${map.guide.wind} m/s; Start from here → ${map.start.at}`);
 
+    // the last landing watched again from the card: it plays to its end, or a tap ends it, and the card works as before
+    const again1 = await p.evaluate(() => {
+        const s = __sky, out = {};
+        s.save.plane = "runner"; s.save.at = "home.strip.00"; s.free.flyNow(); F.frames(40, 1 / 30); F.land("home.strip.00"); out.short = s.REC.len;
+        // (land ticks the flight alone; the recording is the frame loop's)
+        for (let i = 0; i < 80; i++) s.recTick(0.05);
+        s.free.open("landed"); F.click("#flyReplay"); out.playing = [s.state, s.rp.on, F.on()].join();
+        F.frames(4); for (let i = 0; i < 3000 && s.rp.on; i++) F.frames(1, 1 / 30);
+        out.ended = [s.state, s.rp.on, F.on()].join();
+        F.click("#flyReplay"); F.frames(10); s.endReplay(); out.cut = [s.state, s.rp.on, F.on()].join();
+        F.click('#pFly [data-plane="bush"]'); F.click("#flyGo"); F.frames(1); out.after = [s.state, s.save.plane, F.on()].join();
+        return out;
+    });
+    check("the landing can be watched again from the card", again1.playing === "replay,true," && again1.ended === "paused,false,pFly" && again1.cut === again1.ended && again1.after === "fly,bush,", `playing: ${again1.playing}; at its end: ${again1.ended}; cut short: ${again1.cut}; then Fly: ${again1.after}`);
+
+    // the mainland: from the list and from the map, a landing there, and back to the islands in another aircraft
+    await p.waitForFunction(() => __sky.free.starts().some(([g]) => g === "The mainland"), null, { timeout: 120000, polling: 250 }).catch(() => {});
+    const over = await p.evaluate(() => {
+        const s = __sky, out = {}, choose = (box, v) => { const e = document.querySelector(box + " select"); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); };
+        F.click("#pause"); F.click("#bMenu");
+        const o = document.querySelector('#pMenu optgroup[label="The mainland"] option'); if (!o) return { none: true };
+        choose("#pMenu", o.value); F.click("#bPlay"); F.frames(3);
+        const up = () => ({ at: s.save.at, state: s.state, wheels: s.st.wheels, gen: !!s.islandOf(s.save.at).gen });
+        out.gate = o.value; out.list = up(); out.land = F.land(o.value).panel;
+        F.click('#pFly [data-plane="twin"]'); choose("#pFly", "home.strip.03"); F.click("#flyGo"); F.frames(3); out.home = { ...up(), plane: s.save.plane };
+        F.click("#pause"); F.click("#bMap"); F.click("#mapOver"); F.frames(3); out.map = up();
+        F.click("#pause"); F.click("#bMap"); F.click("#mapOver"); F.frames(3); out.back = up();
+        return out;
+    });
+    const stands = (u, at) => u.at === at && u.state === "fly" && u.wheels >= 2;
+    check("the mainland can be flown from, by the list and by the map, and left again", !over.none && stands(over.list, over.gate) && over.list.gen && over.land === "pFly" && stands(over.home, "home.strip.03") && over.home.plane === "twin" && stands(over.map, over.gate) && stands(over.back, "home.strip.00"),
+        over.none ? "its first strip never joined the list" : `list → ${over.list.at}, landed (${over.land}); then the ${over.home.plane} at ${over.home.at}; map → ${over.map.at} → ${over.back.at}`);
+
     // the hidden islands are still found: a secret says its line, and nothing of a reward
     const secret = await p.evaluate(() => {
         const s = __sky, before = s.free.starts().map(([g]) => g).join(), isle = s.epic.epicIsle("veilcrown"), pl = isle.main, out = { before };

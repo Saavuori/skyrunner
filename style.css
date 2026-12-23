@@ -327,6 +327,7 @@ body.editing #trim{display:flex}
 #mapLayers input{width:24px;height:24px;flex:none;accent-color:var(--gold)}
 #mapLayers span{display:flex;flex-direction:column}#mapLayers b{font:15px "Russo One",sans-serif}#mapLayers i{font-style:normal;font-size:12.5px;color:rgba(255,255,255,.7)}
 #mapNote{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 64px);left:max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:4px;max-width:min(420px,calc(100vw - 90px));pointer-events:none}
+#mapOver{pointer-events:auto;align-self:flex-start;min-height:46px;background:rgba(11,34,54,.92)}#mapOver[hidden]{display:none}
 #mapNote span{background:rgba(11,34,54,.82);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;color:#d8ecff}
 #mapZoom{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 #mapFoot{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:calc(100vw - 90px)}

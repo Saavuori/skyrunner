@@ -3,8 +3,8 @@ import { AC, FREE, devMode, save } from "../progress.js";
 import { groundOver, homePlaces } from "../devmode.js";
 import { teleportAir, teleportStrip } from "../game.js";
 import { homeFrame, latLon } from "../world/planet.js";
-import { nearPlaces } from "../world/fields.js";
-import { TYPE_NAMES, byId, islandOf, landH } from "../world/islands.js";
+import { FD, nearPlaces } from "../world/fields.js";
+import { TYPE_NAMES, byId, island, islandOf, landH } from "../world/islands.js";
 import { CHARTED, SIGHTED, UNKNOWN, VISITED, STATES, aim, bearing, candidates, compass, isLead, leadArea, leadOf, level, placeId, tally } from "../discovery.js";
 import { REGION } from "../data/settlements.js";
 import { live as liveTrack, points } from "../tracks.js";
@@ -597,6 +597,10 @@ export function openAtlas(opts = {}) {
     $("mapLayers").hidden = true; $("mapLayers").innerHTML = layersHtml();
     size();
     $("mapTitle").firstElementChild.textContent = genSide() ? "Chart · the mainland" : "Chart · home archipelago";
+    // free flying: a chart shows one side of the ocean, so one button starts from the other
+    const over = FREE && opts.onStart ? genSide() ? island(0) : FD.gateway : null;
+    $("mapOver").hidden = !over;
+    if (over) { $("mapOver").textContent = over.gen ? `To the mainland: ${over.name}` : `To the islands: ${over.name}`; $("mapOver").onclick = () => leave(() => opts.onStart(over.rw.id)); }
     buildModel(); buildFog();
     counts(); sheet();
     fitAll();

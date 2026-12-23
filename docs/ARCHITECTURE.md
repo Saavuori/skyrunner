@@ -205,7 +205,7 @@ With `FREE` false nothing below runs. With it true:
 - **An arrival** (`arriveFree` in `game.js`) logs the flight and the finds and opens `#pFly` in place of the hub. `spawnOn`
   builds the islands round any starting strip (`landNear`, as developer mode does). `tick.js` fills the tank at any stop.
 - **The map** (`ui/atlas.js`) leaves out its services, deliveries and ownership, and gets two actions, *Guide me there*
-  (`guideTo`) and *Start from here*.
+  (`guideTo`) and *Start from here*; `#mapOver` starts from the other side of the ocean.
 - **Texts** differ where they would name something that isn't there; in `index.html`, `.full-only` and `.free-only`.
 
 ## Save
