@@ -752,7 +752,7 @@ export function validateContent(C = CONTENT) {
             for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
             for (const [i, t] of (I.trails || []).entries()) { if (typeof t[0] !== "string" || typeof t[t.length - 1] !== "string") bad(`${w}.trails[${i}]`, "runs from a haunt to a haunt"); t.forEach((p, j) => { if (typeof p === "string") { if (!haunts[p]) bad(`${w}.trails[${i}][${j}]`, `${p} is not a haunt`); } else pt(`${w}.trails[${i}][${j}]`, p); }); }
             for (const [i, h] of (I.herds || []).entries()) {
-                const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; }
+                const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);
                 int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 10);
                 if (h.haunts) { if (!h.haunts.length) bad(k, "needs a haunt"); for (const q of h.haunts) if (!haunts[q]) bad(k, `${q} is not a haunt`); } else { pt(`${k}.at`, h.at); if (h.rings) h.rings.forEach((q, j) => { pt(`${k}.rings[${j}]`, q); num(`${k}.rings[${j}].r`, q[3], 60, 1500); }); else num(`${k}.r`, h.r, 50, 3000); }
             }

@@ -424,6 +424,7 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   turn the head). The scales come from `Tex.beads` in `creature_skin.py`: seeds moved into even places first, so they are round and of one size.
 - **`life/nearby.js`**: `NEARBY` puts groups on the start islands, which have no `epic` view. It gives `creatures.js` the same few things an authored island's
   view does (the ground, the water, who lives there), so there is one system. Home Key has all three kinds, within a short walk of the strip.
+- **Pairs:** a tier's `share` thins the iguanas' groups; the dragons' herds have `least: 2` (`data/epic.js`), so a pair stays a pair everywhere.
 - **The budget:** `LIZARD.budget.triangles`, the worst one group and its perches can cost, is checked by `tests/flight.test.js`.
 - **The art:** `art/scripts/creature_lizard.py` (the clips of any lizard from a table), `creature_def_dragon.py`, `creature_def_iguana.py` (both
   kinds; `creature_def_iguana_shore.py` asks it for the second), `creature_perch.py` with `creature_def_searock.py` and `creature_def_driftlog.py`.

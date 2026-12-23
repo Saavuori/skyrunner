@@ -1262,7 +1262,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const art = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")), dt = 1 / 20, bad = [], said = [], cost = [], wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
         const near = K.NEARBY.map(q => { const is = I0.island(q.island), ground = (x, z) => I0.landH(is, x, z); return { key: "isle " + q.island, D: { ...q, R: is.R }, C: { ground, water: (x, z) => ground(x, z) < 0 ? 0 : null }, strips: [{ x: is.rw.x - is.x, z: is.rw.z - is.z, dx: is.rw.dx, dz: is.rw.dz, len: is.rw.len }] }; });
         const far = ["blank", "veilcrown"].map(k => { const e = E.epicIsle(k); return { key: k, D: { ...e.D, herds: e.D.herds.filter(h => K.SPECIES[h.species].lizard) }, C: e.C, strips: e.D.places.map(p => ({ x: p.x, z: p.z, dx: Math.sin(p.hdg * Math.PI / 180), dz: -Math.cos(p.hdg * Math.PI / 180), len: p.len })), trails: e.D.trails }; });
-        let slid = 0, steps = 0, spun = 0, groups = 0, fled = 0, iguanas = 0, home = 0, hisses = 0, dragons = 0, closest = 9, alike = 0, rushes = 0, yields = 0; const visits = [];
+        let slid = 0, steps = 0, spun = 0, groups = 0, fled = 0, iguanas = 0, home = 0, hisses = 0, dragons = 0, closest = 9, alike = 0, rushes = 0, yields = 0; const visits = [], few = [];
         for (const I of [...near, ...far]) {
             const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), twin = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), was = new Map();
             if (JSON.stringify(w.agents.map(a => [a.x, a.z, a.size])) !== JSON.stringify(twin.agents.map(a => [a.x, a.z, a.size]))) bad.push(`${I.key}: not the same start`);
@@ -1317,6 +1317,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("the big lizards: iguanas slip into the water and come home, dragons stay, hiss and stop short, and no foot slides", !bad.length && slid < steps * 0.002 && !spun && fled > iguanas * 0.6 && home > iguanas * 0.9 && hisses >= dragons * 2 && rushes >= dragons && yields > 0 && closest >= 1.9 && !alike,
             `${groups} groups; ${fled} of ${iguanas} iguanas made off, ${home} are back; ${hisses} hisses from ${dragons} places of dragons, ${rushes} rushes, never nearer than ${closest.toFixed(2)} m in one (${visits.join("; ")}); ${slid} of ${steps} steps slid${bad.length ? "; " + bad.slice(0, 5).join(", ") : ""}`);
+        // the dragons are few and what one comes to see: a lighter tier's share thins the iguanas, never a pair of dragons
+        for (const I of [...near, ...far]) for (const share of [0.7, 0.55]) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77, share });
+            I.D.herds.forEach((q, i) => { if (q.n <= 2 && w.herds[i].all.length !== q.n) few.push(`${I.key} ${q.species}: ${w.herds[i].all.length} of ${q.n} at ${share}`); });
+            for (const a of w.agents) { const water = I.C.water(a.x, a.z); if (w.surface(a.x, a.z) < (water === null ? 0 : water) + 0.2) few.push(`${I.key} ${a.id} lies in the water at ${share}`); }
+        }
+        check("no tier's share thins a pair of dragons", !few.length, few.slice(0, 4).join(", ") || "whole at 0.7 (the headset) and 0.55 (Balanced)");
         check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,

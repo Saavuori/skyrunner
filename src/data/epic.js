@@ -173,7 +173,7 @@ export const ISLES = [
         haunts: { shallows: { at: [820, 420], r: 200, do: "drink" }, riverbank: { at: [-3557, 976], r: 20, do: "rest" }, blackrocks: { at: [-4010, 940], r: 20, do: "rest" }, dryslope: { at: [-3586, 760], r: 26, do: "rest" } }, trails: [],
         herds: [
             { species: "sauropod", n: 4, young: 1, haunts: ["shallows"], stay: true, hours: [4.5, 7.5] },
-            { species: "dragon", n: 2, haunts: ["dryslope"], stay: true }, { species: "iguana", n: 5, haunts: ["riverbank"], stay: true }, { species: "iguana_shore", n: 7, haunts: ["blackrocks"], stay: true },
+            { species: "dragon", n: 2, least: 2, haunts: ["dryslope"], stay: true }, { species: "iguana", n: 5, haunts: ["riverbank"], stay: true }, { species: "iguana_shore", n: 7, haunts: ["blackrocks"], stay: true },
         ],
         perches: [
             { id: "driftlog", at: [-3560.2, 972.9], hd: 4.59 }, { id: "driftlog", at: [-3550.5, 970.9], hd: 5.13 },
@@ -318,7 +318,7 @@ export const ISLES = [
             { species: "skysail", n: 9, at: [2700, -1500], rings: [[2550, -1500, 300, 260, 1], [2200, -1900, 380, 330, -1], [1500, 200, 260, 420, 1], [700, -2900, 420, 380, 1], [-2300, 2000, 360, 300, -1]] },
             { species: "marine", n: 3, at: [1050, 520], r: 480 },
             // (the big lizards: src/life/lizards.js. On the dry ground above the bar, by the river beside it, and at its mouth)
-            { species: "dragon", n: 2, haunts: ["barslope"], stay: true }, { species: "iguana", n: 6, haunts: ["barbank"], stay: true },
+            { species: "dragon", n: 2, least: 2, haunts: ["barslope"], stay: true }, { species: "iguana", n: 6, haunts: ["barbank"], stay: true },
             { species: "dragon", n: 1, haunts: ["mouthsand"], stay: true }, { species: "iguana_shore", n: 8, haunts: ["mouthrocks"], stay: true },
         ],
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
