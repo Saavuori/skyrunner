@@ -587,6 +587,12 @@ const SCENES = [
     { name: "219-isle-kettles", run: () => SH.isle([1000, 205, 2590], [885, 174, 2505], { clock: 11.5 }) },
     { name: "220-isle-widows-ledge", run: () => SH.isle([3860, 560, 640], [3540, 474, 240], { clock: 8 }) },
     { name: "221-isle-lake-shore", run: () => SH.isle([955, 294.5, 8], [-900, 430, 330], { clock: 7.4 }) },
+    // the forest's trees (src/data/scenery.js STANDS): in it, from its edge, 40 m over its tops, and from 300 m
+    { name: "224-isle-trees-ground", run: () => SH.isle([-2905, -1.8, 1290], [-2860, -9, 1230], { clock: 10.5, fov: 70 }) },
+    { name: "225-isle-trees-edge", run: () => SH.isle([-3420, -2.5, 1010], [-3300, -14, 960], { clock: 15.5, fov: 60 }) },
+    { name: "226-isle-trees-over40", run: () => SH.isle([-3130, -70, 1330], [-2850, -14, 1130], { clock: 9.5 }) },
+    { name: "227-isle-trees-over300", run: () => SH.isle([-3350, -320, 1650], [-2700, -10, 1000], { clock: 9.5 }) },
+    { name: "228-isle-trees-over300-grove", run: () => SH.isle([100, -320, 1650], [380, -10, 950], { clock: 15 }) },
     // on floats on the Mere, the Fang behind
     { name: "223-isle-floatplane", run: async () => { const s = __sky, up = s.save.up; up.floats = 1; s.spec(); s.dress(); await SH.isle([300, 291.9, 330], [420, 293.5, 262], { clock: 16.6, fov: 48 }); const st = s.st, C = s.freeCam.pos; s.freeCam.at.set(C.x + 500, 356, C.z - 330);
         s.state = "fly"; st.pos.set(C.x + 24, 291.6, C.z - 17); st.q.set(0, Math.sin(0.9), 0, Math.cos(0.9)); st.vel.set(0, 0, 0); st.thr = st.rpm = 0; SH.fly(4); SH.quiet(); } },

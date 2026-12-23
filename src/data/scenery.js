@@ -7,7 +7,8 @@
 // Placement is seeded per island from its own hashed seeds, so nothing here moves an island, a strip or a wind;
 // changing a number here changes where the scenery stands, so bump VERSION.
 // Version 5: the islands' undergrowth (UNDERGROWTH).
-export const VERSION = 5;
+// Version 6: the trees that differ in outline and size (art/scripts/env_trees.py), and the stands they grow in (STANDS).
+export const VERSION = 6;
 
 // Every model in assets/env/, by folder: each is "env.<name>" in assets/manifest.json (the tests check both ways)
 export const MODELS = {
@@ -17,6 +18,9 @@ export const MODELS = {
         "grass_meadow", "grass_tall", "grass_dry", "reeds_cattail", "flower_lupin", "flower_daisy", "flower_poppy", "flower_buttercup", "flower_fireweed",
         "flower_heather", "clover_patch", "fern_moss", "bush_berry", "bush_rose", "bush_juniper", "sapling_birch", "sapling_spruce", "log_fallen", "stump",
         "stones_scatter"],
+    // trees that differ in outline and size (art/scripts/env_trees.py): the tropical ones, then the colder and drier lands'
+    trees: ["tree_giant", "tree_umbrella", "tree_pole", "tree_spreading", "tree_forked", "tree_leaning", "tree_fig", "tree_vines", "tree_stilt", "tree_fern", "tree_tiered", "tree_young_a", "tree_young_b", "tree_dead",
+        "tree_oak_old", "tree_oak_tall", "tree_spruce_tall", "tree_spruce_broken", "tree_pine_flat", "tree_pine_mast", "tree_birch_clump", "tree_birch_weeping", "tree_acacia_low", "tree_acacia_tall"],
     rocks: ["boulder_granite_a", "boulder_granite_b", "boulder_basalt", "outcrop_basalt", "outcrop_granite", "cliff_chunk_a", "cliff_chunk_b", "cliff_chunk_c"],
     airfield: ["hangar", "terminal", "control_tower", "fuel_tank", "windsock", "papi", "runway_edge_light"],
     village: ["house_stilt", "house_tin_cottage", "house_tin_cottage_b", "house_concrete_a", "house_concrete_b", "chapel", "shop", "jetty", "lighthouse", "canoe_outrigger", "net_rack", "drums_cluster", "house_log_cabin", "house_adobe"],
@@ -89,6 +93,7 @@ export const STRIP_LOOK = {
 //   colour at the switch distance on High (measured with __sky.plantMatch(); the tests hold them to it).
 // impFlat: the same where the impostors aren't lit by their normal pictures (Balanced), but by one normal leaning up,
 //   which lights them more evenly (measured the same way on Balanced).
+// flower: now and then one stands in flower (BLOOM: what share of them; the colours are what its leaves' own are multiplied by).
 export const PLANTS = {
     palm_a: { kind: "palm", lod1: false, top: 13, imp: [0.66, 0.66, 0.68], impFlat: [0.45, 0.61, 0.46] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [0.71, 0.64, 0.71], impFlat: [0.59, 0.64, 0.59] },
     palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [0.7, 0.69, 0.75], impFlat: [0.29, 0.4, 0.35] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.63, 0.65, 0.67], impFlat: [0.11, 0.17, 0.19] },
@@ -96,6 +101,48 @@ export const PLANTS = {
     tree_flowering: { kind: "tree", top: 13.5, imp: [0.6, 0.58, 0.58], impFlat: [0.39, 0.39, 0.4] },
     shrub_round: { kind: "shrub", top: 2.9, imp: [0.62, 0.7, 0.71], impFlat: [0.42, 0.56, 0.59] }, shrub_flowering: { kind: "shrub", top: 2.7, imp: [0.53, 0.47, 0.35], impFlat: [0.53, 0.5, 0.32] },
     mangrove: { kind: "mangrove", top: 7, imp: [1.29, 1.13, 1.3], impFlat: [0.51, 0.64, 0.62] },
+    // (added at the end: a plant's number is its place in this list)
+    tree_giant: { kind: "tree", top: 44.8, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_umbrella: { kind: "tree", top: 27.1, flower: "pink", imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_pole: { kind: "tree", top: 25.0, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_spreading: { kind: "tree", top: 12.9, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_forked: { kind: "tree", top: 20.9, flower: "yellow", imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_leaning: { kind: "tree", top: 16.5, flower: "white", imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_fig: { kind: "tree", top: 21.8, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_vines: { kind: "tree", top: 30.0, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_stilt: { kind: "tree", top: 12.4, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_fern: { kind: "tree", top: 6.7, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_tiered: { kind: "tree", top: 21.6, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_young_a: { kind: "tree", top: 10.5, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_young_b: { kind: "tree", top: 5.9, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_dead: { kind: "tree", top: 19.5, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+};
+export const BLOOM = { share: 0.03, colours: { yellow: [11, 4.4, 2.6], white: [13, 6, 26], pink: [12, 2.3, 19] } };
+// The stands of the authored islands' forests (world/epicgen.js): a forest is not one even mix, but stands of a few kinds
+// each, some `cell` m wide, that share a kind or two with their neighbours and run into them over `blend` m. A stand:
+// its canopy's kinds and their shares, and the heights above the sea (m) it grows at. size: each kind's smallest and
+// largest scale (most are nearer the smallest). The rest of a wood, as shares that end at the number given: under, below the
+// canopy; edge, where the wood is thinner than `thin` (its border and its clearings: young trees, ferns, dead trunks).
+// giants: one to a square of `cell` m at the most, so never two close together; `chance` times the island's own share
+// (src/data/epic.js woods.giants) of those squares has one.
+export const STANDS = {
+    cell: 240, blend: 70, thin: 0.6, canopy: 0.58,
+    giants: { cell: 125, chance: 6, plant: "tree_giant", scale: [0.86, 1.1] },
+    list: [
+        { id: "umbrellas", canopy: { tree_umbrella: 3, tree_broadleaf: 3, tree_pole: 2, tree_vines: 1 }, h: [0, 420] },
+        { id: "figs", canopy: { tree_fig: 2, tree_forked: 3, tree_broadleaf: 3, tree_leaning: 1 }, h: [0, 300] },
+        { id: "poles and vines", canopy: { tree_vines: 3, tree_pole: 3, tree_rainforest: 3, tree_tiered: 1 }, h: [0, 500] },
+        { id: "storeys", canopy: { tree_tiered: 3, tree_rainforest: 3, tree_umbrella: 1, tree_broadleaf: 2 }, h: [60, 2000] },
+        { id: "low and wide", canopy: { tree_spreading: 2, tree_broadleaf: 3, tree_leaning: 2, tree_stilt: 3 }, h: [0, 140] },
+        { id: "old forest", canopy: { tree_rainforest: 4, tree_fig: 1, tree_vines: 2, tree_forked: 2 }, h: [0, 2000] },
+    ],
+    under: { tree_flowering: 0.05, tree_young_a: 0.34, tree_young_b: 0.44, tree_fern: 0.62, tree_dead: 0.635, shrub_round: 0.95, shrub_flowering: 1 },
+    edge: { tree_flowering: 0.03, tree_young_a: 0.25, tree_young_b: 0.45, tree_fern: 0.62, tree_dead: 0.66, tree_leaning: 0.72, shrub_round: 0.92, shrub_flowering: 1 },
+    size: { tree_rainforest: [0.6, 1.25], tree_broadleaf: [0.7, 1.5], tree_flowering: [0.8, 1.4], tree_umbrella: [0.62, 1.12], tree_pole: [0.6, 1.25], tree_spreading: [0.6, 1.1], tree_forked: [0.65, 1.25],
+        tree_leaning: [0.7, 1.25], tree_fig: [0.65, 1.15], tree_vines: [0.6, 1.15], tree_stilt: [0.7, 1.3], tree_fern: [0.6, 1.25], tree_tiered: [0.6, 1.3], tree_young_a: [0.6, 1.4], tree_young_b: [0.6, 1.4],
+        tree_dead: [0.55, 1.15], shrub_round: [1.3, 3], shrub_flowering: [1.3, 2.6] },
+    // on the open plains, a tree by itself: shares that end at the number given (then a palm)
+    lone: { tree_broadleaf: 0.3, tree_spreading: 0.58, tree_umbrella: 0.76, tree_forked: 0.88 },
 };
 // Where plants grow. Each rule scatters its plants (weights) at `per1000` per 1000 m² where all its conditions hold:
 //   h: height above the sea (m); shore: distance inland from the waterline (m); slope: steepest ground (degrees), and

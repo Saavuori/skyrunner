@@ -171,7 +171,7 @@ class Tree:
         d = az(a); s = d.cross(Z); u0 = column * 0.25 + 0.006; A = []
         for i in range(n + 1):
             t = i / n
-            A.append((r * 0.9 + (out - r * 0.9) * t ** 1.7, h * (1 - t) ** 1.5 - 0.5 * t ** 4, (1 - 0.45 * t) * th))
+            A.append((r * 0.62 + (out - r * 0.62) * t ** 1.7, h * (1 - t) ** 1.5 - 0.5 * t ** 4, (1 - 0.45 * t) * th))
         wave = lambda x: 0.10 * math.sin(x * 2.1 + a)
         # each side is a sheet from inside the trunk to the edge; the ground closes it
         for sd in (-1, 1):

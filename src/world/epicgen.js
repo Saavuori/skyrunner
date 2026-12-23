@@ -4,7 +4,7 @@
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { clearOfStrips, epicIsle, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
-import { PLANTS } from "../data/scenery.js";
+import { PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 
 const PLANT_NAMES = Object.keys(PLANTS), KI = n => PLANT_NAMES.indexOf(n), UI = n => KINDS.findIndex(k => k.model === n);
@@ -112,6 +112,29 @@ export function buildLight(H, N, size, M, sx, sy, sz, sky) {
 // ---------- plants ----------
 // Everything that grows on the square (x0, z0, size): the trees (kind: src/data/scenery.js PLANTS, in order) as flat arrays,
 // thinnest first to go last (sorted by keep), and the undergrowth (src/data/biomes.js KINDS). One candidate every STEP m.
+// the stands (src/data/scenery.js STANDS) with the plants as numbers: shares added up, ending at 1
+const upTo = o => Object.entries(o).map(([k, v]) => [KI(k), v]);
+const summed = o => { const t = Object.values(o).reduce((a, b) => a + b, 0); let s = 0; return Object.entries(o).map(([k, v]) => [KI(k), (s += v) / t]); };
+const SS = { list: STANDS.list.map(q => ({ canopy: summed(q.canopy), h: q.h })), under: upTo(STANDS.under), edge: upTo(STANDS.edge), lone: upTo(STANDS.lone), size: PLANT_NAMES.map(p => STANDS.size[p] || [1, 1]), giant: KI(STANDS.giants.plant) };
+const pickOf = (L, u) => { for (const q of L) if (u < q[1]) return q[0]; return L[L.length - 1][0]; };
+// which stand the point (x, z), h m up, is in: that of the nearest of the middles, one to a square of STANDS.cell m; one
+// that does not grow so high (or low) gives way to the next in the list
+export function standAt(S, x, z, h) {
+    const c = STANDS.cell, I = Math.floor(x / c), J = Math.floor(z / c); let best = 1e18, u = 0;
+    for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) {
+        const dx = (i + u01(hash2(i, j, S + 60))) * c - x, dz = (j + u01(hash2(i, j, S + 61))) * c - z, q = dx * dx + dz * dz;
+        if (q < best) { best = q; u = u01(hash2(i, j, S + 62)); }
+    }
+    const n = SS.list.length; let k = Math.min(n - 1, Math.floor(u * n));
+    for (let t = 0; t < n && (h < SS.list[k].h[0] || h > SS.list[k].h[1]); t++) k = (k + 1) % n;
+    return k;
+}
+// whether the square (I, J) of the scatter holds the giant of its giants' square
+function giantAt(S, I, J, giants) {
+    const G = STANDS.giants, c = G.cell, i = Math.floor((I + 0.5) * STEP / c), j = Math.floor((J + 0.5) * STEP / c);
+    if (u01(hash2(i, j, S + 63)) >= giants * G.chance) return false;
+    return Math.floor((i + 0.25 + 0.5 * u01(hash2(i, j, S + 64))) * c / STEP) === I && Math.floor((j + 0.25 + 0.5 * u01(hash2(i, j, S + 65))) * c / STEP) === J;
+}
 const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7;
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
@@ -120,7 +143,7 @@ export function buildWoods(key, x0, z0, size, under) {
     if (top < 1.4) return { n: 0 };
     const at = (x, z) => { const a = clamp((x - x0) / s, 0, n - 0.001), b = clamp((z - z0) / s, 0, n - 0.001), i = a | 0, j = b | 0, f = a - i, g = b - j, q = j * m + i; return (H[q] * (1 - f) + H[q + 1] * f) * (1 - g) + (H[q + m] * (1 - f) + H[q + m + 1] * f) * g; };
     const ny = (x, z) => { const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10; return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
-    const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), BL = KI("tree_broadleaf"), FT = KI("tree_flowering"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
+    const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
     for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
         if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
@@ -136,14 +159,18 @@ export function buildWoods(key, x0, z0, size, under) {
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];
             // on the steep, and at the forest's edge, bushes; else the canopy, with giants standing out of it
             if (up < 0.76 || h > W.line[0] + 60 * b) { kind = a < 0.86 ? SR : SF; sc = 1.1 + b * 1.5; }
-            else if (a < giants && up > 0.84 && h < 700) { kind = RF; sc = 1.75 + b * 0.75; }
-            else if (a < 0.4) { kind = RF; sc = 0.6 + b * 0.8; }
-            else if (a < 0.7 - (W.stars || 0)) { kind = BL; sc = 0.8 + b * 1.05; }
-            // palms standing through the canopy (stars: how many): stars among the domes from above
-            else if (a < 0.7) { kind = palm[b * 4 | 0]; sc = 1.15 + b * 0.55; }
-            else if (a < 0.725) { kind = FT; sc = 0.9 + b * 0.5; }
-            // the understorey: broad bushes filling in under the crowns
-            else { kind = a < 0.95 ? SR : SF; sc = 1.7 + b * 1.7; }
+            else if (up > 0.84 && h < 700 && d > STANDS.thin && giantAt(S, I, J, giants)) { const q = STANDS.giants.scale; kind = SS.giant; sc = q[0] + b * (q[1] - q[0]); }
+            else {
+                const thin = d < STANDS.thin, c = thin ? 0 : STANDS.canopy, v = u01(hash2(I, J, S + 10));
+                // palms standing through the canopy (stars: how many): stars among the domes from above
+                if (!thin && a >= c - (W.stars || 0) && a < c) { kind = palm[b * 4 | 0]; sc = 1.15 + b * 0.55; }
+                else {
+                    // the canopy by its stand (each tree looks a little beside itself, so one stand runs into the next), and what grows under it
+                    if (a < c) kind = pickOf(SS.list[standAt(S, x + (u01(hash2(I, J, S + 11)) - 0.5) * STANDS.blend, z + (u01(hash2(I, J, S + 12)) - 0.5) * STANDS.blend, h)].canopy, v);
+                    else kind = pickOf(thin ? SS.edge : SS.under, v);
+                    const q = SS.size[kind]; sc = q[0] + b * b * (q[1] - q[0]);
+                }
+            }
         } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
         if (kind < 0 || (C.D.trails && C.D.trails.length && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
@@ -164,7 +191,7 @@ export function buildWoods(key, x0, z0, size, under) {
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
             if (herd && (lone || a > 0.3)) continue;
-            const kind = lone ? (a < 0.55 ? BL : a < 0.8 ? RF : palm[b * 4 | 0]) : a < 0.93 ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
+            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
         }

@@ -1,6 +1,8 @@
 # Sky Runner environment: the new trees from the command line, in art/blender/trees.blend (no Blender window needed):
 #   blender -b --python art/scripts/env_trees_run.py -- build [name ...]      builds them and saves the file
 #   blender -b --python art/scripts/env_trees_run.py -- sheet <folder>        the sheet's pictures (env_trees_sheet.py)
+#   blender -b --python art/scripts/env_trees_run.py -- web [name ...]        assets/env/trees/*.glb, and the pictures for env_impostor_pack.py
+#   blender -b --python art/scripts/env_trees_run.py -- quest [name ...]      art/export/quest/env/ (after env_impostor_pack.py)
 import bpy, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import env_common as C
@@ -23,3 +25,13 @@ if a[0] == 'build':
 elif a[0] == 'sheet':
     import env_trees_sheet as S
     S.render(a[1], a[2:])
+elif a[0] == 'web':
+    import env_impostor as I, env_render as R
+    C.coll(R.SC)
+    names = a[1:] or list(T.BUILD)
+    for n in names:
+        C.export(n, os.path.join(C.OUT, 'trees', n + '.glb'), tint=True, images=False)
+    I.render_views(names, os.path.join(C.SCRATCH, "tree_views"))
+elif a[0] == 'quest':
+    import env_flora_quest as Q
+    print('QUEST', Q.export_all(a[1:] or list(T.BUILD)))

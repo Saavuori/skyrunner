@@ -801,8 +801,9 @@ def read_glb(path):
     return js, bin_
 
 
-def export(root_name, path, quality=85, anim=False, tint=False):
-    """export the hierarchy under the empty <root_name>; '<root>.' prefixes are stripped from node names"""
+def export(root_name, path, quality=85, anim=False, tint=False, images=True):
+    """export the hierarchy under the empty <root_name>; '<root>.' prefixes are stripped from node names; images False:
+    without its pictures (the game gives the material its own, src/world/envkit.js SETS)"""
     root = bpy.data.objects[root_name]
     objs = hierarchy(root)
     prefix = root_name + '.'
@@ -830,7 +831,7 @@ def export(root_name, path, quality=85, anim=False, tint=False):
     try:
         bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, use_visible=False,
                                   export_extras=True, export_yup=True, export_apply=True,
-                                  export_image_format='WEBP', export_image_quality=quality,
+                                  export_image_format='WEBP' if images else 'NONE', export_image_quality=quality,
                                   export_texcoords=True, export_normals=True, export_tangents=False,
                                   export_materials='EXPORT', export_cameras=False, export_lights=False,
                                   export_animations=bool(anim), export_skins=False, export_morph=False,

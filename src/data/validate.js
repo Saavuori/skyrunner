@@ -473,7 +473,19 @@ export function validateContent(C = CONTENT) {
         num(`${w}.stripes`, L.stripes, 0, 0.2); num(`${w}.stripeW`, L.stripeW, 2, 20);
         if (!SC.STRIP_SETS[k]) bad(`scenery.STRIP_SETS.${k}`, "missing");
     }
-    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); if (P.impFlat !== undefined) { if (!Array.isArray(P.impFlat) || P.impFlat.length !== 3) bad(`scenery.PLANTS.${p}.impFlat`, "must be three gains (R, G, B)"); else P.impFlat.forEach((g, i) => num(`scenery.PLANTS.${p}.impFlat[${i}]`, g, 0.1, 5)); } }
+    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, SC.MODELS.trees.includes(p) ? "trees" : "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); if (P.impFlat !== undefined) { if (!Array.isArray(P.impFlat) || P.impFlat.length !== 3) bad(`scenery.PLANTS.${p}.impFlat`, "must be three gains (R, G, B)"); else P.impFlat.forEach((g, i) => num(`scenery.PLANTS.${p}.impFlat[${i}]`, g, 0.1, 5)); } }
+    num("scenery.BLOOM.share", SC.BLOOM.share, 0, 0.5); for (const [k, c] of Object.entries(SC.BLOOM.colours)) c.forEach((v, i) => num(`scenery.BLOOM.colours.${k}[${i}]`, v, 0, 60));
+    for (const [p, P] of Object.entries(SC.PLANTS)) if (P.flower && !SC.BLOOM.colours[P.flower]) bad(`scenery.PLANTS.${p}.flower`, "is no colour of BLOOM");
+    {
+        const T = SC.STANDS, P = p => p in SC.PLANTS, ends = (w, o, last) => { let v = 0; for (const [k, x] of Object.entries(o)) { if (!P(k)) bad(`${w}.${k}`, "is no plant"); if (!(x > v)) bad(`${w}.${k}`, "must end further on than the one before it"); v = x; } if (last ? v !== last : v > 1) bad(w, `must end at ${last || "1 at the most"}`); };
+        num("scenery.STANDS.cell", T.cell, 50, 2000); num("scenery.STANDS.blend", T.blend, 0, T.cell); num("scenery.STANDS.thin", T.thin, 0, 1); num("scenery.STANDS.canopy", T.canopy, 0.1, 1);
+        num("scenery.STANDS.giants.cell", T.giants.cell, 40, 1000); num("scenery.STANDS.giants.chance", T.giants.chance, 0, 20); if (!P(T.giants.plant)) bad("scenery.STANDS.giants.plant", "is no plant");
+        ends("scenery.STANDS.under", T.under, 1); ends("scenery.STANDS.edge", T.edge, 1); ends("scenery.STANDS.lone", T.lone);
+        unique("scenery.STANDS.list", T.list.map(q => q.id));
+        for (const q of T.list) { for (const [k, x] of Object.entries(q.canopy)) { if (!P(k)) bad(`scenery.STANDS.list.${q.id}.${k}`, "is no plant"); num(`scenery.STANDS.list.${q.id}.${k}`, x, 0.01, 100); } if (!(q.h[1] > q.h[0])) bad(`scenery.STANDS.list.${q.id}.h`, "must be a range"); }
+        if (!T.list.some(q => q.h[0] <= 0 && q.h[1] >= 1200)) bad("scenery.STANDS.list", "one stand must grow at every height");
+        for (const k of [...new Set([...Object.keys(T.under), ...Object.keys(T.edge), ...T.list.flatMap(q => Object.keys(q.canopy))])]) { const q = T.size[k]; if (!q || !(q[0] > 0.1 && q[1] >= q[0] && q[1] < 5)) bad(`scenery.STANDS.size.${k}`, "must be a range of scales"); }
+    }
     const rules = (name, list, types, group) => {
         unique(`scenery.${name}`, list.map(r => r.id));
         for (const R of list) {

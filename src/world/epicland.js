@@ -5,7 +5,7 @@ import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, floraAdd, floraDrop, impostorGeometry, impostorMaterial } from "./flora.js";
+import { FL, farTint, floraAdd, floraDrop, impostorGeometry, impostorMaterial } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
@@ -411,7 +411,7 @@ function chunkIn(V, c, r) {
     for (let i = 0; i < n; i++) {
         r.x[i] += X; r.z[i] += Z;
         P[i * 4] = r.x[i]; P[i * 4 + 1] = r.y[i]; P[i * 4 + 2] = r.z[i]; P[i * 4 + 3] = size[r.kind[i]] * r.s[i];
-        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i];
+        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = farTint(r.kind[i], r.tint[i]); Q[i * 4 + 3] = r.keep[i];
         if (r.y[i] < lo) lo = r.y[i]; if (r.y[i] > hi) hi = r.y[i];
     }
     if (r.under) for (let i = 0; i < r.under.x.length; i++) { r.under.x[i] += X; r.under.z[i] += Z; }

@@ -1593,8 +1593,8 @@
       "path": "env/impostors/impostors.json",
       "kind": "json",
       "lazy": true,
-      "version": 4,
-      "size": 33354
+      "version": 5,
+      "size": 54599
     },
     {
       "id": "env.imp.palm_a",
@@ -3684,6 +3684,657 @@
       "color": false,
       "version": 1,
       "size": 787538
+    },
+    {
+      "id": "env.tree_giant",
+      "path": "env/trees/tree_giant.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 241428
+    },
+    {
+      "id": "env.imp.tree_giant",
+      "path": "env/impostors/tree_giant_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34240
+    },
+    {
+      "id": "env.imp.tree_giant.normal",
+      "path": "env/impostors/tree_giant_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 42726
+    },
+    {
+      "id": "env.tree_umbrella",
+      "path": "env/trees/tree_umbrella.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 145312
+    },
+    {
+      "id": "env.imp.tree_umbrella",
+      "path": "env/impostors/tree_umbrella_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 43316
+    },
+    {
+      "id": "env.imp.tree_umbrella.normal",
+      "path": "env/impostors/tree_umbrella_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 53690
+    },
+    {
+      "id": "env.tree_pole",
+      "path": "env/trees/tree_pole.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 50736
+    },
+    {
+      "id": "env.imp.tree_pole",
+      "path": "env/impostors/tree_pole_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 15962
+    },
+    {
+      "id": "env.imp.tree_pole.normal",
+      "path": "env/impostors/tree_pole_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 18344
+    },
+    {
+      "id": "env.tree_spreading",
+      "path": "env/trees/tree_spreading.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 198028
+    },
+    {
+      "id": "env.imp.tree_spreading",
+      "path": "env/impostors/tree_spreading_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 29990
+    },
+    {
+      "id": "env.imp.tree_spreading.normal",
+      "path": "env/impostors/tree_spreading_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 40554
+    },
+    {
+      "id": "env.tree_forked",
+      "path": "env/trees/tree_forked.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 118928
+    },
+    {
+      "id": "env.imp.tree_forked",
+      "path": "env/impostors/tree_forked_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 41266
+    },
+    {
+      "id": "env.imp.tree_forked.normal",
+      "path": "env/impostors/tree_forked_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 50000
+    },
+    {
+      "id": "env.tree_leaning",
+      "path": "env/trees/tree_leaning.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 91204
+    },
+    {
+      "id": "env.imp.tree_leaning",
+      "path": "env/impostors/tree_leaning_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 25452
+    },
+    {
+      "id": "env.imp.tree_leaning.normal",
+      "path": "env/impostors/tree_leaning_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 28564
+    },
+    {
+      "id": "env.tree_fig",
+      "path": "env/trees/tree_fig.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 210932
+    },
+    {
+      "id": "env.imp.tree_fig",
+      "path": "env/impostors/tree_fig_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 62574
+    },
+    {
+      "id": "env.imp.tree_fig.normal",
+      "path": "env/impostors/tree_fig_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 75460
+    },
+    {
+      "id": "env.tree_vines",
+      "path": "env/trees/tree_vines.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 118420
+    },
+    {
+      "id": "env.imp.tree_vines",
+      "path": "env/impostors/tree_vines_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 58490
+    },
+    {
+      "id": "env.imp.tree_vines.normal",
+      "path": "env/impostors/tree_vines_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 74046
+    },
+    {
+      "id": "env.tree_stilt",
+      "path": "env/trees/tree_stilt.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 53820
+    },
+    {
+      "id": "env.imp.tree_stilt",
+      "path": "env/impostors/tree_stilt_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 49106
+    },
+    {
+      "id": "env.imp.tree_stilt.normal",
+      "path": "env/impostors/tree_stilt_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 58546
+    },
+    {
+      "id": "env.tree_fern",
+      "path": "env/trees/tree_fern.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 25524
+    },
+    {
+      "id": "env.imp.tree_fern",
+      "path": "env/impostors/tree_fern_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 55518
+    },
+    {
+      "id": "env.imp.tree_fern.normal",
+      "path": "env/impostors/tree_fern_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 64372
+    },
+    {
+      "id": "env.tree_tiered",
+      "path": "env/trees/tree_tiered.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 255852
+    },
+    {
+      "id": "env.imp.tree_tiered",
+      "path": "env/impostors/tree_tiered_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 44588
+    },
+    {
+      "id": "env.imp.tree_tiered.normal",
+      "path": "env/impostors/tree_tiered_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 52032
+    },
+    {
+      "id": "env.tree_young_a",
+      "path": "env/trees/tree_young_a.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 34288
+    },
+    {
+      "id": "env.imp.tree_young_a",
+      "path": "env/impostors/tree_young_a_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34520
+    },
+    {
+      "id": "env.imp.tree_young_a.normal",
+      "path": "env/impostors/tree_young_a_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 38342
+    },
+    {
+      "id": "env.tree_young_b",
+      "path": "env/trees/tree_young_b.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 25836
+    },
+    {
+      "id": "env.imp.tree_young_b",
+      "path": "env/impostors/tree_young_b_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 47190
+    },
+    {
+      "id": "env.imp.tree_young_b.normal",
+      "path": "env/impostors/tree_young_b_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 49994
+    },
+    {
+      "id": "env.tree_dead",
+      "path": "env/trees/tree_dead.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 45028
+    },
+    {
+      "id": "env.imp.tree_dead",
+      "path": "env/impostors/tree_dead_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 19918
+    },
+    {
+      "id": "env.imp.tree_dead.normal",
+      "path": "env/impostors/tree_dead_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 22916
+    },
+    {
+      "id": "env.tree_oak_old",
+      "path": "env/trees/tree_oak_old.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 208824
+    },
+    {
+      "id": "env.imp.tree_oak_old",
+      "path": "env/impostors/tree_oak_old_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 47148
+    },
+    {
+      "id": "env.imp.tree_oak_old.normal",
+      "path": "env/impostors/tree_oak_old_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 54606
+    },
+    {
+      "id": "env.tree_oak_tall",
+      "path": "env/trees/tree_oak_tall.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 119584
+    },
+    {
+      "id": "env.imp.tree_oak_tall",
+      "path": "env/impostors/tree_oak_tall_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 35020
+    },
+    {
+      "id": "env.imp.tree_oak_tall.normal",
+      "path": "env/impostors/tree_oak_tall_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 41186
+    },
+    {
+      "id": "env.tree_spruce_tall",
+      "path": "env/trees/tree_spruce_tall.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 180388
+    },
+    {
+      "id": "env.imp.tree_spruce_tall",
+      "path": "env/impostors/tree_spruce_tall_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 32482
+    },
+    {
+      "id": "env.imp.tree_spruce_tall.normal",
+      "path": "env/impostors/tree_spruce_tall_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 40094
+    },
+    {
+      "id": "env.tree_spruce_broken",
+      "path": "env/trees/tree_spruce_broken.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 139012
+    },
+    {
+      "id": "env.imp.tree_spruce_broken",
+      "path": "env/impostors/tree_spruce_broken_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 66000
+    },
+    {
+      "id": "env.imp.tree_spruce_broken.normal",
+      "path": "env/impostors/tree_spruce_broken_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 75350
+    },
+    {
+      "id": "env.tree_pine_flat",
+      "path": "env/trees/tree_pine_flat.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 91924
+    },
+    {
+      "id": "env.imp.tree_pine_flat",
+      "path": "env/impostors/tree_pine_flat_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 35744
+    },
+    {
+      "id": "env.imp.tree_pine_flat.normal",
+      "path": "env/impostors/tree_pine_flat_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 44624
+    },
+    {
+      "id": "env.tree_pine_mast",
+      "path": "env/trees/tree_pine_mast.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 83768
+    },
+    {
+      "id": "env.imp.tree_pine_mast",
+      "path": "env/impostors/tree_pine_mast_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 20878
+    },
+    {
+      "id": "env.imp.tree_pine_mast.normal",
+      "path": "env/impostors/tree_pine_mast_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 26082
+    },
+    {
+      "id": "env.tree_birch_clump",
+      "path": "env/trees/tree_birch_clump.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 140108
+    },
+    {
+      "id": "env.imp.tree_birch_clump",
+      "path": "env/impostors/tree_birch_clump_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 89594
+    },
+    {
+      "id": "env.imp.tree_birch_clump.normal",
+      "path": "env/impostors/tree_birch_clump_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 93074
+    },
+    {
+      "id": "env.tree_birch_weeping",
+      "path": "env/trees/tree_birch_weeping.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 122484
+    },
+    {
+      "id": "env.imp.tree_birch_weeping",
+      "path": "env/impostors/tree_birch_weeping_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 46260
+    },
+    {
+      "id": "env.imp.tree_birch_weeping.normal",
+      "path": "env/impostors/tree_birch_weeping_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 50460
+    },
+    {
+      "id": "env.tree_acacia_low",
+      "path": "env/trees/tree_acacia_low.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 82628
+    },
+    {
+      "id": "env.imp.tree_acacia_low",
+      "path": "env/impostors/tree_acacia_low_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 33556
+    },
+    {
+      "id": "env.imp.tree_acacia_low.normal",
+      "path": "env/impostors/tree_acacia_low_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 46006
+    },
+    {
+      "id": "env.tree_acacia_tall",
+      "path": "env/trees/tree_acacia_tall.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 131652
+    },
+    {
+      "id": "env.imp.tree_acacia_tall",
+      "path": "env/impostors/tree_acacia_tall_impostor.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 40142
+    },
+    {
+      "id": "env.imp.tree_acacia_tall.normal",
+      "path": "env/impostors/tree_acacia_tall_impostor_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 52302
+    },
+    {
+      "id": "env.tex.leaf_trees_color",
+      "path": "env/textures/leaf_trees_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 131466
+    },
+    {
+      "id": "env.tex.leaf_trees_normal",
+      "path": "env/textures/leaf_trees_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 117898
+    },
+    {
+      "id": "env.tex.leaf_north_color",
+      "path": "env/textures/leaf_north_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 214738
+    },
+    {
+      "id": "env.tex.leaf_north_normal",
+      "path": "env/textures/leaf_north_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 167654
+    },
+    {
+      "id": "env.tex.bark_trees_color",
+      "path": "env/textures/bark_trees_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 243358
+    },
+    {
+      "id": "env.tex.bark_trees_normal",
+      "path": "env/textures/bark_trees_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 533258
     }
   ]
 }
