@@ -97,7 +97,7 @@ LAYOUT = {
         switch_u=(-0.40, -0.125), switch_v=-0.125,
         breakers=['ALT FLD', 'INST', 'COM 1', 'COM 2', 'NAV', 'XPDR', 'FLAPS', 'FUEL P', 'LIGHTS', 'PITOT', 'BCN', 'STROBE'],
         breaker_u=(0.14, 0.47), breaker_v=(-0.070, -0.125),
-        key=(-0.468, -0.140), flapswitch=(0.120, -0.185), quadrant=(-0.02, -0.170),
+        key=(-0.468, -0.140), flapswitch=(0.079, -0.181), quadrant=(-0.02, -0.170),
         trim_on='pedestal'),
     'bush': dict(
         gauges=SIXPACK + [

@@ -23,20 +23,22 @@ def quadrant(ctx):
 
 def pedestal(ctx):
     RN.pedestal(ctx, fuel=False)
-    # the twin's flap lever and flap indicator on the pedestal's aft face, right of the trim indicator
+    # the twin's flap lever and, under it, the flap indicator on a side block right of the pedestal. The block stands out
+    # 4 cm past the pedestal's aft face and the lever is on top, so a 180 cm pilot reaches it (docs/CABIN.md in skyrunnerVR)
     Ya = 1.76
-    Mf = RN.frame((0.0, Ya, -0.175), (1, 0, 0), (0, 0, 1), (0, -1, 0))
+    OUT, ZL, ZG = 0.07, -0.16, -0.25     # how much deeper than flush; the lever's and the indicator's height
+    Yb = Ya + 0.03 - OUT                 # the blocks' face
     # move the trim gauge left: done in RN.pedestal at x 0; put the flap gauge to the right on a side block
-    V, F = C.rbox((0.075, 0.06, 0.075), 0.008, 2)
-    ctx.add('PD_flapblock', V + (0.095, Ya + 0.06, -0.175), F, 'panel')
-    Mg = RN.frame((0.095, Ya + 0.03 - 0.0005, -0.175), (1, 0, 0), (0, 0, 1), (0, -1, 0))
+    V, F = C.rbox((0.075, 0.06 + OUT, 0.075), 0.008, 2)
+    ctx.add('PD_flapblock', V + (0.095, Yb + 0.03 + OUT / 2, ZG), F, 'panel')
+    Mg = RN.frame((0.095, Yb - 0.0005, ZG), (1, 0, 0), (0, 0, 1), (0, -1, 0))
     B.gauge(ctx, 'FLAP', 'FLAP', Mg)
     # flap selector lever: a short lever with an airfoil knob in a gated slot, pivot about X
-    V, F = C.rbox((0.075, 0.06, 0.09), 0.008, 2)
-    ctx.add('PD_flapleverblock', V + (0.095, Ya + 0.06, -0.30), F, 'panel')
+    V, F = C.rbox((0.075, 0.06 + OUT, 0.09), 0.008, 2)
+    ctx.add('PD_flapleverblock', V + (0.095, Yb + 0.03 + OUT / 2, ZL), F, 'panel')
     V, F = C.rbox((0.008, 0.004, 0.06), 0.002, 1)
-    ctx.add('PD_flapgate', V + (0.095, Ya + 0.0295, -0.30), F, 'black')
-    Mp = Matrix.Translation((0.095, Ya + 0.05, -0.30))
+    ctx.add('PD_flapgate', V + (0.095, Yb - 0.0005, ZL), F, 'black')
+    Mp = Matrix.Translation((0.095, Yb + 0.02, ZL))
     Vs, Fs = C.tube([(0, 0, 0), (0, -0.07, 0)], 0.003, seg=10)
     Vk, Fk = C.rbox((0.03, 0.012, 0.016), 0.005, 3)
     Vk = Vk + (0, -0.074, 0)
@@ -45,7 +47,7 @@ def pedestal(ctx):
     C.drive(o, [dict(kind='rotate', axis=[1, 0, 0], input='flap_select', unit='0 UP, 1 10°, 2 30° (web flapPos)', rest_deg=-18.0,
                      deg_per_unit=18.0, min=0, max=2, note='the knob moves down the gate for more flap')])
     ctx.moving.append(o)
-    Ml = RN.frame((0.095, Ya + 0.0295, -0.355), (1, 0, 0), (0, 0, 1), (0, -1, 0))
+    Ml = RN.frame((0.095, Yb - 0.0005, ZL - 0.055), (1, 0, 0), (0, 0, 1), (0, -1, 0))
     B.placard(ctx, 'flapsw', Ml, 0.022, 0.03, d=0.0004, scale=0.8)
 
 
