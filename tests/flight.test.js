@@ -3522,9 +3522,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             await gp.evaluate(async () => { await (await import("/src/render/graphics.js")).renderer.backend.device.queue.onSubmittedWorkDone(); });
             const cho = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
-                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 }; out.in = await s.epic.ready(frame, 90000);
+                s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 };
+                // every piece in: waited for as long as the number left keeps falling (a computer without a graphics card
+                // needs minutes), but not 90 s without a fall, nor more than 400 s in all
+                { const left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
+                    while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await wait(15); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
+                    out.queue = was; out.wait = `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left, the last fall ${((t - fell) / 1000).toFixed(0)} s before the end`; }
                 const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
-                out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; out.queue = out.in.queue; delete out.in; s.freeCam = null; s.state = "fly";
+                out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
             });
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
