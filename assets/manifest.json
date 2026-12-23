@@ -8,16 +8,16 @@
       "path": "aircraft/runner.glb",
       "kind": "gltf",
       "required": false,
-      "version": 2,
-      "size": 1386088
+      "version": 3,
+      "size": 1379092
     },
     {
       "id": "aircraft.runner.lod1",
       "path": "aircraft/runner_lod1.glb",
       "kind": "gltf",
       "required": false,
-      "version": 2,
-      "size": 668132
+      "version": 3,
+      "size": 661136
     },
     {
       "id": "aircraft.bush",

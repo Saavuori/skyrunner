@@ -261,7 +261,7 @@ def placard(key):
     w, h = RECTS[key][2:]
     text = {
         'PLACARD_LIMITS': ('VNE 110 KT · ROTOR 97–104 %\nMAX MAP 29 IN · HOVER 20–25 IN\nLOW RPM HORN BELOW 95 %', 26),
-        'PLACARD_REG': ('SR-H12\nSKY RUNNER HOPPER', 44),
+        'PLACARD_REG': ('SR-H12\nFARWING HOPPER', 44),
         'PLACARD_COLL': ('COLLECTIVE  UP ▲\nTWIST GRIP  OPEN ◀', 30),
         'PLACARD_DOOR': ('DOORS OFF: VNE 90 KT\nSECURE LOOSE ITEMS', 30),
     }[key]

@@ -1,4 +1,4 @@
-// Service worker: makes Sky Runner installable and playable offline once it has been opened.
+// Service worker: makes Farwing installable and playable offline once it has been opened.
 // The game's own files are fetched fresh when online (so updates arrive) and served from the
 // cache when not; the fonts never change at their address, so they come from the cache.
 // CORE lists every file the game needs: add new modules here.
