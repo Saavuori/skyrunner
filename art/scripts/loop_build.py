@@ -326,16 +326,13 @@ def build_cockpit(ctx):
         o = make_mesh(n('bulk_' + nm), V, [(i, (i + 1) % k, k) for i in range(k)], ctx.c, uv=V[:, :2], zone=Z[zone], mats=I, parent=ck, weld=1e-5); face_to(o, (0, 0.0, 0.8))
     bulk('front', -0.33, 0.3, 'int_carpet'); bulk('back', CAN1, 0.76, 'int_plastic', -0.004)
     q = half_ring(CAN1)[ROW_SILL:] + [0, 0.002, -0.004]; L = q[::-1][1:].copy(); L[:, 0] *= -1; sweep(n('hoop'), np.concatenate([q, L]), ctx.c, radius=0.012, seg=8, zone=Z['int_leather'], mats=I, parent=ck)
-    # the panel: a plate across the body under the coaming, the live face on it, the switches below
-    r = half_ring(0.33); r = r[(r[:, 1] > 0.045) & (r[:, 1] < 0.43)] * [0.93, 1, 1]; r = np.concatenate([[(inx(0.045, 0.33, 0.022), 0.045, 0.33)], r]); r[:, 2] = 0.322; L = r[::-1].copy(); L[:, 0] *= -1; ring = np.concatenate([r, L]); V = np.concatenate([ring, [ring.mean(0)]]); k = len(ring)
+    # the panel: a plate across the body under the coaming, the live face on it, a shelf below
+    r = half_ring(0.33); r = r[(r[:, 1] > 0.045) & (r[:, 1] < 0.43)] * [0.93, 1, 1]; r = np.concatenate([[(inx(0.045, 0.33, 0.022), 0.045, 0.33)], r]); r[:, 2] = 0.285; L = r[::-1].copy(); L[:, 0] *= -1; ring = np.concatenate([r, L]); V = np.concatenate([ring, [ring.mean(0)]]); k = len(ring)
     o = make_mesh(n('plate'), V, [(i, (i + 1) % k, k) for i in range(k)], ctx.c, uv=V[:, :2], zone=Z['int_panel'], mats=I, parent=ck, weld=1e-5); face_to(o, (0, 0.3, 0.9))
     R = rx(TILT); ib('panel', (PANEL_W + 0.05, PANEL_H + 0.035, 0.05), PANEL_C + R @ [0, 0, -0.028], Z['int_panel'], 0.018, 3, R)
     for nm, sx, sy, dx, dy in (('t', PANEL_W + 0.03, 0.012, 0, PANEL_H / 2 + 0.006), ('b', PANEL_W + 0.03, 0.012, 0, -PANEL_H / 2 - 0.006), ('l', 0.012, PANEL_H, -PANEL_W / 2 - 0.006, 0), ('r', 0.012, PANEL_H, PANEL_W / 2 + 0.006, 0)):
         ib('bz_' + nm, (sx, sy, 0.010), PANEL_C + R @ [dx, dy, 0.003], Z['int_metal'], 0.003, 1, R)
-    ib('shelf', (0.60, 0.062, 0.045), (0, 0.095, 0.350), Z['int_panel'], 0.014, 2)
-    for k in range(4): ib(f'sw{k}', (0.020, 0.032, 0.014), (-0.265 + k * 0.042, 0.095, 0.378), Z['int_knob'], 0.004, 1)
-    START = (-0.055, 0.095, 0.373); knob('start', [(0, 0.0), (0.020, 0.0), (0.020, 0.012), (0.016, 0.016), (0.0, 0.016)], START, (0, 0, 1), Z['lens_red'])
-    for k, x in enumerate((0.09, 0.17, 0.25)): knob(f'knob{k}', [(0, 0.0), (0.018, 0.0), (0.015, 0.022), (0.0, 0.024)], (x, 0.095, 0.373), (0, 0, 1), Z['int_knob'], 16)
+    ib('shelf', (0.60, 0.062, 0.045), (0, 0.095, 0.350), Z['int_panel'], 0.014, 2)      # a bare plate under the dials: the game's working buttons go there
     # the levers on a rail along the left wall: power, flaps, air brake, a hand's width apart, each with its own shape and colour
     lx, y = -0.318, 0.075; ib('rail', (0.060, 0.055, 0.50), (lx, y - 0.0275, 0.705), Z['int_panel'], 0.012, 2)
     LV = (('thr', 0.555, 0.105, 'int_belt'), ('flp', 0.705, 0.090, 'paint_white'), ('brk', 0.850, 0.090, 'int_red'))
@@ -368,10 +365,10 @@ def build_cockpit(ctx):
     def control(name, parts, at): o = C.join([bpy.data.objects[n(q)] for q in parts], ctx.n(name)); G._set_origin(o, at); o.parent = ck; place(o, at, ck); ctx.nodes[name] = o
     control('StickL', ['stick', 'grip'], STK)
     for u, p in (('R', 1), ('L', -1)): control('PedalL' + u, [f'pedal{p}', f'parm{p}'], (p * 0.12, FLOOR + 0.01, PZ))
-    control('Throttle', ['thrk', 'thr', 'thrc'], (lx, y - 0.02, 0.555)); control('FlapLever', ['flpk', 'flp'], (lx, y - 0.02, 0.705)); control('BrakeLever', ['brkk', 'brk'], (lx, y - 0.02, 0.850)); control('StartButton', ['start'], START)
+    control('Throttle', ['thrk', 'thr', 'thrc'], (lx, y - 0.02, 0.555)); control('FlapLever', ['flpk', 'flp'], (lx, y - 0.02, 0.705)); control('BrakeLever', ['brkk', 'brk'], (lx, y - 0.02, 0.850))
 
 
-CONTROLS_IN = ('StickL', 'PedalLR', 'PedalLL', 'Throttle', 'FlapLever', 'BrakeLever', 'StartButton')
+CONTROLS_IN = ('StickL', 'PedalLR', 'PedalLL', 'Throttle', 'FlapLever', 'BrakeLever')
 
 
 def cabin_fit():
