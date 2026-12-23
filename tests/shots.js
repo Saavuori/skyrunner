@@ -641,6 +641,12 @@ const SCENES = [
     { name: "248-blank-stampede", run: async () => { await SH.beside("duckbill", 0, [70, 24, 60], { clock: 16.4, aim: 0.3 }); const s = __sky, W = s.epic.EL.views.get("blank").creatures.W, H = W.herds.find(h => h.id === "duckbill"), E = s.epic.epicIsle("blank"); W.scare(H, H.x + 200, H.z + 200, "test");
         for (let i = 0; i < 260; i++) { SH.step(); if (i % 5 === 0) await new Promise(r => setTimeout(r, 3)); } const m = H.all.reduce((o, a) => ({ x: o.x + a.x / H.all.length, z: o.z + a.z / H.all.length }), { x: 0, z: 0 }), q = H.hd + 0.7; s.freeCam.pos.set(E.X + m.x + Math.sin(q) * 40, 0, E.Z + m.z + Math.cos(q) * 40); s.freeCam.pos.y = E.C.ground(s.freeCam.pos.x - E.X, s.freeCam.pos.z - E.Z) + 5; s.freeCam.at.set(E.X + m.x, E.C.ground(m.x, m.z) + 1.5, E.Z + m.z); for (let i = 0; i < 12; i++) SH.step(); SH.quiet(); } },
     { name: "246-blank-bar", run: () => SH.isle([2905, -42, -55], [2640, -1, 230], { key: "blank", clock: 9 }) },
+    // the dinosaurs' hills, from five places that stay as they are: on a slope, below a face, 30 m past a face, 300 m up, from 3 km
+    { name: "260-hills-slope", run: () => SH.isle([2760, -1.7, -2380], [2690, 352, -2290], { key: "blank", clock: 14.5 }) },
+    { name: "261-hills-face", run: () => SH.isle([4320, -1.7, 2180], [4122, 420, 2180], { key: "blank", clock: 9.5 }) },
+    { name: "262-hills-past", run: () => SH.isle([3379, 940, 2703], [3348, 925, 2518], { key: "blank", clock: 10 }) },
+    { name: "263-hills-300", run: () => SH.isle([-300, 380, -1500], [-1500, 330, -500], { key: "blank", clock: 10 }) },
+    { name: "264-hills-3km", run: () => SH.isle([1500, 330, -700], [-1500, 420, -500], { key: "blank", clock: 10 }) },
     // the Stone Choir (src/data/epic.js)
     { name: "260-choir-from-the-sea", run: () => SH.isle([6300, 420, 5300], [500, 190, 500], { key: "choir", clock: 16.4, fov: 46 }) },
     { name: "261-choir-from-home", run: () => SH.isle([-8600, 520, -3300], [-900, 230, -500], { key: "choir", clock: 10, fov: 42 }) },
