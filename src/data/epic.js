@@ -219,9 +219,11 @@ export const ISLES = [
                 ring: [[0, 4050, 640], [28, 4150, 780], [50, 3950, 560], [66, 3750, 360], [78, 3620, 74], [90, 3750, 330], [106, 4000, 600], [130, 4200, 840], [160, 4050, 690], [190, 4200, 900], [220, 4250, 740], [250, 4150, 960], [280, 4050, 740], [310, 4250, 880], [335, 4150, 620]] },
             { op: "flutes", x: 0, z: 0, n: 62, amp: 190, fine: 80 },
             // the Elder, the mountain in the middle of the valley's western half, and the hills at its feet
-            { op: "horn", x: -1500, z: -500, h: 1240, r: 980, foot: 0.1, ribs: 3, turn: 30, pow: 1.6 },
+            { op: "horn", x: -1500, z: -500, h: 1240, r: 980, foot: 0.1, ribs: 3, turn: 30, pow: 1.6,
+                crag: { crown: 300, cap: 1085, pow: 1.55, gully: 210, fine: 80, ledge: [215, 0.66], arms: [[0, 0.82], [35, 1.22], [75, 0.8], [118, 0.92], [150, 1.18], [195, 0.78], [232, 1.02], [268, 1.25], [315, 0.84]], tops: [[10, -15, 1250, 150], [-88, 40, 1170, 105], [74, 62, 1125, 100], [-22, -118, 1100, 105], [-175, 92, 1030, 100], [150, 18, 1000, 95]] } },
             { op: "horn", x: -2020, z: -160, h: 930, r: 720, foot: 0.1, ribs: 4, turn: 5, pow: 1.5 },
-            { op: "horn", x: -1080, z: -960, h: 900, r: 640, foot: 0.1, ribs: 3, turn: 70, pow: 1.5 },
+            { op: "horn", x: -1080, z: -960, h: 900, r: 640, foot: 0.1, ribs: 3, turn: 70, pow: 1.5,
+                crag: { crown: 220, cap: 775, pow: 1.45, gully: 150, fine: 60, ledge: [170, 0.6], arms: [[10, 1.2], [60, 0.82], [105, 1.15], [160, 0.8], [215, 1.0], [262, 0.84], [310, 1.12], [345, 0.95]], tops: [[0, 0, 908, 110], [58, -64, 845, 82], [-62, 44, 812, 80], [104, -126, 750, 85]] } },
             { op: "horn", x: -1960, z: -1010, h: 820, r: 640, foot: 0.1, ribs: 4, turn: 40, pow: 1.4 },
             { op: "horn", x: -1130, z: 40, h: 640, r: 560, foot: 0.1, ribs: 3, turn: 15, pow: 1.4 },
             { op: "horn", x: -900, z: -1700, h: 720, r: 760, foot: 0.1, ribs: 4, turn: 50, pow: 1.2 },
@@ -233,6 +235,8 @@ export const ISLES = [
             { op: "ridge", path: [[900, 2250, 150, 330], [1500, 1900, 210, 360], [1950, 1350, 190, 330], [2350, 1000, 120, 260]], pow: 1.3 },
             { op: "rough", scale: 640, amp: 95 },
             { op: "bands", step: 92, k: 0.32, above: 150 },
+            // the smooth slab in the north-eastern wall, cracked into buttresses and steps
+            { op: "crack", x: 2715, z: -2318, r: 430, gully: 30, size: 110, ledge: [52, 0.42], above: 40 },
             { op: "rough", scale: 140, amp: 12 },
             { op: "rolls", scale: 620, amp: 34 },
             // teeth of rock standing in the northern forest

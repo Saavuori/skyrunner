@@ -31,6 +31,34 @@ export function ringTable(ring, col = 1) {
 export const ringPos = (dx, dz) => { const a = datan2(dx, -dz) / TAU; return (a < 0 ? a + 1 : a) * RN; };
 export function ringAt(T, p) { const i = p | 0; return i >= RN ? T[RN] : T[i] + (T[i + 1] - T[i]) * (p - i); }
 
+// a horn that has weathered: arms of its own lengths that bend as they run down (arms: [bearing, how far that side reaches]),
+// gullies between them (gully: how deep, fine: the small ones), a few broad ledges (ledge: [how far apart in height, how much])
+// and a summit broken into several tops (tops: [x, z from the middle, height, radius])
+function crag(o, isl) {
+    const g = o.crag, S = isl.seed + 911 + (o.x | 0), A = ringTable(g.arms, 1), foot = o.h * (o.foot ?? 0.3), far = o.r * 1.6;
+    return (h, c) => {
+        const dx = c.wx - o.x, dz = c.wz - o.z, d0 = hypot(dx, dz) || 1;
+        if (d0 > far) return h;
+        // the arms bend: the bearing they are read at turns with the way down
+        const w = 0.5 * gnoise(c.x / 520, c.z / 520, S) * smooth(0.12, 0.6, d0 / o.r), ux = (dx - dz * w) / d0, uz = (dz + dx * w) / d0;
+        const d = d0 / (1 + (ringAt(A, ringPos(ux, uz)) - 1) * smooth(0, 0.4 * o.r, d0));
+        if (d >= o.r) return h;
+        const t = 1 - d / o.r;
+        let v = foot + (g.cap - foot) * dpow(t, g.pow);
+        const run = d0 / 700, a = abs(gnoise(ux * 2.1 + run, uz * 2.1 - run, S + 1)) * 1.9, b = abs(gnoise(ux * 5.3 - run * 1.6, uz * 5.3 + run * 1.6, S + 2)) * 1.9, env = smooth(0, 0.3, t) * smooth(1, 0.72, t);
+        v += env * (g.gully * (0.45 - Math.min(1, a)) + g.fine * (0.45 - Math.min(1, b)));
+        // ledges: a sheer face and a broad step, each round only a part of the mountain
+        const q = v / g.ledge[0] + gnoise(c.x / 700, c.z / 700, S + 3) * 1.1, f = q - Math.floor(q);
+        v += (smooth(0.4, 0.74, f) - f) * g.ledge[0] * g.ledge[1] * smooth(-0.2, 0.3, gnoise(c.x / 460, c.z / 460, S + 4)) * smooth(0.08, 0.25, t);
+        if (d0 < g.crown) {
+            const n = 1 + 0.35 * gnoise(c.x / 48, c.z / 48, S + 5), base = v;
+            for (const p of g.tops) { const e = hypot(dx - p[0], dz - p[1]) / p[3] * n; if (e < 1 && p[2] > base) v = Math.max(v, base + (p[2] - base) * dpow(1 - e, 1.15)); }
+        }
+        const k = v - h;
+        return k > 0 ? h + k * smooth(0, 60, k) : h;
+    };
+}
+
 // ---------- the ground's building blocks ----------
 // make(op, island) → f(h, c): the height so far to the height with this one, at the point c = { x, z: the point;
 // wx, wz: the point pushed about a little, so that no ridge or shore runs true }
@@ -64,7 +92,8 @@ export const OPS = {
             return c.shore < 0 ? h : low + (top - low) * f * smooth(0, 160, c.shore);
         };
     },
-    horn(o) {
+    horn(o, isl) {
+        if (o.crag) return crag(o, isl);
         return (h, c) => {
             const dx = c.wx - o.x, dz = c.wz - o.z, d0 = hypot(dx, dz);
             if (d0 > o.r * 1.45) return h;
@@ -113,6 +142,16 @@ export const OPS = {
             const q = h / o.step + gnoise(c.x / 1100, c.z / 1100, S) * 0.9 + gnoise(c.x / 240, c.z / 240, S + 2) * 0.35, f = q - Math.floor(q), g = smooth(0.34, 0.66, f);
             const k = o.k * smooth(o.above, o.above + 90, h) * smooth(-0.25, 0.4, gnoise(c.x / 420, c.z / 420, S + 1)) * (c.inside !== undefined ? smooth(1, 0.7, c.inside) : 1);
             return h + (g - f) * o.step * k;
+        };
+    },
+    // a face too smooth, broken: gullies some `size` m apart and ledges, within r of (x, z)
+    crack(o, isl) {
+        const S = isl.seed + 971;
+        return (h, c) => {
+            const d = hypot(c.x - o.x, c.z - o.z); if (d > o.r || h < o.above) return h;
+            const k = smooth(o.r, o.r * 0.6, d) * smooth(o.above, o.above + 60, h), a = abs(gnoise(c.wx / o.size, c.wz / o.size, S)) * 1.9;
+            const v = h + o.gully * (0.4 - Math.min(1, a)), q = v / o.ledge[0] + gnoise(c.x / 260, c.z / 260, S + 1) * 1.2, f = q - Math.floor(q);
+            return h + k * (v - h + (smooth(0.36, 0.72, f) - f) * o.ledge[0] * o.ledge[1]);
         };
     },
     hollow(o) {
