@@ -91,3 +91,8 @@ export const FLOATS = {
     slam: 1.6, face: 0.3, dig: 0.55, digV: 11,
     spray: [3, 16],
 };
+
+// A wing tip that brushes the water in flight (a low turn): not over `deep` m under, at `v` m/s or faster, for at most
+// `hold` s in all (a second clear of the water starts the count again), it throws spray, drags (drag · v², N, at that
+// depth, less when shallower) and skims (lift · v², up), and the flight goes on. Deeper, slower or longer is a crash.
+export const TIP = { deep: 0.5, v: 18, hold: 0.6, drag: 0.9, lift: 1.2 };
