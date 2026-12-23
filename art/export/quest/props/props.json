@@ -1315,6 +1315,33 @@
    "starfish",
    "wrack_line"
   ],
+  "sights": [
+   "boardwalk",
+   "boardwalk_ramp",
+   "boat_holed",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
+   "coconuts",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
+   "fish_reef",
+   "hammock_posts",
+   "jetty_broken",
+   "lean_to",
+   "lookout_tower",
+   "net_poles",
+   "ray_spotted",
+   "survey_crawler",
+   "turtle_beach",
+   "wader_flying",
+   "wader_standing",
+   "wind_pump"
+  ],
   "wildlife": [
    "butterfly_a",
    "butterfly_b",
@@ -1346,7 +1373,8 @@
   "air": [
    "eagle_soaring",
    "gull_flying",
-   "tropicbird"
+   "tropicbird",
+   "wader_flying"
   ],
   "airfield_apron": [
    "backpack",
@@ -1415,13 +1443,19 @@
   ],
   "beach": [
    "backpack",
+   "boardwalk_ramp",
+   "boat_holed",
    "bones",
    "bucket",
    "buoy_washed",
    "butterfly_b",
    "campfire_ring",
    "cargo_sacks",
+   "coconuts",
    "crab",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
    "crate_wood",
    "crow",
    "decal_footprints",
@@ -1434,8 +1468,11 @@
    "feather",
    "fox",
    "gull_standing",
+   "hammock_posts",
    "heron",
    "jetty_post",
+   "lean_to",
+   "net_poles",
    "oil_drum_rusty",
    "pebbles_a",
    "pebbles_b",
@@ -1450,9 +1487,12 @@
    "shells_scatter",
    "signpost",
    "starfish",
+   "survey_crawler",
    "tent",
+   "turtle_beach",
    "tussock_b",
    "tyre_stack",
+   "wader_standing",
    "wrack_line"
   ],
   "forest_floor": [
@@ -1525,6 +1565,7 @@
    "gate",
    "leaf_pile",
    "leaves_scatter",
+   "lookout_tower",
    "mushroom_inkcap",
    "pebbles_a",
    "pebbles_b",
@@ -1537,11 +1578,13 @@
    "sheep",
    "signpost",
    "songbird",
+   "survey_crawler",
    "tent",
    "tussock_a",
    "tussock_b",
    "twig_a",
    "twig_b",
+   "wind_pump",
    "wreck_car",
    "wreck_tractor"
   ],
@@ -1561,6 +1604,12 @@
    "bench",
    "bicycle",
    "bucket",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
    "butterfly_a",
    "campfire_ring",
    "cargo_sacks",
@@ -1635,12 +1684,16 @@
    "tussock_b"
   ],
   "water": [
+   "boardwalk",
    "dolphin",
    "dragonfly",
    "duck",
+   "fish_reef",
    "gull_standing",
    "heron",
+   "jetty_broken",
    "jetty_post",
+   "ray_spotted",
    "seal_on_rock",
    "seaweed_clump",
    "turtle_swimming"
@@ -1652,14 +1705,27 @@
    "bench",
    "bicycle",
    "bird_nest",
+   "boardwalk",
+   "boardwalk_ramp",
+   "boat_holed",
    "bones",
    "bucket",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
    "buoy_washed",
    "burrow",
    "campfire_ring",
    "cargo_sacks",
    "chopping_block",
+   "coconuts",
    "crab",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
    "crate_wood",
    "crates_stack",
    "driftwood_a",
@@ -1671,14 +1737,20 @@
    "fence_wire",
    "fire_extinguisher",
    "firewood_stack",
+   "fish_reef",
    "fuel_hose_reel",
    "gate",
    "gull_flying",
    "gull_standing",
+   "hammock_posts",
    "jerry_can",
+   "jetty_broken",
    "jetty_post",
    "ladder",
+   "lean_to",
+   "lookout_tower",
    "mailbox",
+   "net_poles",
    "oil_drum",
    "oil_drum_rusty",
    "pallet",
@@ -1686,6 +1758,7 @@
    "pebbles_b",
    "picnic_table",
    "rabbit",
+   "ray_spotted",
    "rock_small",
    "rope_coil",
    "rowboat",
@@ -1697,15 +1770,20 @@
    "signpost",
    "starfish",
    "strip_name_board",
+   "survey_crawler",
    "tent",
    "tiedown_ring",
    "tiedown_rope",
    "toolbox",
    "traffic_cone",
+   "turtle_beach",
    "tussock_b",
    "tyre_stack",
+   "wader_flying",
+   "wader_standing",
    "wheel_chocks",
    "wheelbarrow",
+   "wind_pump",
    "wrack_line",
    "wreck_car",
    "wreck_tractor"
@@ -1717,9 +1795,18 @@
    "bench",
    "bicycle",
    "bird_nest",
+   "boardwalk",
+   "boardwalk_ramp",
+   "boat_holed",
    "bones",
    "branch_fallen",
    "bucket",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
    "buoy_washed",
    "burrow",
    "butterfly_a",
@@ -1727,7 +1814,11 @@
    "campfire_ring",
    "cargo_sacks",
    "chopping_block",
+   "coconuts",
    "crab",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
    "crate_wood",
    "crates_stack",
    "crow",
@@ -1744,22 +1835,28 @@
    "fence_wire",
    "fire_extinguisher",
    "firewood_stack",
+   "fish_reef",
    "fox",
    "fuel_hose_reel",
    "gate",
    "gull_flying",
    "gull_standing",
+   "hammock_posts",
    "heron",
    "jerry_can",
+   "jetty_broken",
    "jetty_post",
    "ladder",
    "leaf_pile",
+   "lean_to",
    "leaves_scatter",
+   "lookout_tower",
    "mailbox",
    "mushroom_agaric",
    "mushroom_bolete",
    "mushroom_chanterelle",
    "mushroom_inkcap",
+   "net_poles",
    "oil_drum",
    "oil_drum_rusty",
    "pallet",
@@ -1768,6 +1865,7 @@
    "picnic_table",
    "pine_cone",
    "rabbit",
+   "ray_spotted",
    "rock_moss_a",
    "rock_moss_b",
    "rock_small",
@@ -1785,18 +1883,23 @@
    "spruce_cone",
    "starfish",
    "strip_name_board",
+   "survey_crawler",
    "tent",
    "tiedown_ring",
    "tiedown_rope",
    "toolbox",
    "traffic_cone",
+   "turtle_beach",
    "tussock_a",
    "tussock_b",
    "twig_a",
    "twig_b",
    "tyre_stack",
+   "wader_flying",
+   "wader_standing",
    "wheel_chocks",
    "wheelbarrow",
+   "wind_pump",
    "wrack_line",
    "wreck_car",
    "wreck_tractor"
@@ -1808,9 +1911,18 @@
    "bench",
    "bicycle",
    "bird_nest",
+   "boardwalk",
+   "boardwalk_ramp",
+   "boat_holed",
    "bones",
    "branch_fallen",
    "bucket",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
    "buoy_washed",
    "burrow",
    "butterfly_a",
@@ -1818,7 +1930,11 @@
    "campfire_ring",
    "cargo_sacks",
    "chopping_block",
+   "coconuts",
    "crab",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
    "crate_wood",
    "crates_stack",
    "crow",
@@ -1836,22 +1952,28 @@
    "fence_wire",
    "fire_extinguisher",
    "firewood_stack",
+   "fish_reef",
    "fox",
    "fuel_hose_reel",
    "gate",
    "gull_flying",
    "gull_standing",
+   "hammock_posts",
    "heron",
    "jerry_can",
+   "jetty_broken",
    "jetty_post",
    "ladder",
    "leaf_pile",
+   "lean_to",
    "leaves_scatter",
+   "lookout_tower",
    "mailbox",
    "mushroom_agaric",
    "mushroom_bolete",
    "mushroom_chanterelle",
    "mushroom_inkcap",
+   "net_poles",
    "oil_drum",
    "oil_drum_rusty",
    "pallet",
@@ -1860,6 +1982,7 @@
    "picnic_table",
    "pine_cone",
    "rabbit",
+   "ray_spotted",
    "rock_moss_a",
    "rock_moss_b",
    "rock_small",
@@ -1877,18 +2000,23 @@
    "spruce_cone",
    "starfish",
    "strip_name_board",
+   "survey_crawler",
    "tent",
    "tiedown_ring",
    "tiedown_rope",
    "toolbox",
    "traffic_cone",
+   "turtle_beach",
    "tussock_a",
    "tussock_b",
    "twig_a",
    "twig_b",
    "tyre_stack",
+   "wader_flying",
+   "wader_standing",
    "wheel_chocks",
    "wheelbarrow",
+   "wind_pump",
    "wrack_line",
    "wreck_car",
    "wreck_tractor"
@@ -1898,15 +2026,28 @@
    "bench",
    "bicycle",
    "bird_nest",
+   "boardwalk",
+   "boardwalk_ramp",
+   "boat_holed",
    "bones",
    "bucket",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
    "buoy_washed",
    "butterfly_a",
    "butterfly_b",
    "campfire_ring",
    "cargo_sacks",
    "chopping_block",
+   "coconuts",
    "crab",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
    "crate_wood",
    "crates_stack",
    "dolphin",
@@ -1921,25 +2062,32 @@
    "fence_wire",
    "fire_extinguisher",
    "firewood_stack",
+   "fish_reef",
    "fuel_hose_reel",
    "gate",
    "gull_flying",
    "gull_standing",
+   "hammock_posts",
    "heron",
    "jerry_can",
+   "jetty_broken",
    "jetty_post",
    "ladder",
    "leaf_pile",
+   "lean_to",
    "leaves_scatter",
+   "lookout_tower",
    "mailbox",
    "monkey_sitting",
    "mushroom_inkcap",
+   "net_poles",
    "oil_drum",
    "oil_drum_rusty",
    "pallet",
    "pebbles_a",
    "pebbles_b",
    "picnic_table",
+   "ray_spotted",
    "rock_small",
    "rope_coil",
    "rowboat",
@@ -1952,19 +2100,24 @@
    "songbird",
    "starfish",
    "strip_name_board",
+   "survey_crawler",
    "tent",
    "tiedown_ring",
    "tiedown_rope",
    "toolbox",
    "traffic_cone",
    "tropicbird",
+   "turtle_beach",
    "turtle_swimming",
    "tussock_b",
    "twig_a",
    "twig_b",
    "tyre_stack",
+   "wader_flying",
+   "wader_standing",
    "wheel_chocks",
    "wheelbarrow",
+   "wind_pump",
    "wrack_line",
    "wreck_car",
    "wreck_tractor"
@@ -1975,15 +2128,28 @@
    "bench",
    "bicycle",
    "bird_nest",
+   "boardwalk",
+   "boardwalk_ramp",
+   "boat_holed",
    "bones",
    "bucket",
+   "bungalow_beach_a",
+   "bungalow_beach_b",
+   "bungalow_forest_a",
+   "bungalow_forest_b",
+   "bungalow_stilt_a",
+   "bungalow_stilt_b",
    "buoy_washed",
    "burrow",
    "butterfly_b",
    "campfire_ring",
    "cargo_sacks",
    "chopping_block",
+   "coconuts",
    "crab",
+   "crab_hole",
+   "crab_red",
+   "crab_sand",
    "crate_wood",
    "crates_stack",
    "crow",
@@ -1999,21 +2165,28 @@
    "fence_wire",
    "fire_extinguisher",
    "firewood_stack",
+   "fish_reef",
    "fox",
    "fuel_hose_reel",
    "gate",
    "gull_flying",
    "gull_standing",
+   "hammock_posts",
    "jerry_can",
+   "jetty_broken",
    "jetty_post",
    "ladder",
+   "lean_to",
+   "lookout_tower",
    "mailbox",
+   "net_poles",
    "oil_drum",
    "oil_drum_rusty",
    "pallet",
    "pebbles_a",
    "pebbles_b",
    "picnic_table",
+   "ray_spotted",
    "rock_moss_a",
    "rock_moss_b",
    "rock_small",
@@ -2030,27 +2203,32 @@
    "songbird",
    "starfish",
    "strip_name_board",
+   "survey_crawler",
    "tent",
    "tiedown_ring",
    "tiedown_rope",
    "toolbox",
    "traffic_cone",
+   "turtle_beach",
    "tussock_a",
    "tussock_b",
    "twig_a",
    "twig_b",
    "tyre_stack",
+   "wader_flying",
+   "wader_standing",
    "wheel_chocks",
    "wheelbarrow",
+   "wind_pump",
    "wrack_line",
    "wreck_car",
    "wreck_tractor"
   ]
  },
  "totals": {
-  "models": 116,
-  "triangles_lod0": 19461,
-  "triangles_last_lod": 7799
+  "models": 141,
+  "triangles_lod0": 62651,
+  "triangles_last_lod": 10513
  },
  "props": {
   "anthill": {
@@ -2340,6 +2518,131 @@
     "note": "also fits in a tree fork or on a shed roof"
    }
   },
+  "boardwalk": {
+   "folder": "boardwalk/",
+   "family": "sights",
+   "what": "six metres of an old boardwalk on posts, 1.35 m over the water; the far end joins the next",
+   "triangles": [
+    366,
+    74,
+    58
+   ],
+   "height_m": 1.9,
+   "size_m": [
+    1.184,
+    4.9,
+    6.0
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 900,
+    "lod1_to_m": 900,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "boardwalk_ramp": {
+   "folder": "boardwalk_ramp/",
+   "family": "sights",
+   "what": "the shore end of the boardwalk: planks rising from the sand to 1.35 m over 5 m",
+   "triangles": [
+    292,
+    76
+   ],
+   "height_m": 1.346,
+   "size_m": [
+    1.184,
+    2.846,
+    5.031
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 900,
+    "lod1_to_m": 900,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "boat_holed": {
+   "folder": "boat_holed/",
+   "family": "sights",
+   "what": "a rowing boat with its planks stove in, heeled over in the sand, 3.6 m",
+   "triangles": [
+    912,
+    144
+   ],
+   "height_m": 0.926,
+   "size_m": [
+    2.807,
+    1.025,
+    3.612
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 500,
+    "lod1_to_m": 500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
   "bones": {
    "folder": "bones/",
    "family": "litter",
@@ -2472,6 +2775,264 @@
      "tent",
      "hangar"
     ]
+   }
+  },
+  "bungalow_beach_a": {
+   "folder": "bungalow_beach_a/",
+   "family": "sights",
+   "what": "an abandoned beach bungalow, weathered: a porch, two rooms, a radio and a chart on the table",
+   "triangles": [
+    4769,
+    668,
+    164
+   ],
+   "height_m": 4.236,
+   "size_m": [
+    8.945,
+    5.436,
+    8.844
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "bungalow_beach_b": {
+   "folder": "bungalow_beach_b/",
+   "family": "sights",
+   "what": "the same kind of house falling down: half the porch gone, a hole in the roof",
+   "triangles": [
+    4908,
+    650,
+    156
+   ],
+   "height_m": 4.236,
+   "size_m": [
+    9.076,
+    5.436,
+    8.76
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "bungalow_forest_a": {
+   "folder": "bungalow_forest_a/",
+   "family": "sights",
+   "what": "an abandoned field station in the forest, vines over it, a map on the desk",
+   "triangles": [
+    4797,
+    622,
+    72
+   ],
+   "height_m": 4.634,
+   "size_m": [
+    7.878,
+    5.634,
+    8.109
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "bungalow_forest_b": {
+   "folder": "bungalow_forest_b/",
+   "family": "sights",
+   "what": "the same kind of house with a tree grown up through the roof",
+   "triangles": [
+    4960,
+    632,
+    72
+   ],
+   "height_m": 4.634,
+   "size_m": [
+    7.993,
+    5.634,
+    7.992
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "bungalow_stilt_a": {
+   "folder": "bungalow_stilt_a/",
+   "family": "sights",
+   "what": "an abandoned thatched house on stilts over the water, a veranda round it, a hammock inside",
+   "triangles": [
+    4323,
+    578,
+    176
+   ],
+   "height_m": 5.383,
+   "size_m": [
+    7.1,
+    8.783,
+    6.68
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
+  "bungalow_stilt_b": {
+   "folder": "bungalow_stilt_b/",
+   "family": "sights",
+   "what": "the same kind of house with a corner of its veranda in the water and the thatch sliding off",
+   "triangles": [
+    3733,
+    536,
+    186
+   ],
+   "height_m": 5.383,
+   "size_m": [
+    7.1,
+    8.783,
+    6.68
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 40,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "settlement"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 300,
+    "align": "yaw",
+    "contact_shade": true
    }
   },
   "buoy_washed": {
@@ -2826,6 +3387,47 @@
     ]
    }
   },
+  "coconuts": {
+   "folder": "coconuts/",
+   "family": "sights",
+   "what": "three coconuts and a split one under the palms",
+   "triangles": [
+    968,
+    158
+   ],
+   "height_m": 0.221,
+   "size_m": [
+    0.817,
+    0.24,
+    0.682
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 45,
+    "lod1_to_m": 45,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
   "crab": {
    "folder": "crab/",
    "family": "shore",
@@ -2868,6 +3470,131 @@
     "contact_shade": true
    },
    "animation": "idle: sidestep; UV2 x 1 on the legs and claws (phase per leg), 0 on the shell"
+  },
+  "crab_hole": {
+   "folder": "crab_hole/",
+   "family": "sights",
+   "what": "a crab's hole in the sand with the sand it has thrown out, 0.5 m",
+   "triangles": [
+    588,
+    68
+   ],
+   "height_m": 0.048,
+   "size_m": [
+    0.563,
+    0.061,
+    0.51
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 25,
+    "lod1_to_m": 25,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "slope",
+    "contact_shade": true
+   }
+  },
+  "crab_red": {
+   "folder": "crab_red/",
+   "family": "sights",
+   "what": "a dark crab with bright red claws, one of them big: seen from a way off, 12 cm across",
+   "triangles": [
+    1550,
+    112
+   ],
+   "height_m": 0.062,
+   "size_m": [
+    0.26,
+    0.062,
+    0.192
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 60,
+    "lod1_to_m": 60,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "slope",
+    "contact_shade": true
+   },
+   "animation": "legs and claws carry UV2 x = 1 with a phase per leg: they step as it runs sideways"
+  },
+  "crab_sand": {
+   "folder": "crab_sand/",
+   "family": "sights",
+   "what": "a ghost crab, sand-coloured, 12 cm across",
+   "triangles": [
+    1550,
+    112
+   ],
+   "height_m": 0.062,
+   "size_m": [
+    0.26,
+    0.062,
+    0.173
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 60,
+    "lod1_to_m": 60,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "slope",
+    "contact_shade": true
+   },
+   "animation": "legs and claws carry UV2 x = 1 with a phase per leg: they step as it runs sideways"
   },
   "crate_wood": {
    "folder": "crate_wood/",
@@ -4669,6 +5396,49 @@
     ]
    }
   },
+  "fish_reef": {
+   "folder": "fish_reef/",
+   "family": "sights",
+   "what": "a small reef fish, 22 cm (node tail)",
+   "triangles": [
+    52
+   ],
+   "height_m": 0.082,
+   "size_m": [
+    0.044,
+    0.132,
+    0.23
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 20,
+    "cull_m": 90,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "upright",
+    "contact_shade": true
+   },
+   "animation": "tail wags about glTF Y, 25 degrees; the origin is the fish's middle",
+   "child_nodes": [
+    "tail"
+   ]
+  },
   "fox": {
    "folder": "fox/",
    "family": "wildlife",
@@ -4941,6 +5711,47 @@
    },
    "animation": "the head turns about the pivot head (UV2 x is 0.6 there); it takes off when the player comes within 5 m: swap for gull_flying"
   },
+  "hammock_posts": {
+   "folder": "hammock_posts/",
+   "family": "sights",
+   "what": "a hammock between two leaning posts, 3.4 m",
+   "triangles": [
+    202,
+    108
+   ],
+   "height_m": 1.955,
+   "size_m": [
+    3.582,
+    2.46,
+    0.9
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 25,
+    "cull_m": 260,
+    "lod1_to_m": 260,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
   "heron": {
    "folder": "heron/",
    "family": "wildlife",
@@ -5047,6 +5858,48 @@
      "wreck",
      "tent"
     ]
+   }
+  },
+  "jetty_broken": {
+   "folder": "jetty_broken/",
+   "family": "sights",
+   "what": "an old jetty whose middle has gone: twelve metres stand, posts go on without it",
+   "triangles": [
+    886,
+    232,
+    154
+   ],
+   "height_m": 0.961,
+   "size_m": [
+    2.125,
+    4.569,
+    22.785
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 45,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
    }
   },
   "jetty_post": {
@@ -5191,6 +6044,47 @@
     ]
    }
   },
+  "lean_to": {
+   "folder": "lean_to/",
+   "family": "sights",
+   "what": "a castaway's lean-to of driftwood, palm thatch and a sail, a bed of leaves under it, 3 m",
+   "triangles": [
+    522,
+    64
+   ],
+   "height_m": 1.983,
+   "size_m": [
+    3.503,
+    2.383,
+    2.5
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 450,
+    "lod1_to_m": 450,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
   "leaves_scatter": {
    "folder": "leaves_scatter/",
    "family": "litter",
@@ -5232,6 +6126,48 @@
     "near": [
      "tree"
     ]
+   }
+  },
+  "lookout_tower": {
+   "folder": "lookout_tower/",
+   "family": "sights",
+   "what": "a timber lookout, 7.5 m: a ladder, a platform with a roof, a telescope left on its stand",
+   "triangles": [
+    750,
+    218,
+    46
+   ],
+   "height_m": 8.5,
+   "size_m": [
+    3.8,
+    9.314,
+    4.04
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 60,
+    "cull_m": 2500,
+    "lod1_to_m": 2500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
    }
   },
   "mailbox": {
@@ -5532,6 +6468,48 @@
      ],
      "radius_m": 0.6
     }
+   }
+  },
+  "net_poles": {
+   "folder": "net_poles/",
+   "family": "sights",
+   "what": "fishing nets left to dry on leaning poles, floats on them, 5 m",
+   "triangles": [
+    358,
+    114
+   ],
+   "height_m": 2.101,
+   "size_m": [
+    5.438,
+    2.606,
+    1.709
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 30,
+    "cull_m": 350,
+    "lod1_to_m": 350,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
    }
   },
   "oil_drum": {
@@ -5934,6 +6912,52 @@
     "note": "near a burrow, on short grass at a strip's edge, at dawn and dusk"
    },
    "animation": "the ears turn and the nose twitches by UV2 x (ears 1, head 0.5); it bolts for a burrow when the player comes within 8 m: slide it fast along the ground and remove it at the burrow"
+  },
+  "ray_spotted": {
+   "folder": "ray_spotted/",
+   "family": "sights",
+   "what": "a spotted ray, 1.3 m across (nodes wing_L, wing_R)",
+   "triangles": [
+    804,
+    89
+   ],
+   "height_m": 0.08,
+   "size_m": [
+    1.29,
+    0.125,
+    1.745
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 160,
+    "lod1_to_m": 160,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "water"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "upright",
+    "contact_shade": true
+   },
+   "animation": "wing_L and wing_R beat slowly about glTF Z, 18 degrees; the origin is its middle",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
   },
   "rock_moss_a": {
    "folder": "rock_moss_a/",
@@ -6740,6 +7764,50 @@
     "note": "blank: put the strip's name on the text area given in the sidecar (text_area_gltf)"
    }
   },
+  "survey_crawler": {
+   "folder": "survey_crawler/",
+   "family": "sights",
+   "what": "the lost machine: a tracked survey crawler, rusted fast, its cab door open and a drill derrick folded on its back, 6 m",
+   "triangles": [
+    1284,
+    398,
+    84
+   ],
+   "height_m": 2.575,
+   "size_m": [
+    3.606,
+    2.663,
+    6.289
+   ],
+   "materials": [
+    "props.Cutout",
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 45,
+    "cull_m": 1500,
+    "lod1_to_m": 1500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow",
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   }
+  },
   "tent": {
    "folder": "tent/",
    "family": "camp",
@@ -7038,6 +8106,53 @@
     "wing_R"
    ]
   },
+  "turtle_beach": {
+   "folder": "turtle_beach/",
+   "family": "sights",
+   "what": "a sea turtle on the sand, 1 m (nodes flipper_L, flipper_R, head)",
+   "triangles": [
+    1758,
+    192
+   ],
+   "height_m": 0.357,
+   "size_m": [
+    1.38,
+    0.345,
+    1.258
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 10,
+    "cull_m": 140,
+    "lod1_to_m": 140,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "slope",
+    "contact_shade": true
+   },
+   "animation": "flipper_L and flipper_R row together (about glTF Y, 25 degrees) as it hauls itself on; head nods",
+   "child_nodes": [
+    "flipper_L",
+    "flipper_R",
+    "head"
+   ]
+  },
   "turtle_swimming": {
    "folder": "turtle_swimming/",
    "family": "wildlife",
@@ -7309,6 +8424,98 @@
     ]
    }
   },
+  "wader_flying": {
+   "folder": "wader_flying/",
+   "family": "sights",
+   "what": "the same bird in the air, wings spread 0.34 m (nodes wing_L, wing_R)",
+   "triangles": [
+    683,
+    67
+   ],
+   "height_m": 0.059,
+   "size_m": [
+    0.35,
+    0.092,
+    0.268
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 220,
+    "lod1_to_m": 220,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "air"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "upright",
+    "contact_shade": true
+   },
+   "animation": "wing_L and wing_R beat about glTF Z, 40 degrees, nine beats a second",
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  "wader_standing": {
+   "folder": "wader_standing/",
+   "family": "sights",
+   "what": "a small shore bird on quick legs, 16 cm (nodes leg_L, leg_R)",
+   "triangles": [
+    1511,
+    91
+   ],
+   "height_m": 0.164,
+   "size_m": [
+    0.068,
+    0.163,
+    0.268
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 8,
+    "cull_m": 80,
+    "lod1_to_m": 80,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "beach"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   },
+   "animation": "leg_L and leg_R swing about glTF X, 35 degrees, opposite each other, six steps a second as it runs",
+   "child_nodes": [
+    "leg_L",
+    "leg_R"
+   ]
+  },
   "wheel_chocks": {
    "folder": "wheel_chocks/",
    "family": "airfield",
@@ -7401,6 +8608,52 @@
      "field_edge"
     ]
    }
+  },
+  "wind_pump": {
+   "folder": "wind_pump/",
+   "family": "sights",
+   "what": "an old wind pump, 9 m: a lattice tower, a rusty wheel that still turns (the node wheel), a tank",
+   "triangles": [
+    664,
+    255,
+    99
+   ],
+   "height_m": 9.07,
+   "size_m": [
+    4.656,
+    9.576,
+    3.55
+   ],
+   "materials": [
+    "props.Opaque"
+   ],
+   "lod_distances": {
+    "lod0_to_m": 60,
+    "cull_m": 2500,
+    "lod1_to_m": 2500,
+    "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+   },
+   "wind_weight": 0.0,
+   "placement": {
+    "places": [
+     "meadow"
+    ],
+    "biomes": [
+     "tropical",
+     "temperate",
+     "boreal",
+     "arid",
+     "tundra"
+    ],
+    "per_100m2": 0.0,
+    "min_spacing_m": 1.0,
+    "align": "yaw",
+    "contact_shade": true
+   },
+   "animation": "the child node wheel turns about its origin on the model's front axis (glTF Z), 0.6 turns a second in a fresh wind",
+   "child_nodes": [
+    "wheel"
+   ]
   },
   "wrack_line": {
    "folder": "wrack_line/",

@@ -1,0 +1,97 @@
+{
+ "name": "fish_reef",
+ "version": 1,
+ "family": "sights",
+ "what": "a small reef fish, 22 cm (node tail)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.082,
+ "size_m": [
+  0.044,
+  0.132,
+  0.23
+ ],
+ "bounding_radius_m": 0.133,
+ "bounding_centre_gltf": [
+  0.0,
+  0.016,
+  -0.0
+ ],
+ "footprint_radius_m": 0.115,
+ "bounds_gltf": {
+  "min": [
+   -0.022,
+   -0.05,
+   -0.115
+  ],
+  "max": [
+   0.022,
+   0.082,
+   0.115
+  ]
+ },
+ "lods": [
+  {
+   "file": "fish_reef_lod0.glb",
+   "node": "fish_reef_LOD0",
+   "triangles": 52,
+   "vertices": 52,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "tail"
+   ]
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 20,
+  "cull_m": 90,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "water"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 1.0,
+  "align": "upright",
+  "contact_shade": true
+ },
+ "animation": "tail wags about glTF Y, 25 degrees; the origin is the fish's middle",
+ "pivots_gltf": {
+  "tail": [
+   0.0,
+   0.0,
+   -0.05
+  ]
+ }
+}
