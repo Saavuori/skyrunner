@@ -21,6 +21,18 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Free flying (23 December 2026)
+
+For now the game is just flying: pick any aircraft, pick a place, and go. Deliveries, money, upgrades, buying aircraft and owning airstrips are out of sight, not gone: `MODE.free` in `src/data/mode.js` is the one switch, and with it off the full game is back as it was (`?mode=full` in the address shows it without changing anything).
+
+- **One chooser** (`src/ui/freefly.js`): the four aircraft and the place to start from, in the main menu with the aircraft standing beside it, on a card after a landing, from the pause menu (in mid-air too) and after a crash.
+- **Every ordinary island and practice strip is charted from the start**, and so is the way to the mainland's first strip. The hidden islands stay hidden until they are heard of or seen; what is found there says its piece and pays nothing.
+- **Nothing blocks the player:** the tank fills wherever the aircraft stops, on land or water, landings cost nothing, and a crash is one tap from the next take-off.
+- **The map** guides you to a place in the middle of a flight, or starts you from it.
+- **Saves:** free flying keeps a record of its own beside each slot, begun from what that slot had found. The full game's saves are never written (`tests/free.test.js` compares them byte for byte), so everything earned is there when the switch goes back.
+- **Aircraft fly as built,** without upgrades, with an empty hold. The flight model is unchanged.
+- **Tests:** the full game's tests ask for the full game (`tests/mode.js`); free flying has its own, among them one that reads every screen, message and place panel for a word about money or freight. `tests/shots.js --only=free` draws its screens at desktop and phone size.
+
 ## The horned animals far off have their bodies back (22 December 2026)
 
 - The furthest model of the horned animal was a head and shoulders with no body, legs or tail

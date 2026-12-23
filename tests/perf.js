@@ -117,10 +117,10 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 (async () => {
     const srv = await serve();
     // uncapped: without these the frame rate is held at the display's
-    const opts = { headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11", "--disable-gpu-vsync", "--disable-frame-rate-limit"] };
+    const opts = { headless: true, args: ["--mute-audio", "--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11", "--disable-gpu-vsync", "--disable-frame-rate-limit"] };
     let browser;
     for (const channel of [process.env.SHOTS_CHANNEL, "chrome", "msedge", "chromium"].filter(Boolean)) {
-        try { browser = await chromium.launch(Object.assign({ channel }, opts)); console.log("browser:", channel); break; } catch (e) { console.log(`no ${channel}: ${e.message.split("\n")[0]}`); }
+        try { browser = require("./mode.js").playing("full", await chromium.launch(Object.assign({ channel }, opts))); console.log("browser:", channel); break; } catch (e) { console.log(`no ${channel}: ${e.message.split("\n")[0]}`); }
     }
     const rows = [], errors = [];
     for (const S of SETUPS.filter(S => !ONLY.length || ONLY.includes(S.throttle ? "Phone" : S.name))) {

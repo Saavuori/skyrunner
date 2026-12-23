@@ -1,10 +1,10 @@
 import { $, clamp } from "../util.js";
-import { AC, devMode, save } from "../progress.js";
+import { AC, FREE, devMode, save } from "../progress.js";
 import { groundOver, homePlaces } from "../devmode.js";
 import { teleportAir, teleportStrip } from "../game.js";
 import { homeFrame, latLon } from "../world/planet.js";
-import { nearPlaces } from "../world/fields.js";
-import { TYPE_NAMES, byId, islandOf, landH } from "../world/islands.js";
+import { FD, nearPlaces } from "../world/fields.js";
+import { TYPE_NAMES, byId, island, islandOf, landH } from "../world/islands.js";
 import { CHARTED, SIGHTED, UNKNOWN, VISITED, STATES, aim, bearing, candidates, compass, isLead, leadArea, leadOf, level, placeId, tally } from "../discovery.js";
 import { REGION } from "../data/settlements.js";
 import { live as liveTrack, points } from "../tracks.js";
@@ -50,7 +50,9 @@ export const LAYERS = [
     { id: "ownership", label: "Your strips", on: true, note: "The airstrips you own, and your home base" },
     { id: "range", label: "Range", on: false, note: "How far a full tank takes you" },
 ];
-const layer = id => LAYERS.find(l => l.id === id).on;
+// (free flying has no deliveries, services or strips of your own)
+const shown = l => !FREE || !["missions", "services", "ownership"].includes(l.id);
+const layer = id => { const l = LAYERS.find(l => l.id === id); return l.on && shown(l); };
 export const atlasOn = () => A.open;
 const KMIN = 0.0015, KMAX = 0.25;   // px a metre: the whole region to 4 m a pixel
 
@@ -70,7 +72,7 @@ const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "
 const genSide = () => (A.opts || {}).mode === "flight" ? !atHome() : !!islandOf(save.at).gen;
 function buildModel() {
     const s = save, seen = new Set(), places = [], gen = genSide(), o = origin(), dev = devMode();
-    const known = Object.keys(s.places || {}).filter(id => id.startsWith("gen.") || id.startsWith("epic."));
+    const known = Object.keys(s.places || {}).filter(id => FREE || id.startsWith("gen.") || id.startsWith("epic."));
     const extra = [save.job && save.job.to, save.dest, ...s.leads.map(l => l.id), ...known].filter(Boolean).map(id => byId(placeId(id))).filter(Boolean);
     for (const pl of [...(gen ? dev ? nearPlaces() : [] : dev ? homePlaces() : candidates(s)), ...extra]) {
         // (of the mainland's places, those this side of it: the map is a region's, as the fog is)
@@ -446,11 +448,11 @@ export function sheetHtml(id) {
         const L = leadOf(save, pl.id);
         title = pl.gen ? "Rumoured settlement" : pl.rw ? (pl.easy ? "Rumoured islet" : "Rumoured island") : "Rumoured islet";
         notes.push(`Pilots at ${L && L.from ? placeName(L.from) : "the strips"} talk of ${pl.gen ? "a settlement with an airstrip" : pl.easy ? "a small island with a strip" : "an island with an airstrip"} somewhere in the circle on the map.`);
-        facts = [where, fact("Where", `within about ${km(p.area.r)} km of the circle's middle`), fact("Name, runway, services", unknown)];
+        facts = [where, fact("Where", `within about ${km(p.area.r)} km of the circle's middle`), fact(FREE ? "Name, runway" : "Name, runway, services", unknown)];
         notes.push("Fly into the circle to sight it, then low over it to chart its strip.");
     } else if (p.lv === SIGHTED) {
         title = pl.gen ? "Uncharted settlement" : pl.rw ? (pl.easy ? "Uncharted islet" : "Uncharted island") : "Islet";
-        facts = [where, fact("Size", `about ${km(pl.R * 2)} km across`), fact("Runway", pl.rw ? "not charted" : "none seen"), fact("Name, services", unknown)];
+        facts = [where, fact("Size", `about ${km(pl.R * 2)} km across`), fact("Runway", pl.rw ? "not charted" : "none seen"), fact(FREE ? "Name" : "Name, services", unknown)];
         notes.push(`Seen from afar. Fly within ${km(CHART.near)} km of its coast, below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft, for ${CHART.hold} s to chart it.`);
     } else {
         title = pl.name || "Islet";
@@ -465,9 +467,10 @@ export function sheetHtml(id) {
             facts.push(fact("Approach", hz.length ? hz.join("; ") : "no hazards known"));
             if (p.lv === VISITED) {
                 const f = facilitiesAt(pl).map(x => FACILITIES[x].name), n = save.tracks.filter(t => t.to === rw.id).length;
-                facts.push(fact("Services", f.length ? f.join(", ") : "none"), fact("Flights here", n ? `${n} in the log` : "none yet"));
-            } else facts.push(fact("Services", "unknown until you land"));
-            if (owns(save, rw.id)) { const y = yieldOf(pl, fixesOf(save, rw.id)); facts.push(fact("Yours", `${save.home === rw.id ? "home base · " : ""}${y.net < 0 ? "−" : "+"}${Math.abs(y.net)} a delivery`)); }
+                if (!FREE) facts.push(fact("Services", f.length ? f.join(", ") : "none"));
+                facts.push(fact("Flights here", n ? `${n} in the log` : "none yet"));
+            } else if (!FREE) facts.push(fact("Services", "unknown until you land"));
+            if (!FREE && owns(save, rw.id)) { const y = yieldOf(pl, fixesOf(save, rw.id)); facts.push(fact("Yours", `${save.home === rw.id ? "home base · " : ""}${y.net < 0 ? "−" : "+"}${Math.abs(y.net)} a delivery`)); }
             // an authored island's hidden things: how many, those found, and hints of the next (src/finds.js)
             if (pl.epic && !pl.sub) facts.push(...secrets(pl.epic));
             if (!here) notes.push(`Landing on runway ${rwyNum(pl, s)} from here.`);
@@ -485,8 +488,14 @@ export function sheetHtml(id) {
         else acts.push(`<button class="main" data-act="dest">${p.known >= CHARTED ? "Fly here" : "Explore here"}</button>`);
         if (p.known < CHARTED) notes.push("Not charted yet: no cargo goes there, so the flight pays nothing but what you find.");
     } else if (opts.mode === "flight" && isNext) notes.push("Your destination on this flight.");
+    // free flying: a strip known on the chart can be the next start, and any place with one the way to be guided
+    if (FREE && pl.rw && (p.known !== UNKNOWN || isLead(save, pl.id))) {
+        if (opts.onStart && p.known >= CHARTED) acts.push(`<button class="main" data-act="start">Start from here</button>`);
+        if (save.dest === pl.rw.id) acts.push(`<button class="alt" data-act="clear">Stop guiding me</button>`);
+        else if (opts.onDest && !here && !isNext) acts.push(`<button class="alt" data-act="dest">Guide me there</button>`);
+    }
     // a strip you own: reposition there, from the hub of another of yours (src/bases.js)
-    if (pl.rw && !here && owns(save, pl.rw.id)) {
+    if (!FREE && pl.rw && !here && owns(save, pl.rw.id)) {
         const c = opts.mode === "hub" && o.here ? canMove(save, o.here, pl.rw.id, true) : null;
         if (c && c.ok) acts.push(`<button class="alt" data-act="move">Reposition · ${c.q.cost}</button>`);
         else notes.push(opts.mode === "hub" && c ? `Reposition: ${c.why}` : "Yours: reposition here from the hub of another strip you own.");
@@ -521,7 +530,7 @@ export function trackHtml(no) {
     if (!t) return "";
     const found = (t.found || []).map(placeName);
     return `<div class="dest map"><div class="mhead"><h3>Flight ${t.no}<small>${t.kind === "piloted" ? "piloted" : "fast travel"}</small></h3><span class="badge b-${t.out}">${OUTCOMES[t.out] || t.out}</span><button class="mbtn x" data-act="unsel" aria-label="Close the panel">✕</button></div>
-        <div class="facts">${fact("From", placeName(t.from))}${fact("To", t.to ? placeName(t.to) : "nowhere")}${fact("Flown", `${t.km} km in ${Math.max(1, Math.round(t.s / 60))} min`)}${fact("Aircraft", (AC[t.ac] || {}).name || "unknown")}${fact("Weather", t.wx ? (WEATHER[t.wx] || { name: t.wx }).name : "unknown")}${t.hr !== null ? fact("Left at", hrs(t.hr)) : ""}${fact("Carrying", t.job || "nothing")}${fact("Found", found.length ? found.join(", ") : "nothing new")}</div></div>`;
+        <div class="facts">${fact("From", placeName(t.from))}${fact("To", t.to ? placeName(t.to) : "nowhere")}${fact("Flown", `${t.km} km in ${Math.max(1, Math.round(t.s / 60))} min`)}${fact("Aircraft", (AC[t.ac] || {}).name || "unknown")}${fact("Weather", t.wx ? (WEATHER[t.wx] || { name: t.wx }).name : "unknown")}${t.hr !== null ? fact("Left at", hrs(t.hr)) : ""}${FREE ? "" : fact("Carrying", t.job || "nothing")}${fact("Found", found.length ? found.join(", ") : "nothing new")}</div></div>`;
 }
 function sheetBox() {
     const el = $("mapSheet"), portrait = A.H > A.W;
@@ -568,7 +577,7 @@ function counts() {
     $("mapNote").innerHTML = notes.map(n => `<span>${n}</span>`).join("");
 }
 function layersHtml() {
-    return LAYERS.map(l => `<label><input type="checkbox" data-layer="${l.id}" ${l.on ? "checked" : ""}><span><b>${l.label}</b><i>${l.note}</i></span></label>`).join("");
+    return LAYERS.filter(shown).map(l => `<label><input type="checkbox" data-layer="${l.id}" ${l.on ? "checked" : ""}><span><b>${l.label}</b><i>${l.note}</i></span></label>`).join("");
 }
 export function zoomBy(f, px = A.W / 2, py = A.H / 2) {
     const x = wx(px), z = wz(py);
@@ -588,6 +597,10 @@ export function openAtlas(opts = {}) {
     $("mapLayers").hidden = true; $("mapLayers").innerHTML = layersHtml();
     size();
     $("mapTitle").firstElementChild.textContent = genSide() ? "Chart · the mainland" : "Chart · home archipelago";
+    // free flying: a chart shows one side of the ocean, so one button starts from the other
+    const over = FREE && opts.onStart ? genSide() ? island(0) : FD.gateway : null;
+    $("mapOver").hidden = !over;
+    if (over) { $("mapOver").textContent = over.gen ? `To the mainland: ${over.name}` : `To the islands: ${over.name}`; $("mapOver").onclick = () => leave(() => opts.onStart(over.rw.id)); }
     buildModel(); buildFog();
     counts(); sheet();
     fitAll();
@@ -682,6 +695,7 @@ $("mapSheet").addEventListener("click", e => {
     if (act === "unsel") { A.sel = null; A.track = null; A.spot = null; sheet(); counts(); return draw(); }
     if (act === "tpstrip" && pl) return leave(() => teleportStrip(pl));
     if (act === "tpair" && (A.spot || pl)) { const p = A.spot || pl, u = pl && pl.gen && !A.spot ? pl.u : unitAt(p.x, p.z); return leave(() => teleportAir(u)); }
+    if (act === "start" && pl && o.onStart) return leave(() => o.onStart(pl.rw.id));
     if (act === "dest" && pl && o.onDest) { o.onDest(pl.rw.id); return refresh(); }
     if (act === "clear" && o.onClearDest) { o.onClearDest(); return refresh(); }
     if (act === "move" && pl && o.onMove) { o.onMove(pl.rw.id); return closeAtlas(); }
