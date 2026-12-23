@@ -92,7 +92,7 @@ export function drawShore(x, z) {
 // ---------- the sea's uniforms ----------
 // WA, WB: the waves, one vec4 pair each (seaFrame): WA = (k·dx, k·dz, the phase now at the texture origin, amplitude),
 // WB = (q·a·dx, q·a·dz, wavelength, q·a·k). trail, rings, cells: what disturbs the water (below; a trail point's strength is negative for wash).
-const NT = 12, NR = 4, NC = 4;
+const NT = 12, NR = 8, NC = 4;
 const V4 = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)),
     WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
@@ -289,7 +289,7 @@ const seaMaterial = ({ displace, waves }) => {
     const foamAll = lace(clamp(max(max(foam, line), max(caps, wake)), 0, 1));
     const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
+    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false });
     if (positionNode) m.positionNode = positionNode;
     return m;
 };
@@ -309,11 +309,13 @@ function seaPolar({ seg, r0, grow, r1, grow2, r2 } = POLAR) {
     for (let r = r0; r < r2; r *= r < r1 ? grow : grow2) rs.push(r);
     const pos = new Float32Array((1 + rs.length * seg) * 3), idx = [];
     rs.forEach((r, j) => { for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, o = (1 + j * seg + i) * 3; pos[o] = r * Math.sin(a); pos[o + 2] = r * Math.cos(a); } });
-    for (let i = 0; i < seg; i++) idx.push(0, 1 + i, 1 + (i + 1) % seg);
-    for (let j = 0; j + 1 < rs.length; j++) for (let i = 0; i < seg; i++) {
+    // (from the far rings in to the near: the sea writes no depth, so that what swims under it can be drawn over it
+    // (life/wetskin.js), and the nearer crests must still cover those behind)
+    for (let j = rs.length - 2; j >= 0; j--) for (let i = 0; i < seg; i++) {
         const a = 1 + j * seg + i, b = 1 + j * seg + (i + 1) % seg, c = a + seg, d = b + seg;
         idx.push(a, c, b, b, c, d);
     }
+    for (let i = 0; i < seg; i++) idx.push(0, 1 + i, 1 + (i + 1) % seg);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
     return g;
@@ -381,8 +383,9 @@ export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1) {
     TRAIL.unshift({ x, z, w: width, spread, wash, s: strength, gap: h ? Math.min(9, Math.max(1.5, Math.hypot(x - h.x, z - h.z) * 0.9)) : 1.5 });
     if (TRAIL.length > NT) TRAIL.length = NT;
 }
-export function seaRing(x, z, strength = 1, speed = 2.2) {
-    RINGS.unshift({ x, z, r: 0.6, s: Math.min(1.2, strength), v: speed });
+// r: how wide it begins (the foam lies within it); fade: how fast it goes (1/s)
+export function seaRing(x, z, strength = 1, speed = 2.2, r = 0.6, fade = 0.3) {
+    RINGS.unshift({ x, z, r, s: Math.min(1.2, strength), v: speed, fade });
     if (RINGS.length > NR) RINGS.length = NR;
 }
 export const seaFx = () => ({ trail: TRAIL.length, rings: RINGS.length });
@@ -391,7 +394,7 @@ export function shiftSeaFx(mp) { for (const a of [TRAIL, RINGS]) for (const e of
 export function seaFxFrame(dt, cells = [], rain = 0) {
     const U = seaU, O = texOrigin;
     for (let i = TRAIL.length - 1; i >= 0; i--) { const e = TRAIL[i]; e.w += e.spread * dt; e.s -= dt * (0.11 + 0.05 * e.s); if (e.s <= 0 && i === TRAIL.length - 1) TRAIL.pop(); }
-    for (let i = RINGS.length - 1; i >= 0; i--) { const e = RINGS[i]; e.r += e.v * dt; e.s -= dt * 0.3; if (e.s <= 0) RINGS.splice(i, 1); }
+    for (let i = RINGS.length - 1; i >= 0; i--) { const e = RINGS[i]; e.r += e.v * dt; e.s -= dt * e.fade; if (e.s <= 0) RINGS.splice(i, 1); }
     for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) * Math.min(1, (TRAIL.length - 1 - i) / 5) * (e.wash ? -1 : 1) : 0); else U.trail[i].set(0, 0, 1, 0); }
     for (let i = 0; i < NR; i++) { const e = RINGS[i]; if (e) U.rings[i].set(e.x - O.x, e.z - O.y, e.r, e.s); else U.rings[i].set(0, 0, 1, 0); }
     U.uFx.value = TRAIL.length || RINGS.length ? 1 : 0;

@@ -69,6 +69,8 @@ import * as finds from "./finds.js";
 import * as sights from "./world/sights.js";
 import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
 import { LIFE } from "./life/creatures.js";
+import { SEALIFE, openSeaFrame, shiftSeaLife } from "./life/opensea.js";
+import * as CREATURES from "./data/creatures.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
 import { freshWaterVoice, waterSound, watersFrame } from "./render/inland.js";
@@ -126,6 +128,7 @@ export function reanchor(F) {
     setWind({ ...wind, from: wind.from - turn });
     syncSea(wind, wx.kind, wx.gust); seaAfter(st.pos.x, st.pos.z); shiftSeaFx(mp);
     setFrame(F);
+    shiftSeaLife(A, F, turn);
     SHORE.dirty = true;
 }
 // is a built (authored) island within km of home-frame point (x, z)?
@@ -334,6 +337,7 @@ function frame0(now) {
     epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
+    openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
     if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
@@ -415,7 +419,7 @@ window.__sky = {
     cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, spraying, wheelAt,
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
-    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
     // the islands' sounds, played into a context of the caller's (tests/listen.js)
     sound: { useContext(c) { freshVoices(); freshWaterVoice(); return useContext(c); }, LOUD, call, choirFrame, forestFrame, voicesFrame, watersFrame },
     // the island scenery from assets/env (step 4b)

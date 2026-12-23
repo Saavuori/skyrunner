@@ -272,7 +272,7 @@ function helpers() {
             d.copy(at).sub(eye).normalize();
             const pin = () => {
                 st.pos.copy(eye).addScaledVector(d, plane || -12); if (!plane) st.pos.y -= 1000;
-                st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(eye, at, new C(0, 1, 0))); st.vel.copy(d).multiplyScalar(40); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.fuel = 50;
+                st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(eye, at, new C(0, 1, 0))); st.vel.copy(d).multiplyScalar(40); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.fuel = 50; if (this.fly) this.fly(st);
             };
             s.freeCam = { pos: eye, at, fov }; document.body.classList.add("noui");
             const step = () => { pin(); s.state = "pinned"; this.frames(1); };
@@ -347,6 +347,32 @@ function helpers() {
                 st.vel.set(rw.dx * v, vs, rw.dz * v); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.ias = st.was = v; st.law = 1; st.thr = thr; st.fuel = s.SP.cap * 0.8; this.frames(1);
             }
             this.quiet();
+        },
+        // a dolphin or a whale of the school `id` (src/data/creatures.js SEA_LIFE.always): the camera `off` [m to its left, over the water,
+        // ahead] from the nth, looking at `aim` in the same terms, once it is `frame` of the way through `clip` (none: swimming, `deep` m down;
+        // a list: one after another at those depths). shadow: the aircraft flies level so that its shadow falls there, shadow[3] m up
+        async sea(id, nth, off, { aim = [0, 0, 0], clip = null, frame = 0.5, deep = null, clock = 10, wx = "fair", fov = 50, more = 0, shadow = null } = {}) {
+            const s = window.__sky, q = s.creatureData.SEA_LIFE.always.find(x => x.id === id), [x, z] = q.at;
+            await this.isle([x + 60, 40, z + 60], [x, 0, z], { key: "home", clock, wx, hold: false });
+            const pause = ms => new Promise(r => setTimeout(r, ms)), W = () => s.sealife.W, find = () => W() && W().groups.find(g => g.id === id);
+            for (let i = 0; i < 900; i++) { this.step(); await pause(20); const g = find(), k = g && s.sealife.V.creatures.kinds.get(q.species); if (k && k.kit && k.kit.whole !== 1) { if (i > 40) break; } }
+            const g = find(), a = g.all[Math.min(nth, g.all.length - 1)], I = s.sealife.V.isle, cam = s.freeCam;
+            if (g.whale) W().rise(g); g.leapT = 1e9; a.trick = null;
+            const put = o => { const S = Math.sin(a.hd), c = Math.cos(a.hd); return [a.x + I.X + c * o[0] + S * o[2], o[1], a.z + I.Z - S * o[0] + c * o[2]]; };
+            const look = () => { cam.pos.set(...put(off)); cam.at.set(...put(aim)); cam.fov = fov; if (deep !== null) { for (const [j, b] of g.all.entries()) { b.deep = b.want = Array.isArray(deep) ? deep[j % deep.length] : deep * (1 + 0.15 * (b.lag || 0)); b.next = 99; b.shot = b.shot && null; } } };
+            if (shadow) { const sun = (await import(new URL("src/render/sea.js", location.href).href)).sunDir(); this.fly = st => { const p = put(shadow), k = shadow[3] / sun.y; st.pos.set(p[0] + sun.x * k, shadow[3], p[2] + sun.z * k); st.q.set(0, Math.sin((a.hd + Math.PI) / 2), 0, Math.cos((a.hd + Math.PI) / 2)); }; }
+            for (let i = 0; i < 90; i++) { look(); this.step(); await pause(8); }
+            if (clip) { a.deep = 0.3; W().shot(a, clip); for (let i = 0; i < 1500 && a.shot === clip && a.frame / a.clip.frames < frame; i++) { look(); this.step(); if (i % 4 === 0) await pause(4); } }
+            for (let i = 0; i < more * 60; i++) { look(); this.step(); }
+            this.fly = null; this.quiet(); const L = s.sealife.cost; console.log(`${id}: ${L.drawn} drawn, ${L.draws} draws, ${L.triangles} triangles`);
+        },
+        // the flying boat afloat among the dolphins of Home Key: they come to it; from beside it
+        async seaBoat({ secs = 45, orbit = { yaw: 0.8, pitch: 0.25, dist: 12 } } = {}) {
+            const s = window.__sky, q = s.creatureData.SEA_LIFE.always[0].at; await this.sea("home.sea.dolphin", 0, [20, 12, 20]); s.freeCam = null; s.state = "fly";
+            this.boat({ x: q[0] + 120, z: q[1] + 60, secs: 1, orbit }); const st = s.st;
+            const near = () => s.sealife.W ? Math.min(...s.sealife.W.agents.filter(a => !a.gone).map(a => Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z))) : 1e9;
+            for (let i = 0; i < secs * 60 && !(i > 900 && near() < 7 && s.sealife.W.agents.some(a => !a.gone && a.shot === "surface" && a.frame / a.clip.frames > 0.4 && Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z) < 11)); i++) { this.frames(1); if (i % 8 === 0) await new Promise(r => setTimeout(r, 2)); }
+            this.quiet(); console.log(`nearest dolphin ${near().toFixed(1)} m from the boat`);
         },
         // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
         boat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500, stick = 0, orbit = {}, more = 40 } = {}) {
@@ -758,6 +784,24 @@ const SCENES = [
     { name: "279-choir-beach", run: () => SH.isle([1610, 22, -2600], [1500, 6, -2700], { key: "choir", clock: 9 }) },
     { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
     { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
+    // the dolphins and the whales (src/life/opensea.js): from the water, from 30 m and from 300 m
+    { name: "290-dolphin-leap", run: () => SH.sea("home.sea.dolphin", 1, [5, 1.3, 1.5], { aim: [0, 1, 0.3], clip: "leap", frame: 0.42 }) },
+    { name: "291-dolphin-entry", run: () => SH.sea("home.sea.dolphin", 1, [4.5, 1.2, 1.5], { aim: [0, 0.4, 0.4], clip: "leap", frame: 0.56 }) },
+    { name: "292-dolphin-breath", run: () => SH.sea("home.sea.dolphin", 1, [2.4, 1.1, 1.8], { aim: [0, 0.05, 0.2], clip: "surface", frame: 0.45, fov: 55 }) },
+    { name: "293-dolphins-30m", run: () => SH.sea("home.sea.dolphin", 0, [18, 30, -12], { aim: [0, 0, -2], deep: 0.8, fov: 45 }) },
+    { name: "294-dolphins-boat", run: () => SH.seaBoat() },
+    { name: "295-humpback-blow", run: () => SH.sea("veilcrown.sea.humpback", 0, [22, 2.2, 12], { aim: [0, 1.5, 2], clip: "blow", frame: 0.4 }) },
+    { name: "296-humpback-flukes", run: () => SH.sea("veilcrown.sea.humpback", 0, [16, 2.5, -20], { aim: [0, 1.5, -3], clip: "dive", frame: 0.55 }) },
+    { name: "297-humpback-breach", run: () => SH.sea("veilcrown.sea.humpback", 0, [34, 2.5, 14], { aim: [0, 4, 0], clip: "breach", frame: 0.42 }) },
+    { name: "298-humpback-splash", run: () => SH.sea("veilcrown.sea.humpback", 0, [34, 3, 14], { aim: [0, 3, 0], clip: "breach", frame: 0.62 }) },
+    { name: "299-humpback-30m", run: () => SH.sea("veilcrown.sea.humpback", 0, [14, 30, -16], { aim: [0, 0, 1], deep: 2.5 }) },
+    { name: "300-bluewhale-30m", run: () => SH.sea("blank.sea.bluewhale", 0, [18, 30, -18], { aim: [0, 0, 1], clip: "blow", frame: 0.5, fov: 60 }) },
+    { name: "301-bluewhale-300m", run: () => SH.sea("blank.sea.bluewhale", 0, [330, 300, -200], { aim: [0, 0, 0], clip: "blow", frame: 0.42 }) },
+    { name: "302-bluewhale-blow-far", run: () => SH.sea("blank.sea.bluewhale", 0, [900, 60, -700], { aim: [0, 0, 0], clip: "blow", frame: 0.45, fov: 40 }) },
+    { name: "303-bluewhale-side", run: () => SH.sea("blank.sea.bluewhale", 0, [26, 3, 14], { aim: [0, 0.5, 3], clip: "blow", frame: 0.45 }) },
+    { name: "304-dolphins-60m", run: () => SH.sea("home.sea.dolphin", 0, [6, 60, -34], { aim: [0, 0, 0], fov: 50 }) },
+    { name: "305-bluewhale-shadow", run: () => SH.sea("blank.sea.bluewhale", 0, [20, 70, -34], { aim: [6, 0, 0], deep: 1.2, shadow: [16, 0, 2, 45], fov: 48 }) },
+    { name: "306-dolphins-depths", run: () => SH.sea("home.sea.dolphin", 0, [10, 26, -14], { aim: [0, 0, 0], deep: [0.2, 2, 5, 10], fov: 50 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // the trees near, in the middle distance and far away, side by side in the same light: plain, a dark one, and those in flower
     { name: "283-trees-near-far", run: () => SH.nearFar(0.5) },

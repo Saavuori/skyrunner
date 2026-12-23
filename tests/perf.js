@@ -71,6 +71,9 @@ const SCENES = {
     // The Blank and its great animals (src/life/): in through the river's mouth; low over the herds at the lake
     "blank-mouth": async () => { const s = __sky; s.clock = 7; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(5600, 210, -1200, 283, "blank"); },
     "blank-herds": async () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2100, 150, -1000, 312, "blank"); },
+    // the dolphins off Home Key, low over them with the islands behind; and the whales off Veilcrown with its shore behind
+    "sea-dolphins": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); isle(-880 - 17500 + 260, 45, -800 + 5500 + 260, 315); for (let i = 0; i < 400 && !(s.sealife.cost.drawn > 3); i++) await new Promise(r => setTimeout(r, 50)); },
+    "sea-whales": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(8000, 120, 3100, 288); for (let i = 0; i < 400 && !s.sealife.W; i++) await new Promise(r => setTimeout(r, 50)); for (const g of s.sealife.W.groups) if (g.whale) s.sealife.W.rise(g); },
     // the Stone Choir: into the Nave from the Door, and the whole bay from off its open side
     "choir-nave": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-420, 70, -390, 130, "choir"); },
     "choir-bay": async () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2900, 260, 2700, 310, "choir"); },
