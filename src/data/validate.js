@@ -81,7 +81,7 @@ export function validateContent(C = CONTENT) {
             num(`sea.wind.fetch.${k}`, W.fetch[k], 500, 500000);
             const b = SW.by[k];
             if (!b) { bad(`sea.swell.by.${k}`, "every weather needs its swell"); continue; }
-            num(`sea.swell.by.${k}.h`, b.h, 0, 3); num(`sea.swell.by.${k}.len`, b.len, 20, 400); num(`sea.swell.by.${k}.off`, b.off, -7, 7);
+            num(`sea.swell.by.${k}.h`, b.h, 0, 3); num(`sea.swell.by.${k}.len`, b.len, 20, 400); num(`sea.swell.by.${k}.off`, b.off, -7, 7); num(`sea.swell.by.${k}.fan`, b.fan, 0, 4);
         }
         for (const [name, set, n] of [["wind", W.waves, 8], ["swell", SW.waves, 4]]) {
             if (!Array.isArray(set) || set.length !== n) { bad(`sea.${name}.waves`, `needs ${n} waves (the shader and the VR port are built for them)`); continue; }
