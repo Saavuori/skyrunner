@@ -1,0 +1,119 @@
+{
+ "name": "tree_acacia_low",
+ "version": 1,
+ "kind": "tree",
+ "what": "a low thorn tree of many stems, wider than it is high, 6 m",
+ "biomes": [
+  "arid"
+ ],
+ "habitat": "forest",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 5.888,
+ "bounding_radius_m": 7.971,
+ "bounding_centre_gltf": [
+  0.084,
+  2.743,
+  0.502
+ ],
+ "footprint_radius_m": 7.934,
+ "bounds_gltf": {
+  "min": [
+   -6.949,
+   -0.402,
+   -5.853
+  ],
+  "max": [
+   7.117,
+   5.888,
+   6.857
+  ]
+ },
+ "lods": [
+  {
+   "file": "tree_acacia_low_lod0.glb",
+   "node": "tree_acacia_low_LOD0",
+   "triangles": 792,
+   "vertices": 1212,
+   "materials": [
+    "veg.BarkB",
+    "trees.North"
+   ]
+  },
+  {
+   "file": "tree_acacia_low_lod1.glb",
+   "node": "tree_acacia_low_LOD1",
+   "triangles": 324,
+   "vertices": 576,
+   "materials": [
+    "veg.BarkB",
+    "trees.North"
+   ],
+   "share_of_lod0": 0.41
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 32,
+  "lod1_to_m": 96,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "veg.BarkB": {
+   "color": "../textures/bark_biome_color.png",
+   "normal": "../textures/bark_biome_normal.png",
+   "orm": "../textures/bark_biome_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "trees.North": {
+   "color": "../textures/leaf_north_color.png",
+   "normal": "../textures/leaf_north_normal.png",
+   "orm": "../textures/leaf_north_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "tree_acacia_low_impostor.png",
+  "normal": "tree_acacia_low_impostor_normal.png",
+  "top": "tree_acacia_low_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 14.661,
+  "quad_height_m": 14.661,
+  "plant_top_m": 5.89,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 14.661,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   75.6,
+   88.0,
+   41.5
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}
