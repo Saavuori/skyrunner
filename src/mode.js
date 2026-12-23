@@ -12,4 +12,9 @@ import { MODE } from "./data/mode.js";
 //   index.html          .full-only and .free-only elements (style.css, by body.free)
 const asked = (globalThis.location && new URLSearchParams(location.search).get("mode")) || globalThis.__skyMode;
 export const FREE = asked === "full" ? false : asked === "free" ? true : MODE.free;
-if (globalThis.document) document.body.classList.toggle("free", FREE);
+if (globalThis.document) {
+    document.body.classList.toggle("free", FREE);
+    // the save slots are folded away in free flying only: the full game's menu has them in the open, without the fold
+    const fold = document.querySelector("details.saved");
+    if (fold && !FREE) fold.replaceWith(...[...fold.children].slice(1));
+}

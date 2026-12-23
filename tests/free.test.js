@@ -242,10 +242,10 @@ async function freeTest(browser, base, check, openGame) {
     // the same browser asked for the full game: it is all there; and back again, free flying is where it was
     const url = p.url();
     await p.goto(url + "&mode=full"); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 120000 });
-    const full = await p.evaluate(() => { const s = __sky, v = s.save; return { free: s.FREE, coins: v.coins, engine: v.up.engine, job: v.job, plane: v.plane, owned: v.owned.length, visited: v.visited.length, finds: v.finds.length, trips: v.trips, hub: getComputedStyle(document.getElementById("bHub")).display !== "none" }; });
+    const full = await p.evaluate(() => { const s = __sky, v = s.save; return { free: s.FREE, coins: v.coins, engine: v.up.engine, job: v.job, plane: v.plane, owned: v.owned.length, visited: v.visited.length, finds: v.finds.length, trips: v.trips, hub: getComputedStyle(document.getElementById("bHub")).display !== "none", slots: ["bSlot0", "bExport", "bImport"].every(id => document.getElementById(id).getClientRects().length), free1: [...document.querySelectorAll(".free-only,.saved")].filter(e => e.getClientRects().length).length }; });
     await p.goto(url); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 120000 });
     const again = await p.evaluate(() => { const v = __sky.save; return { plane: v.plane, at: v.at, finds: v.finds.length, coins: v.coins }; });
-    check("switched to the full game, everything is still there", !full.free && full.coins === 1375 && full.engine === 2 && full.job && full.job.crates === 3 && full.plane === "runner" && full.owned === 1 && full.visited === 5 && full.finds === 0 && full.trips === 19,
+    check("switched to the full game, everything is still there", !full.free && full.coins === 1375 && full.engine === 2 && full.job && full.job.crates === 3 && full.plane === "runner" && full.owned === 1 && full.visited === 5 && full.finds === 0 && full.trips === 19 && full.slots && full.free1 === 0,
         `${full.coins} coins, engine ${full.engine}, ${full.job && full.job.crates} crates for ${full.job && full.job.to}, ${full.trips} deliveries`);
     check("and free flying goes on where it was", again.plane === "twin" && again.at === "home.strip.easy.03" && again.finds === 1 && again.coins === 0, `the ${again.plane} at ${again.at}, ${again.finds} secret`);
     // another slot and back, then everything found here forgotten: the full game's save still as it was
