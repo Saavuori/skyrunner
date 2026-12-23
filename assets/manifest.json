@@ -2647,16 +2647,16 @@
       "path": "creatures/searock.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 42048
+      "version": 2,
+      "size": 55912
     },
     {
       "id": "creature.searock.herd",
       "path": "creatures/searock_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 117868
+      "version": 3,
+      "size": 145184
     },
     {
       "id": "creature.searock.bones",

@@ -79,7 +79,7 @@ def rocks(l, S):
     for i, (f, big) in enumerate(S):
         n = [7, 4, 2, 1][l] + (1 if big and l < 3 else 0)
         d, fc, g = lattice(n); v = f(d); e = .02; t1 = normalize(np.cross(d, np.where(np.abs(d[:, 2:3]) < .9, [[0, 0, 1.0]], [[1.0, 0, 0]]))); t2 = np.cross(d, t1); nn = normalize(np.cross(f(normalize(d + e * t1)) - f(normalize(d - e * t1)), f(normalize(d + e * t2)) - f(normalize(d - e * t2)))); nn *= np.sign((nn * (v - v.mean(0))).sum(1, keepdims=True) + 1e-9)
-        t = v[fc]; uv = np.zeros((len(fc), 3, 2))
+        t = v[fc]; uv = np.zeros((len(fc), 3, 2)); g = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])).argmax(1)      # (laid on from the side a face really looks to: a flat boulder's flanks run on over its top)
         for ax in range(3): o = [q for q in range(3) if q != ax]; m = g == ax; uv[m] = t[m][..., o] / 1.7 + [i * .37, i * .61]
         V.append(v); N.append(nn); F.append(fc + k); U.append(uv); k += len(v)
     return np.concatenate(V), np.concatenate(N), np.concatenate(F), np.concatenate(U)
