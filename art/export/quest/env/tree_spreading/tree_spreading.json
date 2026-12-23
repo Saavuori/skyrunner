@@ -42,13 +42,13 @@
   {
    "file": "tree_spreading_lod1.glb",
    "node": "tree_spreading_LOD1",
-   "triangles": 730,
-   "vertices": 1242,
+   "triangles": 982,
+   "vertices": 1466,
    "materials": [
     "trees.Bark",
     "trees.Leaf"
    ],
-   "share_of_lod0": 0.34
+   "share_of_lod0": 0.46
   }
  ],
  "lod_distances": {

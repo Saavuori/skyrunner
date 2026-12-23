@@ -42,13 +42,13 @@
   {
    "file": "tree_fig_lod1.glb",
    "node": "tree_fig_LOD1",
-   "triangles": 792,
-   "vertices": 1280,
+   "triangles": 954,
+   "vertices": 1424,
    "materials": [
     "trees.Bark",
     "trees.Leaf"
    ],
-   "share_of_lod0": 0.31
+   "share_of_lod0": 0.38
   }
  ],
  "lod_distances": {

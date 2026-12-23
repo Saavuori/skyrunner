@@ -42,13 +42,13 @@
   {
    "file": "tree_oak_old_lod1.glb",
    "node": "tree_oak_old_LOD1",
-   "triangles": 830,
-   "vertices": 1416,
+   "triangles": 1100,
+   "vertices": 1656,
    "materials": [
     "trees.Bark",
     "trees.North"
    ],
-   "share_of_lod0": 0.37
+   "share_of_lod0": 0.5
   }
  ],
  "lod_distances": {

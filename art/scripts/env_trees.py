@@ -231,7 +231,7 @@ def giant():
             t.limb(b[2], az(a + 40, 50), 2.5, 0.14, DEAD, 2, seg=4, lod=0)
             continue
         for j, s in ((2, -1), (3, 1), (3, -1)):
-            q = t.limb(b[j], az(a + s * (38 + 14 * r.random()), 28 + 16 * r.random()), 4.6 + 1.6 * r.random(), 0.17, PALE, 3, 0.1, seg=4, lod=0)
+            q = t.limb(b[j], az(a + s * (38 + 14 * r.random()), 28 + 16 * r.random()), 4.6 + 1.6 * r.random(), 0.17, PALE, 3, 0.1, seg=4)
             t.bough(q[-1] + Z * 0.5, 2.7 + 0.7 * r.random(), 1.65, 20)
         t.bough(b[-1] + Z * 0.7, 3.6 + 0.6 * r.random(), 2.0, 26)
     for a, d, z in ((20, 1.0, 39.4), (95, 4.6, 38.2), (200, 4.8, 39.6), (330, 5.0, 38.4)):
@@ -269,8 +269,8 @@ def spreading():
         a = k * 51.4 + r.normal(0, 8); L = 9.5 + 3 * r.random(); s = 1 if k % 2 else -1
         b = t.limb((0.1, 0, 2.6 + 0.4 * r.random()), az(a, 34), L, 0.42, BROWN, 5, 0.55, 0.12, 7, r1=0.22)
         t.bough(b[-1] + Z * 0.7, 2.9, 1.35, 24)
-        q = t.limb(b[3], az(a + 35 * s, 30), 4.4, 0.16, BROWN, 3, 0.2, seg=4, lod=0); t.bough(q[-1] + Z * 0.7, 2.7, 1.3, 22)
-        q = t.limb(b[2], az(a - 25 * s, 58), 4.2, 0.18, BROWN, 3, 0.2, seg=4, lod=0); t.bough(q[-1] + Z * 0.6, 2.9, 1.4, 22)
+        q = t.limb(b[3], az(a + 35 * s, 30), 4.4, 0.16, BROWN, 3, 0.2, seg=4); t.bough(q[-1] + Z * 0.7, 2.7, 1.3, 22)
+        q = t.limb(b[2], az(a - 25 * s, 58), 4.2, 0.18, BROWN, 3, 0.2, seg=4); t.bough(q[-1] + Z * 0.6, 2.9, 1.4, 22)
     t.bough((0.2, 0.3, 10.3), 3.2, 1.4, 22)
     return t
 
@@ -281,7 +281,7 @@ def forked():
     for a, L, el, n in ((15, 13.0, 62, 7), (190, 8.8, 48, 5)):
         b = t.limb(p, az(a, el), L, 0.36, BROWN, 5, -0.35, 0.05, 7, r1=0.4)
         for k in range(n):
-            q = t.limb(b[-2], az(a + k * 360 / n, 25 + 20 * (k % 2)), 3.4, 0.11, BROWN, 2, seg=4, lod=0)
+            q = t.limb(b[-2], az(a + k * 360 / n, 25 + 20 * (k % 2)), 3.4, 0.11, BROWN, 2, seg=4)
             t.bough(q[-1] + Z * (0.6 + 0.9 * (k % 2)), 2.0 + 0.4 * r.random(), 1.65, 22)
         t.bough(b[-1] + Z * 2.6, 2.3, 1.8, 24)
     return t
@@ -308,7 +308,7 @@ def fig():
     for k in range(9):
         a = k * 40 + r.normal(0, 7); L = 8.0 + 3.0 * r.random()
         b = t.limb((0, 0, 9.6 + 1.2 * r.random()), az(a, 40), L, 0.34, PALE, 4, 0.5, 0.1, 6); t.bough(b[-1] + Z * 0.4, 2.9, 1.7, 22, BROAD, 2.7, dark)
-        q = t.limb(b[2], az(a + 20, 62), 5.0, 0.16, PALE, 3, seg=4, lod=0); t.bough(q[-1] + Z * 0.4, 3.0, 1.9, 20, BROAD, 2.7, dark)
+        q = t.limb(b[2], az(a + 20, 62), 5.0, 0.16, PALE, 3, seg=4); t.bough(q[-1] + Z * 0.4, 3.0, 1.9, 20, BROAD, 2.7, dark)
         if k % 3 == 0:      # a prop
             g = b[3]; t.tube([g, g + Vector((0.15, 0.1, -g.z * 0.55)), Vector((g.x + 0.25, g.y, -0.4))], [0.09, 0.13, 0.24], PALE, 5)
         for j in range(3):      # hanging roots
@@ -418,7 +418,7 @@ def oak_old():
     for a, z, el, L in ((10, 3.2, 25, 8.5), (80, 3.6, 45, 7.5), (150, 3.0, 18, 8.8), (225, 3.8, 50, 7.0), (300, 3.4, 30, 8.0)):
         b = t.limb((0.1, 0.1, z), az(a, el), L, 0.46, BROWN, 5, -0.15, 0.24, 7, r1=0.25); t.bough(b[-1] + Z * 0.5, 2.5, 1.7, 26, OAKL)
         for j, s in ((3, 1), (3, -1), (2, 1)):
-            q = t.limb(b[j], az(a + 48 * s, 48), 3.2, 0.16, BROWN, 3, 0, 0.2, 4, lod=0); t.bough(q[-1] + Z * 0.3, 2.0 + 0.4 * r.random(), 1.45, 19, OAKL)
+            q = t.limb(b[j], az(a + 48 * s, 48), 3.2, 0.16, BROWN, 3, 0, 0.2, 4); t.bough(q[-1] + Z * 0.3, 2.0 + 0.4 * r.random(), 1.45, 19, OAKL)
     b = t.limb((0.1, 0.1, 3.9), az(265, 58), 9.0, 0.3, DEAD, 5, 0, 0.22, 5, r1=0.15)
     t.limb(b[3], az(230, 50), 2.6, 0.09, DEAD, 3, 0, 0.2, 3); t.limb(b[2], az(320, 40), 2.2, 0.08, DEAD, 3, 0, 0.2, 3)
     for a, d, z in ((40, 1.2, 11.4), (110, 4.0, 10.4), (190, 3.6, 10.6), (350, 4.2, 9.8), (60, 5.2, 8.8)):
@@ -530,7 +530,7 @@ def acacia_low():
     for k in range(6):
         a = k * 60 + r.normal(0, 9); b = t.limb(az(a) * 0.15 - Z * 0.3, az(a, 50), 5.4 + 0.8 * r.random(), 0.13, 2, 4, 0.35, 0.14, 5)
         t.bough(b[-1] + Z * 0.1, 1.75, 0.55, 17, THORN, 1.9, lay=0.8)
-        q = t.limb(b[2], az(a + 30, 60), 2.0, 0.05, 2, 2, seg=3, lod=0); t.bough(q[-1], 1.4, 0.5, 12, THORN, 1.8, lay=0.8)
+        q = t.limb(b[2], az(a + 30, 60), 2.0, 0.05, 2, 2, seg=3); t.bough(q[-1], 1.4, 0.5, 12, THORN, 1.8, lay=0.8)
     return t
 
 
@@ -579,7 +579,7 @@ def rainforest():
         b = t.limb((0.17, 0, z), az(a, el), L, 0.24, 0, 4, 0.3, 0.07, 6); e = b[-1]
         t.bough(e + Z * 0.6, 3.5 * k, 2.3 * k, 36, BROAD, 3.1)
         for s in (-1, 1):
-            q = t.limb(b[2 + (s > 0)], az(a + s * r.uniform(28, 46), 40 + 18 * r.random()), 3.6, 0.09, 0, 2, seg=4, lod=0); t.bough(q[-1] + Z * 0.4, 2.7 * k, 1.7, 26, BROAD, 2.9)
+            q = t.limb(b[2 + (s > 0)], az(a + s * r.uniform(28, 46), 40 + 18 * r.random()), 3.6, 0.09, 0, 2, seg=4); t.bough(q[-1] + Z * 0.4, 2.7 * k, 1.7, 26, BROAD, 2.9)
     t.limb(p[-1], az(60, 82), 5.6, 0.2, 0, 3, seg=5); t.bough((0.9, 0.6, 21.6), 3.0, 2.0, 30, BROAD, 2.9); t.bough((-1.6, -1.2, 20.0), 2.2, 1.5, 18, BROAD, 2.7)
     return t
 def broadleaf(): return Releaf('tree_broadleaf', V.TREES['tree_broadleaf'], 'tree', SMALL, (1.0, 1.0, 0.9), 'a small broadleaf tree')

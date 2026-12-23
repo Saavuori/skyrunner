@@ -867,7 +867,7 @@
    "height_m": 5.99,
    "triangles": [
     792,
-    324
+    396
    ],
    "materials": [
     "trees.North",
@@ -1027,7 +1027,7 @@
    "height_m": 21.94,
    "triangles": [
     2534,
-    792
+    954
    ],
    "materials": [
     "trees.Bark",
@@ -1067,7 +1067,7 @@
    "height_m": 21.009,
    "triangles": [
     1160,
-    408
+    552
    ],
    "materials": [
     "trees.Bark",
@@ -1087,7 +1087,7 @@
    "height_m": 44.803,
    "triangles": [
     2552,
-    882
+    1206
    ],
    "materials": [
     "trees.Bark",
@@ -1147,7 +1147,7 @@
    "height_m": 13.349,
    "triangles": [
     2222,
-    830
+    1100
    ],
    "materials": [
     "trees.Bark",
@@ -1288,7 +1288,7 @@
    "height_m": 12.787,
    "triangles": [
     2126,
-    730
+    982
    ],
    "materials": [
     "trees.Bark",

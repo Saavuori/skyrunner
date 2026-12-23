@@ -42,13 +42,13 @@
   {
    "file": "tree_giant_lod1.glb",
    "node": "tree_giant_LOD1",
-   "triangles": 882,
-   "vertices": 1608,
+   "triangles": 1206,
+   "vertices": 1896,
    "materials": [
     "trees.Bark",
     "trees.Leaf"
    ],
-   "share_of_lod0": 0.35
+   "share_of_lod0": 0.47
   }
  ],
  "lod_distances": {

@@ -1,7 +1,7 @@
 {
  "tree_giant": {
   "LOD0": 2552,
-  "LOD1": 882,
+  "LOD1": 1206,
   "height": 44.8,
   "radius": 18.4,
   "what": "a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown"
@@ -22,14 +22,14 @@
  },
  "tree_spreading": {
   "LOD0": 2126,
-  "LOD1": 730,
+  "LOD1": 982,
   "height": 12.8,
   "radius": 16.9,
   "what": "low and very wide, on heavy level limbs"
  },
  "tree_forked": {
   "LOD0": 1160,
-  "LOD1": 408,
+  "LOD1": 552,
   "height": 21.0,
   "radius": 11.1,
   "what": "a fork: two leaning stems, each with a round crown of its own"
@@ -43,7 +43,7 @@
  },
  "tree_fig": {
   "LOD0": 2534,
-  "LOD1": 792,
+  "LOD1": 954,
   "height": 21.9,
   "radius": 14.2,
   "what": "a strangler fig: a cage of roots for a trunk, hanging roots and props under a wide dark crown"
@@ -99,7 +99,7 @@
  },
  "tree_oak_old": {
   "LOD0": 2222,
-  "LOD1": 830,
+  "LOD1": 1100,
   "height": 13.3,
   "radius": 11.8,
   "what": "an old oak: squat, a huge bole, crooked limbs, one of them dead"
@@ -155,7 +155,7 @@
  },
  "tree_acacia_low": {
   "LOD0": 792,
-  "LOD1": 324,
+  "LOD1": 396,
   "height": 6.0,
   "radius": 8.3,
   "what": "a low thorn tree of many stems, wider than it is high"
@@ -169,7 +169,7 @@
  },
  "tree_rainforest": {
   "LOD0": 1758,
-  "LOD1": 610,
+  "LOD1": 730,
   "height": 24.9,
   "radius": 15.2,
   "what": "a rainforest tree: a straight trunk on thin roots, five boughs under one top"

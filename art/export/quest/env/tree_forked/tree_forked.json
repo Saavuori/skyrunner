@@ -42,13 +42,13 @@
   {
    "file": "tree_forked_lod1.glb",
    "node": "tree_forked_LOD1",
-   "triangles": 408,
-   "vertices": 738,
+   "triangles": 552,
+   "vertices": 882,
    "materials": [
     "trees.Bark",
     "trees.Leaf"
    ],
-   "share_of_lod0": 0.35
+   "share_of_lod0": 0.48
   }
  ],
  "lod_distances": {

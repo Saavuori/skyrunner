@@ -105,7 +105,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 3,
-      "size": 176572
+      "size": 182096
     },
     {
       "id": "env.tree_broadleaf",
@@ -3691,7 +3691,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 241432
+      "size": 254896
     },
     {
       "id": "env.imp.tree_giant",
@@ -3766,7 +3766,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 198028
+      "size": 208500
     },
     {
       "id": "env.imp.tree_spreading",
@@ -3791,7 +3791,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 118928
+      "size": 125560
     },
     {
       "id": "env.imp.tree_forked",
@@ -3841,7 +3841,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 210928
+      "size": 217660
     },
     {
       "id": "env.imp.tree_fig",
@@ -4041,7 +4041,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 208824
+      "size": 220044
     },
     {
       "id": "env.imp.tree_oak_old",
@@ -4241,7 +4241,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 82628
+      "size": 85948
     },
     {
       "id": "env.imp.tree_acacia_low",
