@@ -30,10 +30,20 @@ Two kinds of large lizard, made here from the bones out like the great animals a
 - **The iguana**: the green one, 2.4 to 3.3 m, with its comb, dewlap, cheek plate and banded tail, on driftwood by rivers and still water; and a dark, blunt-nosed, salt-crusted
   shore kind, 2 to 2.9 m, in groups on rocks by the sea. They bob their heads, and when you come near they run for the water one after another, go under, and climb out again later.
 - **Where:** Home Key (two beaches and the north shore, a short walk from the strip), The Blank and Veilcrown. Home Key's are the first animals of this system on a start island.
-- **Walking like a lizard:** they turn only as they walk, in clips made for the bend, so no foot slides; and they lie along rocks and logs, not through them.
+- **Walking like a lizard:** they turn only as they walk, in clips made for the bend, so no foot slides; and they lie along rocks and logs, not through them. On Home Key they stand on the ground as it is drawn.
 - **No two alike:** sizes and coats vary from one to the next.
 - **Tests:** someone walks up to every group: the iguanas flee and come home, the dragons stay and stop short, nobody lies in the water or on a strip, no foot slides, and
   a group costs no more than its budget. New scenes 282 to 290 in `tests/shots.js`.
+
+## A sea with some size (23 December 2026)
+
+The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
+
+- **Heights** (wind sea and swell together): calm nearly flat as before (0.15 m), hazy 0.6 m, fair about 1 m, scattered clouds about 1.5 m, showers about 2 m. Most of it is a long swell, so an aircraft rides over it instead of being hammered.
+- **Sets.** `fan` (new, by weather) spreads the four swells wider round their common direction, so crests come in sets, begin and end, instead of running as even lines.
+- **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
+- The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
+- **The wind's streaks** come in bunches; one and the same streak used to stand in a row every 11 m.
 
 ## The Tide Runner lands without being thrown up (23 December 2026)
 

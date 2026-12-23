@@ -428,6 +428,7 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   and the heading follows exactly that, so no foot slides in a bend either. The gait is a lizard's: a diagonal pair at a time, the body bending from side to side.
 - **Perches** (`perches` on an island or in `NEARBY`: `searock`, `driftlog`) are things to lie on. Their art has the height of their top on a grid and
   the spots that suit, so `W.surface(x, z)` is the ground or the top of one, and a lizard's belly follows it end to end. They are drawn as animals that never move.
+  On a start island the ground is `drawnH` (`world/vegetation.js`), the flat triangles as drawn, since those lie off the exact height between their corners.
 - **No two alike:** `sizes` and `coats` in `SPECIES`: each animal is somewhere between two sizes, and its picture is multiplied by a colour between two.
   The first of a group is an old one (`elder`), larger than all the others.
 - **Loose skin:** the folds on the dragon's neck and flanks are part of the model. When a lizard turns its head, the skin on the inside of the bend swells
@@ -1047,7 +1048,7 @@ never shows as a line.
 
 **The sea.** One wave model (`world/waves.js`, numbers in `data/sea.js`) is what is drawn, what the floats ride and
 what is heard. `setSea` turns the flight's wind and weather into twelve trochoidal (Gerstner) waves: four of swell
-(height, length and bearing by weather, arriving at an angle to the wind) and eight of wind sea, whose significant
+(height, length, bearing and spread, `fan`, by weather, arriving at an angle to the wind) and eight of wind sea, whose significant
 height and peak period grow with the wind and the weather's fetch (`Hs = min(0.0016 U sqrt(F/g), 0.0246 U²)`,
 `Tp = 0.2857 (U F)^(1/3) / g^(2/3)`) and whose crests are sharpened up to a total steepness of `SEA.steep`. Each wave
 is `theta = k d·p − sqrt(g k) t + phase`; the height is the sum of `a cos theta`, the water moves `−q a d sin theta`
