@@ -22,7 +22,6 @@ const PARTS = [
 
 // --part k/n and --out file from the command line: null for the whole suite
 function partFrom(args) {
-    if (process.env.DIAG) return { k: 1, n: 7, sections: process.env.DIAG.split(" "), out: "" };
     if (!args.includes("--part")) return null;
     const m = /^(\d+)\/(\d+)$/.exec(args[args.indexOf("--part") + 1] || ""), k = m && +m[1], n = PARTS.length;
     if (!m || +m[2] !== n || k < 1 || k > n) { console.error(`--part takes k/${n}, k from 1 to ${n} (the parts are in tests/parts.js)`); process.exit(2); }
