@@ -206,7 +206,7 @@ export function validateContent(C = CONTENT) {
         if (t.palette) for (const [c, v] of Object.entries(t.palette)) { if (!TERRAIN_COLOURS.includes(c)) bad(`${w}.palette.${c}`, `not a terrain colour (${TERRAIN_COLOURS.join(", ")})`); hex(`${w}.palette.${c}`, v); }
     }
     for (const k of ["paved", "rough"]) if (!I.SURFACES[k]) bad("islands.SURFACES", `${k} must be there`);
-    for (const [k, s] of Object.entries(I.SURFACES)) { const w = `islands.SURFACES.${k}`; str(`${w}.name`, s.name); num(`${w}.roll`, s.roll, 0.001, 0.5); num(`${w}.brake`, s.brake, 0.05, 1); num(`${w}.bump`, s.bump, 0, 0.2); }
+    for (const [k, s] of Object.entries({ ...I.GROUNDS, ...I.SURFACES })) { const w = `islands.SURFACES.${k}`; str(`${w}.name`, s.name); num(`${w}.roll`, s.roll, 0.001, 0.5); num(`${w}.brake`, s.brake, 0.05, 1); num(`${w}.bump`, s.bump, 0, 0.2); }
     for (const k of ["grass", "gravel"]) if (!I.SURFACES[k]) bad("islands.SURFACES", `${k} must be there: STRIPS deals them out`);
     const S = I.STRIPS;
     int("islands.STRIPS.pavedUntil", S.pavedUntil, 0); int("islands.STRIPS.slopeFrom", S.slopeFrom, 0);

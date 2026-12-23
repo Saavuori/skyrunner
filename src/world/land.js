@@ -19,7 +19,7 @@ const BN = LN / BLOCK;
 
 // D: the island's data (its `land` changes some of LAND's numbers); ground(x, z): its height, from its middle
 export function makeLand(D, ground) {
-    const L = { ...LAND, ...(D.land || {}) }, s = 2 * D.R / LN, S = D.seed + 901, heights = new Array(BN * BN), nodes = new Array(BN * BN);
+    const L = { ...LAND, ...(D.land || {}) }, s = 2 * D.R / LN, S = D.seed + 901, heights = new Array(BN * BN), nodes = new Array(BN * BN), soft = Object.values(D.haunts || {}).map(p => [p.at[0], p.at[1], p.r]);
     // the lattice's heights, a block at a time, when first asked for
     function height(i, j) {
         i = i < 0 ? 0 : i >= LN ? LN - 1 : i; j = j < 0 ? 0 : j >= LN ? LN - 1 : j;
@@ -54,15 +54,18 @@ export function makeLand(D, ground) {
         }
         // the hill's own nature, the beds, and patches
         const crag = smooth(-0.3, 0.3, gnoise(x / L.hill, z / L.hill, S) + 0.45 * gnoise(x / L.hill * 2.7, z / L.hill * 2.7, S + 1));
-        const q = h / L.bed + 1.5 * gnoise(x / 900, z / 900, S + 2) + 0.3 * gnoise(x / 170, z / 170, S + 3), bed = smooth(-0.3, 0.3, gnoise(q, 0.37, S + 4)), patch = gnoise(x / 130, z / 130, S + 5) + 0.35 * gnoise(x / 47, z / 47, S + 6);
+        const q = (h + 0.31 * x - 0.22 * z) / L.bed + 2.4 * gnoise(x / 420, z / 420, S + 2) + 0.7 * gnoise(x / 130, z / 130, S + 3), bed = smooth(-0.3, 0.3, gnoise(q, 0.37, S + 4)), patch = gnoise(x / 130, z / 130, S + 5) + 0.35 * gnoise(x / 47, z / 47, S + 6);
         // the steepness (a tangent) at which turf gives way
         const give = L.turf + L.craggy * (1 - 2 * crag) - L.crest * crest + L.hollow * hollow + L.beds * (1 - 2 * bed) + L.gully * chute - L.patch * patch;
-        let rock = Math.max(0.5 + (g - give) / L.soft, smooth(L.sheer, L.sheer + 1.2, g));
+        let rock = Math.max(0.5 + (g - give) / L.soft, smooth(L.sheer, L.sheer + 1, g));
         // knolls: rock breaking through a craggy hill's turf
         rock = Math.max(rock, smooth(0.16, 0.34, g) * (0.5 + 1.6 * (smooth(0.35, 0.8, crag) * smooth(0.22, 0.5, g) * (0.35 + 0.65 * bed) * (gnoise(x / 68, z / 68, S + 8) + 0.4 * gnoise(x / 31, z / 31, S + 18)) - L.knolls) - 0.8 * hollow));
-        rock = clamp(rock, 0, 1) * smooth(1.5, 5, h);
-        const fan = gnoise(x / 96, z / 96, S + 9) + 0.35 * gnoise(x / 41, z / 41, S + 10), wide = hypot(height(i + 3, j) - height(i - 3, j), height(i, j + 3) - height(i, j - 3)) / (6 * s), lie = smooth(0.28, 0.5, wide) * smooth(1.15, 0.8, wide);
-        const scree = clamp(face * 1.5 * lie * (0.5 + 0.9 * fan + 0.8 * chute + 0.5 * hollow), 0, 1) * smooth(0.85, 0.55, rock);
+        // (where the herds come to drink, graze and lie, the ground stays soft)
+        let keep = 1; for (const p of soft) { const d = hypot(x - p[0], z - p[1]) / p[2]; if (d < 1.3) keep = Math.min(keep, Math.max(smooth(0.95, 1.3, d), smooth(1.1, 1.6, g))); }
+        rock = clamp(rock, 0, 1) * smooth(1.5, 5, h) * keep;
+        const fan = gnoise(x / 96, z / 96, S + 9) + 0.35 * gnoise(x / 41, z / 41, S + 10), wide = hypot(height(i + 3, j) - height(i - 3, j), height(i, j + 3) - height(i, j - 3)) / (6 * s), lie = smooth(0.1, 0.26, wide) * smooth(1.12, 0.82, wide);
+        const scree = clamp(L.scree * face * lie * (0.62 + 0.8 * fan + 0.7 * chute + 0.4 * hollow), 0, 1) * keep;
+        rock *= 1 - smooth(0.3, 0.6, scree) * smooth(1.3, 1.0, wide);
         // which side is dry: the one that faces the sun (L.sun: the way to it at noon, x east, z south), and the crests
         const side = g > 1e-6 ? -(gx * L.sun[0] + gz * L.sun[1]) / g * smooth(0.08, 0.5, g) : 0;
         const dry = clamp(0.5 + 0.3 * side + 0.45 * gnoise(x / 820, z / 820, S + 11) + 0.25 * gnoise(x / 210, z / 210, S + 12) + 0.22 * crest - 0.35 * hollow + 0.25 * smooth(350, 900, h), 0, 1);

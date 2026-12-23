@@ -22,6 +22,8 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
         const W = positionWorld, P = vec3(W.x.sub(U.at.x), W.y, W.z.sub(U.at.y)).toVar(), Q = P.xz, dist = length(cameraPosition.sub(W)).toVar(), y = P.y;
         const gx = vec3(0).toVar(), gy = vec3(0).toVar(); gx.assign(dFdx(P)); gy.assign(dFdy(P));
         const noise = (k, o = 0) => texture(noiseTex, Q.div(k).add(o));
+        // (on rock the noise is read aslant, moving with the height too: it would else run down a wall in even stripes)
+        const SL = vec2(0.62, -0.51), aslant = (k, o) => texture(noiseTex, Q.add(SL.mul(y)).div(k).add(o)).grad(gx.xz.add(SL.mul(gx.y)).div(k), gy.xz.add(SL.mul(gy.y)).div(k));
         const hm = U.relief.sample(reliefUv(U, W.xz)).toVar(), lm = (solid ? vec4(1, 0.5, 0.5, 0.5) : U.land.sample(reliefUv(U, W.xz))).toVar();
         const NM = normalize(normalWorldGeometry).toVar(), NF = vec3(hm.g, sqrt(max(float(1).sub(hm.g.mul(hm.g)).sub(hm.b.mul(hm.b)), 0.01)), hm.b).toVar();
         const N = (solid ? NM : normalize(mix(NM, NF, smoothstep(450, 1500, dist).mul(U.has)))).toVar();
@@ -56,7 +58,14 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             const tuft = n17.b.mul(0.5).add(fine.mul(0.5)), gl = luminance(g.c.rgb).toVar();
             const turf = mix(C3(K.grass.lush), C3(K.grass.dry), smoothstep(0.42, 0.8, dry)).toVar();
             turf.assign(mix(turf, C3(K.fern), smoothstep(0.6, 0.25, dry.add(steep.mul(-0.25)).add(tuft.sub(0.5).mul(0.5))).mul(0.85)));
-            const a = turf.mul(gl.mul(0.75).add(0.25)).mul(tuft.mul(0.7).add(0.65)).toVar(), h = g.c.a.toVar();
+            // hollows darker and ribs paler (the map's dry), patches of fern and low scrub with their own shade, and near rock the turf thin and worn
+            const at = (k, o) => texture(noiseTex, Q.div(k).add(o)).grad(gx.xz.div(k), gy.xz.div(k));
+            const c31 = at(31, 0.21).toVar(), c12 = at(12, 0.6).toVar(), scrub = smoothstep(0.53, 0.63, c31.g.mul(0.62).add(mid.mul(0.38)).add(c12.r.sub(0.5).mul(0.28)).sub(dry.sub(0.45).mul(0.3))).mul(0.85).toVar();
+            turf.mulAssign(mix(float(0.62), float(1.16), smoothstep(0.15, 0.75, dry)));
+            const worn = smoothstep(0.12, 0.42, rockF).mul(smoothstep(0.35, 0.65, tuft.add(g.c.a.sub(0.5).mul(0.5)))).toVar();
+            turf.assign(mix(turf, mix(C3(K.grass.dry), C3(K.earth.color), 0.45).mul(0.9), worn.mul(0.75)));
+            const a = turf.mul(gl.mul(0.75).add(0.25)).mul(tuft.mul(0.8).add(0.6)).toVar(), h = g.c.a.toVar();
+            a.assign(mix(a, C3(K.fern).mul(c12.g.mul(1.1).add(0.3)).mul(gl.mul(0.5).add(0.5)), scrub));
             const b = vec2(g.d.x.mul(2).sub(1), g.d.y.mul(2).sub(1).negate()).toVar(), r = float(0.95).toVar();
             // (the clumps' own roundness, where a blade is less than a pixel)
             const under = wood.mul(far.oneMinus()).toVar();
@@ -65,17 +74,19 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             If(max(loose.negate(), trod).greaterThan(0.18), () => { const e = scan(K.earth.scan, LAND_LOD.size.earth, top), k = max(smoothstep(0.3, 0.62, loose.negate().add(e.c.a.sub(0.5).mul(0.4)).sub(h.sub(0.5).mul(0.3))), smoothstep(0.2, 0.7, trod)).toVar(); a.assign(mix(a, C3(K.earth.color).mul(mix(vec3(luminance(e.c.rgb)), e.c.rgb, 0.5)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()), k)); });
             If(loose.greaterThan(0.15), () => { const e = scan(K.scree.scan, LAND_LOD.size.scree, top), k = smoothstep(0.33, 0.5, loose.add(e.c.a.sub(0.5).mul(0.5))).toVar(); a.assign(mix(a, mix(C3(K.scree.color), C3(K.rocks[1].color).mul(1.25), smoothstep(0.35, 0.65, lm.a).mul(0.6)).mul(e.c.rgb).mul(fine.mul(0.3).add(0.85)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()).mul(1.3), k)); r.assign(mix(r, float(0.85), k)); });
             // the forest from above
-            const c31 = texture(noiseTex, Q.div(31).add(0.21)).grad(gx.xz.div(31), gy.xz.div(31)).toVar(), c12 = texture(noiseTex, Q.div(12).add(0.6)).grad(gx.xz.div(12), gy.xz.div(12)).toVar(), leafy = wood.mul(far), cover = smoothstep(0.3, 0.55, leafy.add(c31.g.sub(0.5).mul(0.4))).toVar();
+            const leafy = wood.mul(far), cover = smoothstep(0.3, 0.55, leafy.add(c31.g.sub(0.5).mul(0.4))).toVar();
             a.assign(mix(a, mix(C3(K.canopy[0]), C3(K.canopy[1]), smoothstep(0.3, 0.7, c31.g.mul(0.6).add(mid.mul(0.4)))).mul(c12.r.mul(0.9).add(c31.g.mul(0.7)).add(0.18)), cover));
             a.assign(mix(a, C3("#6a8a3c").mul(fine.mul(0.4).add(0.8)).mul(gl.mul(0.6).add(0.4)), mixA.z.mul(0.7)));
             albedo.assign(a); rough.assign(r);
-            const lump = vec3(n17.g.sub(0.5), 0, n17.b.sub(0.5)).mul(0.5).mul(cover.oneMinus()).add(vec3(c12.g.sub(0.5), 0, c31.r.sub(0.5)).mul(1.5).mul(cover)).mul(smoothstep(5000, 1200, dist));
+            const lump = vec3(n17.g.sub(0.5), 0, n17.b.sub(0.5)).mul(0.5).mul(cover.oneMinus()).add(vec3(c12.g.sub(0.5), 0, c31.r.sub(0.5)).mul(1.5).mul(max(cover, scrub.mul(0.8)))).mul(smoothstep(5000, 1200, dist));
             bump.assign(vec3(b.x, 0, b.y.negate()).mul(0.8).mul(cover.oneMinus()).add(lump));
             flat.assign(vec3(h, cover, loose));
         });
         // ----- rock
         If(rockF.greaterThan(solid ? -1 : 0.25), () => {
-            const which = smoothstep(0.4, 0.6, lm.a.add(mid.sub(0.5).mul(0.5)).add(fine.sub(0.5).mul(0.2))).toVar(), c = vec4(1, 1, 1, 0.5).toVar(), d = vec4(0.5, 0.5, 0.8, 1).toVar(), both = smoothstep(0.38, 0.62, onX).toVar(), steepR = smoothstep(0.84, 0.74, N.y).toVar();
+            const r83 = aslant(83, 0).toVar(), r17 = aslant(17, 0.13).toVar();
+            push.assign(vec2(r83.r.sub(0.5), r83.b.sub(0.5)).mul(0.35));
+            const which = smoothstep(0.4, 0.6, lm.a.add(r83.g.sub(0.5).mul(0.5)).add(r17.r.sub(0.5).mul(0.2))).toVar(), c = vec4(1, 1, 1, 0.5).toVar(), d = vec4(0.5, 0.5, 0.8, 1).toVar(), both = smoothstep(0.38, 0.62, onX).toVar(), steepR = smoothstep(0.84, 0.74, N.y).toVar();
             const side = K.rocks.map(r => pl => scan(r.scan, LAND_LOD.size.rock, pl)), one = (f) => {
                 const cc = vec4(0).toVar(), bb = vec3(0).toVar(), rr = float(0).toVar();
                 const add = (pl, U3, k) => { const s = f(pl); cc.addAssign(s.c.mul(k)); bb.addAssign(U3.mul(s.d.x.mul(2).sub(1)).add(vec3(0, 1, 0).mul(s.d.y.mul(2).sub(1))).mul(k)); rr.addAssign(s.d.z.mul(k)); };
@@ -88,8 +99,11 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             const col = vec3(0).toVar(), b = vec3(0).toVar(), hh = float(0).toVar(), rr = float(0).toVar();
             If(which.lessThan(0.5), () => { const s = one(side[0]); col.assign(C3(K.rocks[0].color).mul(s.cc.rgb)); b.assign(s.bb); hh.assign(s.cc.a); rr.assign(s.rr); }).Else(() => { const s = one(side[1]); col.assign(C3(K.rocks[1].color).mul(s.cc.rgb)); b.assign(s.bb); hh.assign(s.cc.a); rr.assign(s.rr); });
             // weather: paler, warmer patches, black where water hangs about, a green film low on the wet side
-            col.mulAssign(mix(vec3(0.72, 0.74, 0.76), vec3(1.22, 1.14, 1.02), smoothstep(0.3, 0.72, mid.mul(0.5).add(dry.mul(0.5)))));
-            col.assign(mix(col, C3(K.fern).mul(1.1), smoothstep(0.45, 0.15, dry).mul(smoothstep(0.6, 0.4, hh)).mul(0.55)));
+            col.mulAssign(mix(vec3(0.74, 0.77, 0.8), vec3(1.12, 1.1, 1.06), smoothstep(0.3, 0.72, r83.g.mul(0.5).add(dry.mul(0.5)))));
+            // rust here and there, lichen in pale spots on the dry side, moss in the cracks and on the ledges of the wet
+            col.assign(mix(col, col.mul(vec3(1.25, 0.98, 0.74)), smoothstep(0.56, 0.7, r83.r).mul(0.55)));
+            col.assign(mix(col, vec3(0.42, 0.43, 0.36), smoothstep(0.6, 0.74, r17.b.add(hh.sub(0.5).mul(0.3))).mul(smoothstep(0.35, 0.6, dry)).mul(0.4)));
+            col.assign(mix(col, C3(K.fern).mul(1.1), smoothstep(0.62, 0.2, dry.add(r83.g.sub(0.5).mul(0.5))).mul(smoothstep(0.5, 0.36, hh.add(b.y.mul(-0.35)).add(r17.r.sub(0.5).mul(0.25)))).mul(0.8)));
             rock.assign(solid ? 1 : smoothstep(float(0.5).sub(wide), float(0.5).add(wide), rockF.add(hh.sub(0.5).mul(0.42)).sub(flat.x.sub(0.5).mul(0.2))));
             albedo.assign(mix(albedo, col, rock)); bump.assign(mix(bump, b.mul(1.5), rock)); rough.assign(mix(rough, clamp(rr, 0.6, 1), rock));
         });

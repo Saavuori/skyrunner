@@ -425,7 +425,7 @@ function chunksFrame(V, cam) {
         c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; imps += k; n++;
         const nearD = Math.hypot(c.d, Math.max(0, Math.abs(cam.y - c.midY) - c.halfY));
         if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
-        if (nearD < 170) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 320 && c.under) { biomeFloraHome(c, null); c.under = false; }
+        if (nearD < 480) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 620 && c.under) { biomeFloraHome(c, null); c.under = false; }
     }
     EL.stats.chunks += n; EL.stats.impostors += imps;
 }

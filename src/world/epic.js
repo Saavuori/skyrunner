@@ -419,9 +419,10 @@ export function woodsAt(C, x, z, h, ny) {
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }
     // glades (a fourth number: how thick the clumps of trees left standing in one are)
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
-    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
+    for (const g of W.glades) { let q = hypot(x - g[0], z - g[1]) / g[2]; if (q > 2) continue; if (C.D.look) q -= 0.75 * smooth(0.6, 1, q) * clamp(0.12 + gnoise(x / 118, z / 118, S + 6) + 0.45 * gnoise(x / 43, z / 43, S + 7), 0, 0.8); if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
     if (d <= 0 || onStrip(C, x, z)) return 0;
-    // no tree on a rock face or on loose stones, and some hills are open grass (world/land.js); the flats keep their forest
+    if (!C.D.look) return d;
+    // an island drawn from its land map: no tree on a rock face or on loose stones, and some hills are open grass (world/land.js); the flats keep their forest
     const l = C.land.at(x, z, LO), hill = gnoise(x / L_OPEN, z / L_OPEN, S + 4) + 0.4 * gnoise(x / 260, z / 260, S + 5) + 0.5 * (l.dry - 0.5);
     return d * smooth(0.42, 0.24, l.rock) * smooth(0.45, 0.2, l.scree) * (1 - C.land.open * smooth(0.985, 0.94, ny) * smooth(-0.12, 0.1, hill));
 }

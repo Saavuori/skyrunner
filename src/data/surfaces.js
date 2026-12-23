@@ -64,12 +64,12 @@ export const STONES = {
 // size: how many metres a scan covers near by (each next size, for further off, is STEP times as large; from D0 m off on)
 export const LANDS = {
     basin: {
-        rocks: [{ scan: "cliff_rock", color: "#74695b" }, { scan: "basalt", color: "#504c48" }],
-        scree: { scan: "scree", color: "#746b5f" }, earth: { scan: "soil_brown", color: "#5c4a36" }, floor: { scan: "jungle_floor", color: "#4a3c22" },
+        rocks: [{ scan: "cliff_rock", color: "#74767a" }, { scan: "basalt", color: "#5d5e60" }],
+        scree: { scan: "scree", color: "#6f6f6e" }, earth: { scan: "soil_brown", color: "#5c4a36" }, floor: { scan: "jungle_floor", color: "#4a3c22" },
         grass: { scan: "grass_green", lush: "#48602b", dry: "#767043" }, fern: "#34501f", canopy: ["#2f4c1d", "#4c6d2b"],
     },
 };
-export const LAND_LOD = { d0: 14, step: 4, levels: 4, size: { rock: 4.5, scree: 2.6, grass: 2.6, earth: 2.4, floor: 3 } };
+export const LAND_LOD = { d0: 8, step: 4, levels: 4, size: { rock: 4.5, scree: 4.6, grass: 2.6, earth: 2.4, floor: 3 } };
 export const STRIP_LAYERS = { paved: "asphalt", apron: "concrete" };
 // On Balanced one small picture a slot has to show both the ground at one's feet and the hill beyond, so each is drawn
 // this many times its real size (the rock the most: its cracks become the cliff's)
