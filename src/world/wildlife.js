@@ -4,6 +4,8 @@ import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
 import { rng } from "../util.js";
 import { woodsAt } from "./epic.js";
+import { landKind } from "./land.js";
+const LA = {};
 import { lightAt, tallHaze } from "./epicland.js";
 import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
@@ -105,7 +107,7 @@ function placeAll(V, L, seed) {
             const gx = (C.ground(x + 2, z) - C.ground(x - 2, z)) / 4, gz = (C.ground(x, z + 2) - C.ground(x, z - 2)) / 4, up = 1 / Math.sqrt(1 + gx * gx + gz * gz), h = C.ground(x, z);
             if (W === "shore") { if (wl === null || wl - h > 0.32 || wl - h < 0.02) continue; }
             else if (W === "beach") { if (h < 0.15 || h > 1.9) continue; }
-            else if (wl !== null || h < 2 || up < 0.93 || woodsAt(C, x, z, h, up) > 0.35) continue;
+            else if (wl !== null || h < 2 || up < 0.93 || woodsAt(C, x, z, h, up) > 0.35 || (C.D.look && landKind(C.land.at(x, z, LA)) !== "grass")) continue;
             reach = 1.5;
         }
         out.push([x + V.isle.X, y, z + V.isle.Z, hd, reach, ph, (L.speed || 1) * (0.85 + r() * 0.3), size]);

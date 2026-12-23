@@ -42,6 +42,7 @@ the clock runs in flight
 an easy island beside every main island
 easy islands are destinations
 island types
+loose stones make for a longer take-off than rock or grass, at any frame rate
 the bush plane is the short-field one
 every aircraft glides like a light plane, the bush plane slowest in the cruise
 the flying boat is slow, carries less, and mushes where the others stall
@@ -78,6 +79,9 @@ the authored islands hold together: strips level with a clear way in, gates open
 hidden things are found by flying through, near or at night, and pay once
 the Stone Choir's rows, hours and notes
 an animal far off is still a whole animal
+the land map is the same in whatever order it is asked for, and handed over whole
+the Blank has rock, scree, grass and forest, walls of rock and soft flats
+trees keep off the rock, and fallen stones off the strips and the herds' places
 the great animals keep their feet: no sliding, drowning or climbing in a quarter of an hour
 the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited
 the plains have thickets and lone trees, off the trails and out of the herds' way
@@ -221,6 +225,8 @@ the flying boat floats level on its hull and sponsons, and rides a rough sea
 it leaves the water in every sea, sooner than on floats
 no porpoising on the step, hands off or flown
 it lands on the water with its wheels left up
+a wave face doesn't throw it into the air
+its bow doesn't dig in
 the water rudder turns it at a taxi
 stick hard back or forward on the step doesn't throw it
 the hull's run on the water is the same at 30, 60 and 144 fps

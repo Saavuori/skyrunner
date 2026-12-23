@@ -111,13 +111,17 @@ export function hullForces(H, c, F, T, fresh, sinkMax) {
         // hull's against the wave under it
         const meet = p.tilt * av - _pv.dot(_u);
         if (vf > 0 && meet > 0) {
-            const lift = Math.min(H.rho * p.plate * wet * vf * meet, H.most);
+            const lift = Math.min(H.rho * p.plate * wet * vf * meet * (1 - H.rise.share * smooth(0, H.rise.v, vn)), p.bow ? H.bowMost : H.most);
             _Fc.addScaledVector(_u, lift).addScaledVector(_d, -lift * p.tilt);
         }
+        // thrown up by a wave, the hull drags water with it
+        if (!p.tip) _Fc.y -= H.rise.hold * wet * Math.max(0, _pv.y - H.rise.from);
         _Fc.addScaledVector(_d, -Math.sign(vf) * H.skin * wet * vf * vf - H.slow * frac * vf - (p.tip ? 25 * wet * vf * av : 0));
         _Fc.addScaledVector(_lat, -H.side * _pv.dot(_lat) * (frac + 0.2 * wet));
         add();
     }
+    // and against its pitching
+    if (afloat) { const r = _ww.dot(_lat); T.addScaledVector(_lat, -H.rise.pitch * Math.min(1, afloat / 6) * r * Math.abs(r)); }
     if (floated > 0) {
         // the bow wave: the hump, felt by the weight still floating, low on the hull
         const v = speed / floated, r = Math.min(Math.abs(v) / H.humpV, 40), k = 2 * r * r / (1 + r * r * r * r);

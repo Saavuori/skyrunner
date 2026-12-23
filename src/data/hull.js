@@ -3,7 +3,7 @@
 // main.js place the spray by them, and src/data/validate.js checks them. An aircraft names its hull in aircraft.js
 // (hull: "tide"). Bump VERSION when a number changes in a way a test or the VR build's port should notice.
 // Lengths are metres in the aircraft's own frame: x right, y up from the centre of gravity, z aft.
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const HULLS = {
     // The Tide Runner (docs/AMPHIBIAN.md): a boat hull with a step under the centre of gravity, a stub wing (sponson)
@@ -39,7 +39,12 @@ export const HULLS = {
         ],
         skim: 0.12,       // m under the surface at which a plate is wetted all over
         rho: 1025,        // the water's density (kg/m³)
-        most: 7000,       // the most lift one planing plate gives (N): what a hard wave can throw at it
+        most: 2000,       // the most lift one planing plate gives (N): what a hard wave can throw at it
+        bowMost: 7000,    // the same for the plates at the bow: they hold the nose up when it goes under
+        // a wave face met at speed must not throw the boat into the air. The water a plate rises out of pushes back less (by
+        // the share, all of it past v m/s); a wet hull is held as it rises faster than `from` m/s (N s/m a point); and the
+        // water it drags along resists its pitching (N m per (rad/s)², with six points wet)
+        rise: { share: 0.9, v: 0.4, from: 2.2, hold: 8000, pitch: 60000 },
         damp: 1500,       // the water's resistance to a point moving through it, square to the surface (N s/m)
         vent: [4.5, 9, 0.85], // the afterbody lets go of the water between these speeds (m/s), by this share
         // Drag. Below planing the hull climbs its own bow wave: `hump` × the weight it floats, worst at humpV m/s; past it
