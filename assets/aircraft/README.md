@@ -11,13 +11,13 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
 | `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `jet.glb` | 0.63 MB | 43,473 | 0 | 10 WebP |
-| `loop.glb` | 0.71 MB | 42,711 | 0 | 10 WebP |
+| `loop.glb` | 0.74 MB | 50,295 | 0 | 10 WebP |
 | `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
 | `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
 | `jet_lod1.glb` | 0.39 MB | 4,678 | 0 | 6 WebP |
-| `loop_lod1.glb` | 0.48 MB | 4,949 | 0 | 6 WebP |
+| `loop_lod1.glb` | 0.49 MB | 4,949 | 0 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
