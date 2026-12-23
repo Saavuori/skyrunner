@@ -96,7 +96,11 @@ export function makeLand(D, ground) {
         out.rock = v(0) / 255; out.dry = v(2) / 255; out.stone = v(3) / 255; out.scree = loose > 0 ? loose / 127 : 0; out.earth = loose < 0 ? -loose / 127 : 0;
         return out;
     }
-    return { at, rows, step: s, height, open: L.open };
+    // the whole lattice worked out elsewhere (rows(0, LN), from a worker): nothing is worked out here then
+    function take(all) {
+        for (let b = 0; b < BN * BN; b++) { const o = new Uint8Array(BLOCK * BLOCK * 4); for (let q = 0; q < BLOCK; q++) { const k = (((b / BN | 0) * BLOCK + q) * LN + b % BN * BLOCK) * 4; o.set(all.subarray(k, k + BLOCK * 4), q * BLOCK * 4); } nodes[b] = o; }
+    }
+    return { at, rows, take, step: s, height, open: L.open };
 }
 // one word for it, for whoever stands there; wood: how thick the forest is there (world/epic.js woodsAt)
 export const landKind = (o, wood = 0) => o.rock > 0.5 ? "rock" : o.scree > 0.5 ? "scree" : o.earth > 0.5 ? "earth" : wood > 0.4 ? "wood" : "grass";

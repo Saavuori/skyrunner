@@ -313,6 +313,7 @@ function reliefIn(V, out, N) {
 // the land map (world/land.js): what the ground is made of, a byte each
 function landIn(V, L) {
     if (V.dead) return;
+    V.isle.C.land.take(L);   // (the wheels, the animals and the tufts ask it here)
     const t = new THREE.DataTexture(L, LN, LN); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     const old = V.U.land.value; V.U.land.value = t; old.dispose();
 }
