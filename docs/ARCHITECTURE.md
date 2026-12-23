@@ -369,6 +369,10 @@ worker whenever the sun has moved about 0.7°; ground, trees, water, mist and an
 the crater lies in shadow until the sun clears the rim. Trees: chunks of 704 m, each one instanced draw of impostors
 (sorted so that drawing the first k thins them evenly); chunks near the camera also hand their plants to `flora.js`
 (`ownImpostors`) and their undergrowth to `biomeflora.js`, so near models share the chain islands' batches.
+Every island plant's own colour comes from `flora.js plantColour()` (four numbers: its leaves' or flowers', and its
+wood's; an authored island gives its stands' greens, `epicland.js standGreen()`), kept in the list's `col` and given to
+the batches (`setColorAt`) and to the impostors (attribute `aL`) alike, so a tree keeps its colour from near to far; `tests/shots.js`
+scenes 283 to 285 show each kind near, middle and far side by side. A card is cut to what its pictures fill (`cardCorner()`).
 `tallHaze` thins the haze by how much of the line of sight is above it, which is why the peaks float over the
 horizon from Home Key.
 
@@ -382,6 +386,14 @@ empties at take-off), `near` (a radius and a height; `night`, or `hours: [from, 
 
 **Adding an island**: write its record, look at it with `art/scripts/epic/map.mjs`, run the tests (they check every
 strip's ground, every way in, every gate's opening), then `node tests/fixtures/make-determinism.mjs`.
+
+**The stands.** Which tree stands at a spot and how large it is comes from `data/scenery.js STANDS`, by numbers of the spot's own, so
+no plant has moved since there were only two kinds. `epicgen.js standAt` gives a place its stand (the nearest of one middle to a
+240 m square) and that stand's shade of green, which is three quarters of each tree's own. The scatter's squares are taken four by
+four: one grows a wide crown of the canopy, one a narrower tree beside it, the third either, and the rest young trees, ferns and
+bushes; so crowns close over the ground with about half the leaf area an even mix needs. Giants come one to a square of 125 m at the
+most. The generated world has the same idea in `tilegen.js standAt` (`data/biomes.js` `stands`), the island chain in `scatter.js
+formOf` (`FORMS`).
 
 **The plains.** `woods.plains` are circles of open grassland: `epicgen.js buildWoods` puts thickets and lone trees there from streams of chance of
 their own, after the forest, so the forest is as it was. The ground's material gives every meadow dry, wet and thin patches.

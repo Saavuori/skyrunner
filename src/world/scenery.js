@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
 import { GROUND_STATE, groundMaterial, splatWeights, wantGround, wantStrips } from "./ground.js";
-import { FL, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, setImpostorNear } from "./flora.js";
+import { FL, bloomOf, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, plantColour, setImpostorNear } from "./flora.js";
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
-import { biomeFloraHome } from "./biomeflora.js";
-import { AIRFIELD, AIRFIELD_LIGHTS, BOATS, PLANTS, TIERS } from "../data/scenery.js";
+import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomeflora.js";
+import { AIRFIELD, AIRFIELD_LIGHTS, BLOOM, BOATS, PLANTS, TIERS } from "../data/scenery.js";
 import { SCAN, dressLand, scanBark, scanMaterial, shadeTrees } from "./scanground.js";
 import { camera, renderer, scene } from "../render/graphics.js";
 import { save } from "../progress.js";
@@ -196,8 +196,11 @@ export function onStripTextures(fn) { SC.onStrips = fn; }
 // for tests and tuning: every plant drawn as the model you see just before it turns into its impostor (left) and as
 // that impostor (right), side by side up in the sky at the switch distance, under the game's sun and sky. Returns each
 // one's mean colour (linear, over the pixels the plant covers, found against a frame without it) and the share of the
-// frame it covers. dist and level (0, 1) override the distance and the model's level of detail.
-export async function plantMatch(dist = null, level = null) {
+// frame it covers. A plant too big for the frame at that distance gets a wider one, so all of it is measured. dist and
+// level (0, 1) override the distance and the model's level of detail; the generated land's own plants are measured too,
+// once they have loaded. tint: every tree in the colours of this number (0 to 1; world/flora.js plantColour()); only those
+// that flower when it is one in flower.
+export async function plantMatch(dist = null, level = null, tint = null) {
     if (!FL.on) return null;
     const T = TIERS[save.gfx] || TIERS.balanced, W = 256, H = 256;
     const rt = new THREE.RenderTarget(W * 2, H);
@@ -207,19 +210,27 @@ export async function plantMatch(dist = null, level = null) {
     const out = {}, hidden = [];
     // only the plant on show and the lights: the rest of the world hidden while it draws (and the sky behind)
     for (const o of scene.children) if (!o.isLight) { hidden.push([o, o.visible]); o.visible = false; }
-    setImpostorNear(0);
+    setImpostorNear(0); setBiomeImpostorNear(0);
     // the WebGL2 backend waits for the pixels by polling on animation frames; the tests hold those, so poll on timers
     const raf = window.requestAnimationFrame;
     window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 4);
     try {
         const bg = await read();
-        for (let k = 0; k < PLANT_NAMES.length; k++) {
-            const whole = PLANTS[PLANT_NAMES[k]].lod1 === false, D = dist || (whole ? T.whole : T.mesh) + 10;
-            const K = kit(PLANT_NAMES[k]), lod = K.lods[level ?? (whole || D < T.lod0 ? 0 : 1)] || K.lods[0], model = new THREE.Group();
-            for (const [mk, g] of lod) model.add(new THREE.Mesh(g, K.mats.get(mk)));
-            const half = Math.tan(2.5 * Math.PI / 180) * D, x = half, y = base.y - (FL.imp.size[k] || 10) * 0.5;
+        const all = [...PLANT_NAMES.map((name, layer) => ({ name, layer, I: FL.imp })), ...biomePlants().map(p => ({ ...p, I: BF.imp }))];
+        for (const { name, layer: k, I } of all) {
+            if (tint !== null && (I !== FL.imp || (tint > 1 - BLOOM.share && !bloomOf(k, tint)))) continue;
+            const col = tint === null ? [1, 1, 1, 1] : plantColour(k, tint, [0, 0, 0, 0]);
+            const whole = !!PLANTS[name] && PLANTS[name].lod1 === false, D = dist || (whole ? T.whole : T.mesh) + 10;
+            const K = kit(name), lod = K.lods[level ?? (whole || D < T.lod0 ? 0 : 1)] || K.lods[0], model = new THREE.Group();
+            for (const [mk, g] of lod) {
+                const mat = K.mats.get(mk), me = tint === null ? new THREE.Mesh(g, mat) : new THREE.InstancedMesh(g, mat, 1);
+                if (tint !== null) { me.setMatrixAt(0, new THREE.Matrix4()); me.setColorAt(0, mat.alphaTest > 0 ? new THREE.Color().fromArray(col) : new THREE.Color().setScalar(col[3])); me.frustumCulled = false; }
+                model.add(me);
+            }
+            const size = I.size[k] || 10, half = Math.max(Math.tan(2.5 * Math.PI / 180) * D, size * 0.52), x = half, y = base.y - size * 0.5;
+            cam.fov = 2 * Math.atan(half / D) * 180 / Math.PI; cam.updateProjectionMatrix();
             model.position.set(-x, y, base.z - D);
-            const imp = impostorProbe(k, x, y, base.z - D, 0);
+            const imp = impostorProbe(k, x, y, base.z - D, 0, I, whole, col);
             scene.add(model, imp);
             const px = await read();
             scene.remove(model, imp); imp.geometry.dispose();
@@ -231,7 +242,7 @@ export async function plantMatch(dist = null, level = null) {
                 a[0] += px[o]; a[1] += px[o + 1]; a[2] += px[o + 2]; a[3]++;
             }
             // [the model, the impostor, the distance]
-            out[PLANT_NAMES[k]] = [...m.map(a => ({ rgb: a.slice(0, 3).map(v => +(v / Math.max(1, a[3]) / 255).toFixed(4)), cover: +(a[3] / (W * H)).toFixed(4) })), D];
+            out[name] = [...m.map(a => ({ rgb: a.slice(0, 3).map(v => +(v / Math.max(1, a[3]) / 255).toFixed(4)), cover: +(a[3] / (W * H)).toFixed(4) })), D];
         }
     } finally {
         window.requestAnimationFrame = raf;

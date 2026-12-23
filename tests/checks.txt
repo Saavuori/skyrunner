@@ -270,6 +270,7 @@ the bushes and saplings sway by their wind channel
 the scenery is the same every time
 the scenery draws in a fixed number of batches
 the impostors look like their models
+a tree far away is as bright as it is near
 the ground cover keeps to its rules
 the ground cover is the same every time
 the meadow's flowers stand in drifts of one kind, the reeds by the water

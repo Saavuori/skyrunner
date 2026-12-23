@@ -33,7 +33,15 @@ export const noiseTex = (() => {
     const [c, g] = canvas(S, S), img = g.createImageData(S, S);
     for (let i = 0; i < S * S; i++) { img.data[i * 4] = a[i] * 255; img.data[i * 4 + 1] = b[i] * 255; img.data[i * 4 + 2] = 128; img.data[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);
-    return canvasTex(c, false);
+    const t = canvasTex(c, false);
+    // the same worked out here, not on the graphics card: its red and green at (u, v)
+    t.userData.at = (u, v, out = [0, 0]) => {
+        const x = (u - Math.floor(u)) * S - 0.5 + S, y = (1 - (v - Math.floor(v))) * S - 0.5 + S, xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+        const i = (yi % S) * S + xi % S, j = (yi % S) * S + (xi + 1) % S, k = ((yi + 1) % S) * S + xi % S, l = ((yi + 1) % S) * S + (xi + 1) % S;
+        for (const [c, q] of [[0, a], [1, b]]) out[c] = (q[i] * (1 - fx) + q[j] * fx) * (1 - fy) + (q[k] * (1 - fx) + q[l] * fx) * fy;
+        return out;
+    };
+    return t;
 })();
 // world-space textures are sampled relative to an origin that snaps to whole 4096 m tiles near the camera, for precision far from home
 export const texOrigin = new THREE.Vector2();

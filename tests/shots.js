@@ -306,6 +306,27 @@ function helpers() {
             }
             this.quiet(); this.step = step; const i = S.info(); delete i.animals; console.log("sight " + JSON.stringify(i));
         },
+        // the islands' trees and palms as you see them near (LOD0), in the middle distance (LOD1) and far away (the card), side by
+        // side in the same light and the colours of the number `tint`, up in the sky; only: those in flower then
+        async nearFar(tint, only = false, clock = 10) {
+            const s = window.__sky, F = await import("/src/world/flora.js"), K = await import("/src/world/envkit.js"), N = (await import("/src/world/scatter.js")).PLANT_NAMES, T = await import("three"), P = (await import("/src/data/scenery.js")).PLANTS, scene = (await import("/src/render/graphics.js")).scene;
+            s.clock = clock; s.respawn(); s.setWeather("fair"); s.setCam("chase", true); await s.sceneryReady(60000);
+            const names = N.map((n, k) => [n, k]).filter(([, k]) => !only || F.bloomOf(k, tint)), across = only ? 2 : 4, c = 20, rows = Math.ceil(names.length / across), G = new T.Group(), Y = 1200, Z = 9000, D = 900;
+            names.forEach(([n, k], i) => {
+                const kit = K.kit(n), col = F.plantColour(k, tint, [0, 0, 0, 0]), sc = c * 0.92 / F.FL.imp.size[k], y = Y + (rows / 2 - 1 - Math.floor(i / across)) * c;
+                for (let j = 0; j < 3; j++) {
+                    const x = ((i % across) * 3 + j - across * 1.5 + 0.5) * c;
+                    if (j === 2) { const p = F.impostorProbe(k, x, y, Z, 0, F.FL.imp, true, col); p.geometry.attributes.aP.array[3] *= sc; G.add(p); continue; }
+                    for (const [mk, g] of (P[n].lod1 !== false && kit.lods[j]) || kit.lods[0]) {
+                        const mat = kit.mats.get(mk), me = new T.InstancedMesh(g, mat, 1); me.setMatrixAt(0, new T.Matrix4().makeScale(sc, sc, sc).setPosition(x, y, Z));
+                        me.setColorAt(0, mat.alphaTest > 0 ? new T.Color().fromArray(col) : new T.Color().setScalar(col[3])); me.frustumCulled = false; G.add(me);
+                    }
+                }
+            });
+            scene.add(G);
+            const at = new T.Vector3(0, Y, Z), fov = 2 * Math.atan(Math.max(rows * c / 2, across * 1.5 * c / 1.7778) / D) * 57.2958;
+            s.freeCam = { pos: at.clone().add(new T.Vector3(0, 0, D)), at, fov: fov * 1.03 }; document.body.classList.add("noui"); this.frames(4); this.quiet();
+        },
         // beside an animal of The Blank: the camera `off` [m to its left, up, ahead] from the one `pick` picks (the nth of its
         // species), looking at it, once the island there is made; aim: how high on it (× its height)
         async beside(species, nth, off, o = {}) {
@@ -654,6 +675,18 @@ const SCENES = [
     { name: "219-isle-kettles", run: () => SH.isle([1000, 205, 2590], [885, 174, 2505], { clock: 11.5 }) },
     { name: "220-isle-widows-ledge", run: () => SH.isle([3860, 560, 640], [3540, 474, 240], { clock: 8 }) },
     { name: "221-isle-lake-shore", run: () => SH.isle([955, 294.5, 8], [-900, 430, 330], { clock: 7.4 }) },
+    // the forest's trees (src/data/scenery.js STANDS): in it, from its edge, 40 m over its tops, and from 300 m
+    { name: "224-isle-trees-ground", run: () => SH.isle([-2816, -1.8, 1293], [-2781, -10, 1328], { clock: 10.5, fov: 70 }) },
+    { name: "225-isle-trees-edge", run: () => SH.isle([-3420, -2.5, 1010], [-3300, -14, 960], { clock: 15.5, fov: 60 }) },
+    { name: "226-isle-trees-over40", run: () => SH.isle([-3130, -70, 1330], [-2850, -14, 1130], { clock: 9.5 }) },
+    { name: "227-isle-trees-over300", run: () => SH.isle([-3350, -320, 1650], [-2700, -10, 1000], { clock: 9.5 }) },
+    { name: "228-isle-trees-over300-grove", run: () => SH.isle([100, -320, 1650], [380, -10, 950], { clock: 15 }) },
+    { name: "251-blank-trees-ground", run: () => SH.isle([-700, -1.8, -2600], [-655, -9, -2555], { key: "blank", clock: 10.5, fov: 70 }) },
+    { name: "252-blank-trees-edge", run: () => SH.isle([-330, -2.5, -2460], [-370, -13, -2640], { key: "blank", clock: 15.5, fov: 60 }) },
+    { name: "253-blank-trees-over40", run: () => SH.isle([-1000, -70, -2350], [-650, -14, -2650], { key: "blank", clock: 9.5 }) },
+    { name: "254-blank-trees-over300", run: () => SH.isle([-1500, -320, -2000], [-600, -10, -2800], { key: "blank", clock: 9.5 }) },
+    { name: "255-blank-trees-over300-south", run: () => SH.isle([-300, -320, 1700], [-950, -10, 2450], { key: "blank", clock: 15 }) },
+    { name: "256-blank-trees-plain", run: () => SH.isle([1150, -14, -330], [1500, -6, -700], { key: "blank", clock: 9.5 }) },
     // from the sea, level, at three heights: nothing crosses the mountains at the height of the horizon behind them (tallHaze)
     ...[160, 450, 900].map((y, i) => ({ name: `22${4 + i}-isle-level-${y}m`, run: () => SH.isle([7000, y, 3000], [0, y, 0], { clock: 10, fov: 40 }) })),
     // on floats on the Mere, the Fang behind
@@ -726,6 +759,10 @@ const SCENES = [
     { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
     { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
+    // the trees near, in the middle distance and far away, side by side in the same light: plain, a dark one, and those in flower
+    { name: "283-trees-near-far", run: () => SH.nearFar(0.5) },
+    { name: "284-trees-near-far-dark", run: () => SH.nearFar(0.05) },
+    { name: "285-trees-near-far-flower", run: () => SH.nearFar(0.999, true) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats
     { name: "130-sea-calm", run: () => { const s = __sky; SH.afloat({ wind: 0, wx: "calm", secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.8, pitch: 0.05, dist: 15 }); SH.frames(40); SH.quiet(); } },

@@ -9,23 +9,23 @@
  "habitat": "forest, open parkland",
  "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
  "height_m": 18.823,
- "bounding_radius_m": 13.174,
+ "bounding_radius_m": 13.084,
  "bounding_centre_gltf": [
-  0.655,
+  0.405,
   9.401,
-  0.716
+  0.6
  ],
- "footprint_radius_m": 12.023,
+ "footprint_radius_m": 11.227,
  "bounds_gltf": {
   "min": [
-   -10.301,
+   -10.15,
    -0.021,
-   -9.539
+   -9.279
   ],
   "max": [
-   11.611,
+   10.959,
    18.823,
-   10.97
+   10.479
   ]
  },
  "lods": [
@@ -36,7 +36,7 @@
    "vertices": 5499,
    "materials": [
     "veg.Bark",
-    "veg.Leaf"
+    "trees.North"
    ]
   },
   {
@@ -46,7 +46,7 @@
    "vertices": 1447,
    "materials": [
     "veg.Bark",
-    "veg.Leaf"
+    "trees.North"
    ],
    "share_of_lod0": 0.41
   }
@@ -66,10 +66,10 @@
    "double_sided": false,
    "base_color_factor": null
   },
-  "veg.Leaf": {
-   "color": "../textures/leaf_clusters_color.png",
-   "normal": "../textures/leaf_clusters_normal.png",
-   "orm": "../textures/leaf_clusters_orm.png",
+  "trees.North": {
+   "color": "../textures/leaf_north_color.png",
+   "normal": "../textures/leaf_north_normal.png",
+   "orm": "../textures/leaf_north_orm.png",
    "alpha": "MASK",
    "alpha_cutoff": 0.5,
    "double_sided": true,
@@ -98,8 +98,8 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 23.918,
-  "quad_height_m": 23.918,
+  "quad_width_m": 22.577,
+  "quad_height_m": 22.577,
   "plant_top_m": 18.82,
   "origin": "bottom centre of each half",
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
@@ -107,12 +107,12 @@
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 23.918,
+  "top_quad_m": 22.577,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
   "mean_srgb": [
-   61.4,
-   90.9,
-   30.0
+   67.5,
+   90.3,
+   31.1
   ],
   "colour": "albedo: base colour only, no lighting or occlusion"
  }

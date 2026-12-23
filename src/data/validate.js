@@ -356,9 +356,11 @@ export function validateContent(C = CONTENT) {
             if (!/^#[0-9a-f]{6}$/i.test(k.colour || "")) bad(`${w}.colour`, "a #rrggbb colour");
             if (!(Array.isArray(k.scale) && k.scale[0] > 0 && k.scale[1] >= k.scale[0])) bad(`${w}.scale`, "[smallest, largest] above 0");
             if (k.sink !== undefined) num(`${w}.sink`, k.sink, 0, 0.8);
+            if (k.top !== undefined) num(`${w}.top`, k.top, 1, 100);
             for (const g of ["imp", "impFlat"]) if (k[g] !== undefined && !(Array.isArray(k[g]) && k[g].length === 3 && k[g].every(v => v > 0 && v < 3))) bad(`${w}.${g}`, "three colour gains above 0");
         });
         int("biomes.PLANTS.level", BP.level, C.terrain.TILES.root, C.terrain.TILES.lattice); num("biomes.PLANTS.above", BP.above, -30, 100); num("biomes.PLANTS.slope", BP.slope, 0, 5);
+        num("biomes.PLANTS.stand.cell", BP.stand.cell, 2, 200); num("biomes.PLANTS.stand.blend", BP.stand.blend, 0, 100);
         BP.share.forEach((v, i) => { num(`biomes.PLANTS.share[${i}]`, v, 0, 1); if (i && !(v <= BP.share[i - 1])) bad("biomes.PLANTS.share", "must fall level by level (a coarse tile keeps a subset)"); });
         if (BP.share[0] !== 1) bad("biomes.PLANTS.share", "the finest tiles keep every spot (share[0] = 1)");
         const T = C.terrain.TIERS, finest = t => C.terrain.TILES.lattice - Math.log2(T[t].cells);
@@ -369,6 +371,8 @@ export function validateContent(C = CONTENT) {
             if (!r) { bad(w, "every family (and the tundra) needs its plants"); continue; }
             for (const k of ["forest", "open", "rocks"]) if (r[k] !== undefined) num(`${w}.${k}`, r[k], 0, 1);
             for (const k of ["plants", "openPlants", "coastPlants", "rockKinds"]) { kindsIn(`${w}.${k}`, r[k]); if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind === "under") bad(`${w}.${k}.${m}`, "undergrowth belongs in UNDER"); } }
+            if (r.stands) { if (!r.stands.length) bad(`${w}.stands`, "at least one"); r.stands.forEach((q, i) => { kindsIn(`${w}.stands[${i}]`, q); if (!Object.values(q).some(v => v > 0)) bad(`${w}.stands[${i}]`, "needs a plant with a weight"); }); }
+            if (r.forest && !r.stands && !r.plants) bad(w, "a forest needs its plants or stands");
             for (const k of ["rockKinds"]) if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind !== "rock") bad(`${w}.${k}.${m}`, "is not a rock"); }
         }
         // the undergrowth: its spots and clumping, each family's chances, and tables of undergrowth kinds only
@@ -493,7 +497,20 @@ export function validateContent(C = CONTENT) {
         num(`${w}.stripes`, L.stripes, 0, 0.2); num(`${w}.stripeW`, L.stripeW, 2, 20);
         if (!SC.STRIP_SETS[k]) bad(`scenery.STRIP_SETS.${k}`, "missing");
     }
-    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); if (P.impFlat !== undefined) { if (!Array.isArray(P.impFlat) || P.impFlat.length !== 3) bad(`scenery.PLANTS.${p}.impFlat`, "must be three gains (R, G, B)"); else P.impFlat.forEach((g, i) => num(`scenery.PLANTS.${p}.impFlat[${i}]`, g, 0.1, 5)); } }
+    for (const [p, P] of Object.entries(SC.PLANTS)) { model(`scenery.PLANTS.${p}`, p, SC.MODELS.trees.includes(p) ? "trees" : "vegetation"); num(`scenery.PLANTS.${p}.top`, P.top, 0.5, 60); if (P.lod1 !== undefined && typeof P.lod1 !== "boolean") bad(`scenery.PLANTS.${p}.lod1`, "must be true or false"); if (!Array.isArray(P.imp) || P.imp.length !== 3) bad(`scenery.PLANTS.${p}.imp`, "must be three gains (R, G, B)"); else P.imp.forEach((g, i) => num(`scenery.PLANTS.${p}.imp[${i}]`, g, 0.2, 5)); if (P.impFlat !== undefined) { if (!Array.isArray(P.impFlat) || P.impFlat.length !== 3) bad(`scenery.PLANTS.${p}.impFlat`, "must be three gains (R, G, B)"); else P.impFlat.forEach((g, i) => num(`scenery.PLANTS.${p}.impFlat[${i}]`, g, 0.1, 5)); } }
+    num("scenery.BLOOM.share", SC.BLOOM.share, 0, 0.5); for (const [k, c] of Object.entries(SC.BLOOM.colours)) c.forEach((v, i) => num(`scenery.BLOOM.colours.${k}[${i}]`, v, 0, 60));
+    for (const [p, P] of Object.entries(SC.PLANTS)) if (P.flower && !SC.BLOOM.colours[P.flower]) bad(`scenery.PLANTS.${p}.flower`, "is no colour of BLOOM");
+    {
+        const T = SC.STANDS, P = p => p in SC.PLANTS, ends = (w, o, last) => { let v = 0; for (const [k, x] of Object.entries(o)) { if (!P(k)) bad(`${w}.${k}`, "is no plant"); if (!(x > v)) bad(`${w}.${k}`, "must end further on than the one before it"); v = x; } if (last ? v !== last : v > 1) bad(w, `must end at ${last || "1 at the most"}`); };
+        num("scenery.STANDS.cell", T.cell, 50, 2000); num("scenery.STANDS.blend", T.blend, 0, T.cell); num("scenery.STANDS.thin", T.thin, 0, 1); num("scenery.STANDS.third", T.third, 0, 1); num("scenery.STANDS.hue", T.hue, 0, 1); if (!(T.shades[0] >= 0 && T.shades[1] > T.shades[0] && T.shades[1] <= 1)) bad("scenery.STANDS.shades", "needs two shades, 0 to 1");
+        if (!P(T.broad.plant)) bad("scenery.STANDS.broad.plant", "is no plant"); num("scenery.STANDS.broad.chance", T.broad.chance, 0, 1); num("scenery.STANDS.spare.within", T.spare.within, 0, 20); num("scenery.STANDS.spare.top", T.spare.top, 0, 60); if (!(T.broad.scale[0] > 0.1 && T.broad.scale[1] >= T.broad.scale[0] && T.broad.scale[1] < 5)) bad("scenery.STANDS.broad.scale", "needs the least and the most");
+        num("scenery.STANDS.giants.cell", T.giants.cell, 40, 1000); num("scenery.STANDS.giants.chance", T.giants.chance, 0, 20); if (!P(T.giants.plant)) bad("scenery.STANDS.giants.plant", "is no plant");
+        ends("scenery.STANDS.under", T.under, 1); ends("scenery.STANDS.edge", T.edge, 1); ends("scenery.STANDS.lone", T.lone);
+        unique("scenery.STANDS.list", T.list.map(q => q.id));
+        for (const q of T.list) { for (const w of ["wide", "beside"]) for (const [k, x] of Object.entries(q[w])) { if (!P(k)) bad(`scenery.STANDS.list.${q.id}.${k}`, "is no plant"); num(`scenery.STANDS.list.${q.id}.${k}`, x, 0.01, 100); } if (!(q.h[1] > q.h[0])) bad(`scenery.STANDS.list.${q.id}.h`, "must be a range"); }
+        if (!T.list.some(q => q.h[0] <= 0 && q.h[1] >= 1200)) bad("scenery.STANDS.list", "one stand must grow at every height");
+        for (const k of [...new Set([...Object.keys(T.under), ...Object.keys(T.edge), ...T.list.flatMap(q => [...Object.keys(q.wide), ...Object.keys(q.beside)])])]) { const q = T.size[k]; if (!q || !(q[0] > 0.1 && q[1] >= q[0] && q[1] < 5)) bad(`scenery.STANDS.size.${k}`, "must be a range of scales"); }
+    }
     const rules = (name, list, types, group) => {
         unique(`scenery.${name}`, list.map(r => r.id));
         for (const R of list) {
@@ -515,6 +532,11 @@ export function validateContent(C = CONTENT) {
             }
         }
     };
+    num("scenery.FORMS.cell", SC.FORMS.cell, 10, 5000);
+    for (const [k, L] of Object.entries(SC.FORMS)) if (k !== "cell") {
+        if (!SC.PLANTS[k]) bad(`scenery.FORMS.${k}`, "not one of PLANTS");
+        L.forEach((T, i) => { for (const [m, v] of Object.entries(T)) { if (!SC.PLANTS[m]) bad(`scenery.FORMS.${k}[${i}].${m}`, "not one of PLANTS"); num(`scenery.FORMS.${k}[${i}].${m}`, v, 0, 100); } });
+    }
     rules("FLORA", SC.FLORA, SC.FLORA_TYPES, "vegetation");
     rules("ROCKS", SC.ROCKS, SC.ROCK_TYPES, "rocks");
     for (const [i, A] of SC.AIRFIELD.entries()) {

@@ -222,11 +222,12 @@ export function padAt(s, p, raw) {
     return plane + (raw - plane) * smooth(0, STRIP.blend, d);
 }
 // whether a plant may grow at p: not on the levelled ground and its edge, nor in the approaches, nor among the houses
-export function clearAt(s, p) {
+// (reach: how far out the approaches are kept clear, m)
+export function clearAt(s, p, reach = STRIP.approach) {
     const rw = s.rw, P = STRIP, [a, c] = onStrip(s, p);
     const A0 = rw.len / 2 + P.pad.ends + P.clear;
     if (Math.abs(a) < A0 && c > -(rw.hw + P.pad.side + P.clear) && c < rw.hw + P.pad.apron + P.clear) return false;
-    if (Math.abs(a) < rw.len / 2 + P.approach && Math.abs(c) < rw.hw * P.approachW) return false;
+    if (Math.abs(a) < rw.len / 2 + reach && Math.abs(c) < rw.hw * P.approachW) return false;
     const v = village(s);
     if (hypot(a - v.a, c - v.c) < v.r) return false;
     return true;

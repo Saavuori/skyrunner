@@ -83,6 +83,31 @@ The Blank's hills looked alike: one soft surface, rock wherever it was steep. No
 - **No broken ground** (The Blank): where a hill, a river or a lake met the land there could be a sheer step of up to 65 m, which one fell through on foot. The parts now run into each other (`whole` in `data/epic.js`), and a check looks over the whole island. Veilcrown and the Stone Choir still have such steps.
 - Next: the other islands.
 
+## Trees that differ (23 December 2026)
+
+The trees looked too much alike: a few models at nearly one size, mixed evenly everywhere.
+
+- **Twenty-four new trees**, told apart by outline: a giant on buttresses, an umbrella, a pole with a tuft, a fig on its hanging roots, a
+  tree on stilts, tree ferns, young trees, dead trunks, and two more forms each of oak, spruce, pine, birch and acacia.
+- **Sizes:** a canopy of 24 to 34 m, young and middling trees below it and along the edges, and now and then a giant, alone, of 40 to 48 m.
+- **A closed canopy:** wide crowns touch each other, narrower trees stand between them, and what is small fills in below, where the
+  floor is litter and low green. Crowns have lobes and sprays at their edge. One canopy tree in fifteen spreads
+  half as wide again; what would stand wholly under a wide crown is left out.
+- **Stands:** a forest is a patchwork, each stand with its own shade of green. Each stand has a few kinds of its own and runs into the next; young trees, ferns and dead
+  trunks keep to clearings and edges. On the authored islands, the island chain and the generated world.
+- **Pine needles** are drawn thicker, so a pine keeps its crown at a middle distance; they were a pixel wide and vanished.
+- **Leaves:** smaller on the rainforest tree, the broadleaf and the oak. Crowns are darker inside, underneath and towards the rim, near
+  and far alike. Each kind has its own green, and one tree in many is in flower.
+- **The same colour near and far:** each tree's own colour (its leaves', its wood's, its flowers') is worked out once
+  (`world/flora.js plantColour()`) and given to its models and its far picture alike. Far trees in flower no longer glow white, and a
+  stand on the authored islands keeps its shade of green when its trees become models. The tests hold every far picture within 15% of
+  its full model's brightness.
+- **Bark:** the pale kinds were chalk white in the sun; now grey-brown, dark in the furrows, mossy down one side.
+- **Cheaper far trees:** a far tree's card is drawn no bigger than its picture.
+- **Places:** no plant has moved: only which tree stands there, and how large, has changed. On the generated world a tree over 26 m
+  keeps clear of the approaches for 1,100 m instead of 600.
+- `tests/fixtures/determinism.json` was recorded again for it (kinds and sizes of plants).
+
 ## No line across the mountains (23 December 2026)
 
 A thin bright line ran dead level across the big islands at eye height, plain in 4K pictures. The haze over something tall (`tallHaze` in `src/world/epicland.js`) is thinned by the mean height of the way to it, but within 4 m of the eye's own height it was not thinned at all: a band 8 m tall in full haze. It now takes the thinning at that height. A test looks at a wall 5 km off from 160, 450 and 1,100 m, and three new shots (224 to 226) look at Veilcrown level from the sea.

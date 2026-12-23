@@ -2,12 +2,30 @@
  "version": 1,
  "about": "Sky Runner plants for the Quest 3 build: made by art/scripts/env_flora*.py and env_veg/env_biome.py; see README.md here. Not used by the web game.",
  "textures": [
+  "bark_biome_color.png",
+  "bark_biome_normal.png",
+  "bark_biome_orm.png",
+  "bark_trees_color.png",
+  "bark_trees_normal.png",
+  "bark_trees_orm.png",
+  "leaf_biome_color.png",
+  "leaf_biome_normal.png",
+  "leaf_biome_orm.png",
+  "leaf_north_color.png",
+  "leaf_north_normal.png",
+  "leaf_north_orm.png",
+  "leaf_trees_color.png",
+  "leaf_trees_normal.png",
+  "leaf_trees_orm.png",
   "palm_bark_color.png",
   "palm_bark_normal.png",
   "palm_bark_orm.png",
   "palm_frond_color.png",
   "palm_frond_normal.png",
-  "palm_frond_orm.png"
+  "palm_frond_orm.png",
+  "tree_bark_color.png",
+  "tree_bark_normal.png",
+  "tree_bark_orm.png"
  ],
  "kinds": {
   "tree_rainforest": {
@@ -71,8 +89,22 @@
     "shrub_round",
     "tree_acacia",
     "tree_broadleaf",
+    "tree_dead",
+    "tree_fern",
+    "tree_fig",
     "tree_flowering",
-    "tree_rainforest"
+    "tree_forked",
+    "tree_giant",
+    "tree_leaning",
+    "tree_pole",
+    "tree_rainforest",
+    "tree_spreading",
+    "tree_stilt",
+    "tree_tiered",
+    "tree_umbrella",
+    "tree_vines",
+    "tree_young_a",
+    "tree_young_b"
    ],
    "groundcover": [
     "fern_moss",
@@ -90,7 +122,10 @@
    "models": [
     "shrub_hedge",
     "tree_oak",
-    "tree_pine"
+    "tree_oak_old",
+    "tree_oak_tall",
+    "tree_pine",
+    "tree_pine_flat"
    ],
    "groundcover": [
     "grass_meadow",
@@ -121,8 +156,13 @@
    "models": [
     "shrub_hedge",
     "tree_birch",
+    "tree_birch_clump",
+    "tree_birch_weeping",
     "tree_pine",
-    "tree_spruce"
+    "tree_pine_mast",
+    "tree_spruce",
+    "tree_spruce_broken",
+    "tree_spruce_tall"
    ],
    "groundcover": [
     "grass_meadow",
@@ -151,7 +191,9 @@
    "models": [
     "cactus_saguaro",
     "shrub_dry",
-    "tree_acacia"
+    "tree_acacia",
+    "tree_acacia_low",
+    "tree_acacia_tall"
    ],
    "groundcover": [
     "grass_dry"
@@ -814,6 +856,46 @@
    "impostor": true,
    "source": "the web game's model, Quest LODs"
   },
+  "tree_acacia_low": {
+   "folder": "tree_acacia_low/",
+   "kind": "tree",
+   "what": "a low thorn tree of many stems, wider than it is high, 6 m",
+   "biomes": [
+    "arid"
+   ],
+   "habitat": "forest",
+   "height_m": 5.99,
+   "triangles": [
+    792,
+    396
+   ],
+   "materials": [
+    "trees.North",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_acacia_tall": {
+   "folder": "tree_acacia_tall/",
+   "kind": "tree",
+   "what": "a tall thorn tree, two flat plates of leaves one over the other, 15 m",
+   "biomes": [
+    "arid"
+   ],
+   "habitat": "forest",
+   "height_m": 14.809,
+   "triangles": [
+    1200,
+    596
+   ],
+   "materials": [
+    "trees.North",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
   "tree_birch": {
    "folder": "tree_birch/",
    "kind": "tree",
@@ -834,6 +916,46 @@
    "impostor": true,
    "source": "the web game's model, Quest LODs"
   },
+  "tree_birch_clump": {
+   "folder": "tree_birch_clump/",
+   "kind": "tree",
+   "what": "three birch stems from one foot, spreading, 14 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest",
+   "height_m": 14.012,
+   "triangles": [
+    1368,
+    504
+   ],
+   "materials": [
+    "trees.North",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_birch_weeping": {
+   "folder": "tree_birch_weeping/",
+   "kind": "tree",
+   "what": "a tall slender birch, leaning a little, its boughs hanging, 21 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest",
+   "height_m": 20.949,
+   "triangles": [
+    1196,
+    534
+   ],
+   "materials": [
+    "trees.North",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
   "tree_broadleaf": {
    "folder": "tree_broadleaf/",
    "kind": "tree",
@@ -848,11 +970,71 @@
     1010
    ],
    "materials": [
-    "veg.Bark",
-    "veg.Leaf"
+    "trees.Leaf",
+    "veg.Bark"
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"
+  },
+  "tree_dead": {
+   "folder": "tree_dead/",
+   "kind": "tree",
+   "what": "a dead standing trunk, silver, its top broken, 19 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 19.404,
+   "triangles": [
+    680,
+    300
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_fern": {
+   "folder": "tree_fern/",
+   "kind": "tree",
+   "what": "a tree fern: a dark trunk and a wheel of lacy fronds, 7 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 6.55,
+   "triangles": [
+    278,
+    116
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_fig": {
+   "folder": "tree_fig/",
+   "kind": "tree",
+   "what": "a strangler fig: a cage of roots for a trunk, hanging roots and props under a wide dark crown, 22 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 21.94,
+   "triangles": [
+    2534,
+    954
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
   },
   "tree_flowering": {
    "folder": "tree_flowering/",
@@ -874,6 +1056,66 @@
    "impostor": true,
    "source": "the web game's model, Quest LODs"
   },
+  "tree_forked": {
+   "folder": "tree_forked/",
+   "kind": "tree",
+   "what": "a fork: two leaning stems, each with a round crown of its own, 21 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 21.009,
+   "triangles": [
+    1200,
+    576
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_giant": {
+   "folder": "tree_giant/",
+   "kind": "tree",
+   "what": "a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown, 45 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 44.803,
+   "triangles": [
+    2552,
+    1206
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_leaning": {
+   "folder": "tree_leaning/",
+   "kind": "tree",
+   "what": "a leaning trunk, its crown far out to one side, 16 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 16.521,
+   "triangles": [
+    852,
+    434
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
   "tree_oak": {
    "folder": "tree_oak/",
    "kind": "tree",
@@ -888,11 +1130,51 @@
     1414
    ],
    "materials": [
-    "veg.Bark",
-    "veg.Leaf"
+    "trees.North",
+    "veg.Bark"
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"
+  },
+  "tree_oak_old": {
+   "folder": "tree_oak_old/",
+   "kind": "tree",
+   "what": "an old oak: squat, a huge bole, crooked limbs, one of them dead, 14 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "forest",
+   "height_m": 13.349,
+   "triangles": [
+    2222,
+    1100
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.North"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_oak_tall": {
+   "folder": "tree_oak_tall/",
+   "kind": "tree",
+   "what": "a forest oak: tall and straight, a narrow high crown, 26 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "forest",
+   "height_m": 25.787,
+   "triangles": [
+    1142,
+    558
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.North"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
   },
   "tree_pine": {
    "folder": "tree_pine/",
@@ -915,6 +1197,66 @@
    "impostor": true,
    "source": "new (flora set)"
   },
+  "tree_pine_flat": {
+   "folder": "tree_pine_flat/",
+   "kind": "tree",
+   "what": "an old pine by the sea: a bent trunk, flat plates of needles, 15 m",
+   "biomes": [
+    "temperate"
+   ],
+   "habitat": "forest",
+   "height_m": 15.256,
+   "triangles": [
+    906,
+    386
+   ],
+   "materials": [
+    "trees.North",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_pine_mast": {
+   "folder": "tree_pine_mast/",
+   "kind": "tree",
+   "what": "a mast: a long bare trunk, a small pointed crown at the top, 30 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest",
+   "height_m": 29.884,
+   "triangles": [
+    810,
+    428
+   ],
+   "materials": [
+    "trees.North",
+    "veg.BarkB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_pole": {
+   "folder": "tree_pole/",
+   "kind": "tree",
+   "what": "a pole: very tall and slim, a small crown of broad leaves, 25 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 25.3,
+   "triangles": [
+    458,
+    170
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
   "tree_rainforest": {
    "folder": "tree_rainforest/",
    "kind": "tree",
@@ -923,17 +1265,37 @@
     "tropical"
    ],
    "habitat": "rainforest",
-   "height_m": 24.003,
+   "height_m": 24.947,
    "triangles": [
-    2880,
-    1166
+    1758,
+    716
    ],
    "materials": [
-    "veg.Bark",
-    "veg.Leaf"
+    "trees.Leaf",
+    "veg.Bark"
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"
+  },
+  "tree_spreading": {
+   "folder": "tree_spreading/",
+   "kind": "tree",
+   "what": "low and very wide, on heavy level limbs, 13 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 12.787,
+   "triangles": [
+    2126,
+    982
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
   },
   "tree_spruce": {
    "folder": "tree_spruce/",
@@ -954,6 +1316,166 @@
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"
+  },
+  "tree_spruce_broken": {
+   "folder": "tree_spruce_broken/",
+   "kind": "tree",
+   "what": "a storm-worn spruce: ragged, bare on one side, two tops, 18 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest",
+   "height_m": 18.35,
+   "triangles": [
+    1934,
+    374
+   ],
+   "materials": [
+    "veg.BarkB",
+    "veg.LeafB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_spruce_tall": {
+   "folder": "tree_spruce_tall/",
+   "kind": "tree",
+   "what": "a pillar: very tall, narrow from foot to top, 32 m",
+   "biomes": [
+    "boreal"
+   ],
+   "habitat": "forest",
+   "height_m": 32.15,
+   "triangles": [
+    2564,
+    400
+   ],
+   "materials": [
+    "veg.BarkB",
+    "veg.LeafB"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_stilt": {
+   "folder": "tree_stilt/",
+   "kind": "tree",
+   "what": "on stilt roots, long narrow leaves in brushes at the ends of the branches, 12 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 12.487,
+   "triangles": [
+    650,
+    316
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_tiered": {
+   "folder": "tree_tiered/",
+   "kind": "tree",
+   "what": "in storeys: flat tiers of leaves one above the other round a straight trunk, 22 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 21.509,
+   "triangles": [
+    2238,
+    1374
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_umbrella": {
+   "folder": "tree_umbrella/",
+   "kind": "tree",
+   "what": "an umbrella: a slim trunk under one wide thin dome, 27 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 27.207,
+   "triangles": [
+    1624,
+    552
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_vines": {
+   "folder": "tree_vines/",
+   "kind": "tree",
+   "what": "a tall narrow tree hung with vines from top to foot, 30 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 30.072,
+   "triangles": [
+    1062,
+    608
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_young_a": {
+   "folder": "tree_young_a/",
+   "kind": "tree",
+   "what": "a young forest tree, slim, its boughs still low, 10 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 10.586,
+   "triangles": [
+    326,
+    90
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
+  },
+  "tree_young_b": {
+   "folder": "tree_young_b/",
+   "kind": "tree",
+   "what": "a sapling of three stems, broad pale leaves, 6 m",
+   "biomes": [
+    "tropical"
+   ],
+   "habitat": "forest",
+   "height_m": 5.675,
+   "triangles": [
+    246,
+    90
+   ],
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "impostor": true,
+   "source": "new (env_trees.py)"
   }
  }
 }

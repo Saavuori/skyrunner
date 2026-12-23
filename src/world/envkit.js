@@ -86,9 +86,27 @@ function merge(list) {
 // the material a mesh of this kit draws with: one per name for the shared plant materials, one per kit otherwise
 // (the flora set's veg.* and flora.* materials are shared by name: the same atlases in every file, so one material
 // and one batch; a later file's own copies of those pictures are let go)
-const SHARED_NAME = /^(veg|flora)\./;
+const SHARED_NAME = /^(veg|flora|trees)\./;
 const MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap"];
+// Materials whose pictures are files of their own (assets/env/textures/<set>_color.webp and _normal.webp), not in the
+// models: the trees of assets/env/trees/. set: the picture; leaf: cards, cut out; rough: a bark's roughness
+const SETS = {
+    "trees.Leaf": { set: "leaf_trees", leaf: true }, "trees.North": { set: "leaf_north", leaf: true }, "trees.Bark": { set: "bark_trees", rough: 0.9 },
+    "veg.LeafB": { set: "leaf_biome", leaf: true }, "veg.BarkB": { set: "bark_biome", rough: 0.9 }, "veg.Bark": { set: "tree_bark", rough: 0.9 },
+};
+const wantSet = S => S.asked || (S.asked = Promise.all(["color", "normal"].map(k => wantAsset(`env.tex.${S.set}_${k}`))).then(([c, n]) => {
+    for (const t of [c, n]) if (t) { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
+    S.maps = c && { map: c, normalMap: n };
+}));
+function dressed(m) {
+    const S = SETS[m.name];
+    if (!S || m.map) return m;
+    if (!S.maps) throw new Error(`no pictures for ${m.name}`);
+    Object.assign(m, S.maps); m.color.set(1, 1, 1); m.metalness = 0; m.roughness = S.rough || 0.95; if (S.leaf) m.alphaTest = 0.5;
+    return m;
+}
 function material(kit, m) {
+    dressed(m);
     const name = m.name || "unnamed", key = SHARED_NAME.test(name) ? name : `${kit}|${name}`;
     if (SHARED.has(key) && SHARED.get(key) !== m && SHARED_NAME.test(name)) {
         const keep = SHARED.get(key);
@@ -108,7 +126,7 @@ function material(kit, m) {
                 // as one mass (and the side away from the sun isn't black: leaves let light through)
                 m.emissiveNode = leafGlow(0.55);
                 // (?surfaces=old: without it) the sun on the far side of a leaf comes through it
-                if (LOOK_NEW && /^veg\.(Leaf|Frond)$/.test(name)) m.emissiveNode = m.emissiveNode.add(throughLeaf(normalWorldGeometry.mul(faceDirection), LEAF_THROUGH).mul(diffuseColor.rgb));
+                if (LOOK_NEW && /^(veg\.(Leaf|Frond)|trees\.\w+)$/.test(name)) m.emissiveNode = m.emissiveNode.add(throughLeaf(normalWorldGeometry.mul(faceDirection), LEAF_THROUGH).mul(diffuseColor.rgb));
                 if (/^flora\./.test(name)) { m.normalMap = null; m.normalNode = normalize(mix(normalViewGeometry.mul(faceDirection), cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz, 0.55)); }
             }
             else m.side = THREE.FrontSide;
@@ -183,8 +201,10 @@ export function kitFrom(name, gltf, moving = []) {
 export const kit = name => KITS.get(name) || null;
 const asked = new Map();
 export function wantKit(name, moving = []) {
-    if (!asked.has(name)) asked.set(name, wantAsset("env." + name).then(g => {
+    if (!asked.has(name)) asked.set(name, wantAsset("env." + name).then(async g => {
         if (!g) return null;
+        const bare = new Set(); if (g.scene) g.scene.traverse(o => { if (o.isMesh && SETS[o.material.name] && !o.material.map) bare.add(SETS[o.material.name]); });
+        await Promise.all([...bare].map(wantSet));
         try { const k = kitFrom(name, g, moving); KITS.set(name, k); return k; } catch (e) { console.warn(`scenery: ${name} couldn't be used: ${e.message}`); return null; }
     }));
     return asked.get(name);
