@@ -1,5 +1,5 @@
 // The parts tests/flight.test.js is run in on GitHub, side by side, and the check that together they are the whole suite.
-//   node tests/flight.test.js --part 2/5 --out part-2.json   one part, its results written to a file
+//   node tests/flight.test.js --part 2/7 --out part-2.json   one part, its results written to a file
 //   node tests/parts.js <dir>                                the files of all the parts in <dir>: every part finished
 //       and passed, and their checks together are those of tests/checks.txt, each exactly once
 // A new check goes in tests/checks.txt too (the names in the order of the whole run on GitHub), or the last job fails;
@@ -11,10 +11,12 @@ const path = require("path");
 // no graphics card (drawing frames is what takes the time). The workflow's matrix has as many parts as this list
 const PARTS = [
     ["flight", "islands", "replay", "scene", "hub", "map", "epic", "deliveries", "bases"],
-    ["controls", "cameras", "director"],
-    ["aircraft", "content", "world", "planet", "stream", "saves", "menu", "phone", "nomodels", "settlements"],
+    ["controls", "cameras"],
+    ["director", "aircraft", "content", "world", "planet"],
+    ["stream", "saves", "menu", "phone", "nomodels", "settlements"],
     ["sea", "scenery"],
-    ["cover", "balanced", "noscenery", "assets", "addons", "webgpu"],
+    ["cover"],
+    ["balanced", "noscenery", "assets", "addons", "webgpu"],
 ];
 
 // --part k/n and --out file from the command line: null for the whole suite

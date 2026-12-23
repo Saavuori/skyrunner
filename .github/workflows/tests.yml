@@ -14,13 +14,14 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  diag:
+  part:
+    name: part ${{ matrix.part }} of 7
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        v: [nogpucomp, swadapter, glsw, headed, headedsurface, headedgl, lavapipe, headedlavapipe, lavagl]
+        part: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,9 +32,40 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm install --no-save --no-audit --no-fund playwright@1.66
           npx playwright install --with-deps chromium chromium-headless-shell
-      - run: |
-          sudo apt-get install -y -q mesa-vulkan-drivers xvfb > /dev/null
-          DEBUG=pw:browser xvfb-run -a node tests/diag.js ${{ matrix.v }} 2>&1 | cut -c1-900 | head -400
-          sudo dmesg | tail -15; free -g; df -h /dev/shm
+      - name: The flight model, the game's rules, saves and assets
+        run: node tests/flight.test.js --part ${{ matrix.part }}/7 --out "$RUNNER_TEMP/part-${{ matrix.part }}.json"
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+      - name: This part's checks, for the last job
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: ${{ runner.temp }}/part-${{ matrix.part }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+  whole:
+    name: every check ran and passed
+    needs: part
+    # also after a failed part: a job that is skipped would count as passed
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: ${{ runner.temp }}/parts
+          merge-multiple: true
+      - name: The parts together are the whole suite
+        run: node tests/parts.js "$RUNNER_TEMP/parts"
+      - name: Every part passed
+        if: ${{ always() }}
+        run: test "$PARTS" = success
+        env:
+          PARTS: ${{ needs.part.result }}
