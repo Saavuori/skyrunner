@@ -84,7 +84,7 @@ export const KINDS = [
     { model: "palm_c", kind: "tree", scale: [0.8, 1.1], fallback: "round", colour: "#4d6a2e" },
     { model: "shrub_round", kind: "shrub", scale: [0.8, 1.3], fallback: "round", colour: "#4a6230" },
     { model: "tree_oak", kind: "tree", scale: [0.6, 1.25], small: true, fallback: "round", colour: "#3d5a2a", imp: [0.64, 0.71, 0.73], impFlat: [0.29, 0.45, 0.33] },
-    { model: "tree_pine", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "cone", colour: "#2c4228", imp: [1.04, 1.06, 0.94], impFlat: [0.77, 0.86, 0.77] },
+    { model: "tree_pine", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "cone", colour: "#2c4228", imp: [1.57, 1.42, 1.57], impFlat: [0.91, 0.97, 0.76] },
     { model: "shrub_hedge", kind: "shrub", scale: [0.8, 1.3], fallback: "round", colour: "#465f2e", imp: [0.41, 0.56, 0.44], impFlat: [0.21, 0.39, 0.3] },
     { model: "tree_spruce", kind: "tree", scale: [0.5, 1.25], small: true, fallback: "cone", colour: "#243a2a", imp: [0.64, 0.82, 0.7], impFlat: [0.14, 0.33, 0.29] },
     { model: "tree_birch", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "round", colour: "#6d8a3c", imp: [0.52, 0.62, 0.36], impFlat: [0.28, 0.43, 0.22] },
