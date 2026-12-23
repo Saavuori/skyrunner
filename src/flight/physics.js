@@ -9,7 +9,7 @@ import { SEAS, nearSea, seaAt } from "../world/seastate.js";
 import { epicAt, epicWater } from "../world/epic.js";
 import { atHome } from "../world/origin.js";
 import { gearStep, hullForces } from "./hull.js";
-import { firmA, jetAngle, jetForce, lawStep, warnStep } from "./jet.js";
+import { firmA, jetAngle, jetForce, lawStep, warnStep, wheelsStep } from "./jet.js";
 
 // ---------- flight model ----------
 // Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels. The airframe's drag and the
@@ -83,11 +83,16 @@ export function engineHeat(dt) {
 // of its travel, enough to stall the wing; the faster it flies, the less, so the stick hard back is the same steady pull
 // at any speed and a small movement a small one. lift: the newtons a lift coefficient of 1 makes now; add: the flaps' share.
 // The tail's damping holds the nose back in a pull; `lag` is the angle that takes, given back so that the load is reached
-function reach(E, M, lift, add, V, sq) {
+function reach(E, M, lift, add, V, sq, rest) {
     const n = E > 0 ? SP.load[1] : SP.load[0], lag = (4.5 * sq + 0.6) * (n - 1) * 9.81 / Math.max(V, 15) / (12 * Math.max(sq * sq, 0.05));
-    const a = (n * M * 9.81 / Math.max(lift, 1) - add - 0.25) / 5 - 0.07 + lag;
+    const a = (n * M * 9.81 / Math.max(lift, 1) - add - 0.25) / 5 - rest + lag;
     return E > 0 ? clamp(a, 0.03, SP.pull) : clamp(-a, 0.03, SP.push);
 }
+// where the wing rides with the stick let go: 0.07 rad past the airflow, the angle that carries the Sky Runner in its cruise. A
+// much faster aeroplane would be thrown up by it at speed, so one with air.level trims itself: never more than about 1 g
+// holds (a little more the faster, so that it still slows in the climb), and it flies on where it points
+const REST = 0.07;
+const restAngle = (M, lift, add) => SP.level ? Math.min(REST, (SP.level * M * 9.81 / Math.max(lift, 1) - add - 0.25) / 5) : REST;
 export function physics(dt, c) {
     const { pos, vel, q, w } = st;
     // cargo adds mass (longer runs, faster stalls, slower climbs) and inertia (slower to respond),
@@ -104,8 +109,8 @@ export function physics(dt, c) {
     // doesn't. c2: that share of the dynamic pressure, cos² of the sideslip. A plane skidding sideways loses its lift.
     const c2 = V > 2 ? (_vb.y * _vb.y + _vb.z * _vb.z) / (V * V) : 1, sb = V > 2 ? _vb.x / V : 0;
     // the control profile: Arcade tames the engine's swing, the wing drop and the stall's bite (src/data/profiles.js)
-    const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet, span = SP.span * SP.wide;
-    if (H) gearStep(dt, H);
+    const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet, span = SP.span * SP.wide, G = !J && SP.body && SP.body.wheels;
+    if (H) gearStep(dt, H); else if (G) wheelsStep(dt);
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < SP.neg;
     // the spin of an aeroplane made for it (aircraft.js air.spin), 0 to 1: the wing held stalled and the rudder hard over. It
@@ -118,7 +123,7 @@ export function physics(dt, c) {
     const spoil = J ? 1 - (J.brake.lift + (J.brake.dump - J.brake.lift) * (1 - st.law)) * st.spoilPos : 1 - 0.3 * st.spoilPos, near = 1 + 0.12 * (1 - ge);
     const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * spoil * near;
     // the drag of making lift (and of a stalled wing) comes from the air across the wing too, like the lift itself
-    const cd = cdAirframe(cl * c2, ge) + (H ? H.gear.cd * st.gear : 0) + st.flapPos * (J ? J.flap.cd : 0.022) + (J ? J.brake.cd : 0.06) * st.spoilPos + (J ? J.appr.cd * st.appr : 0) + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0) + 0.5 * spin;
+    const cd = cdAirframe(cl * c2, ge) + (H ? H.gear.cd * st.gear : G ? G.cd * st.gear : 0) + st.flapPos * (J ? J.flap.cd : 0.022) + (J ? J.brake.cd : 0.06) * st.spoilPos + (J ? J.appr.cd * st.appr : 0) + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0) + 0.5 * spin;
     _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
         _a.copy(_va).divideScalar(V);
@@ -159,8 +164,9 @@ export function physics(dt, c) {
     // the stall (`settle`) has a short pull, most of it in the first half of the stick
     // (a jet's stick asks for g, flight/jet.js; the tail damps the nose against the path it flies, so a steady pull keeps its g)
     const fA = J ? firmA(V) : 1, fR = fA * fA, roll = (SP.roll === 1 ? 1 : 1 + (SP.roll - 1) * (0.25 + 0.75 * smooth(24, 40, V))) * (1 - SP.soft + SP.soft * Math.abs(c.a));   // (strong ailerons are milder slow, so a clumsy turn does not roll right over)
+    const rest = J ? REST : restAngle(M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap);
     if (J) _up.set(0, 1, 0).applyQuaternion(q);
-    const aX = J ? tX + 12 * qn * (jetAngle(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, _f, _up) - alpha) - (4.5 * sq + 0.6) * (w.x - (V > 15 ? st.law * (qd * c2 * SP.S * cl / M - 9.81 * _up.y) / V : 0)) - SP.settle * qn * Math.max(0, alpha - 0.24) : tX + 12 * qn * (0.07 + (SP.load ? reach(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, V, sq) : E > 0 ? SP.settle ? SP.pull * (1.75 - 0.75 * E) : SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
+    const aX = J ? tX + 12 * qn * (jetAngle(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, _f, _up) - alpha) - (4.5 * sq + 0.6) * (w.x - (V > 15 ? st.law * (qd * c2 * SP.S * cl / M - 9.81 * _up.y) / V : 0)) - SP.settle * qn * Math.max(0, alpha - 0.24) : tX + 12 * qn * (rest + (SP.load ? reach(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, V, sq, rest) : E > 0 ? SP.settle ? SP.pull * (1.75 - 0.75 * E) : SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
     const aY = -6 * qy * beta - SP.rudder * qe * c.r * fR + 0.7 * qn * c.a * fA + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
     const aZ = tZ - 5 * qn * c.a * fA * roll + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z - 9 * qn * asym * wd;
 

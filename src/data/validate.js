@@ -75,13 +75,14 @@ export function validateContent(C = CONTENT) {
             if (!Array.isArray(B.at) || B.at.length !== 4) bad(`${w}.body.at`, "needs the four contact points: right, left, nose, tail");
             else { B.at.forEach((p, i) => { if (p.length !== 3) bad(`${w}.body.at[${i}]`, "needs x, y, z"); p.forEach((v, j) => n(`at[${i}][${j}]`, v, -15, 15)); }); if (!(B.at[0][0] > 0 && B.at[1][0] === -B.at[0][0])) bad(`${w}.body.at`, "the right wheel comes first, the left one mirrors it"); if (!(B.ride < -B.at[0][1])) bad(`${w}.body.ride`, "at rest the springs give a little: it stands lower than its legs are long"); }
             if (!(B.hard || []).length) bad(`${w}.body.hard`, "needs the points that must not touch the ground");
+            if (B.wheels) { const G = B.wheels; n("wheels.up", G.up, 20, 120); n("wheels.down", G.down, 20, G.up); n("wheels.low", G.low, 0, 30); n("wheels.time", G.time, 0.3, 10); n("wheels.cd", G.cd, 0, 0.1); }
             for (const [k, p] of (B.hard || []).entries()) { str(`${w}.body.hard[${k}][0]`, p[0]); for (let j = 1; j < 4; j++) n(`hard[${k}][${j}]`, p[j], -20, 20); }
         }
         if (a.air) {
             const W = a.air, n = (k, lo, hi) => { if (W[k] !== undefined) num(`${w}.air.${k}`, W[k], lo, hi); };
             if (a.jet) bad(`${w}.air`, "a jet's stick and wing are in `jet`");
-            for (const k of Object.keys(W)) if (!["k", "span", "propV", "roll", "soft", "load", "push", "neg", "feed", "spin"].includes(k)) bad(`${w}.air.${k}`, "is not a number the flight model knows");
-            n("k", 0.2, 3); n("span", 0.3, 4); n("propV", 0.5, 3); n("roll", 0.3, 5); n("soft", 0, 0.8); n("push", 0.1, 0.6); n("neg", -0.27, -0.1); n("spin", 1, 6);
+            for (const k of Object.keys(W)) if (!["k", "span", "propV", "roll", "soft", "load", "push", "neg", "feed", "spin", "level"].includes(k)) bad(`${w}.air.${k}`, "is not a number the flight model knows");
+            n("k", 0.2, 3); n("span", 0.3, 4); n("propV", 0.5, 3); n("roll", 0.3, 5); n("soft", 0, 0.8); n("push", 0.1, 0.6); n("neg", -0.27, -0.1); n("spin", 1, 6); n("level", 1, 1.5);
             if (W.load) { num(`${w}.air.load[0]`, W.load[0], -6, -1); num(`${w}.air.load[1]`, W.load[1], 2, 9); }
         }
         // a jet: its turbine, what the stick asks for, its brakes, wheels and low-and-slow warning (flight/jet.js)

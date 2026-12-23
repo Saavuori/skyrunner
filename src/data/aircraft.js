@@ -28,13 +28,16 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   elevator can hold the wing (radians past its trim: 0.35 for the rest); a wing that can hardly be stalled has little;
 //   settle: how firmly the nose settles by itself as the wing nears the stall, so held there it sinks steadily, wings level
 //   body: an airframe of another shape: ride, how high its origin stands at rest; at, where the wheels (right, left, nose)
-//   and the tail bumper meet the ground; hard, the points that must not (m, in its own frame). A jet has these in `jet`
+//   and the tail bumper meet the ground; hard, the points that must not (m, in its own frame). A jet has these in `jet`.
+//   wheels: they fold away by themselves above `up` m/s, come out again below `down` or lower than `low` m, in `time` s; cd,
+//   their drag while they are out
 //   air: how its wing and tail differ (each left out: as the Sky Runner's). k, the drag of lift; span, for the ground's
 //   effect and the wing's damping; propV, the propeller's top airspeed (all three ×); roll, the ailerons' strength (×), and
 //   soft, how much gentler they are near the middle of the stick (0 to 1); load: [push, pull], the g the stick hard forward
 //   and hard back make at speed (slow, the elevator's travel is the limit); push: that travel forward (rad); neg: the
 //   angle its wing holds to upside down (rad); feed: true, its engine runs on in any attitude; spin: how fast it spins
-//   (rad/s) with the stick held back and the rudder over, and not at all without it
+//   (rad/s) with the stick held back and the rudder over, and not at all without it; level: it trims itself, let go it holds
+//   at most this many g however fast it flies
 //   sound: { pitch (× the Sky Runner's), bark (the upper voice's multiple of it), gain }: the engine's voice
 export const AIRCRAFT = {
     runner: { name: "Sky Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, prop: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
@@ -66,6 +69,15 @@ export const AIRCRAFT = {
             hard: [["Belly strike", 0, -0.64, -0.1], ["Tail strike", 0, -0.2, 2.6], ["Wingtip strike", 3.05, -0.4, 0.3], ["Wingtip strike", -3.05, -0.4, 0.3], ["Flipped over", 0, 1.55, -0.3], ["Flipped over", 0, 1.2, 3.1], ["Nosed in", 0, -0.6, -1.95]],
         },
         desc: "A small open biplane made for turning the world upside down: it rolls right round in under two seconds and loops from level flight. Let go of the stick and it comes out of a spin by itself. Short strips are no trouble." },
+    swift: { name: "Swift Runner", cost: 3000, mass: 1050, S: 0.74, flap: 0.36, drag: 0.6, thrust: 1.4, prop: 0.8, burn: 1.7, cap: 1.7, crates: -3, sink: 0.4, side: 0.9, pf: 0.5, rough: 0.8, inertia: 1, tyre: 0.9, paint: "#1f6f4a",
+        without: ["eff", "floats", "tank", "wing", "gear", "hold"], pull: 0.35, drop: 0.5, sound: { pitch: 1.25, bark: 3, gain: 1.1 },
+        air: { k: 0.9, span: 0.8, propV: 1.7, roll: 1.4, soft: 0.55, load: [-2, 4.5], feed: true, level: 1.04 },
+        body: {
+            ride: 1.25, at: [[1.45, -1.33, 0.25], [-1.45, -1.33, 0.25], [0, -1.28, -2.1], [0, -0.4, 3.4]],
+            hard: [["Belly strike", 0, -0.62, -0.2], ["Tail strike", 0, -0.25, 3.3], ["Wingtip strike", 4.1, -0.1, 0.3], ["Wingtip strike", -4.1, -0.1, 0.3], ["Flipped over", 0, 1.1, 0.8], ["Flipped over", 0, 1.5, 3.7], ["Nosed in", 0, -0.75, -3.1]],
+            wheels: { up: 50, down: 46, low: 3, time: 2, cd: 0.012 },
+        },
+        desc: "A low-winged racer behind one big engine: the fastest propeller aeroplane there is, made for skimming the sea and pulling round tight turns. Its wheels fold away by themselves. It comes in fast, so give it one of the longer strips." },
 };
 // the one every new game starts with
 export const START = "runner";
