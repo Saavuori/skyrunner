@@ -331,7 +331,7 @@ lead's area is always within sighting range of its island, so following a lead f
 for 200 km round the chain) and the chain runs the other way, so nothing that existed moved.
 
 **Ground** (`world/epic.js` `compile(data)`): `ground(x, z)`, from the island's middle, runs the island's `relief` list
-in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin,
+in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin, crack, tilt, dome, crest, edge, bench,
 table, ridge, cut, plate) that takes the height so far and returns the next. The point is first pushed about by three
 scales of noise, so no ridge runs true. Then the lakes, rivers and strips are cut in, so the water, the strips, the
 mesh and the wheels agree. About 3 µs a point. `water(x, z)` is the fresh water's level or null. `woodsAt` says how

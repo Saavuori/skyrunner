@@ -29,6 +29,17 @@
 //     ridge      path [x, z, height, half width]: a crest along it
 //     cut        path [x, z, floor, half width]: a canyon or a sea channel, walls rising `wall` m a metre
 //     plate      the ground brought to `h` within r m, eased out over `ease` m
+//     horn with crag   the same, weathered: arms [bearing, how far that side reaches], gully and fine: how deep the great and the small
+//                gullies are, ledge [how far apart in height, how much where bare, how much where soft], cap: the height its slopes
+//                make for, and over that, within `crown` m, tops [x, z from its middle, height, radius]
+//     dome       a rounded hill h m high with humps [x, z from its middle, height, radius] under a crown of rock [height, radius]
+//     crest      path [x, z, height, half width]: a sharp crest with saddles, spurs and ravines
+//     tilt       a tilted block: from (x, z) a long back down towards the bearing `back`, slope [how far down it, height], and a
+//                broken face on the other side
+//     crack      gullies `size` m apart and `gully` m deep, and ledges, in a face too smooth, within r of (x, z), over `above` m
+//     edge       a broken edge: beyond the line through (x, z), towards the bearing `out`, the rock lies `drop` m lower, in blocks
+//     bench      path [x, z, height, half width]: a ledge, eased out over `ease` m (even: smooth enough to land on). The base
+//                noise comes on top of these heights
 //   rivers       path [x, z, water level, half width]: the bed `depth` deep, the banks rising `wall` m a metre
 //   falls        a sheet of water from `lip` [x, y, z] to the pool at `foot`, `width` m wide
 //   lakes        a water level inside a ring [bearing, radius] round (x, z), `depth` m deep in the middle
@@ -44,7 +55,7 @@
 //   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
-export const VERSION = 2;
+export const VERSION = 3;
 
 // how near the aircraft must be (m) before an island is built, and how far off it is let go
 export const BUILD = { near: 34000, drop: 42000 };
@@ -58,6 +69,7 @@ export const BUILD = { near: 34000, drop: 42000 };
 //   bed, chute  how thick a bed of rock is, how wide a gully (m); knolls: how much rock breaks through turf, less the higher
 //   face, reach how steep a face drops stones, and how far down (nodes of the land map, some 12 m each) they lie
 //   open        how much of the steeper ground is open grass and not forest (0 none, 1 all)
+//   green       deeper soil: [x, z, r, how much steeper turf holds in its middle]
 //   sun         the way to the early afternoon's sun: x east, z south (noon is due north here)
 export const LAND = { hill: 1150, turf: 1.3, craggy: 0.7, crest: 0.35, hollow: 0.4, beds: 0.22, gully: 0.65, patch: 0.2, sheer: 1.5, soft: 0.9, bed: 64, chute: 92, knolls: 0.16, face: 1.15, scree: 2.1, reach: 9, open: 0.6, sun: [-0.45, -0.89] };
 
@@ -240,7 +252,7 @@ export const ISLES = [
             // the smooth slab in the north-eastern wall, cracked into buttresses and steps
             { op: "crack", x: 2715, z: -2318, r: 430, gully: 38, size: 110, ledge: [46, 0.6], above: 40 },
             { op: "edge", x: 2675, z: -2287, out: 229, half: 230, block: 44, drop: 62, ease: 165 },
-            // the meadow on its back, even enough to land a bush plane or a helicopter on
+            // the meadow on the tilted block's back, even enough to land a bush plane or a helicopter on
             { op: "bench", path: [[-1257, 221, 472, 24], [-1231, 286, 462, 34], [-1201, 360, 456, 38], [-1171, 434, 452, 36], [-1143, 504, 431, 20]], ease: 46, even: 1 },
             // the ridge's northern flank: a deep green gully down from the saddle, and beside it a ledge with trees
             { op: "cut", path: [[-1975, -1035, 480, 8], [-2070, -1130, 395, 14], [-2160, -1230, 290, 20], [-2245, -1325, 170, 26], [-2310, -1400, 95, 34]], wall: 1 },
