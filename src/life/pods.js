@@ -41,7 +41,7 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
     // where a clip has the nose, the middle and the flukes now (metres over its place), and its lean
     const now = { nose: 0, mid: 0, tail: 0, lean: 0 };
     function pose(a) {
-        const P = a.clip.path; if (!P) { now.nose = now.mid = now.tail = now.lean = 0; return now; }
+        const P = a.clip.path; if (!P) { const h = a.peek > 0 ? -Math.sin(a.pitch) * a.k.length_m * 0.47 * a.size : 0; now.nose = h; now.tail = -h; now.mid = now.lean = 0; return now; }
         const u = a.frame / a.clip.frames, i = Math.min(P.length - 2, Math.floor(u * (P.length - 1))), p = P[i], q = P[i + 1], t = clamp((u - p[0]) / Math.max(1e-6, q[0] - p[0]), 0, 1), s = a.size;
         now.nose = (p[1] + (q[1] - p[1]) * t) * s; now.mid = (p[2] + (q[2] - p[2]) * t) * s; now.tail = (p[3] + (q[3] - p[3]) * t) * s; now.lean = p[4] + (q[4] - p[4]) * t; return now;
     }
@@ -60,7 +60,7 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
         const R = rng(h.seed ^ 0x5ea11fe), g = { id: h.id, species: h.species, k, R, home: { x: h.x, z: h.z }, x: h.x, z: h.z, hd: R() * TAU, all: [], whale, state: "roam", t: 0, tired: 0, leapT: lerp(K.dolphin.leap.every, R()), callT: 2 + R() * 6, to: null, warned: 0 };
         const small = h.calf && n > 1 ? n - 1 : -1;
         for (let i = 0; i < n; i++) {
-            const a = left[i], young = i === small, r = k.herd.spacing_m; Object.assign(a, { group: g, R: rng((h.seed + i * 7919) | 0), i, gone: false, young, mother: null, shot: null, done: false, last: null, fade: 1, roll: 0, pitch: 0, turn: 0, deep: 0, want: 0, flee: 0, v: k.speeds.swim, next: 1 + R() * 14, breaths: 0 });
+            const a = left[i], young = i === small, r = k.herd.spacing_m; Object.assign(a, { group: g, R: rng((h.seed + i * 7919) | 0), i, gone: false, young, mother: null, shot: null, done: false, last: null, fade: 1, roll: 0, pitch: 0, turn: 0, deep: 0, peek: 0, peekT: 0, want: 0, flee: 0, v: k.speeds.swim, next: 1 + R() * 14, breaths: 0 });
             a.size = young ? (whale ? 0.42 : 0.62) : 0.9 + a.R() * 0.18; a.tone = 0.92 + a.R() * 0.16; a.lag = a.R();
             const s = slotOf(g, a); a.x = g.x + s.x; a.z = g.z + s.z; a.hd = g.hd; a.clip = k.clip.swim; a.frame = a.R() * a.clip.frames; a.sea = C.wave(a.x, a.z); a.herd.state = "water"; g.all.push(a);
             if (whale) { a.phase = "down"; a.deep = a.want = K[h.species].depth; }
@@ -143,9 +143,9 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
         if (M) { if (a.flee > 0) a.from += Math.min(4.2 * dt, Math.max(0, 9 - a.from)); a.deep = a.from + M[2] * ease(a.frame / a.clip.frames, M[0], M[1]); }
         else { const up = k.whale ? 1.5 : 1.1, down = a.flee > 0 ? (k.whale ? 4.2 : 3.4) : up; a.deep += clamp((a.flee > 0 ? Math.max(a.want, k.whale ? 9 : 4) : a.want) - a.deep, -up * dt, down * dt); }
         const bottom = C.ground(a.x, a.z) + k.height_m * 0.62 * a.size, y = a.sea - k.cruise_m * a.size - a.deep;
-        a.y = Math.max(y, Math.min(bottom, a.sea - k.height_m * 0.45 * a.size)); a.gaze = a.sea; a.depth = a.deep;
+        const p = a.peek > 0 ? ease(a.peek, 0, 1) : 0; a.y = Math.max(y, Math.min(bottom, a.sea - k.height_m * 0.45 * a.size)) + 1.05 * a.size * p; a.gaze = a.sea; a.depth = a.deep;
         // it leans with its way down or up between the clips
-        const lean = a.shot ? 0 : clamp((a.deep - (a.deep0 ?? a.deep)) / Math.max(dt, 1e-4) / Math.max(1.2, a.v), -0.6, 0.6); a.deep0 = a.deep; a.pitch += (lean - a.pitch) * Math.min(1, dt * 1.6);
+        const lean = a.shot ? 0 : clamp((a.deep - (a.deep0 ?? a.deep)) / Math.max(dt, 1e-4) / Math.max(1.2, a.v), -0.6, 0.6); a.deep0 = a.deep; a.pitch += (lean * (1 - p) - 0.95 * p - a.pitch) * Math.min(1, dt * (p > 0 ? 5 : 1.6));
     }
     function play(a, dt) {
         const c = a.clip, f0 = a.frame; a.frame += dt * c.fps * a.rate; marks(a, f0, a.frame);
@@ -209,7 +209,7 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
         // by an aircraft at rest one of them now and then comes to where its pilot looks, ahead and to his open side (the left), lifts its head and looks at him
         const rest = !!P && Q === P && P.afloat && fast < 1.6 && g.state === "visit", ps = rest ? Math.sin(P.hd) : 0, pc = rest ? Math.cos(P.hd) : 0, px = rest ? P.x + ps * 3.4 + pc * 5.6 : 0, pz = rest ? P.z + pc * 3.4 - ps * 5.6 : 0;
         if (!rest) { g.guest = null; g.guestT = 3; }
-        else if ((g.guestT = (g.guestT ?? 3) - dt) < 0 && (!g.guest || !g.guest.shot)) { let best = 24; if (g.guest) { g.guest = null; g.guestT = 2; } else for (const a of g.all) { const d = Math.hypot(a.x - px, a.z - pz) + 3 * Math.abs(wrap(Math.atan2(px - a.x, pz - a.z) - a.hd)); if (!a.young && !a.shot && !a.flee && d < best) { best = d; g.guest = a; g.guestT = 16; } } }
+        else if ((g.guestT = (g.guestT ?? 3) - dt) < 0 && !(g.guest && g.guest.peek > 0)) { let best = 24; if (g.guest) { g.guest = null; g.guestT = 2; } else for (const a of g.all) { const d = Math.hypot(a.x - px, a.z - pz) + 3 * Math.abs(wrap(Math.atan2(px - a.x, pz - a.z) - a.hd)); if (!a.young && !a.shot && !a.flee && d < best) { best = d; g.guest = a; g.guestT = 16; } } }
         const busy = g.all.filter(a => a.shot).length, danger = low(P), run = running(P);
         for (const a of g.all) {
             a.next -= dt; a.flee = Math.max(0, a.flee - dt); a.lookT = (a.lookT || 8) - dt;
@@ -225,7 +225,7 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
                 if (fast < 1.6) {
                     // round and round whatever lies still, near enough to look up at whoever is in it
                     const B = afloat.find(b => Q === P ? b.craft : b.x === Q.x && b.z === Q.z) || { x: Q.x, z: Q.z, hd: 0, half: 0, wide: 0 }, s = Math.sin(B.hd), c = Math.cos(B.hd), on = clamp((a.x - B.x) * s + (a.z - B.z) * c, -B.half, B.half), qx = B.x + s * on, qz = B.z + c * on, r = 3.6 + B.wide + (a.i % 4) * 2.4 + a.lag * 1.6, way = a.i % 3 ? 1 : -1, an = Math.atan2(a.x - qx, a.z - qz) + way * Math.min(1.1, 4 / r); x = qx + Math.sin(an) * r + s * Math.cos(an - B.hd + way * 1.57) * 2; z = qz + Math.cos(an) * r + c * Math.cos(an - B.hd + way * 1.57) * 2; vv = sp.glide * (1.05 + 0.35 * a.lag);
-                    if (a === g.guest) { x = px; z = pz; vv = Math.hypot(px - a.x, pz - a.z) > 7 ? sp.swim : sp.glide; if (!a.shot && a.deep < 0.3 && Math.hypot(px - a.x, pz - a.z) < 1.6) { g.guestT = 10 + 7 * g.R(); shot(a, "look"); } }
+                    if (a === g.guest) { x = px; z = pz; vv = Math.hypot(px - a.x, pz - a.z) > 7 ? sp.swim : sp.glide; if (!a.shot && !(a.peek > 0) && a.deep < 0.3 && Math.hypot(px - a.x, pz - a.z) < 1.6) { g.guestT = 10 + 7 * g.R(); a.peekT = 6; } }
                     else if (a.lookT < 0 && shown && !a.shot && a.deep < 0.3 && busy < 3) { a.lookT = 14 + a.R() * 26; shot(a, "look"); }
                 } else {
                     // at the bow and along the sides
@@ -243,17 +243,20 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
             }
             if (aside) { const h = Math.atan2(P.vx, P.vz), s = Math.sin(h), c = Math.cos(h), side = (a.x - P.x) * c - (a.z - P.z) * s >= 0 ? 1 : -1; x = a.x + c * side * 30; z = a.z - s * side * 30; vv = sp.fast * 1.3; }
             // ----- what it does -----
-            if (a.shot && a.done) { if (a.shot === "surface" || air(a)) a.next = lerp(K.dolphin.breath, a.R()) * (a.young ? 0.6 : 1) * (g.state === "visit" ? 0.8 : 1); if (a === g.guest && a.shot === "look") g.guest = null; a.shot = null; }
+            if (a.shot && a.done) { if (a.shot === "surface" || air(a)) a.next = lerp(K.dolphin.breath, a.R()) * (a.young ? 0.6 : 1) * (g.state === "visit" ? 0.8 : 1); a.shot = null; }
+            // (the one that looks at the pilot stands in the water with its head out for some seconds, and turns to him)
+            if (a.peekT > 0) { a.peekT -= dt; if (a !== g.guest || a.flee > 0) a.peekT = 0; }
+            if (a.peekT > 0 || a.peek > 0) { a.peek = clamp((a.peek || 0) + (a.peekT > 0 ? dt : -dt) * 0.8, 0, 1); if (!(a.peek > 0) && a === g.guest) g.guest = null; }
             const c = a.shot ? a.clip.speed_mps : 0;
-            swim(a, x, z, a.shot ? a === g.guest && a.shot === "look" ? 0.25 : Math.max(c * 0.8, Math.min(vv, c * 1.3)) : vv, dt);
-            if (a === g.guest && a.shot === "look") a.hd = wrap(a.hd + clamp(wrap(Math.atan2(P.x - a.x, P.z - a.z) - a.hd), -0.9 * dt, 0.9 * dt));
+            swim(a, x, z, a.peek > 0 ? 0.25 : a.shot ? Math.max(c * 0.8, Math.min(vv, c * 1.3)) : vv, dt);
+            if (a.peek > 0 && P) a.hd = wrap(a.hd + clamp(wrap(Math.atan2(P.x - a.x, P.z - a.z) - a.hd), -0.9 * dt, 0.9 * dt));
             offHull(a);
             if (!a.shot) {
                 const wantsUp = a.next <= 0, water = -C.ground(a.x, a.z); a.want = wantsUp || g.leaps > 0 ? 0 : 0.25 + 1.1 * a.lag + 0.5 * Math.sin(W.t * 0.35 + a.lag * 9); if (water < 5) a.want = Math.min(a.want, 0.2);
                 if (a === g.guest) a.want = 0; else if (duck > 0 && water > 5 && a.next > -5) a.want = Math.max(a.want, duck);
                 // close under a side it stays down till it is out from there
                 if (hull < 2.6 && water > 4) a.want = Math.max(a.want, 1.2);
-                if (!a.flee && a.deep < 0.12 && hull > 2.6) {
+                if (!a.flee && !(a.peek > 0) && a.deep < 0.12 && hull > 2.6) {
                     // leaps want deep water, room, and nothing coming
                     const clear = water > 6 && !(danger && passes(P, a.x, a.z).d < 26) && !run && leapClear(a);
                     if (leap > 0 && clear && !a.young && a.v > 2) { leap = 0; g.leaps--; g.nextLeap = 0.25 + 1.6 * a.R(); a.next = 6; shot(a, a.v > 5 ? "leap_low" : a.R() < 0.3 ? "leap_turn" : "leap"); }
