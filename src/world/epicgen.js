@@ -6,6 +6,7 @@ import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { clearOfStrips, epicIsle, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { PLANTS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
+import { inSight, sightTree, sightsNear } from "./sights.js";
 
 const PLANT_NAMES = Object.keys(PLANTS), KI = n => PLANT_NAMES.indexOf(n), UI = n => KINDS.findIndex(k => k.model === n);
 
@@ -120,6 +121,8 @@ export function buildWoods(key, x0, z0, size, under) {
     if (top < 1.4) return { n: 0 };
     const at = (x, z) => { const a = clamp((x - x0) / s, 0, n - 0.001), b = clamp((z - z0) / s, 0, n - 0.001), i = a | 0, j = b | 0, f = a - i, g = b - j, q = j * m + i; return (H[q] * (1 - f) + H[q + 1] * f) * (1 - g) + (H[q + m] * (1 - f) + H[q + m + 1] * f) * g; };
     const ny = (x, z) => { const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10; return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
+    // the places to come upon (world/sights.js) keep their ground clear
+    const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => seen.length > 0 && inSight(key, x, z, m, seen) !== null;
     const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), BL = KI("tree_broadleaf"), FT = KI("tree_flowering"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
     for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
@@ -145,7 +148,7 @@ export function buildWoods(key, x0, z0, size, under) {
             // the understorey: broad bushes filling in under the crowns
             else { kind = a < 0.95 ? SR : SF; sc = 1.7 + b * 1.7; }
         } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
-        if (kind < 0 || (C.D.trails && C.D.trails.length && trodden(C, x, z) > 0.25)) continue;
+        if (kind < 0 || held(x, z, 1.6) || (C.D.trails && C.D.trails.length && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
@@ -163,7 +166,7 @@ export function buildWoods(key, x0, z0, size, under) {
             const h = at(x, z), up = ny(x, z), wl = C.water(x, z);
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
-            if (herd && (lone || a > 0.3)) continue;
+            if ((herd && (lone || a > 0.3)) || held(x, z, 1.6)) continue;
             const kind = lone ? (a < 0.55 ? BL : a < 0.8 ? RF : palm[b * 4 | 0]) : a < 0.93 ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
@@ -171,6 +174,8 @@ export function buildWoods(key, x0, z0, size, under) {
     }
     // the elders: trees by themselves, never thinned out
     for (const e of W.elders || []) if (e[0] >= x0 && e[0] < x0 + size && e[1] >= z0 && e[1] < z0 + size) list.push([RF, e[0], at(e[0], e[1]) - 1, e[1], e[2], 1, 0, 0.5, 0, 0]);
+    // a tree through a roof
+    for (const P of seen) { const t = sightTree(P); if (t && t.x >= x0 && t.x < x0 + size && t.z >= z0 && t.z < z0 + size) list.push([KI(t.model), t.x, C.ground(t.x, t.z) - 0.2, t.z, t.s, 1, 0, 0.5, 0, 0]); }
     list.sort((p, q) => p[6] - q[6]);
     const N = list.length, col = (k, T) => T.from(list, p => p[k]);
     const out = { n: N, kind: col(0, Uint8Array), x: col(1, Float32Array), y: col(2, Float32Array), z: col(3, Float32Array), s: col(4, Float32Array), yaw: col(5, Float32Array), keep: col(6, Float32Array), tint: col(7, Float32Array), lx: col(8, Float32Array), lz: col(9, Float32Array) };

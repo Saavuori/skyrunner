@@ -15,6 +15,7 @@ import { landH, rwLocal } from "./islands.js";
 import { land, genRw } from "./jobs.js";
 import { atHome, frame } from "./origin.js";
 import { splatWeights } from "./ground.js";
+import { inSight, sightsNear } from "./sights.js";
 import { FAMILIES, PALETTE } from "../data/biomes.js";
 import { BIOME_SETS, HEADS, ISLAND_SETS, KINDS, RULES, SETS } from "../data/groundcover.js";
 
@@ -134,6 +135,8 @@ export function cellCover(face, X, Y, n, lim = 1) {
         gcol[0] = srgbLin(b.colour[0]); gcol[1] = srgbLin(b.colour[1]); gcol[2] = srgbLin(b.colour[2]);
     }
     if (slope > RULES.slope) return new Float32Array(0);
+    // none through the floor of an old house or on the path to it (world/sights.js)
+    const seen = onIsland ? sightsNear(isl.n, cx - isl.x - size, cz - isl.z - size, size * 2, 2) : [];
     const out = [];
     const seed = 0x6c0e7 + face;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -147,7 +150,7 @@ export function cellCover(face, X, Y, n, lim = 1) {
         const x = c00.x + (c10.x - c00.x) * u + (c01.x - c00.x) * v + (c11.x - c10.x - c01.x + c00.x) * u * v;
         const z = c00.z + (c10.z - c00.z) * u + (c01.z - c00.z) * v + (c11.z - c10.z - c01.z + c00.z) * u * v;
         const r0 = u01(h2), r1 = u01(h3), r2 = u01(mixHash(h2, 1)), r3 = u01(mixHash(h3, 2)), r4 = u01(mixHash(h0, 3)), r5 = u01(mixHash(h1, 4));
-        if (!offStrip(rws, x, z)) continue;
+        if (!offStrip(rws, x, z) || (seen.length && inSight(seen[0].island, x - isl.x, z - isl.z, 0.15, seen))) continue;
         let h, set, mul = cellMul;
         if (onIsland) {
             h = landH(isl, x, z);

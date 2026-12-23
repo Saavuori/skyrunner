@@ -18,6 +18,8 @@ import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
 import { seenOn } from "./life/creatures.js";
 import { epicAt, epicSolid, epicWater } from "./world/epic.js";
+import { sightHit } from "./world/sights.js";
+import { SL } from "./world/sightland.js";
 import { seaRing } from "./render/sea.js";
 import { syncSea } from "./world/seastate.js";
 import { WHEELS, wheelAt, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
@@ -133,12 +135,17 @@ function flightStep(h) {
     if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
-    if (state === "fly" && atHome()) overIsle();
+    if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
 }
 // Over an authored island (world/epic.js): the rock that isn't in the ground's height (arches, roofs, overhangs), met by the
 // nose, the wing tips, the tail and the fin; and the lakes and rivers, which are no more a runway than the sea is
 const HULL = [[0, 0, -3.2], [-5.4, 0.9, -0.6], [5.4, 0.9, -0.6], [0, 0.4, 4], [0, 1.6, 0]].map(p => new V3(...p)), _h = new V3();
+// the old houses, towers and wrecks (world/sights.js): as solid as they look, once they are there to be seen
+function intoSights() {
+    if (!sightHit(st.pos.x, st.pos.y, st.pos.z, 7)) return;
+    for (const p of HULL) { _h.copy(p).applyQuaternion(st.q).add(st.pos); const T = sightHit(_h.x, _h.y, _h.z, 0.15); if (T) return crash("Flew into " + T.P.name[0].toLowerCase() + T.P.name.slice(1), "It had stood there quietly for years."); }
+}
 function overIsle() {
     const e = epicAt(st.pos.x, st.pos.z);
     if (!e) return;

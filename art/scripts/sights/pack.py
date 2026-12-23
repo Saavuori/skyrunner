@@ -25,15 +25,20 @@ def put(b, view, a, kind):
     if k: blob.extend(raw)
     while len(blob) % 4: blob.append(0)
     a['bufferView'] = len(out['bufferViews']); a.pop('byteOffset', None); out['bufferViews'].append(e); out['accessors'].append(a)
-for name in shapes:
-    lods = []
+# small models made earlier that these places use too
+EXTRA = ['campfire_ring', 'driftwood_a', 'driftwood_b', 'shells_scatter', 'starfish', 'oil_drum_rusty', 'backpack', 'crate_wood', 'butterfly_a', 'butterfly_b']
+for name in list(shapes) + EXTRA:
+    lods = []; box = [1e9] * 3 + [-1e9] * 3
     for lod in range(9):
         f = os.path.join(SRC, name, '%s_lod%d.glb' % (name, lod))
-        if not os.path.exists(f) or lod >= shapes[name]['lods']: break
+        if not os.path.exists(f) or (name in shapes and lod >= shapes[name]['lods']): break
         d = open(f, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n]); b = d[28 + n:]
         n0, m0, a0 = (len(out[k]) for k in ('nodes', 'meshes', 'accessors'))
         kind = {p['attributes'][k]: k for m in j['meshes'] for p in m['primitives'] for k in p['attributes']}
         for i, a in enumerate(j['accessors']): put(b, j['bufferViews'][a['bufferView']], a, kind.get(i, 'INDEX'))
+        for m in j['meshes']:
+            for p in m['primitives']:
+                q = j['accessors'][p['attributes']['POSITION']]; box = [min(a, b) for a, b in zip(box, q['min'])] + [max(a, b) for a, b in zip(box[3:], q['max'])]
         lods.append(sum(j['accessors'][p['indices']]['count'] // 3 for m in j['meshes'] for p in m['primitives']))
         for m in j['meshes']:
             for p in m['primitives']: p['attributes'] = {k: v + a0 for k, v in p['attributes'].items() if k != 'TEXCOORD_1'}; p['indices'] += a0; p['material'] = 0
@@ -45,7 +50,7 @@ for name in shapes:
             if 'children' in o: o['children'] = [c + n0 for c in o['children']]
             out['nodes'].append(o)
         out['scenes'][0]['nodes'] += [r + n0 for r in roots]
-    S = shapes[name]
+    S = shapes.get(name) or dict(r=round(max(abs(v) for v in (box[0], box[2], box[3], box[5])), 2), top=round(box[4], 2), solids=[], floors=[])
     table[name] = dict(tris=lods, r=S['r'], top=S['top'],
                        solids=[[r3(a[0]), r3(a[2]), r3(-a[4]), r3(a[3]), r3(a[5]), r3(-a[1])] for a in S['solids']],
                        # x0, z0, x1, z1, the height at the (x0 or z0) side, at the other, the axis it climbs along (0 x, 1 z)
