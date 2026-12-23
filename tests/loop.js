@@ -15,13 +15,13 @@ function fly() {
     { setup("arcade"); st.flaps = st.flapPos = 1; const p0 = st.pos.clone(), S = out.strip = {}; run(60 * 25, () => { st.thr = 1; if (!st.wheels) level(); s.stick.y = st.ias * KT > 50 ? cl((0.17 - pitch()) * 6) : 0; if (!st.wheels && S.m === undefined && st.pos.y > p0.y + 0.4) S.m = Math.hypot(st.pos.x - p0.x, st.pos.z - p0.z); }); if (s.state !== "fly") S.crashed = why(); }
     // the climb: height gained, speed gained counted as height
     { setup(); put(300, 74, 1); const E = () => st.pos.y + st.vel.lengthSq() / 19.62; let e = 0; run(60 * 25, t => { level(); s.stick.y = cl((st.ias * KT - 74) * 0.05 - st.w.x * 2); if (Math.abs(t - 5) < 0.001) e = E(); }); out.climb = (E() - e) / 20 * 196.85; }
-    // once round about its length, and a loop from level flight, stick back all the way
-    { setup(); put(800, 100, 0.8); let a = 0, t = 0; while (a < 2 * Math.PI && t < 9) { s.stick.x = 1; s.tick(1 / 60); a += Math.abs(st.w.z) / 60; t += 1 / 60; } out.roll = 360 / t; }
+    // the roll it settles to, stick over all the way, and a loop from level flight, stick back all the way
+    { setup(); put(800, 100, 0.8); let a = 0; for (let t = 0; a < 2 * Math.PI && t < 9; t += 1 / 60) { s.stick.x = 1; s.tick(1 / 60); a += Math.abs(st.w.z) / 60; out.roll = Math.max(out.roll || 0, Math.abs(st.w.z) * 57.3); } }
     { setup("arcade"); put(500, 107, 1); let a = 0, t = 0, up = 0; while (a < 2 * Math.PI && t < 20 && s.state === "fly") { s.stick.y = 1; s.stick.x = 0; s.tick(1 / 60); a += st.w.x / 60; t += 1 / 60; up = Math.max(up, st.pos.y - 500); } out.loop = { t, up, end: st.pos.y - 500, state: s.state }; }
     // on its back the engine goes on
     { setup(); put(800, 97, 1); st.q.set(0, 0, 1, 0); run(60 * 10, () => { s.stick.y = -0.35; }); out.back = { feed: st.feed, state: s.state }; }
     // a spin, by the stick held back and the rudder over, and then hands off
-    out.spin = ["arcade", "pilot"].map(p => { setup(p); put(2000, 52); let turn = 0; run(60 * 8, t => { s.stick.y = 1; s.stick.x = 0; if (t > 1) s.keys.KeyE = true; if (t > 2) turn += Math.abs(st.w.y) / 60; }); delete s.keys.KeyE; s.stick.y = 0; const y = st.pos.y; let stop = null; run(60 * 8, t => { if (stop === null && Math.abs(st.w.y) < 0.25 && st.alpha < 0.2) stop = t; }); return { turn: turn * 57.3 / 6, stop, lost: y - st.pos.y, bank: Math.abs(roll()) * 57.3, state: s.state }; });
+    out.spin = ["arcade", "pilot"].map(p => { setup(p); put(2000, 52); let turn = 0; const v = new V3(); run(60 * 8, t => { s.stick.y = 1; s.stick.x = 0; if (t > 1) s.keys.KeyE = true; if (t > 2) turn += Math.abs(v.copy(st.w).applyQuaternion(st.q).y) / 60; }); delete s.keys.KeyE; s.stick.y = 0; const y = st.pos.y; let stop = null; run(60 * 8, t => { if (stop === null && Math.abs(st.w.y) < 0.25 && st.alpha < 0.2) stop = t; }); return { turn: turn * 57.3 / 6, stop, lost: y - st.pos.y, bank: Math.abs(roll()) * 57.3, state: s.state }; });
     { const [p, u, as, pr] = JSON.parse(keep); s.save.plane = p; for (const k in s.save.up) delete s.save.up[k]; Object.assign(s.save.up, u); s.save.assist = as; s.save.profile = pr; delete s.keys.KeyE; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0); }
     return out;
 }
