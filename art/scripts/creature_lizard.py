@@ -87,7 +87,8 @@ def lizard(rig, Clip, G):
 
     # lying in the sun: the belly on the ground, the legs spread and slack, the chin down for much of it
     g = G['bask']; c = new('bask', g['T'], 12, fade=1.3, note='lies on its belly; the ground is at the same height as the feet'); c.breathe(.055, 2); throat(c, .08, 4); down = g.get('chin', 1) * curve([(0, 1), (.36, 1), (.46, .0), (.74, .1), (.88, 1)], c.u)
-    c.move('hips', z=-G['belly']); c.add('hips', pitch=g.get('tip', 0)); c.chain(spine, yaw=g.get('bend', 13), pitch=g.get('sag', 0)); c.chain(neck, pitch=g['neck'] - g['down'] * down, yaw=g.get('bend', 13) * .5 + (1 - down) * g.get('yaw', 14)); c.add('head', pitch=g['head'] + g['level'] * down, yaw=(1 - down) * 5); coil(c, g.get('coil', -34), .5); lay(c, g.get('tail', 0)); blink(c, [.10, .55], .5); shut_eyes(c, .5 * down * (1 - pulse(c.u, .10, .1))); flick(c, G, [.56, .62])
+    c.move('hips', z=-G['belly']); c.add('hips', pitch=g.get('tip', 0)); c.chain(spine, yaw=g.get('bend', 13), pitch=g.get('sag', 0)); c.chain(neck, pitch=g['neck'] - g['down'] * down, yaw=g.get('bend', 13) * .5 + (1 - down) * g.get('yaw', 14)); c.add('head', pitch=g['head'] + g['level'] * down, yaw=(1 - down) * 5); coil(c, g.get('coil', -34), .5); hz = np.array([(rig.pos[tails[i + 1]] if i + 1 < len(tails) else rig.tip[tails[i]])[2] for i in range(len(tails))]); lay(c, -G['belly'] * (hz - hz[-1]) / (rig.rest[rig.ix[tails[0]], 2] - hz[-1]))        # (the tail sinks with the hips, less and less towards its tip)
+    blink(c, [.10, .55], .5); shut_eyes(c, .5 * down * (1 - pulse(c.u, .10, .1))); flick(c, G, [.56, .62])
     for l in rig.legs: s = 1 if l.endswith('L') else -1; x, f, yaw = g[l.split('.')[0]]; e = 1 if s > 0 else g.get('uneven', .55); c.foot(l, s * x * e, f * e, 0, 0, 0, s * yaw * e)
     out.append(c.solve())
 

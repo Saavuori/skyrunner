@@ -2287,8 +2287,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 3,
-      "size": 47889
+      "version": 4,
+      "size": 109416
     },
     {
       "id": "creature.duckbill",
@@ -2313,6 +2313,54 @@
       "lazy": true,
       "version": 1,
       "size": 427584
+    },
+    {
+      "id": "creature.dragon",
+      "path": "creatures/dragon.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 485592
+    },
+    {
+      "id": "creature.dragon.herd",
+      "path": "creatures/dragon_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 148780
+    },
+    {
+      "id": "creature.dragon.bones",
+      "path": "creatures/dragon_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 1088000
+    },
+    {
+      "id": "creature.driftlog",
+      "path": "creatures/driftlog.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 13544
+    },
+    {
+      "id": "creature.driftlog.herd",
+      "path": "creatures/driftlog_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 34984
+    },
+    {
+      "id": "creature.driftlog.bones",
+      "path": "creatures/driftlog_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 192
     },
     {
       "id": "creature.tex.giants_color",
@@ -2419,6 +2467,110 @@
       "size": 25612
     },
     {
+      "id": "creature.tex.searock_color",
+      "path": "creatures/searock_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 37694
+    },
+    {
+      "id": "creature.tex.searock_normal",
+      "path": "creatures/searock_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 160916
+    },
+    {
+      "id": "creature.tex.searock_orm",
+      "path": "creatures/searock_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 36618
+    },
+    {
+      "id": "creature.tex.dragon_color",
+      "path": "creatures/dragon_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 355854
+    },
+    {
+      "id": "creature.tex.dragon_normal",
+      "path": "creatures/dragon_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 1036506
+    },
+    {
+      "id": "creature.tex.dragon_orm",
+      "path": "creatures/dragon_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 43592
+    },
+    {
+      "id": "creature.tex.driftlog_color",
+      "path": "creatures/driftlog_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 51126
+    },
+    {
+      "id": "creature.tex.driftlog_normal",
+      "path": "creatures/driftlog_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 90588
+    },
+    {
+      "id": "creature.tex.driftlog_orm",
+      "path": "creatures/driftlog_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 18546
+    },
+    {
+      "id": "creature.tex.iguanas_color",
+      "path": "creatures/iguanas_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 330700
+    },
+    {
+      "id": "creature.tex.iguanas_normal",
+      "path": "creatures/iguanas_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 1075462
+    },
+    {
+      "id": "creature.tex.iguanas_orm",
+      "path": "creatures/iguanas_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 66610
+    },
+    {
       "id": "creature.sauropod",
       "path": "creatures/sauropod.glb",
       "kind": "gltf",
@@ -2489,6 +2641,30 @@
       "lazy": true,
       "version": 1,
       "size": 464928
+    },
+    {
+      "id": "creature.searock",
+      "path": "creatures/searock.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 42048
+    },
+    {
+      "id": "creature.searock.herd",
+      "path": "creatures/searock_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 112756
+    },
+    {
+      "id": "creature.searock.bones",
+      "path": "creatures/searock_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 192
     },
     {
       "id": "creature.horned",
@@ -2609,6 +2785,54 @@
       "lazy": true,
       "version": 1,
       "size": 645120
+    },
+    {
+      "id": "creature.iguana",
+      "path": "creatures/iguana.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 477428
+    },
+    {
+      "id": "creature.iguana.herd",
+      "path": "creatures/iguana_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 190872
+    },
+    {
+      "id": "creature.iguana.bones",
+      "path": "creatures/iguana_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 1033344
+    },
+    {
+      "id": "creature.iguana_shore",
+      "path": "creatures/iguana_shore.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 474112
+    },
+    {
+      "id": "creature.iguana_shore.herd",
+      "path": "creatures/iguana_shore_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 179896
+    },
+    {
+      "id": "creature.iguana_shore.bones",
+      "path": "creatures/iguana_shore_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 1033344
     },
     {
       "id": "env.surf.asphalt_a",
