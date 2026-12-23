@@ -2,7 +2,7 @@
 // Plain data, no logic: world/waves.js turns it into the sea state of a flight (a sum of trochoidal waves), which the
 // drawing (render/sea.js), the flight model (flight/physics.js) and the sound all read. src/data/validate.js checks it.
 // Bump VERSION when a number changes in a way a test, a save or the VR build's port should notice.
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const SEA = {
     g: 9.81,
@@ -30,11 +30,12 @@ export const SEA = {
         ],
     },
     // The swell: long, low waves from weather somewhere else. By weather: h its significant height (m), len its
-    // wavelength (m), off the direction it comes from, radians round from the wind's.
+    // wavelength (m), off the direction it comes from, radians round from the wind's, fan how widely its waves are
+    // spread about that (× their own off: the wider, the more they cross, so the crests come in sets, begin and end).
     swell: {
         by: {
-            calm: { h: 0.14, len: 62, off: 1.1 }, fair: { h: 0.24, len: 70, off: 1.1 }, hazy: { h: 0.2, len: 66, off: 0.9 },
-            scattered: { h: 0.42, len: 78, off: 0.7 }, showers: { h: 0.62, len: 88, off: 0.5 },
+            calm: { h: 0.14, len: 62, off: 1.1, fan: 1 }, fair: { h: 0.95, len: 68, off: 1.1, fan: 2.2 }, hazy: { h: 0.6, len: 64, off: 0.9, fan: 2.2 },
+            scattered: { h: 1.35, len: 95, off: 0.7, fan: 2.2 }, showers: { h: 1.75, len: 115, off: 0.5, fan: 2.2 },
         },
         waves: [
             { len: 1.24, off: -0.1, amp: 0.5, chop: 1 },
@@ -53,7 +54,7 @@ export const SEA = {
     // the swell likewise, looking where it comes from, down to swellMin.
     shore: {
         feel: 6, gain: 0.35, brk: 1.3, brkMin: 0.35,
-        lee: { taps: [60, 150, 300, 600, 1000], reach: 1400, h: [-1, 2], min: 0.16, swellMin: 0.35 },
+        lee: { taps: [60, 150, 300, 600, 1000], reach: 1400, h: [-1, 2], min: 0.16, swellMin: 0.12 },
     },
     // The breakers: over the last metres of depth the waves turn to run in square to the beach, whatever their heading
     // at sea. Their phase is depth · k + time · rate (+ a slow wobble along the shore, two sines of wob[0] m amplitude

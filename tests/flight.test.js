@@ -2994,11 +2994,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             return out;
         });
         const f = (v, n = 2) => v == null ? "?" : (+v).toFixed(n), [cs, fs2, rs2] = sea.states;
-        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.3 && fs2.hs < 0.6 && rs2.hs > 1 && rs2.hs < 1.8 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
+        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.8 && fs2.hs < 1.2 && rs2.hs > 1.7 && rs2.hs < 2.4 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
             sea.states.map(x => `${x.wx}: Hs ${f(x.hs)} m, steepness ${f(x.steep)}, whitecaps ${f(x.cap)}`).join("; "));
         check("physics rides the surface the shader is sent", sea.agree.worst < 0.02 && sea.agree.slope < 0.05 && sea.agree.high > 0.8,
             `400 points of a rough sea (to ±${f(sea.agree.high)} m): height within ${sea.agree.worst.toExponential(1)} m, slope within ${sea.agree.slope.toExponential(1)}`);
-        const GOLD = [1.2167269475243014, 109.12, 10.550640632914675, 0.28455432155758714, -0.033249996787802036, -0.42552678450010184];
+        const GOLD = [2.039246053038182, 148.8, 10.550640632914675, -0.11377836122373097, 0.03855556286322899, 0.5489838739787776];
         check("the sea's golden values", sea.golden.every((v, i) => Math.abs(v - GOLD[i]) < 1e-9), sea.golden.map(v => v.toPrecision(12)).join(", "));
         const sh = sea.shore;
         check("waves shoal on a beach and die on it", sh.shoal[0] === 1 && sh.shoal[1] > 1 && sh.shoal[2] > sh.shoal[1] && sh.shoal[3] >= sh.shoal[2] && sh.shoal[4] < sh.shoal[3] && sh.shoal[5] === 0,

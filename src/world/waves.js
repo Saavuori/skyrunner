@@ -31,12 +31,12 @@ export function setSea(S, from, spd, kind, gust = 0.7) {
     const sw = SW.by[kind] || SW.by.fair, swellFrom = from + sw.off;
     Object.assign(S, { U, from, swellFrom, kind, gust, hsWind: hsW, hsSwell: sw.h, hs: Math.sqrt(hsW * hsW + sw.h * sw.h), peak });
     let i = 0;
-    for (const [set, hs, L, brg] of [[SW.waves, sw.h, sw.len, swellFrom], [W.waves, hsW, peak, from]]) {
+    for (const [set, hs, L, brg, fan] of [[SW.waves, sw.h, sw.len, swellFrom, sw.fan], [W.waves, hsW, peak, from, 1]]) {
         let n2 = 0;
         for (const w of set) n2 += w.amp * w.amp;
         for (const w of set) {
             // the wave runs with the wind: the wind's velocity is (−sin from, cos from)
-            dsincos(brg + w.off, SC);
+            dsincos(brg + w.off * fan, SC);
             S.dx[i] = -SC[0]; S.dz[i] = SC[1];
             S.len[i] = L * w.len; S.k[i] = TAU / S.len[i]; S.om[i] = Math.sqrt(g * S.k[i]);
             S.a[i] = w.amp / Math.sqrt(n2) * hs / (2 * Math.SQRT2);
