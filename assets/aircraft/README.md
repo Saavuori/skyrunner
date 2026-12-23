@@ -11,7 +11,7 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
 | `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `jet.glb` | 0.63 MB | 43,473 | 0 | 10 WebP |
-| `loop.glb` | 0.74 MB | 50,295 | 0 | 10 WebP |
+| `loop.glb` | 0.74 MB | 49,807 | 0 | 10 WebP |
 | `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
