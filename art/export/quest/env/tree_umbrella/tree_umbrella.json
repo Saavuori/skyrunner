@@ -32,8 +32,8 @@
   {
    "file": "tree_umbrella_lod0.glb",
    "node": "tree_umbrella_LOD0",
-   "triangles": 1600,
-   "vertices": 2245,
+   "triangles": 1624,
+   "vertices": 2275,
    "materials": [
     "trees.Bark",
     "trees.Leaf"
@@ -42,8 +42,8 @@
   {
    "file": "tree_umbrella_lod1.glb",
    "node": "tree_umbrella_LOD1",
-   "triangles": 540,
-   "vertices": 956,
+   "triangles": 552,
+   "vertices": 974,
    "materials": [
     "trees.Bark",
     "trees.Leaf"
@@ -110,9 +110,9 @@
   "top_quad_m": 29.815,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
   "mean_srgb": [
-   93.6,
-   106.5,
-   56.9
+   93.4,
+   106.3,
+   56.6
   ],
   "colour": "albedo: base colour only, no lighting or occlusion"
  }

@@ -111,8 +111,8 @@
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
   "mean_srgb": [
    69.7,
-   86.4,
-   34.4
+   86.5,
+   34.3
   ],
   "colour": "albedo: base colour only, no lighting or occlusion"
  }

@@ -7,8 +7,8 @@
   "what": "a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown"
  },
  "tree_umbrella": {
-  "LOD0": 1600,
-  "LOD1": 540,
+  "LOD0": 1624,
+  "LOD1": 552,
   "height": 27.2,
   "radius": 14.8,
   "what": "an umbrella: a slim trunk under one wide thin dome"
@@ -28,10 +28,10 @@
   "what": "low and very wide, on heavy level limbs"
  },
  "tree_forked": {
-  "LOD0": 1160,
-  "LOD1": 552,
+  "LOD0": 1200,
+  "LOD1": 576,
   "height": 21.0,
-  "radius": 11.1,
+  "radius": 10.9,
   "what": "a fork: two leaning stems, each with a round crown of its own"
  },
  "tree_leaning": {

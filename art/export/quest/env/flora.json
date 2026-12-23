@@ -1066,8 +1066,8 @@
    "habitat": "forest",
    "height_m": 21.009,
    "triangles": [
-    1160,
-    552
+    1200,
+    576
    ],
    "materials": [
     "trees.Bark",
@@ -1407,8 +1407,8 @@
    "habitat": "forest",
    "height_m": 27.207,
    "triangles": [
-    1600,
-    540
+    1624,
+    552
    ],
    "materials": [
     "trees.Bark",

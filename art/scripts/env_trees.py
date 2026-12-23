@@ -59,13 +59,18 @@ class Tree:
         for i in range(n):
             d = (d + Vector((self.r.normal(0, wob), self.r.normal(0, wob), self.r.normal(0, wob * 0.6) - droop / n))).normalized()
             pts.append(pts[-1] + d * L / n)
-        return self.tube(pts, [r0 * (1 - (1 - r1) * i / n) for i in range(n + 1)], column, seg, lod, tint)
+        return self.tube(pts, self.taper(r0, r1, n), column, seg, lod, tint)
+
+    @staticmethod
+    def taper(r0, r1, n):
+        """a limb's radii: down to r1 of the first, and its very end a point, not a cut"""
+        return [r0 * (1 - (1 - r1) * i / n) * (0.25 if i == n else 1) for i in range(n + 1)]
 
     def reach(self, p0, p1, r0, column, lift=0.5, n=4, seg=5, lod=1, r1=0.35):
         """a limb from p0 to p1 that rises first (lift: the share of the height gained in its first half)"""
         p0, p1 = Vector(p0), Vector(p1); m = p0.lerp(p1, 0.42); m.z = p0.z + (p1.z - p0.z) * (0.42 + lift); L = (p1 - p0).length * 0.03
         pts = [p0 * (1 - t) ** 2 + m * 2 * t * (1 - t) + p1 * t * t + (Vector(self.r.normal(0, L, 3)) if 0 < i < n else Vector()) for i, t in ((i, i / n) for i in range(n + 1))]
-        return self.tube(pts, [r0 * (1 - (1 - r1) * i / n) for i in range(n + 1)], column, seg, lod)
+        return self.tube(pts, self.taper(r0, r1, n), column, seg, lod)
 
     def fin(self, a, r, h, out, thick, column):
         """a buttress: a thin wing from the trunk (r wide) at height h down to `out` from its middle"""
@@ -242,8 +247,8 @@ def giant():
 def umbrella():
     t = Tree('tree_umbrella', 1201, what='an umbrella: a slim trunk under one wide thin dome', green=(1.42, 1.18, 0.75)); r = t.r
     top = t.tube([(0, 0, -0.5), (0.1, 0.1, 6), (0.5, 0.0, 12), (0.5, 0.2, 17)], [0.55, 0.42, 0.36, 0.3], PALE, 8)[-1]
-    for k in range(4):
-        t.fin(k * 90 + 20, 0.42, 1.8, 1.5, 0.16, PALE)
+    for k in range(5):       # (no two of a height or a reach)
+        t.fin(k * 72 + 20 + 9 * (k % 2), 0.45, 2.0 + 1.3 * (k * 0.618 % 1), 1.25 + 0.7 * (k * 0.382 % 1), 0.17, PALE)
     # a thin dome: a middle, a ring of six and a ring of eleven, each bough on a limb of its own
     for n, R, z, rad, a0 in ((1, 0, 25.2, 2.9, 0), (6, 5.0, 24.5, 2.8, 10), (11, 9.7, 22.4, 2.7, 0)):
         for k in range(n):
@@ -280,10 +285,11 @@ def forked():
     p = t.tube([(0, 0, -0.5), (0.1, 0, 2), (0.1, 0.1, 4.2)], [0.6, 0.48, 0.46], BROWN, 9)[-1]
     for a, L, el, n in ((15, 13.0, 62, 7), (190, 8.8, 48, 5)):
         b = t.limb(p, az(a, el), L, 0.36, BROWN, 5, -0.35, 0.05, 7, r1=0.4)
-        for k in range(n):
-            q = t.limb(b[-2], az(a + k * 360 / n, 25 + 20 * (k % 2)), 3.4, 0.11, BROWN, 2, seg=4)
-            t.bough(q[-1] + Z * (0.6 + 0.9 * (k % 2)), 2.0 + 0.4 * r.random(), 1.65, 22)
-        t.bough(b[-1] + Z * 2.6, 2.3, 1.8, 24)
+        for k in range(n):       # each bough leaves the stem at a height of its own and ends inside its leaves
+            h = k % 3; e = b[-2] + az(a + k * 360 / n, 25 + 20 * (k % 2)) * 3.4 + Z * (0.6 + 0.9 * (k % 2))
+            t.reach(b[-3].lerp(b[-2], 0.45 + 0.5 * h) if h < 2 else b[-2].lerp(b[-1], 0.4), e, 0.13, BROWN, 0.12, 2, 4)
+            t.bough(e, 2.0 + 0.4 * r.random(), 1.65, 22)
+        t.reach(b[-1], b[-1] + Z * 2.4 + az(a) * 0.4, 0.12, BROWN, 0.1, 2, 5); t.bough(b[-1] + Z * 2.6, 2.3, 1.8, 24)
     return t
 
 

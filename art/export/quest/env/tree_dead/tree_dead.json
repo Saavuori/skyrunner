@@ -11,21 +11,21 @@
  "height_m": 19.404,
  "bounding_radius_m": 10.142,
  "bounding_centre_gltf": [
-  0.087,
+  0.078,
   9.444,
-  -0.456
+  -0.465
  ],
- "footprint_radius_m": 4.682,
+ "footprint_radius_m": 4.667,
  "bounds_gltf": {
   "min": [
-   -3.53,
+   -3.521,
    -0.516,
-   -3.109
+   -3.097
   ],
   "max": [
-   3.704,
+   3.677,
    19.404,
-   2.198
+   2.166
   ]
  },
  "lods": [
