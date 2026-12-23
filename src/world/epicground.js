@@ -73,13 +73,18 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             If(under.greaterThan(0.03), () => { const f = scan(K.floor.scan, LAND_LOD.size.floor, top); a.assign(mix(a, C3(K.floor.color).mul(f.c.rgb), smoothstep(0.25, 0.6, under.add(f.c.a.sub(0.5).mul(0.3))))); });
             const loose = lm.g.sub(0.502).mul(2).add(rag.mul(0.8).mul(smoothstep(0.02, 0.2, lm.g.sub(0.502).abs()))).toVar(), trod = mixA.w.oneMinus();
             If(max(loose.negate(), trod).greaterThan(0.18), () => { const e = scan(K.earth.scan, LAND_LOD.size.earth, top), k = max(smoothstep(0.3, 0.62, loose.negate().add(e.c.a.sub(0.5).mul(0.4)).sub(h.sub(0.5).mul(0.3))), smoothstep(0.2, 0.7, trod)).toVar(); a.assign(mix(a, C3(K.earth.color).mul(mix(vec3(luminance(e.c.rgb)), e.c.rgb, 0.5)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()), k)); });
-            // scree: fine at the top under the face, coarser towards its foot (the map's scree thins out downhill), where earth and turf come through
+            // scree: a bed of small stones and grit, and bigger ones lying in it: few and small at the top under the face, more and
+            // bigger towards its foot (the map's scree thins out downhill), where earth and turf come through. The big ones show by
+            // their own height in the scan, each whole or not at all, so no two patches have the same paving
             If(loose.greaterThan(0.12), () => {
-                const fineK = smoothstep(0.42, 0.72, loose.add(c31.g.sub(0.5).mul(0.7)).add(c12.r.sub(0.5).mul(0.3))).toVar(), e = vec4(0).toVar(), ed = vec2(0).toVar();
-                If(fineK.lessThan(0.98), () => { const s = scan(K.scree.scan, LAND_LOD.size.scree * 1.7, top); e.addAssign(s.c.mul(fineK.oneMinus())); ed.addAssign(s.d.xy.mul(2).sub(1).mul(fineK.oneMinus())); }); If(fineK.greaterThan(0.02), () => { const s = scan(K.scree.scan, LAND_LOD.size.scree * 0.45, top); e.addAssign(s.c.mul(fineK)); ed.addAssign(s.d.xy.mul(2).sub(1).mul(fineK)); });
+                const lot = c31.g.sub(0.5).mul(1.3).add(c12.r.sub(0.5).mul(0.9)), down = smoothstep(0.95, 0.35, loose), fineS = scan(K.scree.scan, LAND_LOD.size.scree * 0.31, top), bigS = scan(K.scree.scan, LAND_LOD.size.scree * 1.9, top);
+                const lies = smoothstep(0, 0.09, bigS.c.a.sub(mix(float(0.7), float(0.46), down)).add(lot.mul(0.4))).toVar(), shade = smoothstep(-0.16, 0.02, bigS.c.a.sub(mix(float(0.7), float(0.46), down)).add(lot.mul(0.4))).mul(lies.oneMinus()).toVar();
+                const e = mix(vec4(fineS.c.rgb.mul(mix(float(0.86), float(0.62), shade)), fineS.c.a.mul(0.6)), vec4(bigS.c.rgb.mul(1.08), bigS.c.a.mul(0.5).add(0.5)), lies).toVar(), ed = mix(fineS.d.xy, bigS.d.xy, lies).mul(2).sub(1).toVar();
                 const foot = smoothstep(0.62, 0.25, loose.add(c12.g.sub(0.5).mul(0.5))), k = smoothstep(0.3, 0.55, loose.add(e.a.sub(0.5).mul(0.9)).add(c12.r.sub(0.5).mul(0.35))).toVar();
                 a.assign(mix(a, C3(K.earth.color).mul(tuft.mul(0.6).add(0.6)), foot.mul(smoothstep(0.12, 0.3, loose)).mul(0.7)));
-                a.assign(mix(a, mix(C3(K.scree.color), C3(K.rocks[1].color).mul(1.25), smoothstep(0.35, 0.65, lm.a).mul(0.6)).mul(e.rgb).mul(c12.g.mul(0.5).add(0.72)).mul(mix(float(1), float(0.82), farK)), k));
+                // (grit and earth between the big stones, more of it further down)
+                const grit = mix(mix(C3(K.scree.color), C3(K.rocks[1].color).mul(1.25), smoothstep(0.35, 0.65, lm.a).mul(0.6)), C3(K.earth.color).mul(1.3), lies.oneMinus().mul(down.mul(0.35).add(0.03)));
+                a.assign(mix(a, grit.mul(e.rgb).mul(c12.g.mul(0.5).add(0.72)).mul(mix(float(1), float(0.82), farK)), k));
                 b.assign(mix(b, vec2(ed.x, ed.y.negate()).mul(1.4), k)); r.assign(mix(r, float(0.85), k)); scrub.mulAssign(k.oneMinus());
             });
             // the forest from above

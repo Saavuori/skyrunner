@@ -211,7 +211,7 @@ export const ISLES = [
     },
     {
         key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin",
-        land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
+        land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6], [-2130, -1200, 300, 0.8]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
         blurb: "every chart leaves it white, with one note: no soundings",
         at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
         relief: [
@@ -239,6 +239,10 @@ export const ISLES = [
             { op: "bands", step: 92, k: 0.32, above: 150 },
             // the smooth slab in the north-eastern wall, cracked into buttresses and steps
             { op: "crack", x: 2715, z: -2318, r: 430, gully: 38, size: 110, ledge: [46, 0.6], above: 40 },
+            { op: "edge", x: 2675, z: -2287, out: 229, half: 230, block: 44, drop: 62, ease: 165 },
+            // the ridge's northern flank: a deep green gully down from the saddle, and beside it a ledge with trees
+            { op: "cut", path: [[-1975, -1035, 480, 8], [-2070, -1130, 395, 14], [-2160, -1230, 290, 20], [-2245, -1325, 170, 26], [-2310, -1400, 95, 34]], wall: 1 },
+            { op: "bench", path: [[-1745, -1470, 516, 12], [-1822, -1412, 497, 34], [-1880, -1352, 499, 22], [-1935, -1312, 484, 36], [-1995, -1235, 464, 15]], ease: 24 },
             { op: "rough", scale: 140, amp: 12 },
             { op: "rolls", scale: 620, amp: 34 },
             // teeth of rock standing in the northern forest

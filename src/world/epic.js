@@ -202,6 +202,28 @@ export const OPS = {
             return k > 0 ? h + k * smooth(0, 60, k) : h;
         };
     },
+    // a broken edge: along the line through (x, z), its open side towards `out`, half as long as `half`, the rock has come away in
+    // blocks (`block` m across) and lies `drop` m lower, rising again to the old ground over `ease` m
+    edge(o, isl) {
+        const S = isl.seed + 1097, nx = dsin(o.out * RAD), nz = -dcos(o.out * RAD);
+        return (h, c) => {
+            const dx = c.x + 0.4 * c.jx - o.x, dz = c.z + 0.4 * c.jz - o.z, s0 = dx * nx + dz * nz, q = dz * nx - dx * nz;
+            if (s0 < -60 || s0 > o.ease + 60 || abs(q) > o.half) return h;
+            const B = i => u01(hash2(i, 0, S)), i = Math.floor(q / o.block), s = s0 - 34 * (B(i) - 0.5) - 13 * (u01(hash2(Math.floor(q / o.block * 2.7), 1, S)) - 0.5);
+            // (a first step half way, on some of the blocks)
+            const first = 0.3 + 0.5 * B(i + 500), k = first * smooth(0, 9, s) + (1 - first) * smooth(16, 27, s);
+            return h - o.drop * k * smooth(o.ease, o.ease * 0.25, s) * smooth(o.half, o.half * 0.65, abs(q));
+        };
+    },
+    // a ledge along a path ([x, z, height, half width]): cut into the hill above it, built up a little below
+    bench(o) {
+        const P = smoothPath(o.path), pt = {}, m = o.ease + 80;
+        return (h, c) => {
+            const B = P.box; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathAt(P, c.x + c.jx, c.z + c.jz, pt); const k = smooth(pt.w + o.ease, pt.w, pt.d);
+            return k > 0 ? h + (pt.level - h) * k : h;
+        };
+    },
     hollow(o) {
         return (h, c) => {
             const d = hypot(c.x + c.jx - o.x, c.z + c.jz - o.z) - o.r;
