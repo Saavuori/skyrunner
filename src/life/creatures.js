@@ -94,7 +94,7 @@ function wantWhole(K) {
 // iA: where (from the island's middle) and heading; iB: the two rows of the bone texture, how far from the second to the
 // first, size; iC: pitch, roll, tone, how far the head and neck are turned (herds.js gaze)
 const turnBy = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
-const TURNS = id => SPECIES[id].neck[0] > 0;
+const TURNS = id => SPECIES[id] && SPECIES[id].neck[0] > 0;
 function creatureMaterial(V, K, lod) {
     const iA = attribute("iA", "vec4"), iB = attribute("iB", "vec4"), iC = attribute("iC", "vec4"), pos = attribute("position", "vec3"), nrm = attribute("normal", "vec3"), bone = attribute("aBone", "vec4");
     const at = (x, y) => textureLoad(K.bones, ivec2(x, y)), fade = iB.z, blend = lod < 3;
@@ -131,11 +131,14 @@ function creatureMaterial(V, K, lod) {
         const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1);
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
-    m.colorNode = vec4(texture(color, t).rgb.mul(varying(iC.z.mul(lightAt(V.U, iA.xz.add(V.U.at))))), 1);
+    // (a kind with coats has its tone and its place between the two in one number: coatOf)
+    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, tone = coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    m.colorNode = vec4(texture(color, t).rgb.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
-    m.hazeNode = tallHaze;
+    if (V.U) m.hazeNode = tallHaze;
     return m;
 }
+const coatOf = a => a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.tone;
 const STRIDE = 12;
 function instanced(V, src, cap, mat, name) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
@@ -157,7 +160,7 @@ function patches(V, cap) {
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: 0x05070a, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
     m.positionNode = vec3(A.x.add(w.x), A.y.add(w.x.mul(B.z)).add(w.y.mul(B.w)).add(0.12), A.z.add(w.y));
     m.opacityNode = smoothstep(1, 0.15, length(varying(p.xz))).mul(0.5);
-    m.hazeNode = tallHaze;
+    if (V.U) m.hazeNode = tallHaze;
     const me = new THREE.Mesh(g, m); me.position.set(V.isle.X, 0, V.isle.Z); me.frustumCulled = false; me.renderOrder = 1; me.name = "creature shade"; V.group.add(me);
     return { me, buf, n: 0 };
 }
@@ -171,8 +174,10 @@ async function wake(V, L) {
     if (!art || V.dead) { L.state = "none"; return; }
     const T = tier(), W = makeHerds(V.isle.D, V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
     L.shade = patches(V, W.agents.length);
-    for (const c of art.creatures) {
-        const n = W.agents.filter(a => a.id === c.id).length; if (!n) continue;
+    // the rocks and logs they lie on, drawn as animals that never move
+    L.props = (W.perches || []).map(P => ({ ...P, clip: P.k.clips[0], frame: 0, last: null, gaze: 0, prop: true, herd: { q: {} } }));
+    for (const c of [...art.creatures, ...(art.perches || [])]) {
+        const n = W.agents.filter(a => a.id === c.id).length + L.props.filter(a => a.id === c.id).length; if (!n) continue;
         const k = { c, n, kit: null, sets: [] }; L.kinds.set(c.id, k);
         kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; });
     }
@@ -204,8 +209,9 @@ export function creaturesFrame(V, cam, dt) {
     // ----- who is drawn as what -----
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
     for (const k of L.kinds.values()) for (const s of k.sets) if (s) s.n = 0;
-    const near = [], shade = L.shade; shade.n = 0; LIFE.drawn = LIFE.triangles = LIFE.draws = 0;
-    for (const a of W.agents) {
+    const near = [], all = L.props.length ? L.props.concat(W.agents) : W.agents, shade = L.shade; shade.n = 0; LIFE.drawn = LIFE.triangles = LIFE.draws = 0;
+    for (const a of all) {
+        if (a.gone) { a.d = 1e9; continue; }
         const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
         a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
@@ -218,23 +224,24 @@ export function creaturesFrame(V, cam, dt) {
         const D = k.c.lods.map(l => l.to_m * T.lod); let l = 1; while (l < 3 && a.d > D[l] * (a.lod !== undefined && a.lod <= l ? 1.08 : 1)) l++;
         a.lod = l; if (l === 1 && a.d < D[0] * 1.15) near.push(a);
     }
-    near.sort((a, b) => a.d - b.d);
-    for (let i = 0; i < near.length && i < T.skinned; i++) { const a = near[i], K = a.k3.kit; wantWhole(K); if (K.lods[0] && a.d < a.k3.c.lods[0].to_m * T.lod * (a.was0 ? 1.12 : 1)) { a.lod = 0; } }
-    for (const a of W.agents) {
+    near.sort((a, b) => (b.prop ? 1 : 0) - (a.prop ? 1 : 0) || a.d - b.d); let full = 0;
+    for (const a of near) { if (!a.prop && full++ >= T.skinned) break; const K = a.k3.kit; wantWhole(K); if (K.lods[0] && a.d < a.k3.c.lods[0].to_m * T.lod * (a.was0 ? 1.12 : 1)) { a.lod = 0; } }
+    for (const a of all) {
         if (a.d > 1e8) { a.was0 = false; continue; }
         a.was0 = a.lod === 0;
         const s = setOf(V, a.k3, a.lod); if (s.n >= s.cap) continue;
         const o = s.n++ * STRIDE, B = s.buf.array, row = a.clip.texture_row + a.frame, last = a.last ? a.last.clip.texture_row + a.last.frame : row;
         B[o] = a.x; B[o + 1] = a.y; B[o + 2] = a.z; B[o + 3] = a.hd; B[o + 4] = row; B[o + 5] = last; B[o + 6] = a.last ? a.fade * a.fade * (3 - 2 * a.fade) : 1; B[o + 7] = a.size * a.show;
-        B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = a.tone; B[o + 11] = a.gaze; LIFE.drawn++;
-        if (a.foot && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
-            const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
+        B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = coatOf(a); B[o + 11] = a.gaze; LIFE.drawn++;
+        if (a.foot && !(a.depth > 0) && !{ swim: 1, under: 1, back: 1 }[a.mode] && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
+            const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.on ? a.y - 0.1 : a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
         }
     }
     for (const k of L.kinds.values()) k.sets.forEach((s, lod) => {
         if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
         s.buf.needsUpdate = true; s.me.castShadow = T.shadows && lod < 2; LIFE.draws++; LIFE.triangles += s.n * s.tris;
     });
+    L.cost = { drawn: LIFE.drawn, draws: LIFE.draws, triangles: LIFE.triangles };
     shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) shade.buf.needsUpdate = true;
 }
 // the species of an island (by its key) seen from the aircraft since last asked (src/finds.js "see")

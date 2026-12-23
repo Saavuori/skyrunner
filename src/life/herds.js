@@ -15,15 +15,17 @@
 import { rng } from "../world/dmath.js";
 import { smoothPath } from "../world/epic.js";
 import { DEEP, ESCORT, HERD, SPECIES } from "../data/creatures.js";
+import { makeLizards } from "./lizards.js";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (p, u) => p[0] + (p[1] - p[0]) * u;
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [] } = {}) {
-    const R = rng(seed ^ 0x51ab1e), pick = a => a[Math.floor(R() * a.length)], between = (a, b) => a + (b - a) * R();
+    // (the lizards draw from a stream of their own, a.R: where they live the others go on as they would without them)
+    const R = rng(seed ^ 0x51ab1e), RL = rng(seed ^ 0x112a2d), pick = a => a[Math.floor(R() * a.length)], between = (a, b) => a + (b - a) * R();
     const kinds = new Map(art.creatures.map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: SPECIES[c.id] }]));
-    const W = { agents: [], herds: [], events: [], t: 0, kinds };
+    const W = { agents: [], herds: [], events: [], t: 0, kinds, foot: null };
     const haunt = id => D.haunts[id], hx = id => ({ x: haunt(id).at[0], z: haunt(id).at[1], r: haunt(id).r });
 
     // ---------- the ground ----------
@@ -68,11 +70,12 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         a.rate = rate;
         if (a.clip === c) return;
         a.last = { clip: a.clip, frame: a.frame, rate: a.rate }; a.fade = 0; a.fadeS = c.fade_s || 0.4;
-        a.clip = c; a.frame = from !== null ? from : c.loop ? R() * c.frames : 0; a.done = false;
+        a.clip = c; a.frame = from !== null ? from : c.loop ? a.R() * c.frames : 0; a.done = false;
     }
+    const R0 = R;
     function animal(id, herd, x, z) {
-        const k = kinds.get(id);
-        const a = { k, id, herd, x, z, y: C.ground(x, z), hd: R() * TAU, pitch: 0, roll: 0, size: 1 + (R() - 0.5) * 0.16, tone: 0.9 + R() * 0.2, clip: null, frame: 0, rate: 1, last: null, fade: 1, fadeS: 0.4, wait: R() * 6, goal: null, v: 0, plan: null, slot: { x: 0, z: 0 }, lag: R(), up: true, gaze: 0, dread: 0 };
+        const k = kinds.get(id), S = k.ways.sizes, R = S ? RL : R0;
+        const a = { k, id, herd, R, x, z, y: C.ground(x, z), hd: R() * TAU, pitch: 0, roll: 0, size: S ? lerp(S, R()) : 1 + (R() - 0.5) * 0.16, tone: 0.9 + R() * 0.2, clip: null, frame: 0, rate: 1, last: null, fade: 1, fadeS: 0.4, wait: R() * 6, goal: null, v: 0, plan: null, slot: { x: 0, z: 0 }, lag: R(), up: true, gaze: 0, dread: 0 };
         a.clip = k.clip.idle || k.clip.glide; a.frame = R() * a.clip.frames;
         // the plane it stands on: a height and two slopes, looked up now and then as it walks
         a.foot = { x, z, h: a.y, gx: 0, gz: 0, t: 0 };
@@ -80,8 +83,13 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         return a;
     }
     function footing(a, force) {
-        const F = a.foot, e = clamp(a.k.length_m * 0.28, 1.2, 6);
-        if (!force && Math.hypot(a.x - F.x, a.z - F.z) < 0.9) return;
+        const F = a.foot, small = a.on, e = small ? a.k.length_m * a.size * 0.2 : clamp(a.k.length_m * 0.28, 1.2, 6);
+        if (!force && Math.hypot(a.x - F.x, a.z - F.z) < (small ? 0.12 : 0.9) && !(small && Math.abs(wrap(a.hd - F.hd)) > 0.2)) return;
+        // (a lizard lies on what is under its belly from end to end, a perch too)
+        if (small) {
+            const s = Math.sin(a.hd), c = Math.cos(a.hd), w = e * 0.4, at = (on, off) => small(a.x + s * on + c * off, a.z + c * on - s * off), h = at(0, 0), f = at(e, 0), b = at(-e, 0), l = at(0, w), r = at(0, -w), up = (f - b) / (2 * e), side = (l - r) / (2 * w);
+            F.gx = up * s + side * c; F.gz = up * c - side * s; F.x = a.x; F.z = a.z; F.hd = a.hd; F.h = Math.max(h, (f + b) / 2, (l + r) / 2); F.deep = 0; return;
+        }
         const h = C.ground(a.x, a.z), w = C.water(a.x, a.z);
         F.gx = (C.ground(a.x + e, a.z) - C.ground(a.x - e, a.z)) / (2 * e); F.gz = (C.ground(a.x, a.z + e) - C.ground(a.x, a.z - e)) / (2 * e);
         F.x = a.x; F.z = a.z; F.h = h; F.deep = w === null ? 0 : w - h;
@@ -90,7 +98,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     function stand(a, dt) {
         footing(a);
         const F = a.foot, y = F.h + F.gx * (a.x - F.x) + F.gz * (a.z - F.z), k = Math.min(1, dt * 6), s = Math.sin(a.hd), c = Math.cos(a.hd), T = a.k.ways.tilt;
-        a.y = Math.abs(y - a.y) > 3 ? y : a.y + (y - a.y) * Math.min(1, dt * 10);
+        a.y = Math.abs(y - a.y) > 3 || dt >= 1 ? y : a.y + (y - a.y) * Math.min(1, dt * 10);
         const up = Math.atan(F.gx * s + F.gz * c) * T, side = Math.atan(F.gx * c - F.gz * s) * T;
         a.pitch += (-clamp(up, -0.5, 0.5) - a.pitch) * k; a.roll += (clamp(side, -0.4, 0.4) - a.roll) * k;
     }
@@ -427,7 +435,9 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     }
 
     // ---------- all together ----------
-    for (const q of herds) { const k = kinds.get(q.species); if (!k) continue; if (k.air) makeFlight(q); else if (k.water) makeDeep(q); else makeHerd(q); }
+    const lizards = makeLizards(D, { R: RL, W, C, art, setClip, say, animal, footing, stand, hx, species: id => SPECIES[id] });
+    W.perches = lizards.perches.list; W.surface = lizards.perches.height;
+    for (const q of herds) { const k = kinds.get(q.species); if (!k) continue; if (k.ways.lizard) lizards.makeGroup(q, share); else if (k.air) makeFlight(q); else if (k.water) makeDeep(q); else makeHerd(q); }
     // one step of dt seconds. P: the aircraft from the island's middle, { x, y, z, vx, vy, vz, speed, power (0 to 1), bank (radians,
     // + to the right), parked }, or null with none near. eye: where it is watched from: a herd more than 1200 m from it is moved
     // only every fourth step, four steps' worth at once
@@ -442,7 +452,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         return W.events;
     };
     function stepHerd(H, dt, P) {
-        if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
+        // (W.foot: where someone is on foot, { x, z }, or null)
+        if (H.lizard) lizards.step(H, P, W.foot, dt); else if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
         else {
             mind(H, P, dt);
             if (H.id === "hunter") hunt(H, P, dt);

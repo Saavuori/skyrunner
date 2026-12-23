@@ -108,11 +108,16 @@ def unwrap(id_, D):
     for c in np.unique(ch):
         k = ch == c; s = np.sqrt(a3[k].sum() / max(a2[k].sum(), 1e-9)) * D.DENSITY.get(names[c], 1.0)
         mid = uv[k].mean((0, 1)); uv[k] = (uv[k] - mid) * s * 20 + mid
-    L.foreach_set('vector', (uv / [w, h]).astype('f').ravel())
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method='ANY', scale=True, margin_method='FRACTION', margin=0.006, shape_method='CONCAVE')
-    bpy.ops.object.mode_set(mode='OBJECT')
-    L = m.uv_layers[0].uv; L.foreach_get('vector', b := np.zeros(len(m.loops) * 2, 'f')); uv = b.reshape(-1, 3, 2)
+    # packed from each of the definition's starting turns (TURNS, degrees), the fullest kept: long charts pack very differently
+    best = -1
+    for a in getattr(D, 'TURNS', (0,)):
+        c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); m.uv_layers[0].uv.foreach_set('vector', (uv @ np.array([[c, s], [-s, c]]) / [w, h]).astype('f').ravel())
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method='ANY', scale=True, margin_method='FRACTION', margin=getattr(D, 'MARGIN', .006), shape_method='CONCAVE')
+        bpy.ops.object.mode_set(mode='OBJECT')
+        L = m.uv_layers[0].uv; L.foreach_get('vector', b := np.zeros(len(m.loops) * 2, 'f')); u2 = b.reshape(-1, 3, 2); e1, e2 = u2[:, 1] - u2[:, 0], u2[:, 2] - u2[:, 0]; full = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum()
+        if full > best: best, keep = full, u2.copy()
+    uv = keep
     p = uv * [w, h]; e1, e2 = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]; a2 = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) / 2
     print(id_, 'uv range', uv.min((0, 1)), uv.max((0, 1)), f'fill {a2.sum() / w / h:.2f}', 'px per metre by chart',
           {names[c]: int(np.sqrt(a2[ch == c].sum() / (a3[ch == c].sum() / 2))) for c in np.unique(ch)})

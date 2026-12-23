@@ -2,7 +2,7 @@
 // Plain data, no logic. What each animal is (its size, speeds, clips, senses, voice) comes with its art, in
 // assets/creatures/creatures.json; an island says which live there and where (src/data/epic.js herds, haunts, trails);
 // this says how they go about it (src/world/herds.js) and what each graphics tier draws (src/world/creatures.js).
-export const VERSION = 1;
+export const VERSION = 2;
 
 // The species, by their art's names, and the ways each differs from the rest:
 //   nerve   how it takes an aircraft: "calm" bunches and calls, walks off only from a very low pass; "stand" turns to face
@@ -13,6 +13,11 @@ export const VERSION = 1;
 //   see     how near (m) an aircraft must come to have seen one, for the finds
 //   neck    how far (radians) the head and neck turn to either side to watch something, and how fast (radians a second)
 //   feet    how many footfalls a stride, for the sound
+// The big lizards (src/life/lizards.js) take things their own way: "slip" makes off to the water one after another; "hold"
+// stays, turns to face you, hisses and may rush, stopping short. They also have
+//   sizes   the least and the greatest, × the art's own; coats: the two colours their pictures are multiplied by, each animal
+//           somewhere between them
+//   lizard  low: how high (m) over the sea they lie at least; span: how far (m) to each side the ground must be fit to lie on
 export const SPECIES = {
     sauropod: { nerve: "calm", rest: [150, 330], still: [9, 26], tilt: 1, see: 420, feet: 4, neck: [1.0, 0.45], voice: { kind: "low", hz: 46, secs: 4.2 } },
     sauropod_young: { nerve: "calm", rest: [150, 330], still: [6, 16], tilt: 1, see: 200, feet: 4, neck: [1.0, 0.8], voice: { kind: "low", hz: 88, secs: 2.4 } },
@@ -23,6 +28,9 @@ export const SPECIES = {
     runner: { nerve: "curious", rest: [50, 130], still: [2, 7], tilt: 0.5, see: 160, feet: 2, neck: [1.25, 2.6], voice: { kind: "bark", hz: 420, secs: 0.9 } },
     skysail: { nerve: "none", rest: [60, 120], still: [6, 12], tilt: 0, see: 400, feet: 0, neck: [0, 0], voice: { kind: "croak", hz: 310, secs: 1.1 } },
     marine: { nerve: "dive", rest: [60, 120], still: [6, 14], tilt: 0, see: 260, feet: 0, neck: [0, 0], voice: { kind: "moan", hz: 96, secs: 2.6 } },
+    dragon: { nerve: "hold", rest: [200, 400], still: [9, 26], tilt: 1, see: 70, feet: 4, neck: [0.85, 0.9], voice: { kind: "hiss", hz: 90, secs: 2.6 }, sizes: [0.8, 1.1], coats: [[0.84, 0.86, 0.9], [1.14, 1.0, 0.86]], lizard: { low: 0.7, span: 1.1 } },
+    iguana: { nerve: "slip", rest: [200, 400], still: [6, 20], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 160, secs: 0.5 }, sizes: [0.74, 1.12], coats: [[0.86, 1.0, 0.92], [1.16, 1.0, 0.74]], lizard: { low: 0.4, span: 0.5 } },
+    iguana_shore: { nerve: "slip", rest: [200, 400], still: [7, 24], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 130, secs: 0.6 }, sizes: [0.72, 1.12], coats: [[0.82, 0.88, 0.94], [1.24, 1.0, 0.88]], lizard: { low: 0.35, span: 0.5 } },
 };
 
 // Herds.
@@ -45,6 +53,19 @@ export const ESCORT = { wake: 650, most: 43, leave: 50, off: [21, 3.5, 3], stay:
 // The marine reptiles: seconds under and at the surface; how near (m) and low an aircraft sends them down
 export const DEEP = { under: [45, 110], up: [50, 110], scare: 110, depth: 3.6 };
 
+// The big lizards. How near a thing is to them is measured to someone on foot; an aircraft counts as this many times nearer
+//   craft   parked, standing with its engine running, on the ground or as low, and flying over
+//   steep   the slope they lie on at most; room: how far apart, × both their lengths; reach: how far (m) the water may be for
+//           them to run to it; deep, afloat: how deep it must be, × their length, to go under in and to swim; under: how deep (m)
+//           they go; swim: seconds before they do; hide: and before they come back
+//   hiss    seconds between a dragon's hisses while you stand near; rush: at which share of its warning distance it may come at
+//           you, how far (m) at most, how far short of someone on foot and of an aircraft it stops, seconds before another
+export const LIZARD = {
+    craft: { parked: 1, idling: 1.6, taxi: 2.2, flying: 3.5 },
+    steep: 0.55, room: 0.42, reach: 28, deep: 0.34, afloat: 0.13, under: 1.5, swim: [4, 8], hide: [24, 55],
+    hiss: [6, 11], rush: { at: 0.7, most: 2.6, short: 1.9, craft: 5.5, again: [15, 26] },
+};
+
 // What each tier draws: share of each herd; skinned: how many of the nearest are drawn with their skeletons, and within
 // what share of the art's distance; lod: the art's distances are multiplied by this; far: nothing beyond (m); shadows:
 // real ones within the near cascades (else a soft patch under each, which every tier has); wake: how near an island must be
@@ -53,3 +74,23 @@ export const TIERS = {
     high: { share: 1, skinned: 3, lod: 1, far: 3200, shadows: true, wake: 2500, pictures: 1 },
     balanced: { share: 0.55, skinned: 1, lod: 0.6, far: 2000, shadows: false, wake: 1500, pictures: 0.5 },
 };
+
+// ---------- the big lizards of the islands in reach ----------
+// The islands before the authored ones have a few animals too, with no trails and nowhere else to go: island: its number
+// (src/data/islands.js); the rest as an authored island has it (src/data/epic.js): places from the island's middle, x east,
+// z south; seed: where they start. On Home Key both are a short walk from an end of the strip
+export const NEARBY = [
+    {
+        island: 0, seed: 640,
+        haunts: { southbeach: { at: [-157, 353], r: 20, do: "rest" }, eastbeach: { at: [249, -355], r: 20, do: "rest" }, bungalow: { at: [56, -440], r: 20, do: "rest" } },
+        perches: [
+            { id: "searock", at: [-156.7, 356.9], hd: 0.39 }, { id: "searock", at: [-151.6, 357.2], hd: 1.9 }, { id: "searock", at: [-163.5, 358.4], hd: -0.8 },
+            { id: "driftlog", at: [248.4, -361.5], hd: 3.31 }, { id: "driftlog", at: [254, -348.6], hd: 3.75 },
+        ],
+        herds: [
+            { species: "iguana_shore", n: 7, haunts: ["southbeach"], stay: true },
+            { species: "iguana", n: 5, haunts: ["eastbeach"], stay: true },
+            { species: "dragon", n: 1, haunts: ["bungalow"], stay: true, spots: [[56, -440, 2.5]] },
+        ],
+    },
+];
