@@ -211,6 +211,7 @@ export const ISLES = [
     },
     {
         key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin",
+        land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
         blurb: "every chart leaves it white, with one note: no soundings",
         at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
         relief: [
@@ -220,12 +221,13 @@ export const ISLES = [
             { op: "flutes", x: 0, z: 0, n: 62, amp: 190, fine: 80 },
             // the Elder, the mountain in the middle of the valley's western half, and the hills at its feet
             { op: "horn", x: -1500, z: -500, h: 1240, r: 980, foot: 0.1, ribs: 3, turn: 30, pow: 1.6,
-                crag: { crown: 300, cap: 1085, pow: 1.55, gully: 210, fine: 80, ledge: [215, 0.66], arms: [[0, 0.82], [35, 1.22], [75, 0.8], [118, 0.92], [150, 1.18], [195, 0.78], [232, 1.02], [268, 1.25], [315, 0.84]], tops: [[10, -15, 1250, 150], [-88, 40, 1170, 105], [74, 62, 1125, 100], [-22, -118, 1100, 105], [-175, 92, 1030, 100], [150, 18, 1000, 95]] } },
-            { op: "horn", x: -2020, z: -160, h: 930, r: 720, foot: 0.1, ribs: 4, turn: 5, pow: 1.5 },
+                crag: { crown: 300, cap: 1085, pow: 1.55, gully: 125, fine: 30, ledge: [215, 0.52, 0.5], arms: [[0, 0.82], [35, 1.22], [75, 0.8], [118, 0.92], [150, 1.18], [195, 0.78], [232, 1.02], [268, 1.25], [315, 0.84]], tops: [[10, -15, 1250, 150], [-88, 40, 1170, 105], [74, 62, 1125, 100], [-22, -118, 1100, 105], [-175, 92, 1030, 100], [150, 18, 1000, 95]] } },
+            // round it: a rounded hill with a rock crown, a sharp crest with a saddle, and a tilted block whose long green back runs south
+            { op: "dome", x: -2020, z: -160, h: 800, r: 980, crown: [930, 210], humps: [[-330, 260, 520, 380], [240, 330, 470, 330]] },
             { op: "horn", x: -1080, z: -960, h: 900, r: 640, foot: 0.1, ribs: 3, turn: 70, pow: 1.5,
-                crag: { crown: 220, cap: 775, pow: 1.45, gully: 150, fine: 60, ledge: [170, 0.6], arms: [[10, 1.2], [60, 0.82], [105, 1.15], [160, 0.8], [215, 1.0], [262, 0.84], [310, 1.12], [345, 0.95]], tops: [[0, 0, 908, 110], [58, -64, 845, 82], [-62, 44, 812, 80], [104, -126, 750, 85]] } },
-            { op: "horn", x: -1960, z: -1010, h: 820, r: 640, foot: 0.1, ribs: 4, turn: 40, pow: 1.4 },
-            { op: "horn", x: -1130, z: 40, h: 640, r: 560, foot: 0.1, ribs: 3, turn: 15, pow: 1.4 },
+                crag: { crown: 220, cap: 775, pow: 1.45, gully: 90, fine: 24, ledge: [170, 0.5, 0.45], arms: [[10, 1.2], [60, 0.82], [105, 1.15], [160, 0.8], [215, 1.0], [262, 0.84], [310, 1.12], [345, 0.95]], tops: [[0, 0, 908, 110], [58, -64, 845, 82], [-62, 44, 812, 80], [104, -126, 750, 85]] } },
+            { op: "crest", path: [[-1470, -1540, 330, 380], [-1650, -1330, 690, 500], [-1790, -1190, 860, 540], [-1970, -1020, 500, 480], [-2170, -860, 790, 520], [-2470, -640, 330, 400]] },
+            { op: "tilt", x: -1330, z: 40, back: 158, face: 1.9, wide: 85, side: 0.95, slope: [[0, 590], [200, 470], [620, 385], [960, 60]] },
             { op: "horn", x: -900, z: -1700, h: 720, r: 760, foot: 0.1, ribs: 4, turn: 50, pow: 1.2 },
             { op: "horn", x: -2250, z: 900, h: 830, r: 860, foot: 0.1, ribs: 3, turn: 10, pow: 1.25 },
             { op: "horn", x: 1250, z: -2350, h: 430, r: 520, foot: 0.12, ribs: 5, turn: 15, pow: 1.1 },
@@ -236,7 +238,7 @@ export const ISLES = [
             { op: "rough", scale: 640, amp: 95 },
             { op: "bands", step: 92, k: 0.32, above: 150 },
             // the smooth slab in the north-eastern wall, cracked into buttresses and steps
-            { op: "crack", x: 2715, z: -2318, r: 430, gully: 30, size: 110, ledge: [52, 0.42], above: 40 },
+            { op: "crack", x: 2715, z: -2318, r: 430, gully: 38, size: 110, ledge: [46, 0.6], above: 40 },
             { op: "rough", scale: 140, amp: 12 },
             { op: "rolls", scale: 620, amp: 34 },
             // teeth of rock standing in the northern forest
@@ -296,7 +298,7 @@ export const ISLES = [
             { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 12, size: 24, wide: 1.2, strength: 0.1, kind: 2 },
         ],
         // elders: trees by themselves, far bigger than the rest: [x, z, how many times its kind's size]
-        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[-1175, 430, 150], [-1110, 590, 130], [-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },

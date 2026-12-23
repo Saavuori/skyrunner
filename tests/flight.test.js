@@ -1192,6 +1192,19 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("trees keep off the rock, and fallen stones off the strips and the herds' places", trees > 500 && onRock === 0 && stones > 100 && !bad.length, `${trees} trees, ${onRock} on rock; ${stones} boulders, ${[...new Set(bad)].join(", ") || "none in the way"}`);
     }
+    // a save holds the strip the aircraft stands on and no place on the ground, so a hill whose shape changes can't leave anybody in it or over it
+    {
+        const r = await page.evaluate(async () => {
+            const s = __sky, { migrate, normalize } = await import("/src/save.js"), { rideHeight } = await import("/src/flight/physics.js"), { islandOf } = await import("/src/world/islands.js"), keep = s.save.at, out = [];
+            for (const id of ["epic.blank.strip.bar", "epic.veilcrown.strip.ledge", "home.strip.00"]) {
+                const old = normalize(migrate({ version: 8, at: id, visited: ["home.strip.00", id], places: {}, coins: 5, pos: [-1500, 700, -500] }));
+                s.save.at = old.at; s.respawn(); const p = s.st.pos;
+                out.push({ id, at: old.at, off: p.y - rideHeight() - s.landH(islandOf(id), p.x, p.z), v: s.st.vel.length() });
+            }
+            s.save.at = keep; s.respawn(); return out;
+        });
+        check("an old save comes out standing on its strip, on every kind of ground", r.every(q => q.at === q.id && Math.abs(q.off) < 0.15 && q.v === 0), r.map(q => `${q.id} ${q.at === q.id ? "" : "became " + q.at + " "}${(q.off * 100).toFixed(1)} cm off the ground`).join(", "));
+    }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {
