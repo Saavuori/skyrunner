@@ -48,7 +48,7 @@ function approachCue(t) {
     if (shower) cues.push(`<span class="w">shower near the field</span>`);
     cues.push(`<span>flaps 30 · ${approachKt(MASS + st.cargo)} kt</span>`);
     setCue(cues.join(" "), t);
-    if (novice(2)) flash("On final", `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}`, 7);
+    if (novice(2)) final = { n: t.n, text: `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}` };
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 // The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,
@@ -68,7 +68,11 @@ export function remapPose(mp, turn) { mp(prev.pos); prev.q.premultiply(turn); }
 // and the count start again with every leg.
 const EXPLORE_STEPS = Math.round(CADENCE / STEP);
 let exploreN = 0, surveying = newSurvey();
-export function exploreReset() { exploreN = 0; surveying = newSurvey(); lookFrom = null; runs = {}; }
+export function exploreReset() { exploreN = 0; surveying = newSurvey(); lookFrom = null; runs = {}; chartedTill = -1; final = null; }
+// charting the strip you are heading for also starts the approach: the "Charted" message has its CHARTED_SECS (until
+// flight time chartedTill), and the approach's (final: for target n) waits until then
+const CHARTED_SECS = 5;
+let chartedTill = -1, final = null;
 // where the aircraft was at the last look for hidden things (src/finds.js)
 let lookFrom = null, runs = {};
 const seenHere = p => { const e = epicAt(p.x, p.z); return e ? seenOn(EL.views.get(e.key)) : null; };
@@ -93,7 +97,7 @@ function explore() {
     const dir = compass(bearing(hp.x, hp.z, pl.x, pl.z)), km = (Math.hypot(pl.x - hp.x, pl.z - hp.z) / 1000).toFixed(1);
     // a sighting waits its turn: not over another message, nor on the ground before the take-off
     if (f.lv === SIGHTED) { if (st.airT > 2 && msgT < 1) flash(`${kind[0].toUpperCase() + kind.slice(1)} sighted`, `${km} km ${dir}.${pl.rw ? ` Fly within ${(CHART.near / 1000).toFixed(1)} km of its coast below ${Math.round(CHART.maxAlt * 3.28 / 100) * 100} ft to chart it.` : ""} It is on your map now.`, 4); }
-    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, hp.x, hp.z); flash(`Charted: ${pl.name}`, `${pl.gen ? pl.tierName : TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, 5); }
+    else if (pl.rw) { const rw = pl.rw, s = landingSense(pl, hp.x, hp.z); flash(`Charted: ${pl.name}`, `${pl.gen ? pl.tierName : TYPE_NAMES[pl.type] ? TYPE_NAMES[pl.type] + " island" : pl.easy ? "Practice strip" : "Island"}, ${Math.round(rw.len)} m ${(SURF[rw.surf] || SURF.paved).name}${rw.slope ? `, ${Math.abs(rw.slope * 100).toFixed(1)}% slope` : ""}, runway ${rwyNum(pl, s)}/${rwyNum(pl, -s)}. On your map now.`, CHARTED_SECS); chartedTill = st.t + CHARTED_SECS; }
     else flash("Islet charted", "No airstrip on it. On your map now.", 3);
 }
 // a hidden thing found (src/finds.js record): its name, its line and what it paid
@@ -233,6 +237,8 @@ export function gameTick(dt) {
     }
     const t = target(), td = dist2(t);
     if (td < 2200 && hinted !== t.n && st.airT > 3 && level(save, t.id) >= CHARTED) { hinted = t.n; approachCue(t); }
+    // (dropped if by then you are down, or heading elsewhere)
+    if (final && st.t >= chartedTill) { if (final.n === t.n && st.airT > 0) flash("On final", final.text, 7); final = null; }
 }
 
 // other modules can read these, but only this one can assign them: they go through these setters

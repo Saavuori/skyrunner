@@ -33,6 +33,13 @@ For now the game is just flying: pick any aircraft, pick a place, and go. Delive
 - **Aircraft fly as built,** without upgrades, with an empty hold. The flight model is unchanged.
 - **Tests:** the full game's tests ask for the full game (`tests/mode.js`); free flying has its own, among them one that reads every screen, message and place panel for a word about money or freight. `tests/shots.js --only=free` draws its screens at desktop and phone size.
 
+## Tests on GitHub, and a lost message (23 December 2026)
+
+- **The tests run on GitHub** for every pull request, in seven parts side by side, and pass only if every check on the list
+  ran exactly once (docs/ARCHITECTURE.md, "The tests on GitHub").
+- **"Charted" is no longer lost:** charting the island you are heading for also starts the approach to it, and "On final" took
+  the message's place at once. It now comes after it, 5 seconds later.
+
 ## The horned animals far off have their bodies back (22 December 2026)
 
 - The furthest model of the horned animal was a head and shoulders with no body, legs or tail
