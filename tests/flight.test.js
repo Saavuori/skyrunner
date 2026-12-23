@@ -3466,7 +3466,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     {
         const gerr = [];
         let gpuBrowser = null, gp = null, via = "";
-        for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface", "--disable-gpu-compositing"] }],
+        for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface", ...(process.env.TMP_FLAG === "yes" ? ["--disable-gpu-compositing"] : [])] }],
             ["installed Chrome", { channel: "chrome", headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] }]]) {
             let b;
             try { b = await chromium.launch(opts); } catch (e) { continue; }

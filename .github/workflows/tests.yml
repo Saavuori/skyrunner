@@ -14,15 +14,16 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  diag:
+  part:
+    name: part 7 flag ${{ matrix.flag }} ${{ matrix.n }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        v: [flag, headed, newflag]
-        w: [plain, xvfb, mesa, both]
-        exclude: [{ v: headed, w: plain }, { v: headed, w: mesa }]
+        part: [7]
+        flag: ['yes', 'no']
+        n: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,16 +34,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm install --no-save --no-audit --no-fund playwright@1.66
           npx playwright install --with-deps chromium chromium-headless-shell
-      - run: |
-          case "$W" in xvfb|both) sudo apt-get install -y -q xvfb > /dev/null;; esac
-          case "$W" in mesa|both) sudo apt-get install -y -q mesa-vulkan-drivers > /dev/null;; esac
-          ls /usr/share/vulkan/icd.d || true
-          for n in 1 2; do
-            echo "@@ try $n"
-            case "$W" in xvfb|both) xvfb-run -a node tests/diag.js "$V";; *) node tests/diag.js "$V";; esac 2>&1 | grep -v dbus | cut -c1-500 | head -150
-          done
+      - name: A Vulkan driver, without which the WebGPU page has no canvas on a computer with no graphics card
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers
+      - name: The flight model, the game's rules, saves and assets
+        run: node tests/flight.test.js --part ${{ matrix.part }}/7 --out "$RUNNER_TEMP/part-${{ matrix.part }}.json"
         env:
-          V: ${{ matrix.v }}
-          W: ${{ matrix.w }}
-          DEBUG: pw:browser
+          TMP_FLAG: ${{ matrix.flag }}
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+      - name: This part's checks, for the last job
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.flag }}-${{ matrix.n }}
+          path: ${{ runner.temp }}/part-${{ matrix.part }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
