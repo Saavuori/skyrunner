@@ -40,7 +40,11 @@ export function jetAngle(E, M, lift, add, f, up) {
     // hands off: what holds the line; where the game helps with turns, also what holds the height in one of up to J.turn's bank
     const level = Math.sqrt(Math.max(0, 1 - f.y * f.y)), help = profile().turnCoord > 0 && up.y > 0.3 ? Math.max(up.y / Math.max(level, 0.1), J.turn) : 1;
     const n0 = level / Math.min(1, help), n = E > 0 ? n0 + (Math.max(J.g[1], n0) - n0) * E : n0 + (n0 - J.g[0]) * E;
-    const air = clamp((n * W / Math.max(lift, 1) - add - 0.25) / 5, -0.13, a);
+    // Slow, a held angle would trade speed for height and back, over and over. So the slower it is (the fewer g the wing can
+    // still make, from calm[1] down to calm[2]), the more a climb lowers the angle the stick can reach, and it settles instead
+    const can = (0.25 + 5 * J.angle[1] + add) * lift / W, slow = clamp((J.calm[1] - can) / (J.calm[1] - J.calm[2]), 0, 1);
+    const top = a - J.calm[0] * slow * Math.max(0, E) * Math.max(0, st.vel.y / Math.max(st.ias, 20));
+    const air = clamp((n * W / Math.max(lift, 1) - add - 0.25) / 5, -0.13, Math.max(top, 0));
     return ground + (air - ground) * st.law;
 }
 // st.law's step: over to the air's rule in J.ease s, back on the wheels in a fifth of it
