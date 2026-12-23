@@ -9,6 +9,8 @@ function fly() {
     let rw, up, was, fl, rate, brakes, held, flips;
     // the strip under this run: its surface, and its slope the way it is flown (+ uphill)
     function strip(plane = "runner", surf = "paved", grade = 0) {
+        // (the strip as it was before the aircraft is put on it: the last run may have tilted it)
+        if (was) Object.assign(rw, was);
         s.save.plane = plane; for (const k in s.save.up) s.save.up[k] = 0; s.save.assist = true; s.save.profile = "arcade"; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0);
         rw = s.islandOf(s.save.at).rw; was = was || { surf: rw.surf, slope: rw.slope, elev: rw.elev };
         const f = ax(0, 0, -1); up = f.x * rw.dx + f.z * rw.dz >= 0 ? 1 : -1;
@@ -77,14 +79,15 @@ function fly() {
         return { grade, moved, v, taxi, stop: n / 60, why: why() };
     });
     // on the water: no brakes, whatever the throttle does
-    { strip("tide"); const is = s.island(0); let x = is.x, z = is.z; for (let r = 1500; r < 6000 && s.groundAt(is.x + r, is.z) > -12; r += 100) x = is.x + r + 300; st.pos.set(x, 1.1, z); st.vel.set(0, 0, 0); st.q.set(0, 0, 0, 1); st.wheels = 0; st.airT = 0; st.gear = st.gearTo = 0; s.autoReset(true); brakes = 0;
+    { strip("tide"); const is = s.island(0); let r = 1500; const z = is.z; while (r < 6000 && s.groundAt(is.x + r, z) > -12) r += 100; const x = is.x + r + 300; st.pos.set(x, 1.1, z); st.vel.set(0, 0, 0); st.q.set(0, 0, 0, 1); st.wheels = 0; st.airT = 0; st.gear = st.gearTo = 0; s.autoReset(true); brakes = 0;
       for (let i = 0; i < 600; i++) { st.thr = i < 300 ? 0 : 0.3; tick(0, 0); } out.water = { afloat: st.afloat, brakes, v: st.vel.length(), why: why() }; }
     // low and level with less than full power, no landing in mind: the flaps stay in
     { strip(); st.pos.set(rw.x, rw.elev + 180, rw.z); st.vel.set(0, 0, -95 / KT); st.q.set(0, 0, 0, 1); st.wheels = 0; st.airT = 10; st.parked = false; s.autoReset(true); st.flapPos = 0; st.thr = st.rpm = 0.45; const y = st.pos.y; let m = 0;
       for (let i = 0; i < 60 * 40; i++) { tick(-0.15 * st.vel.y + 0.01 * (y - st.pos.y) - 1.2 * st.w.x, -3 * roll()); m = Math.max(m, st.flapPos); } out.cruise = { flap: m, kt: st.ias * KT, why: why() }; }
-    // the same flight at three frame rates: off with full power, a turn of the throttle in the air
+    // the same flight at three frame rates: off with full power, down with little (in Pilot: Arcade's helping hands on the
+    // rudder look once a frame)
     out.same = [30, 60, 144].map(fps => {
-        strip(); for (let i = 0; i < 26 * fps; i++) { const t = i / fps; st.thr = t < 1 ? 0 : t < 14 ? 1 : t < 22 ? 0.2 : 0.8; s.stick.x = 0; s.stick.y = t < 6 ? 0 : t < 14 ? 0.3 : -0.05; s.tick(1 / fps); if (why()) return { why: why() }; }
+        strip("twin"); s.save.profile = "pilot"; for (let i = 0; i < 26 * fps; i++) { const t = i / fps; st.thr = t < 1 ? 0 : t < 14 ? 1 : t < 22 ? 0.2 : 0.8; s.stick.x = 0; s.stick.y = t < 6 ? 0 : t < 14 ? 0.3 : -0.05; s.tick(1 / fps); if (why()) return { why: why() }; }
         return { p: [st.pos.x, st.pos.y, st.pos.z], flap: st.flapPos, set: st.flaps, kt: st.ias * KT };
     });
     Object.assign(rw, was); s.auto.on = false;
@@ -99,8 +102,8 @@ function judge(o, check) {
     check("the brakes come on once, bounce or not", L.every(([, q]) => q.flips === 1), L.map(([k, q]) => `${k} ${q.flips}`).join(", "));
     check("the landing flaps are out in time, and never jump", L.every(([, q]) => q.flap > 1.9 && q.rate < RUN) && o.off.every(q => q.rate < RUN), `at the touchdown ${L.map(([k, q]) => `${k} ${f(q.flap)}`).join(", ")}; fastest ${f(Math.max(...L.map(([, q]) => q.rate), ...o.off.map(q => q.rate)), 2)} notches a second`);
     check("a touch-and-go rolls on: power lets the brakes go", o.go.every(q => !q.why && q.off && q.gone <= 2 && q.flap < 1.2), o.go.map(q => `${q.p}: ${q.why || `braked ${f(q.braked / 60)} s, then ${q.gone} frames with power, ${f(q.h, 0)} m up 8 s later`}`).join("; "));
-    check("parked at idle it stays put on any slope, and taxies on a little power", o.hold.every(q => !q.why && q.moved < 0.3 && q.v > 1.5 && q.taxi <= 1 && q.stop < 8), o.hold.map(q => `${f(q.grade * 100)}%: ${f(q.moved, 2)} m in a minute, ${f(q.v)} m/s, stopped in ${f(q.stop)} s`).join("; "));
-    check("no brakes on the water, no flaps in the cruise", !o.water.why && o.water.afloat > 0 && o.water.brakes === 0 && !o.cruise.why && o.cruise.flap === 0, `afloat ${o.water.afloat}, ${f(o.water.v)} m/s, braked ${o.water.brakes} frames; ${f(o.cruise.kt, 0)} kt at 180 m: flap ${f(o.cruise.flap, 2)}`);
+    check("parked at idle it stays put on any slope, and taxies on a little power", o.hold.every(q => !q.why && q.moved < 0.3 && q.v > 1.5 && q.taxi <= 1 && q.stop < 8), o.hold.map(q => `${f(q.grade * 100)}%: ${f(q.moved, 2)} m in a minute, ${f(q.v)} m/s, stopped in ${f(q.stop)} s${q.why ? ", " + q.why : ""}`).join("; "));
+    check("no brakes on the water, no flaps in the cruise", !o.water.why && o.water.afloat > 0 && o.water.brakes === 0 && !o.cruise.why && o.cruise.flap === 0, `${o.water.why || o.cruise.why || ""}afloat ${o.water.afloat}, ${f(o.water.v)} m/s, braked ${o.water.brakes} frames; ${f(o.cruise.kt, 0)} kt at 180 m: flap ${f(o.cruise.flap, 2)}`);
     const [a, b, c] = o.same, d = (p, q) => Math.max(...p.p.map((v, i) => Math.abs(v - q.p[i])), Math.abs(p.flap - q.flap), Math.abs(p.set - q.set));
     check("the automatic flaps and brakes are the same at 30, 60 and 144 fps", !o.same.some(q => q.why) && d(a, b) < 1e-6 && d(a, c) < 1e-6, o.same.some(q => q.why) ? o.same.map(q => q.why).join() : `${f(d(a, b), 9)} and ${f(d(a, c), 9)} apart, flap ${f(a.flap, 2)} at ${f(a.kt, 0)} kt`);
 }

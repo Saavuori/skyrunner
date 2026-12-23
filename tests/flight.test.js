@@ -3452,6 +3452,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.clumps = s.world.cover.info().clumps; out.max = T.max;
                 // far from home: the generated land's meadows (the temperate heartland), low over the ground
                 const W = s.world, b = W.findBiome("temperate"), p = W.along(b.km, b.deg);
+                s.auto.on = false; s.autoReset(true);   // (nobody flies: the flaps as they were left, so it looks at the same meadow)
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 5, 0, 30);
                 for (let i = 0; i < 300; i++) { run(1); await new Promise(r => setTimeout(r, 5)); }
                 for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
