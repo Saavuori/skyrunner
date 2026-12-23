@@ -245,7 +245,7 @@ function frame0(now) {
     plane.position.copy(pos); plane.quaternion.copy(q);
     // the blades fade into a blurred disc as the propeller speeds up
     const ps = state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
-    discMat.opacity = blur * 0.85;
+    discMat.opacity = blur * 0.85; discMat.visible = blur > 0;   // (a clear disc would still cost its draws)
     const tt = now / 1000;
     // control surfaces, gear legs on their springs, wheels rolling, propellers, strobes and beacon, the lamps' glow
     const S = POSE;
