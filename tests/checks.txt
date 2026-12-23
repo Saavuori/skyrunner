@@ -235,6 +235,7 @@ floats: on its side it capsizes, dropped hard it breaks
 a wheeled aircraft ditches on the wave, not at height zero
 a wake behind the floats
 the flying boat floats level on its hull and sponsons, and rides a rough sea
+the water meets the floating hull where its waterline is drawn
 it leaves the water in every sea, sooner than on floats
 no porpoising on the step, hands off or flown
 it lands on the water with its wheels left up

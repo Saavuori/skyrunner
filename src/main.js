@@ -12,6 +12,7 @@ import { CF } from "./render/cloudfield.js";
 import { VC } from "./render/vclouds.js";
 const _sv = new THREE.Vector3();
 import * as devmode from "./devmode.js";
+import { lineFrame, lineNow, noLine } from "./render/waterline.js";
 import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
@@ -183,6 +184,11 @@ function seaSoundFrame(dt) {
 function waterFrame(dt) {
     // (over a lake on an authored island: its level)
     const lake = state === "fly" ? freshLevel(st.pos.x, st.pos.z) : null;
+    // the line where a floating hull meets the water, at the height the water is drawn (Balanced's sea is flat)
+    if (SP.hull && st.afloat && !st.wheels && state === "fly") {
+        const h = lake !== null ? () => lake : seaDetail().moved ? (x, z) => seaHeight(groundAt, x, z, seaT) : () => 0;
+        lineFrame(st.pos, _sr.set(1, 0, 0).applyQuaternion(st.q), h, Math.hypot(st.vel.x, st.vel.z), SP.hull.spray, seaT, fxNow().ao);
+    } else if (state !== "paused") noLine();
     if (state !== "fly" || (lake === null && (st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0))) return;
     const { pos, vel, q } = st, V = Math.hypot(vel.x, vel.z);
     _sf.set(0, 0, -1).applyQuaternion(q);
@@ -401,7 +407,7 @@ function objectsIn(fn) {
 window.__sky = {
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
-    sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
+    sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, line: lineNow, lineStep: () => waterFrame(0), frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
     // free flying (src/mode.js): whether it is on, and its chooser
     FREE, free: { starts, flyNow, open: openFly, sync: syncPicker },
     AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },

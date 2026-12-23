@@ -4,6 +4,7 @@ import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.j
 import { cloudShade, fogDensity, hazeColor, skyColor, skyUniforms, srgbOut } from "./sky.js";
 import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { SEA } from "../data/sea.js";
+import { hullWater } from "./waterline.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
 // ---------- sea: the simulated waves (world/waves.js) drawn: their shape, their light, their foam, the shore ----------
@@ -288,8 +289,10 @@ const seaMaterial = ({ displace, waves }) => {
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     const foamAll = lace(clamp(max(max(foam, line), max(caps, wake)), 0, 1));
     const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
+    // round a floating hull: darker water, and a broken line of foam
+    const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, vec3(0.02, 0.05, 0.07), hull.y), vec3(0.91, 0.95, 0.98).mul(shade.mul(0.25).add(0.75)), hull.x), a3 = max(a2, max(hull.x, hull.y));
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col3, hazeColor(V.negate()), f)), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false });
     if (positionNode) m.positionNode = positionNode;
     return m;
 };

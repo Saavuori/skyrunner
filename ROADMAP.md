@@ -21,6 +21,10 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Tide Runner lies in the water (24 December 2026)
+
+From a little way off the flying boat looked as if it stood on the sea, though its keel was 20 cm under. Now the water shows where it meets the hull, on the sea and on lakes: a thin broken line of foam, darker water close in, and a wet edge up the hull. The foam widens as the boat gets under way and gives over to the bow wave.
+
 ## Things to come upon (23 December 2026)
 
 Islands with somebody's traces on them, and small life on their shores. Nothing to collect, no missions: only to fly past, look at and wonder about.
