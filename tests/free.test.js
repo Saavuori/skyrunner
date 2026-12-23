@@ -248,6 +248,20 @@ async function freeTest(browser, base, check, openGame) {
     check("switched to the full game, everything is still there", !full.free && full.coins === 1375 && full.engine === 2 && full.job && full.job.crates === 3 && full.plane === "runner" && full.owned === 1 && full.visited === 5 && full.finds === 0 && full.trips === 19,
         `${full.coins} coins, engine ${full.engine}, ${full.job && full.job.crates} crates for ${full.job && full.job.to}, ${full.trips} deliveries`);
     check("and free flying goes on where it was", again.plane === "twin" && again.at === "home.strip.easy.03" && again.finds === 1 && again.coins === 0, `the ${again.plane} at ${again.at}, ${again.finds} secret`);
+    // another slot and back, then everything found here forgotten: the full game's save still as it was
+    await p.evaluate(helpers);
+    const slots = await p.evaluate(async () => {
+        const s = __sky, out = {};
+        await s.ready; for (const d of document.querySelectorAll("details")) d.open = true;
+        F.click("#bSlot1"); out.two = { at: s.save.at, finds: s.save.finds.length, plane: s.save.plane };
+        F.click("#bSlot0"); out.one = { at: s.save.at, finds: s.save.finds.length, plane: s.save.plane };
+        F.click("#bPlay"); F.click("#pause"); F.click("#bReset"); F.click("#bReset");
+        out.fresh = { at: s.save.at, finds: s.save.finds.length, visited: s.save.visited.length, state: s.state, starts: s.free.starts().find(([g]) => g === "Islands")[1].length };
+        out.slot = localStorage.getItem("skyrunner-v2-slot0");
+        return out;
+    });
+    check("slots and starting afresh leave the full game alone", slots.two.finds === 0 && slots.two.at === "home.strip.00" && slots.one.finds === 1 && slots.one.plane === "twin" && slots.fresh.finds === 0 && slots.fresh.visited === 1 && slots.fresh.state === "fly" && slots.fresh.starts === 15 && slots.slot === fixture,
+        `slot 2 new, slot 1 as left; afresh: at ${slots.fresh.at}, ${slots.fresh.finds} secrets, ${slots.fresh.starts} islands to start from; the full game's save ${slots.slot === fixture ? "the same" : "CHANGED"}`);
     await p.context().close();
     check("no page errors in free flying", !errs.length, errs.join(" | ") || "none");
 }
