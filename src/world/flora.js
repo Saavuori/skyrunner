@@ -226,17 +226,18 @@ export function impostorMaterial(arr, nArr, U) {
 // every island's plants into the one impostor list
 function rebuildImpostors() {
     const I = FL.imp, own = [...FL.islands].filter(is => !is.ownImpostors), n = own.reduce((s, is) => s + is.flora.n, 0);
-    const P = new Float32Array(Math.max(1, n) * 4), Qa = new Float32Array(Math.max(1, n) * 4);
+    const P = new Float32Array(Math.max(1, n) * 4), Qa = new Float32Array(Math.max(1, n) * 4), La = new Float32Array(Math.max(1, n) * 4);
     let k = 0;
     for (const is of own) {
         const F = is.flora;
+        La.set(F.col, k * 4);
         for (let i = 0; i < F.n; i++, k++) {
             P[k * 4] = F.x[i]; P[k * 4 + 1] = F.y[i]; P[k * 4 + 2] = F.z[i]; P[k * 4 + 3] = I.size[F.kind[i]] * F.s[i];
             Qa[k * 4] = F.kind[i]; Qa[k * 4 + 1] = F.yaw[i]; Qa[k * 4 + 2] = F.tint[i]; Qa[k * 4 + 3] = F.keep[i];
         }
     }
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
-    I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4));
+    I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4)); I.geo.setAttribute("aL", new THREE.InstancedBufferAttribute(La, 4));
     const N = new Float32Array(Math.max(1, n)); let j = 0;
     for (const is of own) for (let i = 0; i < is.flora.n; i++) N[j++] = NO_LOD1[is.flora.kind[i]] ? 1 : 0;
     I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(N, 1));
@@ -257,7 +258,8 @@ export function floraAdd(is, L) {
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => cellOf(a) - cellOf(b)), start = new Int32Array(cx * cz + 1);
     for (const i of order) start[cellOf(i) + 1]++;
     for (let c = 0; c < cx * cz; c++) start[c + 1] += start[c];
-    Object.assign(F, { order: Int32Array.from(order), start, x0, z0, cx, cz, active: new Set() });
+    Object.assign(F, { order: Int32Array.from(order), start, x0, z0, cx, cz, active: new Set(), col: L.col });
+    if (!F.col) { F.col = new Float32Array(n * 4); for (let i = 0; i < n; i++) plantColour(F.kind[i], F.tint[i], F.col, i * 4); }
     is.flora = F;
     FL.islands.add(is);
     if (FL.on && !is.ownImpostors) rebuildImpostors();
@@ -358,7 +360,7 @@ export function floraStart() {
     return true;
 }
 // one plant as an impostor on its own, drawn with the impostors' material (for tests: does it match the model?)
-export function impostorProbe(kind, x, y, z, yaw = 0, I = FL.imp, noLod1 = NO_LOD1[kind]) {
+export function impostorProbe(kind, x, y, z, yaw = 0, I = FL.imp, noLod1 = NO_LOD1[kind], col = [1, 1, 1, 1]) {
     if (!FL.on) return null;
     const g = new THREE.InstancedBufferGeometry();
     for (const k of ["position", "uv"]) g.setAttribute(k, I.geo.attributes[k]);
@@ -366,6 +368,7 @@ export function impostorProbe(kind, x, y, z, yaw = 0, I = FL.imp, noLod1 = NO_LO
     g.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array([x, y, z, I.size[kind]]), 4));
     g.setAttribute("aQ", new THREE.InstancedBufferAttribute(new Float32Array([kind, yaw, 0.5, 0]), 4));
     g.setAttribute("aN", new THREE.InstancedBufferAttribute(new Float32Array([noLod1 ? 1 : 0]), 1));
+    g.setAttribute("aL", new THREE.InstancedBufferAttribute(new Float32Array(col), 4));
     g.instanceCount = 1;
     const m = new THREE.Mesh(g, I.mesh.material);
     m.frustumCulled = false;
