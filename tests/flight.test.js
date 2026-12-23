@@ -3215,7 +3215,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 sv.profile = F.profile; sv.plane = F.plane; for (const k of Object.keys(sv.up)) sv.up[k] = F.up[k] || 0; sv.at = "home.strip.00";
                 s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0);
                 const A = F.start;
-                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (k === "jet") Object.assign(st, A.jet); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else st[k] = A[k];
+                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else if (k === "jet") Object.assign(st, A.jet); else st[k] = A[k];
                 ph.windV.fromArray(F.windV); st.wheels = F.states[0][19];
                 const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => JSON.stringify(F.SP[k]) !== JSON.stringify(s.SP[k])).join();
                 for (let i = 0; i < F.steps && s.state === "fly"; i++) {
