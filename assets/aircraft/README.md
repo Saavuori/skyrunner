@@ -1,7 +1,7 @@
 # Sky Runner aircraft models
 
-Four original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
-No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`). Textures are kept as
+Five original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
+No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`). Textures are kept as
 files under `art/textures/` and are not packed into the .blend. Preview renders are in `docs/art/`.
 
 | file | size | visible tris | hidden-by-default tris | textures |
@@ -10,10 +10,12 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `bush.glb` | 1.46 MB | 53,449 | 57,444 | 16 WebP |
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
 | `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
+| `jet.glb` | 0.62 MB | 42,525 | 0 | 10 WebP |
 | `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
 | `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
+| `jet_lod1.glb` | 0.39 MB | 4,678 | 0 | 6 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -70,6 +72,12 @@ mirrored, so it turns the other way (model.js `twinProps[1].rotation.z -= …`).
 `AileronL/R` are at ±3.925, 0.794, 0.50 and `FlapL/R` at ±1.80, 0.738, 0.55; each flap has two pieces, inboard
 and outboard of the nacelle. `SpoilerL/R` are at ±2.18, 0.94, -0.65. Wingtips are at ±5.30. The twin has no
 `Floats`.
+
+**Jet (the Jet Runner).** `art/scripts/jet_build.py`, `jet_tex.py`, `jet_main.py`. No `Prop` and no upgrade parts. `GearR`, `GearL`
+and `GearN` carry `fold` (the turn that puts them away: the mains inwards into the wing's root, the nose wheel forwards), and `WellR`,
+`WellL`, `WellN` are the dark openings, shrunk away once the wheels are up. In the cabin `StickL`, `StickR`, `Throttle`, and
+beside it `FlapLever` and `BrakeLever`, turn about local X. The pilot's eye is at (-0.30, 0.62, -1.02); the tyres' bottoms are at
+y = -1.35 (mains) and -1.22 (nose), legs at full reach.
 
 **Tide (the flying boat).** Its own layout, in the same frame (`src/plane/frame.js` holds what the game needs to know of
 it); the tyre bottoms are at y -1.30. The common names mean the same things, with these differences and additions:

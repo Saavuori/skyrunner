@@ -47,7 +47,7 @@ export const AIRCRAFT = {
             strip: { stop: { paved: 164, gravel: 188, dirt: 196, grass: 206 }, good: 2.4, short: 1.75 },
             wheels: { up: 66, down: 60, low: 3, time: 1.8 },
             ride: 1.2, at: [[1.15, -1.35, 0.12], [-1.15, -1.35, 0.12], [0, -1.22, -2.5], [0, -0.45, 3.6]],
-            hard: [["Belly strike", 0, -0.62, -0.6], ["Tail strike", 0, -0.35, 3.2], ["Wingtip strike", 4.9, -0.12, 0.5], ["Wingtip strike", -4.9, -0.12, 0.5], ["Flipped over", 0, 1.75, 3.9], ["Flipped over", 0, 0.95, -1], ["Nosed in", 0, -0.45, -3.6]],
+            hard: [["Belly strike", 0, -0.62, -0.6], ["Tail strike", 0, -0.35, 3.2], ["Wingtip strike", 4.35, -0.12, 0.5], ["Wingtip strike", -4.35, -0.12, 0.5], ["Flipped over", 0, 1.75, 3.9], ["Flipped over", 0, 0.95, -1], ["Nosed in", 0, -0.45, -3.6]],
         },
         desc: "A small jet with two seats and one turbine: twice as fast as the others, and it climbs as if the hills were not there. Hands off, it flies straight on. The engine takes a few seconds to wake up, so think ahead; big flaps and air brakes bring it down onto the longer strips." },
 };

@@ -21,6 +21,23 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Jet Runner: a turbine jet (23 December 2026)
+
+A small jet for two, free to choose like the others: 289 kt flat out, a sustained climb of about 5,100 ft/min near 175 kt, 20
+minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft.js` `jet`).
+
+- **The stick asks for g.** Hands off, it goes on along its line at any speed; hard back is 4 g and no more, however fast. Slow, the
+  wing's angle is held short of the stall: with the stick hard back it mushes, wings level. No swing, no propeller's drag or wash.
+- **The turbine takes its time:** 3 s from idle to 90 %. In the air with the flaps at landing it idles faster and needs 1.8 s; the air
+  brakes stand out meanwhile, take up the push, and fold as the throttle opens. On the wheels it drops to ground idle.
+- **Low and slow, it warns** (seen and heard), from where the speed will be in 2 s and how fast it sinks for the height left. Full
+  power 1.5 s after the warning, from a glide at idle sinking 5 m/s: from 45 m it is saved with 6 m or more to spare, from 15 m with
+  1 to 3 m. Above about 5 m/s of sink, or later than that, it lands hard. A normal approach is silent.
+- **Strips:** it stops in 164 m of paved runway and 206 m of grass. The menu says "short" or "very short for this jet"; none is barred.
+- Its own model, panel (large figures for speed, height and engine), sound, and wheels that fold by speed. The folding is only drawn:
+  the flight model's wheels are always out, so nobody can land without them.
+- Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
+
 ## More power (23 December 2026)
 
 Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.
