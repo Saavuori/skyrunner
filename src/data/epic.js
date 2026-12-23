@@ -44,10 +44,22 @@
 //   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
-export const VERSION = 1;
+export const VERSION = 2;
 
 // how near the aircraft must be (m) before an island is built, and how far off it is let go
 export const BUILD = { near: 34000, drop: 42000 };
+
+// What the ground is made of (world/land.js), for every island; an island's own `land` changes some of it:
+//   hill        how far apart hills of another nature are (m): craggy or smooth, wooded or open
+//   turf        how steep (rise over run) turf still lies on a middling hill; craggy: how much less on the craggiest, and as much
+//               more on the smoothest; crest, hollow: how much less on a crest and more in a hollow; beds: the same in a hard and a
+//               soft bed; gully: in the gullies and on the ribs between; patch: from place to place; sheer: steeper than this it is
+//               always rock; soft: over how much steepness turf gives way to it
+//   bed, chute  how thick a bed of rock is, how wide a gully (m); knolls: how much rock breaks through turf, less the higher
+//   face, reach how steep a face drops stones, and how far down (nodes of the land map, some 12 m each) they lie
+//   open        how much of the steeper ground is open grass and not forest (0 none, 1 all)
+//   sun         the way to the early afternoon's sun: x east, z south (noon is due north here)
+export const LAND = { hill: 1150, turf: 1.3, craggy: 0.7, crest: 0.35, hollow: 0.4, beds: 0.4, gully: 0.65, patch: 0.2, sheer: 2.2, soft: 0.9, bed: 64, chute: 66, knolls: 0.16, face: 1.15, reach: 9, open: 0.6, sun: [-0.45, -0.89] };
 
 export const ISLES = [
     {
@@ -198,7 +210,7 @@ export const ISLES = [
 
     },
     {
-        key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir",
+        key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin",
         blurb: "every chart leaves it white, with one note: no soundings",
         at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
         relief: [

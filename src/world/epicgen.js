@@ -237,6 +237,7 @@ export function runJob(m, state) {
     switch (m.what) {
         case "tile": return buildTile(m.key, m.x0, m.z0, m.size, m.n);
         case "relief": return buildRelief(m.key, m.N, m.j0, m.j1);
+        case "land": return { out: epicIsle(m.key).C.land.rows(m.j0, m.j1) };
         case "woods": return buildWoods(m.key, m.x0, m.z0, m.size, m.under);
         case "solid": return buildSolid(m.key, m.i, m.cell);
         case "heights": state[m.key] = m.H; return {};
