@@ -64,6 +64,7 @@ def hard(lod):
 
 
 TRIS = (9600, 2400, 600, 150); REGION = (1024, 1024); DENSITY = {'head': 1.7, 'jaw': 1.4, 'frill': 1.15, 'frill_b': .8, 'palate': .8, 'tongue': .8, 'eye+': 2.5, 'eye-': .4, 'sole': .5, 'in_hind': .7, 'in_fore': .7, **{f'hoof{i}': .8 for i in range(4)}, **{f'nail{i}': .8 for i in range(4)}}
+FAR = 1.0      # the furthest model from the next one, by creature_mesh.far (the head's importance times this)
 BREATH = ((0, .25, 1.7), (1.05, 1.15, 1.0), .75)
 
 

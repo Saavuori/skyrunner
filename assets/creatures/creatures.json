@@ -753,8 +753,8 @@
      "lod": 3,
      "node": null,
      "herd_node": "horned_herd_LOD3",
-     "triangles": 230,
-     "vertices": 210,
+     "triangles": 156,
+     "vertices": 199,
      "to_m": 1600
     }
    ],
@@ -1865,8 +1865,8 @@
      "lod": 3,
      "node": null,
      "herd_node": "runner_herd_LOD3",
-     "triangles": 74,
-     "vertices": 112,
+     "triangles": 72,
+     "vertices": 82,
      "to_m": 420
     }
    ],
