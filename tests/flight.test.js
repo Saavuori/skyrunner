@@ -3210,9 +3210,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 sv.profile = F.profile; sv.plane = F.plane; for (const k of Object.keys(sv.up)) sv.up[k] = F.up[k] || 0; sv.at = "home.strip.00";
                 s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0);
                 const A = F.start;
-                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else st[k] = A[k];
+                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else if (k === "jet") Object.assign(st, A.jet); else st[k] = A[k];
                 ph.windV.fromArray(F.windV); st.wheels = F.states[0][19];
-                const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => F.SP[k] !== s.SP[k]).join();
+                const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => JSON.stringify(F.SP[k]) !== JSON.stringify(s.SP[k])).join();
                 for (let i = 0; i < F.steps && s.state === "fly"; i++) {
                     const u = F.controls[ci]; if (u && u[0] === i) { ci++; [, c.e, c.a, c.r, st.thr, st.flaps, st.spoil] = u; st.brake = !!u[7]; }
                     sys.ENGINES.simple.tick(h);
@@ -3226,7 +3226,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             Object.assign(sv, keep); s.spec(); s.refreshLand(); s.respawn(); ph.windV.set(0, 0, 0);
             return out;
         }, JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "golden-flights.json"), "utf8")));
-        check("the golden flights fly as stored", gf.length === 4 && gf.every(f => f.whole && f.worst < 1e-9 && !f.sp), gf.map(f => `${f.name}: ${f.whole ? "" : "cut short, "}worst ${f.worst.toExponential(1)}${f.sp ? ", spec() differs in " + f.sp : ""}`).join("; "));
+        check("the golden flights fly as stored", gf.length >= 8 && gf.every(f => f.whole && f.worst < 1e-9 && !f.sp), gf.map(f => `${f.name}: ${f.whole ? "" : "cut short, "}worst ${f.worst.toExponential(1)}${f.sp ? ", spec() differs in " + f.sp : ""}`).join("; "));
         // floats on a runway: they stand on their wheels where they are put, roll, and fly off
         const amph = await page.evaluate(() => {
             const s = window.__sky, st = s.st; s.save.up.floats = 1; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); st.brake = false;
