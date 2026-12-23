@@ -4,7 +4,7 @@ function fly() {
     const s = window.__sky, st = s.st, KT = 1.944, V3 = st.pos.constructor, out = {}, keep = JSON.stringify([s.save.plane, s.save.up, s.save.assist, s.save.profile]);
     const why = () => document.getElementById("crashWhy").textContent, cl = v => Math.max(-1, Math.min(1, v));
     function setup(profile = "arcade") {
-        s.save.plane = "jet"; for (const k in s.save.up) s.save.up[k] = 0; s.save.assist = profile === "arcade"; s.save.profile = profile; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0);
+        s.save.plane = "jet"; for (const k in s.save.up) s.save.up[k] = 0; s.save.assist = profile === "arcade"; s.save.profile = profile; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); st.t = 0;   // (the air's small bumps follow st.t: from 0 they are the same in every run)
         st.cargo = 0; for (const k in s.keys) delete s.keys[k]; s.stick.x = s.stick.y = 0; s.ctl.e = s.ctl.a = s.ctl.r = 0; st.trim = 0;
     }
     // open sea with nothing standing in it, for heights that mean something
@@ -22,7 +22,7 @@ function fly() {
         for (let n = 0; n < 9; n++) {
             setup(profile); const q = rw(), y0 = st.pos.y, x0 = q.x - q.dx * (q.len / 2 - 30), z0 = q.z - q.dz * (q.len / 2 - 30), yaw = Math.atan2(-q.dx, -q.dz), v = v0 / KT;
             st.pos.set(x0, y0 + 600, z0); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(q.dx * v, vs, q.dz * v); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.law = 1; st.ias = st.was = v; st.fall = 0; st.sinks = -vs; st.flaps = st.flapPos = 2; st.thr = 0; st.rpm = s.SP.jet.appr.rpm; st.appr = 1; was = vs; ay = 0;
-            for (let i = 0; i < 480; i++) { glide(); s.tick(1 / 60); }
+            for (let i = 0; i < 480 || i < 900 && Math.abs(st.vel.y - vs) > 0.1; i++) { glide(); s.tick(1 / 60); }   // (not in the middle of a bump)
             const e = kt - st.ias * KT; if (Math.abs(e) > 0.5 && n < 8) { v0 += e; continue; }
             const r = { from, kt: st.ias * KT, vs: st.vel.y, profile, how, lo: from }; st.pos.set(x0, y0 + from, z0); st.warn = false; let tw = null;
             for (let i = 0; i < 60 * 40; i++) {
@@ -63,7 +63,7 @@ function judge(o, check) {
     const f = (v, n = 1) => v == null || Number.isNaN(+v) ? "?" : (+v).toFixed(n), name = r => `${r.profile} stick ${r.how} ${f(r.kt, 0)} kt ${f(r.vs)} m/s: ` + (r.warnH === undefined ? "no warning" : `warned ${f(r.warnH, 0)} m, `) + (r.saved ? `lowest ${f(r.lo)} m` : `${r.crashed ? "crashed" : "touched down"} at ${f(r.hit)} m/s`);
     const high = o.save.filter(r => r.from === 45), low = o.save.filter(r => r.from === 15), real = o.save.every(r => Math.abs(r.vs - Math.round(r.vs)) < 0.2 && Math.abs(r.kt - 5 * Math.round(r.kt / 5)) < 2.5);
     // (6.6 m and more in still air; calm weather's bumps, a different few in every run, take up to 4 m of it)
-    check("the jet's low and slow warning: full power 1.5 s later saves it from 45 m, whatever the stick does", real && high.length === 16 && high.every(r => r.saved && r.lo > 2), high.filter(r => !r.saved || r.lo <= 2).map(name).join("; ") || `least height left ${f(Math.min(...high.map(r => r.lo)))} m`);
+    check("the jet's low and slow warning: full power 1.5 s later saves it from 45 m, whatever the stick does", real && high.length === 16 && high.every(r => r.saved && r.lo > 2), (real ? "" : "a start was not as asked: " + o.save.map(r => `${f(r.kt)} kt ${f(r.vs, 2)}`).join(", ")) + high.filter(r => !r.saved || r.lo <= 2).map(name).join("; ") || `least height left ${f(Math.min(...high.map(r => r.lo)))} m`);
     check("from 15 m sinking 5 m/s it is saved, or at worst lands hard on its wheels", low.length === 12 && low.every(r => r.warnH !== undefined && !r.crashed && (r.saved || r.hit < 5)), low.map(name).join("; "));
     check("a proper approach is not warned about", o.quiet.every(q => q.n === 0 && Math.abs(q.kt - 65) < 6), o.quiet.map(q => `${q.n} frames warned, ${f(q.kt, 0)} kt`).join("; "));
     check("the jet is fast and climbs", o.top.state === "fly" && o.top.kt > 270 && o.top.kt < 300 && o.climb.fpm > 4500 && o.climb.fpm < 6500, `${f(o.top.kt, 0)} kt flat out, ${f(o.climb.fpm, 0)} ft/min at ${f(o.climb.kt, 0)} kt`);
