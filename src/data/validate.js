@@ -78,6 +78,7 @@ export function validateContent(C = CONTENT) {
             J.save.forEach((v, i) => n(`save[${i}]`, v, 0, 1)); n("brake.cd", J.brake.cd, 0, 0.5); n("brake.lift", J.brake.lift, 0, 1); n("brake.dump", J.brake.dump, 0, 1); n("flap.cd", J.flap.cd, 0, 0.2); n("flap.kt", J.flap.kt, 60, 300);
             n("warn.slow", W.slow, 1.05, 1.39); n("warn.sink[0]", W.sink[0], 1, 10); n("warn.sink[1]", W.sink[1], 0, 40); n("warn.lead", W.lead, 0, 5); n("warn.over", W.over, 0.05, 5); n("warn.low[1]", W.low[1], 0, 20); n("warn.low[0]", W.low[0], W.low[1], 40); n("warn.high", W.high, 30, 500); n("warn.rpm", W.rpm, 0.1, 1);
             for (const s of Object.keys(C.islands.SURFACES)) if (s !== "rough") n(`strip.stop.${s}`, J.strip.stop[s], 50, 1000);
+            n("wheels.up", J.wheels.up, 20, 120); n("wheels.down", J.wheels.down, 20, J.wheels.up); n("wheels.low", J.wheels.low, 0, 30); n("wheels.time", J.wheels.time, 0.3, 10);
             n("strip.short", J.strip.short, 1, 5); n("strip.good", J.strip.good, J.strip.short, 8); n("ride", J.ride, 0.3, 3);
             if (!Array.isArray(J.at) || J.at.length !== 4) bad(`${w}.jet.at`, "needs the four contact points: right, left, nose, tail"); else J.at.forEach((p, i) => { if (p.length !== 3) bad(`${w}.jet.at[${i}]`, "needs x, y, z"); p.forEach((v, j) => n(`at[${i}][${j}]`, v, -10, 10)); });
             for (const [k, p] of (J.hard || []).entries()) { str(`${w}.jet.hard[${k}][0]`, p[0]); for (let j = 1; j < 4; j++) n(`hard[${k}][${j}]`, p[j], -10, 10); }

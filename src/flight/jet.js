@@ -69,3 +69,10 @@ export function warnStep(dt, V, wheels, stall) {
 }
 // st.law's step: over to the air's rule in J.ease s, back on the wheels in a fifth of it
 export function lawStep(dt, wheels) { st.law = clamp((st.law || 0) + (wheels > 0 ? -5 : 1) * dt / SP.jet.ease, 0, 1); }
+// The wheels see to themselves: away above W.up m/s, out again below W.down or near the ground, always out on it. Only
+// what is drawn (st.gear, 1 down to 0 up): the flight model's wheels are always there, so nobody can land without them.
+export function wheelsStep(dt) {
+    const W = SP.jet.wheels, V = st.ias;
+    if (st.wheels > 0 || V < W.down || heightOver() < W.low) st.gearTo = 1; else if (V > W.up) st.gearTo = 0;
+    st.gear = clamp(st.gear + clamp(st.gearTo - st.gear, -dt / W.time, dt / W.time), 0, 1);
+}

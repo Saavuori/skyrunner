@@ -3102,6 +3102,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
         { const { fly, judge } = require("./tide.js"); judge(await page.evaluate(fly), check); }
+        // the jet: its warning low and slow, its stick, turbine, brakes and folding wheels (tests/jet.js)
+        { const { fly, judge } = require("./jet.js"); judge(await page.evaluate(fly), check); }
         // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
         // a float target at 1,024 points and read back, against the model the floats ride
         const gpu = await page.evaluate(async () => {

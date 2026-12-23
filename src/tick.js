@@ -1,3 +1,4 @@
+import { wheelsStep } from "./flight/jet.js";
 import { Q, V3, clamp, noise } from "./util.js";
 import { FREE, MASS, SP, novice, persist, profile, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
@@ -160,6 +161,7 @@ export function gameTick(dt) {
     // the sea for this wind and weather, before the steps that ride it (world/seastate.js)
     syncSea(wind, wx.kind, wx.gust);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
+    if (SP.jet && state === "fly") wheelsStep(dt);
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
