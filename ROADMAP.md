@@ -21,6 +21,21 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Tide Runner lands without being thrown up (23 December 2026)
+
+A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw it as much as 15 m high. It then stalled and fell on its bow, now and then hard enough to break the hull.
+
+- **The cause** was the planing plates behind the bow: on a steep face each pushed with up to 7,000 N. They now push at most 2,000 N (the bow keeps its 7,000, to hold the nose up), the water gives less back to a hull on its way out of it and holds it when it rises faster than 2.2 m/s, and its pitching in the water is damped (`rise` in `src/data/hull.js`). The knock that breaks the hull is as it was.
+- **512 landings in each sea**, 16 headings and 32 moments in the waves, by a pilot who flares again after a hop:
+
+| | Hulls broken, before and now | Highest after the first touch, before and now | Take-off run, before and now |
+|---|---|---|---|
+| Fair | 0, 0 | 8.2 m, 1.4 m | 233 m, 242 m |
+| Scattered | 6, 0 | 11.9 m, 2.2 m | 230 m, 239 m |
+| Showers | 16, 0 | 13.1 m, 2.8 m | 216 m, 236 m |
+
+- **Two flight tests** (`tests/tide.js`): a wave face doesn't throw it into the air, and its bow doesn't dig in.
+
 ## Rocky hills (23 December 2026)
 
 The Blank's hills looked alike: one soft surface, rock wherever it was steep. Now one map says what lies where (`src/world/land.js`), and everything goes by it.
