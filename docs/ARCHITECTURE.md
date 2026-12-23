@@ -1011,7 +1011,7 @@ never shows as a line.
 
 **The sea.** One wave model (`world/waves.js`, numbers in `data/sea.js`) is what is drawn, what the floats ride and
 what is heard. `setSea` turns the flight's wind and weather into twelve trochoidal (Gerstner) waves: four of swell
-(height, length and bearing by weather, arriving at an angle to the wind) and eight of wind sea, whose significant
+(height, length, bearing and spread, `fan`, by weather, arriving at an angle to the wind) and eight of wind sea, whose significant
 height and peak period grow with the wind and the weather's fetch (`Hs = min(0.0016 U sqrt(F/g), 0.0246 U²)`,
 `Tp = 0.2857 (U F)^(1/3) / g^(2/3)`) and whose crests are sharpened up to a total steepness of `SEA.steep`. Each wave
 is `theta = k d·p − sqrt(g k) t + phase`; the height is the sum of `a cos theta`, the water moves `−q a d sin theta`
