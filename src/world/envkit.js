@@ -90,13 +90,14 @@ const SHARED_NAME = /^(veg|flora|trees)\./;
 const MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap"];
 // Materials whose pictures are files of their own (assets/env/textures/<set>_color.webp and _normal.webp), not in the
 // models: the trees of assets/env/trees/. set: the picture; leaf: cards, cut out; rough: a bark's roughness
-const SETS = { "trees.Leaf": { set: "leaf_trees", leaf: true }, "trees.North": { set: "leaf_north", leaf: true }, "trees.Bark": { set: "bark_trees", rough: 0.9 } };
-let sets = null;
-const wantSets = () => sets || (sets = Promise.all(Object.values(SETS).map(async S => {
-    const [c, n] = await Promise.all(["color", "normal"].map(k => wantAsset(`env.tex.${S.set}_${k}`)));
+const SETS = {
+    "trees.Leaf": { set: "leaf_trees", leaf: true }, "trees.North": { set: "leaf_north", leaf: true }, "trees.Bark": { set: "bark_trees", rough: 0.9 },
+    "veg.LeafB": { set: "leaf_biome", leaf: true }, "veg.BarkB": { set: "bark_biome", rough: 0.9 }, "veg.Bark": { set: "tree_bark", rough: 0.9 },
+};
+const wantSet = S => S.asked || (S.asked = Promise.all(["color", "normal"].map(k => wantAsset(`env.tex.${S.set}_${k}`))).then(([c, n]) => {
     for (const t of [c, n]) if (t) { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
     S.maps = c && { map: c, normalMap: n };
-})));
+}));
 function dressed(m) {
     const S = SETS[m.name];
     if (!S || m.map) return m;
@@ -202,7 +203,8 @@ const asked = new Map();
 export function wantKit(name, moving = []) {
     if (!asked.has(name)) asked.set(name, wantAsset("env." + name).then(async g => {
         if (!g) return null;
-        if (g.scene && Object.keys(SETS).some(n => { let has = false; g.scene.traverse(o => { if (o.isMesh && o.material.name === n) has = true; }); return has; })) await wantSets();
+        const bare = new Set(); if (g.scene) g.scene.traverse(o => { if (o.isMesh && SETS[o.material.name] && !o.material.map) bare.add(SETS[o.material.name]); });
+        await Promise.all([...bare].map(wantSet));
         try { const k = kitFrom(name, g, moving); KITS.set(name, k); return k; } catch (e) { console.warn(`scenery: ${name} couldn't be used: ${e.message}`); return null; }
     }));
     return asked.get(name);

@@ -104,16 +104,16 @@
       "path": "env/vegetation/tree_rainforest.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 744524
+      "version": 3,
+      "size": 229176
     },
     {
       "id": "env.tree_broadleaf",
       "path": "env/vegetation/tree_broadleaf.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 716648
+      "version": 3,
+      "size": 201304
     },
     {
       "id": "env.tree_birch",
@@ -136,8 +136,8 @@
       "path": "env/biome/tree_oak.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 789764
+      "version": 2,
+      "size": 274416
     },
     {
       "id": "env.tree_pine",
@@ -1669,8 +1669,8 @@
       "path": "env/impostors/tree_rainforest_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
-      "size": 55044
+      "version": 3,
+      "size": 44364
     },
     {
       "id": "env.imp.tree_rainforest.normal",
@@ -1678,16 +1678,16 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 47630
+      "version": 2,
+      "size": 32916
     },
     {
       "id": "env.imp.tree_broadleaf",
       "path": "env/impostors/tree_broadleaf_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
-      "size": 75888
+      "version": 3,
+      "size": 56286
     },
     {
       "id": "env.imp.tree_broadleaf.normal",
@@ -1695,8 +1695,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 57582
+      "version": 2,
+      "size": 39430
     },
     {
       "id": "env.imp.tree_birch",
@@ -1737,8 +1737,8 @@
       "path": "env/impostors/tree_oak_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 62934
+      "version": 2,
+      "size": 47426
     },
     {
       "id": "env.imp.tree_oak.normal",
@@ -1746,8 +1746,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 49214
+      "version": 2,
+      "size": 34960
     },
     {
       "id": "env.imp.tree_pine",
@@ -2288,7 +2288,7 @@
       "kind": "json",
       "lazy": true,
       "version": 3,
-      "size": 47889
+      "size": 50449
     },
     {
       "id": "creature.duckbill",
@@ -3699,7 +3699,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 34240
+      "size": 33182
     },
     {
       "id": "env.imp.tree_giant.normal",
@@ -3708,7 +3708,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 42726
+      "size": 42570
     },
     {
       "id": "env.tree_umbrella",
@@ -3724,7 +3724,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 43316
+      "size": 43274
     },
     {
       "id": "env.imp.tree_umbrella.normal",
@@ -3733,7 +3733,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 53690
+      "size": 53760
     },
     {
       "id": "env.tree_pole",
@@ -3874,7 +3874,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 58490
+      "size": 58458
     },
     {
       "id": "env.imp.tree_vines.normal",
@@ -3883,7 +3883,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 74046
+      "size": 74304
     },
     {
       "id": "env.tree_stilt",
@@ -4024,7 +4024,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 19918
+      "size": 19700
     },
     {
       "id": "env.imp.tree_dead.normal",
@@ -4033,7 +4033,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 22916
+      "size": 22808
     },
     {
       "id": "env.tree_oak_old",
@@ -4335,6 +4335,54 @@
       "color": false,
       "version": 1,
       "size": 533258
+    },
+    {
+      "id": "env.tex.tree_bark_color",
+      "path": "env/textures/tree_bark_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 78320
+    },
+    {
+      "id": "env.tex.tree_bark_normal",
+      "path": "env/textures/tree_bark_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 153268
+    },
+    {
+      "id": "env.tex.leaf_biome_color",
+      "path": "env/textures/leaf_biome_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 128554
+    },
+    {
+      "id": "env.tex.leaf_biome_normal",
+      "path": "env/textures/leaf_biome_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 101502
+    },
+    {
+      "id": "env.tex.bark_biome_color",
+      "path": "env/textures/bark_biome_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 196580
+    },
+    {
+      "id": "env.tex.bark_biome_normal",
+      "path": "env/textures/bark_biome_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 344494
     }
   ]
 }

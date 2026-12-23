@@ -166,5 +166,26 @@
   "height": 14.7,
   "radius": 9.6,
   "what": "a tall thorn tree, two flat plates of leaves one over the other"
+ },
+ "tree_rainforest": {
+  "LOD0": 2880,
+  "LOD1": 388,
+  "height": 24.0,
+  "radius": 13.2,
+  "what": "a rainforest tree"
+ },
+ "tree_broadleaf": {
+  "LOD0": 2480,
+  "LOD1": 344,
+  "height": 13.8,
+  "radius": 8.7,
+  "what": "a small broadleaf tree"
+ },
+ "tree_oak": {
+  "LOD0": 3440,
+  "LOD1": 476,
+  "height": 18.8,
+  "radius": 11.2,
+  "what": "an oak"
  }
 }

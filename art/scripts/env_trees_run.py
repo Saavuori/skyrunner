@@ -30,7 +30,7 @@ elif a[0] == 'web':
     C.coll(R.SC)
     names = a[1:] or list(T.BUILD)
     for n in names:
-        C.export(n, os.path.join(C.OUT, 'trees', n + '.glb'), tint=True, images=False)
+        C.export(n, os.path.join(C.OUT, 'biome' if n == 'tree_oak' else 'vegetation' if n in T.RELEAF else 'trees', n + '.glb'), tint=True, images=False)
     I.render_views(names, os.path.join(C.SCRATCH, "tree_views"))
 elif a[0] == 'quest':
     import env_flora_quest as Q

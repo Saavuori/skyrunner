@@ -137,31 +137,31 @@
    1024,
    512
   ],
-  "kb": 53.8,
+  "kb": 43.3,
   "views": [
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 27.898,
-  "quad_height_m": 27.898,
+  "quad_width_m": 26.384,
+  "quad_height_m": 26.384,
   "origin": "bottom centre of each half",
   "plant_top_m": 24.0,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
-   51.4,
-   77.2,
-   28.7
+   49.4,
+   80.0,
+   28.5
   ],
   "normal_file": "impostors/tree_rainforest_impostor_normal.webp",
-  "normal_kb": 46.5,
+  "normal_kb": 32.1,
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_file": "impostors/tree_rainforest_impostor_top.webp",
-  "top_kb": 63.9,
+  "top_kb": 45.6,
   "top_views": [
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 27.898,
+  "top_quad_m": 26.384,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_broadleaf": {
@@ -170,31 +170,31 @@
    1024,
    512
   ],
-  "kb": 74.1,
+  "kb": 55.0,
   "views": [
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 15.505,
-  "quad_height_m": 15.505,
+  "quad_width_m": 14.759,
+  "quad_height_m": 14.759,
   "origin": "bottom centre of each half",
   "plant_top_m": 13.79,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
-   65.0,
-   92.0,
-   32.5
+   61.4,
+   85.7,
+   29.8
   ],
   "normal_file": "impostors/tree_broadleaf_impostor_normal.webp",
-  "normal_kb": 56.2,
+  "normal_kb": 38.5,
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_file": "impostors/tree_broadleaf_impostor_top.webp",
-  "top_kb": 70.9,
+  "top_kb": 47.7,
   "top_views": [
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 15.505,
+  "top_quad_m": 14.759,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_flowering": {
@@ -335,31 +335,31 @@
    1024,
    512
   ],
-  "kb": 61.5,
+  "kb": 46.3,
   "views": [
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 23.918,
-  "quad_height_m": 23.918,
+  "quad_width_m": 22.577,
+  "quad_height_m": 22.577,
   "origin": "bottom centre of each half",
   "plant_top_m": 18.82,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
-   61.4,
-   90.9,
-   30.0
+   66.1,
+   88.1,
+   29.9
   ],
   "normal_file": "impostors/tree_oak_impostor_normal.webp",
-  "normal_kb": 48.1,
+  "normal_kb": 34.1,
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_file": "impostors/tree_oak_impostor_top.webp",
-  "top_kb": 75.7,
+  "top_kb": 50.8,
   "top_views": [
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 23.918,
+  "top_quad_m": 22.577,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_pine": {

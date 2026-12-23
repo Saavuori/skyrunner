@@ -9,23 +9,23 @@
  "habitat": "forest",
  "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
  "height_m": 13.786,
- "bounding_radius_m": 9.392,
+ "bounding_radius_m": 8.57,
  "bounding_centre_gltf": [
-  0.593,
+  0.868,
   6.884,
-  0.456
+  0.535
  ],
- "footprint_radius_m": 9.465,
+ "footprint_radius_m": 8.749,
  "bounds_gltf": {
   "min": [
-   -5.979,
+   -5.428,
    -0.017,
-   -6.615
+   -6.026
   ],
   "max": [
    7.165,
    13.786,
-   7.526
+   7.097
   ]
  },
  "lods": [
@@ -36,7 +36,7 @@
    "vertices": 4014,
    "materials": [
     "veg.Bark",
-    "veg.Leaf"
+    "trees.Leaf"
    ]
   },
   {
@@ -46,7 +46,7 @@
    "vertices": 1074,
    "materials": [
     "veg.Bark",
-    "veg.Leaf"
+    "trees.Leaf"
    ],
    "share_of_lod0": 0.41
   }
@@ -66,10 +66,10 @@
    "double_sided": false,
    "base_color_factor": null
   },
-  "veg.Leaf": {
-   "color": "../textures/leaf_clusters_color.png",
-   "normal": "../textures/leaf_clusters_normal.png",
-   "orm": "../textures/leaf_clusters_orm.png",
+  "trees.Leaf": {
+   "color": "../textures/leaf_trees_color.png",
+   "normal": "../textures/leaf_trees_normal.png",
+   "orm": "../textures/leaf_trees_orm.png",
    "alpha": "MASK",
    "alpha_cutoff": 0.5,
    "double_sided": true,
@@ -98,8 +98,8 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 15.505,
-  "quad_height_m": 15.505,
+  "quad_width_m": 14.759,
+  "quad_height_m": 14.759,
   "plant_top_m": 13.79,
   "origin": "bottom centre of each half",
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
@@ -107,12 +107,12 @@
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 15.505,
+  "top_quad_m": 14.759,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
   "mean_srgb": [
-   65.0,
-   92.0,
-   32.5
+   61.4,
+   85.7,
+   29.8
   ],
   "colour": "albedo: base colour only, no lighting or occlusion"
  }

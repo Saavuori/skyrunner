@@ -22,7 +22,10 @@
   "palm_bark_orm.png",
   "palm_frond_color.png",
   "palm_frond_normal.png",
-  "palm_frond_orm.png"
+  "palm_frond_orm.png",
+  "tree_bark_color.png",
+  "tree_bark_normal.png",
+  "tree_bark_orm.png"
  ],
  "kinds": {
   "tree_rainforest": {
@@ -967,8 +970,8 @@
     1010
    ],
    "materials": [
-    "veg.Bark",
-    "veg.Leaf"
+    "trees.Leaf",
+    "veg.Bark"
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"
@@ -1127,8 +1130,8 @@
     1414
    ],
    "materials": [
-    "veg.Bark",
-    "veg.Leaf"
+    "trees.North",
+    "veg.Bark"
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"
@@ -1268,8 +1271,8 @@
     1166
    ],
    "materials": [
-    "veg.Bark",
-    "veg.Leaf"
+    "trees.Leaf",
+    "veg.Bark"
    ],
    "impostor": true,
    "source": "the web game's model, Quest LODs"

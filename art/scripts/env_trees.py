@@ -26,7 +26,8 @@ def mats():
     return dict(tree=C.texset('trees.Leaf', 'leaf_trees', alpha_clip=True, double=True, tint=True),
                 north=C.texset('trees.North', 'leaf_north', alpha_clip=True, double=True, tint=True),
                 biome=C.texset('veg.LeafB', 'leaf_biome', alpha_clip=True, double=True, tint=True),
-                bark=C.texset('trees.Bark', 'bark_trees', tint=True), barkB=C.texset('veg.BarkB', 'bark_biome', tint=True))
+                bark=C.texset('trees.Bark', 'bark_trees', tint=True), barkB=C.texset('veg.BarkB', 'bark_biome', tint=True),
+                oldbark=C.texset('veg.Bark', 'tree_bark', tint=True))
 
 
 def sm(a, b, x):
@@ -539,11 +540,39 @@ def acacia_tall():
     return t
 
 
+# ================================================================ the three the woods had before, with leaves of a believable size
+def _shade(G, e, ctr, P):
+    """the last card's four corners: the clump at e lighter on top and dark beneath, the crown the same, and darker to its rim"""
+    n = len(G.T); r = P['crown_r'] * 0.36; R = P['crown_r'] * 1.25; h = P['crown_h'] * 0.62; T = G.T[n - 4]
+    for i in range(n - 4, n):
+        w = Vector(G.V[i]); d = w - ctr
+        sh = (0.52 + 0.60 * sm(-1.0, 0.9, (w.z - e.z) / r)) * (0.70 + 0.34 * sm(-0.9, 1.0, d.z / h)) * (1 - 0.20 * sm(0.62, 1.05, d.to_2d().length / R))
+        G.T[i] = tuple(t * sh for t in T)
+
+
+class Releaf:
+    """env_veg.build_tree's tree: the same trunk, limbs, cards and so the same outline; other pictures on the cards, and a shade"""
+    folder = {'tree_oak': 'biome'}
+    def __init__(self, name, P, leaf, cell, tint, what):
+        self.name, self.what = name, what; self.P = {**P, 'leaf': leaf, 'cell': cell, 'tint': tint, 'shade': _shade}
+    def build(self, M):
+        info = V.build_tree(self.name, {**M, 'bark': M['oldbark']}, self.P, cat=CAT); o = bpy.data.objects[f'{self.name}.{self.name}_LOD0']
+        H = max(v.co.z for v in o.data.vertices); return dict(info, height=round(H, 1), radius=round(max(math.hypot(v.co.x, v.co.y) for v in o.data.vertices), 1), what=self.what)
+
+
+def rainforest(): return Releaf('tree_rainforest', V.TREES['tree_rainforest'], 'tree', BROAD, (0.72, 0.86, 0.80), 'a rainforest tree')
+def broadleaf(): return Releaf('tree_broadleaf', V.TREES['tree_broadleaf'], 'tree', SMALL, (1.0, 1.0, 0.9), 'a small broadleaf tree')
+def oak():
+    import env_biome as B
+    return Releaf('tree_oak', B.OAK, 'north', OAKL, (0.95, 1.0, 0.9), 'an oak')
+
+
 TROPICAL = dict(tree_giant=giant, tree_umbrella=umbrella, tree_pole=pole, tree_spreading=spreading, tree_forked=forked, tree_leaning=leaning, tree_fig=fig, tree_vines=vines,
                 tree_stilt=stilt, tree_fern=fern_tree, tree_tiered=tiered, tree_young_a=young_a, tree_young_b=young_b, tree_dead=dead)
 OTHERS = dict(tree_oak_old=oak_old, tree_oak_tall=oak_tall, tree_spruce_tall=spruce_tall, tree_spruce_broken=spruce_broken, tree_pine_flat=pine_flat, tree_pine_mast=pine_mast,
               tree_birch_clump=birch_clump, tree_birch_weeping=birch_weeping, tree_acacia_low=acacia_low, tree_acacia_tall=acacia_tall)
-BUILD = {**TROPICAL, **OTHERS}
+RELEAF = dict(tree_rainforest=rainforest, tree_broadleaf=broadleaf, tree_oak=oak)
+BUILD = {**TROPICAL, **OTHERS, **RELEAF}
 
 
 def build_all(names=None):
