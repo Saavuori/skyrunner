@@ -148,7 +148,7 @@ def frame(q, mb):
         lp = [V(-0.46, 0.33 * s, 0.30), V(-0.40, 0.45 * s, 0.285), V(-0.30, 0.58 * s, 0.25), V(-0.19, 0.68 * s, 0.215), V(-0.15, 0.71 * s, 0.205)]
         sweep(mb, lp, [(-0.03, -0.007), (0.03, -0.007), (0.03, 0.007), (-0.03, 0.007)], [0, 0, 1], src='alu_dark')
         tube(mb, [V(MAIN_AXLE[0], 0.69 * s, MAIN_AXLE[2]), V(MAIN_AXLE[0], 0.91 * s, MAIN_AXLE[2])], 0.011, sml, src='steel')
-        rbox(mb, V(-0.155, 0.70 * s, 0.205), (0.02, 0.07, 0.07), rr=0.008, n=1, src='alu_dark')
+        rbox(mb, V(-0.155, 0.6985 * s, 0.205), (0.02, 0.07, 0.07), rr=0.008, n=1, src='alu_dark')
         caliper(mb, MAIN_AXLE[:1] + (MAIN_AXLE[1] * s,) + MAIN_AXLE[2:], s)
         # bumper pads where the keel meets the seat
         if q == 0:
@@ -161,7 +161,7 @@ def frame(q, mb):
             bolt(mb, V(-0.49, 0.38 * s, 0.30), Vector((0, 0, 1)), d=0.007)
     # cross bars: seat front, seat top, the bar behind the head
     tube(mb, [V(0.36, -0.27, 0.42), V(0.36, 0.27, 0.42)], R3, sml)
-    tube(mb, [V(-0.34, -0.27, 1.15), V(-0.34, 0.27, 1.15)], R3, sml)
+    tube(mb, [V(-0.339, -0.27, 1.1503), V(-0.339, 0.27, 1.1503)], R3, sml)
     tube(mb, fillet([V(-0.41, -0.36, 1.62), V(-0.44, 0.0, 1.66), V(-0.41, 0.36, 1.62)], 0.2, seg(q, 6, 3, 2)), 0.016, sml)
     # the engine mount plate
     rbox(mb, V(-0.64, 0, 0.82), (0.26, 0.010, 0.66), rr=0.03, n=seg(q, 3, 2, 1), src='alu_dark', smooth=False)
@@ -269,7 +269,7 @@ def engine(q, mb):
     tube(mb, [cyl_c + ax * 0.36, cyl_c + ax * 0.39 + Vector((0, 0, 0.03))], 0.012, 8, src='rubber')
     if q < 2:
         tube(mb, fillet([cyl_c + ax * 0.39 + Vector((0, 0, 0.03)), V(-0.70, 0.30, 0.82), V(-0.66, 0.12, 0.86)], 0.05, 4), 0.004, 6, src='rubber')
-        rbox(mb, V(-0.665, 0.08, 0.86), (0.05, 0.06, 0.06), rr=0.01, n=1, src='engine')
+        rbox(mb, V(-0.6635, 0.08, 0.86), (0.05, 0.06, 0.06), rr=0.01, n=1, src='engine')
     # carburettor and air filter on the left, the electric starter under it
     tube(mb, [V(-0.72, -0.08, 0.68), V(-0.72, -0.16, 0.68)], 0.022, sm, src='fins')
     revolve(mb, [(0.0, 0.0), (0.03, 0.0), (0.055, 0.02), (0.058, 0.12), (0.045, 0.14), (0.0, 0.14)], V(-0.72, -0.16, 0.68), V(0, -1, 0) - V(0, 0, 0), seg=sm, src='foam')

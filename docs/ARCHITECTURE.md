@@ -1195,6 +1195,22 @@ arrives. Whatever fails stays procedural (`?noenv` turns the scenery off, for co
 per timer tick, off the frame. Draws stay flat however much is placed: the plants are about 10 batches in all, the
 props one batch per material of each model in sight (about 30–45 near an airfield and a village).
 
+## The tests on GitHub
+
+`.github/workflows/tests.yml` runs `tests/flight.test.js` for every pull request and every push to `main`, in seven parts side
+by side, on computers with no graphics card. The repository is public: the jobs may only read, and hold no secrets. A full
+run has taken 20 to 30 minutes; the computers differ a lot in speed.
+
+- **Sections and parts.** The checks stand in sections, `if (section("map")) { … }`. `tests/parts.js` says which sections
+  are in which part, shared out by the time they take. `node tests/flight.test.js --part 2/7` runs one part, on a freshly
+  opened page; without the option every section runs. A section must set up what it needs: the one before it may not have run.
+- **Every check, once.** `tests/checks.txt` lists the name of every check, in the order of the whole run. The last job,
+  "every check ran and passed", fails unless every part passed and together they ran each name on the list exactly once.
+- **Adding to the tests.** A new check needs its line in `tests/checks.txt`, and a new section its place in `tests/parts.js`.
+  If the number of parts changes, the workflow's list of parts, its "7"s and the part that installs the Vulkan driver change too.
+- **WebGPU** is drawn by the processor there (SwiftShader). Its part installs Mesa's Vulkan driver, without which the page
+  has no canvas to draw on.
+
 ## Preserve, refactor, replace
 
 **Preserve**

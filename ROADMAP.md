@@ -38,6 +38,23 @@ The trees looked too much alike: a few models at nearly one size, mixed evenly e
   keeps clear of the approaches for 1,100 m instead of 600.
 - `tests/fixtures/determinism.json` was recorded again for it (kinds and sizes of plants).
 
+## More power (23 December 2026)
+
+Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.
+
+- **The engines:** `BASE.thrust` 3,000 to 5,100 N, and a propeller that pulls hard when slow and gives out sooner (`propV` 112 to 90 m/s), so the climb gains far more than the top speed. The glide, the approach and the landing are as they were.
+
+| | Best climb, ft/min | Top speed, kt | Take-off run, m | Landing run, m |
+|---|---|---|---|---|
+| Sky Runner | 892 to 1,646 | 120 to 126 | 406 to 244 | 73 |
+| Bush Runner | 957 to 1,806 | 107 to 116 | 283 to 172 | 54 |
+| Tide Runner | 761 to 1,534 | 98 to 108 | 339 to 203 | 55 |
+| Twin Runner | 1,172 to 2,083 | 128 to 131 | 386 to 240 | 84 |
+
+- **Old saves:** the engine upgrade gives 6% a step instead of 18%, so an aircraft with all five climbs about as it did, or a little better.
+- **The automatic trim** (Arcade) winds in the fixed 240 Hz steps, not once a frame, so a take-off is the same at any frame rate.
+- **Tests:** the climb at best speed and slow with a notch of flap, the engine's heat in it, the upgrades on top of it, and full power with full flaps. The golden flights are recorded again, because every one of them flies with the engine. The slope check climbs 4% as well as 2% (2% now costs a stronger engine about 3%, not 5%), and the Tide Runner may leave the water after 80 m (it takes 114 m, before 150 or more).
+
 ## Free flying (23 December 2026)
 
 For now the game is just flying: pick any aircraft, pick a place, and go. Deliveries, money, upgrades, buying aircraft and owning airstrips are out of sight, not gone: `MODE.free` in `src/data/mode.js` is the one switch, and with it off the full game is back as it was (`?mode=full` in the address shows it without changing anything).
@@ -49,6 +66,13 @@ For now the game is just flying: pick any aircraft, pick a place, and go. Delive
 - **Saves:** free flying keeps a record of its own beside each slot, begun from what that slot had found. The full game's saves are never written (`tests/free.test.js` compares them byte for byte), so everything earned is there when the switch goes back.
 - **Aircraft fly as built,** without upgrades, with an empty hold. The flight model is unchanged.
 - **Tests:** the full game's tests ask for the full game (`tests/mode.js`); free flying has its own, among them one that reads every screen, message and place panel for a word about money or freight. `tests/shots.js --only=free` draws its screens at desktop and phone size.
+
+## Tests on GitHub, and a lost message (23 December 2026)
+
+- **The tests run on GitHub** for every pull request, in seven parts side by side, and pass only if every check on the list
+  ran exactly once (docs/ARCHITECTURE.md, "The tests on GitHub").
+- **"Charted" is no longer lost:** charting the island you are heading for also starts the approach to it, and "On final" took
+  the message's place at once. It now comes after it, 5 seconds later.
 
 ## The horned animals far off have their bodies back (22 December 2026)
 
@@ -1163,6 +1187,14 @@ In the headset the cabins were too small: the head was through the aeroplanes' r
 round a seated person (`art/scripts/cabin_fit.py`, `cockpit_*.py`, `helicopter_cabin.py`), and the paraglider trike's seat
 frame is 3 cm wider each side. The web game itself is unchanged, and so are the flight models. The Blender models and their
 exports have not been built again from these scripts yet; the Quest repository has the measured rooms in `docs/CABIN.md`.
+
+The flap levers came nearer the pilot the same way: the Twin Runner's above its indicator, the Sky Runner's on a small housing
+out of the panel, the Bush Runner's bar forward between the seats.
+
+Labels, plates, radio displays and the helicopter's warning lights now stand about 1.5 mm off what is under them, as they
+flicker in the headset when nearer; the helicopter's radio, transponder and hour meter were sunk in its pedestal and now show.
+The Bush Runner's side panels, three of the trike's fittings and the Twin Runner's engine inlets are clear of what they touched in
+the same way, and the foot of the helicopter's mast fairing ends in the roof: it hung down into the cabin.
 
 ## Next
 
