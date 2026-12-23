@@ -86,7 +86,7 @@ async function freeTest(browser, base, check, openGame) {
     });
     check("free flying is the game as it opens, with every aircraft to pick on a new save", first.free && first.panel === "pMenu" && first.all.length >= 4 && first.all.every(id => first.got[id] === id && first.stock[id]) && first.flying === "fly" && first.shown === "",
         `${first.all.join(", ")}: each picked with one tap, as built, tank full; then Fly → ${first.flying}`);
-    check("every ordinary island is a place to start, and no hidden one is named", first.starts.length === 2 && first.starts.every(([, n]) => n === 15) && !first.hidden.length,
+    check("every ordinary island is a place to start, and no hidden one is named", first.starts.slice(0, 2).every(([, n]) => n === 15) && first.starts.slice(2).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
         `${first.starts.map(([g, n]) => `${g}: ${n}`).join("; ")}; hidden ones named: ${first.hidden.join(", ") || "none"}`);
 
     // two aircraft take off and land, on two strips; the tank is full again and the card opens

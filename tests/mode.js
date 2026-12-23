@@ -3,9 +3,10 @@
 //                                                                 but for an address with ?mode= of its own
 exports.playing = (mode, browser) => {
     const ask = async p => { await p.addInitScript(m => { window.__skyMode = m; }, mode); return p; };
-    // (asIs: a page that asks for nothing, as a player opens the game)
-    const page = browser.asIs = browser.newPage.bind(browser), context = browser.newContext.bind(browser);
-    browser.newPage = async (...a) => ask(await page(...a));
-    browser.newContext = async (...a) => ask(await context(...a));
+    // (Playwright's newPage opens its context through newContext, so that one is enough for both)
+    const context = browser.newContext.bind(browser);
+    // asIs: a page that asks for nothing, as a player opens the game
+    browser.asIs = async o => (await context(o)).newPage();
+    browser.newContext = async o => ask(await context(o));
     return browser;
 };
