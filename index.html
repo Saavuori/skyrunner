@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: pick a small propeller plane, a short-field bush plane, a flying boat or a twin, pick an island, and fly free over a tropical sea. Real lift, drag, stall and landing-gear physics; land on airstrips, or on the water in the flying boat; find hidden islands and the secrets on them. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall; flaps, trim, engine temperature and one brake button. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop, and gamepads. Realistic look with a physically lit sky, reflective sea, surf on the beaches, islands with palms and forest, volcanic, rocky and coral-atoll islands, detailed airstrips, soft clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways, weather that changes between flights, a working cockpit panel, and instant replays.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: pick a small propeller plane, a short-field bush plane, a flying boat or a twin, pick an island, and fly free over a tropical sea. Real lift, drag, stall and landing-gear physics; land on airstrips, or on the water in the flying boat; find hidden islands and the secrets on them. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall; flaps and brakes that work themselves. On phones two controls fly it, a floating stick on the right and a throttle on the left; keyboard on desktop, and gamepads. Realistic look with a physically lit sky, reflective sea, surf on the beaches, islands with palms and forest, volcanic, rocky and coral-atoll islands, detailed airstrips, soft clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways, weather that changes between flights, a working cockpit panel, and instant replays.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -43,10 +43,8 @@
   <div id="pad"><div id="ring"><div id="knob"></div><span class="lab">Steer</span></div></div>
   <div id="left">
     <div id="lrow">
-      <div id="thr" aria-label="Throttle"><div id="thrfill"></div><div id="thrlab">0%</div><span class="lab">Throttle</span></div>
+      <div id="thr" aria-label="Throttle"><div id="thrfill"></div><div id="thrlab">0%</div><span id="brklab" aria-hidden="true">Brakes</span><span class="lab">Throttle</span></div>
       <div id="btns">
-        <button id="bFlap" class="cbtn" data-f="0" aria-label="Flaps 0"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="wing" d="M3.5 17c1.6-3.2 6.4-5 11.6-5 2.3 0 4.3.3 6 .8l-.4 3.3z"/><path class="flap" d="M22.6 13.6l6.4 1.4"/></svg><i class="pips"><b></b><b></b></i><span class="lab">Flaps</span></button>
-        <button id="bBrake" class="cbtn" aria-label="Brake"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="gnd"><circle cx="16" cy="16" r="7"/><path d="M6 9.5a12 12 0 0 0 0 13M26 9.5a12 12 0 0 1 0 13"/></g><g class="airb"><path d="M3 20c4-3 12-4 22-3.4l4 .6-.4 2L3 21z"/><path d="M13 16.6l5-6.6"/></g></svg><span class="lab">Brake</span></button>
         <div id="trim"><button id="bTrimUp" class="cbtn" aria-label="Trim nose up"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 19l6-6 6 6"/></svg></button><div id="trimbar" aria-hidden="true"><i id="trimmark"></i></div><button id="bTrimDn" class="cbtn" aria-label="Trim nose down"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 13l6 6 6-6"/></svg></button><span class="lab">Trim</span></div>
       </div>
     </div>
@@ -73,16 +71,16 @@
   <p class="note" id="saveNote"></p>
   <details class="how"><summary>How to fly</summary>
   <div class="tips">
-    <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more<span class="full-only"> when loaded</span><span class="free-only"> in the Twin Runner</span>. Your take-off run is measured.</div>
-    <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
+    <div><b>Take off</b> Push the throttle all the way up. Pull back gently at about 50 kt, more<span class="full-only"> when loaded</span><span class="free-only"> in the Twin Runner</span>. Your take-off run is measured.</div>
+    <div><b>Fly</b> Bank with the stick and pull back a little to turn. Too slow or too steep and the wing stalls.</div>
     <div><b>Find the runway</b> Line up the two gold beams, bright one nearer, and follow the flashing lead-in lights. Near the destination a round map shows which way the runway lies and its number, and a line of cues gives the runway, the wind and the speed to fly.</div>
-    <div><b>Land</b> Into the wind (watch the windsock). Flaps 30°, about 60 kt<span class="full-only">, more when loaded</span>. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
-    <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
+    <div><b>Land</b> Into the wind (watch the windsock). About half throttle or less, 60 kt or so<span class="full-only">, more when loaded</span>. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
+    <div><b>Stop</b> Touch down softly and pull the throttle all the way down: the plane brakes by itself and stays put until you add power.</div>
     <div class="free-only"><b>Explore</b> Pause and open the map to see what you know. Dashed circles are rumours: fly there and look. Some places are on no map at all.</div>
     <div class="free-only"><b>Relax</b> The tank fills wherever you stop, and after a crash one tap puts you back on the runway.</div>
     <div class="full-only"><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the round flaps and brake buttons (and trim in Pilot and Simulation) and the rudder bar. Tap the numbers at the top for more instruments<span class="full-only">, and the contract chip for its whole objective</span>. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause, M map; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle. The flaps and brakes work themselves. Pilot and Simulation (in Settings) add a rudder bar and trim buttons. Tap the numbers at the top for more instruments<span class="full-only">, and the contract chip for its whole objective</span>. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Shift/Ctrl throttle, Q/E rudder, [ and ] trim nose down and up, C next camera (Shift+C back), P pause, M map; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, Y camera, Start pause.</p>
   </details>
 
 </div></div>

@@ -36,6 +36,9 @@ function serve() {
 // runs inside the page: helpers that drive the game's own simulation
 function helpers() {
     const s = window.__sky, KT = 1.944;
+    // these tests fly by hand, flaps and brakes included; tests/auto.js has the ones that work themselves (src/ui/auto.js)
+    s.auto.on = false; s.autoReset();
+    window.braking = on => { s.st.brake = on; s.st.spoil = on ? 1 : 0; };
     const bank = () => { const r = { x: 1, y: 0, z: 0 }, q = s.st.q; const v = new s.st.pos.constructor(r.x, r.y, r.z).applyQuaternion(q); return Math.asin(Math.max(-1, Math.min(1, -v.y))); };
     function reset({ cargo = 0, assist = true } = {}) {
         s.save.assist = assist;
@@ -99,7 +102,7 @@ function helpers() {
             const rw = s.islandOf(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
             rw.surf = surf;
             s.st.vel.set(f.x * 25, 0, f.z * 25);
-            s.keys.Space = true;
+            braking(true);
             const dt = 1 / 60, from = s.st.pos.clone(), comp = [];
             for (let t = 0; t < 30; t += dt) {
                 steer();
@@ -107,7 +110,7 @@ function helpers() {
                 comp.push(s.WHEELS[0].comp);
                 if (s.st.vel.length() < 0.5 || s.state !== "fly") break;
             }
-            delete s.keys.Space; rw.surf = "paved";
+            braking(false); rw.surf = "paved";
             // jitter: the leg's movement from one frame to the next, so the slow settle as the brakes load the gear doesn't count
             let j = 0; for (let i = 1; i < comp.length; i++) j += (comp[i] - comp[i - 1]) ** 2;
             return { m: Math.hypot(s.st.pos.x - from.x, s.st.pos.z - from.z), shake: Math.sqrt(j / (comp.length - 1)) * 1000 };
@@ -212,12 +215,12 @@ function helpers() {
                 const t = i / fps;
                 s.st.thr = t < 2 ? 1 : t < 5 ? 0.3 : t < 8 ? 0 : 1;
                 s.st.flaps = t >= 2 && t < 8 ? 2 : 0;
-                if (t >= 5 && t < 7) s.keys.Space = true; else delete s.keys.Space;
+                braking(t >= 5 && t < 7);
                 s.stick.y = t < 6 ? 0.15 : -0.05; s.stick.x = t >= 3 && t < 4 ? 0.3 : 0;
                 s.tick(1 / fps);
                 if (s.state !== "fly") return null;
             }
-            delete s.keys.Space; s.stick.x = s.stick.y = 0;
+            braking(false); s.stick.x = s.stick.y = 0;
             const st = s.st;
             return { p: [st.pos.x, st.pos.y, st.pos.z], rpm: st.rpm, cht: st.cht, flap: st.flapPos, fuel: st.fuel, kt: st.ias * KT, e: s.ctl.e };
         },
@@ -401,9 +404,9 @@ function helpers() {
         // a long full-power run-up against the brakes: the engine heats past the red line and loses power
         runUp(secs) {
             reset();
-            s.keys.Space = true; s.st.thr = 1; s.st.fuel = 999;   // a full tank burns out in about two minutes at full power
+            braking(true); s.st.thr = 1; s.st.fuel = 999;   // a full tank burns out in about two minutes at full power
             for (let t = 0; t < secs; t += 1 / 30) s.tick(1 / 30);
-            s.keys.Space = false;
+            braking(false);
             return { cht: s.st.cht, hot: s.st.hot };
         },
         // hands-off level flight at 250 m for 40 s, straight at a shower or in calm air: height lost and how much
@@ -578,6 +581,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const engSpread = frOk ? Math.max(...["rpm", "cht", "flap", "fuel", "e"].map(k => Math.max(Math.abs(fr[30][k] - fr[60][k]), Math.abs(fr[30][k] - fr[144][k])))) : Infinity;
     check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
         frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
+
+    // the flaps and the brakes that work themselves (tests/auto.js)
+    { const { fly, judge } = require("./auto.js"); judge(await page.evaluate(fly), check); }
 
     const tr = {};
     for (const fps of [30, 60, 144]) tr[fps] = await page.evaluate(fps => T.sameTrim(fps), fps);
@@ -1824,7 +1830,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     check("input settings and the touch layout persist", Math.abs(sp1.moved + 60) < 2 && sp1.lay && sp1.sens === 1.4 && sp1.expo === 0.3 && sp1.dead === 0.08 && sp1.motion === 0.5 && sp1.other === 1.4 && sp1.layout && sp1.inSlot.length === 0 && sp1.reset,
         `throttle dragged ${sp1.moved.toFixed(0)} px; after a reload sensitivity ${sp1.sens}, curve ${sp1.expo}, dead zone ${sp1.dead}, camera motion ${sp1.motion}, the layout kept; the other slots share them; none of it in the slot`);
 
-    // a gamepad (a fake navigator.getGamepads): sticks fly, triggers are the throttle, buttons flap, change camera, pause
+    // a gamepad (a fake navigator.getGamepads): sticks fly, triggers are the throttle, buttons change camera, pause
     const gp = await page.evaluate(() => {
         const s = window.__sky, btns = () => Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
         const g = { id: "Test pad (standard)", index: 0, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: btns() };
@@ -1836,19 +1842,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         g.axes = [0.8, -0.6, 0, 0]; press(7); run(30);
         const out = { connected: s.pad.connected, a: s.ctl.a, e: s.ctl.e, thr: s.st.thr };
         g.axes = [0, 0, 0, 0]; press(7, false); run(2);
-        const f0 = s.st.flaps; press(0); run(2); press(0, false); run(2); out.flaps = [f0, s.st.flaps];
         press(3); run(2); press(3, false); run(2); out.cam = s.cam.mode;
         press(8); run(2); press(8, false); run(2); out.camBack = s.cam.mode;
         press(9); run(2); press(9, false); run(2); out.paused = s.state;
         press(9); run(2); press(9, false); run(2); out.resumed = s.state;
-        press(6); s.st.thr = 0; run(4); out.brake = s.st.brake; press(6, false);
+        s.st.thr = 0.5; press(6); run(120); out.down = s.st.thr; press(6, false);
         Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [] });
         run(2); out.gone = !s.pad.connected;
         s.save.profile = "arcade"; s.setCam("chase", true); s.respawn();
         return out;
     });
-    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.flaps[1] === (gp.flaps[0] + 1) % 3 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.brake && gp.gone,
-        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; A flaps ${gp.flaps.join("→")}; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT at idle brakes: ${gp.brake}`);
+    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.down === 0 && gp.gone,
+        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT closes the throttle: ${gp.down}`);
 
     // vibration: a buzz at touchdown (a stubbed navigator.vibrate), none when the setting is off
     const hp = await page.evaluate(() => {
@@ -2725,19 +2730,23 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.more = shown($("more")); $("strip").click(); out.moreOpen = shown($("more")); $("strip").click();
                 out.warn = shown($("warn"));
                 const small = [], outside = [];
-                for (const id of ["thr", "bFlap", "bBrake", "rud", "pause", "bCam", "strip"]) {
+                for (const id of ["thr", "pause", "bCam", "strip"]) {
                     const q = $(id).getBoundingClientRect();
                     if (q.width < 44 || q.height < 44) small.push(`${id} ${Math.round(q.width)}×${Math.round(q.height)}`);
                     if (q.left < 0 || q.top < 0 || q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5) outside.push(id);
                 }
                 out.small = small; out.outside = outside;
+                // Arcade: a throttle and the stick, no flaps or brakes anywhere; Pilot adds the rudder bar and the trim
+                out.arcade = !$("bFlap") && !$("bBrake") && !shown($("rud")) && !shown($("btns")) && !!$("brklab");
+                const prof = sv.profile; sv.profile = "pilot"; document.body.classList.add("manual");
+                out.pilot = ["rud", "bTrimUp", "bTrimDn"].every(id => { const q = $(id).getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.left >= 0 && q.bottom <= innerHeight; });
                 const key = `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${sv.hand === "left" ? "left" : "right"}`, keep = JSON.stringify(sv.input.layout || {});
                 const r0 = { btns: $("btns").getBoundingClientRect(), rud: $("rud").getBoundingClientRect() };
                 sv.input.layout = { [key]: { btns: { dx: 0.05, dy: -0.1, s: 1.2 }, rud: { dx: 0.02, dy: 0, s: 1 }, pad: { x: 0.55, y: 0.3, w: 0.4, h: 0.6 } } };
                 s.applyLayout();
                 const r1 = { btns: $("btns").getBoundingClientRect(), rud: $("rud").getBoundingClientRect(), pad: $("pad").getBoundingClientRect() };
                 out.layout = { btns: Math.round(r1.btns.left - r0.btns.left) === Math.round(0.05 * innerWidth) && r1.btns.width > r0.btns.width * 1.15, rud: Math.round(r1.rud.left - r0.rud.left) === Math.round(0.02 * innerWidth), pad: Math.abs(r1.pad.left - 0.55 * innerWidth) < 1 };
-                sv.input.layout = JSON.parse(keep); s.applyLayout();
+                sv.input.layout = JSON.parse(keep); s.applyLayout(); sv.profile = prof; document.body.classList.remove("manual");
                 // on final for the next strip, 1.5 km out: the cue line, short
                 const tg = s.target(), rw = tg.rw, sg = s.appr.s, Lx = rw.dx * sg, Lz = rw.dz * sg, a = -rw.len / 2 - 1400, h = Math.atan2(-Lx, -Lz);
                 st.pos.set(rw.x + Lx * a, Math.max(0, s.groundAt(rw.x, rw.z)) + 80, rw.z + Lz * a); st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2));
@@ -2753,9 +2762,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("the map works by touch on a phone", Math.abs(ph.pan.dx - 120) <= 2 && Math.abs(ph.pan.dz - 80) <= 2 && !ph.pan.sel && Math.abs(ph.pinch - 2.5) < 0.05 && ph.tap.sel === "home.island.01" && ph.tap.sheet && ph.tap.bottom <= 844 && ph.tap.top > 844 * 0.4 && ph.tap.width === 390
                 && ph.small.length === 0 && ph.outside.length === 0 && land.open && land.width < 844 * 0.5 && land.right <= 844 && !land.overlap && merr.length === 0,
                 `drag moved the map ${ph.pan.dx}, ${ph.pan.dz} px (no tap); pinch zoomed ${ph.pinch.toFixed(2)}×; a tap opened "${ph.tap.text}…" as a sheet from ${ph.tap.top} to ${ph.tap.bottom} px; ${ph.small.length ? "small: " + ph.small.join(", ") : "every control 44 px or more"}${ph.outside.length ? "; off screen: " + ph.outside.join(", ") : ""}; landscape: a ${land.width} px side panel, zoom buttons clear of it${merr.length ? "; errors: " + merr.join(" | ") : ""}`);
-            check("the phone's flight UI is short, a tap opens the rest, and old layouts still fit", !ui.more && ui.moreOpen && !ui.warn && ui.small.length === 0 && ui.outside.length === 0 && ui.layout.btns && ui.layout.rud && ui.layout.pad
-                && ui.cue.on && /^RWY \d\d/.test(ui.cue.text) && /flaps 30 · \d+ kt/.test(ui.cue.text) && ui.cue.text.length < 110 && ui.cue.near && !ui.cue.after,
-                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; an old layout moves the buttons ${ui.layout.btns}, the rudder ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
+            check("the phone's flight UI is short, a tap opens the rest, and old layouts still fit", !ui.more && ui.moreOpen && !ui.warn && ui.small.length === 0 && ui.outside.length === 0 && ui.arcade && ui.pilot && ui.layout.btns && ui.layout.rud && ui.layout.pad
+                && ui.cue.on && /^RWY \d\d/.test(ui.cue.text) && /fly \d+ kt/.test(ui.cue.text) && ui.cue.text.length < 110 && ui.cue.near && !ui.cue.after,
+                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; throttle and stick alone in Arcade ${ui.arcade}, rudder and trim in Pilot ${ui.pilot}; an old layout moves the trim ${ui.layout.btns}, the rudder ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
         }
         await ctx.close();
     }
@@ -2920,13 +2929,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     s.stick.y = Math.max(-1, Math.min(1, -0.5 * (s.st.vel.y + 1.1) - 1.2 * s.st.w.x + 0.1));
                     s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
                     s.st.thr = Math.max(0, Math.min(1, 0.3 + 0.08 * (gs - Math.hypot(s.st.vel.x, s.st.vel.z))));
-                } else { s.stick.y = 0; s.stick.x = 0; s.st.thr = 0; s.keys.Space = true; }
+                } else { s.stick.y = 0; s.stick.x = 0; s.st.thr = 0; braking(true); }
                 s.tick(1 / 60);
                 if (s.state !== "fly") break;
                 if (s.st.wheels > 0 && !touched) { touched = true; land = { heavy: s.st.lastHeavy, under: !!s.hub.parkedOn || true }; }
                 if (touched && s.st.vel.length() < 0.5) break;
             }
-            delete s.keys.Space; s.stick.x = s.stick.y = 0;
+            braking(false); s.stick.x = s.stick.y = 0;
             out.land = { state: s.state, touched, heavy: land && land.heavy, stopped: s.st.vel.length() < 0.5 || s.state === "hangar", speed: s.st.vel.length(), on: (s.hub.parkedOn() || {}).id || null };
             // discovery there: an unknown settlement nearby is sighted from the air, charted by a low pass, visited by landing
             const near = W.fields.FD.list.find(p => p !== gw && D.level(sv, p.id) === D.UNKNOWN) || W.fields.FD.list.find(p => p !== gw);

@@ -10,25 +10,24 @@ import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
 import { tilt } from "./tilt.js";
 import { edit } from "./layout.js";
+import { autoStep } from "./auto.js";
 import { atlasOn } from "./atlas.js";
 
 // ---------- input ----------
 // Keyboard, the touch controls, a gamepad (ui/gamepad.js) and tilt (ui/tilt.js), mixed into one set of control
 // inputs `ctl` for the physics. The stick, gamepad and tilt go through the curve in the settings (ui/curves.js:
 // dead zone, softer centre, sensitivity); the control profile (src/data/profiles.js) decides what the game adds on
-// top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim.
+// top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim. The flaps and the brakes
+// work themselves in every profile (ui/auto.js).
 export const keys = {}, ctl = { e: 0, a: 0, r: 0 }, stick = { x: 0, y: 0, id: null };
 // where the pilot's hands put the controls this frame; the surfaces (ctl) follow in the physics steps (controlStep)
 const aim = { e: 0, a: 0, r: 0, trim: 0 };
-export let brakeOn = false;
 addEventListener("keydown", e => {
     if (e.repeat) { keys[e.code] = true; return; }
     keys[e.code] = true;
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (state === "fly") {
-        if (e.code === "KeyF") cycleFlaps();
         if (e.code === "KeyG") cycleGear();
-        if (e.code === "KeyB" || e.code === "KeyX") brakeOn = !brakeOn;
         if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
         if (e.code === "KeyM") openFlightMap();
@@ -73,9 +72,6 @@ thrEl.addEventListener("pointerdown", e => { thrId = e.pointerId; thrEl.setPoint
 thrEl.addEventListener("pointermove", e => { if (e.pointerId === thrId) st.thr = clamp(thr0 + (thrY0 - e.clientY) / (thrEl.getBoundingClientRect().height * 0.85), 0, 1); });
 const relThr = () => { thrId = null; thrEl.classList.remove("live"); };
 thrEl.addEventListener("pointerup", relThr); thrEl.addEventListener("pointercancel", relThr);
-const bBrake = $("bBrake");
-bBrake.addEventListener("click", () => { brakeOn = !brakeOn; });
-$("bFlap").addEventListener("click", () => cycleFlaps());
 $("bGear").addEventListener("click", () => cycleGear());
 // trim: hold a button (or [ and ] on a keyboard) to wind the trim; with assists off it is how you take the load off the stick
 const trimIn = { up: 0, dn: 0 };
@@ -92,8 +88,6 @@ rudEl.addEventListener("pointermove", e => { if (e.pointerId !== rudId) return; 
 const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0; rudKnob.style.transform = ""; };
 rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
 $("pause").addEventListener("click", () => pauseGame());
-// the flaps button draws its flap at the setting (and two pips for the notches), and says it to a screen reader
-export function cycleFlaps() { st.flaps = (st.flaps + 1) % 3; const b = $("bFlap"); b.dataset.f = st.flaps; b.setAttribute("aria-label", "Flaps " + ["0", "10°", "30°"][st.flaps]); b.classList.toggle("act", st.flaps > 0); }
 $("bCam").addEventListener("click", () => { if (state === "fly" || state === "paused") cycleCam(1); });
 // once a frame in every state: the gamepad's buttons (pause and resume work in the menu and paused too)
 export function pollInput() {
@@ -102,17 +96,17 @@ export function pollInput() {
     for (const a of P.pressed) {
         if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
         else if (state === "fly") {
-            if (a === "flaps") cycleFlaps();
-            else if (a === "gear") cycleGear();
-            else if (a === "brake") brakeOn = !brakeOn;
+            if (a === "gear") cycleGear();
             else if (a === "camera") cycleCam(1);
             else if (a === "cameraBack") cycleCam(-1);
         } else if (state === "replay" && a === "camera") directorNext();
     }
 }
 // the control surfaces follow the pilot's hands with a short lag (about 0.14 s), and the trim winds. Stepped with the
-// physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames.
+// physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames. So do the
+// flaps and the brakes, which work themselves.
 export function controlStep(h) {
+    autoStep(h);
     const s = Math.min(1, h * 7);
     ctl.e += (aim.e - ctl.e) * s; ctl.a += (aim.a - ctl.a) * s; ctl.r += (aim.r - ctl.r) * s;
     // trim sets the angle of attack, and so the speed, the plane flies at hands-off. Arcade trims for you: a pitch
@@ -152,17 +146,8 @@ export function readControls(dt) {
     aim.e = te; aim.a = ta; aim.r = clamp(tr, -1, 1);
     if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
     if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
-    // the gamepad's triggers: throttle up and down, faster the harder they are pressed; the left one held at idle brakes
-    const idle = st.thr <= 0;
+    // the gamepad's triggers: throttle up and down, faster the harder they are pressed
     if (pad.thrUp > 0.05) st.thr = Math.min(1, st.thr + dt * 0.8 * pad.thrUp);
     if (pad.thrDown > 0.05) st.thr = Math.max(0, st.thr - dt * 0.8 * pad.thrDown);
-    st.brake = brakeOn || !!k.Space || pad.brakeHold || (idle && pad.thrDown > 0.5);
-    st.spoil = st.brake ? 1 : 0;
     aim.trim = clamp((trimIn.up || k.BracketRight ? 1 : 0) - (trimIn.dn || k.BracketLeft ? 1 : 0) + pad.trim, -1, 1);
-    bBrake.classList.toggle("act", st.brake);
-    const air = st.wheels === 0 && st.airT > 1;
-    if (air !== bBrake.classList.contains("air")) { bBrake.classList.toggle("air", air); bBrake.setAttribute("aria-label", air ? "Air brake" : "Brake"); bBrake.querySelector(".lab").textContent = air ? "Air brake" : "Brake"; }
 }
-
-// other modules can read these, but only this one can assign them: they go through these setters
-export function setBrakeOn(v) { brakeOn = v; }

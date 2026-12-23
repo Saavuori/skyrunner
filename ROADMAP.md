@@ -21,6 +21,17 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Two controls to fly with (23 December 2026)
+
+On a phone and in the browser the player now steers and sets the power. The rest works itself (`src/ui/auto.js`).
+
+- **Flaps:** one notch for the take-off, in again as the speed builds, both on the way down to land (throttle under half, below 250 m, sinking), in when fast. It goes by the share of the stall speed at the weight carried, so it suits every aircraft. The setting moves at 0.3 notches a second, so the lift never jumps. With the engine dead they wait until 60 m, to keep the glide.
+- **Brakes:** on when the throttle is closed and the wheels have settled, held until power is added. A touch in a bounce doesn't start them and a short hop afterwards doesn't let them go. The air brakes help while rolling and fold away once stopped. Never on the water.
+- **Gone:** the flaps and brake buttons, their keys (F, B, X, Space) and gamepad buttons (A, B, X), and their prompts. The air brake can no longer be used in the air.
+- **Only in Pilot and Simulation now:** the rudder bar, as the trim buttons already were. Arcade flies the rudder by itself; Q/E and the gamepad's shoulder buttons still work it. In its place the throttle is longer.
+- **The take-off run** without the old run-up against the brakes is about as long as before with it: the notch of flap makes up for the engine still spooling up.
+- **The flight model is untouched,** and so are the golden flights: only what the pilot would have set is new. Flight tests in `tests/auto.js`.
+
 ## A sea with some size (23 December 2026)
 
 The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).

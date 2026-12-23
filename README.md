@@ -33,7 +33,7 @@ The map doesn't show everything. Land at a new strip and you may hear of a place
 
 - **Two beams** stand over the runway the arrow points to: a bright gold one over the end to land on and a pale one over the far end. Line them up, the bright one nearer, and you are on the runway's line. Flashing lights lead you in.
 - **The round map** at the top right draws the runway the way it lies, with the wind. On final a line of text gives the runway, the wind and the speed to fly.
-- Come in with full flaps at the speed the game gives: just under 60 knots in the Sky Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner. Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway, ease back just before the wheels touch, then tap Brake.
+- Come in at the speed the game gives: just under 60 knots in the Sky Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner. Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway and ease back just before the wheels touch. The flaps set themselves on the way down, and with the throttle all the way down the plane brakes by itself and stays where it stops. Push the throttle up again and it rolls on.
 - Windsocks show the wind. In a crosswind, point the nose into it on the way in and straighten up with the rudder just before the wheels touch. In *Arcade* the game does that for you.
 
 ## Weather, time and cameras
@@ -44,11 +44,11 @@ The map doesn't show everything. Land at a new strip and you may hear of a place
 
 ## How much help
 
-Settings has three control profiles. *Arcade* uses the rudder for you, trims for you and softens stalls. *Pilot* leaves that to you. *Simulation* is Pilot with room for engine management later. Underneath, the flying is the same: real lift, drag and stall, wheels on sprung legs, a propeller that pulls to one side, and wind that gusts.
+Settings has three control profiles. The flaps and brakes work themselves in all three. *Arcade* uses the rudder for you, trims for you and softens stalls. *Pilot* leaves that to you. *Simulation* is Pilot with room for engine management later. Underneath, the flying is the same: real lift, drag and stall, wheels on sprung legs, a propeller that pulls to one side, and wind that gusts.
 
 ## Controls
 
-**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle (it shows its percentage while you hold it), two round buttons beside it, flaps (the flap on the icon droops with each notch) and brake (a wheel on the ground, the air brake in the air), with the trim buttons beside them in Pilot and Simulation, and the rudder bar along the bottom. Through your first flights the controls are labelled. The camera and pause buttons are at the top right; drag the view outside the controls to look around.
+**Phone:** steer with your right thumb anywhere in the lower right. Your left thumb has the throttle: it shows its percentage while you hold it, and *Brakes* while they are on. That is all it takes. The flaps and the brakes work themselves, and in *Arcade* so do the rudder and the trim; *Pilot* and *Simulation* add a rudder bar and two trim buttons. Through your first flights the controls are labelled. The camera and pause buttons are at the top right; drag the view outside the controls to look around.
 
 **In flight** the top of the screen shows your airspeed, the arrow and distance to where you're going, and your height, with the fuel as a gold line under them that turns red when it runs low. Tap the numbers for the attitude, the climb rate, the fuel and range, and the engine's rpm (on a big screen they start open). The rest appears when it matters: a red warning when the engine runs hot, starves, stops or the fuel runs low; *STALL*; the thin angle-of-attack bar beside the airspeed as the wing nears the stall (white is safe, gold close, red past it); the approach cue on final. The name of the place the arrow points to sits under the numbers.
 
@@ -56,13 +56,13 @@ Settings has three control profiles. *Arcade* uses the rudder for you, trims for
 
 - *Flying:* camera motion, invert pitch, and *Developer mode*, which opens the whole map, hidden places included, and lets you teleport to any point on it. (It spoils the finding.)
 - *Controls:* stick sensitivity, the curve (how soft the centre is), the dead zone of the touch stick and of a gamepad, with a live graph of the curve; invert pitch; stick on the left or right hand.
-- *Touch:* *Edit touch layout* lets you drag the throttle, the buttons, the rudder bar and the stick's zone to where your thumbs want them, and resize them by their corner handle. Landscape and portrait, and each stick side, keep their own layout. *Tilt steering* banks the plane as you turn the device like a steering wheel and pitches it as you tip it (iPhones ask for permission first); hold the device as you like and tap *Calibrate*. *Vibration* buzzes as the wheels touch down, while the stall warning sounds and when the gear takes damage (on phones that can; iPhones can't).
+- *Touch:* *Edit touch layout* lets you drag the throttle, the stick's zone, the trim buttons and the rudder bar to where your thumbs want them, and resize them by their corner handle. Landscape and portrait, and each stick side, keep their own layout. *Tilt steering* banks the plane as you turn the device like a steering wheel and pitches it as you tip it (iPhones ask for permission first); hold the device as you like and tap *Calibrate*. *Vibration* buzzes as the wheels touch down, while the stall warning sounds and when the gear takes damage (on phones that can; iPhones can't).
 - *Gamepad:* shows the pad that is connected and what each control does.
 - *Graphics:* High or Balanced, the frame-stats readout, and the renderer. Each effect can also be set on its own (or left on *auto* to follow High or Balanced): *Smoothing* of jagged edges (TAA, SMAA, FXAA or off), *Contact shadows* (on by themselves on High only with WebGPU: on the WebGL renderer they are slow), *Glow* around lights and the sun, *Lens* (a vignette and the sun's glare), and *3D clouds* (cumulus drawn as volumes; on by itself on High with WebGPU, not available on the WebGL renderer).
 
 Settings belong to the device and are shared by all three save slots.
 
-**Gamepad** (Xbox, PlayStation and most Bluetooth pads): left stick pitch and roll, right stick look around, RT and LT throttle up and down (LT held at idle brakes), LB and RB rudder, A flaps, B brake on/off, X brake while held, Y next camera (View: previous), d-pad up and down trim, d-pad left the Tide Runner's wheels, Start pause.
+**Gamepad** (Xbox, PlayStation and most Bluetooth pads): left stick pitch and roll, right stick look around, RT and LT throttle up and down, LB and RB rudder, Y next camera (View: previous), d-pad up and down trim, d-pad left the Tide Runner's wheels, Start pause.
 
 **Keyboard:**
 
@@ -72,10 +72,8 @@ Settings belong to the device and are shared by all three save slots.
 | A/D or ←/→ | Bank |
 | Q/E | Rudder |
 | Shift/Ctrl | Throttle up/down |
-| F | Flaps |
 | G | Wheels of the Tide Runner: automatic, down, up |
 | [ / ] | Trim nose down / up |
-| B or X | Brake and air brake on or off (hold Space) |
 | C / Shift+C | Next / previous camera (the cockpit panel adds angle of attack, flap position, trim and cylinder-head temperature); in a replay, the next angle |
 | Mouse drag | Look around (orbit camera: move it round the plane; wheel to zoom) |
 | P | Pause |
@@ -115,7 +113,7 @@ The code is in ES modules under `src/`, loaded by `src/main.js`:
 
 Other modules can read a module's variables but not assign them, so the few that are changed from outside have setters (`setState`, `setClock`, …). When you add a module, add it to `CORE` in `sw.js` too; the tests check that.
 
-`tests/flight.test.js` checks the flight model in the real game: take-off run, the same result at 30 and 144 fps, the same flight (throttle, flaps, air brake and stick) ending in exactly the same place at 30, 60 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, the control profiles (Arcade's turn coordination, Simulation's systems), save migration to profiles, input curves, settings and touch-layout persistence, a fake gamepad, vibration, every camera view, the replay director, static batching, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the hands-off speed for each trim, manual trim, the glide ratio with the engine idling, how fast the plane slows with the throttle closed, the top speed, the lift lost in a sideslip, a knife edge that can't be held, the sideslip full rudder holds (and the slipstream's share of it), the engine starving upside down and catching again upright (and Arcade's auto-trim staying out of it), engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, glide, top speed, crosswind limit, save migration, replays, adaptive resolution, that the service worker caches every module, the frame-stats readout, the WebGL2 fallback, and that the game renders on the real WebGPU backend (through SwiftShader's Vulkan driver). Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium.
+`tests/flight.test.js` checks the flight model in the real game: the flaps and brakes that work themselves (`tests/auto.js`), take-off run, the same result at 30 and 144 fps, the same flight (throttle, flaps, air brake and stick) ending in exactly the same place at 30, 60 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, the control profiles (Arcade's turn coordination, Simulation's systems), save migration to profiles, input curves, settings and touch-layout persistence, a fake gamepad, vibration, every camera view, the replay director, static batching, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the hands-off speed for each trim, manual trim, the glide ratio with the engine idling, how fast the plane slows with the throttle closed, the top speed, the lift lost in a sideslip, a knife edge that can't be held, the sideslip full rudder holds (and the slipstream's share of it), the engine starving upside down and catching again upright (and Arcade's auto-trim staying out of it), engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, glide, top speed, crosswind limit, save migration, replays, adaptive resolution, that the service worker caches every module, the frame-stats readout, the WebGL2 fallback, and that the game renders on the real WebGPU backend (through SwiftShader's Vulkan driver). Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium.
 
 Which game opens is one switch, `MODE.free` in `src/data/mode.js`; the tests of the other mode ask for it themselves (`tests/mode.js`). `node tests/free.test.js` runs free flying's own checks alone.
 

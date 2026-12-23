@@ -21,21 +21,21 @@ import { epicAt, epicSolid, epicWater } from "./world/epic.js";
 import { seaRing } from "./render/sea.js";
 import { syncSea } from "./world/seastate.js";
 import { WHEELS, wheelAt, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
-import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
+import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 
 // ---------- per-frame game logic ----------
-export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
+export let hinted = -1, offMsgT = 0;
 let starveWarned = false;
 // the crosswind on the approach, as a sentence: only when it is strong enough to matter
 function crossText(t) {
     const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
     if (wind.spd <= 2.5 || xk < 4) return "";
-    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight, then straighten it with the rudder just before touchdown${profile().decrab ? " (Arcade helps with that)" : ""}.`;
+    return ` Crosswind ${xk} kt from the ${xw > 0 ? "right" : "left"}: point the nose a little ${xw > 0 ? "right" : "left"} of the runway to track straight${profile().decrab ? "; it straightens itself just before touchdown" : ", then straighten it with the rudder just before touchdown"}.`;
 }
 // the approach, as a line of short cues on the HUD (ui/hud.js): the runway, the wind, the strip, a shower near it, the
-// flaps and speed. Through the first flights a message adds how to fly it.
+// speed. Through the first flights a message adds how to fly it.
 function approachCue(t) {
     t = live(t);
     const W = windOn(t.rw, appr.s), xk = Math.round(Math.abs(W.cross) * 1.944), kt = Math.round(wind.spd * 1.944), shower = wx.cells.some(c => Math.hypot(c.x - t.rw.x, c.z - t.rw.z) < c.R + 1500);
@@ -46,7 +46,7 @@ function approachCue(t) {
     const strip = stripText(t.rw, appr.s, true);
     if (strip) cues.push(`<span>${strip}</span>`);
     if (shower) cues.push(`<span class="w">shower near the field</span>`);
-    cues.push(`<span>flaps 30 · ${approachKt(MASS + st.cargo)} kt</span>`);
+    cues.push(`<span>fly ${approachKt(MASS + st.cargo)} kt</span>`);
     setCue(cues.join(" "), t);
     if (novice(2)) final = { n: t.n, text: `Line up the two gold beams and follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}` };
 }
@@ -164,10 +164,8 @@ export function gameTick(dt) {
     setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
     if (n) missionTick(n * STEP);
-    if (st.flaps > 0 && st.ias > 100 / 1.944) { st.flaps = 2; cycleFlaps(); flash("Flaps up", "Above 100 knots the flaps blow back. Slow down before lowering them.", 3); }
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
     else if (st.feed > 0.95) starveWarned = false;
-    if (st.brake && st.wheels > 0 && st.rpm > 0.85 && st.vel.length() < 1) { runT += dt; if (runT > 2.5 && !brakeHinted) { brakeHinted = true; flash("Full power", "Tap Brake to release and roll.", 3); } } else runT = 0;
     const V = st.vel.length();
     // take-off run: from where the wheels start rolling to where they leave the ground for good
     if (st.wheels > 0) {
@@ -200,7 +198,7 @@ export function gameTick(dt) {
             buzzTouchdown(sk);
             seaRing(st.pos.x, st.pos.z, 0.5 + 0.2 * sk);
             Object.assign(meas, { kind: "water", td: st.pos.clone(), strip: null, past: null });
-            flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the water. ${SP.hull ? "Throttle idle and it comes off the step and settles by itself; steer with the rudder. To leave: full power, and once it skims, ease back at 45 kt." : "Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off."}`, 5);
+            flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the water. ${SP.hull ? `Throttle idle and it comes off the step and settles by itself; steer with the ${profile().groundSteer ? "stick" : "rudder"}. To leave: full power, and once it skims, ease back at 45 kt.` : "Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off."}`, 5);
         }
         st.airT = 0;
     } else if (st.keel) {
@@ -219,7 +217,7 @@ export function gameTick(dt) {
             if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: ${FREE ? "hard on the gear" : "the gear took a side load and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
             else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out${FREE ? "" : " and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
             else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
-            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle idle, tap Brake to stop.`, 3);
+            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle all the way down and it brakes by itself.`, 3);
         }
     }
     if (V > 4) st.parked = false;
@@ -241,6 +239,3 @@ export function gameTick(dt) {
     if (final && st.t >= chartedTill) { if (final.n === t.n && st.airT > 0) flash("On final", final.text, 7); final = null; }
 }
 
-// other modules can read these, but only this one can assign them: they go through these setters
-export function setBrakeHinted(v) { brakeHinted = v; }
-export function setRunT(v) { runT = v; }
