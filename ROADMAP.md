@@ -21,6 +21,15 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## A sea with some size (23 December 2026)
+
+The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
+
+- **Heights** (wind sea and swell together): calm nearly flat as before (0.15 m), hazy 0.6 m, fair about 1 m, scattered clouds about 1.5 m, showers about 2 m. Most of it is a long swell, so an aircraft rides over it instead of being hammered.
+- **Sets.** `fan` (new, by weather) spreads the four swells wider round their common direction, so crests come in sets, begin and end, instead of running as even lines.
+- **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
+- The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
+
 ## Free flying (23 December 2026)
 
 For now the game is just flying: pick any aircraft, pick a place, and go. Deliveries, money, upgrades, buying aircraft and owning airstrips are out of sight, not gone: `MODE.free` in `src/data/mode.js` is the one switch, and with it off the full game is back as it was (`?mode=full` in the address shows it without changing anything).

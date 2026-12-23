@@ -35,7 +35,7 @@ export const SEA = {
     swell: {
         by: {
             calm: { h: 0.14, len: 62, off: 1.1, fan: 1 }, fair: { h: 0.95, len: 68, off: 1.1, fan: 2.2 }, hazy: { h: 0.6, len: 64, off: 0.9, fan: 2.2 },
-            scattered: { h: 1.35, len: 95, off: 0.7, fan: 2.2 }, showers: { h: 1.75, len: 115, off: 0.5, fan: 2.2 },
+            scattered: { h: 1.35, len: 110, off: 0.7, fan: 1.6 }, showers: { h: 1.75, len: 115, off: 0.5, fan: 2.2 },
         },
         waves: [
             { len: 1.24, off: -0.1, amp: 0.5, chop: 1 },
