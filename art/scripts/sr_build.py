@@ -174,9 +174,9 @@ def _orient_out(o, centre):
     bm.to_mesh(o.data); bm.free()
 
 
-def build_cowl_face(ctx, n0, fus=None, off=(0.0, 0.0), sp=(0.0, -0.05), r_in=0.272, tag='cowl', parent=None):
+def build_cowl_face(ctx, n0, fus=None, off=(0.0, 0.0), sp=(0.0, -0.05), r_in=0.272, tag='cowl', parent=None, back=0.0):
     """the nose bowl: a rounded lip turning in from the cowl to a recessed face with two inlets.
-    fus/off let the twin's nacelles reuse it (stations in local coordinates, shifted by off = (dx, dy))."""
+    fus/off let the twin's nacelles reuse it (stations in local coordinates, shifted by off = (dx, dy)). back: how far the inlets' ducts begin behind the face (m)."""
     fus = fus or ctx.fus
     M = ctx.M
     parent = parent or ctx.nodes['Body']
@@ -225,7 +225,7 @@ def build_cowl_face(ctx, n0, fus=None, off=(0.0, 0.0), sp=(0.0, -0.05), r_in=0.2
         rings = []
         for t, sc in [(0, 1.0), (0.04, 0.97), (0.12, 0.85), (0.22, 0.6)]:
             q = cen + (Pd - cen) * sc + [dx, dy]
-            rings.append(np.concatenate([q, np.full((len(q), 1), zf + t)], 1))
+            rings.append(np.concatenate([q, np.full((len(q), 1), zf + back + t)], 1))
         o = grid_mesh(ctx.n(f'body.{tag}_inlet{k}'), np.stack(rings, 0), ctx.c, cv=True, zone=Z['cavity'], mats=[M['Trim']], parent=parent)
         C.add_caps(o, False, True)
         _orient_in(o, np.array([cen[0] + dx, cen[1] + dy]))

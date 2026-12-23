@@ -1159,6 +1159,8 @@ out of the panel, the Bush Runner's bar forward between the seats.
 
 Labels, plates, radio displays and the helicopter's warning lights now stand about 1.5 mm off what is under them, as they
 flicker in the headset when nearer; the helicopter's radio, transponder and hour meter were sunk in its pedestal and now show.
+The Bush Runner's side panels, three of the trike's fittings and the Twin Runner's engine inlets are clear of what they touched in
+the same way, and the foot of the helicopter's mast fairing ends in the roof: it hung down into the cabin.
 
 ## Next
 

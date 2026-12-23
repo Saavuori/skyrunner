@@ -386,6 +386,22 @@ def _face_cabin(o):
     bm.to_mesh(o.data); bm.free()
 
 
+def clear_of_lining(ctx, G):
+    """a thin panel's points (changed in place) so that it crosses the lining steeply and lies nowhere along it: what
+    stands into the cabin comes 1 mm further in, what is behind the lining goes 4 mm further back"""
+    lo = bpy.data.objects[ctx.n('CK_lining')]
+    for k in np.ndindex(G.shape[:2]):
+        q = Vector(G[k])
+        ok, p, n, i = lo.closest_point_on_mesh(q)
+        if not ok:
+            continue
+        if n.x * q.x > 0:                # towards the cabin's middle
+            n = -n
+        h = (q - p).dot(n)
+        if abs(h) < 0.008:
+            G[k] += np.array(n) * (0.001 if h > 0 else -0.004)
+
+
 def door_panels(ctx, style):
     """upholstered door trim below each door window: a padded panel with an insert, an armrest, a handle and a
     map pocket. style: 'vinyl' (runner), 'metal' (bush, flat painted with a canvas pocket), 'leather' (twin)"""
@@ -406,6 +422,8 @@ def door_panels(ctx, style):
                     pad -= 0.004
                 x = ctx.hw(Y, Z) - pad
                 G[i, j] = (side * x, Y, Z)
+        if style == 'metal':
+            clear_of_lining(ctx, G)
         nu, nv = G.shape[:2]
         F = C.grid_faces(nu, nv)
         if side > 0:
