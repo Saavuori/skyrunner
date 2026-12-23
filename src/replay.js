@@ -10,6 +10,7 @@ import { setProjKey } from "./ui/hangar.js";
 import { st } from "./flight/physics.js";
 import { panels, setState, show, state } from "./game.js";
 import { hub } from "./ui/hub.js";
+import { reopenLanded } from "./ui/freefly.js";
 import { fitView, setViewW } from "./main.js";
 import { dropGhost, ghostLod, ghostOf } from "./plane/aircraft.js";
 import { directorFrame, directorNext, directorStart, resetLens } from "./render/cameras.js";
@@ -65,7 +66,7 @@ export function endReplay() {
     plane.visible = rp.planeVis; $("rpskip").classList.remove("on");
     resetLens(); setProjKey(""); setViewW(0);
     setState(rp.prev);
-    if (rp.back === "hangar") { show("pHangar"); hub(islandOf(save.at)); } else show("pCrash");
+    if (rp.back === "hangar") { show("pHangar"); hub(islandOf(save.at)); } else if (rp.back === "landed") reopenLanded(); else show("pCrash");
 }
 export function replayFrame(dt) {
     rp.t += dt;

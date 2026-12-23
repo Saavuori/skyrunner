@@ -1,5 +1,6 @@
 import { $, clamp, smooth } from "../util.js";
-import { SP, profile, save } from "../progress.js";
+import { FREE, SP, profile, save } from "../progress.js";
+import { flyNow } from "./freefly.js";
 import { groundAt } from "../world/jobs.js";
 import { _f, st } from "../flight/physics.js";
 import { cycleGear } from "../flight/hull.js";
@@ -9,6 +10,7 @@ import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
 import { tilt } from "./tilt.js";
 import { edit } from "./layout.js";
+import { atlasOn } from "./atlas.js";
 
 // ---------- input ----------
 // Keyboard, the touch controls, a gamepad (ui/gamepad.js) and tilt (ui/tilt.js), mixed into one set of control
@@ -30,7 +32,10 @@ addEventListener("keydown", e => {
         if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
         if (e.code === "KeyM") openFlightMap();
-    } else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
+    // (in free flying Enter flies from the chooser too, but not when it is meant for a button or a list there)
+    } else if (FREE && e.code === "Enter" && e.target.closest && e.target.closest("button,select,summary,input")) return;
+    else if (FREE && e.code === "Enter" && $("pFly").classList.contains("on") && !atlasOn()) flyNow();
+    else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });

@@ -8,6 +8,8 @@ const path = require("path");
 const { chromium } = require("playwright");
 const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
+const { playing } = require("./mode.js");
+const { freeTest } = require("./free.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -492,7 +494,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
 
 (async () => {
     const srv = await serve();
-    const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const browser = playing("full", await chromium.launch({ args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }));
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -3464,7 +3466,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"] }],
             ["installed Chrome", { channel: "chrome", headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] }]]) {
             let b;
-            try { b = await chromium.launch(opts); } catch (e) { continue; }
+            try { b = playing("full", await chromium.launch(opts)); } catch (e) { continue; }
             const p = await b.newPage({ viewport: { width: 480, height: 270 } });
             p.on("pageerror", e => gerr.push(e.message));
             p.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
@@ -3552,6 +3554,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (gpuBrowser) await gpuBrowser.close();
     }
+    }
+
+    if (section("free")) {
+    // free flying (src/mode.js), on pages of its own: tests/free.test.js
+    await freeTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
     const unmet = PARTS.flat().filter(n => !met.includes(n));

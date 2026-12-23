@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sky Runner</title>
-<meta name="claude:search" content="A mobile flight simulator game in 3D: fly a small red propeller plane with real lift, drag, stall and landing-gear physics from island to island across a tropical sea, with small easy practice islands beside the main ones, carrying cargo between them. Take off, navigate to the next airstrip, land and stop to refuel, then roll into a 3D hangar, buy a short-field bush plane or a twin, and spend coins on engine, fuel tank, propeller, wing, landing gear and cargo hold upgrades, each level adding visible parts to the plane, previewed before you buy. Cargo jobs and missions (passengers who want a smooth ride, medicine against the clock, check flights with an engine cut) to nearby islands pay more the more crates you load, but extra weight lengthens the take-off run, raises the stall speed and makes the plane sluggish. Take-off runs and landings are measured and graded. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway's direction and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall, and cargo that shifts the centre of gravity; flaps, manual trim, engine temperature that climbs at full power, and one brake button for air brakes and wheel brakes with brake-held run-ups. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop; realistic look with a physically lit sky, reflective sea with sun glint, see-through shallows and surf on the beaches, atmospheric haze, textured islands with palms and forest, volcanic, rocky and coral-atoll islands with clifftop strips and approach valleys, detailed airstrips (asphalt runways with markings, numbers and lights, and grass and gravel bush strips, some on a slope), soft cumulus clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways at night, weather that changes between flights with drifting rain showers, sinking air and turbulence, a painted high-wing plane with a working cockpit panel, and smoke effects; High and Balanced graphics settings.">
+<meta name="claude:search" content="A mobile flight simulator game in 3D: pick a small propeller plane, a short-field bush plane, a flying boat or a twin, pick an island, and fly free over a tropical sea. Real lift, drag, stall and landing-gear physics; land on airstrips, or on the water in the flying boat; find hidden islands and the secrets on them. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall; flaps, trim, engine temperature and one brake button. On phones a floating stick on the right steers, with rudder bar, throttle and buttons on the left; keyboard on desktop, and gamepads. Realistic look with a physically lit sky, reflective sea, surf on the beaches, islands with palms and forest, volcanic, rocky and coral-atoll islands, detailed airstrips, soft clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways, weather that changes between flights, a working cockpit panel, and instant replays.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -62,21 +62,27 @@
 
 <div class="panel" id="pMenu"><div class="card">
   <h1>Sky Runner</h1>
-  <p>Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
+  <p class="free-only">Pick an aircraft, pick a place, and fly.</p>
+  <div class="picker free-only"></div>
+  <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
   <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
   <p class="note" id="progress"></p>
+  <details class="how saved"><summary>Saved games</summary>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
+  </details>
   <p class="note" id="saveNote"></p>
   <details class="how"><summary>How to fly</summary>
   <div class="tips">
-    <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more when loaded. Your take-off run is measured.</div>
+    <div><b>Take off</b> For a quick start, tap Brake, push full throttle, let the engine spool up, then tap Brake again. Pull back gently at about 50 kt, more<span class="full-only"> when loaded</span><span class="free-only"> in the Twin Runner</span>. Your take-off run is measured.</div>
     <div><b>Fly</b> Bank with the stick and use the rudder to keep turns clean; at full power the nose pulls left. Too slow or too steep and the wing stalls.</div>
     <div><b>Find the runway</b> Line up the two gold beams, bright one nearer, and follow the flashing lead-in lights. Near the destination a round map shows which way the runway lies and its number, and a line of cues gives the runway, the wind and the speed to fly.</div>
-    <div><b>Land</b> Into the wind (watch the windsock). Flaps 30°, about 60 kt, more when loaded. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
+    <div><b>Land</b> Into the wind (watch the windsock). Flaps 30°, about 60 kt<span class="full-only">, more when loaded</span>. Two red and two white lights means you are on the glide path. Touch down early on the runway.</div>
     <div><b>Stop</b> Touch down softly, throttle to idle, then Brake: it raises the air brakes to dump lift and works the wheel brakes. In the air the same button is the air brake.</div>
-    <div><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
+    <div class="free-only"><b>Explore</b> Pause and open the map to see what you know. Dashed circles are rumours: fly there and look. Some places are on no map at all.</div>
+    <div class="free-only"><b>Relax</b> The tank fills wherever you stop, and after a crash one tap puts you back on the runway.</div>
+    <div class="full-only"><b>Cargo</b> At each airstrip, pick a job to a nearby island and how many crates to load. Gentle and short landings pay extra; a firm one breaks crates.</div>
   </div>
-  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the round flaps and brake buttons (and trim in Pilot and Simulation) and the rudder bar. Tap the numbers at the top for more instruments, and the contract chip for its whole objective. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
+  <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, the round flaps and brake buttons (and trim in Pilot and Simulation) and the rudder bar. Tap the numbers at the top for more instruments<span class="full-only">, and the contract chip for its whole objective</span>. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, Q/E rudder, Shift/Ctrl throttle, F flaps, [ and ] trim nose down and up, B brake and air brake (Space to hold), C next camera (Shift+C back), P pause, M map; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A flaps, B brake, Y camera, Start pause.</p>
   </details>
 
 </div></div>
@@ -88,14 +94,21 @@
   <h2 id="crashWhy">Crashed</h2>
   <p id="crashTxt"></p>
   <button class="main" id="bRetry">Try again</button>
-  <div class="list"><button class="alt" id="bReplayCrash">Watch the replay</button></div>
+  <div class="list"><button class="alt free-only" id="bChangeCrash">Change aircraft or place</button><button class="alt" id="bReplayCrash">Watch the replay</button></div>
 </div></div>
 
 <div class="panel" id="pPause"><div class="card menu">
   <h2>Paused</h2>
   <button class="main" id="bResume">Resume</button>
-  <div class="list"><button class="alt" id="bHub">Ground operations</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
+  <div class="list"><button class="alt full-only" id="bHub">Ground operations</button><button class="alt free-only" id="bChange">Change aircraft or place</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
   <button class="quiet" id="bReset">Reset progress</button>
+</div></div>
+
+<div class="panel" id="pFly"><div class="card">
+  <h2 id="flyTitle"></h2>
+  <div id="flyNote"></div>
+  <div class="picker"></div>
+  <div class="row"><button class="main" id="flyGo">Fly</button><button class="alt" id="flyTaxi">Taxi from here</button><button class="alt" id="flyReplay">Watch the landing</button><button class="alt" id="flyMorning">Skip to morning</button><button class="alt" id="flyMenu">Main menu</button><button class="alt" id="flyBack">Back</button></div>
 </div></div>
 
 <div id="pMap" aria-hidden="true" role="dialog" aria-label="Map">
@@ -104,7 +117,7 @@
   <div id="mapLayers" hidden></div>
   <div id="mapNote"></div>
   <div id="mapZoom"><button class="mbtn" id="mapIn" aria-label="Zoom in">+</button><button class="mbtn" id="mapOut" aria-label="Zoom out">−</button><button class="mbtn" id="mapFit" aria-label="Show everything you know"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
-  <div id="mapFoot"><div id="mapScale"><i></i><span></span></div><div id="mapLegend"><span class="lg-v">visited</span><span class="lg-c">charted</span><span class="lg-s">sighted</span><span class="lg-l">rumour</span><span class="lg-f">unexplored</span></div></div>
+  <div id="mapFoot"><button class="alt" id="mapOver" hidden></button><div id="mapScale"><i></i><span></span></div><div id="mapLegend"><span class="lg-v">visited</span><span class="lg-c">charted</span><span class="lg-s">sighted</span><span class="lg-l">rumour</span><span class="lg-f">unexplored</span></div></div>
   <div id="mapSheet" hidden></div>
 </div>
 

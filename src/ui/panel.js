@@ -1,5 +1,5 @@
 import { clamp } from "../util.js";
-import { SP, save } from "../progress.js";
+import { FREE, SP, save } from "../progress.js";
 import { frameOf } from "../plane/frame.js";
 import { panelTex, pctx } from "../plane/model.js";
 import { CHT, st } from "../flight/physics.js";
@@ -70,7 +70,7 @@ function drawBoat(kt, alt, fpm, pitch, roll) {
     const low = st.fuel < SP.cap * 0.2; box(664, 176); bar(674, 218, 156, "FUEL " + st.fuel.toFixed(1) + " L", st.fuel / SP.cap, low ? "#ff5747" : "#3fd273", [0.2]);
     text((fpm >= 0 ? "▲ " : "▼ ") + Math.round(Math.abs(fpm) / 10) * 10, 752, 252, 20, fpm < -900 ? "#ffd23c" : "#e9ecec"); text("FEET A MINUTE", 752, 273, 11, "#a9b4b8");
     box(852, 158); const hot = st.cht > CHT.red; bar(862, 218, 138, "ENGINE " + Math.round(st.cht) + "°C", (st.cht - 50) / 230, hot ? "#ff5747" : "#3fd273", [0.85]);
-    [[st.cargo > 0, "CARGO", "#ffc935"], [st.brake, "BRAKE", "#ff7a4d"]].forEach(([on, lab, c], i) => { g.fillStyle = on ? c : "#2c3438"; g.fillRect(862 + i * 71, 248, 66, 26); text(lab, 895 + i * 71, 262, 13, on ? "#101416" : "#59656a"); });
+    [[st.cargo > 0, "CARGO", "#ffc935"], [st.brake, "BRAKE", "#ff7a4d"]].slice(FREE ? 1 : 0).forEach(([on, lab, c], i) => { g.fillStyle = on ? c : "#2c3438"; g.fillRect(862 + i * 71, 248, 66, 26); text(lab, 895 + i * 71, 262, 13, on ? "#101416" : "#59656a"); });
     panelTex.needsUpdate = true;
 }
 export function drawPanel(kt, alt, fpm, pitch, roll) {
@@ -129,7 +129,7 @@ export function drawPanel(kt, alt, fpm, pitch, roll) {
     bar(624, 170, "CHT " + Math.round(chtV) + "°C", [[0, 0.3, "#3a3d42"], [0.3, 0.79, "#2fbf4a"], [0.79, 0.86, "#e8c22a"], [0.86, 1, "#e0352b"]], (chtV - 50) / 230, [[0, "50"], [0.3, "120"], [0.86, "245"]]);
     if (chtV > CHT.red) { g.fillStyle = hotC; g.font = "bold 14px Arial"; g.textAlign = "right"; g.fillText("HOT", 794, 211); }
     g.textAlign = "center";
-    [[st.cargo > 0, "CARGO", "#ffc935"], [st.brake, "BRAKE", "#ff5a4a"], [st.alpha > 0.22 && fly, "STALL", "#ff5a4a"]].forEach(([on, lab, col], i) => {
+    [[st.cargo > 0, "CARGO", "#ffc935"], [st.brake, "BRAKE", "#ff5a4a"], [st.alpha > 0.22 && fly, "STALL", "#ff5a4a"]].slice(FREE ? 1 : 0).forEach(([on, lab, col], i) => {
         const y = 202 + i * 22; g.fillStyle = on ? col : "#3a3d42"; g.fillRect(830, y, 170, 19); g.fillStyle = "#111"; g.font = "bold 14px Arial"; g.fillText(lab, 915, y + 10);
     });
     panelTex.needsUpdate = true;

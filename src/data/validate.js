@@ -25,8 +25,9 @@ import * as groundcover from "./groundcover.js";
 import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
+import * as mode from "./mode.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, mode };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -771,6 +772,11 @@ export function validateContent(C = CONTENT) {
         for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); num(`${w}.pictures`, T.pictures, 0.25, 1); }
         if (K.TIERS.balanced && K.TIERS.high && (K.TIERS.balanced.share > K.TIERS.high.share || K.TIERS.balanced.skinned > K.TIERS.high.skinned)) bad("creatures.TIERS.balanced", "must draw no more than High");
     }
+
+    // which game this is, and a line for each aircraft in free flying's chooser
+    if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");
+    for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
+    for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
 
     return errs;
 }

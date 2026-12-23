@@ -1,5 +1,5 @@
 import { $, clamp } from "../util.js";
-import { devMode, persist, save } from "../progress.js";
+import { FREE, devMode, persist, save } from "../progress.js";
 import { PROFILES } from "../data/profiles.js";
 import { WANT_WEBGL, usingWebGPU } from "../render/graphics.js";
 import { applyGfx } from "../render/quality.js";
@@ -34,11 +34,11 @@ function render() {
     const I = save.input, tabs = [["flying", "Flying"], ["controls", "Controls"], ["touch", "Touch"], ["pad", "Gamepad"], ["gfx", "Graphics"]];
     let body = "";
     if (tab === "flying") {
-        body = `<p class="note">How much the game helps you fly. Change it any time; your progress doesn't depend on it.</p><div class="profiles">${Object.entries(PROFILES).map(([id, p]) => `<button class="prof${save.profile === id ? " sel" : ""}" data-profile="${id}"><b>${p.name}</b><i>${p.short}</i><span>${p.desc}</span></button>`).join("")}</div>
+        body = `<p class="note">How much the game helps you fly. Change it any time${FREE ? "" : "; your progress doesn't depend on it"}.</p><div class="profiles">${Object.entries(PROFILES).map(([id, p]) => `<button class="prof${save.profile === id ? " sel" : ""}" data-profile="${id}"><b>${p.name}</b><i>${p.short}</i><span>${p.desc}</span></button>`).join("")}</div>
             <div class="row">${btn("sMotion", `Camera motion: ${motionName(save.camera.motion)}`)}${btn("sInv", `Invert pitch: ${onOff(save.invert)}`)}</div>
             <p class="note">Camera motion: how much the views sway under g, shake in rough air and jolt on touchdown.</p>
             <h3 class="sec">Developer</h3><div class="row">${btn("sDev", `Developer mode: ${onOff(devMode())}`)}</div>
-            <p class="note">Upgrades and aircraft cost nothing, to try them out; your coins stay as they are. The map shows every place, found or not, and you can teleport anywhere on it. Adding <b>?dev</b> to the address turns it on too.</p>`;
+            <p class="note">${FREE ? "" : "Upgrades and aircraft cost nothing, to try them out; your coins stay as they are. "}The map shows every place, found or not, and you can teleport anywhere on it. Adding <b>?dev</b> to the address turns it on too.</p>`;
     } else if (tab === "controls") {
         body = `<div class="curvebox"><canvas id="sCurve" width="240" height="240" aria-label="The stick's response curve"></canvas><div class="sliders">
             ${slider("sSens", "Sensitivity", I.sens, CURVE.sens.min, CURVE.sens.max, 0.05, FMT.sens)}

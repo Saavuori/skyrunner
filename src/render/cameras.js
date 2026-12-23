@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { $, Q, V3, clamp, noise, rng, smooth } from "../util.js";
-import { SP, save } from "../progress.js";
+import { FREE, SP, save } from "../progress.js";
 import { rwElevAt } from "../world/islands.js";
 import { groundAt } from "../world/jobs.js";
 import { appr } from "../world/beacons.js";
@@ -229,7 +229,9 @@ export function menuCamera(now) {
     const a = now / 7000;
     camera.position.set(st.pos.x + Math.sin(a) * 16, st.pos.y + 3.5, st.pos.z + Math.cos(a) * 16);
     camera.up.set(0, 1, 0);
-    camera.lookAt(st.pos.x, st.pos.y + 1, st.pos.z);
+    // (free flying: aimed a little aside, so the aircraft stands beside the chooser, or under it on a phone held upright)
+    const wide = FREE && camera.aspect > 1.2 ? (camera.aspect > 1.9 ? 11.5 : 5.5) : 0, tall = FREE && camera.aspect < 0.8 ? 7.5 : 0;
+    camera.lookAt(st.pos.x - Math.cos(a) * wide, st.pos.y + 1 + tall, st.pos.z + Math.sin(a) * wide);
     setLens(cam.base, 1);
 }
 

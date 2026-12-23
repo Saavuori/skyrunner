@@ -262,4 +262,23 @@ The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden
 Veilcrown is drawn: a silhouette from home, the whole island close by
 the add-ons load and the post effects render on WebGPU
 models load on WebGPU (Draco, meshopt, KTX2, WebP)
+free flying is the game as it opens, with every aircraft to pick on a new save
+every ordinary island is a place to start, and no hidden one is named
+aircraft take off and land in free flying
+running dry never ends the flight
+after a crash one tap starts again, or another aircraft and place
+the aircraft can be changed in the middle of a flight
+the map guides you to a place, or starts you from it
+the landing can be watched again from the card
+the mainland can be flown from, by the list and by the map, and left again
+an island found becomes a place to start
+no word of money, freight or ownership anywhere in free flying
+free flying on an empty slot leaves it empty
+an old save comes through free flights byte for byte
+free flying starts from what the old game had found, without its load or upgrades
+a file of free flying carries the full game too
+switched to the full game, everything is still there
+and free flying goes on where it was
+slots and starting afresh leave the full game alone
+no page errors in free flying
 no page errors
