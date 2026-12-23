@@ -51,7 +51,7 @@ for name in list(shapes) + EXTRA:
             out['nodes'].append(o)
         out['scenes'][0]['nodes'] += [r + n0 for r in roots]
     S = shapes.get(name) or dict(r=round(max(abs(v) for v in (box[0], box[2], box[3], box[5])), 2), top=round(box[4], 2), solids=[], floors=[])
-    table[name] = dict(tris=lods, r=S['r'], top=S['top'],
+    table[name] = dict(tris=lods, r=S['r'], top=S['top'], foot=round(box[1], 2),
                        solids=[[r3(a[0]), r3(a[2]), r3(-a[4]), r3(a[3]), r3(a[5]), r3(-a[1])] for a in S['solids']],
                        # x0, z0, x1, z1, the height at the (x0 or z0) side, at the other, the axis it climbs along (0 x, 1 z)
                        floors=[[r3(a[0]), r3(-a[3]), r3(a[2]), r3(-a[1])] + ([r3(a[5]), r3(a[4])] if a[6] == 1 else [r3(a[4]), r3(a[5])]) + [a[6]] for a in S['floors']])
@@ -66,6 +66,6 @@ js = json.dumps(out, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, 'sights.glb'), 'wb').write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(blob), b'BIN\0') + bytes(blob))
 with open(os.path.join(ROOT, 'src/data/sightshapes.js'), 'w', newline='\n') as f:
-    f.write('// What the sights\' models are like (made by art/scripts/sights/pack.py from the models themselves: do not edit): triangles at each\n// level of detail, reach and height (m), and in the model\'s frame (x right, y up, z towards the front) the boxes nothing passes\n// through [x0, y0, z0, x1, y1, z1] and the floors one can stand on [x0, z0, x1, z1, height at the low side of the axis, at the high side, axis 0 x or 1 z].\n')
-    f.write('export const VERSION = 1;\nexport const SHAPES = {\n' + ''.join('    %s: %s,\n' % (k, json.dumps(v, separators=(', ', ': ')).replace('"tris"', 'tris').replace('"r"', 'r').replace('"top"', 'top').replace('"solids"', 'solids').replace('"floors"', 'floors')) for k, v in table.items()) + '};\n')
+    f.write('// What the sights\' models are like (made by art/scripts/sights/pack.py from the models themselves: do not edit): triangles at each\n// level of detail, reach, height and how far down it goes (m), and in the model\'s frame (x right, y up, z towards the front) the boxes nothing passes\n// through [x0, y0, z0, x1, y1, z1] and the floors one can stand on [x0, z0, x1, z1, height at the low side of the axis, at the high side, axis 0 x or 1 z].\n')
+    f.write('export const VERSION = 1;\nexport const SHAPES = {\n' + ''.join('    %s: %s,\n' % (k, json.dumps(v, separators=(', ', ': ')).replace('"tris"', 'tris').replace('"r"', 'r').replace('"top"', 'top').replace('"foot"', 'foot').replace('"solids"', 'solids').replace('"floors"', 'floors')) for k, v in table.items()) + '};\n')
 print(len(table), 'models', os.path.getsize(os.path.join(OUT, 'sights.glb')), 'bytes')

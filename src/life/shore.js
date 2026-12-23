@@ -1,4 +1,4 @@
-import { TAU, dcos, dsin, hypot, clamp } from "../world/dmath.js";
+import { TAU, clamp, datan2, dcos, dsin, hypot } from "../world/dmath.js";
 import { homes } from "../world/sights.js";
 import { LIFE } from "../data/sights.js";
 
@@ -55,7 +55,7 @@ const STEP = {
             if (run) { A.tx = A.hx; A.tz = A.hz; }
             else if (left < 0.02) { A.go = Math.max(0, A.go - dt * 6); A.wait -= dt; if (A.wait < 0) { const a = chance(A) * TAU, r = 0.3 + chance(A) * K.roam; A.tx = A.hx + dcos(a) * r; A.tz = A.hz + dsin(a) * r; A.wait = 1.5 + chance(A) * 6; if (S.ground(A.tx, A.tz) < 0.15) { A.tx = A.hx; A.tz = A.hz; } } continue; }
             // sideways: it turns its flank to where it goes, whichever is nearer
-            const way = Math.atan2(A.tx - A.x, A.tz - A.z), h1 = way + Math.PI / 2, h2 = way - Math.PI / 2, near = Math.cos(A.hd - h1) > Math.cos(A.hd - h2) ? h1 : h2;
+            const way = datan2(A.tx - A.x, A.tz - A.z), h1 = way + Math.PI / 2, h2 = way - Math.PI / 2, near = dcos(A.hd - h1) > dcos(A.hd - h2) ? h1 : h2;
             A.hd = turnTo(A.hd, near, dt * (run ? 14 : 7)); A.go = Math.min(1, A.go + dt * 8) * (run ? 1 : 0.6);
             if (go(S, A, A.tx, A.tz, run ? K.run : K.walk, dt) < 0.02 && run) { A.act = "in"; A.wait = K.hide[0] + (K.hide[1] - K.hide[0]) * chance(A); }
         }
@@ -69,7 +69,7 @@ const STEP = {
                 if (A.act === "rise") { A.wait -= dt; if (A.wait > 0) continue; A.act = "fly"; A.k = 0; A.x0 = A.x; A.z0 = A.z; A.hx = A.nx; A.hz = A.nz; A.len = Math.max(6, hypot(A.hx - A.x, A.hz - A.z)); }
                 // out over the water and round to the new place
                 A.k = Math.min(1, A.k + dt * K.fly / (A.len * 1.25)); const k = A.k, dx = A.hx - A.x0, dz = A.hz - A.z0, bow = dsin(k * Math.PI) * A.len * 0.28 * S.side, nx = A.x0 + dx * k + dz / A.len * bow, nz = A.z0 + dz * k - dx / A.len * bow;
-                A.hd = turnTo(A.hd, Math.atan2(nx - A.x, nz - A.z), dt * 9); A.x = nx; A.z = nz; const g = Math.max(0, S.ground(nx, nz));
+                A.hd = turnTo(A.hd, datan2(nx - A.x, nz - A.z), dt * 9); A.x = nx; A.z = nz; const g = Math.max(0, S.ground(nx, nz));
                 A.up = Math.min(1, k * 14, (1 - k) * 14); A.y = g + clamp(k * 6, 0, 1) * clamp((1 - k) * 4, 0, 1) * (K.up * (0.7 + 0.6 * A.b)) + 0.1 * A.up; A.ph += dt * (k < 0.8 ? 1 : 0.6); A.go = 1; A.pitch = 0;
                 if (k >= 1) { A.up = 0; A.act = "feed"; A.y = S.ground(A.x, A.z); A.wait = chance(A); A.tx = A.x; A.tz = A.z; }
                 continue;
@@ -82,7 +82,7 @@ const STEP = {
                 if (A.wait < 0) { const a = chance(A) * TAU, r = 0.4 + chance(A) * 2.4, x = A.hx + dcos(a) * r, z = A.hz + dsin(a) * r, g = S.ground(x, z); if (g > 0.05 && g < 1.6) { A.tx = x; A.tz = z; } A.wait = 0.8 + chance(A) * 3; }
                 continue;
             }
-            A.pitch = 0; A.hd = turnTo(A.hd, Math.atan2(A.tx - A.x, A.tz - A.z), dt * 12); A.go = Math.min(1, A.go + dt * 7);
+            A.pitch = 0; A.hd = turnTo(A.hd, datan2(A.tx - A.x, A.tz - A.z), dt * 12); A.go = Math.min(1, A.go + dt * 7);
             go(S, A, A.tx, A.tz, A.run ? K.run : K.walk, dt);
         }
         S.tired = chased ? (S.tired || 0) + dt : Math.max(0, (S.tired || 0) - dt * 0.5); if (S.tired > K.tire) alarm = true;
@@ -99,8 +99,8 @@ const STEP = {
             const K = S.K; if (A.gx === undefined) { const e = 1.5, gx = S.ground(A.hx + e, A.hz) - S.ground(A.hx - e, A.hz), gz = S.ground(A.hx, A.hz + e) - S.ground(A.hx, A.hz - e), l = hypot(gx, gz) || 1; A.gx = gx / l; A.gz = gz / l; A.k = A.a * TAU; }
             A.go = clamp(dsin((S.t * 0.09 + A.b) * TAU) * 4 + 2.2, 0, 1); A.k += dt * A.go * K.walk / (K.reach * 0.6);
             const u = dcos(A.k) * K.reach, w = dsin(A.k) * K.reach * 0.35, x = A.hx + A.gx * u - A.gz * w, z = A.hz + A.gz * u + A.gx * w;
-            if (A.go > 0.02 && hypot(x - A.x, z - A.z) > 1e-6) A.hd = turnTo(A.hd, Math.atan2(x - A.x, z - A.z), S.t < 0.3 ? 1 : dt * 2);
-            A.x = x; A.z = z; A.y = S.ground(x, z); A.ph += dt * A.go; const f = 0.35, fx = dsin(A.hd) * f, fz = dcos(A.hd) * f; A.pitch = Math.atan2(S.ground(x - fx, z - fz) - S.ground(x + fx, z + fz), 2 * f);
+            if (A.go > 0.02 && hypot(x - A.x, z - A.z) > 1e-6) A.hd = turnTo(A.hd, datan2(x - A.x, z - A.z), S.t < 0.3 ? 1 : dt * 2);
+            A.x = x; A.z = z; A.y = S.ground(x, z); A.ph += dt * A.go; const f = 0.35, fx = dsin(A.hd) * f, fz = dcos(A.hd) * f; A.pitch = datan2(S.ground(x - fx, z - fz) - S.ground(x + fx, z + fz), 2 * f);
         }
     },
     fish(S, dt) { ringSwim(S, dt, A => { const g = S.ground(A.x, A.z); return Math.min(-0.2, g + Math.max(0.15, -g * (0.35 + 0.3 * A.b))); }); },
@@ -118,6 +118,6 @@ function ringSwim(S, dt, depth) {
         const r = K.ring[0] + (K.ring[1] - K.ring[0]) * A.b, s = A.i % 2 ? 1 : -1; A.k += dt * K.speed / r * s * (0.7 + 0.5 * dsin(S.t * 0.4 + A.a * 9) * 0.5);
         const q = A.k + A.a * TAU, x = A.hx + dcos(q) * r, z = A.hz + dsin(q) * r;
         // (where the ring runs aground it is drawn in)
-        const f = clamp((-S.ground(x, z) - 0.25) / 0.4, 0, 1), X = A.hx + (x - A.hx) * f, Z = A.hz + (z - A.hz) * f; A.hd = Math.atan2(-dsin(q) * s, dcos(q) * s); A.x = X; A.z = Z; A.y = depth(A); A.ph += dt; A.go = 1;
+        const f = clamp((-S.ground(x, z) - 0.25) / 0.4, 0, 1), X = A.hx + (x - A.hx) * f, Z = A.hz + (z - A.hz) * f; A.hd = datan2(-dsin(q) * s, dcos(q) * s); A.x = X; A.z = Z; A.y = depth(A); A.ph += dt; A.go = 1;
     }
 }

@@ -10,6 +10,7 @@ const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
 const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
+const { sightsTest } = require("./sights.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -2095,6 +2096,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
@@ -3659,6 +3661,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (gpuBrowser) await gpuBrowser.close();
     }
+    }
+
+    if (section("sights")) {
+    // the places to come upon and the shores' small life: tests/sights.test.js
+    await sightsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
     if (section("free")) {

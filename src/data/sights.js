@@ -52,13 +52,13 @@ export const SHORE = [
     { id: "keepers.fish", kind: "fish", island: 0, at: [104, -417], r: 16, deep: [0.8, 2.8], n: 18 },
     { id: "keepers.ray", kind: "ray", island: 0, at: [106, -416], r: 9, deep: [1.2, 2.8], n: 2 },
     { id: "keepers.fireflies", kind: "firefly", island: 0, at: [61, -449], r: 13, n: 22 },
-    { id: "cove.crabs", kind: "crab", island: 1, model: "crab_red", at: [246, -95], r: 20, where: [0.3, 2.3], n: 14 },
+    { id: "cove.crabs", kind: "crab", island: 1, model: "crab_red", at: [246, -95], r: 20, where: [0.3, 2.3], n: 12 },
     { id: "cove.waders", kind: "wader", island: 1, at: [262, -98], r: 34, where: [0.1, 0.9], n: 7 },
     { id: "cove.ray", kind: "ray", island: 1, at: [262, -126], r: 9, deep: [0.8, 2.2], n: 3 },
     { id: "cove.fish", kind: "fish", island: 1, at: [246, -121], r: 12, deep: [0.5, 1.6], n: 20 },
     { id: "greenhouse.butterflies", kind: "butterfly", island: 1, at: [125, 88], r: 12, n: 9 },
     { id: "greenhouse.fireflies", kind: "firefly", island: 1, at: [125, 87], r: 13, n: 24 },
-    { id: "shell.turtles", kind: "turtle", island: 100, at: [165, 192], r: 20, where: [0.35, 1.9], n: 4 },
+    { id: "shell.turtles", kind: "turtle", island: 100, at: [165, 190], r: 20, where: [0.8, 1.9], n: 4 },
     { id: "shell.crabs", kind: "crab", island: 100, model: "crab_sand", at: [146, 184], r: 15, where: [0.4, 2.2], n: 9 },
     { id: "castaway.waders", kind: "wader", island: 101, at: [-183, 30], r: 40, where: [0.12, 1.0], n: 10 },
     { id: "castaway.crabs", kind: "crab", island: 101, model: "crab_red", at: [-178, 24], r: 14, where: [0.4, 2.2], n: 9 },
@@ -74,6 +74,6 @@ export const LIFE = {
 // small life. near: the finer animals, and how many at once. A headset draws the same: tests hold these figures.
 export const DRAW = {
     lod: [40, 180], far: { high: 1500, balanced: 1000 }, path: 90,
-    near: 8, most: { crab: 4, wader: 4, turtle: 2, ray: 2 }, life: { crab: 60, wader: 160, turtle: 120, fish: 60, ray: 90, butterfly: 45, firefly: 70 },
+    near: 8, most: { crab: 4, hole: 2, wader: 4, turtle: 2, ray: 2 }, life: { crab: 60, wader: 160, turtle: 120, fish: 60, ray: 90, butterfly: 45, firefly: 70 },
 };
-export const BUDGET = { place: [7600, 1700, 700], draws: 2, life: 14000, lifeDraws: 10, view: 24000 };
+export const BUDGET = { place: [7600, 1700, 700], life: 14000, view: 24000, viewDraws: 20 };

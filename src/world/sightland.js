@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { abs, attribute, cameraPosition, cameraViewMatrix, cos, float, length, max, mx_noise_float, normalize, positionLocal, positionWorld, sin, smoothstep, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
+import { abs, attribute, cameraPosition, cameraViewMatrix, cos, float, length, max, mx_noise_float, normalize, positionWorld, sin, smoothstep, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { SUN, lin } from "../render/graphics.js";
 import { save } from "../progress.js";
@@ -129,7 +129,7 @@ const viewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 const MODEL = { crab: L => [L.model], wader: () => ["wader_standing", "wader_flying"], turtle: () => ["turtle_beach"], fish: () => ["fish_reef"], ray: () => ["ray_spotted"], butterfly: () => ["butterfly_a", "butterfly_b"] };
 // aI: where it is and its heading; aJ: its steps' phase, how hard it moves, its size, its pitch
 function lifeMat(kind) {
-    const I = attribute("aI", "vec4"), J = attribute("aJ", "vec4"), P = attribute("aPart", "vec4"), p0 = positionLocal, n0 = attribute("normal", "vec3"), is = v => float(1).sub(abs(P.w.sub(v)).min(1)), ph = J.x, amt = J.y;
+    const I = attribute("aI", "vec4"), J = attribute("aJ", "vec4"), P = attribute("aPart", "vec4"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3"), is = v => float(1).sub(abs(P.w.sub(v)).min(1)), ph = J.x, amt = J.y;
     const rz = (v, a) => vec3(v.x.mul(cos(a)).sub(v.y.mul(sin(a))), v.x.mul(sin(a)).add(v.y.mul(cos(a))), v.z), rx = (v, a) => vec3(v.x, v.y.mul(cos(a)).sub(v.z.mul(sin(a))), v.y.mul(sin(a)).add(v.z.mul(cos(a)))), ry = (v, a) => vec3(v.x.mul(cos(a)).add(v.z.mul(sin(a))), v.y, v.z.mul(cos(a)).sub(v.x.mul(sin(a))));
     let p = p0, n = n0; const about = (f, a) => { p = P.xyz.add(f(p.sub(P.xyz), a)); n = f(n, a); };
     if (kind === "crab") { const leg = smoothstep(0.045, 0.085, abs(p0.x)).mul(amt); p = p.add(vec3(sin(ph.mul(46).add(p0.z.mul(70)).add(p0.x.sign().mul(1.6))).mul(leg).mul(0.012), max(0, sin(ph.mul(46).add(p0.z.mul(70)).add(p0.x.sign().mul(1.6)).add(1.5))).mul(leg).mul(0.014), 0)); }
@@ -146,7 +146,7 @@ function lifeMat(kind) {
 function fireflyMat() {
     const I = attribute("aI", "vec4"), J = attribute("aJ", "vec4"), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     // a soft round spot that never gets smaller than about a pixel or two
-    const d = length(cameraPosition.sub(I.xyz)), s = max(J.z, d.mul(0.0022)), c = positionLocal;
+    const d = length(cameraPosition.sub(I.xyz)), s = max(J.z, d.mul(0.0022)), c = attribute("position", "vec3");
     const view = cameraViewMatrix.transpose(), off = view.mul(vec4(c.x, c.y, 0, 0)).xyz;
     m.positionNode = I.xyz.add(off.mul(s)); const r = length(uv().sub(0.5)).mul(2);
     m.colorNode = vec4(vec3(0.75, 1.0, 0.28).mul(3), smoothstep(1, 0, r).pow(2).mul(varying(J.y))); return m;
@@ -188,7 +188,7 @@ function shoreFrame(L, cam, craft, dt) {
     const rank = S.sim.all.map(A => [Math.hypot(A.x - x, A.y - cam.y, A.z - z), A]).sort((p, q) => p[0] - q[0]), most = DRAW.most[L.kind] || 0;
     rank.forEach(([r, A], k) => {
         const fade = Math.min(1, Math.max(0, (far - r) / (far * 0.2))), fine = k < most && r < DRAW.near ? 0 : 1;
-        if (S.holes) { const q = 0.62 * (0.8 + A.a * 0.5) * fade; if (q > 0.02) put(S.holes[fine], { x: A.hx, y: S.sim.ground(A.hx, A.hz) - 0.005, z: A.hz, hd: A.b * 6.28, ph: 0, go: 0, pitch: 0 }, q); }
+        if (S.holes) { const q = 0.62 * (0.8 + A.a * 0.5) * fade; if (q > 0.02) put(S.holes[fine || k >= DRAW.most.hole ? 1 : 0], { x: A.hx, y: S.sim.ground(A.hx, A.hz) - 0.005, z: A.hz, hd: A.b * 6.28, ph: 0, go: 0, pitch: 0 }, q); }
         const s = A.size * fade * A.out; if (s < 0.02) return;
         const set = L.kind === "wader" ? S.sets[A.up > 0.02 ? 1 : 0] : S.sets[A.i % S.sets.length];
         put(set[Math.min(fine, set.length - 1)], A, s);

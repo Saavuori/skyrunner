@@ -21,6 +21,15 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Things to come upon (23 December 2026)
+
+Islands with somebody's traces on them, and small life on their shores. Nothing to collect, no missions: only to fly past, look at and wonder about.
+
+- **Places:** eleven, on five islands: six abandoned bungalows (on the beach, on stilts in the water, in the forest; each in its own state of decay, with an open door and rooms with different things left in them), a broken jetty, nets and a holed boat, a lookout tower, a wind pump, a castaway's camp and a survey crawler. Data in `src/data/sights.js`, models made in Blender (`art/scripts/env_props_models_d.py`, `art/scripts/sights/`).
+- **Shore life:** crabs that run sideways to their holes, small waders that run along the water and fly up, turtles, fish and rays in the shallows, butterflies by day and fireflies after dusk (`src/life/shore.js`).
+- **Solid:** an aircraft that flies into a house crashes. Trees, rocks, bushes and grass make way for each place without moving any other plant.
+- **Kept small:** a place is one draw (two with its path), fine only within 40 m; the most in view from anywhere is about 21,000 triangles in 13 draws. `tests/sights.test.js` holds that, and that every room can be walked into and out of.
+
 ## More power (23 December 2026)
 
 Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.
