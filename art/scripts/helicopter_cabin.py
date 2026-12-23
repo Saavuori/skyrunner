@@ -417,25 +417,25 @@ def instruments(q, S, parts, meta):
         c = Pp(-0.125 + i * 0.05, LIGHT_Y, 0.0)
         if q <= 1:
             C.rbox(cab, c + N * 0.0015, (0.046, 0.003, 0.026), 0.001, 1, 'bezel', rot=M3)
-            tex_quad(ins, c + N * 0.0032, 0.042, 0.022, 'L_%s_off' % key)
+            tex_quad(ins, c + N * 0.0045, 0.042, 0.022, 'L_%s_off' % key)
         if full:
             m = C.MB(); tex_quad(m, c + N * 0.0026, 0.042, 0.022, 'L_%s_on' % key)
             node = 'LIGHT_' + key
             parts.append(dict(name=node, mb=m, matrix=frame(c + N * 0.0026), parent='Cockpit', mat='inst_lit'))
             meta['lights'].append(dict(node=node, parent='Cockpit', pivot=C.gltf(c + N * 0.0026), colour=colour, label=label.replace('\n', ' '),
                                        input='warn_' + key.lower(),
-                                       channels=[dict(kind='translate', axis=[0, 0, 1], input='warn_' + key.lower(), unit='0 off, 1 on', rest_m=0.0, m_per_unit=0.0012, min=0, max=1)]))
+                                       channels=[dict(kind='translate', axis=[0, 0, 1], input='warn_' + key.lower(), unit='0 off, 1 on', rest_m=0.0, m_per_unit=0.0045, min=0, max=1)]))
     if q <= 1:
-        tex_quad(ins, Pp(0.0, SWITCH_Y + 0.004, 0.0006), 0.33, 0.33 * 150 / 1008, 'SWITCHES')
-        tex_quad(ins, Pp(0.105, -0.0875, 0.0006), 0.08, 0.08 * 136 / 500, 'PLACARD_LIMITS')
+        tex_quad(ins, Pp(0.0, SWITCH_Y + 0.004, 0.0019), 0.33, 0.33 * 150 / 1008, 'SWITCHES')
+        tex_quad(ins, Pp(0.105, -0.0875, 0.0019), 0.08, 0.08 * 136 / 500, 'PLACARD_LIMITS')
         y0 = -PH / 2
-        tex_quad(ins, Pp(0.0, y0 - 0.038, 0.0006), 0.16, 0.16 * 130 / 480, 'RADIO')
-        tex_quad(ins, Pp(0.0, y0 - 0.087, 0.0006), 0.16, 0.16 * 130 / 480, 'XPDR')
-        tex_quad(ins, Pp(-0.04, y0 - 0.135, 0.0006), 0.07, 0.035, 'HOBBS')
-        tex_quad(ins, Pp(0.0, y0 - 0.262, 0.0006), 0.17, 0.17 * 150 / 480, 'CB')
-        tex_quad(ins, Pp(0.0, y0 - 0.335, 0.0006), 0.15, 0.15 * 136 / 500, 'PLACARD_REG')
-        tex_quad(ins, Pp(0.0, y0 - 0.40, 0.0006), 0.15, 0.15 * 120 / 448, 'PLACARD_DOOR')
-        tex_quad(ins, V(0.50, -0.04, FLOOR + 0.1405), 0.11, 0.11 * 120 / 448, 'PLACARD_COLL', xd=RIGHT, yd=FWD)
+        tex_quad(ins, Pp(0.0, y0 - 0.038, 0.0019), 0.16, 0.16 * 130 / 480, 'RADIO')
+        tex_quad(ins, Pp(0.0, y0 - 0.087, 0.0019), 0.16, 0.16 * 130 / 480, 'XPDR')
+        tex_quad(ins, Pp(-0.04, y0 - 0.135, 0.0019), 0.07, 0.035, 'HOBBS')
+        tex_quad(ins, Pp(0.0, y0 - 0.262, 0.0019), 0.17, 0.17 * 150 / 480, 'CB')
+        tex_quad(ins, Pp(0.0, y0 - 0.335, 0.0019), 0.15, 0.15 * 136 / 500, 'PLACARD_REG')
+        tex_quad(ins, Pp(0.0, y0 - 0.40, 0.0019), 0.15, 0.15 * 120 / 448, 'PLACARD_DOOR')
+        tex_quad(ins, V(0.50, -0.04, FLOOR + 0.1415), 0.11, 0.11 * 120 / 448, 'PLACARD_COLL', xd=RIGHT, yd=FWD)
         # the slip ball's tube
         sc = Pp(-0.044, -0.093, 0.0)
         C.rbox(cab, sc + N * 0.002, (0.076, 0.004, 0.019), 0.0015, 1, 'bezel', rot=M3)
