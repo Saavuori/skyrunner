@@ -2900,7 +2900,7 @@
    "node": "searock_LOD0",
    "herd_node": null,
    "triangles": 5010,
-   "vertices": 3220,
+   "vertices": 4002,
    "to_m": 16
   },
   {
@@ -2908,7 +2908,7 @@
    "node": "searock_LOD1",
    "herd_node": "searock_herd_LOD1",
    "triangles": 1800,
-   "vertices": 1345,
+   "vertices": 1751,
    "to_m": 45
   },
   {
@@ -2916,7 +2916,7 @@
    "node": "searock_LOD2",
    "herd_node": "searock_herd_LOD2",
    "triangles": 560,
-   "vertices": 545,
+   "vertices": 708,
    "to_m": 140
   },
   {
