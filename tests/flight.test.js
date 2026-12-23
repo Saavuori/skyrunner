@@ -1759,6 +1759,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     }
 
     if (section("aircraft")) {
+    // the plane flown wears its authored model by now: it is fetched in the background, and until it is in the procedural
+    // one stands in for it, merged another way (in the whole run it came in long ago; a part may start here)
+    await page.evaluate(() => window.__sky.wantModels(window.__sky.save.plane));
     // static batching: the plane's fixed parts are merged, which cuts its draw calls, and it looks the same
     const bat = await page.evaluate(() => {
         const s = window.__sky, P = s.plane;
