@@ -53,7 +53,9 @@ The Blank's hills looked alike: one soft surface, rock wherever it was steep. No
 - **Clear parts:** grey rock faces in two kinds of stone, scree under them with fallen boulders, worn earth, grass that is dry on the sunny ribs and green with fern in the hollows, and hills with and without forest.
 - **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
 - **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
-- Next: the hills' shapes (ledges, broken crests), and the other islands.
+- **Five mountains, five shapes** (The Blank): the Elder broken into arms, gullies, ledges and several tops; its neighbour the same in small; a round hill under a crown of rock; a sharp ridge with a saddle, a green gully and a wooded ledge in its northern wall; and a tilted block with a high meadow you can land on. The smooth slab in the north-eastern wall has cracked, and its edge has broken away. Strips, herds, secrets and paths are where they were.
+- **No broken ground** (The Blank): where a hill, a river or a lake met the land there could be a sheer step of up to 65 m, which one fell through on foot. The parts now run into each other (`whole` in `data/epic.js`), and a check looks over the whole island. Veilcrown and the Stone Choir still have such steps.
+- Next: the other islands.
 
 ## No line across the mountains (23 December 2026)
 

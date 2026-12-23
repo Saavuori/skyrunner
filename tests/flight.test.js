@@ -1274,6 +1274,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         const share = k => n[k] / land; check("the Blank has rock, scree, grass and forest, walls of rock and soft flats", share("rock") > 0.33 && share("rock") < 0.44 && share("grass") > 0.2 && share("wood") > 0.2 && share("scree") > 0.03 && bare / sheer > 0.97 && soft / flat > 0.97,
             Object.keys(n).map(k => `${k} ${(share(k) * 100).toFixed(1)}%`).join(", ") + `; walls ${(bare / sheer * 100).toFixed(0)}% rock, flats ${(soft / flat * 100).toFixed(0)}% soft`);
+        // a cliff may be steep, but the ground is never broken: nowhere on the island a step of over 2 m within 2 cm, which one would fall through on foot
+        {
+            const R = B.D.R, bad = []; let steep = 0;
+            for (const f of [(u, v) => C.ground(u, v), (u, v) => C.ground(v, u)]) for (let v = -R + 7; v < R; v += 40) for (let u = -R + 4, h0 = f(-R, v); u <= R; u += 4) {
+                const h1 = f(u, v), was = h0; h0 = h1; if (Math.abs(h1 - was) < 5) continue; steep++;
+                let a = u - 4, b = u, ha = was, hb = h1; while (b - a > 0.02) { const m = (a + b) / 2, h = f(m, v); if (Math.abs(h - ha) > Math.abs(hb - h)) { b = m; hb = h; } else { a = m; ha = h; } }
+                if (Math.abs(hb - ha) > 2) bad.push(`${Math.abs(hb - ha).toFixed(1)} m at ${Math.round(a)}, ${v}`);
+            }
+            check("the Blank's ground is nowhere broken", !bad.length && steep > 1000, bad.slice(0, 5).join("; ") || `${steep} steep places looked at closely, no step of over 2 m`);
+        }
         // no tree on bare rock, no fallen stone on a strip, a path or where the herds stand
         let trees = 0, onRock = 0, stones = 0; const bad = [], STONE = new Set(["boulder_granite_a", "boulder_granite_b"]);
         for (const [x, z] of [[-2112, 704], [704, -1408], [2112, 0], [2816, -2816], [704, 2112], [-704, -2816]]) {
@@ -1281,6 +1291,47 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const u = w.under; if (u) for (let i = 0; i < u.kind.length; i++) if (STONE.has(low[u.kind[i]].model)) { stones++; for (const [k, p] of Object.entries(B.D.haunts)) if (Math.hypot(u.x[i] - p.at[0], u.z[i] - p.at[1]) < p.r) bad.push(k); if (E.onStrip(C, u.x[i], u.z[i])) bad.push("strip"); }
         }
         check("trees keep off the rock, and fallen stones off the strips and the herds' places", trees > 500 && onRock === 0 && stones > 100 && !bad.length, `${trees} trees, ${onRock} on rock; ${stones} boulders, ${[...new Set(bad)].join(", ") || "none in the way"}`);
+    }
+    // a save holds the strip the aircraft stands on and no place on the ground, so a hill whose shape changes can't leave anybody in it or over it
+    {
+        const r = await page.evaluate(async () => {
+            const s = __sky, { migrate, normalize } = await import("/src/save.js"), { rideHeight } = await import("/src/flight/physics.js"), { islandOf } = await import("/src/world/islands.js"), keep = s.save.at, out = [];
+            for (const id of ["epic.blank.strip.bar", "epic.veilcrown.strip.ledge", "home.strip.00"]) {
+                const old = normalize(migrate({ version: 8, at: id, visited: ["home.strip.00", id], places: {}, coins: 5, pos: [-1500, 700, -500] }));
+                s.save.at = old.at; s.respawn(); const p = s.st.pos;
+                out.push({ id, at: old.at, off: p.y - rideHeight() - s.landH(islandOf(id), p.x, p.z), v: s.st.vel.length() });
+            }
+            s.save.at = keep; s.respawn(); return out;
+        });
+        check("an old save comes out standing on its strip, on every kind of ground", r.every(q => q.at === q.id && Math.abs(q.off) < 0.15 && q.v === 0), r.map(q => `${q.id} ${q.at === q.id ? "" : "became " + q.at + " "}${(q.off * 100).toFixed(1)} cm off the ground`).join(", "));
+    }
+    // the high meadow on The Blank's tilted block, by the game's own physics: uphill on to it, stopped, and away again downhill, on
+    // three lines beside each other in the two lightest wheeled aircraft
+    {
+        const r = await page.evaluate(async()=>{const s=__sky,st=s.st,{islandOf}=await import("/src/world/islands.js"),{rideHeight}=await import("/src/flight/physics.js"),{refreshLand}=await import("/src/world/airfield.js"),E=s.epic.epicIsle("blank"),keep=s.save.at,kp=s.save.plane,out=[];
+            const B=158*Math.PI/180,dn=[Math.sin(B),-Math.cos(B)],V=st.pos.constructor;const clampN=(v,a)=>Math.max(-a,Math.min(a,v));
+            for(const plane of ["bush","runner"])for(const q0 of [-15,0,15]){s.freeCam=null;s.save.plane=plane;s.spec();s.save.assist=true;s.save.at="epic.blank.strip.bar";refreshLand();s.respawn();s.setWeather("calm");s.setWind(0);for(const k in s.keys)delete s.keys[k];s.stick.x=s.stick.y=0;s.state="fly";
+            const wx=(a,q)=>E.X-1330+dn[0]*a-dn[1]*q,wz=(a,q)=>E.Z+40+dn[1]*a+dn[0]*q,g=(x,z)=>s.landH(islandOf("epic.blank.strip.bar"),x,z);
+            const along=()=>(st.pos.x-E.X+1330)*dn[0]+(st.pos.z-E.Z-40)*dn[1],across=()=>-(st.pos.x-E.X+1330)*dn[1]+(st.pos.z-E.Z-40)*dn[0];
+            const f=new V(),r=new V();const face=(d,pitch)=>{const e=new V(wx(along()+d*10,q0),0,wz(along()+d*10,q0)),p=new V(st.pos.x,0,st.pos.z);e.y=pitch*10;st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(p,e,new V(0,1,0)));};
+            st.pos.set(wx(620,q0),g(wx(430,q0),wz(430,q0))+8,wz(620,q0));face(-1,0.02);st.vel.set(-dn[0]*27,0,-dn[1]*27);st.w.set(0,0,0);st.airT=10;st.wheels=0;st.parked=false;st.flaps=2;st.flapPos=2;st.thr=st.rpm=0.5;st.fuel=40;
+            let td=null,why="",cut=false;const dt=1/60;
+            for(let t=0;t<60&&s.state==="fly";t+=dt){const a=along(),agl=st.pos.y-g(st.pos.x,st.pos.z)-rideHeight(),sp=st.vel.length();f.set(0,0,-1).applyQuaternion(st.q);r.set(1,0,0).applyQuaternion(st.q);
+            const vt=plane==="bush"?23:26,vq=(across()-q0),rate=st.vel.x*-dn[1]+st.vel.z*dn[0];
+            if(st.wheels<1&&!td){const h1=g(st.pos.x+st.vel.x,st.pos.z+st.vel.z),grade=(h1-g(st.pos.x,st.pos.z));const wantV=a>470?clampN((g(wx(430,q0),wz(430,q0))+7-(st.pos.y-rideHeight()))*0.6,1.2):Math.max(0,grade)-clampN(agl*0.35,2.6)-0.35;if(a<450&&agl<2.5)cut=true;
+            s.stick.y=clampN((agl<8?0.22:0.12)*(wantV-st.vel.y)-1.2*st.w.x+0.1,1);st.thr=cut?0.05:clampN(0.42+0.12*(vt-sp)+0.03*(wantV-st.vel.y),1);if(st.thr<0)st.thr=0;}
+            else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;s.keys.Space=true;}
+            s.stick.x=clampN((st.wheels?0:0.05*vq+0.12*rate)-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);
+            s.tick(dt);if(td&&st.vel.length()<0.3){break;}}
+            const stop={a:along(),state:s.state,v:st.vel.length()};why=s.state!=="fly"?document.querySelector("#crashWhy").textContent:"";
+            let off=null,low=99;const drift0=st.pos.clone();
+            if(s.state==="fly"){for(let i=0;i<300;i++)s.tick(dt);const creep=st.pos.distanceTo(drift0);
+            for(const k in s.keys)delete s.keys[k];const y=st.pos.y;face(1,-0.17);st.vel.set(0,0,0);st.w.set(0,0,0);st.thr=1;const a0=along();for(let t=0;t<30&&s.state==="fly";t+=dt){const sp=st.vel.length();s.stick.y=sp>24?0.35:0.1;r.set(1,0,0).applyQuaternion(st.q);{const o=across()-q0,vo=st.vel.x*-dn[1]+st.vel.z*dn[0];s.stick.x=clampN(st.wheels?-0.08*o-0.35*vo:-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);}s.tick(dt);const agl=st.pos.y-g(st.pos.x,st.pos.z);if(!off&&st.wheels===0&&agl>rideHeight()+2)off={run:+(along()-a0).toFixed(0),v:+sp.toFixed(1)};if(off)low=Math.min(low,agl);if(along()>1200)break;}
+            off=Object.assign(off||{},{creep:+creep.toFixed(2),end:s.state+(s.state==="fly"?"":" "+(document.querySelector("#crashWhy")||{}).textContent+" at "+along().toFixed(0)+"/"+across().toFixed(0)),low:+low.toFixed(1)});}
+            out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});delete s.keys.Space;}
+            s.save.at=keep;s.save.plane=kp;s.spec();refreshLand();s.respawn();return out;});
+        const good = q => q.touch && q.stop === "fly" && q.roll < 90 && q.off.creep < 1.5 && q.off.end === "fly" && q.off.run < 200;
+        check("the Blank's high meadow can be landed on and left again", r.length === 6 && r.every(good), r.map(q => `${q.plane} ${q.touch ? `${q.roll} m to a stop` : "never down"}${q.off && q.off.run ? `, off in ${q.off.run} m` : `, ${q.why || (q.off && q.off.end)}`}`).join("; "));
     }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur

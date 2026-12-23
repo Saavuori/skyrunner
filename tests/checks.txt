@@ -81,7 +81,10 @@ the Stone Choir's rows, hours and notes
 an animal far off is still a whole animal
 the land map is the same in whatever order it is asked for, and handed over whole
 the Blank has rock, scree, grass and forest, walls of rock and soft flats
+the Blank's ground is nowhere broken
 trees keep off the rock, and fallen stones off the strips and the herds' places
+an old save comes out standing on its strip, on every kind of ground
+the Blank's high meadow can be landed on and left again
 the great animals keep their feet: no sliding, drowning or climbing in a quarter of an hour
 the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited
 the plains have thickets and lone trees, off the trails and out of the herds' way
