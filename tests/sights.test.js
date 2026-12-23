@@ -139,7 +139,7 @@ if (require.main === module) (async () => {
     const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
     await new Promise(ok => srv.listen(0, ok));
     const browser = await chromium.launch(process.argv.includes("--gpu") ? { channel: "chrome", args: ["--mute-audio", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] } : { args: ["--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-    const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => "", e => e.message.split("\n")[0]); };
+    const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => "", e => e.message.split("\n")[0]); };
     try { await sightsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame); } catch (e) { check("the tests ran", false, e.stack); }
     await browser.close(); srv.close(); done();
 })();

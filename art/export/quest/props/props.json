@@ -2227,7 +2227,7 @@
  },
  "totals": {
   "models": 141,
-  "triangles_lod0": 62651,
+  "triangles_lod0": 64153,
   "triangles_last_lod": 10513
  },
  "props": {
@@ -7769,15 +7769,15 @@
    "family": "sights",
    "what": "the lost machine: a tracked survey crawler, rusted fast, its cab door open and a drill derrick folded on its back, 6 m",
    "triangles": [
-    1284,
-    398,
+    2786,
+    644,
     84
    ],
-   "height_m": 2.575,
+   "height_m": 2.843,
    "size_m": [
-    3.606,
-    2.663,
-    6.289
+    4.304,
+    3.143,
+    6.381
    ],
    "materials": [
     "props.Cutout",

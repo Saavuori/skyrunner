@@ -916,7 +916,7 @@ def wind_pump(b):
 @asset('survey_crawler', 'sights', 'the lost machine: a tracked survey crawler, rusted fast, its cab door open and a drill derrick folded on its back, 6 m', ['meadow', 'beach'], per100=0.0, lods=3,
        lod0_to=45, cull=1500)
 def survey_crawler(b):
-    b.ao = (0.7, 0.55); ochre = grad('#8a5a34', '#d09a4a', 0.5, 2.4)
+    b.ao = (0.7, 0.55); ochre = dirt(grad('#7d4f30', '#a8814e', 1.1, 2.6), 1.0, '#4e4630'); rust = dirt('#b98e74', 0.75, '#565036')
     # the tracks: a loop of shoes, wheels inside
     for s in (-1, 1):
         x = s * 1.05; prof = [(-2.5, 0.42), (-2.1, 0.02), (1.95, 0.0), (2.45, 0.42), (2.1, 0.88), (-2.15, 0.88)]
@@ -926,19 +926,23 @@ def survey_crawler(b):
                 for y in ((-1.95, -1.0, 0.0, 1.0, 1.9) if b.hi() else (-1.9, 0, 1.9)):
                     b.cyl((s * 0.23, y, 0.42), (s * 0.29, y, 0.42), 0.36, 'metal_rust', n=b.n(10, 6), cap=(True, True))
         solid(b, x - 0.28, -2.5, -0.3, x + 0.28, 2.5, 0.9)
-    b.box((0, 0.1, 0.95), (1.7, 5.0, 0.42), 'metal_paint', tint=ochre, S=1.8); solid(b, -0.85, -2.6, 0.4, 0.85, 2.6, 1.2)
+    b.box((0, 0.1, 0.95), (1.7, 5.0, 0.42), 'metal_rust', tint=rust, S=1.8); solid(b, -0.85, -2.6, 0.4, 0.85, 2.6, 1.2)
     # the cab: posts, a roof, windows without glass, the left door swung open; a seat and levers
     z = 1.16; y0, y1 = -2.2, -0.5
     if b.lod < 2:
         for sx in (-1, 1):
             for y in (y0, y1):
                 b.box((sx * 0.8, y, z), (0.09, 0.09, 1.35), 'metal_paint', tint=ochre, bottom=True, S=1)
-            b.box((sx * 0.8, (y0 + y1) / 2, z), (0.05, y1 - y0, 0.5), 'metal_paint', tint=ochre, bottom=True, S=1.4) if sx > 0 else None
-        b.box((0, y0, z), (1.6, 0.05, 0.55), 'metal_paint', tint=ochre, bottom=True, S=1.4); b.box((0, y1, z), (1.6, 0.05, 1.3), 'metal_paint', tint=ochre, bottom=True, S=1.4)
+            b.box((sx * 0.8, (y0 + y1) / 2, z), (0.05, y1 - y0, 0.5), 'metal_rust', tint=rust, bottom=True, S=1.4) if sx > 0 else None
+        b.box((0, y0, z), (1.6, 0.05, 0.55), 'metal_rust', tint=rust, bottom=True, S=1.4); b.box((0, y1, z), (1.6, 0.05, 1.3), 'metal_paint', tint=ochre, bottom=True, S=1.4)
         with b.at((-0.85, y0 + 0.03, z), (0, 0, -118)):
-            b.box((0.42, 0, 0.0), (0.84, 0.04, 1.25), 'metal_paint', tint=ochre, bottom=True, S=1.2)
+            b.box((0.42, 0, 0.0), (0.84, 0.04, 0.55), 'metal_rust', tint=rust, bottom=True, S=1.2); b.box((0.42, 0, 0.55), (0.84, 0.04, 0.7), 'metal_paint', tint=ochre, bottom=True, S=1.2)
     else:
         b.box((0, (y0 + y1) / 2, z), (1.6, y1 - y0, 1.35), 'metal_paint', tint=ochre, bottom=True, S=2)
+    # rust eaten through the paint in runs from the roof and the seams, on both faces of the cab's back wall
+    if b.hi():
+        for x, w, h0, h in ((-0.55, 0.34, 0.62, 0.68), (-0.1, 0.2, 0.86, 0.44), (0.3, 0.42, 0.74, 0.56), (0.66, 0.16, 0.4, 0.9), (0.0, 1.56, 0.0, 0.36)):
+            b.box((x, y1, z + h0), (w, 0.066, h), 'metal_rust', tint='#a87c62', bottom=True, S=0.9)
     b.box((0, (y0 + y1) / 2, z + 1.38), (1.85, y1 - y0 + 0.3, 0.07), 'metal_rust', S=1.6, tint='#c8a890'); solid(b, -0.85, y0 - 0.05, z, 0.85, y1 + 0.05, z + 1.4)
     if b.hi():
         b.box((0.2, -1.0, z), (0.5, 0.45, 0.35), 'canvas', tint='#6a4a34', bottom=True); b.box((0.2, -0.74, z + 0.35), (0.5, 0.1, 0.5), 'canvas', tint='#6a4a34', bottom=True)
@@ -955,9 +959,18 @@ def survey_crawler(b):
             t = (i + 0.5) / (8 if b.hi() else 3); y = -0.3 + 3.6 * t; w = 0.28 - 0.16 * t; zz = z + 0.95 - 0.25 * t; bar(b, (-w, y - 0.15, zz), (w, y + 0.15, zz), 0.02, 'steel', n=3)
         b.cyl((-0.5, 1.7, z + 0.25), (0.5, 1.7, z + 0.25), 0.22, 'rope', n=b.n(9, 5), tint='#8a7466')
         leaves(b, [(-0.6, 0.9, z + 0.75), (0.8, 2.0, z + 0.1), (-1.0, 2.3, 0.95), (1.3, -0.4, 0.92), (-1.35, -1.5, 0.12), (1.4, 1.4, 0.12)], 0.34)
+        # what has grown over it since: creepers from the ground over the cab and the engine, moss on the roof and the deck
+        vine(b, [(-1.2, -2.5, 0.05), (-0.86, -2.28, 0.9), (-0.84, -2.26, 1.8), (-0.8, -2.2, 2.6), (-0.3, -1.7, 2.63), (0.2, -1.2, 2.63)], 0.03, leaf=0.2)
+        vine(b, [(1.35, -0.9, 0.9), (0.9, -0.75, 1.3), (0.88, -0.6, 2.1), (0.7, -0.6, 2.64), (0.1, -0.7, 2.63)], 0.026, leaf=0.17)
+        vine(b, [(1.3, 0.9, 0.9), (0.72, 0.8, 1.3), (0.5, 0.6, 1.95), (-0.3, 0.4, 1.95), (-0.72, 0.5, 1.4)], 0.026, leaf=0.18)
+        for p, w in (((-0.45, -1.0, 2.6), 0.42), ((0.5, -1.8, 2.6), 0.34), ((0.4, 2.2, 1.15), 0.4), ((-0.3, 2.45, 1.15), 0.3)):
+            b.blob(p, (w, w * 0.8, 0.07), 'moss', n=b.n(8, 5), m=2, noise=0.2, tint='#7f8656')
+        # leaf mould banked against the tracks, which have settled into the ground
+        for sx in (-1, 1):
+            drift(b, [(sx * 1.3, -2.6 * sx), (sx * 1.3, 2.6 * sx)], 0.42, 0.9, 1, '#6f6a48')
     if b.hi():
-        for p in ((-1.5, 0.6, 0), (1.5, -1.6, 0), (0.6, 2.8, 0), (-0.7, -2.7, 0)):
-            tuft(b, p, 0.6, 0.5)
+        for p in ((-1.5, 0.6, 0), (1.5, -1.6, 0), (0.6, 2.8, 0), (-0.7, -2.7, 0), (-1.75, -1.4, 0.05), (-1.7, 1.9, 0.05), (1.7, 0.5, 0.05), (1.75, 2.2, 0.05), (0.2, -2.75, 0), (0.0, 2.9, 0)):
+            tuft(b, p, 0.7, 0.62)
 
 
 # ---------------------------------------------------------------- the shore's small life and finds

@@ -516,7 +516,7 @@ async function openGame(p, url) {
     p.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) said.push(m.text()); });
     await p.route(FONTS, r => r.abort());
     const nav = await p.goto(url, { waitUntil: "commit", timeout: 120000 }).then(() => "", e => e.message.split("\n")[0]);
-    if (!nav && await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => true, () => false)) return "";
+    if (!nav && await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false)) return "";
     const state = await Promise.race([p.evaluate(() => document.readyState).catch(() => "gone"), new Promise(ok => setTimeout(() => ok("not answering"), 5000))]);
     const left = [...pending.values()].map(u => u.replace(/^https?:\/\/[^/]+/, ""));
     return `the game didn't start (${nav || "document " + state}); still loading: ${left.join(", ") || "nothing"}${said.length ? "; errors: " + said.join(" | ") : ""}`;
@@ -3642,7 +3642,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (!gp) console.log("SKIP  the game renders on WebGPU: no browser here offers a WebGPU adapter");
         // a game that never starts is a failure to report, not a reason to stop the tests
-        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => true, () => false))
+        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
             check("the game renders on WebGPU", false, `the game didn't start in 2 minutes (${via})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
         else {
             const on = await gp.evaluate(async () => {

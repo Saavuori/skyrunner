@@ -34,7 +34,7 @@ export const PLACES = [
     { id: "landing", island: "blank", name: "The Landing", at: [3880, -757], r: 14, story: "Whoever came first came up the river, and built where the water would warn them.",
         pieces: [{ model: "bungalow_stilt_b", at: [3880, -760], hdg: 180, wy: 0.15 }, { model: "boardwalk_ramp", at: [3880, -754.4], hdg: 180, y: 4.04 }, { model: "driftwood_b", at: [3885, -750], hdg: 60 }],
         path: { w: 0.8, line: [[3880, -751.6], [3879, -747], [3875.5, -742], [3871, -738]] } },
-    { id: "crawler", island: "blank", name: "The Survey Crawler", at: [2440, -40], r: 9, story: "Its tracks end here. The hatch is open and the seat is dry.", pieces: [{ model: "survey_crawler", at: [2440, -40], hdg: 140 }, { model: "crate_wood", at: [2436.6, -37.8], hdg: 25 }, { model: "oil_drum_rusty", at: [2437.4, -39.6], hdg: 0 }] },
+    { id: "crawler", island: "blank", name: "The Survey Crawler", at: [2440, -40], r: 9, story: "Its tracks end here. The hatch is open and the seat is dry.", pieces: [{ model: "survey_crawler", at: [2440, -40], hdg: 140, dy: -0.2 }, { model: "crate_wood", at: [2436.6, -37.8], hdg: 25 }, { model: "oil_drum_rusty", at: [2437.4, -39.6], hdg: 0 }] },
     { id: "secondhouse", island: "blank", name: "The Second House", at: [2800, 460], r: 13, story: "The page in the typewriter was never taken out.",
         pieces: [{ model: "bungalow_forest_b", at: [2800, 460], hdg: 200 }, { model: "crate_wood", at: [2803.6, 462.6], hdg: 40 }], tree: { model: "tree_broadleaf", piece: 0, at: [1.7, 0.75], s: 0.5 } },
 ];

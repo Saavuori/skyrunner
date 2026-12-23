@@ -4,37 +4,37 @@
  "family": "sights",
  "what": "the lost machine: a tracked survey crawler, rusted fast, its cab door open and a drill derrick folded on its back, 6 m",
  "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
- "height_m": 2.575,
+ "height_m": 2.843,
  "size_m": [
-  3.606,
-  2.663,
-  6.289
+  4.304,
+  3.143,
+  6.381
  ],
- "bounding_radius_m": 3.513,
+ "bounding_radius_m": 3.623,
  "bounding_centre_gltf": [
-  -0.0034,
-  1.2434,
-  -0.1583
+  -0.03,
+  1.2716,
+  -0.1125
  ],
  "footprint_radius_m": 3.306,
  "bounds_gltf": {
   "min": [
-   -1.8063,
-   -0.0883,
+   -2.1822,
+   -0.3,
    -3.3028
   ],
   "max": [
-   1.7995,
-   2.575,
-   2.9861
+   2.1222,
+   2.8431,
+   3.0777
   ]
  },
  "lods": [
   {
    "file": "survey_crawler_lod0.glb",
    "node": "survey_crawler_LOD0",
-   "triangles": 1284,
-   "vertices": 1778,
+   "triangles": 2786,
+   "vertices": 3658,
    "materials": [
     "props.Cutout",
     "props.Opaque"
@@ -43,12 +43,12 @@
   {
    "file": "survey_crawler_lod1.glb",
    "node": "survey_crawler_LOD1",
-   "triangles": 398,
-   "vertices": 650,
+   "triangles": 644,
+   "vertices": 987,
    "materials": [
     "props.Opaque"
    ],
-   "share_of_lod0": 0.31
+   "share_of_lod0": 0.23
   },
   {
    "file": "survey_crawler_lod2.glb",
@@ -58,7 +58,7 @@
    "materials": [
     "props.Opaque"
    ],
-   "share_of_lod0": 0.07
+   "share_of_lod0": 0.03
   }
  ],
  "lod_distances": {
