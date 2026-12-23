@@ -1,5 +1,7 @@
 import { engineHeat, st } from "./physics.js";
 import { smooth } from "../util.js";
+import { SP } from "../progress.js";
+import { turbineTick } from "./jet.js";
 
 // ---------- engine models and aircraft systems ----------
 // The extension points for the Simulation profile (src/data/profiles.js). tick.js runs, in every fixed physics step
@@ -21,6 +23,7 @@ import { smooth } from "../util.js";
 export const FEED = { g: 0.1, drain: 0.8, fill: 0.4 };
 // the simple engine: spools up slowly and down a bit faster; heat from flight/physics.js
 function simpleTick(dt) {
+    if (SP.jet) return turbineTick(dt);   // (a jet has a turbine: flight/jet.js)
     const fed = st.gz > FEED.g;
     st.feed += ((fed ? 1 : 0) - st.feed) * Math.min(1, dt / (fed ? FEED.fill : FEED.drain));
     const rt = st.fuel > 0 && !st.engineOut ? st.thr * smooth(0.15, 0.6, st.feed) : 0;
