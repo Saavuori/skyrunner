@@ -588,7 +588,7 @@ const SCENES = [
     { name: "220-isle-widows-ledge", run: () => SH.isle([3860, 560, 640], [3540, 474, 240], { clock: 8 }) },
     { name: "221-isle-lake-shore", run: () => SH.isle([955, 294.5, 8], [-900, 430, 330], { clock: 7.4 }) },
     // the forest's trees (src/data/scenery.js STANDS): in it, from its edge, 40 m over its tops, and from 300 m
-    { name: "224-isle-trees-ground", run: () => SH.isle([-2940, -1.8, 1261], [-2890, -9, 1235], { clock: 10.5, fov: 70 }) },
+    { name: "224-isle-trees-ground", run: () => SH.isle([-2816, -1.8, 1293], [-2781, -10, 1328], { clock: 10.5, fov: 70 }) },
     { name: "225-isle-trees-edge", run: () => SH.isle([-3420, -2.5, 1010], [-3300, -14, 960], { clock: 15.5, fov: 60 }) },
     { name: "226-isle-trees-over40", run: () => SH.isle([-3130, -70, 1330], [-2850, -14, 1130], { clock: 9.5 }) },
     { name: "227-isle-trees-over300", run: () => SH.isle([-3350, -320, 1650], [-2700, -10, 1000], { clock: 9.5 }) },
