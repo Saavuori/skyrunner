@@ -186,7 +186,7 @@ export function buildWoods(key, x0, z0, size, under) {
             if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
             const h = at(x, z), up = ny(x, z);
             if (up < 0.8 || h < 2.5) continue;
-            const wl = C.water(x, z); if (wl !== null && h < wl + 0.2) continue;
+            const wl = C.water(x, z); if ((wl !== null && h < wl + 0.2) || held(x, z, 0.7)) continue;
             const d = woodsAt(C, x, z, h, up);
             if (u01(hash2(I, J, S + 22)) > 0.05 * (d > 0 ? 1 : 0) + 0.34 * d) continue;
             const a = u01(hash2(I, J, S + 23)), k = pick.find(p => a < p[1]), sc = k[2][0] + u01(hash2(I, J, S + 24)) * (k[2][1] - k[2][0]);

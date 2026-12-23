@@ -47,16 +47,17 @@ async function pure(check) {
     }
     // The Blank's plants with the places and without: the same but for those in the way and the trees through a roof
     {
-        const bad = []; let cut = 0, trees = 0;
+        const bad = []; let cut = 0, trees = 0, low = 0;
         for (const P of D.PLACES.filter(p => typeof p.island === "string")) {
             const size = 1056, x0 = Math.floor(P.at[0] / size) * size, z0 = Math.floor(P.at[1] / size) * size, now = G.buildWoods(P.island, x0, z0, size, true), all = D.PLACES.splice(0); let was; try { was = G.buildWoods(P.island, x0, z0, size, true); } finally { D.PLACES.push(...all); }
             const key = (W, i) => [W.kind[i], W.x[i], W.z[i], W.s[i]].join(), set = W => new Set(Array.from({ length: W.n || 0 }, (_, i) => key(W, i))), a = set(now), b = set(was);
             for (const k of b) if (!a.has(k)) { cut++; const [, x, z] = k.split(",").map(Number); if (!S.inSight(P.island, x, z, 1.65)) bad.push(`${P.id}: a plant at ${x.toFixed()}, ${z.toFixed()} is gone`); }
             for (const k of a) if (!b.has(k)) { trees++; const t = S.sightTree(P), [, x, z] = k.split(",").map(Number); if (!t || Math.hypot(t.x - x, t.z - z) > 0.01) bad.push(`${P.id}: a new plant at ${x.toFixed()}, ${z.toFixed()}`); }
+            const U = now.under || { x: [] }, U0 = was.under || { x: [] }; for (let i = 0; i < U.x.length; i++) if (S.inSight(P.island, U.x[i], U.z[i], 0.6)) bad.push(`${P.id}: undergrowth in it`); low += U0.x.length - U.x.length;
             for (let i = 0; i < (now.n || 0); i++) { const t = S.sightTree(P); if (S.inSight(P.island, now.x[i], now.z[i], 1.5) && !(t && Math.hypot(t.x - now.x[i], t.z - now.z[i]) < 0.01)) bad.push(`${P.id}: a plant stands in it`); }
         }
         let grown = 0; for (const P of D.PLACES) for (const g of S.growth(P)) { grown++; if (S.inSight(P.island, g.x, g.z, 0.3)) bad.push(`${P.id}: a bush in the way`); }
-        check("the plants make way for the places, and nothing else on the islands moves", !bad.length && trees === D.PLACES.filter(P => P.tree).length, bad.length ? bad.slice(0, 6).join("; ") : `${cut} of The Blank's trees left out, ${trees} put through a roof, ${grown} bushes round the places`);
+        check("the plants make way for the places, and nothing else on the islands moves", !bad.length && trees === D.PLACES.filter(P => P.tree).length, bad.length ? bad.slice(0, 6).join("; ") : `${cut} of The Blank's trees and ${low} of its bushes left out, ${trees} put through a roof, ${grown} bushes round the places`);
     }
     // the animals, with somebody walking after them for a minute and a half, and an aircraft over them
     {
