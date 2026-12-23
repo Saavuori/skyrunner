@@ -116,6 +116,22 @@
       "size": 420060
     },
     {
+      "id": "aircraft.haul",
+      "path": "aircraft/haul.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 1130648
+    },
+    {
+      "id": "aircraft.haul.lod1",
+      "path": "aircraft/haul_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 864416
+    },
+    {
       "id": "aircraft.wind",
       "path": "aircraft/wind.glb",
       "kind": "gltf",

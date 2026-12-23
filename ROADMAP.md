@@ -21,6 +21,20 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Haul Runner: a freighter with four engines (24 December 2026)
+
+A big aeroplane that is heavy and steady and still lands on grass, free to choose: 139 kt, about 1,680 ft/min, off the ground in
+150 m (160 on grass), stopped in 171 m on a hard strip, 201 on gravel and 225 on grass.
+
+- **Heavy:** four times the Sky Runner's push from the side (`air.bulk`), stiffer legs and slower to turn (`body.legs`): 29 to 36
+  degrees of roll a second, 2.1 g with the stick full back. Held in the stall it sinks with its wings level. The other aircraft fly
+  as before.
+- **Every strip of the first islands takes it,** the two grass ones (483 and 345 m) too: landed and taken off again in the
+  flight model on each.
+- Its own model, 24 m across: a round body with a high wing, four engines, a tall tail, twin wheels in pods, a hold with folding seats
+  and crates, and a ramp (kept shut here; the headset game lets it down). The cameras stand further off for it (`frame.js` `far`).
+- Tests: `tests/haul.js`.
+
 ## The Wind Runner: a motor glider (23 December 2026)
 
 Long narrow wings, a small engine, and air that rises. Glides 34 to 1 at 47 kt, sinks 0.7 m/s; about 1,600 ft/min under power; off
