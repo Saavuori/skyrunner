@@ -158,7 +158,7 @@ export function physics(dt, c) {
     // a wing upside down at a negative angle of attack takes most of the forward stick. An aircraft that only settles in
     // the stall (`settle`) has a short pull, most of it in the first half of the stick
     // (a jet's stick asks for g, flight/jet.js; the tail damps the nose against the path it flies, so a steady pull keeps its g)
-    const fA = J ? firmA(V) : 1, fR = fA * fA, roll = SP.roll * (1 - SP.soft + SP.soft * Math.abs(c.a));
+    const fA = J ? firmA(V) : 1, fR = fA * fA, roll = (SP.roll === 1 ? 1 : 1 + (SP.roll - 1) * (0.25 + 0.75 * smooth(24, 40, V))) * (1 - SP.soft + SP.soft * Math.abs(c.a));   // (strong ailerons are milder slow, so a clumsy turn does not roll right over)
     if (J) _up.set(0, 1, 0).applyQuaternion(q);
     const aX = J ? tX + 12 * qn * (jetAngle(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, _f, _up) - alpha) - (4.5 * sq + 0.6) * (w.x - (V > 15 ? st.law * (qd * c2 * SP.S * cl / M - 9.81 * _up.y) / V : 0)) - SP.settle * qn * Math.max(0, alpha - 0.24) : tX + 12 * qn * (0.07 + (SP.load ? reach(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, V, sq) : E > 0 ? SP.settle ? SP.pull * (1.75 - 0.75 * E) : SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
     const aY = -6 * qy * beta - SP.rudder * qe * c.r * fR + 0.7 * qn * c.a * fA + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
@@ -168,7 +168,12 @@ export function physics(dt, c) {
     let sX = 0, sY = 0, sZ = 0;
     if (spin) {
         const W = c.r > 0 ? -SP.spin : SP.spin;
+        st.spun = 1;
         sX = 3 * spin * (20 * (0.45 - alpha) - 2 * w.x); sY = 3 * spin * (W * -_vb.y / V - w.y); sZ = 3 * spin * (W * u / V - w.z);
+    } else if (st.spun > 0) {
+        // out of it, with the stick let go, the tail brings the nose up out of the dive at up to 3.5 g, until it is level
+        st.spun = c.e < -0.2 || _f.y > -0.05 ? 0 : Math.max(0, st.spun - dt / 8);
+        if (st.spun > 0 && c.e < 0.2 && V > 28 && _r.y * _r.y < 0.8) sX = 12 * qn * clamp((3.5 * M * 9.81 / Math.max(qd * c2 * SP.S, 1) - 0.25) / 5, 0, 0.2);
     }
 
     _T.set(0, 0, 0);
