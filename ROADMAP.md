@@ -26,6 +26,7 @@ Much of the "next level" list is already in the game:
 - **Low and level**, the air under the wings ruffles a wide strip behind the plane and tears flecks of foam off it, from about 15 m down and more the lower it flies.
 - **Banked low**, a narrow streak runs under the lower wing tip instead.
 - **A wing tip that cuts a wave** (`TIP` in `src/data/sea.js`: to 0.5 m deep, at 18 m/s or faster, for 0.6 s) throws up spray, costs some speed and pulls the plane towards that wing. Deeper, slower or longer is a crash, as any touch was before.
+- **Whitecaps** are thin and see-through where there is little of them, drawn out along the wind, and trail behind the crest that broke; they were white patches with hard edges.
 
 ## A sea with some size (23 December 2026)
 

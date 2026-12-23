@@ -676,6 +676,8 @@ const SCENES = [
     { name: "135-float-run", run: () => { const s = __sky; SH.afloat({ wind: 4, wx: "fair", kt: 38, yaw: 0.6, thr: 0.5, secs: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.3, dist: 26 }); for (let i = 0; i < 50; i++) { s.st.thr = 0.5; SH.frames(1); } SH.quiet(); } },
     // golden hour, low over the sea towards the sun: its glitter follows the waves' own slopes
     { name: "136-sea-glitter", run: () => { const s = __sky; s.clock = 17.2; s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.frames(2); const d = s.sea.sunDir(); SH.over(0, 2500, 24, Math.atan2(-d.x, -d.z), 70); SH.fly(1); SH.quiet(); } },
+    // whitecaps in showers from 15 and 60 m: thin, drawn out along the wind, no cut-out edges
+    ...[["140-whitecaps-15m", 15], ["141-whitecaps-60m", 60]].map(([name, up]) => ({ name, run: () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("showers"); s.setWind(10, 0.6); SH.frames(2); SH.over(0, 2500, up, 0.9, 70); SH.fly(1); SH.quiet(); } })),
     // the breeze of 131 on Balanced (the phone setting): the flat sea, shaded by the same waves
     // a low pass: level at 3 m, then banked with the right wing tip in the wave tops
     ...[["138-low-pass", 0, 3], ["139-wing-tip", -0.7, -0.25]].map(([name, bank, over]) => ({ name, run: () => {

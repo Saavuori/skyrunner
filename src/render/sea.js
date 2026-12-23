@@ -257,13 +257,17 @@ const seaMaterial = ({ displace, waves }) => {
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
     const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.27), S.uCap);
     // (thick only along the crest's top and in patches: a crest is threads and holes, not a sheet)
-    const capNear = sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(mix(float(0.95), float(0.62), near));
+    // (foam stays behind a crest that has broken: on the wave's back, the side the wind comes from, it thins with age)
+    const back = clamp(dot(wv.sl, S.uWind).div(max(S.uPinch, 1e-3)).mul(0.5), -0.5, 1).mul(0.55);
+    const capNear = displace ? sstep(th.sub(0.1), th.add(0.9), pn.add(back).add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))) : sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(0.95);
     const far1 = displace ? texture(noiseTex, p.div(37)).r : brk1, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
-    const capFar = sstep(S.uCap.mul(-0.12).add(0.78), 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
+    const capFar = sstep(S.uCap.mul(-0.12).add(displace ? 0.7 : 0.78), displace ? 0.95 : 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
     // (each repeat of a streak across the wind starts elsewhere along it, and they come in bunches: else one stands in a row every 11 m)
     const across = dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(11), along = vec2(dot(p, S.uWind).div(150).add(across.mul(0.618)), across);
     const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(sstep(0.38, 0.58, far2)).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(2500, 6000, dist).oneMinus());
-    const caps = max(max(capNear, capFar), streak).mul(sstep(0.3, 2, depth));
+    // drawn out along the wind, thin and see-through where there is little of it: no edge anywhere (its own, not the shore's lace)
+    const cover = max(capNear, capFar), lo = cover.mul(-0.42).add(0.58), thr = displace ? texture(noiseTex, along.mul(vec2(4, 1))).r.mul(0.55).add(texture(noiseTex, along.mul(vec2(11, 4))).r.mul(0.45)) : null;
+    const caps = (displace ? max(sstep(lo, lo.add(0.36), thr).mul(cover).mul(cover.mul(0.4).add(0.45)), streak) : cover).mul(sstep(0.3, 2, depth));
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
@@ -282,7 +286,7 @@ const seaMaterial = ({ displace, waves }) => {
     const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8);
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
-    const foamAll = lace(clamp(max(max(foam, line), max(caps, wake)), 0, 1));
+    const foamAll = max(lace(clamp(max(max(foam, line), wake), 0, 1)), caps);
     const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
     const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col2, hazeColor(V.negate()), f)), opacityNode: mix(a2, 1, f), transparent: true, fog: false, toneMapped: false });
