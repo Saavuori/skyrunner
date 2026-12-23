@@ -9,7 +9,7 @@ import { SEAS, nearSea, seaAt } from "../world/seastate.js";
 import { epicAt, epicWater } from "../world/epic.js";
 import { atHome } from "../world/origin.js";
 import { gearStep, hullForces } from "./hull.js";
-import { firmA, jetAngle, jetForce, lawStep } from "./jet.js";
+import { firmA, jetAngle, jetForce, lawStep, warnStep } from "./jet.js";
 
 // ---------- flight model ----------
 // Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels. The airframe's drag and the
@@ -41,7 +41,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
@@ -284,7 +284,7 @@ export function physics(dt, c) {
         return crash(why, txt || "Keep the wings level and the nose up on the ground.");
     }
     st.wheels = wheels;
-    if (J) lawStep(dt, wheels);
+    if (J) { lawStep(dt, wheels); warnStep(dt, V, wheels, Math.sqrt(M * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * st.flapPos)))); }
     // the load along the cabin floor, in g (everything but gravity, along the plane's up axis): 1 in level flight,
     // negative pushing over or upside down. The engine's fuel feed reads it (flight/systems.js).
     _up.set(0, 1, 0).applyQuaternion(q);
