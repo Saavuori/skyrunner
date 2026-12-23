@@ -42,3 +42,6 @@ skies. Aircraft, animals, props and islands are our own.
 | `asphalt` | [asphalt_04](https://polyhaven.com/a/asphalt_04) | 4.0 m |
 | `concrete` | [concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | 3.0 m |
 <!-- /table -->
+
+The fallen granite boulders (`env/rocks/boulder_granite_a` and `_b`) are our own shapes, their pictures baked from the
+`cliff_rock` scan above (`art/scripts/rocks_rescan.py`).

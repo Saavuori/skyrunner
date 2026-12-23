@@ -81,6 +81,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/daytime.js` | The clock, sun and moon, the sky asked of `render/sky.js` for the sun's height, the camera's height and the weather, the sunlight's colour and strength through the air (the atmosphere's transmittance), the sky light, the clouds' light, night lighting, rain and air movement at a point (`airAt`). |
 | The authored islands | `data/epic.js`, `world/epic.js` | Each authored island as plain data, and the small deterministic functions that turn it into heights, fresh water, solid rock (arches, roofs) and forest density; its places in the shape the rest of the game uses for an island. Pure. See "The Sleeping Isles". |
 | | `world/epicgen.js`, `world/epicworker.js` | Making an authored island's pieces, pure: ground tiles, the relief and light maps, the plants of a chunk, the skin of a solid; `epicworker.js` runs them in Web Workers. |
+| | `world/land.js`, `world/epicground.js` | What an authored island's ground is made of (rock, scree, earth, dry or wet turf, which stone), and the ground's material drawn from it. |
 | | `world/epicland.js` | Drawing one: which tiles, the ground's material (three-sided rock, moss, canopy, shores), the haze over something tall (`tallHaze`), the forest's chunks, the light under the trees; `epicFrame` once a frame, `epicReady` for the tests. |
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `data/sights.js`, `world/sights.js`, `world/sightland.js`, `life/shore.js` | The places to come upon (abandoned houses, a jetty, a camp, a lookout, a wreck) and the shores' small life. The data says what stands where on which island; `sights.js` works out each piece's height and turn, what is solid, what can be stood on and which plants make way (no three.js, ported to C#); `sightland.js` joins a place's pieces into one mesh per level of detail (fine within 40 m), hung on the island's own group, and draws the animals `shore.js` moves near the viewer. Models and their solids: `assets/sights/sights.glb` and `data/sightshapes.js`, made by `art/scripts/sights/`. |
@@ -347,6 +348,16 @@ strip is landed on (`beacons.js`).
 **Solid rock** (`solids`): arches, roofs, overhangs and standing stones are chains of balls (`partsOf`). `epicSolid` is the
 distance to them: `tick.js overIsle` tests the nose, wing tips, tail and fin each step when within 8 m. The mesh is a
 surface-nets skin of the same distance with rock noise (`epicgen.js buildSolid`).
+
+**What the ground is made of** (`world/land.js`, islands with a `look` in `data/epic.js`; so far The Blank): one deterministic
+answer on a lattice of 1024 × 1024 nodes, four bytes each (rock; earth below 128 and scree above; how dry; which of two
+stones), worked out in blocks when first asked for, from the height alone: how steep, hollow or crested, the beds in the
+rock, chutes down the slope, a rock face within reach above (scree lies under one) and which side faces the sun. Its bytes
+are the shader's picture, and `C.land.at` answers everybody else: `woodsAt` (no tree on rock or scree), `buildWoods` (bushes
+on open hills, fallen rock on scree and below it), the tufts (`ground.js epicSplat`), the animals (`wildlife.js`) and the wheels
+(`jobs.js surfaceAt`, `data/islands.js GROUNDS`). Its numbers are `LAND` in `data/epic.js`; the haunts of the great animals stay soft.
+`world/epicground.js` draws it from the scans (`data/surfaces.js LANDS`), each read at the size for its distance and the next,
+four times as large. `?landmask` shows the map in flat colours. The Quest build has the same map in `Land.cs`.
 
 **Drawing** (`world/epicland.js`, made in workers, a few pieces put in a frame): beyond the tier's `far` one coarse mesh;
 nearer a quadtree of tiles with skirts. The **relief map** (height, normal, canopy; 1024² or 512², half floats) lights the
