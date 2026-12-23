@@ -105,7 +105,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 3,
-      "size": 229176
+      "size": 176572
     },
     {
       "id": "env.tree_broadleaf",
@@ -1594,7 +1594,7 @@
       "kind": "json",
       "lazy": true,
       "version": 5,
-      "size": 54599
+      "size": 54614
     },
     {
       "id": "env.imp.palm_a",
@@ -1670,7 +1670,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 3,
-      "size": 44364
+      "size": 44046
     },
     {
       "id": "env.imp.tree_rainforest.normal",
@@ -1679,7 +1679,7 @@
       "lazy": true,
       "color": false,
       "version": 2,
-      "size": 32916
+      "size": 53526
     },
     {
       "id": "env.imp.tree_broadleaf",
@@ -1687,7 +1687,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 3,
-      "size": 56286
+      "size": 54618
     },
     {
       "id": "env.imp.tree_broadleaf.normal",
@@ -1696,7 +1696,7 @@
       "lazy": true,
       "color": false,
       "version": 2,
-      "size": 39430
+      "size": 39904
     },
     {
       "id": "env.imp.tree_birch",
@@ -1738,7 +1738,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 2,
-      "size": 47426
+      "size": 47220
     },
     {
       "id": "env.imp.tree_oak.normal",
@@ -1747,7 +1747,7 @@
       "lazy": true,
       "color": false,
       "version": 2,
-      "size": 34960
+      "size": 38020
     },
     {
       "id": "env.imp.tree_pine",
@@ -3691,7 +3691,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 241428
+      "size": 241432
     },
     {
       "id": "env.imp.tree_giant",
@@ -3699,7 +3699,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 33182
+      "size": 33662
     },
     {
       "id": "env.imp.tree_giant.normal",
@@ -3708,7 +3708,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 42570
+      "size": 43486
     },
     {
       "id": "env.tree_umbrella",
@@ -3724,7 +3724,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 43274
+      "size": 43780
     },
     {
       "id": "env.imp.tree_umbrella.normal",
@@ -3733,7 +3733,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 53760
+      "size": 56722
     },
     {
       "id": "env.tree_pole",
@@ -3741,7 +3741,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 50736
+      "size": 50740
     },
     {
       "id": "env.imp.tree_pole",
@@ -3749,7 +3749,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 15962
+      "size": 16156
     },
     {
       "id": "env.imp.tree_pole.normal",
@@ -3758,7 +3758,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 18344
+      "size": 18982
     },
     {
       "id": "env.tree_spreading",
@@ -3774,7 +3774,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 29990
+      "size": 30958
     },
     {
       "id": "env.imp.tree_spreading.normal",
@@ -3783,7 +3783,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 40554
+      "size": 42420
     },
     {
       "id": "env.tree_forked",
@@ -3799,7 +3799,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 41266
+      "size": 42170
     },
     {
       "id": "env.imp.tree_forked.normal",
@@ -3808,7 +3808,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 50000
+      "size": 54264
     },
     {
       "id": "env.tree_leaning",
@@ -3824,7 +3824,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 25452
+      "size": 25816
     },
     {
       "id": "env.imp.tree_leaning.normal",
@@ -3833,7 +3833,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 28564
+      "size": 29800
     },
     {
       "id": "env.tree_fig",
@@ -3841,7 +3841,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 210932
+      "size": 210928
     },
     {
       "id": "env.imp.tree_fig",
@@ -3849,7 +3849,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 62574
+      "size": 67018
     },
     {
       "id": "env.imp.tree_fig.normal",
@@ -3858,7 +3858,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 75460
+      "size": 81472
     },
     {
       "id": "env.tree_vines",
@@ -3866,7 +3866,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 118420
+      "size": 118416
     },
     {
       "id": "env.imp.tree_vines",
@@ -3874,7 +3874,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 58458
+      "size": 58352
     },
     {
       "id": "env.imp.tree_vines.normal",
@@ -3883,7 +3883,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 74304
+      "size": 75468
     },
     {
       "id": "env.tree_stilt",
@@ -3891,7 +3891,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 53820
+      "size": 53824
     },
     {
       "id": "env.imp.tree_stilt",
@@ -3899,7 +3899,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 49106
+      "size": 49890
     },
     {
       "id": "env.imp.tree_stilt.normal",
@@ -3908,7 +3908,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 58546
+      "size": 60156
     },
     {
       "id": "env.tree_fern",
@@ -3949,7 +3949,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 44588
+      "size": 47724
     },
     {
       "id": "env.imp.tree_tiered.normal",
@@ -3958,7 +3958,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 52032
+      "size": 56516
     },
     {
       "id": "env.tree_young_a",
@@ -3974,7 +3974,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 34520
+      "size": 37184
     },
     {
       "id": "env.imp.tree_young_a.normal",
@@ -3983,7 +3983,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 38342
+      "size": 42550
     },
     {
       "id": "env.tree_young_b",
@@ -3991,7 +3991,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 25836
+      "size": 25840
     },
     {
       "id": "env.imp.tree_young_b",
@@ -3999,7 +3999,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 47190
+      "size": 53226
     },
     {
       "id": "env.imp.tree_young_b.normal",
@@ -4008,7 +4008,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 49994
+      "size": 57662
     },
     {
       "id": "env.tree_dead",
@@ -4049,7 +4049,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 47148
+      "size": 46338
     },
     {
       "id": "env.imp.tree_oak_old.normal",
@@ -4058,7 +4058,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 54606
+      "size": 58348
     },
     {
       "id": "env.tree_oak_tall",
@@ -4074,7 +4074,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 35020
+      "size": 37036
     },
     {
       "id": "env.imp.tree_oak_tall.normal",
@@ -4083,7 +4083,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 41186
+      "size": 44116
     },
     {
       "id": "env.tree_spruce_tall",
@@ -4141,7 +4141,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 91924
+      "size": 91928
     },
     {
       "id": "env.imp.tree_pine_flat",
@@ -4149,7 +4149,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 35744
+      "size": 35060
     },
     {
       "id": "env.imp.tree_pine_flat.normal",
@@ -4158,7 +4158,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 44624
+      "size": 43036
     },
     {
       "id": "env.tree_pine_mast",
@@ -4166,7 +4166,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 83768
+      "size": 83764
     },
     {
       "id": "env.imp.tree_pine_mast",
@@ -4174,7 +4174,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 20878
+      "size": 21526
     },
     {
       "id": "env.imp.tree_pine_mast.normal",
@@ -4183,7 +4183,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 26082
+      "size": 26296
     },
     {
       "id": "env.tree_birch_clump",
@@ -4191,7 +4191,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 140108
+      "size": 140104
     },
     {
       "id": "env.imp.tree_birch_clump",
@@ -4199,7 +4199,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 89594
+      "size": 91300
     },
     {
       "id": "env.imp.tree_birch_clump.normal",
@@ -4208,7 +4208,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 93074
+      "size": 100106
     },
     {
       "id": "env.tree_birch_weeping",
@@ -4216,7 +4216,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 122484
+      "size": 122476
     },
     {
       "id": "env.imp.tree_birch_weeping",
@@ -4224,7 +4224,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 46260
+      "size": 47714
     },
     {
       "id": "env.imp.tree_birch_weeping.normal",
@@ -4233,7 +4233,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 50460
+      "size": 54492
     },
     {
       "id": "env.tree_acacia_low",
@@ -4249,7 +4249,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 33556
+      "size": 30540
     },
     {
       "id": "env.imp.tree_acacia_low.normal",
@@ -4258,7 +4258,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 46006
+      "size": 42726
     },
     {
       "id": "env.tree_acacia_tall",
@@ -4274,7 +4274,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 40142
+      "size": 38636
     },
     {
       "id": "env.imp.tree_acacia_tall.normal",
@@ -4283,7 +4283,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 52302
+      "size": 52320
     },
     {
       "id": "env.tex.leaf_trees_color",
@@ -4291,7 +4291,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 131466
+      "size": 134294
     },
     {
       "id": "env.tex.leaf_trees_normal",
@@ -4300,7 +4300,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 117898
+      "size": 115420
     },
     {
       "id": "env.tex.leaf_north_color",
@@ -4308,7 +4308,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 214738
+      "size": 199812
     },
     {
       "id": "env.tex.leaf_north_normal",
@@ -4317,7 +4317,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 167654
+      "size": 152220
     },
     {
       "id": "env.tex.bark_trees_color",

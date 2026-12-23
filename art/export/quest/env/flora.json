@@ -864,7 +864,7 @@
     "arid"
    ],
    "habitat": "forest",
-   "height_m": 5.888,
+   "height_m": 5.99,
    "triangles": [
     792,
     324
@@ -884,7 +884,7 @@
     "arid"
    ],
    "habitat": "forest",
-   "height_m": 14.708,
+   "height_m": 14.809,
    "triangles": [
     1200,
     596
@@ -924,7 +924,7 @@
     "boreal"
    ],
    "habitat": "forest",
-   "height_m": 13.734,
+   "height_m": 14.012,
    "triangles": [
     1368,
     504
@@ -944,7 +944,7 @@
     "boreal"
    ],
    "habitat": "forest",
-   "height_m": 21.097,
+   "height_m": 20.949,
    "triangles": [
     1196,
     534
@@ -1024,7 +1024,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 21.725,
+   "height_m": 21.94,
    "triangles": [
     2534,
     792
@@ -1064,7 +1064,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 20.826,
+   "height_m": 21.009,
    "triangles": [
     1160,
     408
@@ -1084,7 +1084,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 44.699,
+   "height_m": 44.803,
    "triangles": [
     2552,
     882
@@ -1104,7 +1104,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 16.407,
+   "height_m": 16.521,
    "triangles": [
     852,
     434
@@ -1144,7 +1144,7 @@
     "temperate"
    ],
    "habitat": "forest",
-   "height_m": 13.897,
+   "height_m": 13.349,
    "triangles": [
     2222,
     830
@@ -1164,7 +1164,7 @@
     "temperate"
    ],
    "habitat": "forest",
-   "height_m": 25.754,
+   "height_m": 25.787,
    "triangles": [
     1142,
     558
@@ -1205,7 +1205,7 @@
     "temperate"
    ],
    "habitat": "forest",
-   "height_m": 14.951,
+   "height_m": 15.256,
    "triangles": [
     906,
     386
@@ -1225,7 +1225,7 @@
     "boreal"
    ],
    "habitat": "forest",
-   "height_m": 29.741,
+   "height_m": 29.884,
    "triangles": [
     810,
     428
@@ -1245,7 +1245,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 24.886,
+   "height_m": 25.3,
    "triangles": [
     458,
     170
@@ -1265,10 +1265,10 @@
     "tropical"
    ],
    "habitat": "rainforest",
-   "height_m": 24.003,
+   "height_m": 24.947,
    "triangles": [
-    2880,
-    1166
+    1758,
+    716
    ],
    "materials": [
     "trees.Leaf",
@@ -1285,7 +1285,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 12.76,
+   "height_m": 12.787,
    "triangles": [
     2126,
     730
@@ -1365,7 +1365,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 12.334,
+   "height_m": 12.487,
    "triangles": [
     650,
     316
@@ -1385,7 +1385,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 21.454,
+   "height_m": 21.509,
    "triangles": [
     2238,
     1374
@@ -1405,7 +1405,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 27.022,
+   "height_m": 27.207,
    "triangles": [
     1600,
     540
@@ -1425,7 +1425,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 29.934,
+   "height_m": 30.072,
    "triangles": [
     1062,
     608
@@ -1445,7 +1445,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 10.448,
+   "height_m": 10.586,
    "triangles": [
     326,
     90
@@ -1465,7 +1465,7 @@
     "tropical"
    ],
    "habitat": "forest",
-   "height_m": 5.843,
+   "height_m": 5.675,
    "triangles": [
     246,
     90

@@ -8,32 +8,32 @@
  ],
  "habitat": "rainforest",
  "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
- "height_m": 24.003,
- "bounding_radius_m": 16.399,
+ "height_m": 24.947,
+ "bounding_radius_m": 16.429,
  "bounding_centre_gltf": [
-  -1.365,
-  11.949,
-  0.301
+  0.178,
+  12.218,
+  -0.597
  ],
- "footprint_radius_m": 13.242,
+ "footprint_radius_m": 15.196,
  "bounds_gltf": {
   "min": [
-   -12.808,
-   -0.105,
-   -11.547
+   -13.877,
+   -0.511,
+   -11.366
   ],
   "max": [
-   10.077,
-   24.003,
-   12.149
+   14.232,
+   24.947,
+   10.173
   ]
  },
  "lods": [
   {
    "file": "tree_rainforest_lod0.glb",
    "node": "tree_rainforest_LOD0",
-   "triangles": 2880,
-   "vertices": 4584,
+   "triangles": 1758,
+   "vertices": 2844,
    "materials": [
     "veg.Bark",
     "trees.Leaf"
@@ -42,18 +42,18 @@
   {
    "file": "tree_rainforest_lod1.glb",
    "node": "tree_rainforest_LOD1",
-   "triangles": 1166,
-   "vertices": 1156,
+   "triangles": 716,
+   "vertices": 760,
    "materials": [
     "veg.Bark",
     "trees.Leaf"
    ],
-   "share_of_lod0": 0.4
+   "share_of_lod0": 0.41
   }
  ],
  "lod_distances": {
-  "lod0_to_m": 54,
-  "lod1_to_m": 162,
+  "lod0_to_m": 55,
+  "lod1_to_m": 165,
   "impostor_to_m": 2500
  },
  "materials": {
@@ -98,21 +98,21 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 26.384,
-  "quad_height_m": 26.384,
-  "plant_top_m": 24.0,
+  "quad_width_m": 29.319,
+  "quad_height_m": 29.319,
+  "plant_top_m": 24.95,
   "origin": "bottom centre of each half",
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_views": [
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 26.384,
+  "top_quad_m": 29.319,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
   "mean_srgb": [
-   49.4,
-   80.0,
-   28.5
+   56.5,
+   83.7,
+   33.5
   ],
   "colour": "albedo: base colour only, no lighting or occlusion"
  }

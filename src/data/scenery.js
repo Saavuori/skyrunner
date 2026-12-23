@@ -95,52 +95,55 @@ export const STRIP_LOOK = {
 //   which lights them more evenly (measured the same way on Balanced).
 // flower: now and then one stands in flower (BLOOM: what share of them; the colours are what its leaves' own are multiplied by).
 export const PLANTS = {
-    palm_a: { kind: "palm", lod1: false, top: 13, imp: [0.66, 0.66, 0.68], impFlat: [0.45, 0.61, 0.46] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [0.71, 0.64, 0.71], impFlat: [0.59, 0.64, 0.59] },
-    palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [0.7, 0.69, 0.75], impFlat: [0.29, 0.4, 0.35] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.63, 0.65, 0.67], impFlat: [0.11, 0.17, 0.19] },
-    tree_rainforest: { kind: "tree", top: 24.3, imp: [0.34, 0.53, 0.43], impFlat: [0.14, 0.31, 0.22] }, tree_broadleaf: { kind: "tree", top: 14, imp: [0.91, 0.94, 1.06], impFlat: [0.71, 0.82, 0.93] },
-    tree_flowering: { kind: "tree", top: 13.5, imp: [0.6, 0.58, 0.58], impFlat: [0.39, 0.39, 0.4] },
-    shrub_round: { kind: "shrub", top: 2.9, imp: [0.62, 0.7, 0.71], impFlat: [0.42, 0.56, 0.59] }, shrub_flowering: { kind: "shrub", top: 2.7, imp: [0.53, 0.47, 0.35], impFlat: [0.53, 0.5, 0.32] },
-    mangrove: { kind: "mangrove", top: 7, imp: [1.29, 1.13, 1.3], impFlat: [0.51, 0.64, 0.62] },
+    palm_a: { kind: "palm", lod1: false, top: 13, imp: [0.63, 0.65, 0.58], impFlat: [0.45, 0.61, 0.46] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [0.69, 0.63, 0.62], impFlat: [0.59, 0.64, 0.59] },
+    palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [0.7, 0.7, 0.71], impFlat: [0.29, 0.4, 0.35] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.6, 0.62, 0.57], impFlat: [0.11, 0.17, 0.19] },
+    tree_rainforest: { kind: "tree", top: 24.3, imp: [0.49, 0.73, 0.43], impFlat: [0.14, 0.31, 0.22] }, tree_broadleaf: { kind: "tree", top: 14, imp: [0.71, 0.77, 0.87], impFlat: [0.71, 0.82, 0.93] },
+    tree_flowering: { kind: "tree", top: 13.5, imp: [0.57, 0.52, 0.41], impFlat: [0.39, 0.39, 0.4] },
+    shrub_round: { kind: "shrub", top: 2.9, imp: [0.58, 0.67, 0.58], impFlat: [0.42, 0.56, 0.59] }, shrub_flowering: { kind: "shrub", top: 2.7, imp: [0.51, 0.44, 0.21], impFlat: [0.53, 0.5, 0.32] },
+    mangrove: { kind: "mangrove", top: 7, imp: [1.15, 1.02, 1.09], impFlat: [0.51, 0.64, 0.62] },
     // (added at the end: a plant's number is its place in this list)
     tree_giant: { kind: "tree", top: 44.8, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_umbrella: { kind: "tree", top: 27.1, flower: "pink", imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_pole: { kind: "tree", top: 25.0, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_spreading: { kind: "tree", top: 12.9, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_forked: { kind: "tree", top: 20.9, flower: "yellow", imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_leaning: { kind: "tree", top: 16.5, flower: "white", imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_fig: { kind: "tree", top: 21.8, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_vines: { kind: "tree", top: 30.0, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_stilt: { kind: "tree", top: 12.4, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_fern: { kind: "tree", top: 6.7, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_tiered: { kind: "tree", top: 21.6, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_young_a: { kind: "tree", top: 10.5, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_young_b: { kind: "tree", top: 5.9, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
-    tree_dead: { kind: "tree", top: 19.5, imp: [1, 1, 1], impFlat: [0.7, 0.75, 0.75] },
+    tree_umbrella: { kind: "tree", top: 27.1, flower: "pink", imp: [0.8, 0.83, 0.76], impFlat: [0.7, 0.75, 0.75] },
+    tree_pole: { kind: "tree", top: 25.0, imp: [1.14, 1, 0.99], impFlat: [0.7, 0.75, 0.75] },
+    tree_spreading: { kind: "tree", top: 12.9, imp: [0.83, 0.93, 0.87], impFlat: [0.7, 0.75, 0.75] },
+    tree_forked: { kind: "tree", top: 20.9, flower: "yellow", imp: [0.72, 0.75, 0.65], impFlat: [0.7, 0.75, 0.75] },
+    tree_leaning: { kind: "tree", top: 16.5, flower: "white", imp: [0.54, 0.6, 0.68], impFlat: [0.7, 0.75, 0.75] },
+    tree_fig: { kind: "tree", top: 21.8, imp: [0.97, 0.89, 0.93], impFlat: [0.7, 0.75, 0.75] },
+    tree_vines: { kind: "tree", top: 30.0, imp: [1.16, 1.1, 1.26], impFlat: [0.7, 0.75, 0.75] },
+    tree_stilt: { kind: "tree", top: 12.4, imp: [0.73, 0.75, 0.81], impFlat: [0.7, 0.75, 0.75] },
+    tree_fern: { kind: "tree", top: 6.7, imp: [0.84, 0.85, 0.74], impFlat: [0.7, 0.75, 0.75] },
+    tree_tiered: { kind: "tree", top: 21.6, imp: [0.69, 0.77, 0.69], impFlat: [0.7, 0.75, 0.75] },
+    tree_young_a: { kind: "tree", top: 10.5, imp: [0.86, 0.89, 0.74], impFlat: [0.7, 0.75, 0.75] },
+    tree_young_b: { kind: "tree", top: 5.9, imp: [1.09, 1.06, 0.97], impFlat: [0.7, 0.75, 0.75] },
+    tree_dead: { kind: "tree", top: 19.5, imp: [1.54, 1.37, 1.24], impFlat: [0.7, 0.75, 0.75] },
 };
-export const BLOOM = { share: 0.03, colours: { yellow: [11, 4.4, 2.6], white: [13, 6, 26], pink: [12, 2.3, 19] } };
+export const BLOOM = { share: 0.01, colours: { yellow: [11, 4.4, 2.6], white: [13, 6, 26], pink: [12, 2.3, 19] } };
 // The stands of the authored islands' forests (world/epicgen.js): a forest is not one even mix, but stands of a few kinds
-// each, some `cell` m wide, that share a kind or two with their neighbours and run into them over `blend` m. A stand:
-// its canopy's kinds and their shares, and the heights above the sea (m) it grows at. size: each kind's smallest and
-// largest scale (most are nearer the smallest). The rest of a wood, as shares that end at the number given: under, below the
-// canopy; edge, where the wood is thinner than `thin` (its border and its clearings: young trees, ferns, dead trunks).
+// each, some `cell` m wide, that share a kind or two with their neighbours and run into them over `blend` m. The scatter's
+// squares are taken four by four, and in each four one grows a wide crown of the canopy (wide), so that crowns touch
+// everywhere with few trees; one a narrower tree (beside); the third one of those too, by the chance `third`; the rest is
+// what fills in below (under). A stand: those kinds and their shares, and the heights above the sea (m) it grows at.
+// size: each kind's smallest and largest scale (wide ones evenly between, the others mostly nearer the smallest). Shares that
+// end at the number given: under; edge, where the wood is thinner than `thin` (its border and its clearings: young trees,
+// ferns, dead trunks). hue: how much of a tree's shade of green is its stand's, not its own.
 // giants: one to a square of `cell` m at the most, so never two close together; `chance` times the island's own share
 // (src/data/epic.js woods.giants) of those squares has one.
 export const STANDS = {
-    cell: 240, blend: 70, thin: 0.6, canopy: 0.58,
-    giants: { cell: 125, chance: 6, plant: "tree_giant", scale: [0.86, 1.1] },
+    cell: 240, blend: 70, thin: 0.6, third: 0.5, hue: 0.75,
+    giants: { cell: 125, chance: 6, plant: "tree_giant", scale: [0.9, 1.07] },
     list: [
-        { id: "umbrellas", canopy: { tree_umbrella: 3, tree_broadleaf: 3, tree_pole: 2, tree_vines: 1 }, h: [0, 420] },
-        { id: "figs", canopy: { tree_fig: 2, tree_forked: 3, tree_broadleaf: 3, tree_leaning: 1 }, h: [0, 300] },
-        { id: "poles and vines", canopy: { tree_vines: 3, tree_pole: 3, tree_rainforest: 3, tree_tiered: 1 }, h: [0, 500] },
-        { id: "storeys", canopy: { tree_tiered: 3, tree_rainforest: 3, tree_umbrella: 1, tree_broadleaf: 2 }, h: [60, 2000] },
-        { id: "low and wide", canopy: { tree_spreading: 2, tree_broadleaf: 3, tree_leaning: 2, tree_stilt: 3 }, h: [0, 140] },
-        { id: "old forest", canopy: { tree_rainforest: 4, tree_fig: 1, tree_vines: 2, tree_forked: 2 }, h: [0, 2000] },
+        { id: "umbrellas", wide: { tree_umbrella: 4, tree_rainforest: 1 }, beside: { tree_broadleaf: 4, tree_forked: 2, tree_pole: 1 }, h: [0, 420] },
+        { id: "figs", wide: { tree_fig: 3, tree_rainforest: 1 }, beside: { tree_forked: 3, tree_broadleaf: 3, tree_leaning: 1 }, h: [0, 300] },
+        { id: "vines", wide: { tree_rainforest: 4, tree_umbrella: 1 }, beside: { tree_vines: 3, tree_pole: 2, tree_broadleaf: 2 }, h: [0, 500] },
+        { id: "storeys", wide: { tree_rainforest: 2, tree_umbrella: 2 }, beside: { tree_tiered: 4, tree_broadleaf: 2 }, h: [60, 2000] },
+        { id: "low and wide", wide: { tree_spreading: 3, tree_fig: 1 }, beside: { tree_broadleaf: 3, tree_stilt: 3, tree_leaning: 2 }, h: [0, 140] },
+        { id: "old forest", wide: { tree_rainforest: 3, tree_fig: 2 }, beside: { tree_forked: 2, tree_vines: 2, tree_broadleaf: 2 }, h: [0, 2000] },
     ],
-    under: { tree_flowering: 0.05, tree_young_a: 0.34, tree_young_b: 0.44, tree_fern: 0.62, tree_dead: 0.635, shrub_round: 0.95, shrub_flowering: 1 },
-    edge: { tree_flowering: 0.03, tree_young_a: 0.25, tree_young_b: 0.45, tree_fern: 0.62, tree_dead: 0.66, tree_leaning: 0.72, shrub_round: 0.92, shrub_flowering: 1 },
-    size: { tree_rainforest: [0.6, 1.25], tree_broadleaf: [0.7, 1.5], tree_flowering: [0.8, 1.4], tree_umbrella: [0.62, 1.12], tree_pole: [0.6, 1.25], tree_spreading: [0.6, 1.1], tree_forked: [0.65, 1.25],
-        tree_leaning: [0.7, 1.25], tree_fig: [0.65, 1.15], tree_vines: [0.6, 1.15], tree_stilt: [0.7, 1.3], tree_fern: [0.6, 1.25], tree_tiered: [0.6, 1.3], tree_young_a: [0.6, 1.4], tree_young_b: [0.6, 1.4],
-        tree_dead: [0.55, 1.15], shrub_round: [1.3, 3], shrub_flowering: [1.3, 2.6] },
+    under: { tree_young_a: 0.3, tree_young_b: 0.5, tree_fern: 0.68, tree_dead: 0.685, tree_flowering: 0.7, shrub_round: 0.985, shrub_flowering: 1 },
+    edge: { tree_flowering: 0.012, tree_young_a: 0.25, tree_young_b: 0.45, tree_fern: 0.62, tree_dead: 0.65, tree_leaning: 0.72, shrub_round: 0.98, shrub_flowering: 1 },
+    size: { tree_rainforest: [1, 1.4], tree_umbrella: [0.9, 1.25], tree_fig: [1.1, 1.5], tree_spreading: [1.2, 1.7],
+        tree_broadleaf: [0.95, 1.8], tree_pole: [0.8, 1.25], tree_forked: [0.9, 1.5], tree_leaning: [0.85, 1.4], tree_vines: [0.75, 1.15], tree_stilt: [0.85, 1.5], tree_tiered: [0.85, 1.45],
+        tree_flowering: [0.8, 1.4], tree_fern: [0.6, 1.25], tree_young_a: [0.7, 1.7], tree_young_b: [0.7, 1.7], tree_dead: [0.55, 1.15], shrub_round: [1.3, 3], shrub_flowering: [1.3, 2.6] },
     // on the open plains, a tree by itself: shares that end at the number given (then a palm)
     lone: { tree_broadleaf: 0.3, tree_spreading: 0.58, tree_umbrella: 0.76, tree_forked: 0.88 },
 };

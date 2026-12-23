@@ -2,64 +2,64 @@
  "tree_giant": {
   "LOD0": 2552,
   "LOD1": 882,
-  "height": 44.7,
-  "radius": 19.0,
+  "height": 44.8,
+  "radius": 18.4,
   "what": "a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown"
  },
  "tree_umbrella": {
   "LOD0": 1600,
   "LOD1": 540,
-  "height": 27.0,
-  "radius": 15.0,
+  "height": 27.2,
+  "radius": 14.8,
   "what": "an umbrella: a slim trunk under one wide thin dome"
  },
  "tree_pole": {
   "LOD0": 458,
   "LOD1": 170,
-  "height": 24.9,
-  "radius": 3.7,
+  "height": 25.3,
+  "radius": 4.1,
   "what": "a pole: very tall and slim, a small crown of broad leaves"
  },
  "tree_spreading": {
   "LOD0": 2126,
   "LOD1": 730,
   "height": 12.8,
-  "radius": 16.7,
+  "radius": 16.9,
   "what": "low and very wide, on heavy level limbs"
  },
  "tree_forked": {
   "LOD0": 1160,
   "LOD1": 408,
-  "height": 20.8,
+  "height": 21.0,
   "radius": 11.1,
   "what": "a fork: two leaning stems, each with a round crown of its own"
  },
  "tree_leaning": {
   "LOD0": 852,
   "LOD1": 434,
-  "height": 16.4,
-  "radius": 13.9,
+  "height": 16.5,
+  "radius": 14.0,
   "what": "a leaning trunk, its crown far out to one side"
  },
  "tree_fig": {
   "LOD0": 2534,
   "LOD1": 792,
-  "height": 21.7,
-  "radius": 13.9,
+  "height": 21.9,
+  "radius": 14.2,
   "what": "a strangler fig: a cage of roots for a trunk, hanging roots and props under a wide dark crown"
  },
  "tree_vines": {
   "LOD0": 1062,
   "LOD1": 608,
-  "height": 29.9,
-  "radius": 7.6,
+  "height": 30.1,
+  "radius": 7.7,
   "what": "a tall narrow tree hung with vines from top to foot"
  },
  "tree_stilt": {
   "LOD0": 650,
   "LOD1": 316,
-  "height": 12.3,
-  "radius": 4.6,
+  "height": 12.5,
+  "radius": 4.9,
   "what": "on stilt roots, long narrow leaves in brushes at the ends of the branches"
  },
  "tree_fern": {
@@ -73,21 +73,21 @@
   "LOD0": 2238,
   "LOD1": 1374,
   "height": 21.5,
-  "radius": 7.1,
+  "radius": 7.3,
   "what": "in storeys: flat tiers of leaves one above the other round a straight trunk"
  },
  "tree_young_a": {
   "LOD0": 326,
   "LOD1": 90,
-  "height": 10.4,
+  "height": 10.6,
   "radius": 2.9,
   "what": "a young forest tree, slim, its boughs still low"
  },
  "tree_young_b": {
   "LOD0": 246,
   "LOD1": 90,
-  "height": 5.8,
-  "radius": 2.8,
+  "height": 5.7,
+  "radius": 3.2,
   "what": "a sapling of three stems, broad pale leaves"
  },
  "tree_dead": {
@@ -100,15 +100,15 @@
  "tree_oak_old": {
   "LOD0": 2222,
   "LOD1": 830,
-  "height": 13.9,
-  "radius": 11.6,
+  "height": 13.3,
+  "radius": 11.8,
   "what": "an old oak: squat, a huge bole, crooked limbs, one of them dead"
  },
  "tree_oak_tall": {
   "LOD0": 1142,
   "LOD1": 558,
   "height": 25.8,
-  "radius": 6.2,
+  "radius": 6.4,
   "what": "a forest oak: tall and straight, a narrow high crown"
  },
  "tree_spruce_tall": {
@@ -128,51 +128,51 @@
  "tree_pine_flat": {
   "LOD0": 906,
   "LOD1": 386,
-  "height": 15.0,
-  "radius": 10.0,
+  "height": 15.3,
+  "radius": 10.4,
   "what": "an old pine by the sea: a bent trunk, flat plates of needles"
  },
  "tree_pine_mast": {
   "LOD0": 810,
   "LOD1": 428,
-  "height": 29.7,
-  "radius": 5.2,
+  "height": 29.9,
+  "radius": 5.6,
   "what": "a mast: a long bare trunk, a small pointed crown at the top"
  },
  "tree_birch_clump": {
   "LOD0": 1368,
   "LOD1": 504,
-  "height": 13.7,
-  "radius": 7.5,
+  "height": 14.0,
+  "radius": 7.4,
   "what": "three birch stems from one foot, spreading"
  },
  "tree_birch_weeping": {
   "LOD0": 1196,
   "LOD1": 534,
-  "height": 21.1,
-  "radius": 4.3,
+  "height": 20.9,
+  "radius": 4.4,
   "what": "a tall slender birch, leaning a little, its boughs hanging"
  },
  "tree_acacia_low": {
   "LOD0": 792,
   "LOD1": 324,
-  "height": 5.9,
-  "radius": 7.9,
+  "height": 6.0,
+  "radius": 8.3,
   "what": "a low thorn tree of many stems, wider than it is high"
  },
  "tree_acacia_tall": {
   "LOD0": 1200,
   "LOD1": 596,
-  "height": 14.7,
-  "radius": 9.6,
+  "height": 14.8,
+  "radius": 9.3,
   "what": "a tall thorn tree, two flat plates of leaves one over the other"
  },
  "tree_rainforest": {
-  "LOD0": 2880,
-  "LOD1": 388,
-  "height": 24.0,
-  "radius": 13.2,
-  "what": "a rainforest tree"
+  "LOD0": 1758,
+  "LOD1": 610,
+  "height": 24.9,
+  "radius": 15.2,
+  "what": "a rainforest tree: a straight trunk on thin roots, five boughs under one top"
  },
  "tree_broadleaf": {
   "LOD0": 2480,

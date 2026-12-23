@@ -164,10 +164,13 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         grass = grass.mul(gl.mul(0.8).add(0.25)); fern = fern.mul(gl.mul(0.7).add(0.35));
         soil = tex("forest_floor", P.div(4)).rgb.mul(vec3(0.8, 0.82, 0.62));
     }
+    // under the trees: litter and shade, with low green over most of it
+    soil = mix(soil.mul(0.62), PAL.fern.mul(fine.mul(0.55).add(0.32)), smoothstep(0.3, 0.52, mid.mul(0.45).add(fine.mul(0.55))).mul(0.85));
     const wood = solid ? float(0) : mix(mixA.x, hm.a, smoothstep(700, 1600, dist).mul(U.has));
     // ----- beyond the models the forest is seen from above: crowns, darker between them, no two quite the same green
     const crown = n2(31, "g", 0.21), crown2 = n2(12, "r", 0.6), far = smoothstep(90, 380, dist);
     let canopy = mix(PAL.canopy, PAL.canopy2, smoothstep(0.32, 0.7, crown.mul(0.6).add(big.mul(0.5)))).mul(crown2.mul(0.9).add(crown.mul(0.7)).add(0.18));
+    canopy = canopy.mul(mix(0.5, 1, smoothstep(700, 1700, dist)));   // (the ground in the shade between the trees while they still stand close on it)
     const leafy = wood.mul(far);
     let c = mix(grass, soil, wood.mul(far.oneMinus()).mul(0.9));
     c = mix(c, fern, smoothstep(0.86, 0.7, up));

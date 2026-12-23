@@ -77,7 +77,8 @@ function makePools() {
 // impostors are lit by their normal pictures, impFlat where they aren't) in linear light, once here rather than per
 // pixel drawn; the normal pictures (env.imp.<plant>.normal: the crown's normals in each
 // view's own frame) are copied as they are
-const plantGain = (p, k) => { const g = PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp), m = LOOK_NEW && IMPOSTOR_GAIN[k] && IMPOSTOR_GAIN[k][p]; return g && m ? g.map((v, i) => v * m[i]) : g; };
+export const lookGain = (g, p, k) => { const m = LOOK_NEW && IMPOSTOR_GAIN[k] && IMPOSTOR_GAIN[k][p]; return g && m ? g.map((v, i) => v * m[i]) : g; };
+const plantGain = (p, k) => lookGain(PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp), p, k);
 // (names: the plants, in layer order; gainOf(p, gain): a plant's gain, or null for none; world/biomeflora.js makes
 // its own for the streamed ground's plants)
 export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
@@ -338,14 +339,14 @@ export function floraStart() {
     return true;
 }
 // one plant as an impostor on its own, drawn with the impostors' material (for tests: does it match the model?)
-export function impostorProbe(kind, x, y, z, yaw = 0) {
+export function impostorProbe(kind, x, y, z, yaw = 0, I = FL.imp, noLod1 = NO_LOD1[kind]) {
     if (!FL.on) return null;
-    const I = FL.imp, g = new THREE.InstancedBufferGeometry();
+    const g = new THREE.InstancedBufferGeometry();
     for (const k of ["position", "uv"]) g.setAttribute(k, I.geo.attributes[k]);
     g.setIndex(I.geo.index);
     g.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array([x, y, z, I.size[kind]]), 4));
     g.setAttribute("aQ", new THREE.InstancedBufferAttribute(new Float32Array([kind, yaw, 0.5, 0]), 4));
-    g.setAttribute("aN", new THREE.InstancedBufferAttribute(new Float32Array([NO_LOD1[kind] ? 1 : 0]), 1));
+    g.setAttribute("aN", new THREE.InstancedBufferAttribute(new Float32Array([noLod1 ? 1 : 0]), 1));
     g.instanceCount = 1;
     const m = new THREE.Mesh(g, I.mesh.material);
     m.frustumCulled = false;

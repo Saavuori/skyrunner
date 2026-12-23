@@ -8,24 +8,24 @@
  ],
  "habitat": "forest",
  "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
- "height_m": 14.708,
- "bounding_radius_m": 10.901,
+ "height_m": 14.809,
+ "bounding_radius_m": 10.736,
  "bounding_centre_gltf": [
-  0.036,
-  7.095,
-  0.159
+  0.308,
+  7.146,
+  -0.147
  ],
- "footprint_radius_m": 9.61,
+ "footprint_radius_m": 9.26,
  "bounds_gltf": {
   "min": [
-   -7.821,
+   -7.491,
    -0.518,
-   -8.105
+   -8.371
   ],
   "max": [
-   7.892,
-   14.708,
-   8.424
+   8.107,
+   14.809,
+   8.076
   ]
  },
  "lods": [
@@ -98,21 +98,21 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 17.352,
-  "quad_height_m": 17.352,
-  "plant_top_m": 14.71,
+  "quad_width_m": 17.244,
+  "quad_height_m": 17.244,
+  "plant_top_m": 14.81,
   "origin": "bottom centre of each half",
   "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
   "top_views": [
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 17.352,
+  "top_quad_m": 17.244,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
   "mean_srgb": [
-   75.9,
-   86.2,
-   42.1
+   77.8,
+   87.6,
+   43.8
   ],
   "colour": "albedo: base colour only, no lighting or occlusion"
  }

@@ -20,19 +20,28 @@ def three(cols, t):
     return cols[0] * (1 - t * 2) + cols[1] * t * 2 if t < 0.5 else cols[1] * (2 - t * 2) + cols[2] * (t * 2 - 1)
 
 
-def bough(P, x0, y0, S, seed, n, L, W, pal, old=0.03, lobes=9, fill=0.40, draw=None):
-    """a rounded bough: small clumps of leaves on twigs, the back ones dark, the front ones light"""
+def bough(P, x0, y0, S, seed, n, L, W, pal, old=0.03, lobes=8, fill=0.37, draw=None, shoots=26):
+    """a bough: small clumps of leaves on twigs, the back ones dark, the front ones light, and shoots that stand out past them,
+    so its edge is leaves and gaps, not a rim"""
     r = R(seed); cols = [col(c) for c in pal]; stem = col('#4a3a28')
     foot = np.array([x0 + S / 2, y0 + S - 3]); mid = np.array([x0 + S / 2, y0 + S * 0.48])
     # the clumps: one in the middle, the rest round it at uneven reach, so the outline is lobed and ragged
     cl = [(mid + r.normal(0, S * 0.02, 2), S * 0.2)]
     for k in range(lobes):
         a = k / lobes * 2 * math.pi + r.normal(0, 0.18); d = S * (fill - 0.13) * (0.82 + 0.3 * r.random())
-        cl.append((mid + np.array([math.cos(a), math.sin(a)]) * d, S * (0.1 + 0.055 * r.random())))
+        cl.append((mid + np.array([math.cos(a), math.sin(a)]) * d, S * (0.085 + 0.06 * r.random())))
     for c, rad in cl:
         b = foot * 0.45 + mid * 0.55
         P.line([tuple(foot), tuple(b), tuple(c)], stem, S * 0.008, 0.2)
     leaves = []
+    # the shoots: a twig each, its leaves two by two towards the tip
+    for k in range(shoots):
+        a = r.random() * 2 * math.pi; d = np.array([math.cos(a), math.sin(a)]); far = S * (0.27 + 0.215 * r.random() ** 1.6); far = min(far, S * 0.485 / max(abs(d[0]), abs(d[1])) * 0.98)
+        side = np.array([-d[1], d[0]]) * S * r.normal(0, 0.07); at = lambda t: mid + d * far * t + side * math.sin(t * math.pi); P.line([tuple(at(t)) for t in (0.3, 0.5, 0.7, 0.85, 0.97)], stem, S * 0.005, 0.6)
+        for t in np.arange(0.52, 1.0, 0.085 if L[1] < 0.1 else 0.12):
+            for s in (-1, 1):
+                l = S * (L[0] + (L[1] - L[0]) * r.random()) * (1.08 - 0.35 * t); ang = a + s * r.uniform(0.45, 0.95) * (1.15 - 0.75 * t); q = at(t) + np.array([math.cos(ang), math.sin(ang)]) * l * 0.5; z = 0.35 + 0.65 * r.random()
+                leaves.append((z, np.clip(q, [x0 + l * 0.55, y0 + l * 0.55], [x0 + S - l * 0.55, y0 + S - l * 0.55]), l, l * W * (0.6 + 0.4 * r.random()), ang, three(cols, 0.35 + 0.5 * z + r.normal(0, 0.1))))
     area = np.array([c[1] ** 2 for c in cl]); area /= area.sum()
     for i in range(n):
         c, rad = cl[r.choice(len(cl), p=area)]
@@ -123,7 +132,7 @@ def rosette(P, x0, y0, S, seed):
 def make_leaves():
     S = 512; P = Painter(S * 2, S * 2, ss=2)
     bough(P, 0, 0, S, 901, 2300, (0.050, 0.078), 0.46, ('#1f3410', '#38561b', '#66863a'))
-    bough(P, S, 0, S, 902, 900, (0.085, 0.135), 0.5, ('#1b3210', '#2f5219', '#5d8636'), lobes=8)
+    bough(P, S, 0, S, 902, 900, (0.085, 0.135), 0.5, ('#1b3210', '#2f5219', '#5d8636'))
     fern(P, 0, S, S // 2, S, 903); vines(P, S // 2, S, S // 2, S, 904)
     rosette(P, S, S, S, 905)
     rgb, a, h = P.result(blur_h=1.0)

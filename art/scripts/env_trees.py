@@ -4,7 +4,8 @@
 #   the rest: tree_oak_old, tree_oak_tall, tree_spruce_tall, tree_spruce_broken, tree_pine_flat, tree_pine_mast,
 #             tree_birch_clump, tree_birch_weeping, tree_acacia_low, tree_acacia_tall
 # A crown is made of boughs: each a rounded clump whose leaf cards lie on its skin, so few cards cover it and the gaps
-# between boughs show from the air. The shade is in the vertices' tint: light on top of each bough and of the crown, dark
+# between boughs show from the air. Its skin is lobed, and one card in four stands out of it as a spray, so a crown's edge
+# is foliage and not a cushion's. The shade is in the vertices' tint: light on top of each bough and of the crown, dark
 # underneath, inside and towards the crown's rim; it is in the far pictures too, as they are drawn from the same model.
 # Leaves and barks: env_tree_tex.py (leaf_trees, leaf_north, bark_trees); the spruces use leaf_biome's sprays.
 # Run in the background:  blender -b --python art/scripts/env_trees_run.py -- build
@@ -108,9 +109,11 @@ class Tree:
                     k = list(range(0, len(pts), 2)); k = k if k[-1] == len(pts) - 1 else k + [len(pts) - 1]
                     pts, radii = [pts[i] for i in k], [radii[i] for i in k]
                 n0, v0 = len(G.UV), len(G.T)
-                V.tube(G, pts, radii, max(3, seg if lod == 0 else (seg + 1) // 2), 0, tint, uscale=1.0, vscale=max(2.6, 3.4 * max(radii)))
+                whole = self.bark == 'oldbark'      # (a picture of its own, not one of four columns)
+                V.tube(G, pts, radii, max(3, seg if lod == 0 else (seg + 1) // 2), 0, tint, uscale=max(1, round(6.28 * max(radii))) if whole else 1.0, vscale=1.0 if whole else max(2.6, 3.4 * max(radii)))
                 u0 = column * 0.25 + 0.006; off = (pts[0].x * 0.37 + pts[-1].y * 0.61 + pts[-1].z * 0.29) % 1.0      # each starts elsewhere in the picture
-                G.UV[n0:] = [(u0 + u * 0.238, v + off) for u, v in G.UV[n0:]]
+                if not whole:
+                    G.UV[n0:] = [(u0 + u * 0.238, v + off) for u, v in G.UV[n0:]]
                 for i in range(v0, len(G.T)):      # the wood in the crown's shade
                     s = 1 - 0.42 * sm(low - 1, low + 0.35 * (top - low), G.V[i][2]) if self.cl else 1
                     G.T[i] = tuple(t * s for t in G.T[i])
@@ -143,18 +146,22 @@ class Tree:
     def _bough(self, G, q, lod, rng, ctr, low, top, rim, cr):
         c, r, rz, n, cell, size, tint, bottom, lay = q
         m, k = (n, 1.0) if lod == 0 else (max(2, int(round(n * 0.4))), 1.42)
-        turn = rng.random() * 6.28; ga = math.pi * (3 - math.sqrt(5)); hue = 1 + 0.05 * rng.normal(); lum = 1 + 0.07 * rng.normal()
+        turn = rng.random() * 6.28; ga = math.pi * (3 - math.sqrt(5)); hue = 1 + 0.05 * rng.normal(); lum = 1 + 0.07 * rng.normal(); l1, l2 = rng.random(2) * 6.28
         u0, v0, u1, v1 = V.cell_uv(cell)
         for i in range(m):
             z = 1 - (1 - bottom) * (i + 0.5) / m; h = math.sqrt(max(0, 1 - z * z)); a = turn + i * ga
             d = Vector((math.cos(a) * h, math.sin(a) * h, z))
-            p = c + Vector((d.x * r, d.y * r, d.z * rz)) * ((0.74 if r > 1.1 else 0.6) - 0.1 * lod)
+            lobe = 1 + (0.17 * math.sin(3 * a + l1 + 2 * z) + 0.10 * math.sin(5 * a + l2 - 3 * z)) * (1 if r > 1.1 else 0.6); spray = i % 4 == 3 and z < 0.9
+            p = c + Vector((d.x * r, d.y * r, d.z * rz)) * ((0.74 if r > 1.1 else 0.6) - 0.1 * lod) * lobe
             f = (Vector((d.x / r, d.y / r, d.z / rz)).normalized() * lay * 1.6 + Vector(rng.normal(0, 0.4, 3))).normalized()
             q_ = math.radians(52) * h * h * (1 if i % 2 else -1); f = Vector((f.x * math.cos(q_) - f.y * math.sin(q_), f.x * math.sin(q_) + f.y * math.cos(q_), f.z + 0.25)).normalized()
             up = f.cross(Vector(rng.normal(0, 1, 3))).normalized()
             if up.z < 0:
                 up = -up
-            right = up.cross(f).normalized(); s = size * k * (0.82 + 0.36 * rng.random()); g = lum * (0.95 + 0.1 * rng.random())
+            right = up.cross(f).normalized(); s = size * k * (0.82 + 0.36 * rng.random()); g = lum * (0.86 + 0.28 * rng.random())
+            if spray:      # its foot in the bough, its tip out and a little up; seen from the side and from above
+                up = (Vector((d.x, d.y, d.z * 0.7)) + Z * rng.uniform(-0.1, 0.45)).normalized(); f = (Z * rng.uniform(0.3, 1.0) + Vector(rng.normal(0, 0.45, 3))).normalized(); right = up.cross(f).normalized()
+                s *= rng.uniform(0.55, 1.0); p = c + Vector((d.x * r, d.y * r, d.z * rz)) * lobe * rng.uniform(0.86, 1.04)
             tn = self.young if self.young and z > 0.25 and lum > 1.02 and rng.random() < 0.6 else self.green; tn = [x * y for x, y in zip(tint, tn)]
             pts = [p - right * s / 2 - up * s / 2, p + right * s / 2 - up * s / 2, p + right * s / 2 + up * s / 2, p - right * s / 2 + up * s / 2]
             T = []; N = []
@@ -162,7 +169,8 @@ class Tree:
                 e = w - c; e = Vector((e.x / r, e.y / r, e.z / rz))
                 sh = 0.50 + 0.62 * sm(-0.75, 0.85, e.z)                                     # the bough: its top light, its underside dark
                 sh *= 0.74 + 0.30 * sm(low, top, w.z)                                       # the crown: the same,
-                sh *= 1 - 0.20 * sm(0.62, 1.05, (w - ctr).to_2d().length / rim)             # and darker to its rim
+                sh *= 1 - 0.20 * sm(0.62, 1.05, (w - ctr).to_2d().length / rim)             # and darker to its rim,
+                sh *= 0.78 + 0.22 * sm(0.2, 0.75, (w - ctr).length / cr)                    # and inside
                 T.append((tn[0] * sh * g * hue, tn[1] * sh * g, tn[2] * sh * g / hue))
                 N.append((e.normalized() * 0.75 + (w - ctr) / cr * 0.4 + Z * 0.35).normalized())
             G.add(pts, [(0, 1, 2, 3)], [((u0, v0), (u1, v0), (u1, v1), (u0, v1))], T, N, 1)
@@ -540,7 +548,7 @@ def acacia_tall():
     return t
 
 
-# ================================================================ the three the woods had before, with leaves of a believable size
+# ================================================================ the three the woods had before: the rainforest tree in boughs, the others with leaves of a believable size
 def _shade(G, e, ctr, P):
     """the last card's four corners: the clump at e lighter on top and dark beneath, the crown the same, and darker to its rim"""
     n = len(G.T); r = P['crown_r'] * 0.36; R = P['crown_r'] * 1.25; h = P['crown_h'] * 0.62; T = G.T[n - 4]
@@ -560,7 +568,20 @@ class Releaf:
         H = max(v.co.z for v in o.data.vertices); return dict(info, height=round(H, 1), radius=round(max(math.hypot(v.co.x, v.co.y) for v in o.data.vertices), 1), what=self.what)
 
 
-def rainforest(): return Releaf('tree_rainforest', V.TREES['tree_rainforest'], 'tree', BROAD, (0.72, 0.86, 0.80), 'a rainforest tree')
+def rainforest():
+    """as tall and wide as it was, on the same trunk, but its crown in five boughs with dark gaps between"""
+    t = Tree('tree_rainforest', 2501, bark='oldbark', what='a rainforest tree: a straight trunk on thin roots, five boughs under one top', green=(0.80, 0.92, 0.80)); r = t.r
+    p = t.tube([(0, 0, -0.5), (0.1, 0.05, 5.5), (0.2, -0.05, 11.0), (0.15, 0, 15.0)], [0.62, 0.45, 0.4, 0.3], 0, 10)
+    for k in range(5):
+        a = k * 72 + 17; t.tube([az(a) * 0.2 + Z * 2.6, az(a) * 1.0 + Z * 0.9, az(a) * 1.9 - Z * 0.15], [0.13, 0.15, 0.09], 0, 4, lod=0)
+    # each its own way, length and height; the widest gap between the last and the first
+    for a, z, el, L, k in ((12, 11.6, 40, 11.0, 1.05), (78, 12.6, 54, 9.6, 0.9), (150, 11.2, 34, 10.6, 1.0), (212, 13.0, 50, 10.2, 1.1), (286, 12.0, 43, 8.6, 0.85)):
+        b = t.limb((0.17, 0, z), az(a, el), L, 0.24, 0, 4, 0.3, 0.07, 6); e = b[-1]
+        t.bough(e + Z * 0.6, 3.5 * k, 2.3 * k, 36, BROAD, 3.1)
+        for s in (-1, 1):
+            q = t.limb(b[2 + (s > 0)], az(a + s * r.uniform(28, 46), 40 + 18 * r.random()), 3.6, 0.09, 0, 2, seg=4, lod=0); t.bough(q[-1] + Z * 0.4, 2.7 * k, 1.7, 26, BROAD, 2.9)
+    t.limb(p[-1], az(60, 82), 5.6, 0.2, 0, 3, seg=5); t.bough((0.9, 0.6, 21.6), 3.0, 2.0, 30, BROAD, 2.9); t.bough((-1.6, -1.2, 20.0), 2.2, 1.5, 18, BROAD, 2.7)
+    return t
 def broadleaf(): return Releaf('tree_broadleaf', V.TREES['tree_broadleaf'], 'tree', SMALL, (1.0, 1.0, 0.9), 'a small broadleaf tree')
 def oak():
     import env_biome as B
