@@ -1330,7 +1330,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             I.D.herds.forEach((q, i) => { if (q.n <= 2 && w.herds[i].all.length !== q.n) few.push(`${I.key} ${q.species}: ${w.herds[i].all.length} of ${q.n} at ${share}`); });
             for (const a of w.agents) { const water = I.C.water(a.x, a.z); if (w.surface(a.x, a.z) < (water === null ? 0 : water) + 0.2) few.push(`${I.key} ${a.id} lies in the water at ${share}`); }
         }
-        check("no tier's share thins a pair of dragons", !few.length, few.slice(0, 4).join(", ") || "whole at 0.7 (the headset) and 0.55 (Balanced)");
+        check("no tier's share thins a pair of dragons", !few.length, few.slice(0, 4).join(", ") || "whole at 0.7 and at 0.55 (Balanced)");
         check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
     }
     // what an authored island's ground is made of (world/land.js), one answer for the picture, the plants, the wheels and the animals
