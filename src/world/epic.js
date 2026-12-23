@@ -7,6 +7,7 @@
 import { PI, TAU, clamp, datan2, dcos, dpow, dsin, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ISLES } from "../data/epic.js";
 import { epicPlaceId, epicStripId } from "./ids.js";
+import { makeLand } from "./land.js";
 
 const RAD = PI / 180, abs = v => v < 0 ? -v : v;
 // ---------- rings: a value round the compass ----------
@@ -308,7 +309,7 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, ground, relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, ground, land: makeLand(D, ground), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------
@@ -418,9 +419,14 @@ export function woodsAt(C, x, z, h, ny) {
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }
     // glades (a fourth number: how thick the clumps of trees left standing in one are)
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
-    for (const g of W.glades) { const q = hypot(x - g[0], z - g[1]) / g[2]; if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
-    return onStrip(C, x, z) ? 0 : d;
+    for (const g of W.glades) { let q = hypot(x - g[0], z - g[1]) / g[2]; if (q > 2) continue; if (C.D.look) q -= 0.75 * smooth(0.6, 1, q) * clamp(0.12 + gnoise(x / 118, z / 118, S + 6) + 0.45 * gnoise(x / 43, z / 43, S + 7), 0, 0.8); if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
+    if (d <= 0 || onStrip(C, x, z)) return 0;
+    if (!C.D.look) return d;
+    // an island drawn from its land map: no tree on a rock face or on loose stones, and some hills are open grass (world/land.js); the flats keep their forest
+    const l = C.land.at(x, z, LO), hill = gnoise(x / L_OPEN, z / L_OPEN, S + 4) + 0.4 * gnoise(x / 260, z / 260, S + 5) + 0.5 * (l.dry - 0.5);
+    return d * smooth(0.42, 0.24, l.rock) * smooth(0.45, 0.2, l.scree) * (1 - C.land.open * smooth(0.985, 0.94, ny) * smooth(-0.12, 0.1, hill));
 }
+const L_OPEN = 940, LO = {};
 // on a strip's cleared ground: the runway, its sides and ends and its apron
 export function onStrip(C, x, z) {
     for (const p of C.strips) { const px = x - p.x, pz = z - p.z, a = abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; if (a < 60 && c > -(p.hw + 34) && c < p.hw + 92) return true; }

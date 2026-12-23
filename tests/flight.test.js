@@ -797,6 +797,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         return out;
     }, id);
     const P = planes, m = r => r ? r.m : 9999;
+    // off the strips of an authored island: bare rock rolls easily, loose stones hold the wheels and brake badly
+    const off = await page.evaluate(async () => {
+        const I = await import("/src/data/islands.js"), out = {}; for (const k of Object.keys(I.GROUNDS)) I.SURFACES[k] = I.GROUNDS[k];
+        for (const k of ["grass", "rock", "scree"]) out[k] = { run: T.takeoff(1 / 60, { surf: k }), slow: T.takeoff(1 / 30, { surf: k }), stop: T.stop(k) }; for (const k of Object.keys(I.GROUNDS)) delete I.SURFACES[k]; return out;
+    });
+    check("loose stones make for a longer take-off than rock or grass, at any frame rate", m(off.rock.run) < m(off.scree.run) * 0.95 && m(off.grass.run) < m(off.scree.run) && ["rock", "scree"].every(k => !off[k].run === !off[k].slow && (!off[k].run || Math.abs(off[k].run.m - off[k].slow.m) < 12)),
+        Object.entries(off).map(([k, r]) => `${k}: ${r.run ? r.run.m.toFixed(0) : "none"} m (30 fps ${r.slow ? r.slow.m.toFixed(0) : "none"}), stop ${JSON.stringify(r.stop).slice(0, 60)}`).join("; "));
     check("the bush plane is the short-field one", m(P.bush.grass) < m(P.runner.grass) * 0.85 && m(P.bush.paved) < m(P.runner.paved) && P.bush.vs < P.runner.vs - 3 && P.bush.side < P.runner.side,
         `grass take-off ${m(P.bush.grass)} m vs ${m(P.runner.grass)} m, stall ${P.bush.vs.toFixed(0)} vs ${P.runner.vs.toFixed(0)} kt, crosswind limit ${P.bush.side.toFixed(2)} vs ${P.runner.side.toFixed(2)} m/s`);
     const glideOf = p => p.glide ? p.glide.ratio : 0, topOf = p => p.top ? p.top.kt : 0;
@@ -1254,6 +1261,27 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("an animal far off is still a whole animal", !bad.length && n === ids.length * 3, bad.join(", ") || `${n} models of ${ids.length} animals, at least ${(least * 100).toFixed(0)}% of the finest one's length, width and height`);
     }
+    // what an authored island's ground is made of (world/land.js), one answer for the picture, the plants, the wheels and the animals
+    {
+        const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href), E = await mod("src/world/epic.js"), { makeLand, landKind, LN, BLOCK } = await mod("src/world/land.js"), G = await mod("src/world/epicgen.js"), { gnoise } = await mod("src/world/dmath.js"), names = Object.keys((await mod("src/data/scenery.js")).PLANTS), low = (await mod("src/data/biomes.js")).KINDS, B = E.epicIsle("blank"), C = B.C, o = {};
+        const other = makeLand(B.D, C.ground), a = C.land.rows(448, 512), b = new Uint8Array(a.length); for (const j of [480, 448]) b.set(other.rows(j, j + BLOCK), (j - 448) * LN * 4);
+        const got = makeLand(B.D, () => { throw new Error("asked for a height"); }), all = new Uint8Array(LN * LN * 4); all.set(a, 448 * LN * 4); got.take(all); let off = 0; for (let k = 0; k < 400; k++) { const x = (gnoise(k * 1.7, 0.3, 5)) * 5000, z = ((450 + k % 60) + 0.5) * C.land.step - B.D.R, p = C.land.at(x, z, {}), q = got.at(x, z, {}); if (JSON.stringify(p) !== JSON.stringify(q)) off++; }
+        check("the land map is the same in whatever order it is asked for, and handed over whole", Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0 && !off, `${a.length} bytes, ${off} of 400 places differ`);
+        const n = { rock: 0, scree: 0, earth: 0, wood: 0, grass: 0 }; let land = 0, sheer = 0, bare = 0, flat = 0, soft = 0;
+        for (let x = -5000; x < 5000; x += 83) for (let z = -5000; z < 5000; z += 83) {
+            const h = C.ground(x, z); if (h < 6) continue; const gx = (C.ground(x + 12, z) - C.ground(x - 12, z)) / 24, gz = (C.ground(x, z + 12) - C.ground(x, z - 12)) / 24, g = Math.hypot(gx, gz);
+            land++; n[landKind(C.land.at(x, z, o), E.woodsAt(C, x, z, h, 1 / Math.hypot(1, g)))]++; if (g > 3) { sheer++; if (o.rock > 0.5) bare++; } if (g < 0.1) { flat++; if (o.rock < 0.5) soft++; }
+        }
+        const share = k => n[k] / land; check("the Blank has rock, scree, grass and forest, walls of rock and soft flats", share("rock") > 0.33 && share("rock") < 0.44 && share("grass") > 0.2 && share("wood") > 0.2 && share("scree") > 0.03 && bare / sheer > 0.97 && soft / flat > 0.97,
+            Object.keys(n).map(k => `${k} ${(share(k) * 100).toFixed(1)}%`).join(", ") + `; walls ${(bare / sheer * 100).toFixed(0)}% rock, flats ${(soft / flat * 100).toFixed(0)}% soft`);
+        // no tree on bare rock, no fallen stone on a strip, a path or where the herds stand
+        let trees = 0, onRock = 0, stones = 0; const bad = [], STONE = new Set(["boulder_granite_a", "boulder_granite_b"]);
+        for (const [x, z] of [[-2112, 704], [704, -1408], [2112, 0], [2816, -2816], [704, 2112], [-704, -2816]]) {
+            const w = G.buildWoods("blank", x, z, 704, true); for (let i = 0; i < w.n; i++) if (/^(tree|palm)/.test(names[w.kind[i]])) { trees++; if (C.land.at(w.x[i], w.z[i], o).rock > 0.6) onRock++; }
+            const u = w.under; if (u) for (let i = 0; i < u.kind.length; i++) if (STONE.has(low[u.kind[i]].model)) { stones++; for (const [k, p] of Object.entries(B.D.haunts)) if (Math.hypot(u.x[i] - p.at[0], u.z[i] - p.at[1]) < p.r) bad.push(k); if (E.onStrip(C, u.x[i], u.z[i])) bad.push("strip"); }
+        }
+        check("trees keep off the rock, and fallen stones off the strips and the herds' places", trees > 500 && onRock === 0 && stones > 100 && !bad.length, `${trees} trees, ${onRock} on rock; ${stones} boulders, ${[...new Set(bad)].join(", ") || "none in the way"}`);
+    }
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {
@@ -1375,6 +1403,30 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `${ep.main.lines.join(", ")} (+${ep.main.paid}); ${ep.mere.lines.join(", ")} (+${ep.mere.paid}); ${ep.ledge.lines.join(", ")} (+${ep.ledge.paid}), again +${ep.ledge2.paid}; Mere Strip one way in any wind (${ep.sense}), difficulty ${ep.diff}`);
     check("arches are solid, their openings aren't, and lakes are water", /^fly .*find\.eyelet/.test(ep.through) && /^crashed:Flew into the rock/.test(ep.leg) && /^crashed:Ditched/.test(ep.lake), `through the Eyelet: ${ep.through}; into its arch: ${ep.leg}; onto the Mere: ${ep.lake}`);
     check("a floatplane can alight on the crater lake", ep.floats.state === "fly" && ep.floats.afloat >= 4 && ep.floats.y > 0.5 && ep.floats.y < 3 && ep.floats.v < 6, JSON.stringify(ep.floats));
+    // the haze over something tall, out of the real shader (tallHaze): a wall 5 km off, seen level from three heights, has no
+    // step in its haze anywhere up it. (Level with the eye it was once full haze: a bright line across every mountain)
+    const hz = await page.evaluate(async () => {
+        const T = await import("three"), N = await import("three/tsl"), G = await import("/src/render/graphics.js"), S = await import("/src/render/sky.js"), { tallHaze } = await import("/src/world/epicland.js");
+        const w = 4, h = 600, rt = new T.RenderTarget(w, h, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), was = S.fogDensity.value, out = [];
+        rt.texture.generateMipmaps = false;
+        const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); m.fragmentNode = N.vec4(tallHaze, N.positionWorld.y, 0, 1); m.userData.flat = true;
+        const q = new T.Mesh(new T.PlaneGeometry(4000, 6000), m), sc = new T.Scene(), cam = new T.PerspectiveCamera(10, w / h, 1, 20000); q.position.z = -5000; q.frustumCulled = false; sc.add(q);
+        const held = window.requestAnimationFrame;
+        try {
+            S.fogDensity.value = 0.0001;
+            for (const y of [160, 450, 1100]) {
+                cam.position.set(0, y, 0); cam.updateMatrixWorld();
+                G.renderer.setRenderTarget(rt); G.renderer.render(sc, cam); G.renderer.setRenderTarget(null);
+                window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 5);
+                const a = await G.renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); window.requestAnimationFrame = held;
+                let step = 0, at = 0, near = 1e9, lo = 1, hi = 0;
+                for (let j = 0; j < h; j++) { const v = a[j * w * 4], Y = a[j * w * 4 + 1]; near = Math.min(near, Math.abs(Y - y)); lo = Math.min(lo, v); hi = Math.max(hi, v); if (j) { const d = Math.abs(v - a[(j - 1) * w * 4]); if (d > step) { step = d; at = Y; } } }
+                out.push({ y, step, at, near, lo, hi });
+            }
+        } finally { window.requestAnimationFrame = held; S.fogDensity.value = was; rt.dispose(); m.dispose(); q.geometry.dispose(); }
+        return out;
+    });
+    check("the haze has no line level with the eye, from three heights", hz.length === 3 && hz.every(r => r.near < 2 && r.lo > 0.02 && r.hi < 0.4 && r.step < 0.003), hz.map(r => `${r.y} m up: haze ${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}, largest step ${r.step.toFixed(4)} at ${r.at.toFixed(0)} m`).join("; "));
     // a version-11 save (before the finds) keeps everything and starts with none found, and hears of the islands
     const m10 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
@@ -3163,9 +3215,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 sv.profile = F.profile; sv.plane = F.plane; for (const k of Object.keys(sv.up)) sv.up[k] = F.up[k] || 0; sv.at = "home.strip.00";
                 s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0);
                 const A = F.start;
-                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else st[k] = A[k];
+                for (const k of Object.keys(A)) if (k === "wheels") A.wheels.forEach((w, i) => { const wh = s.WHEELS[i]; wh.on = w[0]; wh.first = w[1]; wh.comp = w[2]; }); else if (k === "jet") Object.assign(st, A.jet); else if (Array.isArray(A[k])) st[k].fromArray(A[k]); else st[k] = A[k];
                 ph.windV.fromArray(F.windV); st.wheels = F.states[0][19];
-                const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => F.SP[k] !== s.SP[k]).join();
+                const c = { e: 0, a: 0, r: 0 }; let ci = 0, si = 1, worst = 0, sp = Object.keys(F.SP).filter(k => JSON.stringify(F.SP[k]) !== JSON.stringify(s.SP[k])).join();
                 for (let i = 0; i < F.steps && s.state === "fly"; i++) {
                     const u = F.controls[ci]; if (u && u[0] === i) { ci++; [, c.e, c.a, c.r, st.thr, st.flaps, st.spoil] = u; st.brake = !!u[7]; }
                     sys.ENGINES.simple.tick(h);
@@ -3179,7 +3231,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             Object.assign(sv, keep); s.spec(); s.refreshLand(); s.respawn(); ph.windV.set(0, 0, 0);
             return out;
         }, JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "golden-flights.json"), "utf8")));
-        check("the golden flights fly as stored", gf.length === 4 && gf.every(f => f.whole && f.worst < 1e-9 && !f.sp), gf.map(f => `${f.name}: ${f.whole ? "" : "cut short, "}worst ${f.worst.toExponential(1)}${f.sp ? ", spec() differs in " + f.sp : ""}`).join("; "));
+        check("the golden flights fly as stored", gf.length >= 8 && gf.every(f => f.whole && f.worst < 1e-9 && !f.sp), gf.map(f => `${f.name}: ${f.whole ? "" : "cut short, "}worst ${f.worst.toExponential(1)}${f.sp ? ", spec() differs in " + f.sp : ""}`).join("; "));
         // floats on a runway: they stand on their wheels where they are put, roll, and fly off
         const amph = await page.evaluate(() => {
             const s = window.__sky, st = s.st; s.save.up.floats = 1; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); st.brake = false;

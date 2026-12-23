@@ -196,7 +196,7 @@ def build_wings(ctx):
             for nm, p, w, up in (('a', a, LO, 1), ('b', b, UP, -1)):       # a small cuff at each foot
                 y = (w.top if up > 0 else w.bot)(abs(p[0]), p[2]); box(ctx.n(f'body.cuff{tag}{k}{nm}'), ctx.c, (0.062, 0.022, 0.155), at=(p[0], y + up * 0.006, p[2]), bevel=0.010, seg=2, zone=Z['alu'], mats=[M['Trim']], parent=body)
         for k, (zu, zl) in enumerate(((-0.52, -0.46), (0.02, 0.10))):
-            strut(ctx, f'cab{tag}{k}', (sd * 0.27, body_y(0.27, zl) - 0.02, zl), (sd * 0.45, UP.bot(0.45, zu) + 0.015, zu), 0.072, 0.026)
+            strut(ctx, f'cab{tag}{k}', (sd * 0.27, body_y(0.27, zl) - 0.02, zl), (sd * 0.45, UP.bot(0.45, zu) + 0.015, zu), 0.046, 0.020)
         # the wires: two that carry the lift, two that carry the weight
         lo = lambda z: (sd * (body_x(-0.40, z) - 0.01), -0.40, z)
         wire(ctx, f'wf{tag}0', lo(-0.02), (sd * 2.30, UP.bot(2.3, -0.42), -0.42)); wire(ctx, f'wf{tag}1', lo(0.46), (sd * 2.30, UP.bot(2.3, 0.02), 0.02))
@@ -396,8 +396,27 @@ def cabin_fit():
     print('    in the view 60 degrees either side, 6 down to 14 up:', seen, 'of', 61 * 11)
 
 
+def build_name(ctx):
+    """the name on both sides, cut as real letters lying 2 mm off the skin: sharp however close one stands (the far copy leaves it out)"""
+    import bpy, bmesh
+    for sd in (1, -1):
+        cu = bpy.data.curves.new('nm', 'FONT'); cu.body = 'Loop Runner'; cu.font = bpy.data.fonts.load(r"C:\Windows\Fonts\segoescb.ttf", check_existing=True); cu.size = 0.155; cu.resolution_u = 3; cu.align_x = 'CENTER'
+        o = bpy.data.objects.new('nm', cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
+        me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces)
+        # cut along the length and the height, so that the letters follow the body's curve
+        for ax, ks in ((0, np.arange(-0.5, 0.51, 0.08)), (1, np.arange(-0.06, 0.16, 0.025))):
+            for k in ks: bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=((k, 0, 0) if ax == 0 else (0, k, 0)), plane_no=((1, 0, 0) if ax == 0 else (0, 1, 0)))
+        bmesh.ops.triangulate(bm, faces=bm.faces); bm.verts.index_update()
+        P = [(v.co.x, v.co.y) for v in bm.verts]; F = [[v.index for v in q.verts] for q in bm.faces]; bm.free(); bpy.data.objects.remove(o, do_unlink=True); bpy.data.curves.remove(cu)
+        V = [(sd * (body_x(0.165 + b, 0.34 - sd * a) + 0.002), 0.165 + b, 0.34 - sd * a) for a, b in P]
+        q = make_mesh(ctx.n(f'body.name{sd}'), np.array(V), F, ctx.c, uv=np.array(P), zone=Z['decal'], mats=[ctx.M['Paint']], parent=ctx.nodes['Body'])
+        face_out = np.cross(np.subtract(V[F[0][1]], V[F[0][0]]), np.subtract(V[F[0][2]], V[F[0][0]]))[0] * sd
+        if face_out < 0: q.data.flip_normals()
+        print('NAME', sd, len(F), 'triangles')
+
+
 def build():
     C.clear_coll(ID); ctx = Ctx(); B.mats(ctx)
     ctx.root = empty(ID, ctx.c, size=0.5); ctx.nodes['Body'] = empty(ctx.n('Body'), ctx.c, parent=ctx.root, size=0.3)
-    build_body(ctx); build_wings(ctx); build_tail(ctx); build_gear(ctx); build_prop(ctx); build_lights(ctx); build_cockpit(ctx)
+    build_body(ctx); build_name(ctx); build_wings(ctx); build_tail(ctx); build_gear(ctx); build_prop(ctx); build_lights(ctx); build_cockpit(ctx)
     bpy.context.view_layer.update(); return ctx

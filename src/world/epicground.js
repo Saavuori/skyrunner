@@ -1,0 +1,137 @@
+// ---------- an authored island's ground, drawn from the land map ----------
+// What lies where is world/land.js's answer, read from its picture (rock, loose, dry, stone: a texel some 12 m wide,
+// smooth through every border); this draws it: the borders sharp and ragged, stones standing through turf and turf in
+// the cracks, each surface from its scan (render/surfaces.js) over the island's own colours (src/data/surfaces.js LANDS).
+// A scan is read at two of its sizes, the one for this distance and the next, four times as large, one giving way to the other
+// (LAND_LOD): sharp at arm's length and full of cracks from three kilometres, and never small enough to show its repeat.
+// Steep ground is read from the side it faces, two sides only in the narrow bands between.
+import * as THREE from "three";
+import { Fn, If, attribute, cameraPosition, cameraViewMatrix, clamp, dFdx, dFdy, dot, float, floor, int, length, log, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, pow, property, select, smoothstep, sqrt, texture, vec2, vec3, vec4 } from "three/tsl";
+import { lin } from "../render/graphics.js";
+import { noiseTex } from "../render/sea.js";
+import { LANDS, LAND_LOD, SURFACES } from "../data/surfaces.js";
+
+const C3 = v => { const c = lin(v); return vec3(c.r, c.g, c.b); };
+export const landScans = look => { const K = LANDS[look]; return [...new Set([...K.rocks.map(r => r.scan), K.scree.scan, K.earth.scan, K.floor.scan, K.grass.scan])]; };
+
+// U: the island's uniforms and pictures (world/epicland.js islandUniforms), with `land`; lib: the scans, or null (their mean
+// colours alone); show: "mask" draws the parts in flat colours. Returns { color, rough, normal } for the material.
+export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv }) {
+    const K = LANDS[look], hq = !!(lib && lib.data), pN = property("vec3", "landN"), pR = property("float", "landR");
+    const color = Fn(() => {
+        const W = positionWorld, P = vec3(W.x.sub(U.at.x), W.y, W.z.sub(U.at.y)).toVar(), Q = P.xz, dist = length(cameraPosition.sub(W)).toVar(), y = P.y;
+        const gx = vec3(0).toVar(), gy = vec3(0).toVar(); gx.assign(dFdx(P)); gy.assign(dFdy(P));
+        const noise = (k, o = 0) => texture(noiseTex, Q.div(k).add(o));
+        // (on rock the noise is read aslant, moving with the height too: it would else run down a wall in even stripes)
+        const SL = vec2(0.62, -0.51), aslant = (k, o) => texture(noiseTex, Q.add(SL.mul(y)).div(k).add(o)).grad(gx.xz.add(SL.mul(gx.y)).div(k), gy.xz.add(SL.mul(gy.y)).div(k));
+        const hm = U.relief.sample(reliefUv(U, W.xz)).toVar(), lm = (solid ? vec4(1, 0.5, 0.5, 0.5) : U.land.sample(reliefUv(U, W.xz))).toVar();
+        const NM = normalize(normalWorldGeometry).toVar(), NF = vec3(hm.g, sqrt(max(float(1).sub(hm.g.mul(hm.g)).sub(hm.b.mul(hm.b)), 0.01)), hm.b).toVar();
+        const N = (solid ? NM : normalize(mix(NM, NF, smoothstep(450, 1500, dist).mul(U.has)))).toVar();
+        const mixA = solid ? vec4(0, 0, 0, 1) : attribute("aMix", "vec4");
+        const n83 = noise(83).toVar(), n17 = noise(17, 0.13).toVar(), mid = n83.g, fine = n17.r;
+        // ----- the scans at this distance's two sizes
+        const l = clamp(log(dist.div(LAND_LOD.d0)).div(log(float(LAND_LOD.step))), 0, LAND_LOD.levels - 1.001).toVar(), l0 = floor(l).toVar(), lf = smoothstep(0.15, 0.85, l.sub(l0)).toVar(), k0 = pow(float(LAND_LOD.step), l0).toVar();
+        // (the repeats pulled apart by the noise and by the map's own slow numbers)
+        const push = vec2(n83.r.sub(0.5).mul(0.55).add(lm.b.mul(0.7)), n83.b.sub(0.5).mul(0.55).sub(lm.b.mul(0.45))).toVar();
+        const read = (tex, i, uv, dx, dy) => texture(tex, uv).depth(int(i)).grad(dx, dy);
+        // one surface over plane `pl` (P → its two axes): colour as shares of its mean and height, and its bump
+        const scan = (name, size, pl) => {
+            const c = vec4(1, 1, 1, 0.5).toVar(), d = vec4(0.5, 0.5, 0.8, 1).toVar();
+            if (!lib) return { c, d };
+            const i = lib.names.indexOf(name), S = SURFACES[name], m = k0.mul(size).toVar(), p = pl(P), dx = pl(gx), dy = pl(gy), at = (t, k, o) => read(t, i, p.div(m.mul(k)).add(push.div(k)).add(o), dx.div(m.mul(k)), dy.div(m.mul(k)));
+            c.assign(mix(at(lib.color, 1, 0), at(lib.color, LAND_LOD.step, 0.37), lf));
+            c.assign(vec4(clamp(c.rgb.div(vec3(...S.avg)), 0.2, 2.4), c.a.sub(S.heightMean).add(0.5)));
+            if (hq) d.assign(mix(at(lib.data, 1, 0), at(lib.data, LAND_LOD.step, 0.37), lf));
+            return { c, d };
+        };
+        const top = p => p.xz, sideX = p => vec2(p.z, p.y.negate()), sideZ = p => vec2(p.x, p.y.negate());
+        // ----- how much of each: the map, its borders broken up by the stones themselves and by where the mesh is steeper than the map knows
+        const near = smoothstep(900, 250, dist), rag = n17.g.sub(0.5).mul(0.34).add(mid.sub(0.5).mul(0.2)).toVar(), wide = dist.mul(0.00004).add(0.05).toVar();
+        const rockF = lm.r.add(solid ? 0 : NF.y.sub(NM.y).mul(0.9).mul(near).mul(U.has)).add(rag.mul(smoothstep(0.02, 0.2, lm.r))).toVar();
+        const rock = float(solid ? 1 : 0).toVar(), albedo = vec3(0).toVar(), bump = vec3(0).toVar(), rough = float(0.95).toVar();
+        const wood = (solid ? float(0) : mix(mixA.x, hm.a, smoothstep(300, 700, dist).mul(U.has))).toVar(), far = smoothstep(90, 380, dist).toVar(), dry = clamp(lm.b.add(mid.sub(0.5).mul(0.35)), 0, 1).toVar();
+        const wx = pow(max(N.xz.abs(), 0.001), vec2(4)), onX = wx.x.div(wx.x.add(wx.y)).toVar();
+        // ----- turf, the forest's floor, earth, scree
+        const flat = vec3(0.09, 0.2, 0.03).toVar(), farK = smoothstep(500, 2800, dist).toVar();
+        If(rockF.lessThan(0.75), () => {
+            const at = (k, o) => texture(noiseTex, Q.div(k).add(o)).grad(gx.xz.div(k), gy.xz.div(k));
+            const c31 = at(31, 0.21).toVar(), c12 = at(12, 0.6).toVar();
+            const steep = smoothstep(0.86, 0.6, N.y), g = scan(K.grass.scan, LAND_LOD.size.grass, p => select(N.y.lessThan(0.62), select(onX.greaterThan(0.5), sideX(p), sideZ(p)), top(p)));
+            const tuft = n17.b.mul(0.5).add(fine.mul(0.5)), gl = luminance(g.c.rgb).toVar();
+            const turf = mix(C3(K.grass.lush), C3(K.grass.dry), smoothstep(0.3, 1.05, dry.add(c31.g.sub(0.5).mul(0.45)))).toVar();
+            turf.assign(mix(turf, C3(K.fern), smoothstep(0.6, 0.25, dry.add(steep.mul(-0.25)).add(tuft.sub(0.5).mul(0.5))).mul(0.85)));
+            // hollows darker and ribs paler (the map's dry), patches of fern and low scrub with their own shade, and near rock the turf thin and worn
+            const scrub = smoothstep(0.53, 0.63, c31.g.mul(0.62).add(mid.mul(0.38)).add(c12.r.sub(0.5).mul(0.28)).sub(dry.sub(0.45).mul(0.3))).mul(0.85).toVar();
+            turf.mulAssign(mix(float(0.62), float(1.12), smoothstep(0.1, 0.95, dry)));
+            const worn = smoothstep(0.12, 0.42, rockF).mul(smoothstep(0.35, 0.65, tuft.add(g.c.a.sub(0.5).mul(0.5)))).toVar();
+            turf.assign(mix(turf, mix(C3(K.grass.dry), C3(K.earth.color), 0.45).mul(0.9), worn.mul(0.75)));
+            const a = turf.mul(gl.mul(0.75).add(0.25)).mul(tuft.mul(0.8).add(0.6)).toVar(), h = g.c.a.toVar();
+            a.assign(mix(a, C3(K.fern).mul(c12.g.mul(1.1).add(0.3)).mul(gl.mul(0.5).add(0.5)), scrub));
+            const b = vec2(g.d.x.mul(2).sub(1), g.d.y.mul(2).sub(1).negate()).toVar(), r = float(0.95).toVar();
+            // (the clumps' own roundness, where a blade is less than a pixel)
+            const under = wood.mul(far.oneMinus()).toVar();
+            If(under.greaterThan(0.03), () => { const f = scan(K.floor.scan, LAND_LOD.size.floor, top); a.assign(mix(a, C3(K.floor.color).mul(f.c.rgb), smoothstep(0.25, 0.6, under.add(f.c.a.sub(0.5).mul(0.3))))); });
+            const loose = lm.g.sub(0.502).mul(2).add(rag.mul(0.8).mul(smoothstep(0.02, 0.2, lm.g.sub(0.502).abs()))).toVar(), trod = mixA.w.oneMinus();
+            If(max(loose.negate(), trod).greaterThan(0.18), () => { const e = scan(K.earth.scan, LAND_LOD.size.earth, top), k = max(smoothstep(0.3, 0.62, loose.negate().add(e.c.a.sub(0.5).mul(0.4)).sub(h.sub(0.5).mul(0.3))), smoothstep(0.2, 0.7, trod)).toVar(); a.assign(mix(a, C3(K.earth.color).mul(mix(vec3(luminance(e.c.rgb)), e.c.rgb, 0.5)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()), k)); });
+            // scree: fine at the top under the face, coarser towards its foot (the map's scree thins out downhill), where earth and turf come through
+            If(loose.greaterThan(0.12), () => {
+                const fineK = smoothstep(0.42, 0.72, loose.add(c31.g.sub(0.5).mul(0.7)).add(c12.r.sub(0.5).mul(0.3))).toVar(), e = vec4(0).toVar(), ed = vec2(0).toVar();
+                If(fineK.lessThan(0.98), () => { const s = scan(K.scree.scan, LAND_LOD.size.scree * 1.7, top); e.addAssign(s.c.mul(fineK.oneMinus())); ed.addAssign(s.d.xy.mul(2).sub(1).mul(fineK.oneMinus())); }); If(fineK.greaterThan(0.02), () => { const s = scan(K.scree.scan, LAND_LOD.size.scree * 0.45, top); e.addAssign(s.c.mul(fineK)); ed.addAssign(s.d.xy.mul(2).sub(1).mul(fineK)); });
+                const foot = smoothstep(0.62, 0.25, loose.add(c12.g.sub(0.5).mul(0.5))), k = smoothstep(0.3, 0.55, loose.add(e.a.sub(0.5).mul(0.9)).add(c12.r.sub(0.5).mul(0.35))).toVar();
+                a.assign(mix(a, C3(K.earth.color).mul(tuft.mul(0.6).add(0.6)), foot.mul(smoothstep(0.12, 0.3, loose)).mul(0.7)));
+                a.assign(mix(a, mix(C3(K.scree.color), C3(K.rocks[1].color).mul(1.25), smoothstep(0.35, 0.65, lm.a).mul(0.6)).mul(e.rgb).mul(c12.g.mul(0.5).add(0.72)).mul(mix(float(1), float(0.82), farK)), k));
+                b.assign(mix(b, vec2(ed.x, ed.y.negate()).mul(1.4), k)); r.assign(mix(r, float(0.85), k)); scrub.mulAssign(k.oneMinus());
+            });
+            // the forest from above
+            const leafy = wood.mul(far), cover = smoothstep(0.3, 0.55, leafy.add(c31.g.sub(0.5).mul(0.4))).toVar();
+            a.assign(mix(a, mix(C3(K.canopy[0]), C3(K.canopy[1]), smoothstep(0.3, 0.7, c31.g.mul(0.6).add(mid.mul(0.4)))).mul(c12.r.mul(0.9).add(c31.g.mul(0.7)).add(0.18)), cover));
+            a.assign(mix(a, C3("#6a8a3c").mul(fine.mul(0.4).add(0.8)).mul(gl.mul(0.6).add(0.4)), mixA.z.mul(0.7)));
+            albedo.assign(a); rough.assign(r);
+            const lump = vec3(n17.g.sub(0.5), 0, n17.b.sub(0.5)).mul(0.5).mul(cover.oneMinus()).add(vec3(c12.g.sub(0.5), 0, c31.r.sub(0.5)).mul(1.5).mul(max(cover, scrub.mul(0.8)))).mul(smoothstep(5000, 1200, dist));
+            bump.assign(vec3(b.x, 0, b.y.negate()).mul(0.8).mul(cover.oneMinus()).add(lump));
+            flat.assign(vec3(h, cover, loose));
+        });
+        // ----- rock
+        If(rockF.greaterThan(solid ? -1 : 0.25), () => {
+            const r83 = aslant(83, 0).toVar(), r17 = aslant(17, 0.13).toVar();
+            push.assign(vec2(r83.r.sub(0.5), r83.b.sub(0.5)).mul(0.35));
+            const which = smoothstep(0.4, 0.6, lm.a.add(r83.g.sub(0.5).mul(0.5)).add(r17.r.sub(0.5).mul(0.2))).toVar(), c = vec4(1, 1, 1, 0.5).toVar(), d = vec4(0.5, 0.5, 0.8, 1).toVar(), both = smoothstep(0.38, 0.62, onX).toVar(), steepR = smoothstep(0.84, 0.74, N.y).toVar();
+            const side = K.rocks.map(r => pl => scan(r.scan, LAND_LOD.size.rock, pl)), one = (f) => {
+                const cc = vec4(0).toVar(), bb = vec3(0).toVar(), rr = float(0).toVar();
+                const add = (pl, U3, k) => { const s = f(pl); cc.addAssign(s.c.mul(k)); bb.addAssign(U3.mul(s.d.x.mul(2).sub(1)).add(vec3(0, 1, 0).mul(s.d.y.mul(2).sub(1))).mul(k)); rr.addAssign(s.d.z.mul(k)); };
+                const add2 = (pl, k) => { const s = f(pl); cc.addAssign(s.c.mul(k)); bb.addAssign(vec3(s.d.x.mul(2).sub(1), 0, s.d.y.mul(2).sub(1).negate()).mul(k)); rr.addAssign(s.d.z.mul(k)); };
+                If(both.mul(steepR).greaterThan(0.01), () => add(sideX, vec3(0, 0, 1), both.mul(steepR))); If(both.oneMinus().mul(steepR).greaterThan(0.01), () => add(sideZ, vec3(1, 0, 0), both.oneMinus().mul(steepR)));
+                If(steepR.lessThan(0.99), () => add2(top, steepR.oneMinus()));
+                return { cc, bb, rr };
+            };
+            // (the two stones meet along a line: one of them is read, by its side of it)
+            const col = vec3(0).toVar(), b = vec3(0).toVar(), hh = float(0).toVar(), rr = float(0).toVar();
+            If(which.lessThan(0.5), () => { const s = one(side[0]); col.assign(C3(K.rocks[0].color).mul(s.cc.rgb)); b.assign(s.bb); hh.assign(s.cc.a); rr.assign(s.rr); }).Else(() => { const s = one(side[1]); col.assign(C3(K.rocks[1].color).mul(s.cc.rgb)); b.assign(s.bb); hh.assign(s.cc.a); rr.assign(s.rr); });
+            // weather: paler, warmer patches, black where water hangs about, a green film low on the wet side
+            col.mulAssign(mix(vec3(0.74, 0.77, 0.8), vec3(1.12, 1.1, 1.06), smoothstep(0.3, 0.72, r83.g.mul(0.5).add(dry.mul(0.5)))));
+            col.mulAssign(mix(float(1), float(0.74), farK));   // (from far off, sunlit, it would stand out white)
+            // rust here and there, lichen in pale spots on the dry side, moss in the cracks and on the ledges of the wet
+            col.assign(mix(col, col.mul(vec3(1.25, 0.98, 0.74)), smoothstep(0.56, 0.7, r83.r).mul(0.55)));
+            col.assign(mix(col, vec3(0.42, 0.43, 0.36), smoothstep(0.6, 0.74, r17.b.add(hh.sub(0.5).mul(0.3))).mul(smoothstep(0.35, 0.6, dry)).mul(near).mul(0.4)));   // (near only: far off its noise repeats in rows)
+            col.assign(mix(col, C3(K.fern).mul(1.1), smoothstep(0.62, 0.2, dry.add(r83.g.sub(0.5).mul(0.5))).mul(smoothstep(0.5, 0.36, hh.add(b.y.mul(-0.35)).add(r17.r.sub(0.5).mul(0.25)))).mul(0.8)));
+            rock.assign(solid ? 1 : smoothstep(float(0.5).sub(wide), float(0.5).add(wide), rockF.add(hh.sub(0.5).mul(0.42)).sub(flat.x.sub(0.5).mul(0.2))));
+            albedo.assign(mix(albedo, col, rock)); bump.assign(mix(bump, b.mul(1.5), rock)); rough.assign(mix(rough, clamp(rr, 0.6, 1), rock));
+        });
+        if (mask) {
+            const lo = lm.g.sub(0.502).mul(2), m = mix(mix(mix(vec3(0.16, 0.36, 0.05), vec3(0.36, 0.36, 0.06), smoothstep(0.3, 0.8, lm.b)), vec3(0.01, 0.07, 0.015), smoothstep(0.35, 0.45, wood)), vec3(0.3, 0.08, 0.02), smoothstep(0.4, 0.5, lo.negate()));
+            albedo.assign(mix(mix(m, vec3(0.75, 0.6, 0.3), smoothstep(0.4, 0.5, lo)), mix(vec3(0.42, 0.36, 0.3), vec3(0.2, 0.2, 0.24), smoothstep(0.45, 0.55, lm.a)), rock)); bump.assign(vec3(0));
+        }
+        // ----- the shore: sand; the lakes' and rivers' silt; the sea's floor
+        if (!solid) {
+            const beach = mid.mul(2.4).add(1.2), sand = smoothstep(beach.add(1.1), beach, y).mul(smoothstep(0.7, 0.86, N.y)).toVar();
+            albedo.assign(mix(albedo, mix(C3("#cbb98f"), C3("#8e7d60"), smoothstep(0.75, 0.1, y)).mul(fine.mul(0.35).add(0.82)), sand));
+            albedo.assign(mix(albedo, C3("#5f5a43").mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92)));
+            albedo.assign(mix(albedo, mix(C3("#7fc2b4"), C3("#25627a"), smoothstep(-1, -9, y)), smoothstep(-0.2, -1.4, y)));
+            rough.assign(mix(rough, 0.5, max(mixA.y.mul(0.8), sand.mul(smoothstep(0.75, 0.1, y)))));
+        }
+        const li = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, N.y)).mul(26)))), sh = mix(U.shade, float(1), li.r).mul(mix(float(0.62), float(1), li.g));
+        pN.assign(normalize(N.add(bump.mul(mix(float(1), float(0.55), smoothstep(300, 3000, dist)))))); pR.assign(rough);
+        return vec4(albedo.mul(solid ? sh.max(0.4) : sh), 1);
+    })();
+    return { color, rough: pR, normal: normalize(cameraViewMatrix.mul(vec4(pN, 0)).xyz) };
+}

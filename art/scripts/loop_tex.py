@@ -15,6 +15,7 @@ from sr_tex import MAT, base_tables, decal, fbm, finish, face_int, lin, line, mi
 RED, CREAM, INK = (0.700, 0.130, 0.105), (0.945, 0.905, 0.815), (0.13, 0.10, 0.09)
 T.LIVERY['loop'] = dict(main=RED, belly=RED, pin=CREAM, letters=CREAM, under=CREAM, tips=RED, script=CREAM)
 MAT[Z['paint_white']] = (CREAM, 0.30, 0.0)
+MAT[Z['decal']] = (CREAM, 0.30, 0.0)
 MAT[Z['int_leather']] = ((0.335, 0.185, 0.105), 0.5, 0.0)
 MAT[Z['int_plastic']] = ((0.74, 0.675, 0.545), 0.8, 0.0)       # the linen's inner side, doped
 MAT[Z['int_tube']] = ((0.36, 0.43, 0.38), 0.42, 0.0)
@@ -72,7 +73,7 @@ def synth_ext(ac, D, ctx):
     def mark(sel, text, c, hgt, axes, colour, font=FONT, px=200, slant=0.0, k=1.0): col[:] = mix(col, np.broadcast_to(lin(colour), col.shape), decal(D, sel, text, c, hgt, axes, font=font, px=px, slant=slant) * k)
     for sd in (1, -1):
         r = (0, 0, -1) if sd > 0 else (0, 0, 1); s1 = (np.sign(x) == sd) & (np.abs(N[:, 0]) > 0.3)
-        mark(ver & s1, 'SR-415', (0, 0.545, 3.02), 0.150, (r, (0, 1, 0)), CREAM, slant=0.12); mark(hull & s1, 'Loop Runner', (0, 0.205, 0.34), 0.125, (r, (0, 1, 0)), CREAM, font=SCRIPT)
+        mark(ver & s1, 'SR-415', (0, 0.545, 3.02), 0.150, (r, (0, 1, 0)), CREAM, slant=0.12);   # (the name is geometry: loop_build.py build_name)
         mark(hull & s1, 'STEP', (0, -0.115, 1.05), 0.026, (r, (0, 1, 0)), INK, px=96)
     mark(wing & up & top, 'SR-415', (2.42, 0, -0.18), 0.40, ((1, 0, 0), (0, 0, -1)), RED, px=220); mark(wing & ~up & ~top & (cls == 2), 'SR-415', (0.0, 0, 9.0), 0.4, ((1, 0, 0), (0, 0, -1)), RED)
     # the black strip on the lower wing's root where one climbs in
@@ -167,8 +168,17 @@ def lod_target(nm, twin):
     return 70
 
 
+def lod_strip(me):
+    """the far copy goes without the name's letters"""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me); k = bm.faces.layers.int.get('zone')
+    if k is not None:
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[k] == Z['decal']], context='FACES'); bm.to_mesh(me)
+    bm.free()
+
+
 def export():
-    E._lod_target = lod_target
+    E._lod_target = lod_target; E._lod_strip = lod_strip
     out = E.export_all('loop')
     for k in ('lod0', 'lod1'):
         v = E.verify(out[k]); print('EXPORT', k, v['size'], 'bytes', v['vis_tris'], 'visible', v['hidden_tris'], 'hidden', v['bbox'], [m['name'] for m in v['materials']], [(i['name'], i['bytes']) for i in v['images']])

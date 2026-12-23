@@ -47,12 +47,17 @@ export function splatWeights(is, h, ny, x, z, out) {
     return out;
 }
 
-// an authored island's: its own forest (world/epic.js woodsAt), rock where it is steep, sand by the sea
+// an authored island's: its own forest (world/epic.js woodsAt), rock and loose stones where the land map has them
+// (world/land.js), sand by the sea
+const LA = {};
 function epicSplat(is, h, ny, x, z, out) {
-    const E = is.epic, lx = x - E.X, lz = z - E.Z, wood = woodsAt(E.C, lx, lz, h, ny), rock = smooth(0.72, 0.5, ny), wl = E.C.water(lx, lz), beach = Math.max(1 - smooth(2, 3.6, h), wl !== null && h < wl + 0.15 ? 1 : 0);
+    const E = is.epic, lx = x - E.X, lz = z - E.Z, wood = woodsAt(E.C, lx, lz, h, ny), l = E.D.look ? E.C.land.at(lx, lz, LA) : null, rock = !l ? smooth(0.72, 0.5, ny) : Math.max(smooth(0.42, 0.58, l.rock), smooth(0.45, 0.95, l.scree), smooth(0.5, 0.36, ny)), wl = E.C.water(lx, lz), beach = Math.max(1 - smooth(2, 3.6, h), wl !== null && h < wl + 0.15 ? 1 : 0);
     let bare = 0; for (const b of E.D.bare || []) if ((lx - b[0]) * (lx - b[0]) + (lz - b[1]) * (lz - b[1]) < b[2] * b[2]) bare = 1;
     if (bare) { out.fill(0); out[4] = 1; return out; }
     out[0] = beach; out[1] = 0; out[2] = (1 - beach) * (1 - rock) * (1 - wood) + 0.001; out[3] = (1 - beach) * (1 - rock) * wood; out[4] = rock * (1 - beach); out[5] = 0;
+    // (thin, worn turf carries the dry ground's tufts)
+    if (!l) return out;
+    const thin = Math.max(smooth(0.3, 0.7, l.earth), smooth(0.68, 0.9, l.dry)); out[5] = out[2] * thin; out[2] *= 1 - thin;
     return out;
 }
 

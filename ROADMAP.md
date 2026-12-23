@@ -46,12 +46,40 @@ minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft
 - **The turbine takes its time:** 3 s from idle to 90 %. In the air with the flaps at landing it idles faster and needs 1.8 s; the air
   brakes stand out meanwhile, take up the push, and fold as the throttle opens. On the wheels it drops to ground idle.
 - **Low and slow, it warns** (seen and heard), from where the speed will be in 2 s and how fast it sinks for the height left. Full
-  power 1.5 s after the warning, from a glide at idle sinking 5 m/s: from 45 m it is saved with 6 m or more to spare, from 15 m with
+  power 1.5 s after the warning, from a glide at idle sinking 5 m/s: from 45 m it is saved with 6 m or more to spare (3 m in calm weather's bumps), from 15 m with
   1 to 3 m. Above about 5 m/s of sink, or later than that, it lands hard. A normal approach is silent.
 - **Strips:** it stops in 164 m of paved runway and 206 m of grass. The menu says "short" or "very short for this jet"; none is barred.
 - Its own model, panel (large figures for speed, height and engine), sound, and wheels that fold by speed. The folding is only drawn:
   the flight model's wheels are always out, so nobody can land without them.
 - Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
+
+## The Tide Runner lands without being thrown up (23 December 2026)
+
+A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw it as much as 15 m high. It then stalled and fell on its bow, now and then hard enough to break the hull.
+
+- **The cause** was the planing plates behind the bow: on a steep face each pushed with up to 7,000 N. They now push at most 2,000 N (the bow keeps its 7,000, to hold the nose up), the water gives less back to a hull on its way out of it and holds it when it rises faster than 2.2 m/s, and its pitching in the water is damped (`rise` in `src/data/hull.js`). The knock that breaks the hull is as it was.
+- **512 landings in each sea**, 16 headings and 32 moments in the waves, by a pilot who flares again after a hop:
+
+| | Hulls broken, before and now | Highest after the first touch, before and now | Take-off run, before and now |
+|---|---|---|---|
+| Fair | 0, 0 | 8.2 m, 1.4 m | 233 m, 242 m |
+| Scattered | 6, 0 | 11.9 m, 2.2 m | 230 m, 239 m |
+| Showers | 16, 0 | 13.1 m, 2.8 m | 216 m, 236 m |
+
+- **Two flight tests** (`tests/tide.js`): a wave face doesn't throw it into the air, and its bow doesn't dig in.
+
+## Rocky hills (23 December 2026)
+
+The Blank's hills looked alike: one soft surface, rock wherever it was steep. Now one map says what lies where (`src/world/land.js`), and everything goes by it.
+
+- **Clear parts:** grey rock faces in two kinds of stone, scree under them with fallen boulders, worn earth, grass that is dry on the sunny ribs and green with fern in the hollows, and hills with and without forest.
+- **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
+- **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
+- Next: the hills' shapes (ledges, broken crests), and the other islands.
+
+## No line across the mountains (23 December 2026)
+
+A thin bright line ran dead level across the big islands at eye height, plain in 4K pictures. The haze over something tall (`tallHaze` in `src/world/epicland.js`) is thinned by the mean height of the way to it, but within 4 m of the eye's own height it was not thinned at all: a band 8 m tall in full haze. It now takes the thinning at that height. A test looks at a wall 5 km off from 160, 450 and 1,100 m, and three new shots (224 to 226) look at Veilcrown level from the sea.
 
 ## More power (23 December 2026)
 
