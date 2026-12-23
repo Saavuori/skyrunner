@@ -33,7 +33,7 @@ function read(buf) {
         t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.needsUpdate = true;
         return t;
     };
-    return { n, sx, lx, d0, d1, margin, heights, sdf: tex(sx, sy, sz * n, 1), lit0: tex(lx, ly, lz * n, 4), lit1: tex(lx, ly, lz * n, 4), noise: tex(nn, nn, nn, 1, true) };
+    return { n, nn, sx, lx, d0, d1, margin, heights, sdf: tex(sx, sy, sz * n, 1), lit0: tex(lx, ly, lz * n, 4), lit1: tex(lx, ly, lz * n, 4), noise: tex(nn, nn, nn, 1, true) };
 }
 
 function material(dark) {
@@ -53,10 +53,11 @@ function material(dark) {
         const ta = vec3(-1, -M, -1).sub(ro).div(rd), tb = vec3(1, H.add(M), 1).sub(ro).div(rd), lo = min(ta, tb);
         const t0 = max(max(lo.x, max(lo.y, lo.z)), 0).toVar(), V = rd.mul(sc).div(mPer).toVar(), D = rd.mul(sc).div(mPer);
         const w0 = min(float(SC.skin).div(sc.x), 0.05).toVar(), near = clamp(float(7000).sub(t0.mul(mPer)).div(5000), 0, 1), amp = min(float(SC.billow).div(sc.x), 0.034).mul(near).toVar(), fr = max(sc.x.div(SC.cell), 2);
+        amp.mulAssign(clamp(float(1.5).sub(t0.mul(0.0004 * S.nn).mul(fr)), 0, 1));   // (none where a pixel is wider than its texels)
         const t = t0.add(w0.mul(0.3)).toVar(), tr = float(1).toVar(), A = vec3(0).toVar(), B = vec3(0).toVar(), second = float(0).toVar();
         Loop(uSteps, ({ i }) => {
-            const p = ro.add(rd.mul(t)).toVar(), d = sdf(p).toVar(), w = w0.add(t.mul(0.0012)).toVar(), nz = float(0.45).toVar();
-            If(d.lessThan(amp.mul(1.3).add(w)), () => { nz.assign(texture3D(S.noise, p.mul(fr)).level(0).r); d.addAssign(nz.sub(0.45).mul(amp).mul(2.4)); });
+            const p = ro.add(rd.mul(t)).toVar(), d = sdf(p).toVar(), w = w0.add(min(t.mul(0.0012), 0.012)).toVar(), nz = float(0.45).toVar();
+            If(d.lessThan(amp.mul(1.3).add(w)), () => { nz.assign(texture3D(S.noise, p.mul(fr)).level(0).r); d.addAssign(max(nz.sub(0.45), -0.18).mul(amp).mul(2.4)); });
             const st = d.lessThan(w).select(w.mul(0.65), max(d.sub(w.mul(0.8)), w.mul(0.45)).mul(i.toFloat().mul(0.025).add(1))).toVar();
             If(d.lessThan(w), () => {
                 const a0 = clamp(float(0.5).sub(d.div(w).mul(0.5)), 0, 1), a = exp(a0.mul(a0).mul(a0.mul(-2).add(3)).mul(st.div(w)).mul(-4.5)).oneMinus(), k = tr.mul(a).toVar(), q = vec3(t, nz, 1).mul(k);
