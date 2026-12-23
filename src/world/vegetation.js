@@ -75,6 +75,16 @@ function shareGeo(base, x, z, r) {
 export let papis = [], socks = [];
 
 function slopeY(is, x, z) { const dx = landH(is, x + 2, z) - landH(is, x - 2, z), dz = landH(is, x, z + 2) - landH(is, x, z - 2); return 4 / Math.hypot(dx, dz, 4); }
+// The ground of a start island as it is drawn: buildLand()'s flat triangles, 8 to 12 m wide, which lie some 20 cm off landH()
+// between their corners. What stands on it to be looked at from near by (the lizards, src/life/nearby.js) stands on this.
+export function drawnH(is, x, z) {
+    const D = is.mesh && is.drawn, half = D && D.size / 2, u = D && (x - is.x + half) / D.size * D.seg, v = D && (z - is.z + half) / D.size * D.seg;
+    if (!D || !(u >= 0 && v >= 0 && u < D.seg && v < D.seg)) return landH(is, x, z);
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (q, w) => D.y[((j + w) * (D.seg + 1) + i + q) * 3 + 1], h10 = at(1, 0), h01 = at(0, 1);
+    // (three's plane: each square cut from its corner (1, 0) to (0, 1))
+    if (a + b <= 1) { const h = at(0, 0); return h + (h10 - h) * a + (h01 - h) * b; }
+    const h = at(1, 1); return h + (h01 - h) * (1 - a) + (h10 - h) * (1 - b);
+}
 export function buildLand(is) {
     // a strip on an authored island: its ground and forest are drawn by world/epicland.js
     // (nothing at all marks one that nobody made)
@@ -94,7 +104,7 @@ export function buildLand(is) {
     g.setAttribute("splatA", new THREE.BufferAttribute(wa, 4));
     g.setAttribute("splatB", new THREE.BufferAttribute(wb, 2));
     const grp = new THREE.Group(), m = new THREE.Mesh(g, landMat);
-    m.position.set(is.x, 0, is.z); m.receiveShadow = true;
+    m.position.set(is.x, 0, is.z); m.receiveShadow = true; is.drawn = { y: p.array, seg, size };
     m.layers.enable(1);
     SHORE.dirty = true;
     grp.add(m);

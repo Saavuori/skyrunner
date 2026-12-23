@@ -64,10 +64,13 @@ def tri(F):
 
 
 def fit(id_, D):
-    z = np.load(os.path.join(BUILD, id_ + '_lods.npz')); fld = Field(D.PARTS)
+    z = np.load(os.path.join(BUILD, id_ + '_lods.npz')); fld = Field(D.PARTS); high = np.load(os.path.join(BUILD, id_ + '_high.npz'))['v'].astype('f4'); tree = cKDTree(high)
     for lod in range(4):
         V, F = z[f'v{lod}'].astype('f4'), z[f'f{lod}']; mid = V[:, 0] < 1e-4
         V[mid, 0] = 0; e = D.VOXEL
+        # (Blender's collapse can throw the corner at the very tip of a tail far out along it, where the field has no direction back)
+        off, near = tree.query(V); far = off > (3, 6, 12, 40)[lod] * e; V[far] = high[near[far]]
+        if far.any(): print(id_, 'LOD', lod, 'corners brought back from', off[far].round(3))
         V = fld.project(V, e * .3, 5, .06 * (1 + lod) * max(D.VOXEL / .02, .15), fixx=mid)
         if getattr(D, 'LEGS', None) and not D.DATA.get('air') and not D.DATA.get('water'): V[:, 2] = np.maximum(V[:, 2], 0)      # soles are flat on the ground
         N = fld.normals(V, e * (.5, .7, 1.5, 2.5)[lod]); N[mid, 0] = 0; N = normalize(N)

@@ -1263,6 +1263,78 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("an animal far off is still a whole animal", !bad.length && n === ids.length * 3, bad.join(", ") || `${n} models of ${ids.length} animals, at least ${(least * 100).toFixed(0)}% of the finest one's length, width and height`);
     }
+    // the big lizards (life/lizards.js) on Home Key and the two authored islands they live on: someone walks up to each group,
+    // stands there and leaves. The iguanas make off to the water and come back to their spots; the dragons stay, hiss and stop
+    // short; no foot slides, nobody lies in the water or on a strip, and a whole group costs what it may
+    {
+        const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href), E = await mod("src/world/epic.js"), { makeHerds } = await mod("src/life/herds.js"), K = await mod("src/data/creatures.js"), I0 = await mod("src/world/islands.js");
+        const art = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")), dt = 1 / 20, bad = [], said = [], cost = [], wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
+        const near = K.NEARBY.map(q => { const is = I0.island(q.island), ground = (x, z) => I0.landH(is, x, z); return { key: "isle " + q.island, D: { ...q, R: is.R }, C: { ground, water: (x, z) => ground(x, z) < 0 ? 0 : null }, strips: [{ x: is.rw.x - is.x, z: is.rw.z - is.z, dx: is.rw.dx, dz: is.rw.dz, len: is.rw.len }] }; });
+        const far = ["blank", "veilcrown"].map(k => { const e = E.epicIsle(k); return { key: k, D: { ...e.D, herds: e.D.herds.filter(h => K.SPECIES[h.species].lizard) }, C: e.C, strips: e.D.places.map(p => ({ x: p.x, z: p.z, dx: Math.sin(p.hdg * Math.PI / 180), dz: -Math.cos(p.hdg * Math.PI / 180), len: p.len })), trails: e.D.trails }; });
+        let slid = 0, steps = 0, spun = 0, groups = 0, fled = 0, iguanas = 0, home = 0, hisses = 0, dragons = 0, closest = 9, alike = 0, rushes = 0, yields = 0; const visits = [], few = [];
+        for (const I of [...near, ...far]) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), twin = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), was = new Map();
+            if (JSON.stringify(w.agents.map(a => [a.x, a.z, a.size])) !== JSON.stringify(twin.agents.map(a => [a.x, a.z, a.size]))) bad.push(`${I.key}: not the same start`);
+            for (const a of w.agents) {
+                const water = I.C.water(a.x, a.z), lying = w.surface(a.x, a.z); if (lying < (water === null ? 0 : water) + 0.2) bad.push(`${I.key} ${a.id} lies in the water`); if (Math.abs(a.y - lying) > 0.12) bad.push(`${I.key} ${a.id} ${(a.y - lying).toFixed(2)} m off what it lies on`);
+                for (const s of I.strips) { const dx = a.x - s.x, dz = a.z - s.z, on = dx * s.dx + dz * s.dz, off = dx * s.dz - dz * s.dx; if (Math.abs(on) < s.len / 2 + 60 && Math.abs(off) < 45) bad.push(`${I.key} ${a.id} on the strip`); }
+                for (const b of a.herd.all) if (b !== a && Math.hypot(a.x - b.x, a.z - b.z) < 5 && Math.abs(a.size - b.size) < 0.005 && Math.abs(a.lag - b.lag) < 0.02) alike++;
+            }
+            for (const H of w.herds) {
+                const mx = H.all.reduce((s, a) => s + a.x, 0) / H.all.length, mz = H.all.reduce((s, a) => s + a.z, 0) / H.all.length, dragon = H.id === "dragon", gone = new Set(), start = H.all.map(a => [a.x, a.z]); groups++;
+                if (dragon) dragons += 1; else iguanas += H.all.length;
+                for (let i = 0; i < 20 * 330; i++) {
+                    // from 24 m to the middle of the group in 40 s, a minute there, and away
+                    const t = i * dt, d = t < 20 ? 1e3 : t < 60 ? 24 - (t - 20) * 0.58 : t < 120 ? 0.8 : t < 150 ? 0.8 + (t - 120) * 2 : 1e3; w.foot = d < 900 ? { x: mx + Math.sin(0.6) * d, z: mz + Math.cos(0.6) * d } : null;
+                    for (const e of w.step(dt, null)) if (e.kind === "call" && e.a.herd === H && dragon) hisses++;
+                    for (const a of H.all) {
+                        if (!Number.isFinite(a.x + a.y + a.z + a.hd + a.frame + a.pitch + a.roll + a.gaze)) { bad.push(`${I.key} ${a.id}: a number lost`); i = 1e9; break; }
+                        const p = was.get(a), v = p ? Math.hypot(a.x - p.x, a.z - p.z) / dt : 0, c = a.clip;
+                        if (a.mode === "slip" || a.mode === "swim" || a.mode === "under" || a.mode === "hide") gone.add(a);
+                        if (p && p.c === c && p.f >= 1 && !["swim", "under", "back"].includes(a.mode)) { steps++; if (Math.abs(v - c.speed_mps * a.size * Math.abs(a.rate)) > 0.04) slid++; if (!c.speed_mps && Math.abs(wrap(a.hd - p.hd)) > 1e-6) spun++; if (/^walk_/.test(c.name) && Math.abs(Math.abs(wrap(a.hd - p.hd)) / dt - Math.abs(c.turn_per_m) * c.speed_mps) > 0.02) slid++; }
+                        // (its nose, from someone who stands still)
+                        if (dragon && w.foot && t > 60 && t < 120 && a.mode === "rush") closest = Math.min(closest, Math.hypot(a.x - w.foot.x, a.z - w.foot.z) - a.k.length_m * a.size * 0.36);
+                        was.set(a, { x: a.x, z: a.z, hd: a.hd, c, f: a.fade });
+                    }
+                }
+                // four visits to a dragon: someone steps out of an aircraft 24 m before it and walks straight at it, and goes on
+                // when it has rushed; the same at a run; steps out and stands still in its reach; steps out 11 m off and walks at it
+                if (dragon) for (const [how, from, pace] of [["walks", 24, 1.4], ["runs", 24, 3], ["stands", 4, 0], ["near", 11, 1.4]]) {
+                    const v = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), G = v.herds[w.herds.indexOf(H)], a = G.all[0], len = a.k.length_m * a.size, F = { x: a.x + Math.sin(a.hd) * (len * 0.36 + from), z: a.z + Math.cos(a.hd) * (len * 0.36 + from) }, out = { ...F }, T = new Map(G.all.map(q => [q, { hiss: 0, last: -1e9, mode: "" }]));
+                    const nd = q => Math.hypot(q.x - F.x, q.z - F.z) - q.k.length_m * q.size * 0.36; let any = -1e9, x0 = null, z0 = 0, gave = 0, n = 0;
+                    for (let i = 0; i < 20 * 100; i++) {
+                        const t = i * dt; if (pace && nd(a) > 0.9) { const d = Math.hypot(a.x - F.x, a.z - F.z); F.x += (a.x - F.x) / d * pace * dt; F.z += (a.z - F.z) / d * pace * dt; }
+                        v.foot = { x: F.x, z: F.z }; v.step(dt, null);
+                        for (const q of G.all) {
+                            const Q = T.get(q), who = `${I.key} dragon, one ${how}:`;
+                            if (q.mode === "rush") {
+                                if (Q.mode !== "rush") { n++; if (Q.hiss < 1.5) bad.push(`${who} rushed after ${Q.hiss.toFixed(1)} s of hissing`); if (t - any < 60) bad.push(`${who} rushed again after ${(t - any).toFixed(0)} s`); any = t; if (!pace) bad.push(`${who} rushed at someone standing still`); if (Math.min(Math.hypot(q.x - out.x, q.z - out.z), Math.hypot(F.x - out.x, F.z - out.z)) < 15) bad.push(`${who} rushed by the aircraft`); }
+                                closest = Math.min(closest, nd(q));
+                            } else if (Q.mode === "rush") { closest = Math.min(closest, nd(q)); if (q === a) { x0 = a.x; z0 = a.z; } }
+                            if (q.mode === "yield") yields++; if (q === a && x0 !== null) gave = Math.max(gave, Math.hypot(a.x - x0, a.z - z0));
+                            Q.hiss = q.clip.name === "call" && q.frame > q.clip.frames * 0.24 ? Q.hiss + dt : 0; Q.mode = q.mode;
+                            const p = Q.p; if (p && p.c === q.clip && p.f >= 1) { steps++; if (Math.abs(Math.hypot(q.x - p.x, q.z - p.z) / dt - q.clip.speed_mps * q.size * Math.abs(q.rate)) > 0.04) slid++; } Q.p = { x: q.x, z: q.z, c: q.clip, f: q.fade };
+                        }
+                    }
+                    rushes += n; if (how === "walks" && (!n || gave < 1)) bad.push(`${I.key} dragon, one walks: ${n} rushes, gave ${gave.toFixed(1)} m`); visits.push(`${I.key} ${how} ${n}${n ? `, gave ${gave.toFixed(1)} m` : ""}`);
+                }
+                w.foot = null; if (!dragon) { fled += gone.size; home += H.all.filter(a => ["rest", "go"].includes(a.mode) && Math.hypot(a.x - a.home.x, a.z - a.home.z) < 6).length; } else for (const [i, a] of H.all.entries()) if (Math.hypot(a.x - start[i][0], a.z - start[i][1]) > 45) bad.push(`${I.key} a dragon left`);
+                // the worst it can cost: three whole ones, the rest and what they lie on one step down
+                const c = art.creatures.find(q => q.id === H.id), P = w.perches.filter(p => Math.hypot(p.x - H.x, p.z - H.z) < 30), T = K.TIERS.high, n = H.all.length, tris = Math.min(n, T.skinned) * c.lods[0].triangles + Math.max(0, n - T.skinned) * c.lods[1].triangles + P.reduce((s, p) => s + p.k.lods[0].triangles, 0);
+                cost.push(`${I.key} ${H.id} ${tris}`); if (tris > K.LIZARD.budget.triangles) bad.push(`${I.key} ${H.id}: ${tris} triangles`);
+            }
+        }
+        check("the big lizards: iguanas slip into the water and come home, dragons stay, hiss and stop short, and no foot slides", !bad.length && slid < steps * 0.002 && !spun && fled > iguanas * 0.6 && home > iguanas * 0.9 && hisses >= dragons * 2 && rushes >= dragons && yields > 0 && closest >= 1.9 && !alike,
+            `${groups} groups; ${fled} of ${iguanas} iguanas made off, ${home} are back; ${hisses} hisses from ${dragons} places of dragons, ${rushes} rushes, never nearer than ${closest.toFixed(2)} m in one (${visits.join("; ")}); ${slid} of ${steps} steps slid${bad.length ? "; " + bad.slice(0, 5).join(", ") : ""}`);
+        // the dragons are few and what one comes to see: a lighter tier's share thins the iguanas, never a pair of dragons
+        for (const I of [...near, ...far]) for (const share of [0.7, 0.55]) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77, share });
+            I.D.herds.forEach((q, i) => { if (q.n <= 2 && w.herds[i].all.length !== q.n) few.push(`${I.key} ${q.species}: ${w.herds[i].all.length} of ${q.n} at ${share}`); });
+            for (const a of w.agents) { const water = I.C.water(a.x, a.z); if (w.surface(a.x, a.z) < (water === null ? 0 : water) + 0.2) few.push(`${I.key} ${a.id} lies in the water at ${share}`); }
+        }
+        check("no tier's share thins a pair of dragons", !few.length, few.slice(0, 4).join(", ") || "whole at 0.7 and at 0.55 (Balanced)");
+        check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
+    }
     // what an authored island's ground is made of (world/land.js), one answer for the picture, the plants, the wheels and the animals
     {
         const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href), E = await mod("src/world/epic.js"), { makeLand, landKind, LN, BLOCK } = await mod("src/world/land.js"), G = await mod("src/world/epicgen.js"), { gnoise } = await mod("src/world/dmath.js"), names = Object.keys((await mod("src/data/scenery.js")).PLANTS), low = (await mod("src/data/biomes.js")).KINDS, B = E.epicIsle("blank"), C = B.C, o = {};
@@ -3739,6 +3811,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.freeCam = null; s.state = "fly";
                 return out;
             });
+            // the lizards of a start island stand on its ground as it is drawn (flat triangles), not on the exact height between their corners
+            const stand = await gp.evaluate(async () => {
+                const THREE = await import("three"), { island, landH } = await import("/src/world/islands.js"), { drawnH } = await import("/src/world/vegetation.js"), is = island(0), me = is.mesh.children.find(o => o.isMesh), ray = new THREE.Raycaster(); me.updateWorldMatrix(true, false);
+                const out = { n: 0, off: 0, exact: 0 };
+                for (let i = 0; i < 60; i++) { const t = i * 2.4, r = is.R * Math.sqrt((i + 0.5) / 60) * 0.9, x = is.x + Math.cos(t) * r, z = is.z + Math.sin(t) * r; ray.set(new THREE.Vector3(x, 900, z), new THREE.Vector3(0, -1, 0)); const hit = ray.intersectObject(me, false)[0]; if (!hit) continue; out.n++; out.off = Math.max(out.off, Math.abs(hit.point.y - drawnH(is, x, z))); out.exact = Math.max(out.exact, Math.abs(hit.point.y - landH(is, x, z))); }
+                return out;
+            });
+            check("a start island's lizards stand on its ground as it is drawn", stand.n > 50 && stand.off < 0.01, `${stand.n} places: at most ${(stand.off * 100).toFixed(1)} cm off the drawn ground (the exact height: ${stand.exact.toFixed(2)} m)`);
             // The Blank: nothing of the animals fetched from out at sea; over its lake the herds drawn, the full model close by
             const bl = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("blank"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
@@ -3746,12 +3826,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X + 14000, 300, E.Z), at: new V3(E.X, 300, E.Z), fov: 62 }; for (let i = 0; i < 30; i++) { frame(); await wait(10); } out.far = far() - n0;
                 s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); await s.epic.ready(frame, 90000);
                 const V = s.epic.EL.views.get("blank"), L = V.creatures; for (let i = 0; i < 1200 && (L.state !== "on" || [...L.kinds.values()].some(k => !k.kit)); i++) { frame(); await wait(20); }
-                for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; out.drawn = s.life.drawn; out.draws = s.life.draws;
+                for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; { const want = new Set([...E.D.herds.flatMap(h => h.young ? [h.species, h.species + "_young"] : [h.species]), ...(E.D.perches || []).map(p => p.id)]); out.want = want.size; out.same = want.size === L.kinds.size && [...want].every(k => L.kinds.has(k)); } out.drawn = s.life.drawn; out.draws = s.life.draws;
                 const a = L.W.agents.find(q => q.id === "sauropod"); s.freeCam.pos.set(E.X + a.x + 14, a.y + 5, E.Z + a.z + 14); for (let i = 0; i < 300 && !(L.kinds.get("sauropod").sets[0] || {}).n; i++) { s.freeCam.at.set(E.X + a.x, a.y + 5, E.Z + a.z); frame(); await wait(15); }
                 out.whole = (L.kinds.get("sauropod").sets[0] || {}).n || 0; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
             });
-            check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.same && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
             // (the frames of The Blank still waiting to be drawn come first: without a graphics card they are a minute's
             // work, which would come off the time the Choir's pieces have to come in)

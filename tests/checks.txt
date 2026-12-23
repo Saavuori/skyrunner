@@ -79,6 +79,9 @@ the authored islands hold together: strips level with a clear way in, gates open
 hidden things are found by flying through, near or at night, and pay once
 the Stone Choir's rows, hours and notes
 an animal far off is still a whole animal
+the big lizards: iguanas slip into the water and come home, dragons stay, hiss and stop short, and no foot slides
+no tier's share thins a pair of dragons
+a group of lizards costs no more than its budget
 the land map is the same in whatever order it is asked for, and handed over whole
 the Blank has rock, scree, grass and forest, walls of rock and soft flats
 the Blank's ground is nowhere broken
@@ -294,6 +297,7 @@ the add-ons load and the post effects render on WebGL2
 without WebGPU the game falls back to WebGL2
 the game renders on WebGPU
 the world's maths is the same in SwiftShader Vulkan
+a start island's lizards stand on its ground as it is drawn
 The Blank's herds are fetched only when near, and drawn
 The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things
 Veilcrown is drawn: a silhouette from home, the whole island close by

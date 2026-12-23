@@ -87,7 +87,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `data/sights.js`, `world/sights.js`, `world/sightland.js`, `life/shore.js` | The places to come upon (abandoned houses, a jetty, a camp, a lookout, a wreck) and the shores' small life. The data says what stands where on which island; `sights.js` works out each piece's height and turn, what is solid, what can be stood on and which plants make way (no three.js, ported to C#); `sightland.js` joins a place's pieces into one mesh per level of detail (fine within 40 m), hung on the island's own group, and draws the animals `shore.js` moves near the viewer. Models and their solids: `assets/sights/sights.glb` and `data/sightshapes.js`, made by `art/scripts/sights/`. |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
-| The great animals | `data/creatures.js`, `life/herds.js`, `life/creatures.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
 | The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
@@ -445,6 +445,32 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/wetskin.js`, how they look.** Each is drawn twice: what is over the water, wet, with water running off; and what is under it, right after the sea, its own
   colour lost with depth. It needs no picture of what is under the sea, so it costs the same on every tier and on both backends.
 - **The budget:** `SEA_LIFE.budget`, draws and triangles in one view by tier. The Quest build has a port of `pods.js`, so a change to the behaviour changes there too.
+
+**The big lizards** (the Komodo dragon, the green iguana, the shore iguana) are species like the others, with a few things of their own:
+
+- **`life/lizards.js`, what they do.** `makeHerds` hands a herd to it when its species has `lizard` in `SPECIES`. A group has no trails: each
+  one has a spot (`home`) in the sun, on the ground or on a *perch*, and a `mode`. Iguanas (`nerve: "slip"`): watch, run for the nearest deep water that does
+  not lead past you, swim, go under (`gone`), come back and climb to their spot. Dragons (`nerve: "hold"`): watch, walk round to face you and hiss (`call`). A rush
+  (`LIZARD.rush`) comes only at someone on foot who walks on at it through at least 1.5 s of that hiss; it stops 1.9 m short or more, also of someone who comes
+  to meet it, and the group then leaves them alone for a minute. Come nearer than that and it backs off (`yield`, its walk played backwards). None rushes
+  within 15 m of where they stepped out of an aircraft (`W.out`). `W.foot` ({ x, z } or null) is someone on foot; the web game has
+  nobody on foot yet, so only the aircraft and the tests set anything off. They draw from a random stream of their own, so other herds go on as they did.
+- **They turn only while they walk.** `crawl()` has three walks: straight, `walk_l` and `walk_r`. The art's `turn_per_m` says how far each turns in a metre,
+  and the heading follows exactly that, so no foot slides in a bend either. The gait is a lizard's: a diagonal pair at a time, the body bending from side to side.
+- **Perches** (`perches` on an island or in `NEARBY`: `searock`, `driftlog`) are things to lie on. Their art has the height of their top on a grid and
+  the spots that suit, so `W.surface(x, z)` is the ground or the top of one, and a lizard's belly follows it end to end. They are drawn as animals that never move.
+  On a start island the ground is `drawnH` (`world/vegetation.js`), the flat triangles as drawn, since those lie off the exact height between their corners.
+- **No two alike:** `sizes` and `coats` in `SPECIES`: each animal is somewhere between two sizes, and its picture is multiplied by a colour between two.
+  The first of a group is an old one (`elder`), larger than all the others.
+- **Loose skin:** the folds on the dragon's neck and flanks are part of the model. When a lizard turns its head, the skin on the inside of the bend swells
+  by up to `LIZARD.fold` × its length and its relief deepens, and on the outside both go flat (`squeeze` in `life/creatures.js`, from the same `aNeck` weights that
+  turn the head). The scales come from `Tex.beads` in `creature_skin.py`: seeds moved into even places first, so they are round and of one size.
+- **`life/nearby.js`**: `NEARBY` puts groups on the start islands, which have no `epic` view. It gives `creatures.js` the same few things an authored island's
+  view does (the ground, the water, who lives there), so there is one system. Home Key has all three kinds, within a short walk of the strip.
+- **Pairs:** a tier's `share` thins the iguanas' groups; the dragons' herds have `least: 2` (`data/epic.js`), so a pair stays a pair everywhere.
+- **The budget:** `LIZARD.budget.triangles`, the worst one group and its perches can cost, is checked by `tests/flight.test.js`.
+- **The art:** `art/scripts/creature_lizard.py` (the clips of any lizard from a table), `creature_def_dragon.py`, `creature_def_iguana.py` (both
+  kinds; `creature_def_iguana_shore.py` asks it for the second), `creature_perch.py` with `creature_def_searock.py` and `creature_def_driftlog.py`.
 
 **The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
 

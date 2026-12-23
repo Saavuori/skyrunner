@@ -47,6 +47,20 @@ minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft
   the flight model's wheels are always out, so nobody can land without them.
 - Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
 
+## Dragons and iguanas (23 December 2026)
+
+Two kinds of large lizard, made here from the bones out like the great animals and run by the same system (`docs/ARCHITECTURE.md`, "The big lizards").
+
+- **The Komodo dragon**, 3.6 to 4.5 m long: beaded grey-brown scales with paler and rusty patches, loose folds round the neck that deepen on the side it turns its head to, bowed legs, a forked tongue. It lies in the sun, raises its head, walks
+  with its whole body swinging, stands its ground, hisses with a swollen throat, and may rush a few steps and stop short. It hurts nobody.
+- **The iguana**: the green one, 2.4 to 3.3 m, with its comb, dewlap, cheek plate and banded tail, on driftwood by rivers and still water; and a dark, blunt-nosed, salt-crusted
+  shore kind, 2 to 2.9 m, in groups on rocks by the sea. They bob their heads, and when you come near they run for the water one after another, go under, and climb out again later.
+- **Where:** Home Key (two beaches and the north shore, a short walk from the strip), The Blank and Veilcrown. Home Key's are the first animals of this system on a start island.
+- **Walking like a lizard:** they turn only as they walk, in clips made for the bend, so no foot slides; and they lie along rocks and logs, not through them. On Home Key they stand on the ground as it is drawn.
+- **No two alike:** sizes and coats vary from one to the next.
+- **Tests:** someone walks up to every group: the iguanas flee and come home, the dragons stay and stop short, nobody lies in the water or on a strip, no foot slides, and
+  a group costs no more than its budget. New scenes 282 to 290 in `tests/shots.js`.
+
 ## A sea with some size (23 December 2026)
 
 The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).

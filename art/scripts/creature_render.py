@@ -3,6 +3,7 @@
 #   blender -b --python art/scripts/creature_render.py -- head <id> <out.png>
 #   blender -b --python art/scripts/creature_render.py -- clips <id> [clip,clip] <out.png>   eight key frames of every clip, a row each
 #   blender -b --python art/scripts/creature_render.py -- lods <id> <out.png>
+#   blender -b --python art/scripts/creature_render.py -- sheet <id> <out.png>          <out>_views.png beside 1.80 m, <out>_walk.png
 import bpy, sys, os, math, json, importlib, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector
@@ -61,15 +62,15 @@ class Beast:
         self.root.rotation_mode = 'XYZ'; self.root.location = (x, y, z); self.root.rotation_euler = (R(pitch), R(roll), R(yaw)); self.root.scale = (scale,) * 3
 
 
-def person(x, y, yaw=0, z=0, col=(.75, .30, .12)):
-    """A plain 1.75 m figure for scale."""
+def person(x, y, yaw=0, z=0, col=(.75, .30, .12), tall=1.75):
+    """A plain figure for scale, 1.75 m unless told otherwise."""
     cl, sk, tr = flat('jacket', col), flat('skinp', (.55, .36, .26)), flat('trousers', (.10, .12, .16)); em = bpy.data.objects.new('person', None); bpy.context.collection.objects.link(em)
     def part(a, b, r0, r1, m):
         a, b = Vector(a), Vector(b); bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=r0, radius2=r1, depth=(b - a).length, location=(a + b) / 2, rotation=(b - a).to_track_quat('Z', 'Y').to_euler()); o = bpy.context.object; o.data.materials.append(m); o.data.shade_smooth(); o.parent = em
         for p, r in ((a, r0), (b, r1)): bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=r, location=p); q = bpy.context.object; q.data.materials.append(m); q.data.shade_smooth(); q.parent = em
     for s in (-1, 1): part((s * .09, 0, .88), (s * .10, .01, .08), .085, .05, tr); part((s * .10, .02, .05), (s * .11, -.14, .04), .05, .04, tr); part((s * .19, 0, 1.40), (s * .25, .02, .82), .055, .038, cl)
     part((0, 0, .92), (0, 0, 1.40), .15, .165, cl); part((0, 0, 1.44), (0, 0, 1.55), .06, .055, sk); bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=14, radius=.105, location=(0, -.01, 1.635)); o = bpy.context.object; o.scale.z = 1.1; o.data.materials.append(sk); o.data.shade_smooth(); o.parent = em
-    em.location = (x, y, z); em.rotation_euler.z = R(yaw); return em
+    em.location = (x, y, z); em.rotation_euler.z = R(yaw); em.scale = (tall / 1.75,) * 3; return em
 
 
 def ground(col=(.30, .29, .26), size=400):
@@ -121,6 +122,20 @@ if __name__ == '__main__':
             for i in range(8): b.play(c['name'], i / 8 if c['loop'] else i / 7); at = Vector((0, mid, cz)); cam(at + view * d, at, 52); ims.append(shot(tmp(f"{c['name']}{i}"))); lab.append(f"{c['name']} {(i / 8 if c['loop'] else i / 7) * c['seconds']:.2f} s")
         sheet(ims, 8, out, labels=lab)
         for i in ims: os.remove(i)
+    elif mode == 'sheet':
+        # one animal on one sheet beside a person of 1.80 m: the side, the front, from above, the head, and a strip of the walk
+        s = setup(1500, 800); ground((.42, .38, .30)); b = Beast(id_); hi, lo = frame_of(b); L = hi.y - lo.y; mid = -(hi.y + lo.y) / 2; b.play('idle', .02); person(-(hi.x + .55), mid + L * .08, 90, tall=1.8 / float(os.environ.get('CREATURE_SIZE', 1))); span = max(L * 1.12, 3.5)
+        ims = []; cam((60, mid, .82), (0, mid, .82), ortho=span); ims.append(shot(tmp(0)))
+        cam((0, -60, .82), (-.3, 0, .82), ortho=3.5); ims.append(shot(tmp(1))); cam((-.35, mid, 60), (-.35, mid, 0), ortho=span * 1.02); s.camera.rotation_euler = (0, 0, R(90)); ims.append(shot(tmp(2)))
+        bpy.context.view_layer.update(); w = b.arm.matrix_world; m = b.arm.pose.bones['head']; P = importlib.import_module('creature_core').P; h0, h1 = Vector(P(*b.D.J['head'][1:])), Vector(P(*b.D.TIP['head'])); k = (h1 - h0).length * 1.55; c = w @ (m.matrix @ m.bone.matrix_local.inverted() @ (b.arm.matrix_world.inverted() @ h0.lerp(h1, .42))); d = Vector((.80, -.55, .22)).normalized(); cam(c + d * k * 2.2, c, 70); ims.append(shot(tmp(3)))
+        cam(c + Vector((1, -.06, .05)).normalized() * k * 2.2, c, 70); ims.append(shot(tmp(4))); cam(c + Vector((.12, -1, .12)).normalized() * k * 2.2, c, 70); ims.append(shot(tmp(5))); sheet(ims, 3, out[:-4] + '_views.png')
+        # the walk: eight poses, from the side and from above
+        for o in list(bpy.data.objects):
+            if o.name.startswith(('person', 'Cone', 'Sphere')): bpy.data.objects.remove(o)
+        s.render.resolution_x, s.render.resolution_y = 1125, 400; ims, lab = [], []; T = next(c for c in b.info['clips'] if c['name'] == 'walk')['seconds']
+        for i in range(8): b.play('walk', i / 8); cam((L * 1.6, mid - L * .55, L * .28), (0, mid, L * .045), 50); ims.append(shot(tmp(f's{i}'))); lab.append(f'walk {i / 8 * T:.2f} s')
+        for i in range(8): b.play('walk', i / 8); cam((0, mid, 60), (0, mid, 0), ortho=L * 1.12); s.camera.rotation_euler = (0, 0, R(90)); ims.append(shot(tmp(f't{i}'))); lab.append('from above')
+        sheet(ims, 4, out[:-4] + '_walk.png', labels=lab)
     elif mode == 'lods':
         s = setup(900, 600); ground(); ims = []
         for l in range(3):
