@@ -144,6 +144,10 @@ const effects = Fn(([p, dist]) => {
         // (air blown down on the water, wash, only ruffles a streak: no arms, little foam)
         const u = nr.x, w = nr.y, it = nr.z, wake = nr.w.oneMinus(), d = u.mul(w);
         fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)), sstep(0.22, 0, abs(u.sub(0.9))).mul(0.6).mul(wake))));
+        // (a low pass blows small steep ripples across its whole strip, and tears flecks off the steepest)
+        const ruf = it.mul(wake.oneMinus()).mul(sstep(1.05, 0.5, u)), T3 = S.uFxT.mul(3);
+        const r1 = sin(dot(p, vec2(5.3, 2.1)).add(T3)).add(sin(dot(p, vec2(-1.9, 1.3)).add(T3.mul(0.7)))), r2 = sin(dot(p, vec2(-3.1, 4.7)).sub(T3)).add(sin(dot(p, vec2(1.1, 2.3)).sub(T3.mul(0.8))));
+        sl.addAssign(vec2(r1, r2).mul(ruf).mul(0.2)); fm.assign(max(fm, ruf.mul(sstep(0.7, 2.6, r1.add(r2).add(ruf))).mul(0.7)));
         sl.addAssign(nd.div(max(d, 0.01)).mul(sin(d.mul(2.2).sub(S.uFxT.mul(5))).mul(sstep(0.4, 0.9, u)).mul(sstep(1.9, 1.1, u)).mul(it).mul(0.22)));
         for (let k = 0; k < NR; k++) {
             const R = uRings.element(int(k)), pr = p.sub(R.xy), d = length(pr);
@@ -372,6 +376,11 @@ export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1) {
     if (h && Math.hypot(x - h.x, z - h.z) < Math.max(1.5, h.gap)) { if (h.wash === wash) h.s = Math.max(h.s, strength); return; }
     TRAIL.unshift({ x, z, w: width, spread, wash, s: strength, gap: h ? Math.min(9, Math.max(1.5, Math.hypot(x - h.x, z - h.z) * 0.9)) : 1.5 });
     if (TRAIL.length > NT) TRAIL.length = NT;
+}
+// the trail ends and goes on at (x, z): two points that show nothing, so that no ribbon joins the two
+export function seaTrailBreak(x, z) {
+    const h = TRAIL[0]; if (!h) return;
+    TRAIL.unshift({ x, z, w: h.w, spread: 0, wash: h.wash, s: 0, gap: 0 }, { ...h, s: 0 }); if (TRAIL.length > NT) TRAIL.length = NT;
 }
 export function seaRing(x, z, strength = 1, speed = 2.2) {
     RINGS.unshift({ x, z, r: 0.6, s: Math.min(1.2, strength), v: speed });
