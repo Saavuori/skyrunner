@@ -240,6 +240,8 @@ export const ISLES = [
             // the smooth slab in the north-eastern wall, cracked into buttresses and steps
             { op: "crack", x: 2715, z: -2318, r: 430, gully: 38, size: 110, ledge: [46, 0.6], above: 40 },
             { op: "edge", x: 2675, z: -2287, out: 229, half: 230, block: 44, drop: 62, ease: 165 },
+            // the meadow on its back, even enough to land a bush plane or a helicopter on
+            { op: "bench", path: [[-1257, 221, 472, 24], [-1231, 286, 462, 34], [-1201, 360, 456, 38], [-1171, 434, 452, 36], [-1143, 504, 431, 20]], ease: 46, even: 1 },
             // the ridge's northern flank: a deep green gully down from the saddle, and beside it a ledge with trees
             { op: "cut", path: [[-1975, -1035, 480, 8], [-2070, -1130, 395, 14], [-2160, -1230, 290, 20], [-2245, -1325, 170, 26], [-2310, -1400, 95, 34]], wall: 1 },
             { op: "bench", path: [[-1745, -1470, 516, 12], [-1822, -1412, 497, 34], [-1880, -1352, 499, 22], [-1935, -1312, 484, 36], [-1995, -1235, 464, 15]], ease: 24 },
@@ -302,7 +304,7 @@ export const ISLES = [
             { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 12, size: 24, wide: 1.2, strength: 0.1, kind: 2 },
         ],
         // elders: trees by themselves, far bigger than the rest: [x, z, how many times its kind's size]
-        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[-1175, 430, 150], [-1110, 590, 130], [-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[-1232, 290, 105], [-1175, 430, 150], [-1110, 590, 130], [-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },

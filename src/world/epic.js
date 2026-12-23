@@ -215,12 +215,12 @@ export const OPS = {
             return h - o.drop * k * smooth(o.ease, o.ease * 0.25, s) * smooth(o.half, o.half * 0.65, abs(q));
         };
     },
-    // a ledge along a path ([x, z, height, half width]): cut into the hill above it, built up a little below
+    // a ledge along a path ([x, z, height, half width]): cut into the hill above it, built up a little below (even: no ragged edge, so the ground along it is smooth)
     bench(o) {
         const P = smoothPath(o.path), pt = {}, m = o.ease + 80;
         return (h, c) => {
             const B = P.box; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
-            pathAt(P, c.x + c.jx, c.z + c.jz, pt); const k = smooth(pt.w + o.ease, pt.w, pt.d);
+            pathAt(P, c.x + (o.even ? 0 : c.jx), c.z + (o.even ? 0 : c.jz), pt); const k = smooth(pt.w + o.ease, pt.w, pt.d);
             return k > 0 ? h + (pt.level - h) * k : h;
         };
     },
