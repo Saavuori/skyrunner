@@ -144,8 +144,8 @@ def make_bark():
     n = 512; out = []
     # smooth and pale: faint rings, grey-green lichen
     ring = spectral(n, 911, 1.6, 2, 60, aniso=(0, 6)); h = ring * 0.0016 + spectral(n, 912, 2, 2, None) * 0.0015
-    c = palette(spectral(n, 913, 2, 1, 30), [(0, '#7d766a'), (0.5, '#a09a8c'), (1, '#bdb8aa')]) * (0.88 + 0.12 * ring)[..., None]
-    c = lerp(c, col('#8a9a78'), sstep(0.6, 0.75, spectral(n, 914, 1.8, 2, 60)) * 0.45); c = lerp(c, col('#5c5648'), sstep(0.76, 0.9, spectral(n, 915, 2, 2, 20)) * 0.5)
+    c = palette(spectral(n, 913, 2, 1, 30), [(0, '#7d766a'), (0.5, '#a09a8c'), (1, '#bdb8aa')]) * (0.94 + 0.06 * ring)[..., None]
+    c = lerp(c, col('#8a9a78'), sstep(0.6, 0.75, spectral(n, 914, 1.8, 4, 60)) * 0.28); c = lerp(c, col('#5c5648'), sstep(0.76, 0.9, spectral(n, 915, 2, 5, 30)) * 0.25)
     out.append((c, h, 0.8))
     # brown and furrowed
     f = spectral(n, 921, 1.5, 3, 90, aniso=(np.pi / 2, 0.12)).T; pl = sstep(0.36, 0.56, f); h = pl * 0.006 + spectral(n, 922, 2, 2, None) * 0.0015

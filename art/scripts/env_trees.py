@@ -40,8 +40,9 @@ def az(a, el=0.0):
 
 
 class Tree:
-    def __init__(self, name, seed, leaf='tree', bark='bark', kind='tree', what=''):
-        self.name, self.seed, self.leaf, self.bark, self.kind, self.what = name, seed, leaf, bark, kind, what
+    def __init__(self, name, seed, leaf='tree', bark='bark', kind='tree', what='', green=(1, 1, 1), young=None):
+        # green: the kind's own colour; young: the colour of its young leaves, on some boughs' tops
+        self.name, self.seed, self.leaf, self.bark, self.kind, self.what, self.green, self.young = name, seed, leaf, bark, kind, what, green, young
         self.r = np.random.default_rng(seed); self.wood = []; self.fins = []; self.cl = []; self.cards = []; self.strips = []
 
     # ---- wood
@@ -106,9 +107,9 @@ class Tree:
                     k = list(range(0, len(pts), 2)); k = k if k[-1] == len(pts) - 1 else k + [len(pts) - 1]
                     pts, radii = [pts[i] for i in k], [radii[i] for i in k]
                 n0, v0 = len(G.UV), len(G.T)
-                V.tube(G, pts, radii, max(3, seg if lod == 0 else (seg + 1) // 2), 0, tint, uscale=1.0, vscale=max(1.0, 3.4 * max(radii)))
-                u0 = column * 0.25 + 0.006
-                G.UV[n0:] = [(u0 + u * 0.238, v) for u, v in G.UV[n0:]]
+                V.tube(G, pts, radii, max(3, seg if lod == 0 else (seg + 1) // 2), 0, tint, uscale=1.0, vscale=max(2.6, 3.4 * max(radii)))
+                u0 = column * 0.25 + 0.006; off = (pts[0].x * 0.37 + pts[-1].y * 0.61 + pts[-1].z * 0.29) % 1.0      # each starts elsewhere in the picture
+                G.UV[n0:] = [(u0 + u * 0.238, v + off) for u, v in G.UV[n0:]]
                 for i in range(v0, len(G.T)):      # the wood in the crown's shade
                     s = 1 - 0.42 * sm(low - 1, low + 0.35 * (top - low), G.V[i][2]) if self.cl else 1
                     G.T[i] = tuple(t * s for t in G.T[i])
@@ -119,6 +120,7 @@ class Tree:
             for p, right, up, w, h, uv, tint, nrm, keep, k in self.cards:
                 if lod > keep:
                     continue
+                tint = tuple(x * y for x, y in zip(tint, self.green))
                 n = nrm or ((p - ctr).normalized() * 0.6 + Z * 0.6).normalized(); v0 = len(G.T)
                 V.card(G, p - up * h / 2, right, up, w, h, uv, 1, tint, [n])
                 for j, i in enumerate(range(v0, len(G.T))):
@@ -145,12 +147,14 @@ class Tree:
         for i in range(m):
             z = 1 - (1 - bottom) * (i + 0.5) / m; h = math.sqrt(max(0, 1 - z * z)); a = turn + i * ga
             d = Vector((math.cos(a) * h, math.sin(a) * h, z))
-            p = c + Vector((d.x * r, d.y * r, d.z * rz)) * (0.74 - 0.1 * lod)
-            f = (Vector((d.x / r, d.y / r, d.z / rz)).normalized() * lay * 1.6 + Vector(rng.normal(0, 0.5, 3))).normalized()
+            p = c + Vector((d.x * r, d.y * r, d.z * rz)) * ((0.74 if r > 1.1 else 0.6) - 0.1 * lod)
+            f = (Vector((d.x / r, d.y / r, d.z / rz)).normalized() * lay * 1.6 + Vector(rng.normal(0, 0.4, 3))).normalized()
+            q_ = math.radians(52) * h * h * (1 if i % 2 else -1); f = Vector((f.x * math.cos(q_) - f.y * math.sin(q_), f.x * math.sin(q_) + f.y * math.cos(q_), f.z + 0.25)).normalized()
             up = f.cross(Vector(rng.normal(0, 1, 3))).normalized()
             if up.z < 0:
                 up = -up
             right = up.cross(f).normalized(); s = size * k * (0.82 + 0.36 * rng.random()); g = lum * (0.95 + 0.1 * rng.random())
+            tn = self.young if self.young and z > 0.25 and lum > 1.02 and rng.random() < 0.6 else self.green; tn = [x * y for x, y in zip(tint, tn)]
             pts = [p - right * s / 2 - up * s / 2, p + right * s / 2 - up * s / 2, p + right * s / 2 + up * s / 2, p - right * s / 2 + up * s / 2]
             T = []; N = []
             for w in pts:
@@ -158,7 +162,7 @@ class Tree:
                 sh = 0.50 + 0.62 * sm(-0.75, 0.85, e.z)                                     # the bough: its top light, its underside dark
                 sh *= 0.74 + 0.30 * sm(low, top, w.z)                                       # the crown: the same,
                 sh *= 1 - 0.20 * sm(0.62, 1.05, (w - ctr).to_2d().length / rim)             # and darker to its rim
-                T.append((tint[0] * sh * g * hue, tint[1] * sh * g, tint[2] * sh * g / hue))
+                T.append((tn[0] * sh * g * hue, tn[1] * sh * g, tn[2] * sh * g / hue))
                 N.append((e.normalized() * 0.75 + (w - ctr) / cr * 0.4 + Z * 0.35).normalized())
             G.add(pts, [(0, 1, 2, 3)], [((u0, v0), (u1, v0), (u1, v1), (u0, v1))], T, N, 1)
 
@@ -207,7 +211,7 @@ class Tree:
 
 # ================================================================ the tropical ones
 def giant():
-    t = Tree('tree_giant', 1101, what='a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown'); r = t.r
+    t = Tree('tree_giant', 1101, what='a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown', green=(1.05, 1.0, 0.95)); r = t.r
     t.tube([(0, 0, -0.6), (0.1, 0, 5), (0.3, 0.1, 14), (0.2, 0.4, 23), (0.6, 0.5, 30), (0.9, 0.4, 35)], [1.25, 1.05, 0.92, 0.82, 0.66, 0.4], PALE, 10)
     for k in range(6):
         t.fin(k * 60 + r.normal(0, 9), 1.1, 5.2 + 2.4 * r.random(), 3.6 + 1.6 * r.random(), 0.34, PALE)
@@ -227,7 +231,7 @@ def giant():
 
 
 def umbrella():
-    t = Tree('tree_umbrella', 1201, what='an umbrella: a slim trunk under one wide thin dome'); r = t.r
+    t = Tree('tree_umbrella', 1201, what='an umbrella: a slim trunk under one wide thin dome', green=(1.42, 1.18, 0.75)); r = t.r
     top = t.tube([(0, 0, -0.5), (0.1, 0.1, 6), (0.5, 0.0, 12), (0.5, 0.2, 17)], [0.55, 0.42, 0.36, 0.3], PALE, 8)[-1]
     for k in range(4):
         t.fin(k * 90 + 20, 0.42, 1.8, 1.5, 0.16, PALE)
@@ -240,7 +244,7 @@ def umbrella():
 
 
 def pole():
-    t = Tree('tree_pole', 1301, what='a pole: very tall and slim, a small crown of broad leaves'); r = t.r
+    t = Tree('tree_pole', 1301, what='a pole: very tall and slim, a small crown of broad leaves', green=(0.95, 1.08, 1.45)); r = t.r
     t.tube([(0, 0, -0.4), (0.15, 0, 6), (-0.1, 0.2, 12), (0.1, 0.1, 18), (0.2, 0, 23)], [0.26, 0.2, 0.17, 0.14, 0.05], PALE, 7)
     for k in range(6):
         b = t.limb((0.1, 0.1, 17.5 + k * 0.9), az(k * 137, 35 + 5 * k), 2.3 - 0.18 * k, 0.05, PALE, 2, seg=4, lod=0)
@@ -250,7 +254,7 @@ def pole():
 
 
 def spreading():
-    t = Tree('tree_spreading', 1401, what='low and very wide, on heavy level limbs'); r = t.r
+    t = Tree('tree_spreading', 1401, what='low and very wide, on heavy level limbs', green=(0.92, 0.94, 0.85), young=(2.1, 1.0, 0.75)); r = t.r
     t.tube([(0, 0, -0.5), (0, 0.1, 1.2), (0.1, 0, 3.0)], [1.15, 0.85, 0.8], BROWN, 10)
     for k in range(7):
         a = k * 51.4 + r.normal(0, 8); L = 9.5 + 3 * r.random(); s = 1 if k % 2 else -1
@@ -263,7 +267,7 @@ def spreading():
 
 
 def forked():
-    t = Tree('tree_forked', 1501, what='a fork: two leaning stems, each with a round crown of its own'); r = t.r
+    t = Tree('tree_forked', 1501, what='a fork: two leaning stems, each with a round crown of its own', green=(1.12, 1.1, 1.65)); r = t.r
     p = t.tube([(0, 0, -0.5), (0.1, 0, 2), (0.1, 0.1, 4.2)], [0.6, 0.48, 0.46], BROWN, 9)[-1]
     for a, L, el, n in ((15, 13.0, 62, 7), (190, 8.8, 48, 5)):
         b = t.limb(p, az(a, el), L, 0.36, BROWN, 5, -0.35, 0.05, 7, r1=0.4)
@@ -275,7 +279,7 @@ def forked():
 
 
 def leaning():
-    t = Tree('tree_leaning', 1601, what='a leaning trunk, its crown far out to one side'); r = t.r
+    t = Tree('tree_leaning', 1601, what='a leaning trunk, its crown far out to one side', green=(1.35, 1.22, 0.7)); r = t.r
     b = t.tube([(0, 0, -0.5), (0.7, 0, 1.6), (2.6, 0.2, 4.4), (5.0, 0.1, 6.9), (6.9, 0.3, 9.6), (7.5, 0.2, 12.2)], [0.5, 0.4, 0.34, 0.28, 0.2, 0.08], PALE, 8)
     for j, a, el, L in ((3, -35, 10, 4.2), (3, 50, 15, 3.8), (4, 0, 15, 4.6), (4, 110, 30, 3.4), (4, -100, 30, 3.4), (5, 40, 40, 2.6), (5, 200, 45, 2.6), (5, 300, 35, 2.8), (4, 55, 35, 3.6)):
         q = t.limb(b[j], az(a, el), L, 0.12, PALE, 3, seg=4); t.bough(q[-1] + Z * 0.4, 2.1 + 0.3 * r.random(), 1.2, 22, BROAD, 2.2)
@@ -284,7 +288,7 @@ def leaning():
 
 
 def fig():
-    t = Tree('tree_fig', 1701, what='a strangler fig: a cage of roots for a trunk, hanging roots and props under a wide dark crown'); r = t.r
+    t = Tree('tree_fig', 1701, what='a strangler fig: a cage of roots for a trunk, hanging roots and props under a wide dark crown', green=(0.72, 0.78, 0.85)); r = t.r
     for k in range(8):      # the cage
         a = k * 45
         t.tube([az(a + 70 * s) * (1.9 - 1.0 * sm(0, 0.35, s) + 0.12 * math.sin(k * 2 + 7 * s)) + Z * (-0.5 + 11.5 * s) for s in np.linspace(0, 1, 6)],
@@ -307,7 +311,7 @@ def fig():
 
 
 def vines():
-    t = Tree('tree_vines', 1801, what='a tall narrow tree hung with vines from top to foot'); r = t.r
+    t = Tree('tree_vines', 1801, what='a tall narrow tree hung with vines from top to foot', green=(0.86, 1.0, 0.9)); r = t.r
     t.tube([(0, 0, -0.5), (0.1, 0, 7), (0.4, 0.2, 14), (0.3, 0.3, 21), (0.5, 0.2, 27)], [0.75, 0.55, 0.46, 0.34, 0.12], FIBRE, 9)
     for k in range(4):
         t.fin(k * 90 + 40, 0.6, 2.4, 1.9, 0.2, FIBRE)
@@ -349,15 +353,19 @@ def fern_tree():
 
 
 def tiered():
-    t = Tree('tree_tiered', 2101, what='in storeys: flat tiers of leaves one above the other round a straight trunk'); r = t.r
+    t = Tree('tree_tiered', 2101, what='in storeys: flat tiers of leaves one above the other round a straight trunk', green=(0.80, 0.98, 1.3), young=(1.9, 1.05, 0.8)); r = t.r
     t.tube([(0, 0, -0.5), (0, 0.05, 7), (0.1, 0, 14), (0.05, 0, 20.5)], [0.42, 0.3, 0.2, 0.05], PALE, 8)
-    for z, R, n in ((6.6, 5.9, 7), (10.4, 5.2, 7), (13.9, 4.2, 6), (17.0, 3.0, 5)):
+    # storeys of uneven reach and distance, each tilted its own way, one with a gap, one a stump of itself
+    for z, R, n, tilt, to, gap in ((5.6, 4.9, 6, 8, 70, 2), (8.3, 6.2, 8, 5, 200, None), (12.4, 4.6, 6, 11, 320, 4), (14.3, 2.4, 3, 6, 120, None), (17.2, 3.6, 6, 9, 20, 1)):
         for k in range(n):
-            a = k * 360 / n + z * 23 + r.normal(0, 6); b = t.limb((0, 0, z - 0.5), az(a, 10), R - 1.2, 0.10, PALE, 3, -0.05, 0.05, 4)
-            t.bough(b[-1] + Z * 0.15, 1.75, 0.55, 14, BROAD, 1.9, lay=0.9)
+            a = k * 360 / n + z * 23 + r.normal(0, 13); L = (R - 1.2) * (0.72 + 0.42 * r.random()); el = 10 + tilt * math.cos(math.radians(a - to)) * 1.6
+            b = t.limb((0, 0, z - 0.5 + r.normal(0, 0.25)), az(a, el), L * (0.45 if k == gap else 1), 0.10, PALE if k != gap else DEAD, 3, -0.05, 0.07, 4)
+            if k == gap:
+                continue
+            t.bough(b[-1] + Z * 0.15, 1.5 + 0.5 * r.random(), 0.6, 14, BROAD, 1.9, lay=0.9)
             if R > 4:
-                t.bough(b[1] + Z * 0.3, 1.4, 0.5, 7, BROAD, 1.8, lay=0.9)
-    t.bough((0.05, 0, 20.0), 1.5, 0.7, 14, BROAD, 1.6)
+                t.bough(b[1] + Z * 0.3, 1.4, 0.5, 6, BROAD, 1.8, lay=0.9)
+    t.bough((0.05, 0, 20.0), 1.5, 0.8, 14, BROAD, 1.6)
     return t
 
 
@@ -499,10 +507,11 @@ def birch_clump():
 def birch_weeping():
     t = Tree('tree_birch_weeping', 3801, 'north', 'barkB', what='a tall slender birch, leaning a little, its boughs hanging'); r = t.r
     t.tube([(0, 0, -0.5), (0.3, 0, 5), (0.9, 0.1, 10), (1.6, 0.1, 15), (2.0, 0.1, 20)], [0.25, 0.19, 0.14, 0.09, 0.02], 0, 7)
-    for k in range(13):
-        q = t.limb((0.5 + 0.105 * k, 0.1, 7.0 + k), az(k * 137.5, 42), 3.0 - 0.13 * k + 0.5 * r.random(), 0.05, 0, 4, 2.1, 0.06, 3)
-        for j, dz in ((3, -0.5), (4, -1.5)):
-            t.bough(q[j] + Z * dz, 0.85, 1.35, 11, BIRCH, 1.45, lay=0.5)
+    for k in range(17):
+        z = 6.2 + 0.82 * k; q = t.limb((0.42 + 0.105 * (z - 6.2), 0.1, z), az(k * 137.5, 42), 3.0 - 0.11 * k + 0.5 * r.random(), 0.05, 0, 4, 2.1, 0.06, 3)
+        t.bough(q[2] + Z * 0.05, 0.95, 0.9, 9, BIRCH, 1.5, lay=0.5)
+        for m, dz in ((3, -0.6), (4, -1.5)):      # longer than wide: the hanging twigs
+            t.bough(q[m] + Z * dz, 0.8, 1.6, 10, BIRCH, 1.35, lay=0.5)
     t.bough((2.0, 0.1, 19.8), 0.9, 1.3, 12, BIRCH, 1.4)
     return t
 
@@ -519,12 +528,14 @@ def acacia_low():
 def acacia_tall():
     t = Tree('tree_acacia_tall', 4001, 'north', 'barkB', what='a tall thorn tree, two flat plates of leaves one over the other'); r = t.r
     t.tube([(0, 0, -0.5), (0.2, 0, 4), (0.1, 0.1, 8), (0.4, 0.1, 11.6)], [0.4, 0.29, 0.24, 0.14], 2, 8)
-    for z, R, turns in ((7.6, 4.6, [200 + 34 * k for k in range(5)]), (11.2, 6.3, [40 * k for k in range(9)])):
-        for a in turns:
-            a += r.normal(0, 7); q = t.limb((0.2, 0.1, z - 0.6), az(a, 32), R, 0.13, 2, 4, 0.5, 0.08, 4); t.bough(q[-1] + Z * 0.1, 1.85, 0.5, 15, THORN, 2.0, lay=0.85)
-            if len(turns) == 9:
-                t.bough(q[2] + az(a + 40) * 0.7 + Z * 0.5, 1.7, 0.45, 10, THORN, 2.0, lay=0.85)
+    # one main crown and, on a long limb to one side, a smaller one lower down
+    for k in range(9):
+        a = 40 * k + r.normal(0, 9); q = t.limb((0.2, 0.1, 10.6), az(a, 34), 6.2 * (0.8 + 0.35 * r.random()), 0.13, 2, 4, 0.5, 0.08, 4)
+        t.bough(q[-1] + Z * 0.1, 1.9, 0.55, 15, THORN, 2.0, lay=0.85); t.bough(q[2] + az(a + 40) * 0.7 + Z * 0.5, 1.7, 0.45, 10, THORN, 2.0, lay=0.85)
     t.bough((0.4, 0.1, 13.6), 2.0, 0.5, 14, THORN, 2.0, lay=0.85)
+    b = t.limb((0.15, 0.05, 5.4), az(205, 38), 5.4, 0.17, 2, 4, 0.25, 0.08, 5)
+    for k in range(3):
+        q = t.limb(b[-1], az(205 + 95 * (k - 1), 24), 1.9, 0.07, 2, 2, seg=3); t.bough(q[-1] + Z * 0.2, 1.5, 0.45, 11, THORN, 1.8, lay=0.85)
     return t
 
 
