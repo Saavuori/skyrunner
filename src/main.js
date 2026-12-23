@@ -36,6 +36,7 @@ import { HULLS } from "./data/hull.js";
 import { fits } from "./progress.js";
 import { foldWings, folding } from "./ui/hangar.js";
 import { boat } from "./plane/boat.js";
+import { jetBody } from "./plane/jet.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -244,7 +245,7 @@ function frame0(now) {
     // control surfaces, gear legs on their springs, wheels rolling, propellers, strobes and beacon, the lamps' glow
     const S = POSE;
     S.flap = st.flapPos * 0.28; S.ailL = ctl.a * 0.35; S.ailR = -ctl.a * 0.35; S.elev = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
-    S.rud = ctl.r * 0.4; S.spoil = -st.spoilPos * 0.9;
+    S.rud = ctl.r * 0.4; S.brk = st.spoilPos; S.spoil = -Math.min(1, st.spoilPos + st.appr * 0.6) * 0.9;   // (a jet's brakes stand out by themselves on the approach)
     for (let i = 0; i < 3; i++) S.comp[i] = Math.min(0.32, WHEELS[i].comp);
     S.gear = st.gear; S.wrud = st.wrud; S.thr = st.thr;
     _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
@@ -407,7 +408,7 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, spraying, wheelAt,
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, spraying, wheelAt,
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,

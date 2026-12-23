@@ -1907,7 +1907,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const ac = await page.evaluate(async () => {
         const s = window.__sky, out = {}, keep = s.save.plane, V = s.st.pos.constructor;
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
-        for (const id of ["runner", "bush", "twin", "tide"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
             await s.wantModels(id);
             const R = s.rigFor(id), F = s.lodFor(id), o = out[id] = {};
             if (!R) { o.loaded = false; continue; }
@@ -1939,7 +1939,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // wheel's contact with the ground, in the plane's frame)
         const box = new (await import("three")).Box3();
         out.tyres = {};
-        for (const id of ["runner", "bush", "twin", "tide"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
             s.save.plane = id; s.spec(); s.dress(s.save.up);
             const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
             P.position.set(0, 0, 0); P.quaternion.identity();
@@ -1961,11 +1961,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.seat = {};
         const T = await import("three"), rc = new T.Raycaster();
         const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-        for (const id of ["runner", "bush", "twin", "tide"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
             s.save.plane = id; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
             const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
             const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
-            if (R.props[0].side === "") {
+            if (R.props[0]?.side === "") {
                 const sp = R.props[0].spinner, box = new T.Box3().setFromObject(sp, true), c = box.getCenter(new V());
                 const pts = [c, ...[[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, -1, 0]].map(([x, y, z]) => c.clone().add(box.getSize(new V()).multiply(new V(x * 0.45, y * 0.45, z))))];
                 for (const p of pts) {
@@ -1976,8 +1976,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 }
             }
             out.seat[id] = o;
-            // the Tide Runner's cabin holds a 180 cm pilot (it is flown in VR too): rays from the eye to everything drawn, glass and all
-            if (id === "tide") {
+            // the Tide Runner's and the Jet Runner's cabins hold a 180 cm pilot (they are flown in VR too): rays from the eye to everything drawn, glass and all
+            if (id === "tide" || id === "jet") {
                 s.unbake(R.root);   // (the separate parts: rays against the merged, skinned ones take minutes)
                 const all = [], side = new Map(); R.root.updateWorldMatrix(true, true);
                 R.root.traverse(m => { if (m.isMesh && shown(m)) { all.push(m); if (!side.has(m.material)) { side.set(m.material, m.material.side); m.material.side = T.DoubleSide; } } });
@@ -1987,7 +1987,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 // (past the windscreen's glass: from the eye the first thing met that isn't glass)
                 const solid = all.filter(m => !m.material.transparent); let down = 0;
                 for (; down < 40; down += 0.5) { rc.set(R.root.localToWorld(E.clone()), new V(0, -Math.tan(down / 57.3), -1).normalize().applyQuaternion(Q)); rc.far = 30; if (rc.intersectObjects(solid, false).length) break; }
-                out.cabin = { roof: gap([E.x, E.y, E.z], [0, 1, 0]), side: gap([E.x, E.y, E.z], [-1, 0, 0]), elbow: gap([0, -0.05, -1], [1, 0, 0]) + gap([0, -0.05, -1], [-1, 0, 0]), upright: room(0, 0), left: room(-0.15, 0), right: room(0.15, 0), ahead: room(0, -0.15), down, stick: E.z - R.root.worldToLocal(new T.Box3().setFromObject(R.root.getObjectByName("StickL"), true).getCenter(new V())).z };
+                (out.cabins = out.cabins || {})[id] = { roof: gap([E.x, E.y, E.z], [0, 1, 0]), side: gap([E.x, E.y, E.z], [-1, 0, 0]), elbow: gap([0, -0.05, -1], [1, 0, 0]) + gap([0, -0.05, -1], [-1, 0, 0]), upright: room(0, 0), left: room(-0.15, 0), right: room(0.15, 0), ahead: room(0, -0.15), down, stick: E.z - R.root.worldToLocal(new T.Box3().setFromObject(R.root.getObjectByName("StickL"), true).getCenter(new V())).z };
                 side.forEach((v, m) => { m.side = v; });
                 s.dress(s.save.up);
             }
@@ -1996,18 +1996,19 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         s.save.plane = keep; s.spec(); s.dress(s.save.up);
         return out;
     });
-    for (const id of ["runner", "bush", "twin", "tide"]) {
+    for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
         const o = ac[id], m = o.moved || {};
-        check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : 1) && o.panel && o.flown,
+        check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : id === "jet" ? 0 : 1) && o.panel && o.flown,
             o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
-        check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "twin" ? "1,-1" : "1"),
+        check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "twin" ? "1,-1" : id === "jet" ? "" : "1"),
             `${JSON.stringify(m)}`);
-        check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
+        if (id === "jet") check("the jet model wears no upgrade parts", o.loaded && o.counts.ups === 0, `${o.counts && o.counts.ups} of them`);
+        else check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
             `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
     }
     check("the models' tyres sit on the ground at rest", Object.values(ac.tyres).every(t => t.length === 3 && t.every(d => Math.abs(d) < 0.06)), Object.entries(ac.tyres).map(([k, t]) => `${k} ${t.join(", ")}`).join("; ") + " m from the physics' wheel contacts (right, left, nose)");
-    { const c = ac.cabin, cm = v => (v * 100).toFixed(0);
-        check("a 180 cm pilot fits the Tide Runner's cabin", c && c.roof > 0.17 && c.side > 0.25 && c.elbow > 1.1 && c.down >= 13 && c.stick > 0.45 && c.stick < 0.65 && [c.upright, c.left, c.right, c.ahead].every(g => g > 0.02),
+    for (const [id, name] of [["tide", "Tide"], ["jet", "Jet"]]) { const c = ac.cabins && ac.cabins[id], cm = v => (v * 100).toFixed(0);
+        check(`a 180 cm pilot fits the ${name} Runner's cabin`, c && c.roof > 0.17 && c.side > 0.25 && c.elbow > 1.1 && c.down >= 13 && c.stick > (id === "jet" ? 0.3 : 0.45) && c.stick < 0.65 && [c.upright, c.left, c.right, c.ahead].every(g => g > 0.02),
             c && `over the eye ${cm(c.roof)} cm, beside it ${cm(c.side)}, ${cm(c.elbow)} between the sides at the elbows, stick ${cm(c.stick)} ahead; round the head ${cm(c.upright)} upright, ${cm(c.left)}, ${cm(c.right)} and ${cm(c.ahead)} leaning 15 cm left, right and ahead; clear view to ${c.down}° below the horizon`); }
     check("from the seat the spinner is hidden and no propeller disc hangs in the windscreen", Object.values(ac.seat).every(o => o.seen.length === 0 && o.discs && o.proc),
         Object.entries(ac.seat).map(([k, o]) => `${k}: ${o.seen.length ? "spinner seen" : o.first ? `spinner behind ${o.first}` : "propellers on the wings"}, disc ${o.discs ? "hidden" : "drawn"}, procedural cockpit ${o.proc ? "hidden" : "drawn"}`).join("; "));
@@ -2740,11 +2741,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.poseAircraft(s.REST, 0); const q0 = q(); s.poseAircraft({ ...s.REST, gear: 0, fold: 1 }, 0); const q1 = q(); s.poseAircraft(s.REST, 0);
                 s.setCam("cockpit", true); run(2); const seat = B.visible && !s.cockpit.visible; s.setCam("chase", true); run(2);
                 const tide = { shown: s.modelRoot() === B && B.visible, moves: q0 !== q1, draws, seat, state: s.state };
-                s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible;
-                return { tide, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+                // and so has the jet
+                s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); run(3); const JB = s.jetBody, jq = () => { const o = []; JB.traverse(x => { if (x.userData.fold) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); };
+                s.poseAircraft(s.REST, 0); const j0 = jq(); s.poseAircraft({ ...s.REST, gear: 0 }, 0); const jet = { shown: s.modelRoot() === JB && JB.visible, moves: j0 !== jq(), draws: 0, state: s.state };
+                JB.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; jet.draws++; } }); s.setCam("cockpit", true); run(2); jet.seat = JB.visible && !s.cockpit.visible && !s.boat.visible; s.setCam("chase", true); run(2);
+                s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible; jet.gone = !JB.visible;
+                return { tide, jet, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
             });
             check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
             check("without its model the flying boat has a likeness made in code", fb.tide.shown && fb.tide.moves && fb.tide.seat && fb.tide.gone && fb.tide.draws < 60 && fb.tide.state === "fly", JSON.stringify(fb.tide));
+            check("without its model the jet has a likeness made in code", fb.jet.shown && fb.jet.moves && fb.jet.seat && fb.jet.gone && fb.jet.draws < 60 && fb.jet.state === "fly", JSON.stringify(fb.jet));
             check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }

@@ -9,8 +9,13 @@ import { groundAt } from "../world/jobs.js";
 
 // the turbine: st.rpm is the share of full thrust it makes. It winds up slowly from idle and faster the faster it already
 // turns, by at most up[0] + up[1] × rpm a second, eases in over the last part, and winds down at `down` a second
+// In the air with the flaps at landing it idles faster (J.appr.rpm, approach idle), so that full power is there in half the
+// time; on the wheels it drops to ground idle. What that pushes more, the air brakes take up: they stand out while the
+// throttle is back (st.appr, 0 to 1) and fold as it opens, before the turbine has answered
 export function turbineTick(dt) {
-    const J = SP.jet, T = J.spool, rt = st.fuel > 0 && !st.engineOut ? st.thr : 0, d = rt - st.rpm;
+    const J = SP.jet, T = J.spool, A = J.appr, lit = st.fuel > 0 && !st.engineOut, land = lit && st.flapPos > 1.5;
+    const rt = lit ? Math.max(st.thr, land && st.wheels === 0 ? A.rpm : 0) : 0, d = rt - st.rpm, out = (land ? clamp(1 - st.thr / A.rpm, 0, 1) : 0) - st.appr;
+    st.appr += clamp(out, -dt / A.time, dt / A.time);
     // (pumps feed it: it runs on in any attitude)
     st.feed += (1 - st.feed) * Math.min(1, dt / 0.4);
     st.rpm += d > 0 ? Math.min(d * T.ease, T.up[0] + T.up[1] * st.rpm) * dt : Math.max(d * T.ease, -T.down) * dt;

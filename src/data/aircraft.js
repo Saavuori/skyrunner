@@ -41,10 +41,10 @@ export const AIRCRAFT = {
     jet: { name: "Jet Runner", cost: 3400, mass: 1250, S: 0.82, flap: 0.45, drag: 0.86, thrust: 1.18, prop: 0, burn: 0.72, cap: 4, crates: -2, sink: 0.6, side: 1.1, pf: 0, rough: 0.9, inertia: 1, tyre: 1, paint: "#17324d",
         without: ["eff", "floats", "tank", "wing", "gear", "hold"], drop: 0.1, stall: 0.35, settle: 40,
         jet: {
-            idle: 0.035, lapse: 0.0012, spool: { up: [0.12, 0.55], ease: 3, down: 0.45 }, heat: [90, 100],
+            idle: 0.035, lapse: 0.0012, spool: { up: [0.12, 0.55], ease: 3, down: 0.45 }, appr: { rpm: 0.22, cd: 0.16, time: 0.6 }, heat: [90, 100],
             g: [-1, 4], angle: [0.13, 0.235, 0.05], turn: 0.75, ease: 1.2, calm: [0.6, 3, 2], firm: 60, save: [0.35, 0.12, 0.7], warn: { slow: 1.23, sink: [3.5, 14], lead: 2, over: 0.8, low: [10, 5], high: 120, rpm: 0.6 },
             brake: { cd: 0.09, lift: 0.04, dump: 0.6 }, flap: { cd: 0.028, kt: 150 },
-            strip: { stop: { paved: 180, gravel: 209, dirt: 221, grass: 234 }, good: 2.2, short: 1.6 },
+            strip: { stop: { paved: 164, gravel: 188, dirt: 196, grass: 206 }, good: 2.4, short: 1.75 },
             wheels: { up: 66, down: 60, low: 3, time: 1.8 },
             ride: 1.2, at: [[1.15, -1.35, 0.12], [-1.15, -1.35, 0.12], [0, -1.22, -2.5], [0, -0.45, 3.6]],
             hard: [["Belly strike", 0, -0.62, -0.6], ["Tail strike", 0, -0.35, 3.2], ["Wingtip strike", 4.9, -0.12, 0.5], ["Wingtip strike", -4.9, -0.12, 0.5], ["Flipped over", 0, 1.75, 3.9], ["Flipped over", 0, 0.95, -1], ["Nosed in", 0, -0.45, -3.6]],

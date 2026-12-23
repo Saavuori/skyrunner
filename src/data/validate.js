@@ -71,7 +71,7 @@ export function validateContent(C = CONTENT) {
             const J = a.jet, W = J.warn, n = (k, v, lo, hi) => num(`${w}.jet.${k}`, v, lo, hi);
             if (a.prop !== 0 || a.pf !== 0) bad(`${w}.prop`, "a jet has no propeller: prop and pf are 0");
             if (a.hull) bad(`${w}.hull`, "a jet has no hull");
-            n("idle", J.idle, 0, 0.2); n("lapse", J.lapse, 0, 0.005); n("spool.up[0]", J.spool.up[0], 0.02, 1); n("spool.up[1]", J.spool.up[1], 0, 3); n("spool.ease", J.spool.ease, 0.5, 20); n("spool.down", J.spool.down, 0.05, 3);
+            n("idle", J.idle, 0, 0.2); n("lapse", J.lapse, 0, 0.005); n("appr.rpm", J.appr.rpm, 0, 0.5); n("appr.cd", J.appr.cd, 0, 0.4); n("appr.time", J.appr.time, 0.1, 5); n("spool.up[0]", J.spool.up[0], 0.02, 1); n("spool.up[1]", J.spool.up[1], 0, 3); n("spool.ease", J.spool.ease, 0.5, 20); n("spool.down", J.spool.down, 0.05, 3);
             n("heat[0]", J.heat[0], 30, 200); n("heat[1]", J.heat[1], 0, 225 - J.heat[0]);   // (never the engine-hot warning's 230)
             n("g[0]", J.g[0], -3, 0); n("g[1]", J.g[1], 2, 6); n("angle[0]", J.angle[0], 0.05, 0.2); n("angle[1]", J.angle[1], J.angle[0], 0.265); n("angle[2]", J.angle[2], 0, 0.12);
             n("turn", J.turn, 0.5, 1); n("ease", J.ease, 0.1, 5); n("calm[0]", J.calm[0], 0, 3); n("calm[1]", J.calm[1], J.calm[2] + 0.1, 10); n("calm[2]", J.calm[2], 1, 8); n("firm", J.firm, 20, 300);

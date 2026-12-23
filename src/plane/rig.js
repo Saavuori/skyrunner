@@ -219,7 +219,7 @@ export function poseRig(R, p, dt) {
     for (const s of R.sticks) s.rotation.set(-0.5 * p.elev, 0, -0.45 * (p.ailL - p.ailR) / 2);
     R.pedals.forEach((s, i) => { s.rotation.x = (i < 2 ? 1 : -1) * 0.35 * p.rud; });
     if (R.lever) R.lever.rotation.x = 0.35 - 0.8 * (p.thr || 0);
-    if (R.flever) R.flever.rotation.x = 0.35 - 0.7 * (1 - Math.min(1, Math.abs(p.flap) / 0.6)); if (R.blever) R.blever.rotation.x = -0.35 + 0.7 * Math.min(1, Math.abs(p.spoil) / 0.9);
+    if (R.flever) R.flever.rotation.x = 0.35 - 0.7 * (1 - Math.min(1, Math.abs(p.flap) / 0.6)); if (R.blever) R.blever.rotation.x = -0.35 + 0.7 * (p.brk || 0);
     if (R.wlever) R.wlever.rotation.x = 0.7 * (1 - (p.gear ?? 1));
     for (const q of R.props) q.node.rotation.z += q.dir * p.spin * dt;
     const op = 1 - p.blur * 0.88;

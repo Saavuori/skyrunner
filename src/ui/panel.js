@@ -105,7 +105,7 @@ function drawJet(kt, alt, fpm, pitch, roll) {
     const lit = st.fuel / SP.cap, mins = st.fuel / Math.max(0.01, SP.burn * (0.12 + 0.88 * burnNow)); text("FUEL " + Math.round(100 * lit) + "%", 998, 183, 16, lit < 0.2 ? "#ff6a50" : ink, "right"); text(state0(mins), 998, 204, 14, dim, "right");
     // the row below
     const cell = (x, w, t, val, c = ink) => { screen(x, 228, w, 60); text(t, x + w / 2, 243, 13, dim); text(val, x + w / 2, 268, 23, c); }, fl = st.flapPos;
-    cell(12, 150, "FLAPS", fl < 0.05 ? "UP" : fl < 1.5 ? "10\u00b0" : "30\u00b0", fl < 0.05 ? ink : "#6fd6db"); cell(172, 196, "AIR BRAKES", st.spoilPos > 0.05 ? "OUT" : "IN", st.spoilPos > 0.05 ? "#ff9a5c" : ink);
+    cell(12, 150, "FLAPS", fl < 0.05 ? "UP" : fl < 1.5 ? "10\u00b0" : "30\u00b0", fl < 0.05 ? ink : "#6fd6db"); cell(172, 196, "AIR BRAKES", st.spoilPos > 0.05 ? "OUT" : st.appr > 0.05 ? "AUTO" : "IN", st.spoilPos > 0.05 ? "#ff9a5c" : st.appr > 0.05 ? "#6fd6db" : ink);
     const down = st.gear > 0.98, up = st.gear < 0.02; cell(378, 180, "WHEELS", down ? "DOWN" : up ? "UP" : "MOVING", down ? "#4fdb86" : up ? "#8cc4ee" : "#efc22c"); cell(568, 150, "LOAD g", gNow.toFixed(1), gNow > 3.5 ? "#ffd23c" : ink);
     cell(728, 284, "", ""); [[st.brake, "BRAKE", "#ff7a4d"], [hot, "HOT", "#ff5747"], [st.fuel < SP.cap * 0.2, "FUEL", "#ffc935"]].forEach(([o, l, c], i) => { g.fillStyle = o ? c : "#20272c"; g.beginPath(); g.roundRect(738 + i * 90, 240, 84, 36, 6); g.fill(); text(l, 780 + i * 90, 259, 17, o ? "#101416" : "#4d5a62"); });
     panelTex.needsUpdate = true;

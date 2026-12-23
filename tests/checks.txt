@@ -138,8 +138,12 @@ the twin model's upgrade parts follow the levels
 the tide model loads with every part
 the tide model's parts move
 the tide model's upgrade parts follow the levels
+the jet model loads with every part
+the jet model's parts move
+the jet model wears no upgrade parts
 the models' tyres sit on the ground at rest
 a 180 cm pilot fits the Tide Runner's cabin
+a 180 cm pilot fits the Jet Runner's cabin
 from the seat the spinner is hidden and no propeller disc hangs in the windscreen
 the cockpit camera sits behind the panel
 the content checks pass
@@ -187,6 +191,7 @@ the map works by touch on a phone
 the phone's flight UI is short, a tap opens the rest, and old layouts still fit
 the procedural plane's static parts are batched
 without its model the flying boat has a likeness made in code
+without its model the jet has a likeness made in code
 without the aircraft models the procedural plane flies
 settlements are placed the same everywhere
 nothing grows on the generated strips, their aprons or approaches
@@ -229,6 +234,15 @@ its wheels come down by themselves for a strip
 wheels up on a strip is a slide, not a crash
 dropped hard the hull breaks, on its side it capsizes
 the Floats upgrade does nothing to a flying boat
+the jet's low and slow warning: full power 1.5 s later saves it from 45 m, whatever the stick does
+from 15 m sinking 5 m/s it is saved, or at worst lands hard on its wheels
+a proper approach is not warned about
+the jet is fast and climbs
+the stick hard back is held to four g
+the jet's stall is a level mush
+the turbine takes seconds from idle, half that from its approach idle; the air brakes slow it
+the jet flies the same at 30, 60 and 144 fps
+the jet leaves its strip and folds its wheels, and has them out again when slow
 the shader draws the surface physics rides
 the golden flights fly as stored
 floats: they stand on a runway on their own wheels, and fly off it

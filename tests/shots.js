@@ -295,6 +295,17 @@ function helpers() {
             await this.isle(p, at(), { ...o, hold: true }); if (o.track !== false) { const E = s.epic.epicIsle(key); for (let i = 0; i < 6; i++) { const q = at(); s.freeCam.at.set(E.X + q[0], q[1], E.Z + q[2]); this.step(); } }
             for (let i = 0; i < 80; i++) { this.step(); await new Promise(r => setTimeout(r, 10)); } this.quiet();
         },
+        // the jet: on Home Key's strip, or `alt` metres up beside it at kt knots, climbing vs m/s, held there while the frames run
+        jet({ alt = 0, kt = 0, vs = 0, flaps = 0, thr = 0.7, clock = 10.5, cam = "orbit", orbit = {}, n = 150 } = {}) {
+            const s = window.__sky, st = s.st, v = kt / 1.944; s.clock = clock; s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam(cam, true); if (cam === "orbit") Object.assign(s.cam.orbit, orbit);
+            if (!alt) { this.frames(60); this.quiet(); return; }
+            const { rw } = s.islandOf(s.save.at), yaw = Math.atan2(-rw.dx, -rw.dz), a = Math.asin(vs / v) + (kt < 90 ? 0.03 : 0.01); st.flaps = st.flapPos = flaps; st.gear = st.gearTo = kt > 128 ? 0 : 1; st.rpm = Math.max(thr, flaps > 1 ? 0.22 : 0); st.appr = flaps > 1 && thr < 0.05 ? 1 : 0;
+            for (let i = 0; i < n; i++) {
+                const d = (i - n) * v / 60 - 380; st.pos.set(rw.x + rw.dx * d, rw.elev + alt + vs * (i - n) / 60, rw.z + rw.dz * d); st.q.set(Math.sin(a / 2) * Math.cos(yaw / 2), Math.cos(a / 2) * Math.sin(yaw / 2), -Math.sin(a / 2) * Math.sin(yaw / 2), Math.cos(a / 2) * Math.cos(yaw / 2));
+                st.vel.set(rw.dx * v, vs, rw.dz * v); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.ias = st.was = v; st.law = 1; st.thr = thr; st.fuel = s.SP.cap * 0.8; this.frames(1);
+            }
+            this.quiet();
+        },
         // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
         boat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500, stick = 0, orbit = {}, more = 40 } = {}) {
             const s = window.__sky, st = s.st;
@@ -373,6 +384,14 @@ const SCENES = [
     { name: "26-cockpit-twin", run: () => { const s = __sky; s.clock = 11; s.save.plane = "twin"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 85, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); s.setCam("chase", true); s.save.plane = "runner"; s.spec(); s.dress(); } },
     // the Tide Runner, the flying boat: on the strip, at rest on the water, ploughing, on the step with its spray, low over
     // a lagoon with its wheels up, from the seat on the water and in the air, the hangar, and its wings folded there
+    // the Jet Runner: on the strip, climbing out, fast and low with its wheels away, on the approach with its brakes out, the view from the seat
+    { name: "250-jet-strip", run: () => { SH.jet({ clock: 9.2, orbit: { yaw: 2.5, pitch: 0.12, dist: 10.5 } }); } },
+    { name: "251-jet-climb", run: () => { SH.jet({ alt: 260, kt: 190, vs: 22, clock: 17.2, orbit: { yaw: 2.3, pitch: -0.08, dist: 12 } }); } },
+    { name: "252-jet-low", run: () => { SH.jet({ alt: 40, kt: 270, clock: 10.5, orbit: { yaw: 0.5, pitch: 0.2, dist: 14 } }); } },
+    { name: "253-jet-approach", run: () => { SH.jet({ alt: 60, kt: 66, vs: -2.5, flaps: 2, thr: 0, clock: 16.5, orbit: { yaw: 2.6, pitch: 0.1, dist: 12 } }); } },
+    { name: "254-jet-cockpit", run: () => { SH.jet({ alt: 160, kt: 210, clock: 11, cam: "cockpit" }); } },
+    { name: "255-jet-warning", run: () => { SH.jet({ alt: 40, kt: 61, vs: -4, flaps: 2, thr: 0, clock: 11, cam: "cockpit" }); __sky.st.warn = true; SH.frames(2); } },
+    { name: "256-jet-hangar", run: () => { const s = __sky; s.clock = 12; s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); s.arrive(); SH.frames(240); } },
     { name: "230-tide-strip", run: () => { const s = __sky; s.clock = 9.2; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.12, dist: 9.5 }); SH.frames(60); SH.quiet(); } },
     { name: "231-tide-rest", run: () => { SH.boat({ wx: "calm", secs: 6, clock: 17.4, yaw: 2.4, orbit: { yaw: 2.3, pitch: 0.06, dist: 10 } }); } },
     { name: "232-tide-plough", run: () => { SH.boat({ wind: 4, kt: 6, thr: 0.45, yaw: 0.6, secs: 5, orbit: { yaw: 2.5, pitch: 0.12, dist: 12 } }); } },
@@ -752,7 +771,7 @@ const SCENES = [
     // let any asset loading finish: the game may expose a promise for it
     await page.evaluate(() => window.__sky && window.__sky.ready).catch(() => {});
     // and every aircraft's models, for the scenes that switch aircraft
-    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin", "tide"].map(id => window.__sky.wantModels(id)))).catch(() => {});
+    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin", "tide", "jet"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
     // the isle scenes show the view alone
     await page.addStyleTag({ content: "body.noui #hud, body.noui #msg { display: none !important; }" });
@@ -773,7 +792,7 @@ const SCENES = [
             if (sc.vp) await page.setViewportSize(sc.vp);
             await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
             // (and in the Sky Runner, after the flying boat's)
-            if (!/tide/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide") { s.save.plane = "runner"; s.spec(); s.dress(); } });
+            if (!/tide|jet/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide" || s.save.plane === "jet") { s.save.plane = "runner"; s.spec(); s.dress(); } });
             await page.evaluate(`(${sc.run.toString()})()`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

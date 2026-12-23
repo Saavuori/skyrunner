@@ -41,7 +41,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
@@ -105,7 +105,7 @@ export function physics(dt, c) {
     const spoil = J ? 1 - (J.brake.lift + (J.brake.dump - J.brake.lift) * (1 - st.law)) * st.spoilPos : 1 - 0.3 * st.spoilPos, near = 1 + 0.12 * (1 - ge);
     const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * spoil * near;
     // the drag of making lift (and of a stalled wing) comes from the air across the wing too, like the lift itself
-    const cd = cdAirframe(cl * c2, ge) + (H ? H.gear.cd * st.gear : 0) + st.flapPos * (J ? J.flap.cd : 0.022) + (J ? J.brake.cd : 0.06) * st.spoilPos + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0);
+    const cd = cdAirframe(cl * c2, ge) + (H ? H.gear.cd * st.gear : 0) + st.flapPos * (J ? J.flap.cd : 0.022) + (J ? J.brake.cd : 0.06) * st.spoilPos + (J ? J.appr.cd * st.appr : 0) + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0);
     _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
         _a.copy(_va).divideScalar(V);
