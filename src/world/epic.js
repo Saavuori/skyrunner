@@ -35,7 +35,10 @@ export function ringAt(T, p) { const i = p | 0; return i >= RN ? T[RN] : T[i] + 
 // gullies between them (gully: how deep, fine: the small ones), a few broad ledges (ledge: [how far apart in height, how much])
 // and a summit broken into several tops (tops: [x, z from the middle, height, radius])
 function crag(o, isl) {
-    const g = o.crag, S = isl.seed + 911 + (o.x | 0), A = ringTable(g.arms, 1), foot = o.h * (o.foot ?? 0.3), far = o.r * 1.6;
+    const g = o.crag, S = isl.seed + 911 + (o.x | 0), A = ringTable(g.arms, 1), foot = o.h * (o.foot ?? 0.3), far = o.r * Math.max(1, ...A);
+    // (the shapes below step out early where they cannot stand over the ground there already: noise is never over 1, so each has a height it
+    // stays under. The result is the same to the last bit, and a tile takes a quarter less time)
+    const most = 0.6525 * (g.gully + g.fine) + g.ledge[0] * Math.max(g.ledge[1], g.ledge[2]);
     let crown = 0; for (const p of g.tops) crown = Math.max(crown, hypot(p[0], p[1]) + p[3] / 0.6);   // (as far as a top reaches)
     return (h, c) => {
         const dx = c.wx - o.x, dz = c.wz - o.z, d0 = hypot(dx, dz) || 1;
@@ -47,14 +50,20 @@ function crag(o, isl) {
         const t = 1 - d / o.r;
         // (its foot runs out into the ground: ending at that height it would stand on a wall)
         let v = foot * smooth(0, 0.14, t) + (g.cap - foot) * dpow(t, g.pow);
+        if (d0 >= crown && h >= v + most) return h;
         // (deep here and shallow there, near together here and far apart there: rows of like gullies look combed)
-        const run = d0 / 700, un = 0.35 + 1.1 * smooth(-0.35, 0.4, gnoise(c.x / 390, c.z / 390, S + 6)), wp = 0.55 * gnoise(c.x / 270, c.z / 270, S + 7), env = smooth(0.1, 0.42, t) * smooth(1, 0.72, t);
-        const a = abs(gnoise(ux * 1.9 + run + wp, uz * 1.9 - run + wp, S + 1)) * 1.9, b = abs(gnoise(ux * 4.6 - run * 1.6 + wp * 1.7, uz * 4.6 + run * 1.6 - wp, S + 2)) * 1.9;
-        v += env * un * (g.gully * (0.45 - Math.min(1, a)) + g.fine * (0.45 - Math.min(1, b)));
+        const env = smooth(0.1, 0.42, t) * smooth(1, 0.72, t), part = smooth(0.08, 0.25, t);
+        if (env > 0) {
+            const run = d0 / 700, un = 0.35 + 1.1 * smooth(-0.35, 0.4, gnoise(c.x / 390, c.z / 390, S + 6)), wp = 0.55 * gnoise(c.x / 270, c.z / 270, S + 7);
+            const a = abs(gnoise(ux * 1.9 + run + wp, uz * 1.9 - run + wp, S + 1)) * 1.9, b = abs(gnoise(ux * 4.6 - run * 1.6 + wp * 1.7, uz * 4.6 + run * 1.6 - wp, S + 2)) * 1.9;
+            v += env * un * (g.gully * (0.45 - Math.min(1, a)) + g.fine * (0.45 - Math.min(1, b)));
+        }
         // ledges: a broad step and a rise, round only a part of the mountain; in a few places the rise is a real face
-        const q = v / g.ledge[0] + gnoise(c.x / 700, c.z / 700, S + 3) * 1.1, f = q - Math.floor(q), part = smooth(0.08, 0.25, t);
-        const bare = smooth(0.12, 0.34, gnoise(c.x / 430, c.z / 430, S + 4)), soft = smooth(-0.4, 0.1, gnoise(c.x / 520, c.z / 520, S + 8));
-        v += part * g.ledge[0] * (bare * g.ledge[1] * (smooth(0.36, 0.78, f) - f) + (1 - bare) * soft * g.ledge[2] * (smooth(0.2, 1, f) - f));
+        if (part > 0) {
+            const q = v / g.ledge[0] + gnoise(c.x / 700, c.z / 700, S + 3) * 1.1, f = q - Math.floor(q);
+            const bare = smooth(0.12, 0.34, gnoise(c.x / 430, c.z / 430, S + 4)), soft = bare === 1 ? 0 : smooth(-0.4, 0.1, gnoise(c.x / 520, c.z / 520, S + 8));
+            v += part * g.ledge[0] * (bare * g.ledge[1] * (smooth(0.36, 0.78, f) - f) + (1 - bare) * soft * g.ledge[2] * (smooth(0.2, 1, f) - f));
+        }
         if (d0 < crown) {
             const n = 1 + 0.35 * gnoise(c.x / 48, c.z / 48, S + 5), base = v;
             for (const p of g.tops) { const e = hypot(dx - p[0], dz - p[1]) / p[3] * n; if (e < 1 && p[2] > base) v = Math.max(v, base + (p[2] - base) * dpow(1 - e, 1.15)); }
@@ -105,7 +114,7 @@ export const OPS = {
             // ribs: nearer the middle along them, so they stand out as ridges running down from the top
             const a = datan2(dx, -dz) - o.turn * RAD, rib = abs(dsin(a * o.ribs / 2)), d = d0 * (1 + 0.42 * (rib - 0.35) * smooth(0, 0.35 * o.r, d0));
             if (d >= o.r) return h;
-            const t = 1 - d / o.r, foot = o.h * (o.foot ?? 0.3), v = foot + (o.h - foot) * dpow(t, o.pow);
+            const t = 1 - d / o.r, foot = o.h * (o.foot ?? 0.3), v = (isl.whole ? foot * smooth(0, 0.14, t) : foot) + (o.h - foot) * dpow(t, o.pow);
             const k = v - h;
             // eased into the ground it stands on
             return k > 0 ? h + k * smooth(0, 60, k) : h;
@@ -130,14 +139,16 @@ export const OPS = {
         const S = isl.seed + 101 + (o.scale | 0);
         return (h, c) => {
             const n = gnoise(c.x / o.scale, c.z / o.scale, S), m = gnoise(c.x / o.scale * 2.1 + 5.3, c.z / o.scale * 2.1, S + 1), high = smooth(25, 420, h);
-            if (high <= 0) return h + (n * 0.1 + m * 0.05) * o.amp * smooth(2, 25, h);
+            const low = (n * 0.1 + m * 0.05) * o.amp * smooth(2, 25, h);
+            if (high <= 0) return h + low;
             const ridge = 1 - abs(n) * 2.2, e = high * (c.inside !== undefined ? 0.25 + 0.75 * smooth(1, 0.6, c.inside) : 1);
-            return h + o.amp * (e * (ridge * 0.6 - 0.2) + (0.12 + 0.5 * e) * m * (0.5 + 0.5 * ridge));
+            const v = o.amp * (e * (ridge * 0.6 - 0.2) + (0.12 + 0.5 * e) * m * (0.5 + 0.5 * ridge));
+            return h + (isl.whole ? low + (v - low) * smooth(25, 35, h) : v);
         };
     },
     rolls(o, isl) {
         const S = isl.seed + 151;
-        return (h, c) => { const n = gnoise(c.x / o.scale, c.z / o.scale, S), m = gnoise(c.x / o.scale * 2.3 + 1.7, c.z / o.scale * 2.3, S + 1); return h + o.amp * (0.5 + n + 0.35 * m) * smooth(3, 40, h) * (c.inside !== undefined ? 1 : 0); };
+        return (h, c) => { const n = gnoise(c.x / o.scale, c.z / o.scale, S), m = gnoise(c.x / o.scale * 2.3 + 1.7, c.z / o.scale * 2.3, S + 1); return h + o.amp * (0.5 + n + 0.35 * m) * smooth(3, 40, h) * (c.inside !== undefined ? (isl.whole ? smooth(0, 0.08, c.inside) : 1) : 0); };
     },
     bands(o, isl) {
         const S = isl.seed + 211;
@@ -164,7 +175,12 @@ export const OPS = {
     tilt(o, isl) {
         const S = isl.seed + 1009, bx = dsin(o.back * RAD), bz = -dcos(o.back * RAD), P = o.slope, far = P[P.length - 1][0];
         return (h, c) => {
-            const dx = c.wx - o.x, dz = c.wz - o.z, s = dx * bx + dz * bz + 60 * gnoise(c.x / 240, c.z / 240, S), q = abs(dx * bz - dz * bx);
+            const dx = c.wx - o.x, dz = c.wz - o.z, s0 = dx * bx + dz * bz, q = abs(dx * bz - dz * bx);
+            if (s0 - 60 > far || s0 + 60 < -900 || q > 1100) return h;
+            let top = P[0][1]; for (let i = 1; i < P.length && P[i][0] <= s0 - 60; i++) top = P[i][1];
+            if (s0 + 60 < 0) top *= Math.max(0, 1 + (s0 + 60) * 0.62 / (P[0][1] / o.face));
+            if (h >= top + 23 - Math.max(0, q - o.wide - 0.1 * Math.max(0, s0 + 60) - 70) * o.side) return h;
+            const s = s0 + 60 * gnoise(c.x / 240, c.z / 240, S);
             if (s > far || s < -900 || q > 1100) return h;
             let v;
             if (s >= 0) { let i = 0; while (i < P.length - 2 && P[i + 1][0] <= s) i++; v = P[i][1] + (P[i + 1][1] - P[i][1]) * smooth(0, 1, (s - P[i][0]) / (P[i + 1][0] - P[i][0])) * 0.35 + (P[i + 1][1] - P[i][1]) * 0.65 * (s - P[i][0]) / (P[i + 1][0] - P[i][0]); }
@@ -187,7 +203,9 @@ export const OPS = {
             let v = u < 1 ? o.h * (1 - dpow(u, 1.2)) : -1e3;
             for (const p of o.humps) { const e = hypot(dx - p[0], dz - p[1]) / p[3]; if (e < 1) v = Math.max(v, p[2] * (1 - dpow(e, 1.7) * 0.75) * smooth(1, 0.55, e)); }
             v += 60 * gnoise(c.x / 330, c.z / 330, S + 1) * smooth(0, 200, v);
-            const e = d / o.crown[1] * (1 + 0.55 * gnoise(c.x / 80, c.z / 80, S + 2)); v += (o.crown[0] - o.h) * smooth(1, 0.62, e) * (0.8 + 0.5 * gnoise(c.x / 60, c.z / 60, S + 3));
+            if (d < o.crown[1] * 2.3) {
+                const e = d / o.crown[1] * (1 + 0.55 * gnoise(c.x / 80, c.z / 80, S + 2)); v += (o.crown[0] - o.h) * smooth(1, 0.62, e) * (0.8 + 0.5 * gnoise(c.x / 60, c.z / 60, S + 3));
+            }
             const k = v - h;
             return k > 0 ? h + k * smooth(0, 60, k) : h;
         };
@@ -198,6 +216,7 @@ export const OPS = {
         return (h, c) => {
             const B = P.box; if (c.x < B[0] - 1000 || c.x > B[2] + 1000 || c.z < B[1] - 1000 || c.z > B[3] + 1000) return h;
             pathMean(P, c.wx, c.wz, pt);
+            const wide = 1 - pt.d / (pt.w * 1.8); if (wide <= 0 || h >= 52 + pt.level * wide) return h;
             const spur = gnoise(pt.t / 210 + 0.5 * gnoise(c.x / 260, c.z / 260, S), 0.4, S + 1), t = 1 - pt.d / (pt.w * (1 + 0.8 * spur)); if (t <= 0) return h;
             const n = abs(gnoise(pt.t / 150 + 0.9 * gnoise(c.x / 210, c.z / 210, S + 3), pt.d / 900, S + 4)) * 1.9;   // (ravines between the spurs)
             const v = 60 * (0.42 - Math.min(1, n)) * smooth(0.02, 0.3, t) * smooth(1, 0.78, t) + pt.level * (0.45 * t + 0.55 * dpow(t, 2)) + 26 * gnoise(pt.t / 55, 0.7, S + 2) * smooth(0.75, 1, t), k = v - h;
@@ -223,7 +242,7 @@ export const OPS = {
         const P = smoothPath(o.path), pt = {}, m = o.ease + 80;
         return (h, c) => {
             const B = P.box; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
-            pathAt(P, c.x + (o.even ? 0 : c.jx), c.z + (o.even ? 0 : c.jz), pt); const k = smooth(pt.w + o.ease, pt.w, pt.d);
+            pathMean(P, c.x + (o.even ? 0 : c.jx), c.z + (o.even ? 0 : c.jz), pt); const k = smooth(pt.w + o.ease, pt.w, pt.d);
             return k > 0 ? h + (pt.level - h) * k : h;
         };
     },
@@ -378,7 +397,7 @@ export function compile(D) {
     }
     function ground(x, z) {
         if (x > D.R || x < -D.R || z > D.R || z < -D.R) return -26;
-        let h = relief(x, z), inLake = false;
+        let h = relief(x, z), inLake = false, shoreK = 1;
         // the lakes: a bowl under the level, a shore that stands just clear of it
         for (const l of lakes) {
             const dx = x - l.x, dz = z - l.z;
@@ -391,7 +410,7 @@ export function compile(D) {
                 h = bed;
             } else if (s < e) {
                 const shore = l.level + 0.25 + s * (l.hot ? 0.12 : 0.045), k = smooth(0, e, s);
-                h = shore + (h - shore) * k;
+                h = shore + (h - shore) * k; shoreK = Math.min(shoreK, smooth(0, 12, s));
             }
         }
         for (const r of rivers) {
@@ -400,13 +419,15 @@ export function compile(D) {
             pathAt(r.P, x, z, pt);
             const w = pt.w, d = pt.d;
             if (d > 400) continue;
-            if (d < w) { const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (h < pt.level - r.depth) h = h; continue; }
+            if (d < w) { const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (D.whole && !inLake && h < bed) h += (bed - h) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; continue; }
             // (a river leaving a lake has no banks in it)
             if (inLake) continue;
             // the banks: just above the water, a flat strip, then the walls
             const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, s2 = s + 13 * gnoise(x / 60, z / 60, S0 + 12) + 6 * gnoise(x / 23, z / 23, S0 + 13);
             const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;
             if (h > lim) h = lim + (h - lim) * smooth(230, 400, d);
+            // (whole: the built-up bank ends little by little, where the land falls away under the river and where it meets a lake)
+            else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; }
             else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
         }
         // the strips: level ground, held clear of what flies over either end

@@ -1184,6 +1184,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         const share = k => n[k] / land; check("the Blank has rock, scree, grass and forest, walls of rock and soft flats", share("rock") > 0.33 && share("rock") < 0.44 && share("grass") > 0.2 && share("wood") > 0.2 && share("scree") > 0.03 && bare / sheer > 0.97 && soft / flat > 0.97,
             Object.keys(n).map(k => `${k} ${(share(k) * 100).toFixed(1)}%`).join(", ") + `; walls ${(bare / sheer * 100).toFixed(0)}% rock, flats ${(soft / flat * 100).toFixed(0)}% soft`);
+        // a cliff may be steep, but the ground is never broken: nowhere on the island a step of over 2 m within 2 cm, which one would fall through on foot
+        {
+            const R = B.D.R, bad = []; let steep = 0;
+            for (const f of [(u, v) => C.ground(u, v), (u, v) => C.ground(v, u)]) for (let v = -R + 7; v < R; v += 40) for (let u = -R + 4, h0 = f(-R, v); u <= R; u += 4) {
+                const h1 = f(u, v), was = h0; h0 = h1; if (Math.abs(h1 - was) < 5) continue; steep++;
+                let a = u - 4, b = u, ha = was, hb = h1; while (b - a > 0.02) { const m = (a + b) / 2, h = f(m, v); if (Math.abs(h - ha) > Math.abs(hb - h)) { b = m; hb = h; } else { a = m; ha = h; } }
+                if (Math.abs(hb - ha) > 2) bad.push(`${Math.abs(hb - ha).toFixed(1)} m at ${Math.round(a)}, ${v}`);
+            }
+            check("the Blank's ground is nowhere broken", !bad.length && steep > 1000, bad.slice(0, 5).join("; ") || `${steep} steep places looked at closely, no step of over 2 m`);
+        }
         // no tree on bare rock, no fallen stone on a strip, a path or where the herds stand
         let trees = 0, onRock = 0, stones = 0; const bad = [], STONE = new Set(["boulder_granite_a", "boulder_granite_b"]);
         for (const [x, z] of [[-2112, 704], [704, -1408], [2112, 0], [2816, -2816], [704, 2112], [-704, -2816]]) {

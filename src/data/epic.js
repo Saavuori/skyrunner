@@ -10,6 +10,8 @@
 // An island:
 //   at, R, top   its middle in the home frame, a radius (m) that holds all its land, and about how high it is
 //   seed         of its own noise
+//   whole        true: no sudden steps where its building blocks, rivers and lakes meet (the other islands still have some: mending
+//                them moves their ground)
 //   relief       the ground, built up in order (world/epic.js OPS says what each does):
 //     coast      ring [bearing, shore radius, cliff height]: the shelf under the sea, the beach, the coastal lowland
 //     crown      ring [bearing, radius, height] round (x, z): a caldera's rim, down to the shore outside and to
@@ -222,7 +224,7 @@ export const ISLES = [
 
     },
     {
-        key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin",
+        key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin", whole: true,
         land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6], [-2130, -1200, 300, 0.8]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
         blurb: "every chart leaves it white, with one note: no soundings",
         at: [58000, -14000], R: 6500, top: 1290, seed: 5603,

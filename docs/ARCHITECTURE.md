@@ -334,7 +334,8 @@ for 200 km round the chain) and the chain runs the other way, so nothing that ex
 in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin, crack, tilt, dome, crest, edge, bench,
 table, ridge, cut, plate) that takes the height so far and returns the next. The point is first pushed about by three
 scales of noise, so no ridge runs true. Then the lakes, rivers and strips are cut in, so the water, the strips, the
-mesh and the wheels agree. About 3 µs a point. `water(x, z)` is the fresh water's level or null. `woodsAt` says how
+mesh and the wheels agree. With `whole: true` (The Blank) the blocks, rivers and lakes run into each other without sudden
+steps; the other islands still have some. About 3 to 5 µs a point. `water(x, z)` is the fresh water's level or null. `woodsAt` says how
 thick the forest stands; the scatter places trees by it and the far ground is drawn as canopy by it.
 
 **Places**: every strip is a place object like a chain island's (`id`, `name`, `x`, `z`, `R`, `rw`, `wind`), with `epic`
