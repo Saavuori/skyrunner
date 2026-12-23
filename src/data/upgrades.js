@@ -3,10 +3,10 @@
 // level does to the aircraft's numbers, and what each level looks like on the plane (plane/upgrades.js draws it).
 //   scale: per level, multiplies the number by (1 + scale × level)   add: per level, adds add × level
 // The numbers are those of BASE in aircraft.js (span is the wing's length, 1 = stock).
-export const VERSION = 2;
+export const VERSION = 3;
 
 export const UPGRADES = [
-    { id: "engine", name: "Engine", desc: "+18% thrust: shorter take-offs, faster climbs and cruise.", cost: [150, 300, 500, 800, 1200], scale: { thrust: 0.18 },
+    { id: "engine", name: "Engine", desc: "+6% thrust: shorter take-offs and faster climbs.", cost: [150, 300, 500, 800, 1200], scale: { thrust: 0.06 },
         looks: ["Exhaust stacks", "A chin air scoop and a red spinner", "Cooling louvres on the cowl", "Chrome exhausts and spinner", "A gold nose band and spinner"] },
     { id: "tank", name: "Fuel tank", desc: "+25% fuel capacity per level.", cost: [120, 240, 400, 650, 1000], scale: { cap: 0.25 },
         looks: ["Small tip tanks", "Full-size tip tanks", "Gold tip tanks", "Drop tanks under the wings", "Gold drop tanks"] },
