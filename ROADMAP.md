@@ -35,6 +35,12 @@ The trees looked too much alike: a few models at nearly one size, mixed evenly e
   trunks keep to clearings and edges. On the authored islands, the island chain and the generated world.
 - **Leaves:** smaller on the rainforest tree, the broadleaf and the oak. Crowns are darker inside, underneath and towards the rim, near
   and far alike. Each kind has its own green, and one tree in many is in flower.
+- **The same colour near and far:** each tree's own colour (its leaves', its wood's, its flowers') is worked out once
+  (`world/flora.js plantColour()`) and given to its models and its far picture alike. Far trees in flower no longer glow white, and a
+  stand on the authored islands keeps its shade of green when its trees become models. The tests hold every far picture within 15% of
+  its full model's brightness.
+- **Bark:** the pale kinds were chalk white in the sun; now grey-brown, dark in the furrows, mossy down one side.
+- **Cheaper far trees:** a far tree's card is drawn no bigger than its picture.
 - **Places:** no plant has moved: only which tree stands there, and how large, has changed. On the generated world a tree over 26 m
   keeps clear of the approaches for 1,100 m instead of 600.
 - `tests/fixtures/determinism.json` was recorded again for it (kinds and sizes of plants).

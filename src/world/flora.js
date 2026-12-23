@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, length, max, min, mix, normalize, select, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, dot, float, int, length, max, min, mix, normalize, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { SHADOWS, lightU } from "../render/sky.js";
@@ -51,14 +51,14 @@ function batchPool(band, L) {
     }
     return {
         meshes: [...meshes.values()],
-        add(kind, m, c, F, i, bloom) {
+        add(kind, m, leaf, wood) {
             const h = [];
             for (const [mk, bm] of meshes) {
                 const gid = geo.get(mk).get(kind);
                 if (gid === undefined) continue;
                 if (bm.userData.live >= bm.maxInstanceCount) { FL.full = true; continue; }
                 const id = bm.addInstance(gid);
-                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, bloom && bm.material.alphaTest > 0 ? bloom : c);
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, bm.material.alphaTest > 0 ? leaf : wood);
                 h.push([bm, id]);
             }
             return h;
@@ -117,7 +117,7 @@ function impostorMesh() {
     const arr = impostorArray("", lit ? "imp" : "impFlat"), nArr = lit ? impostorArray(".normal", false) : null;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
-    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, tints: LOOK_NEW });
+    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: true });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW;
     scene.add(mesh);
@@ -166,8 +166,9 @@ export function impostorGeometry() {
     return g;
 }
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
-// density, gain } that say where they show (tints: each tree its own colour, TREE_TINTS). Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
-// aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`)
+// density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
+// aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
+// and its wood are multiplied by, the same as its model's)
 export function impostorMaterial(arr, nArr, U) {
     const { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain } = U;
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
@@ -185,7 +186,7 @@ export function impostorMaterial(arr, nArr, U) {
     // which picture: the front where you look at the plant's front or back, the side where you look across it
     const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
     const vFront = varying(smoothstep(0.45, 0.8, abs(cf))), vFlipF = varying(step(cf, 0)), vFlipS = varying(step(cs, 0));
-    const vLayer = varying(aQ.x), vTint = varying(aQ.z);
+    const vLayer = varying(aQ.x);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
     const pick = (A, flipNormal) => Fn(() => {
@@ -198,10 +199,11 @@ export function impostorMaterial(arr, nArr, U) {
     })();
     const look = pick(arr, false);
     // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
-    // (one in flower: its leaves, not its wood, in the flowers' colour)
-    const bloom = step(1.5, vTint), petal = select(vTint.lessThan(2.5), vec3(...BLOOMS[0]), select(vTint.lessThan(3.5), vec3(...BLOOMS[1]), vec3(...BLOOMS[2])));
-    const inFlower = mix(vec3(1), petal, bloom.mul(smoothstep(1.05, 1.5, look.g.div(max(look.r, 0.001)))));
-    m.colorNode = vec4(look.rgb.mul(inFlower).mul(uGain).mul(U.tints ? mix(vec3(...TREE_TINTS[0]), vec3(...TREE_TINTS[1]), clamp(vTint.mul(2), 0, 1)).add(vec3(...TREE_TINTS[2]).sub(vec3(...TREE_TINTS[1])).mul(clamp(vTint.mul(2).sub(1), 0, 1))) : mix(0.9, 1.15, vTint)), 1);
+    // (the leaves are what is greener than it is red, or a flame tree's red: they and the wood each have the tree's own
+    // colour. One in flower, its leaves many times as bright: only what is surely a leaf, not the moss on its bark)
+    const vL = U.own ? varying(attribute("aL", "vec4")) : null, gr = look.g.div(max(look.r, 0.001)), petals = vL ? step(3, vL.x) : 0;
+    const leafy = vL ? max(smoothstep(mix(1.1, 1.5, petals), mix(1.35, 1.7, petals), gr), smoothstep(0.5, 0.62, gr).oneMinus()) : null;
+    m.colorNode = vec4(look.rgb.mul(uGain).mul(vL ? mix(vec3(vL.w), vL.xyz, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
     // (in the shadow of the hills it doesn't)
     m.emissiveNode = leafGlow(0.3).mul(inLandLight(m, C, false, true));
@@ -230,7 +232,7 @@ function rebuildImpostors() {
         const F = is.flora;
         for (let i = 0; i < F.n; i++, k++) {
             P[k * 4] = F.x[i]; P[k * 4 + 1] = F.y[i]; P[k * 4 + 2] = F.z[i]; P[k * 4 + 3] = I.size[F.kind[i]] * F.s[i];
-            Qa[k * 4] = F.kind[i]; Qa[k * 4 + 1] = F.yaw[i]; Qa[k * 4 + 2] = farTint(F.kind[i], F.tint[i]); Qa[k * 4 + 3] = F.keep[i];
+            Qa[k * 4] = F.kind[i]; Qa[k * 4 + 1] = F.yaw[i]; Qa[k * 4 + 2] = F.tint[i]; Qa[k * 4 + 3] = F.keep[i];
         }
     }
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
@@ -245,7 +247,7 @@ function rebuildImpostors() {
 // ---------- islands ----------
 // (ownImpostors: an owner whose far plants something else draws: the authored islands' chunks, world/epicland.js, which
 // also give their plants' middle height, midY, and how far off they are models, reach)
-// L: world/scatter.js's lists; the island keeps them in typed arrays with a 64 m cell index
+// L: world/scatter.js's lists (col: its plants' colours, plantColour(), where an owner has its own); the island keeps them in typed arrays with a 64 m cell index
 export function floraAdd(is, L) {
     const n = L.x.length, F = { n, x: Float32Array.from(L.x), y: Float32Array.from(L.y), z: Float32Array.from(L.z), s: Float32Array.from(L.s), yaw: Float32Array.from(L.yaw), lx: Float32Array.from(L.lx), lz: Float32Array.from(L.lz), kind: Uint8Array.from(L.kind), keep: Float32Array.from(L.keep), tint: Float32Array.from(L.tint), band: new Int8Array(n).fill(2), ids: new Array(n) };
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -269,15 +271,23 @@ export function floraDrop(is) {
     is.flora = null;
     if (FL.on && !is.ownImpostors) rebuildImpostors();
 }
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _w = new THREE.Color(), _e = new THREE.Euler();
 const Y = new THREE.Vector3(0, 1, 0);
-// a tree's own colour (src/data/surfaces.js TREE_TINTS), the same for its model and its impostor
-const treeTint = (t, c) => { const u = t * 2, a = TREE_TINTS[u < 1 ? 0 : 1], b = TREE_TINTS[u < 1 ? 1 : 2], f = u < 1 ? u : u - 1; return c.setRGB(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f); };
 // a plant in flower now and then (src/data/scenery.js BLOOM), by its own number: 0 not, else 1 + its colour's place in the list
-const BLOOMS = Object.values(BLOOM.colours), BLOOM_K = PLANT_NAMES.map(p => PLANTS[p].flower ? 1 + Object.keys(BLOOM.colours).indexOf(PLANTS[p].flower) : 0), _b = new THREE.Color();
+const BLOOMS = Object.values(BLOOM.colours), BLOOM_K = PLANT_NAMES.map(p => PLANTS[p].flower ? 1 + Object.keys(BLOOM.colours).indexOf(PLANTS[p].flower) : 0);
 export const bloomOf = (kind, tint) => tint > 1 - BLOOM.share ? BLOOM_K[kind] : 0;
-// a far plant's colour as its impostor is told it: its tint, or 1 + its flower's number
-export const farTint = (kind, tint) => { const b = bloomOf(kind, tint); return b ? 1 + b : tint; };
+// What a plant's own colour is multiplied by, into out at o: its leaves (three: its tint, src/data/surfaces.js TREE_TINTS,
+// yellower or darker, never two neighbours the same; or its flowers'), then its wood (one). Its models and its far picture
+// are given the same, so it keeps its colour from near to far. (stand: what the leaves of the trees round it are multiplied by)
+export function plantColour(kind, tint, out, o = 0, stand = null) {
+    const fl = bloomOf(kind, tint), t = tint;
+    if (fl) for (let c = 0; c < 3; c++) out[o + c] = BLOOMS[fl - 1][c];
+    else if (stand) for (let c = 0; c < 3; c++) out[o + c] = stand[c];
+    else if (LOOK_NEW) { const u = t * 2, a = TREE_TINTS[u < 1 ? 0 : 1], b = TREE_TINTS[u < 1 ? 1 : 2], f = u < 1 ? u : u - 1; for (let c = 0; c < 3; c++) out[o + c] = a[c] + (b[c] - a[c]) * f; }
+    else { out[o] = 0.86 + t * 0.2; out[o + 1] = 0.9 + t * 0.14; out[o + 2] = 0.86 + (1 - t) * 0.1; }
+    out[o + 3] = 0.88 + 0.2 * t;
+    return out;
+}
 // move plant i of island F to band b (0 near, 1 middle, 2 not drawn as a model)
 function setBand(F, i, b) {
     const old = F.band[i];
@@ -292,11 +302,8 @@ function setBand(F, i, b) {
     const band = b ? "mid" : "near";
     _q.setFromAxisAngle(Y, F.yaw[i]); _q2.setFromEuler(_e.set(F.lx[i], 0, F.lz[i])); _q.premultiply(_q2);
     _m.compose(_p.set(F.x[i], F.y[i], F.z[i]), _q, _s.setScalar(F.s[i]));
-    // a little colour per plant: yellower or darker, never two neighbours the same
-    const t = F.tint[i];
-    if (LOOK_NEW) treeTint(t, _c); else _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
-    const fl = bloomOf(F.kind[i], t);
-    F.ids[i] = P[band].add(F.kind[i], _m, _c, F, i, fl ? _b.setRGB(...BLOOMS[fl - 1]) : null);
+    _c.fromArray(F.col, i * 4);
+    F.ids[i] = P[band].add(F.kind[i], _m, _c, _w.setScalar(F.col[i * 4 + 3]));
     F.active.add(i); FL.stats[band]++;
 }
 // palms have no LOD1 worth drawing (decimated, their fronds go thin and half of them vanish): they are the full model

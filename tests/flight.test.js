@@ -3345,6 +3345,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             }
             if (pm.late) bad.push("plantMatch() took over 3 minutes");
             check("the impostors look like their models", bad.length === 0 && serr.length === 0, bad.length ? bad.join("; ") : `impostor against model: ${say.join("; ")}`);
+            // and against the full model, plain and in the colours of a tree in flower (which once glowed white far away): each
+            // kind's far picture within 15% of its near model's mean brightness
+            const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], far = {}, off = [];
+            for (const [what, tint] of [["plain", null], ["in flower", 0.999]]) {
+                const near = await sp.evaluate(t => Promise.race([window.__sky.plantMatch(null, 0, t), new Promise(ok => setTimeout(() => ok({ plants: {}, late: true }), 180000))]), tint);
+                if (near.late) off.push("plantMatch() took over 3 minutes");
+                for (const [p, [m, i]] of Object.entries(near.plants)) { const r = far[`${p}${tint ? " in flower" : ""}`] = lum(i.rgb) / lum(m.rgb); if (!(r > 0.85 && r < 1.15)) off.push(`${p} ${what}: ${r.toFixed(2)}×`); }
+            }
+            check("a tree far away is as bright as it is near", off.length === 0 && Object.keys(far).some(p => p.includes("flower")), off.length ? off.join("; ") : Object.entries(far).map(([p, r]) => `${p} ${r.toFixed(2)}×`).join("; "));
         }
         await sp.close();
     }

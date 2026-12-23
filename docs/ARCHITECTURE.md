@@ -355,6 +355,10 @@ worker whenever the sun has moved about 0.7°; ground, trees, water, mist and an
 the crater lies in shadow until the sun clears the rim. Trees: chunks of 704 m, each one instanced draw of impostors
 (sorted so that drawing the first k thins them evenly); chunks near the camera also hand their plants to `flora.js`
 (`ownImpostors`) and their undergrowth to `biomeflora.js`, so near models share the chain islands' batches.
+Every island plant's own colour comes from `flora.js plantColour()` (four numbers: its leaves' or flowers', and its
+wood's; an authored island gives its stands' greens, `epicland.js standGreen()`), kept in the list's `col` and given to
+the batches (`setColorAt`) and to the impostors (attribute `aL`) alike, so a tree keeps its colour from near to far; `tests/shots.js`
+scenes 283 to 285 show each kind near, middle and far side by side. A card is cut to what its pictures fill (`cardCorner()`).
 `tallHaze` thins the haze by how much of the line of sight is above it, which is why the peaks float over the
 horizon from Home Key.
 

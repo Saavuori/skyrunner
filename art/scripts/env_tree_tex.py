@@ -151,10 +151,14 @@ def make_north():
 
 def make_bark():
     n = 512; out = []
-    # smooth and pale: faint rings, grey-green lichen
-    ring = spectral(n, 911, 1.6, 2, 60, aniso=(0, 6)); h = ring * 0.0016 + spectral(n, 912, 2, 2, None) * 0.0015
-    c = palette(spectral(n, 913, 2, 1, 30), [(0, '#7d766a'), (0.5, '#a09a8c'), (1, '#bdb8aa')]) * (0.94 + 0.06 * ring)[..., None]
-    c = lerp(c, col('#8a9a78'), sstep(0.6, 0.75, spectral(n, 914, 1.8, 4, 60)) * 0.28); c = lerp(c, col('#5c5648'), sstep(0.76, 0.9, spectral(n, 915, 2, 5, 30)) * 0.25)
+    # smooth and the palest: grey-brown, faint rings and shallow furrows, green with moss down one side (u is once round the
+    # trunk). In the sun the game shows a colour far lighter than it is here: nothing in it is lighter than a mid grey
+    ring = spectral(n, 911, 1.6, 2, 60, aniso=(0, 6)); f = spectral(n, 916, 1.5, 3, 80, aniso=(np.pi / 2, 0.1)).T; cr = 1 - sstep(0.24, 0.44, f)
+    h = ring * 0.0014 + spectral(n, 912, 2, 2, None) * 0.0015 - cr * 0.0028
+    c = palette(spectral(n, 913, 2, 1, 30), [(0, '#4b4437'), (0.5, '#625a4b'), (1, '#787060')]) * (0.92 + 0.08 * ring)[..., None]
+    c = lerp(c, col('#747c63'), sstep(0.62, 0.78, spectral(n, 914, 1.8, 4, 60)) * 0.35)
+    side = 0.5 + 0.5 * np.cos((np.arange(n) + 0.5) / n * 2 * np.pi)[None, :]; c = lerp(c, col('#46552a'), sstep(0.62, 1.05, side + 0.45 * (spectral(n, 917, 2, 1, 24) - 0.5)) * 0.62)
+    c = lerp(c, col('#2c261c'), cr * 0.6)
     out.append((c, h, 0.8))
     # brown and furrowed
     f = spectral(n, 921, 1.5, 3, 90, aniso=(np.pi / 2, 0.12)).T; pl = sstep(0.36, 0.56, f); h = pl * 0.006 + spectral(n, 922, 2, 2, None) * 0.0015
@@ -167,7 +171,7 @@ def make_bark():
     out.append((c, h, 0.95))
     # dead wood: silver, long cracks, brown rot
     f = spectral(n, 941, 1.4, 4, 120, aniso=(np.pi / 2, 0.06)).T; cr = 1 - sstep(0.2, 0.3, f); h = f * 0.003 - cr * 0.004
-    c = palette(f, [(0, '#6e675d'), (0.5, '#99928a'), (1, '#b9b3a9')]); c = lerp(c, col('#2c251d'), cr * 0.75); c = lerp(c, col('#6a4c30'), sstep(0.7, 0.86, spectral(n, 943, 2, 1, 12)) * 0.5)
+    c = palette(f, [(0, '#48423a'), (0.5, '#69635b'), (1, '#827c73')]); c = lerp(c, col('#241e17'), cr * 0.75); c = lerp(c, col('#6a4c30'), sstep(0.7, 0.86, spectral(n, 943, 2, 1, 12)) * 0.5)
     out.append((c, h, 0.85))
     cc = np.concatenate([q[0] for q in out], 1); nn = np.concatenate([normal_from_height(q[1], n / 1.0) for q in out], 1); ao = np.concatenate([cavity_ao(q[1] * 100, (2, 6), 8) for q in out], 1)
     return save_set('bark_trees', cc * (0.8 + 0.2 * ao)[..., None], nn, ao, np.concatenate([np.full((n, n), q[2]) for q in out], 1), quality=85)

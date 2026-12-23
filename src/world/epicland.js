@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, dot, exp, float, fract, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { save } from "../progress.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, farTint, floraAdd, floraDrop, impostorGeometry, impostorMaterial } from "./flora.js";
+import { FL, floraAdd, floraDrop, impostorGeometry, impostorMaterial, plantColour } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
@@ -365,18 +365,24 @@ function tilesFrame(V, cam) {
 function woodsMaterial(V) {
     if (V.woods || !FL.on) return V.woods;
     const T = V.T, tr = T.trees, U = V.U;
-    V.wu = { mesh: uniform(tr.mesh), whole: uniform(tr.mesh), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1.2, 1.22, 0.95)) };
+    V.wu = { mesh: uniform(tr.mesh), whole: uniform(tr.mesh), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1, 1, 1)), own: true };
     V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)).mul(smoothstep(tr.imp, tr.imp * 0.72, d)).mul(V.wu.density);
     const m = impostorMaterial(FL.imp.arr, FL.imp.nArr, V.wu), C = attribute("aP", "vec4");
-    // no two hillsides the same green: some stands yellower and paler, some deep and blue
-    const T1 = texture(noiseTex, C.xz.sub(U.at).div(560)).r, T2 = texture(noiseTex, C.xz.sub(U.at).div(97)).g, one = attribute("aQ", "vec4").z, stand = mix(vec3(0.74, 0.86, 0.78), vec3(1.42, 1.28, 0.8), smoothstep(0.3, 0.72, T1.mul(0.5).add(T2.mul(0.5)).add(one.sub(0.5).mul(0.3)))),
-        // and crown by crown: here a dark one, there one in new leaf, gold or copper
-        green = stand.mul(one.mul(0.5).add(0.76)).mul(mix(vec3(1), vec3(1.5, 1.22, 0.62), smoothstep(0.9, 0.96, fract(one.mul(17.3))))).mul(mix(vec3(1), vec3(1.55, 0.86, 0.6), smoothstep(0.975, 0.985, fract(one.mul(31.7)))));
-    m.colorNode = m.colorNode.mul(vec4(varying(green.mul(lightAt(U, C.xz))), 1));
+    m.colorNode = m.colorNode.mul(vec4(vec3(varying(lightAt(U, C.xz))), 1));
     m.hazeNode = tallHaze; dull(m, 0.12);
     V.woods = m;
     return m;
 }
+// No two hillsides the same green: some stands yellower and paler, some deep and blue; and crown by crown: here a dark one,
+// there one in new leaf, gold or copper. x, z: from the island's middle; t: the tree's own number
+const _n = [0, 0], _g = [0, 0, 0], sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function standGreen(x, z, t) {
+    const n1 = noiseTex.userData.at(x / 560, z / 560, _n)[0], n2 = noiseTex.userData.at(x / 97, z / 97, _n)[1], f = sm(0.3, 0.72, n1 * 0.5 + n2 * 0.5 + (t - 0.5) * 0.3);
+    const k = 0.86 + 0.3 * t, gold = sm(0.9, 0.96, t * 17.3 % 1), red = sm(0.975, 0.985, t * 31.7 % 1);
+    for (let c = 0; c < 3; c++) _g[c] = k * STAND[0][c] * (1 + (STAND[1][c] / STAND[0][c] - 1) * f) * (1 + (STAND[2][c] - 1) * gold) * (1 + (STAND[3][c] - 1) * red);
+    return _g;
+}
+const STAND = [[0.8, 0.93, 0.72], [1.53, 1.38, 0.74], [1.5, 1.22, 0.62], [1.55, 0.86, 0.6]];
 const COUNT = (tr, d) => { const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return (1 + (tr.thin - 1) * s(tr.full, tr.imp * 0.6, d)) * (1 - s(tr.imp * 0.72, tr.imp, d)) * tr.density; };
 function chunksFrame(V, cam) {
     if (!FL.on || !woodsMaterial(V)) return;
@@ -409,18 +415,19 @@ function chunkIn(V, c, r) {
     if (V.dead) return;
     c.state = "ready";
     if (!r || !r.n || !FL.on) { c.n = 0; if (r && r.n && !FL.on) { V.chunks.delete(c.id); } return; }
-    const n = c.n = r.n, X = V.isle.X, Z = V.isle.Z, P = new Float32Array(n * 4), Q = new Float32Array(n * 4), K = new Float32Array(n), size = FL.imp.size;
+    const n = c.n = r.n, X = V.isle.X, Z = V.isle.Z, P = new Float32Array(n * 4), Q = new Float32Array(n * 4), L = new Float32Array(n * 4), K = new Float32Array(n), size = FL.imp.size;
     let lo = 1e9, hi = -1e9;
     for (let i = 0; i < n; i++) {
+        plantColour(r.kind[i], r.tint[i], L, i * 4, standGreen(r.x[i], r.z[i], r.tint[i]));
         r.x[i] += X; r.z[i] += Z;
         P[i * 4] = r.x[i]; P[i * 4 + 1] = r.y[i]; P[i * 4 + 2] = r.z[i]; P[i * 4 + 3] = size[r.kind[i]] * r.s[i];
-        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = farTint(r.kind[i], r.tint[i]); Q[i * 4 + 3] = r.keep[i];
+        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i];
         if (r.y[i] < lo) lo = r.y[i]; if (r.y[i] > hi) hi = r.y[i];
     }
     if (r.under) for (let i = 0; i < r.under.x.length; i++) { r.under.x[i] += X; r.under.z[i] += Z; }
-    c.midY = (lo + hi) / 2 + 8; c.halfY = (hi - lo) / 2 + 12; c.L = r; c.U = r.under;
+    r.col = L; c.midY = (lo + hi) / 2 + 8; c.halfY = (hi - lo) / 2 + 12; c.L = r; c.U = r.under;
     const g = impostorGeometry();
-    g.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute("aQ", new THREE.InstancedBufferAttribute(Q, 4)); g.setAttribute("aN", new THREE.InstancedBufferAttribute(K, 1));
+    g.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute("aQ", new THREE.InstancedBufferAttribute(Q, 4)); g.setAttribute("aN", new THREE.InstancedBufferAttribute(K, 1)); g.setAttribute("aL", new THREE.InstancedBufferAttribute(L, 4));
     g.instanceCount = 0;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.midY, c.z), Math.hypot(CHUNK * 0.71, c.halfY + 40));
     const me = new THREE.Mesh(g, V.woods); me.name = "epic woods"; me.frustumCulled = true; me.visible = false; me.receiveShadow = false;
