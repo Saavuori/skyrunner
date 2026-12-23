@@ -1,0 +1,118 @@
+{
+ "name": "wader_standing",
+ "version": 1,
+ "family": "sights",
+ "what": "a small shore bird on quick legs, 16 cm (nodes leg_L, leg_R)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.164,
+ "size_m": [
+  0.068,
+  0.163,
+  0.268
+ ],
+ "bounding_radius_m": 0.145,
+ "bounding_centre_gltf": [
+  0.0,
+  0.0822,
+  0.0111
+ ],
+ "footprint_radius_m": 0.145,
+ "bounds_gltf": {
+  "min": [
+   -0.034,
+   0.0004,
+   -0.123
+  ],
+  "max": [
+   0.034,
+   0.1639,
+   0.1453
+  ]
+ },
+ "lods": [
+  {
+   "file": "wader_standing_lod0.glb",
+   "node": "wader_standing_LOD0",
+   "triangles": 1511,
+   "vertices": 1200,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "leg_L",
+    "leg_R"
+   ]
+  },
+  {
+   "file": "wader_standing_lod1.glb",
+   "node": "wader_standing_LOD1",
+   "triangles": 91,
+   "vertices": 95,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "leg_L",
+    "leg_R"
+   ],
+   "share_of_lod0": 0.06
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 8,
+  "cull_m": 80,
+  "lod1_to_m": 80,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "beach"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 1.0,
+  "align": "yaw",
+  "contact_shade": true
+ },
+ "animation": "leg_L and leg_R swing about glTF X, 35 degrees, opposite each other, six steps a second as it runs",
+ "pivots_gltf": {
+  "leg_L": [
+   0.012,
+   0.085,
+   -0.0
+  ],
+  "leg_R": [
+   -0.012,
+   0.085,
+   -0.0
+  ]
+ }
+}

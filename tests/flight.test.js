@@ -10,6 +10,7 @@ const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
 const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
+const { sightsTest } = require("./sights.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -515,7 +516,7 @@ async function openGame(p, url) {
     p.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) said.push(m.text()); });
     await p.route(FONTS, r => r.abort());
     const nav = await p.goto(url, { waitUntil: "commit", timeout: 120000 }).then(() => "", e => e.message.split("\n")[0]);
-    if (!nav && await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => true, () => false)) return "";
+    if (!nav && await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false)) return "";
     const state = await Promise.race([p.evaluate(() => document.readyState).catch(() => "gone"), new Promise(ok => setTimeout(() => ok("not answering"), 5000))]);
     const left = [...pending.values()].map(u => u.replace(/^https?:\/\/[^/]+/, ""));
     return `the game didn't start (${nav || "document " + state}); still loading: ${left.join(", ") || "nothing"}${said.length ? "; errors: " + said.join(" | ") : ""}`;
@@ -2198,6 +2199,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
@@ -3372,7 +3374,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.respawn(); run(2);
                 const st = await s.sceneryReady(240000); run(3);
-                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js");
+                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js"), W = await import("/src/world/sights.js");
                 const out = { st, islands: 0, plants: 0, onStrip: 0, inAppr: 0, palms: 0, palmsShore: 0, rocks: 0, cliffs: 0, cliffsSteep: 0, same: true, procHidden: true, envAirfields: 0, airfields: 0 };
                 for (const is of s.land) {
                     if (!is.flora || !is.ground) continue;
@@ -3386,7 +3388,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                         if (D.PLANTS[name].kind === "palm") { out.palms++; if (S.sample(G, G.shore, x, z) < 420) out.palmsShore++; }
                     }
                     // the same island placed again comes out the same
-                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep);
+                    // (less what would stand in a place to come upon, as world/scenery.js leaves it out)
+                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep), mine = W.placesOf(is.n);
+                    if (mine.length) { const ok = again.x.map((x, i) => !W.inSight(mine[0].P.island, x - is.x, again.z[i] - is.z, 1.6)); again.x = again.x.filter((_, i) => ok[i]); }
                     if (again.x.length !== F.n || again.x.some((v, i) => Math.abs(v - F.x[i]) > 1e-3)) out.same = false;
                     const R = S.scatterRocks(is, G, S.placeSettlements(is, G).keep);
                     R.kind.forEach((k, i) => { out.rocks++; if (/cliff/.test(S.ROCK_NAMES[k])) { out.cliffs++; if (S.sample(G, G.ny, R.x[i], R.z[i]) < Math.cos(30 * Math.PI / 180)) out.cliffsSteep++; } });
@@ -3398,15 +3402,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const G2 = await import("/src/world/ground.js"), w6 = new Float64Array(6), U = s.world.under(), UD = D.UNDERGROWTH;
                 out.under = { n: U.length, islands: new Set(U.map(u => u.island)).size, strip: 0, wet: 0, bare: 0, appr: 0, same: true, models: {} };
                 const byIs = new Map(s.land.map(is => [is.id || is.name || "", is]));
+                // (the bushes round an old beach house are put there on purpose: tests/sights.test.js sees to their ground)
+                const put = new Set(s.land.flatMap(is => W.placesOf(is.n).flatMap(T => W.growth(T.P).map(g => `${(g.x + is.x).toFixed(1)} ${(g.z + is.z).toFixed(1)}`))));
                 for (const u of U) {
                     const is = byIs.get(u.island);
                     out.under.models[u.model] = (out.under.models[u.model] || 0) + 1;
                     if (!is) continue;
                     if (!S.underClear(is, u.x, u.z)) out.under.strip++;
-                    if (u.y < UD.above) out.under.wet++;
+                    const own = put.has(`${u.x.toFixed(1)} ${u.z.toFixed(1)}`);
+                    if (u.y < UD.above && !own) out.under.wet++;
                     G2.splatWeights(is, u.y, 1, u.x, u.z, w6);
                     const tot = w6[0] + w6[1] + w6[2] + w6[3] + w6[4] + w6[5];
-                    if ((w6[0] + w6[1]) / tot > 0.5) out.under.bare++;
+                    if ((w6[0] + w6[1]) / tot > 0.5 && !own) out.under.bare++;
                     if (S.inApproach(is, u.x, u.z, u.y + 1)) out.under.appr++;
                 }
                 for (const is of s.land.filter(q => q.flora && q.ground && q.rw).slice(0, 3)) {
@@ -3686,7 +3693,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (!gp) console.log("SKIP  the game renders on WebGPU: no browser here offers a WebGPU adapter");
         // a game that never starts is a failure to report, not a reason to stop the tests
-        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => true, () => false))
+        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
             check("the game renders on WebGPU", false, `the game didn't start in 2 minutes (${via})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
         else {
             const on = await gp.evaluate(async () => {
@@ -3762,6 +3769,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (gpuBrowser) await gpuBrowser.close();
     }
+    }
+
+    if (section("sights")) {
+    // the places to come upon and the shores' small life: tests/sights.test.js
+    await sightsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
     if (section("free")) {

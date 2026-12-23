@@ -65,6 +65,8 @@ import "./world/terrain.js";
 import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
 import * as finds from "./finds.js";
+import * as sights from "./world/sights.js";
+import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
 import { LIFE } from "./life/creatures.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
@@ -329,6 +331,8 @@ function frame0(now) {
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
     epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
+    // the places to come upon and the shores' small life (world/sightland.js)
+    sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
@@ -429,6 +433,7 @@ window.__sky.world = {
     cover: { info: groundCoverInfo, clumps: groundCoverClumps, on: setGroundCover, GC },
     // the home islands' undergrowth (world/scatter.js scatterUnder, drawn by world/biomeflora.js) and the streamed plants' state
     under: biomeFloraHomeItems, flora: BF,
+    sights: { ...sights, SL, info: sightsInfo, ready: sightsReady },
     follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {

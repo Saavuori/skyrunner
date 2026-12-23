@@ -278,6 +278,14 @@ The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden
 Veilcrown is drawn: a silhouette from home, the whole island close by
 the add-ons load and the post effects render on WebGPU
 models load on WebGPU (Draco, meshopt, KTX2, WebP)
+the places to come upon stand on their ground, clear of the strips, the ways in and the herds
+nobody is shut in or out of an old house
+the plants make way for the places, and nothing else on the islands moves
+the shores' animals keep to the shore and to the ground
+the places and animals keep to their triangles and draws
+the places are drawn: fine only near, and the crabs are out
+an aircraft that flies into an old house crashes
+without their file the places are neither seen nor solid
 free flying is the game as it opens, with every aircraft to pick on a new save
 every ordinary island is a place to start, and no hidden one is named
 aircraft take off and land in free flying

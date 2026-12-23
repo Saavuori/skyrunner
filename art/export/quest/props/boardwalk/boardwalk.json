@@ -1,0 +1,107 @@
+{
+ "name": "boardwalk",
+ "version": 1,
+ "family": "sights",
+ "what": "six metres of an old boardwalk on posts, 1.35 m over the water; the far end joins the next",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 1.9,
+ "size_m": [
+  1.184,
+  4.9,
+  6.0
+ ],
+ "bounding_radius_m": 3.891,
+ "bounding_centre_gltf": [
+  -0.0037,
+  -0.55,
+  -0.0
+ ],
+ "footprint_radius_m": 3.051,
+ "bounds_gltf": {
+  "min": [
+   -0.5956,
+   -3.0,
+   -3.0
+  ],
+  "max": [
+   0.5881,
+   1.9,
+   3.0
+  ]
+ },
+ "lods": [
+  {
+   "file": "boardwalk_lod0.glb",
+   "node": "boardwalk_LOD0",
+   "triangles": 366,
+   "vertices": 642,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "boardwalk_lod1.glb",
+   "node": "boardwalk_LOD1",
+   "triangles": 74,
+   "vertices": 112,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.2
+  },
+  {
+   "file": "boardwalk_lod2.glb",
+   "node": "boardwalk_LOD2",
+   "triangles": 58,
+   "vertices": 116,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.16
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 40,
+  "cull_m": 900,
+  "lod1_to_m": 900,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "water"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 1.0,
+  "align": "yaw",
+  "contact_shade": true
+ }
+}

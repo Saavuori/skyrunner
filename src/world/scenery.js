@@ -10,6 +10,8 @@ import { SCAN, dressLand, scanBark, scanMaterial, shadeTrees } from "./scangroun
 import { camera, renderer, scene } from "../render/graphics.js";
 import { save } from "../progress.js";
 import { wantAsset } from "../assets.js";
+import { growth, inSight, placesOf } from "./sights.js";
+import { KINDS as UNDER_KINDS } from "../data/biomes.js";
 
 // ---------- the island scenery from assets/env/: what to load, when, and putting it in the world ----------
 // world/vegetation.js builds each island's terrain (and its procedural palms and bushes) at once, then hands the island
@@ -120,11 +122,18 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
 function place(is, G) {
     const S = placeSettlements(is, G);
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
+    // what would stand in the way of a place to come upon (world/sights.js) is left out, after all the chances are drawn, so
+    // nothing else on the island moves; and the bushes and saplings round the place are put in
+    const mine = placesOf(is.n);
+    const leave = (L, m) => { if (!mine.length) return; const ok = L.x.map((x, i) => !inSight(mine[0].P.island, x - is.x, L.z[i] - is.z, m(i))); for (const k in L) L[k] = L[k].filter((_, i) => ok[i]); };
+    leave(plants, () => 1.6); leave(rocks, i => 1.5 * rocks.s[i]);
     is.scenery = { plants: plants.x.length, rocks: rocks.x.length, props: S.props.length, boats: S.boats.length, villages: S.villages.map(v => ({ x: Math.round(v.x), z: Math.round(v.z), houses: v.n })), landmarks: S.props.filter(p => p.landmark).map(p => ({ model: p.model, x: Math.round(p.x), z: Math.round(p.z) })) };
     floraAdd(is, plants);
     shadeTrees(is, G, plants);
     // the undergrowth (bushes, logs, stones, saplings), drawn with the streamed ground's (world/biomeflora.js)
     const under = scatterUnder(is, G, S.keep, (h, ny, x, z, out) => splatWeights(is, h, ny, x, z, out));
+    leave(under, () => 0.7);
+    for (const T of mine) for (const g of growth(T.P)) { under.x.push(g.x + is.x); under.y.push(g.y); under.z.push(g.z + is.z); under.s.push(g.s); under.yaw.push(g.yaw); under.kind.push(UNDER_KINDS.findIndex(k => k.model === g.model)); under.tint.push(Math.floor(g.tint * 256)); }
     is.scenery.under = under.x.length;
     biomeFloraHome(is, under);
     rocks.kind.forEach((k, i) => {

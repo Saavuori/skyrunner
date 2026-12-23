@@ -12,7 +12,7 @@ const path = require("path");
 // sections in the order of the whole run. The workflow's matrix has as many parts as this list
 const PARTS = [
     ["flight", "islands", "replay", "scene", "hub", "map", "epic", "deliveries", "bases"],
-    ["controls", "cameras", "balanced", "noscenery", "assets", "addons"],
+    ["controls", "cameras", "balanced", "noscenery", "assets", "addons", "sights"],
     ["director", "aircraft", "content", "world", "planet", "free"],
     ["stream", "saves", "menu", "phone", "nomodels", "settlements"],
     ["sea", "scenery"],

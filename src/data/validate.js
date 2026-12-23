@@ -26,8 +26,10 @@ import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
 import * as mode from "./mode.js";
+import * as sights from "./sights.js";
+import * as sightshapes from "./sightshapes.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, mode };
+export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -786,6 +788,35 @@ export function validateContent(C = CONTENT) {
         num("creatures.ESCORT.wake", K.ESCORT.wake, 100, 3000); num("creatures.ESCORT.most", K.ESCORT.most, 20, K.ESCORT.leave);
         for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); num(`${w}.pictures`, T.pictures, 0.25, 1); }
         if (K.TIERS.balanced && K.TIERS.high && (K.TIERS.balanced.share > K.TIERS.high.share || K.TIERS.balanced.skinned > K.TIERS.high.skinned)) bad("creatures.TIERS.balanced", "must draw no more than High");
+    }
+
+    // the places to come upon and the shores' small life
+    {
+        const G = C.sights, H = C.sightshapes.SHAPES, isle = (w, k) => { if (typeof k === "string" ? !C.epic.ISLES.some(I => I.key === k) : !Number.isInteger(k) || k < 0) bad(w, `${k} is not an island`); };
+        for (const [k, s] of Object.entries(H)) {
+            const w = `sightshapes.${k}`; if (!Array.isArray(s.tris) || !s.tris.length) bad(w, "has no levels of detail"); num(`${w}.r`, s.r, 0.005, 40); num(`${w}.top`, s.top, 0.005, 30);
+            s.solids.forEach((b, i) => { if (b.length !== 6 || b.some(v => !Number.isFinite(v)) || b[0] >= b[3] || b[1] >= b[4] || b[2] >= b[5]) bad(`${w}.solids[${i}]`, "is not a box"); });
+            s.floors.forEach((b, i) => { if (b.length !== 7 || b.some(v => !Number.isFinite(v)) || b[0] >= b[2] || b[1] >= b[3] || (b[6] !== 0 && b[6] !== 1)) bad(`${w}.floors[${i}]`, "is not a floor"); });
+        }
+        unique("sights.PLACES", G.PLACES.map(P => P.id)); unique("sights.SHORE", G.SHORE.map(L => L.id));
+        const pt = (w, p) => { if (!Array.isArray(p) || p.length !== 2) return bad(w, "is not a point"); num(w, p[0], -7000, 7000); num(w, p[1], -7000, 7000); };
+        for (const P of G.PLACES) {
+            const w = `sights.${P.id}`; isle(w, P.island); str(`${w}.name`, P.name); str(`${w}.story`, P.story); pt(`${w}.at`, P.at); num(`${w}.r`, P.r, 3, 60);
+            if (!P.pieces.length) bad(w, "has no pieces");
+            const most = [0, 0, 0];
+            P.pieces.forEach((p, i) => { const k = `${w}.pieces[${i}]`, s = H[p.model]; pt(k, p.at); num(`${k}.hdg`, p.hdg, 0, 360); if (!s) return bad(k, `${p.model} is not a model`); if (Math.hypot(p.at[0] - P.at[0], p.at[1] - P.at[1]) + Math.min(s.r, 12) > P.r + 4) bad(k, "stands outside its place"); most.forEach((_, l) => { most[l] += s.tris[Math.min(l, s.tris.length - 1)]; }); });
+            most.forEach((n, l) => { if (n > G.BUDGET.place[l]) bad(w, `${n} triangles at level ${l}: at most ${G.BUDGET.place[l]}`); });
+            if (P.path) { num(`${w}.path.w`, P.path.w, 0.4, 3); if (P.path.line.length < 2) bad(`${w}.path`, "needs two points"); P.path.line.forEach((p, i) => pt(`${w}.path.line[${i}]`, p)); }
+            if (P.grow) { num(`${w}.grow.from`, P.grow[2], 1, 40); num(`${w}.grow.to`, P.grow[3], P.grow[2], 60); int(`${w}.grow.n`, P.grow[4], 0, 40); }
+            if (P.tree && (!C.scenery.PLANTS[P.tree.model] || !P.pieces[P.tree.piece])) bad(`${w}.tree`, "is not one of the island's trees through one of the pieces");
+        }
+        for (const L of G.SHORE) {
+            const w = `sights.${L.id}`; isle(w, L.island); pt(`${w}.at`, L.at); num(`${w}.r`, L.r, 2, 80); int(`${w}.n`, L.n, 1, 40);
+            if (!G.LIFE[L.kind] || !G.DRAW.life[L.kind]) bad(w, `${L.kind} is not an animal`);
+            if (L.model && !H[L.model]) bad(w, `${L.model} is not a model`);
+            for (const k of ["where", "deep"]) if (L[k] && !(L[k][0] < L[k][1])) bad(`${w}.${k}`, "must rise");
+        }
+        if (!(G.DRAW.lod[0] < G.DRAW.lod[1] && G.DRAW.lod[1] < G.DRAW.far.balanced && G.DRAW.far.balanced <= G.DRAW.far.high)) bad("sights.DRAW", "distances must rise");
     }
 
     // which game this is, and a line for each aircraft in free flying's chooser
