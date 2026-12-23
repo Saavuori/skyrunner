@@ -35,7 +35,8 @@ Flown in VR, the aeroplanes felt short of power: full throttle, and still hard t
 | Twin Runner | 1,172 to 2,083 | 128 to 131 | 386 to 240 | 84 |
 
 - **Old saves:** the engine upgrade gives 6% a step instead of 18%, so an aircraft with all five climbs about as it did, or a little better.
-- **Tests:** the climb at best speed and slow with a notch of flap, the engine's heat in it, the upgrades on top of it, and full power with full flaps. The golden flights are recorded again, because every one of them flies with the engine.
+- **The automatic trim** (Arcade) winds in the fixed 240 Hz steps, not once a frame, so a take-off is the same at any frame rate.
+- **Tests:** the climb at best speed and slow with a notch of flap, the engine's heat in it, the upgrades on top of it, and full power with full flaps. The golden flights are recorded again, because every one of them flies with the engine. The slope check climbs 4% as well as 2% (2% now costs a stronger engine about 3%, not 5%), and the Tide Runner may leave the water after 80 m (it takes 114 m, before 150 or more).
 
 ## Free flying (23 December 2026)
 

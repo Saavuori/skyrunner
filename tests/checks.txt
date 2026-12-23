@@ -1,6 +1,7 @@
 take-off run
 same physics at any frame rate
 the same flight at 30, 60 and 144 fps
+the automatic trim winds the same at 30, 60 and 144 fps
 a sideslip takes the wing's lift away
 a knife edge can't be held
 full rudder holds about 15° of sideslip
