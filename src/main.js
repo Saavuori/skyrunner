@@ -187,7 +187,7 @@ function waterFrame(dt) {
     // the line where a floating hull meets the water, at the height the water is drawn (Balanced's sea is flat)
     if (SP.hull && st.afloat && !st.wheels && state === "fly") {
         const h = lake !== null ? () => lake : seaDetail().moved ? (x, z) => seaHeight(groundAt, x, z, seaT) : () => 0;
-        lineFrame(st.pos, _sr.set(1, 0, 0).applyQuaternion(st.q), h, Math.hypot(st.vel.x, st.vel.z), SP.hull.spray, seaT, fxNow().ao);
+        lineFrame(st.pos, _sr.set(1, 0, 0).applyQuaternion(st.q), _sv2.set(0, 1, 0).applyQuaternion(st.q), h, Math.hypot(st.vel.x, st.vel.z), SP.hull.spray, seaT, fxNow().ao);
     } else if (state !== "paused") noLine();
     if (state !== "fly" || (lake === null && (st.pos.y > 30 || groundAt(st.pos.x, st.pos.z) >= 0))) return;
     const { pos, vel, q } = st, V = Math.hypot(vel.x, vel.z);

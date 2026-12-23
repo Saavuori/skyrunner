@@ -10,8 +10,9 @@ export const WATERLINE = {
     // the baked distance from the hull and its sponsons to the water round them (art/scripts/tide_waterline.py): size: what it
     // covers across and along, its middle the hull's origin; far: what full white means; y: the two depths it was cut at
     map: { id: "aircraft.tide.waterline", size: [4.8, 8], far: 0.64, y: [-0.72, -0.55] },
-    foam: { w: 0.04, min: 0.02, max: 0.07, k: 0.6, speed: 0.06, most: 0.3 }, // wider by `speed` a m/s, at most by `most`
+    foam: { w: 0.04, min: 0.02, max: 0.07, k: 0.6, speed: 0.06, most: 0.23, close: 0.4 }, // wider by `speed` a m/s, at most by `most`; its gaps close by `close` at 5 m/s
     patch: { r: 0.6, k: 0.45, contact: 0.3 },   // the darker water: how far out, how dark, and where the picture has contact shading too
+    under: [-0.77, -0.97],   // with the water this far down the hull both fade, and are gone by the keel (a lifted bow)
     wet: { min: 0.05, max: 0.08, soft: 0.015, color: 0.55, rough: 0.7 },
 };
 

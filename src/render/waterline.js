@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, If, abs, clamp, float, materialColor, materialRoughness, max, min, mix, positionWorld, step, texture, uniform, vec2 } from "three/tsl";
+import { Fn, If, abs, clamp, dot, float, materialColor, materialRoughness, max, min, mix, positionWorld, step, texture, uniform, vec2 } from "three/tsl";
 import { WATERLINE as D } from "../data/hull.js";
 import { whenAsset } from "../assets.js";
 
@@ -9,9 +9,10 @@ import { whenAsset } from "../assets.js";
 // and the lakes' call hullWater), so they ride its waves and cost no draw. How far a point is from the hull is read
 // from a small picture made from the model (its outline at two depths: red the deeper, green the shallower).
 // uAt: the hull's x and z, and the way its right side points (x, z); uLevel: the water's height there and how it slopes
-// to the right and aft; uK: how much of it there is, how much wider the foam is (m), how deep it lies between the outlines
+// to the right and aft; uK: how much of it there is, how much wider the foam is (m), how far its gaps
+// have closed; uUp: the hull's own up, and where its origin lies along it
 const OFF = -1e4;
-const uAt = uniform(new THREE.Vector4(0, 0, 1, 0)), uLevel = uniform(new THREE.Vector3(OFF, 0, 0)), uK = uniform(new THREE.Vector3()), uDark = uniform(D.patch.k), uT = uniform(0);
+const uAt = uniform(new THREE.Vector4(0, 0, 1, 0)), uLevel = uniform(new THREE.Vector3(OFF, 0, 0)), uK = uniform(new THREE.Vector3()), uUp = uniform(new THREE.Vector4(0, 1, 0, 0)), uDark = uniform(D.patch.k), uT = uniform(0);
 const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
 const map = texture(blank);
 let ready = false;
@@ -28,14 +29,16 @@ const localOf = p => { const d = p.sub(uAt.xy), r = uAt.zw; return vec2(d.x.mul(
 export const hullWater = (noise, dist) => Fn(() => {
     const out = vec2(0).toVar(), L = localOf(positionWorld.xz).toVar();
     If(uK.x.greaterThan(0.001).and(abs(L.x).lessThan(D.map.size[0] / 2)).and(abs(L.y).lessThan(D.map.size[1] / 2)), () => {
-        const q = map.sample(L.div(vec2(D.map.size[0], D.map.size[1])).add(0.5)).level(0), d = mix(q.r, q.g, uK.z).mul(D.map.far);
+        const q = map.sample(L.div(vec2(D.map.size[0], D.map.size[1])).add(0.5)).level(0);
+        // how high the water stands on the hull right here, as it rocks: between the two outlines, and under them nothing
+        const y = dot(positionWorld, uUp.xyz).sub(uUp.w), d = mix(q.r, q.g, clamp(y.sub(D.map.y[0]).div(D.map.y[1] - D.map.y[0]), 0, 1)).mul(D.map.far), wets = ss(D.under[1], D.under[0], y);
         // its width and its gaps wander along the hull and slowly change; from afar both even out, before they shimmer
         const n = texture(noise, L.div(3.1).add(vec2(uT.mul(0.006), uT.mul(-0.004)))).level(0), near = ss(60, 15, dist), px = dist.mul(0.0011);
         const w = mix(float(D.foam.w), mix(float(D.foam.min), float(D.foam.max), ss(0.3, 0.7, n.g)), near).add(uK.y);
-        const gaps = mix(float(0.5), ss(0.42, 0.58, n.r), near), edge = max(px, 0.012);
+        const gaps = mix(uK.z.add(0.5), ss(float(0.42).sub(uK.z), float(0.58).sub(uK.z), n.r), near), edge = max(px, 0.012);
         const line = ss(w.add(edge), max(w.sub(edge), 0), d).mul(min(w.div(px), 1)).mul(gaps);
         const by = clamp(d.div(D.patch.r).oneMinus(), 0, 1);
-        out.assign(vec2(line.mul(D.foam.k), by.mul(by).mul(uDark)).mul(uK.x));
+        out.assign(vec2(line.mul(D.foam.k), by.mul(by).mul(uDark)).mul(uK.x).mul(wets));
     });
     return out;
 })();
@@ -47,17 +50,18 @@ export function wetHull(m, noise) {
     m.colorNode = materialColor.mul(mix(float(1), float(D.wet.color), wet)); m.roughnessNode = materialRoughness.mul(mix(float(1), float(D.wet.rough), wet));
     return m;
 }
-// each frame while it floats: h(x, z) the water's height, right the way its right side points, v its speed over the
+// each frame while it floats: h(x, z) the water's height, right and up the way its right side and its top point, v its speed over the
 // water, spray the hull's spray numbers (between spray.v the bow wave takes over); contact: the picture's contact
 // shading already darkens the water beside it
-export function lineFrame(pos, right, h, v, spray, t, contact) {
+export function lineFrame(pos, right, up, h, v, spray, t, contact) {
     const l = Math.hypot(right.x, right.z) || 1, rx = right.x / l, rz = right.z / l, a = Math.max(0, Math.min(1, (v - spray.v[0]) / (spray.v[1] - spray.v[0])));
     const y = h(pos.x, pos.z), at = (r, b) => h(pos.x + rx * r - rz * b, pos.z + rz * r + rx * b);
     uAt.value.set(pos.x, pos.z, rx, rz); uT.value = t % 1000;
     uLevel.value.set(y, (at(1, 0) - at(-1, 0)) / 2, (at(0, 2) - at(0, -2)) / 4);
-    uK.value.set(ready ? 1 - a * a * (3 - 2 * a) : 0, Math.min(D.foam.most, D.foam.speed * v), Math.max(0, Math.min(1, (y - pos.y - D.map.y[0]) / (D.map.y[1] - D.map.y[0]))));
+    uK.value.set(ready ? 1 - a * a * (3 - 2 * a) : 0, Math.min(D.foam.most, D.foam.speed * v), D.foam.close * Math.min(1, v / 5));
+    uUp.value.set(up.x, up.y, up.z, up.x * pos.x + up.y * pos.y + up.z * pos.z);
     uDark.value = contact ? D.patch.contact : D.patch.k;
 }
 export function noLine() { uK.value.x = 0; uLevel.value.x = OFF; }
 // what is drawn now, for the tests
-export const lineNow = () => ({ ready, k: uK.value.x, wide: uK.value.y, deep: uK.value.z, level: uLevel.value.x });
+export const lineNow = () => ({ ready, k: uK.value.x, wide: uK.value.y, level: uLevel.value.x });
