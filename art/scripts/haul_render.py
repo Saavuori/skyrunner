@@ -4,12 +4,13 @@ import bpy
 from mathutils import Vector
 import sr_common as C
 
-E = (0, 0.27, -5.30); H = (0, 0.40, 3.6)
+E = (-0.46, 0.32, -5.55); H = (0, 0.40, 3.6)
 VIEWS = {
     'front34': ((-13, 2.6, -17), (0, 0.4, 0), 52), 'side': ((-24, 0.8, 1.2), (0, 0.9, 1.2), 46), 'rear34': ((13, 3.4, 20), (0, 0.6, 1), 50),
     'top': ((0.01, 34, 1.2), (0, 0, 1.19), 44), 'below': ((-9, -7, -12), (0, 0.4, 0), 70), 'front': ((0, 0.2, -30), (0, 0.5, 0), 48),
-    'eye_ahead': (E, (0, -0.4, -9), 90), 'eye_left': (E, (-3.0, -0.2, -6.2), 90), 'eye_right': (E, (3.0, -0.2, -6.2), 90), 'eye_up': (E, (0, 2.0, -6.4), 90), 'eye_down': (E, (0, -0.80, -6.1), 80),
-    'levers': (E, (-0.30, -0.32, -5.5), 50), 'name': ((-6, -0.2, -8), (-1.2, -0.4, -5.4), 40), 'nose': ((-4.5, 0.8, -11), (0, -0.3, -6.6), 40), 'tail': ((7, 2.5, 17), (0, 1.6, 8.5), 42), 'legs': ((-6.0, -1.2, -3.4), (-1.6, -1.5, 0.6), 40), 'engine': ((-8.5, 1.5, -7), (-4.6, 1.2, -2), 45),
+    'eye_ahead': (E, (-0.46, -0.45, -9), 90), 'eye_left': (E, (-3.4, -0.7, -6.6), 90), 'eye_right': (E, (2.6, -0.6, -6.6), 90), 'eye_up': (E, (-0.3, 2.0, -6.6), 90), 'eye_down': (E, (-0.30, -0.75, -6.35), 90),
+    'levers': (E, (-0.76, -0.27, -5.75), 50), 'name': ((-6, -0.2, -8), (-1.2, -0.4, -5.4), 40), 'nose': ((-4.5, 0.8, -11), (0, -0.3, -6.6), 40), 'tail': ((7, 2.5, 17), (0, 1.6, 8.5), 42), 'legs': ((-6.0, -1.2, -3.4), (-1.6, -1.5, 0.6), 40), 'engine': ((-8.5, 1.5, -7), (-4.6, 1.2, -2), 45),
+    'deck_fore': ((0.10, 0.45, -4.45), (-0.02, -0.25, -6.6), 90),
     'hold_aft': ((0, 0.42, -3.9), (0, -0.2, 3), 85), 'hold_fore': (H, (0, 0.0, -4), 85), 'ramp_in': ((0, -0.4, 10.5), (0, -0.4, 3), 55), 'ramp_out': ((5, 0.2, 13), (0, -0.4, 5), 50),
 }
 
@@ -48,7 +49,8 @@ def run(out, kind, only=None):
     for nm, (eye, at, fov) in VIEWS.items():
         if only and nm not in only:
             continue
-        sea.hide_render = not nm.startswith(('eye_', 'levers')); sea.location.z = -120 if nm.startswith('eye') else -120
+        bg.inputs[1].default_value = 1.3 if nm.startswith(('eye_', 'levers', 'deck')) else 0.75      # (an eye used to the cabin)
+        sea.hide_render = not nm.startswith(('eye_', 'levers', 'deck')); sea.location.z = -120 if nm.startswith('eye') else -120
         cam.location = C.gv(*eye); d = C.gv(*at) - C.gv(*eye); cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); cam.data.angle = math.radians(fov)
         for g in bpy.data.objects:
             if '.Ramp' in g.name and g.get('fold') and 'lod1' not in g.name:

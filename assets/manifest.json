@@ -121,7 +121,7 @@
       "kind": "gltf",
       "required": false,
       "version": 1,
-      "size": 1130648
+      "size": 1144376
     },
     {
       "id": "aircraft.haul.lod1",
@@ -129,7 +129,7 @@
       "kind": "gltf",
       "required": false,
       "version": 1,
-      "size": 864416
+      "size": 876432
     },
     {
       "id": "aircraft.wind",

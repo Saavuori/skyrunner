@@ -18,14 +18,14 @@ T.RES = dict(T.RES, int=2048)                                  # (a whole hold t
 MAT[Z['paint_white']] = (CREAM, 0.32, 0.0)
 MAT[Z['decal']] = (CREAM, 0.32, 0.0)
 MAT[Z['int_leather']] = ((0.300, 0.200, 0.120), 0.55, 0.0)
-MAT[Z['int_plastic']] = ((0.600, 0.640, 0.570), 0.65, 0.0)     # the pale green of a freighter's inside
-MAT[Z['int_metal']] = ((0.500, 0.540, 0.480), 0.45, 0.0)       # painted ribs
+MAT[Z['int_plastic']] = ((0.660, 0.700, 0.625), 0.65, 0.0)     # the pale green of a freighter's inside
+MAT[Z['int_metal']] = ((0.600, 0.640, 0.565), 0.50, 0.0)       # painted ribs
 MAT[Z['int_fabric']] = ((0.330, 0.335, 0.325), 0.60, 0.0)      # the hold's treaded floor
-MAT[Z['int_carpet']] = ((0.155, 0.165, 0.160), 0.7, 0.0)
+MAT[Z['int_carpet']] = ((0.430, 0.455, 0.415), 0.85, 0.0)     # the flight deck's ribbed rubber
 MAT[Z['int_red']] = ((0.74, 0.05, 0.04), 0.35, 0.0)
 MAT[Z['int_belt']] = ((0.88, 0.56, 0.12), 0.75, 0.0)
-MAT[Z['int_panel']] = ((0.105, 0.105, 0.105), 0.55, 0.0)
-MAT[Z['int_glare']] = ((0.040, 0.042, 0.045), 0.88, 0.0)
+MAT[Z['int_panel']] = ((0.430, 0.490, 0.435), 0.72, 0.0)       # the board and the levers' rail: a darker green-grey
+MAT[Z['int_glare']] = ((0.235, 0.265, 0.240), 0.97, 0.0)       # the glareshield: matt, so that it shows in no window
 MOVING = T.CONTROLS + ('Ramp',)
 FONT = r"C:\Windows\Fonts\bahnschrift.ttf"
 
@@ -118,7 +118,7 @@ def synth_parts(ac, D, ctx):
 
 
 def synth_int(ac, D, ctx):
-    """inside: pale painted walls, a floor of treaded metal, wooden crates, red webbing, a black flight deck; yellow and black on the ramp's edges"""
+    """inside: pale painted walls, a floor of treaded metal, wooden crates, red webbing, a green-grey flight deck; yellow and black on the ramp's edges"""
     P, N, zone = D['P'], D['N'], D['zone']; x, y, z = P[:, 0], P[:, 1], P[:, 2]; hold = z > A.BULK + 0.05
     col, rough, metal = base_tables(D, ac, (0.3, 0.3, 0.3)); h = np.zeros(len(P), np.float32); big = fbm(P, 5, 3, 51)
     le = (zone == Z['int_leather']) & ~hold; c = np.where(np.abs(N[:, 2]) > np.abs(N[:, 1]), y, z); ph = np.mod(c, 0.095) - 0.0475; seat = le & (np.abs(x) < 0.24)
@@ -127,8 +127,16 @@ def synth_int(ac, D, ctx):
     li = zone == Z['int_plastic']; n1 = vnoise(P[li], 120, 61); h[li] += 0.25 * n1; col[li] *= ((0.94 + 0.06 * n1) * (0.90 + 0.18 * big[li]))[:, None]
     low = li & hold & (y < -0.55); col[low] *= 0.62      # (a darker kick strip along the walls)
     fl = zone == Z['int_fabric']; a, b = np.mod(x + z, 0.09) - 0.045, np.mod(x - z, 0.09) - 0.045; cell = (np.floor((x + z) / 0.09) + np.floor((x - z) / 0.09)) % 2 > 0.5; dia = np.where(cell, (np.abs(a) < 0.008) & (np.abs(b) < 0.030), (np.abs(b) < 0.008) & (np.abs(a) < 0.030)); h[fl] += 1.0 * dia[fl]; col[fl] *= (0.80 + 0.30 * big[fl] + 0.18 * dia[fl])[:, None]
-    be = (zone == Z['int_belt']) & hold; edge = be & ((z > A.HINGE) | (y < A.STEP + 0.05)); web = be & ~edge & (y < 0.2) & (np.abs(x) > 0.8); col[web] = lin((0.560, 0.105, 0.065)); q = np.mod(z[web], 0.16) < 0.018; col[web] *= np.where(q, 0.35, 1.0)[:, None]; h[web] += 0.5 * (np.mod(z[web], 0.02) < 0.010)
+    be = (zone == Z['int_belt']) & hold; edge = be & ((z > A.HINGE) | (y < -1.0)); web = be & ~edge & (y < 0.2) & (np.abs(x) > 0.8); col[web] = lin((0.560, 0.105, 0.065)); q = np.mod(z[web], 0.16) < 0.018; col[web] *= np.where(q, 0.35, 1.0)[:, None]; h[web] += 0.5 * (np.mod(z[web], 0.02) < 0.010)
     st = edge & (np.mod(z + x + y, 0.24) < 0.12); col[st] = lin((0.05, 0.05, 0.05))
+    # the flight deck: sheets and rivets on its walls, grained cloth on the glareshield, a chart of a coast
+    fd = li & ~hold & (z < A.LEDGE + 0.1)
+    for d, al in [(z - q, y) for q in (-5.95, -5.40, -5.02)] + [(y - 0.62, z), (np.abs(x) - 0.42, z)]:
+        s = fd & (np.abs(d) < 0.05); h[s] -= line(d[s], 0.006)
+        for o in (-0.026, 0.026): h[s] += 0.4 * rivets(al[s], d[s] - o, 0.07, 0.009)
+    gl = zone == Z['int_glare']; g = vnoise(P[gl], 260, 73); h[gl] += 1.1 * g; col[gl] *= (0.82 + 0.36 * g)[:, None]
+    ch = (zone == Z['paint_white']) & ~hold & (x > 0.3) & (z < -6.1); v = fbm(P[ch] * [1, 1.1, 0], 5, 3, 77); m = sstep(0.49, 0.51, v)[:, None]; c2 = lin((0.66, 0.79, 0.82)) * (1 - m) + lin((0.84, 0.80, 0.62)) * m; col[ch] = c2; rough[ch] = 0.8
+    pad = le & (np.abs(x) > 0.95); q = line(np.mod(z[pad], 0.17) - 0.085, 0.006); h[pad] -= q; col[pad] = lin((0.560, 0.520, 0.410)) * (0.92 + 0.12 * big[pad] - 0.25 * np.clip(q, 0, 1))[:, None]      # (padding on the sides, sewn in strips)
     ca = zone == Z['int_carpet']; h[ca] += 0.8 * (np.mod(x[ca], 0.020) < 0.009)
     pn = np.isin(zone, (Z['int_panel'], Z['int_glare'])); h[pn] += 0.3 * vnoise(P[pn], 200, 71)
     weather_common(D, col, rough, metal, seed=7, dirt=0.7)

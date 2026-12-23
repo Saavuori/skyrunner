@@ -393,11 +393,11 @@ def cabin_fit():
     print('    in the view 60 degrees either side, 6 down to 14 up:', seen, 'of', 61 * 11)
 
 
-def build_name(ctx, text='Loop Runner', y0=0.165, z0=0.34, big=1.0):
+def build_name(ctx, text='Loop Runner', y0=0.165, z0=0.34, big=1.0, res=3):
     """the name on both sides, cut as real letters lying 2 mm off the skin: sharp however close one stands (the far copy leaves it out)"""
     import bpy, bmesh
     for sd in (1, -1):
-        cu = bpy.data.curves.new('nm', 'FONT'); cu.body = text; cu.font = bpy.data.fonts.load(r"C:\Windows\Fonts\segoescb.ttf", check_existing=True); cu.size = 0.155 * big; cu.resolution_u = 3; cu.align_x = 'CENTER'
+        cu = bpy.data.curves.new('nm', 'FONT'); cu.body = text; cu.font = bpy.data.fonts.load(r"C:\Windows\Fonts\segoescb.ttf", check_existing=True); cu.size = 0.155 * big; cu.resolution_u = res; cu.align_x = 'CENTER'
         o = bpy.data.objects.new('nm', cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
         me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces)
         # cut along the length and the height, so that the letters follow the body's curve

@@ -114,9 +114,9 @@ const state0 = m => m > 99 ? "99+ min" : Math.round(m) + " min left";
 let gNeedle = 1;
 const SPEEDS = { to: 160, arcs: [[40, 85], [48, 125], [125, 150]] };
 export function drawPanel(kt, alt, fpm, pitch, roll) {
-    const { panel: kind, speeds: K = SPEEDS, climb: VS = 2000 } = frameOf(save.plane);
+    const { panel: kind, speeds: K = SPEEDS, climb: VS = 2000, engines = 1 } = frameOf(save.plane);
     if (kind === "jet" || kind === "aoa") return (kind === "jet" ? drawJet : drawBoat)(kt, alt, fpm, pitch, roll);
-    const g = pctx, R = 96, xs = [125, 318, 512, 706, 899], cy = 100;
+    const g = pctx, R = 96, xs = engines > 1 ? [108, 304, 500, 696, 906] : [125, 318, 512, 706, 899], cy = 100;
     const bg = g.createLinearGradient(0, 0, 0, 300); bg.addColorStop(0, "#2c2f33"); bg.addColorStop(1, "#1d1f22"); g.fillStyle = bg; g.fillRect(0, 0, 1024, 300);
     // airspeed
     gauge(xs[0], cy, R, "KNOTS");
@@ -151,12 +151,23 @@ export function drawPanel(kt, alt, fpm, pitch, roll) {
         needle(xs[3], cy, R * 0.8, vsA(fpm));
     }
     // engine
+    const rpmNow = st.fuel > 0 ? (600 + st.rpm * 2100) * (1 - st.furl) : 0;
+    if (engines > 1) {
+        // four engines: a small dial each, as they sit on the wing
+        const sA = r => -2.4 + clamp(r, 0, 3000) / 3000 * 4.8;
+        for (let i = 0; i < 4; i++) {
+            const x = xs[4] + (i % 2 ? 53 : -53), y = i < 2 ? 47 : 143, q = 45;
+            gauge(x, y, q, ""); g.strokeStyle = "#2fbf4a"; g.lineWidth = 5; g.beginPath(); g.arc(x, y, q * 0.9, sA(2100) - Math.PI / 2, sA(2700) - Math.PI / 2); g.stroke();
+            ticks(x, y, q, -2.4, 2.4, 6, () => ""); g.fillStyle = "#f2f2f2"; g.font = "bold 17px Arial"; g.textAlign = "center"; g.fillText(i + 1, x, y + 27); needle(x, y, q * 0.75, sA(rpmNow));
+        }
+    } else {
     gauge(xs[4], cy, R, "RPM x100");
     const rA = r => -2.4 + clamp(r, 0, 3000) / 3000 * 4.8;
     g.strokeStyle = "#2fbf4a"; g.lineWidth = 7; g.beginPath(); g.arc(xs[4], cy, R * 0.93, rA(2100) - Math.PI / 2, rA(2700) - Math.PI / 2); g.stroke();
     ticks(xs[4], cy, R, -2.4, 2.4, 12, i => i * 2.5 | 0);
-    needle(xs[4], cy, R * 0.8, rA(st.fuel > 0 ? (600 + st.rpm * 2100) * (1 - st.furl) : 0));
-    g.fillStyle = st.fuel < SP.cap * 0.2 ? "#ff5a4a" : "#f2f2f2"; g.font = "bold 17px Arial"; g.fillText("FUEL " + st.fuel.toFixed(1) + " L", xs[4], cy + R * 0.8);
+    needle(xs[4], cy, R * 0.8, rA(rpmNow));
+    }
+    g.fillStyle = st.fuel < SP.cap * 0.2 ? "#ff5a4a" : "#f2f2f2"; g.font = "bold 17px Arial"; g.textAlign = "center"; g.fillText("FUEL " + st.fuel.toFixed(engines > 1 ? 0 : 1) + " L", xs[4], engines > 1 ? 194 : cy + R * 0.8);
     // the lower row: angle of attack, flap position, trim and cylinder-head temperature, then the warning lamps
     const bar = (x, w, title, bands, v, labs) => {
         const y = 226, h = 14;

@@ -20,10 +20,11 @@ ID = 'haul'
 GROUND = -2.40                          # the tyres' bottoms, legs at full reach (src/data/aircraft.js haul.body.at)
 MAIN, NOSEZ = (1.95, 0.75), -6.10
 RT, WT, RN, WN = 0.55, 0.30, 0.36, 0.20
-OFF = np.array([0.0, -0.45, -6.25])     # this pilot sits so far from where the Loop Runner's does
+SEAT = 0.46                            # the pilot sits on the left, the second seat is as far to the right
+OFF = np.array([-SEAT, -0.40, -6.50])    # this pilot sits so far from where the Loop Runner's does
 EYE = np.array([0.0, 0.72, 0.95]) + OFF
 HUBS = [(sd * x, 1.24, -2.95) for x in (3.35, 6.60) for sd in (-1, 1)]; PROP_R, SR = 1.35, 0.235
-DECK, STEP = -1.25, -0.85               # the hold's floor; the flight deck's, a step above it
+DECK, STEP = -1.25, -0.80               # the hold's floor; the flight deck's, a step above it
 BULK, LEDGE = -4.30, -4.75              # the wall between them; where the step is
 HINGE, RAMP_END, RAMP_L = 4.30, 7.10, 3.0       # the ramp
 
@@ -259,10 +260,10 @@ def build_inside(ctx):
     # the lining's edge to the glass: the windscreen's foot is the glareshield; strips round the side windows
     for sd in (1, -1):
         for nm, r in (('lo', ROW_S), ('up', ROW_SIDEWIN)):
-            zs = np.linspace(CAN0 + 0.05 if r == ROW_S else CANM, CAN2, 12); P = np.array([[half_ring(z)[r] * [sd * 0.996, 1, 1], half_ring(z, INN)[r] * [sd, 1, 1]] for z in zs]); o = grid_mesh(n(f'rev{nm}{sd}'), P, ctx.c, zone=Z['int_glare'], mats=I, parent=ck); up_facing(o, 1 if nm == 'lo' else -1)
+            zs = np.linspace(CAN0 + 0.05 if r == ROW_S else CANM, CAN2, 12); P = np.array([[half_ring(z)[r] * [sd * 0.996, 1, 1], half_ring(z, INN)[r] * [sd, 1, 1]] for z in zs]); o = grid_mesh(n(f'rev{nm}{sd}'), P, ctx.c, zone=Z['int_metal'], mats=I, parent=ck); up_facing(o, 1 if nm == 'lo' else -1)
         for nm, z in (('a', CANM), ('b', CAN1), ('c', CAN1 + 0.08), ('d', CAN2)):
-            P = np.array([half_ring(z)[ROW_S:ROW_SIDEWIN + 1] * [sd * 0.996, 1, 1], half_ring(z, INN)[ROW_S:ROW_SIDEWIN + 1] * [sd, 1, 1]]); o = grid_mesh(n(f'rev{nm}{sd}'), P, ctx.c, zone=Z['int_glare'], mats=I, parent=ck); face_to(o, (0, 0.3, (CANM + CAN1) / 2 if nm in 'ab' else (CAN1 + CAN2) / 2 + 0.04))
-    q0, q1 = half_ring(CANM)[ROW_SIDEWIN:] * [0.997, 0.997, 1], half_ring(CANM + 0.02, INN)[ROW_SIDEWIN:]; m = lambda q: np.concatenate([q, q[::-1][1:] * [-1, 1, 1]]); o = grid_mesh(n('revtop'), np.array([m(q0), m(q1)]), ctx.c, zone=Z['int_glare'], mats=I, parent=ck); face_to(o, (0, 0.2, -7.5))
+            P = np.array([half_ring(z)[ROW_S:ROW_SIDEWIN + 1] * [sd * 0.996, 1, 1], half_ring(z, INN)[ROW_S:ROW_SIDEWIN + 1] * [sd, 1, 1]]); o = grid_mesh(n(f'rev{nm}{sd}'), P, ctx.c, zone=Z['int_metal'], mats=I, parent=ck); face_to(o, (0, 0.3, (CANM + CAN1) / 2 if nm in 'ab' else (CAN1 + CAN2) / 2 + 0.04))
+    q0, q1 = half_ring(CANM)[ROW_SIDEWIN:] * [0.997, 0.997, 1], half_ring(CANM + 0.02, INN)[ROW_SIDEWIN:]; m = lambda q: np.concatenate([q, q[::-1][1:] * [-1, 1, 1]]); o = grid_mesh(n('revtop'), np.array([m(q0), m(q1)]), ctx.c, zone=Z['int_metal'], mats=I, parent=ck); face_to(o, (0, 0.2, -7.5))
     # the floors: the flight deck's and its step, the hold's boards with two rails to tie things to
     def floor(nm, y, zs, zone, g=0.0): V = [(sx * (hw(z, y + 0.01) + g), y, z) for z in zs for sx in (-1, -0.5, 0, 0.5, 1)]; o = make_mesh(n(nm), np.array(V), C.grid_faces(len(zs), 5), ctx.c, uv=np.array(V)[:, [0, 2]], zone=Z[zone], mats=I, parent=ck); up_facing(o)
     floor('fdeck', STEP, np.linspace(-6.75, LEDGE, 8), 'int_carpet'); floor('hdeck', DECK, np.linspace(LEDGE - 0.02, HINGE, 14), 'int_fabric')
@@ -315,32 +316,55 @@ def inward(o):
     bm.to_mesh(o.data); bm.free()
 
 
+PANEL_W, PANEL_H, PANEL_AT = 0.86, 0.86 * 300 / 1024, np.array([-0.30, -0.205, -6.30])      # the live dials: the flight's before the pilot, the four engines' beside them
+
+
 def build_cockpit(ctx):
     dy, dz = OFF[1], OFF[2]; low = lambda f: (lambda z: f(np.asarray(z) + dz) - dy)
-    for k, v in dict(body_x=lambda y, z: 0.40, half_ring=lambda z: half_ring(max(-6.5, z + dz)) - OFF, SILL=low(SILL), SW=lambda z: HW(np.asarray(z) + dz), CAN0=CAN0 - dz + 0.4, CAN1=-4.9 - dz, STATIONS=STATIONS - dz, ROW_SILL=ROW_S, NROW=NROW).items(): setattr(L, k, v)
-    L.build_cockpit(ctx); d = C.gv(*OFF); ck, I = ctx.nodes['Cockpit'], [ctx.M['Interior']]
-    # what belongs to the small body goes: its walls, its tubes, its floor, the edge of its opening
+    for k, v in dict(body_x=lambda y, z: 0.40, half_ring=lambda z: half_ring(max(-6.5, z + dz)) - OFF, SILL=low(SILL), SW=lambda z: HW(np.asarray(z) + dz), CAN0=CAN0 - dz + 0.4, CAN1=-4.9 - dz, STATIONS=STATIONS - dz, ROW_SILL=ROW_S, NROW=NROW, PANEL_W=PANEL_W, PANEL_H=PANEL_H, PANEL_C=PANEL_AT - OFF).items(): setattr(L, k, v)
+    L.build_cockpit(ctx); d = C.gv(*OFF); ck, I = ctx.nodes['Cockpit'], [ctx.M['Interior']]; nm_of = lambda o: o.name.split('cockpit.', 1)[-1]
+    # what belongs to the small body goes: its walls, its tubes, its floor, the edge of its opening, its shelf
     for o in list(ck.children):
-        nm = o.name.split('cockpit.', 1)[-1]
-        if nm.startswith(('side', 'lg', 'fr', 'dg', 'pad', 'floor', 'heel', 'bulk', 'hoop', 'plate', 'pocket', 'cable', 'rod', 'head', 'leg')): bpy.data.objects.remove(o, do_unlink=True)
+        if nm_of(o).startswith(('side', 'lg', 'fr', 'dg', 'pad', 'floor', 'heel', 'bulk', 'hoop', 'plate', 'pocket', 'cable', 'rod', 'head', 'leg', 'shelf')): bpy.data.objects.remove(o, do_unlink=True)
     for o in ck.children: o.location += d
     def ib(name, size, at, zone, bevel=0.01, seg=2, rot=None): return box(ctx.n('cockpit.' + name), ctx.c, size, at=at, bevel=bevel, seg=seg, zone=Z[zone], mats=I, parent=ck, rot=rot)
-    ib('plinth', (0.50, 0.14, 0.62), (0, STEP + 0.06, -5.36), 'int_metal', 0.02, 2); ib('headr', (0.24, 0.17, 0.070), (0, 0.185, -4.945), 'int_leather', 0.030, 4, rx(0.20)); ib('headp', (0.10, 0.20, 0.02), (0, 0.06, -4.93), 'int_metal', 0.006, 1, rx(0.24))
-    # the levers' stand, left of the seat, and one like it on the right with a pocket for maps
-    ib('stand', (0.125, 0.40, 0.56), (-0.318, STEP + 0.205, -5.545), 'int_panel', 0.02, 2); ib('stand2', (0.10, 0.36, 0.46), (0.40, STEP + 0.18, -5.45), 'int_panel', 0.02, 2); ib('maps', (0.05, 0.10, 0.32), (0.40, STEP + 0.39, -5.45), 'int_fabric', 0.006, 1)
-    # the board across the nose: the dials in its middle, bare plates beside; the glareshield over it, up to the glass's foot
-    r = rx(L.TILT)
-    for sd in (1, -1): ib(f'wing{sd}', (0.46, 0.25, 0.05), np.array([sd * 0.575, -0.198, -5.925]) + np.array([0, 0, 0.055]), 'int_panel', 0.018, 2, rx(L.TILT) @ np.array([[math.cos(sd * 0.32), 0, -math.sin(sd * 0.32)], [0, 1, 0], [math.sin(sd * 0.32), 0, math.cos(sd * 0.32)]])); ib(f'post{sd}', (0.05, 0.62, 0.08), (sd * 0.60, STEP + 0.29, -6.00), 'int_metal', 0.01, 1)
-    q = half_ring(CAN0 + 0.03)[ROW_S:] * [0.985, 1, 1] - [0, 0.012, 0]; arc = np.concatenate([q, q[::-1][1:] * [-1, 1, 1]]); X = np.clip(arc[:, 0], -0.86, 0.86); lip = np.stack([X, np.full(len(X), -0.055), -5.965 + 0.10 * (np.abs(X) / 0.86) ** 2], 1)
-    P = np.array([arc * (1 - t) + lip * t + np.outer(np.ones(len(X)), [0, 0.018 * math.sin(math.pi * t), 0]) for t in np.linspace(0, 1, 7)]); o = grid_mesh(ctx.n('cockpit.glare'), P, ctx.c, zone=Z['int_glare'], mats=I, parent=ck); up_facing(o); sweep(ctx.n('cockpit.glarelip'), lip, ctx.c, radius=0.014, seg=8, zone=Z['int_leather'], mats=I, parent=ck)
-    P = np.array([lip, lip * [1, 0, 1] + [0, -0.34, -0.02], lip * [1, 0, 1] + [0, STEP, -0.40]]); o = grid_mesh(ctx.n('cockpit.under'), P, ctx.c, zone=Z['int_glare'], mats=I, parent=ck); face_to(o, (0, -0.3, -4.5))
-    build_inside(ctx)
+    x0, z0 = OFF[0], OFF[2] + 0.89
+    ib('plinth', (0.50, 0.14, 0.62), (x0, STEP + 0.06, z0), 'int_metal', 0.02, 2); ib('headr', (0.24, 0.17, 0.070), (x0, 0.235, z0 + 0.415), 'int_leather', 0.030, 4, rx(0.20)); ib('headp', (0.10, 0.20, 0.02), (x0, 0.11, z0 + 0.43), 'int_metal', 0.006, 1, rx(0.24))
+    # the second seat, the same as the pilot's
+    for o in list(ck.children):
+        if nm_of(o).startswith(('cush', 'pan', 'back', 'bshell', 'bol', 'sbol', 'belt', 'lap', 'buckle', 'plinth', 'headr', 'headp')) and not nm_of(o).startswith('panel'):
+            c = o.copy(); c.data = o.data.copy(); c.name = ctx.n('cockpit.two_' + nm_of(o)); ctx.c.objects.link(c); c.location.x += 2 * SEAT
+    # the levers' stand, left of the pilot
+    ib('stand', (0.125, 0.40, 0.56), (x0 - 0.318, STEP + 0.205, OFF[2] + 0.705), 'int_plastic', 0.02, 2)
+    # between the seats a stand whose sloping top is free: the game's working buttons go there
+    prof = [(-6.30, STEP), (-6.30, -0.325), (-5.98, -0.345), (-5.815, -0.455), (-5.60, -0.465), (-5.58, -0.50), (-5.58, STEP)]; V = [(sx * 0.135, y, z) for sx in (-1, 1) for z, y in prof]; k = len(prof)
+    o = make_mesh(ctx.n('cockpit.ped'), np.array(V), [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], ctx.c, uv=np.array(V)[:, [2, 1]], zone=Z['int_plastic'], mats=I, parent=ck); recalc(o)
+    c, u = np.array([0, -0.400, -5.8975]), np.array([0, -0.110, 0.165]) / np.hypot(0.110, 0.165); a = math.atan2(0.110, 0.165); ib('pedtop', (0.235, 0.006, 0.175), c + np.array([0, u[2], -u[1]]) * 0.002, 'int_panel', 0.002, 1, rx(a))
+    # the board across the nose: one plate from wall to wall with the live dials let into it, a chart clipped before the second seat, three posts below
+    R = rx(L.TILT); mid = PANEL_AT * [0, 1, 1] + R @ [0, 0, -0.030]; ib('board', (2.12, PANEL_H + 0.075, 0.035), mid, 'int_panel', 0.012, 2, R)
+    ib('chart', (0.30, 0.20, 0.004), mid + R @ [SEAT + 0.10, 0.0, 0.020], 'paint_white', 0.001, 1, R); ib('clip', (0.10, 0.022, 0.012), mid + R @ [SEAT + 0.10, 0.098, 0.024], 'int_metal', 0.003, 1, R)
+    for sd in (1, -1): ib(f'post{sd}', (0.05, 0.46, 0.06), (sd * 0.96, STEP + 0.22, -6.33), 'int_metal', 0.008, 1)
+    # the glareshield: short and low, from the glass's foot to just over the dials
+    q = half_ring(CAN0 + 0.03)[ROW_S:] * [0.985, 1, 1] - [0, 0.012, 0]; arc = np.concatenate([q, q[::-1][1:] * [-1, 1, 1]]); X = np.clip(arc[:, 0], -1.09, 1.09); lip = np.stack([X, np.full(len(X), -0.066), np.full(len(X), -6.335)], 1)
+    P = np.array([arc * (1 - t) + lip * t for t in np.linspace(0, 1, 4)]); o = grid_mesh(ctx.n('cockpit.glare'), P, ctx.c, zone=Z['int_glare'], mats=I, parent=ck); up_facing(o); sweep(ctx.n('cockpit.glarelip'), lip, ctx.c, radius=0.011, seg=8, zone=Z['int_leather'], mats=I, parent=ck)
+    build_inside(ctx); build_deck(ctx, ib)
+
+
+def build_deck(ctx, ib):
+    """the flight deck's sides: a padded panel under the windows, a rail along it, frames between floor and sill, a map pocket, a light above"""
+    I = [ctx.M['Interior']]; ck = ctx.nodes['Cockpit']; n = lambda s: ctx.n('cockpit.' + s); r_ = lambda z: half_ring(z, 0.075)[ROW_B:ROW_S + 1]; hw = lambda z, y: float(np.interp(y, r_(z)[:, 1], r_(z)[:, 0]))
+    for sd in (1, -1):
+        P = np.array([[(sd * (hw(z, y) - g), y, z) for y, g in ((-0.62, 0.002), (-0.615, 0.024), (-0.20, 0.024), (-0.195, 0.002))] for z in np.linspace(-6.22, -4.86, 7)]); o = grid_mesh(n(f'spad{sd}'), P, ctx.c, zone=Z['int_leather'], mats=I, parent=ck); face_to(o, (0, -0.4, -5.5)); o.data.set_sharp_from_angle(angle=math.radians(40))
+        sweep(n(f'srail{sd}'), [(sd * (hw(z, -0.13) - 0.022), -0.13, z) for z in np.linspace(-6.28, -4.80, 8)], ctx.c, rad_fn=lambda t: (0.020, 0.012), up=(0, 1, 0), section=flat(1), zone=Z['int_metal'], mats=I, parent=ck)
+        for k, z in enumerate((-6.28, -4.82)): sweep(n(f'sfr{k}{sd}'), [(sd * (hw(z, y) - 0.016), y, z) for y in np.linspace(STEP + 0.01, -0.12, 6)], ctx.c, rad_fn=lambda t: (0.020, 0.016), up=(0, 0, 1), section=flat(1), zone=Z['int_metal'], mats=I, parent=ck)
+        ib(f'maps{sd}', (0.035, 0.17, 0.34), (sd * (hw(-5.15, -0.42) - 0.040), -0.44, -5.15), 'int_metal', 0.008, 1); ib(f'mapp{sd}', (0.012, 0.10, 0.26), (sd * (hw(-5.15, -0.42) - 0.040), -0.325, -5.15), 'paint_white', 0.002, 1)
+    y = float(half_ring(-5.05, 0.075)[-1, 1]); ib('fdlamp', (0.30, 0.030, 0.16), (0, y - 0.012, -5.05), 'lens_clear', 0.012, 2)
 
 
 L.EYE, L.ID = EYE, ID      # (for cabin_fit)
 
 
-def build_name(ctx): L.body_x = body_x; L.build_name(ctx, 'Haul Runner', -0.62, -5.35, 2.4)
+def build_name(ctx): L.body_x = body_x; L.build_name(ctx, 'Haul Runner', -0.62, -5.35, 2.4, 2)
 
 
 def build():

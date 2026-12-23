@@ -31,8 +31,8 @@ A big aeroplane that is heavy and steady and still lands on grass, free to choos
   as before.
 - **Every strip of the first islands takes it,** the two grass ones (483 and 345 m) too: landed and taken off again in the
   flight model on each.
-- Its own model, 24 m across: a round body with a high wing, four engines, a tall tail, twin wheels in pods, a hold with folding seats
-  and crates, and a ramp (kept shut here; the headset game lets it down). The cameras stand further off for it (`frame.js` `far`).
+- Its own model, 24 m across: a round body with a high wing, four engines, a tall tail, twin wheels in pods, a flight deck with two
+  seats and a dial for each engine, a hold with folding seats and crates, and a ramp (kept shut here; the headset game lets it down). The cameras stand further off for it (`frame.js` `far`).
 - Tests: `tests/haul.js`.
 
 ## The Wind Runner: a motor glider (23 December 2026)

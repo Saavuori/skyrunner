@@ -22,8 +22,8 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `swift_lod1.glb` | 0.42 MB | 5,006 | 0 | 6 WebP |
 | `wind.glb` | 0.61 MB | 44,527 | 0 | 10 WebP |
 | `wind_lod1.glb` | 0.37 MB | 5,219 | 0 | 6 WebP |
-| `haul.glb` | 1.13 MB | 78,604 | 0 | 10 WebP |
-| `haul_lod1.glb` | 0.86 MB | 7,628 | 0 | 9 WebP |
+| `haul.glb` | 1.14 MB | 79,178 | 0 | 10 WebP |
+| `haul_lod1.glb` | 0.88 MB | 7,628 | 0 | 9 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -252,11 +252,12 @@ whole turn in radians), and the wells are drawn only while the wheels are out. `
 `BrakeLever` as the Loop Runner's; the shelf under the dials is left bare for buttons. The pilot's eye is at (0, 0.80, 0.75); the
 tyres' bottoms are at y = -1.33 (mains) and -1.28 (nose), legs at full reach.
 
-**Haul (the Haul Runner).** `art/scripts/haul_build.py`, `haul_tex.py`, `haul_main.py`; its cockpit is the Loop Runner's, up a step at
-the front of a hold one can walk through (`Cockpit` holds both). Four propellers: `PropL`, `PropR` (inner), `PropL2`, `PropR2`
+**Haul (the Haul Runner).** `art/scripts/haul_build.py`, `haul_tex.py`, `haul_main.py`; its cockpit has the Loop Runner's controls
+on the left of two seats, up a step at the front of a hold one can walk through (`Cockpit` holds both). Four propellers: `PropL`, `PropR` (inner), `PropL2`, `PropR2`
 (outer). `Ramp` and `RampFloor` (its outside and its inside) hinge at (0, -1.25, 4.30); their `fold` (radians about x) lets the ramp
-down to the ground of an aircraft standing level. The web game keeps it shut. The pilot's eye is at (0, 0.27, -5.30), the hold's
-floor at y = -1.25, the tyres' bottoms at y = -2.40, legs at full reach. The bare shelf under the dials is left free for buttons.
+down to the ground of an aircraft standing level. The web game keeps it shut. The pilot's eye is at (-0.46, 0.32, -5.55), the hold's
+floor at y = -1.25, the tyres' bottoms at y = -2.40, legs at full reach. `PanelFace` is 0.86 x 0.252 m, its right end for the four
+engines. The sloping top of the stand between the seats (17.5 x 23.5 cm at (0, -0.40, -5.90)) is left free for buttons.
 
 **Wind (the Wind Runner).** `art/scripts/wind_build.py`, `wind_tex.py`, `wind_main.py`; its cockpit is the Loop Runner's made
 wider, under one clear canopy. `Prop` has two halves, `Blades` and `Blades2`, each on its own hinge at the hub; their `fold`
