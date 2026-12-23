@@ -211,7 +211,13 @@ export function buildWoods(key, x0, z0, size, under) {
             if (r > 0.42 * smooth(0.25, 0.7, here) + 0.2 * smooth(0.2, 0.6, above) + 0.012 * smooth(0.985, 0.95, up)) continue;
             if (onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r)) continue;
             const a = u01(hash2(I, J, S + 73)), b = u01(hash2(I, J, S + 74)), big = b * b * b, sc = 0.35 + 0.5 * a + 2.1 * big;
-            U.push([UI(b < 0.3 ? "stones_scatter" : stone > 0.5 ? "boulder_granite_a" : "boulder_granite_b"), x, h - 0.16 * sc - (1 - up) * 1.1 * sc, z, sc, u01(hash2(I, J, S + 75)) * TAU, Math.floor(u01(hash2(I, J, S + 76)) * 256)]);
+            U.push([UI(b < 0.3 ? "stones_scatter" : stone > 0.5 ? "boulder_granite_a" : "boulder_granite_b"), x, h - (b < 0.3 ? 0.16 : 0.5) * sc - (1 - up) * 1.1 * sc, z, sc, u01(hash2(I, J, S + 75)) * TAU, Math.floor(u01(hash2(I, J, S + 76)) * 256)]);
+            // a big one has broken: two pieces of it beside it
+            if (b >= 0.3 && sc > 0.8) for (let p = 0; p < 2; p++) {
+                const u = k => u01(hash2(I, J, S + k)), an = u(77 + 3 * p), far = (1.8 + 1.4 * u(78 + 3 * p)) * sc, ps = (0.16 + 0.2 * u(79 + 3 * p)) * sc, tx = (an < 0.5 ? 4 * an - 1 : 3 - 4 * an) * far, tz = (u(83 + p) < 0.5 ? -1 : 1) * (1 - Math.abs(tx) / far) * far, px = x + tx, pz = z + tz;
+                if (px < x0 || px >= x0 + size || pz < z0 || pz >= z0 + size || onStrip(C, px, pz)) continue;
+                U.push([UI("boulder_granite_a"), px, at(px, pz) - 0.35 * ps, pz, ps, u(85 + p) * TAU, Math.floor(u(76) * 256)]);
+            }
         }
         const c = (k, T) => T.from(U, p => p[k]);
         out.under = { kind: c(0, Uint8Array), x: c(1, Float32Array), y: c(2, Float32Array), z: c(3, Float32Array), s: c(4, Float32Array), yaw: c(5, Float32Array), tint: c(6, Uint8Array) };

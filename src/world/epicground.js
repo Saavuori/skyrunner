@@ -52,16 +52,17 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
         const wood = (solid ? float(0) : mix(mixA.x, hm.a, smoothstep(300, 700, dist).mul(U.has))).toVar(), far = smoothstep(90, 380, dist).toVar(), dry = clamp(lm.b.add(mid.sub(0.5).mul(0.35)), 0, 1).toVar();
         const wx = pow(max(N.xz.abs(), 0.001), vec2(4)), onX = wx.x.div(wx.x.add(wx.y)).toVar();
         // ----- turf, the forest's floor, earth, scree
-        const flat = vec3(0.09, 0.2, 0.03).toVar();
+        const flat = vec3(0.09, 0.2, 0.03).toVar(), farK = smoothstep(500, 2800, dist).toVar();
         If(rockF.lessThan(0.75), () => {
+            const at = (k, o) => texture(noiseTex, Q.div(k).add(o)).grad(gx.xz.div(k), gy.xz.div(k));
+            const c31 = at(31, 0.21).toVar(), c12 = at(12, 0.6).toVar();
             const steep = smoothstep(0.86, 0.6, N.y), g = scan(K.grass.scan, LAND_LOD.size.grass, p => select(N.y.lessThan(0.62), select(onX.greaterThan(0.5), sideX(p), sideZ(p)), top(p)));
             const tuft = n17.b.mul(0.5).add(fine.mul(0.5)), gl = luminance(g.c.rgb).toVar();
-            const turf = mix(C3(K.grass.lush), C3(K.grass.dry), smoothstep(0.42, 0.8, dry)).toVar();
+            const turf = mix(C3(K.grass.lush), C3(K.grass.dry), smoothstep(0.3, 1.05, dry.add(c31.g.sub(0.5).mul(0.45)))).toVar();
             turf.assign(mix(turf, C3(K.fern), smoothstep(0.6, 0.25, dry.add(steep.mul(-0.25)).add(tuft.sub(0.5).mul(0.5))).mul(0.85)));
             // hollows darker and ribs paler (the map's dry), patches of fern and low scrub with their own shade, and near rock the turf thin and worn
-            const at = (k, o) => texture(noiseTex, Q.div(k).add(o)).grad(gx.xz.div(k), gy.xz.div(k));
-            const c31 = at(31, 0.21).toVar(), c12 = at(12, 0.6).toVar(), scrub = smoothstep(0.53, 0.63, c31.g.mul(0.62).add(mid.mul(0.38)).add(c12.r.sub(0.5).mul(0.28)).sub(dry.sub(0.45).mul(0.3))).mul(0.85).toVar();
-            turf.mulAssign(mix(float(0.62), float(1.16), smoothstep(0.15, 0.75, dry)));
+            const scrub = smoothstep(0.53, 0.63, c31.g.mul(0.62).add(mid.mul(0.38)).add(c12.r.sub(0.5).mul(0.28)).sub(dry.sub(0.45).mul(0.3))).mul(0.85).toVar();
+            turf.mulAssign(mix(float(0.62), float(1.12), smoothstep(0.1, 0.95, dry)));
             const worn = smoothstep(0.12, 0.42, rockF).mul(smoothstep(0.35, 0.65, tuft.add(g.c.a.sub(0.5).mul(0.5)))).toVar();
             turf.assign(mix(turf, mix(C3(K.grass.dry), C3(K.earth.color), 0.45).mul(0.9), worn.mul(0.75)));
             const a = turf.mul(gl.mul(0.75).add(0.25)).mul(tuft.mul(0.8).add(0.6)).toVar(), h = g.c.a.toVar();
@@ -72,7 +73,15 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             If(under.greaterThan(0.03), () => { const f = scan(K.floor.scan, LAND_LOD.size.floor, top); a.assign(mix(a, C3(K.floor.color).mul(f.c.rgb), smoothstep(0.25, 0.6, under.add(f.c.a.sub(0.5).mul(0.3))))); });
             const loose = lm.g.sub(0.502).mul(2).add(rag.mul(0.8).mul(smoothstep(0.02, 0.2, lm.g.sub(0.502).abs()))).toVar(), trod = mixA.w.oneMinus();
             If(max(loose.negate(), trod).greaterThan(0.18), () => { const e = scan(K.earth.scan, LAND_LOD.size.earth, top), k = max(smoothstep(0.3, 0.62, loose.negate().add(e.c.a.sub(0.5).mul(0.4)).sub(h.sub(0.5).mul(0.3))), smoothstep(0.2, 0.7, trod)).toVar(); a.assign(mix(a, C3(K.earth.color).mul(mix(vec3(luminance(e.c.rgb)), e.c.rgb, 0.5)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()), k)); });
-            If(loose.greaterThan(0.15), () => { const e = scan(K.scree.scan, LAND_LOD.size.scree, top), k = smoothstep(0.33, 0.5, loose.add(e.c.a.sub(0.5).mul(0.5))).toVar(); a.assign(mix(a, mix(C3(K.scree.color), C3(K.rocks[1].color).mul(1.25), smoothstep(0.35, 0.65, lm.a).mul(0.6)).mul(e.c.rgb).mul(fine.mul(0.3).add(0.85)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()).mul(1.3), k)); r.assign(mix(r, float(0.85), k)); });
+            // scree: fine at the top under the face, coarser towards its foot (the map's scree thins out downhill), where earth and turf come through
+            If(loose.greaterThan(0.12), () => {
+                const fineK = smoothstep(0.42, 0.72, loose.add(c31.g.sub(0.5).mul(0.7)).add(c12.r.sub(0.5).mul(0.3))).toVar(), e = vec4(0).toVar(), ed = vec2(0).toVar();
+                If(fineK.lessThan(0.98), () => { const s = scan(K.scree.scan, LAND_LOD.size.scree * 1.7, top); e.addAssign(s.c.mul(fineK.oneMinus())); ed.addAssign(s.d.xy.mul(2).sub(1).mul(fineK.oneMinus())); }); If(fineK.greaterThan(0.02), () => { const s = scan(K.scree.scan, LAND_LOD.size.scree * 0.45, top); e.addAssign(s.c.mul(fineK)); ed.addAssign(s.d.xy.mul(2).sub(1).mul(fineK)); });
+                const foot = smoothstep(0.62, 0.25, loose.add(c12.g.sub(0.5).mul(0.5))), k = smoothstep(0.3, 0.55, loose.add(e.a.sub(0.5).mul(0.9)).add(c12.r.sub(0.5).mul(0.35))).toVar();
+                a.assign(mix(a, C3(K.earth.color).mul(tuft.mul(0.6).add(0.6)), foot.mul(smoothstep(0.12, 0.3, loose)).mul(0.7)));
+                a.assign(mix(a, mix(C3(K.scree.color), C3(K.rocks[1].color).mul(1.25), smoothstep(0.35, 0.65, lm.a).mul(0.6)).mul(e.rgb).mul(c12.g.mul(0.5).add(0.72)).mul(mix(float(1), float(0.82), farK)), k));
+                b.assign(mix(b, vec2(ed.x, ed.y.negate()).mul(1.4), k)); r.assign(mix(r, float(0.85), k)); scrub.mulAssign(k.oneMinus());
+            });
             // the forest from above
             const leafy = wood.mul(far), cover = smoothstep(0.3, 0.55, leafy.add(c31.g.sub(0.5).mul(0.4))).toVar();
             a.assign(mix(a, mix(C3(K.canopy[0]), C3(K.canopy[1]), smoothstep(0.3, 0.7, c31.g.mul(0.6).add(mid.mul(0.4)))).mul(c12.r.mul(0.9).add(c31.g.mul(0.7)).add(0.18)), cover));
@@ -100,6 +109,7 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             If(which.lessThan(0.5), () => { const s = one(side[0]); col.assign(C3(K.rocks[0].color).mul(s.cc.rgb)); b.assign(s.bb); hh.assign(s.cc.a); rr.assign(s.rr); }).Else(() => { const s = one(side[1]); col.assign(C3(K.rocks[1].color).mul(s.cc.rgb)); b.assign(s.bb); hh.assign(s.cc.a); rr.assign(s.rr); });
             // weather: paler, warmer patches, black where water hangs about, a green film low on the wet side
             col.mulAssign(mix(vec3(0.74, 0.77, 0.8), vec3(1.12, 1.1, 1.06), smoothstep(0.3, 0.72, r83.g.mul(0.5).add(dry.mul(0.5)))));
+            col.mulAssign(mix(float(1), float(0.74), farK));   // (from far off, sunlit, it would stand out white)
             // rust here and there, lichen in pale spots on the dry side, moss in the cracks and on the ledges of the wet
             col.assign(mix(col, col.mul(vec3(1.25, 0.98, 0.74)), smoothstep(0.56, 0.7, r83.r).mul(0.55)));
             col.assign(mix(col, vec3(0.42, 0.43, 0.36), smoothstep(0.6, 0.74, r17.b.add(hh.sub(0.5).mul(0.3))).mul(smoothstep(0.35, 0.6, dry)).mul(0.4)));

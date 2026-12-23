@@ -1,8 +1,10 @@
 # Lays the scanned stone (assets/env/surfaces/cliff_rock) on the boulders, so that a fallen rock looks like the face it fell
 # from: a boulder's colour and normal pictures are baked again from the scan, seen from its three sides, over the shape
-# it has; its mesh, its occlusion and its names stay. (env_rocks.py makes the boulders; run this after it.)
+# it has. First the mesh is broken: planes cut flat faces and edges into it (the same for both its LODs; cut again it
+# stays as it is), as rock that fell from a cliff has. Its occlusion and its names stay. (env_rocks.py makes the boulders; run this after it.)
 #   blender -b --factory-startup -P art/scripts/rocks_rescan.py
 import bpy, json, os, struct
+import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SURF = os.path.join(ROOT, "assets", "env", "surfaces"); ROCKS = os.path.join(ROOT, "assets", "env", "rocks"); TMP = bpy.app.tempdir
 GREY = (0.15, 0.158, 0.165); AVG = (0.1834, 0.1631, 0.1297)   # the colour wanted (linear); the scan's own mean (src/data/surfaces.js)
@@ -18,8 +20,30 @@ def glb_write(p, j, views):
     t = json.dumps(j, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4)
     open(p, "wb").write(struct.pack("<4sII", b"glTF", 2, 28 + len(t) + len(data)) + struct.pack("<I4s", len(t), b"JSON") + t + struct.pack("<I4s", len(data), b"BIN\0") + data)
 
-def bake(name, size, metres):
-    path = os.path.join(ROCKS, name + ".glb"); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
+def cut(path, seed, planes):
+    j, raw = glb_read(path); raw = bytearray(raw); R = np.random.default_rng(seed)
+    def arr(k):
+        a = j["accessors"][k]; n = {"VEC3": 3, "SCALAR": 1}[a["type"]]; o = j["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(raw, {5126: "<f4", 5123: "<u2"}[a["componentType"]], a["count"] * n, o).reshape(-1, n)
+    prims = [m["primitives"][0] for m in j["meshes"]]; P0 = arr(prims[0]["attributes"]["POSITION"]).astype(float); mid = P0.mean(0); cuts = []
+    for k in range(planes):
+        a = 2.399963 * k + R.uniform(-0.5, 0.5); y = R.uniform(-0.15, 0.85); d = np.array([np.cos(a) * (1 - y * y) ** 0.5, y, np.sin(a) * (1 - y * y) ** 0.5]); cuts.append((d, R.uniform(0.6, 0.8)))
+    j["asset"].setdefault("extras", {}); done = j["asset"]["extras"].get("cut")
+    if not done:
+        far = [((P0 - mid) @ d).max() * f for d, f in cuts]
+        for p in prims:
+            V, N, I = arr(p["attributes"]["POSITION"]), arr(p["attributes"]["NORMAL"]), arr(p["indices"]).ravel(); X = V.astype(float) - mid
+            for _ in range(3):
+                for (d, _f), m in zip(cuts, far): X -= np.maximum(X @ d - m, 0)[:, None] * d
+            T = X[I.reshape(-1, 3)]; fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); key = np.unique(np.round(V.astype(float), 4), axis=0, return_inverse=True)[1].ravel(); S = np.zeros((key.max() + 1, 3))
+            for c in range(3): np.add.at(S, key[I.reshape(-1, 3)[:, c]], fn)
+            n = S[key]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); V[:] = X + mid; N[:] = n
+            a = j["accessors"][p["attributes"]["POSITION"]]; a["min"], a["max"] = V.min(0).astype(float).tolist(), V.max(0).astype(float).tolist()
+        j["asset"]["extras"]["cut"] = seed
+    glb_write(path, j, [bytes(raw[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]) for v in j["bufferViews"]])
+
+def bake(name, size, metres, seed, planes):
+    path = os.path.join(ROCKS, name + ".glb"); cut(path, seed, planes); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
     lo = next(o for o in bpy.data.objects if o.type == "MESH" and not "LOD1" in o.name and not "LOD1" in o.data.name)
     for o in bpy.data.objects: o.select_set(o == lo); o.hide_render = o != lo
     bpy.context.view_layer.objects.active = lo
@@ -47,5 +71,5 @@ def bake(name, size, metres):
         if i["name"].endswith("_normal"): views[i["bufferView"]] = normal
     glb_write(path, j, views); print("RESCAN", name, len(colour), len(normal), os.path.getsize(path))
 
-bake("boulder_granite_a", 512, 1.9)
-bake("boulder_granite_b", 1024, 2.4)
+bake("boulder_granite_a", 512, 1.9, 11, 11)
+bake("boulder_granite_b", 1024, 2.4, 23, 13)
