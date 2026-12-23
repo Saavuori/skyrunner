@@ -10,6 +10,7 @@ import sr_common as C
 from sr_common import make_mesh, grid_mesh, empty, place, sweep, lathe, box, cylinder
 import sr_build as B
 from sr_build import Z
+Z['int_red'] = 60      # (the air brake's knob; a number no other aircraft uses)
 import sr_gear as G
 from amphibian_build import cr, flat, clean, recalc, loose, solid, up_facing, fore, face_to, rx
 
@@ -250,10 +251,11 @@ def leg_parts(ctx, tag):
         return p, piv, axle
     # a trailing link: a sturdy post, and an arm behind it that carries the wheel over rough ground
     knee = np.array([axle[0] - s * 0.10, axle[1] + 0.10, axle[2] - 0.20]); top = piv
-    p = [cylinder(n('l1'), ctx.c, top, knee, 0.034, seg=14, bevel=0.004, zone=Z['paint_white'], mats=M), cylinder(n('l3'), ctx.c, piv + [0, 0, -0.09], piv + [0, 0, 0.09], 0.022, seg=12, zone=Z['steel'], mats=M),
-         sweep(n('l2'), [knee, (knee + axle) / 2 + [-s * 0.045, -0.02, 0], axle + [-s * 0.10, 0, 0]], ctx.c, rad_fn=lambda t: (0.020, 0.032), section=flat(), up=(1, 0, 0), zone=Z['paint_white'], mats=M),
+    # the post in a streamlined fairing down to a steel collar at the knee
+    p = [sweep(n('l1'), [top, top + (knee - top) * 0.5, top + (knee - top) * 0.88], ctx.c, rad_fn=lambda t: (0.036, 0.066 - 0.012 * t), seg=18, up=(0, 0, 1), zone=Z['paint_white'], mats=M), cylinder(n('l4'), ctx.c, top + (knee - top) * 0.84, knee, 0.041, seg=16, bevel=0.005, zone=Z['steel'], mats=M), cylinder(n('l3'), ctx.c, piv + [0, 0, -0.09], piv + [0, 0, 0.09], 0.022, seg=12, zone=Z['steel'], mats=M),
+         sweep(n('l2'), [knee, (knee + axle) / 2 + [-s * 0.045, -0.02, 0], axle + [-s * 0.10, 0, 0]], ctx.c, rad_fn=lambda t: (0.026, 0.044 - 0.008 * t), section=flat(), up=(1, 0, 0), zone=Z['paint_white'], mats=M),
          cylinder(n('l5'), ctx.c, axle + [-s * 0.12, 0, 0], axle + [s * 0.05, 0, 0], 0.014, seg=10, zone=Z['steel'], mats=M),
-         cylinder(n('l6'), ctx.c, top + (knee - top) * 0.45 + [0, 0, 0.02], axle + [-s * 0.10, 0.03, -0.03], 0.017, seg=10, zone=Z['chrome'], mats=M), cylinder(n('l8'), ctx.c, knee - [0.035, 0, 0], knee + [0.035, 0, 0], 0.022, seg=12, zone=Z['steel'], mats=M)]
+         cylinder(n('l6'), ctx.c, top + (knee - top) * 0.45 + [0, 0, 0.02], axle + [-s * 0.10, 0.03, -0.03], 0.023, seg=12, zone=Z['chrome'], mats=M), cylinder(n('l8'), ctx.c, knee - [0.052, 0, 0], knee + [0.052, 0, 0], 0.027, seg=12, zone=Z['steel'], mats=M)]
     return p, piv, axle
 
 
@@ -282,7 +284,13 @@ def build_gear(ctx):
         lg = C.join(p, ctx.n('Leg' + tag)); G._set_origin(lg, piv); lg.parent = g; place(lg, piv, g); lg.data.set_sharp_from_angle(angle=math.radians(40)); ctx.nodes['Leg' + tag] = lg
         R, W = (RN, WN) if tag == 'N' else (RT, WT); w = G.wheel(ctx, 'Wheel' + tag, axle, R, W, g); ctx.nodes['Wheel' + tag] = w
         # folded (turned about x, y, z by radians): the mains inwards into the wing's root, the nose wheel forwards into the nose
-        g['fold'] = [1.42, 0.0, 0.0] if tag == 'N' else [0.0, 0.0, -s * 1.545]; w['fold'] = [0.0, 0.0, 0.0]
+        g['fold'] = [1.80, 0.0, 0.0] if tag == 'N' else [0.0, 0.0, -s * 1.545]; w['fold'] = [0.0, 0.0, 0.0]
+        # folded, no part of the wheel or its leg may show under the skin
+        turn = [lambda v: (v[0], v[1] * math.cos(1.80) - v[2] * math.sin(1.80), v[1] * math.sin(1.80) + v[2] * math.cos(1.80)), lambda v: (v[0] * math.cos(1.545) + s * v[1] * math.sin(1.545), -s * v[0] * math.sin(1.545) + v[1] * math.cos(1.545), v[2])][abs(s)]
+        bpy.context.view_layer.update(); out = 0
+        for q in [o.matrix_world @ v.co for o in (lg, w) for v in o.data.vertices]:
+            u = np.add(turn((q.x - piv[0], q.z - piv[1], -q.y - piv[2])), piv); out = max(out, skin_under(ctx, u[0], u[2]) - u[1])
+        assert out < 0.004, ('the folded wheel shows', tag, round(out, 3))
         ctx.gear[tag] = dict(pivot=piv, axle=axle, R=R, W=W, x=axle[0], z=axle[2])
         # the dark openings they fold into, seen while the wheels are down (the game shrinks them away once they are up)
         # laid on the skin itself: a grid over the opening's outline, each point dropped onto the body or wing from below
@@ -352,11 +360,15 @@ def build_cockpit(ctx):
     knob('start', [(0, 0.0), (0.021, 0.0), (0.021, 0.012), (0.017, 0.016), (0.0, 0.016)], (-0.14, -0.075, -1.73), (0, 0, 1), Z['lens_red'])
     for k, x in enumerate((0.16, 0.26, 0.36)): knob(f'knob{k}', [(0, 0.0), (0.020, 0.0), (0.017, 0.024), (0.0, 0.026)], (x, -0.075, -1.73), (0, 0, 1), Z['int_knob'], 18)
     # the console between the seats: throttle, flaps and air brake side by side, each with its own shape of handle
-    ib('console', (0.19, 0.29, 0.92), (0, FLOOR + 0.145, -1.20), Z['int_plastic'], 0.028, 3); ib('consoletop', (0.165, 0.010, 0.66), (0, FLOOR + 0.294, -1.27), Z['int_panel'], 0.004, 1)
+    ib('console', (0.19, 0.29, 0.92), (0, FLOOR + 0.145, -1.20), Z['int_plastic'], 0.028, 3); ib('consoletop', (0.165, 0.010, 0.86), (0, FLOOR + 0.294, -1.20), Z['int_panel'], 0.004, 1)
     y = FLOOR + 0.29
-    for nm, x, zz, hgt in (('thr', -0.045, -1.36, 0.125), ('flp', 0.03, -1.36, 0.095), ('brk', 0.068, -1.36, 0.095)):
-        cylinder(n(nm), ctx.c, (x, y, zz), (x, y + hgt, zz), 0.0065, seg=8, zone=Z['int_metal'], mats=I, parent=ck)
-    ib('thrk', (0.062, 0.040, 0.048), (-0.045, y + 0.14, -1.36), Z['int_knob'], 0.015, 3); ib('flpk', (0.026, 0.014, 0.060), (0.03, y + 0.10, -1.36), Z['paint_white'], 0.005, 2); knob('brkk', [(0.0, -0.013), (0.013, -0.013), (0.017, 0.0), (0.013, 0.013), (0.0, 0.013)], (0.068, y + 0.10, -1.36), (1, 0, 0), Z['lens_red'], 16)
+    # apart by a hand's width: a black T with a coral cap (power), a cream paddle (flaps), a red ball (air brake), each on a plate of its colour
+    for nm, x, zz, hgt, plate in (('thr', -0.046, -1.36, 0.125, 'int_belt'), ('flp', 0.046, -1.40, 0.100, 'paint_white'), ('brk', 0.046, -1.25, 0.100, 'int_red')):
+        cylinder(n(nm), ctx.c, (x, y, zz), (x, y + hgt, zz), 0.0070, seg=10, zone=Z['int_metal'], mats=I, parent=ck)
+        for sx in (1, -1): ib(f'{nm}gate{sx}', (0.005, 0.004, 0.105), (x + sx * 0.0135, y + 0.0095, zz), Z[plate], 0.0015, 1)
+        ib(f'{nm}slot', (0.016, 0.003, 0.100), (x, y + 0.0095, zz), Z['int_glare'], 0.001, 1)
+    ib('thrk', (0.070, 0.044, 0.050), (-0.046, y + 0.142, -1.36), Z['int_knob'], 0.016, 3); ib('thrc', (0.050, 0.006, 0.032), (-0.046, y + 0.1645, -1.36), Z['int_belt'], 0.0025, 2)
+    ib('flpk', (0.034, 0.022, 0.072), (0.046, y + 0.108, -1.40), Z['paint_white'], 0.008, 3); knob('brkk', [(0.0, -0.021), (0.0105, -0.0182), (0.0182, -0.0105), (0.021, 0.0), (0.0182, 0.0105), (0.0105, 0.0182), (0.0, 0.021)], (0.046, y + 0.112, -1.25), (0, 1, 0), Z['int_red'], 18)
     knob('cup', [(0.030, 0.006), (0.040, 0.006), (0.041, 0.0), (0.041, -0.004), (0.030, -0.004)], (0, FLOOR + 0.302, -0.98), (0, 1, 0), Z['int_metal'])
     for sd in (1, -1):
         x = sd * 0.30
@@ -381,7 +393,7 @@ def build_cockpit(ctx):
     for t, sd in (('R', 1), ('L', -1)):
         control('Stick' + t, [f'stick{sd}', f'grip{sd}'], (sd * 0.30, FLOOR + 0.03, -1.50))
         for u, p in (('R', 1), ('L', -1)): control('Pedal' + t + u, [f'pedal{sd}{p}', f'parm{sd}{p}'], (sd * 0.30 + p * 0.085, FLOOR + 0.01, -2.17))
-    control('Throttle', ['thrk', 'thr'], (-0.045, y - 0.03, -1.36)); control('FlapLever', ['flpk', 'flp'], (0.03, y - 0.03, -1.36)); control('BrakeLever', ['brkk', 'brk'], (0.068, y - 0.03, -1.36)); control('StartButton', ['start'], (-0.14, -0.075, -1.73))
+    control('Throttle', ['thrk', 'thr', 'thrc'], (-0.046, y - 0.03, -1.36)); control('FlapLever', ['flpk', 'flp'], (0.046, y - 0.03, -1.40)); control('BrakeLever', ['brkk', 'brk'], (0.046, y - 0.03, -1.25)); control('StartButton', ['start'], (-0.14, -0.075, -1.73))
 
 
 CONTROLS_IN = ('StickR', 'StickL', 'PedalRR', 'PedalRL', 'PedalLR', 'PedalLL', 'Throttle', 'FlapLever', 'BrakeLever', 'StartButton')
