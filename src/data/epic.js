@@ -31,7 +31,7 @@
 //     plate      the ground brought to `h` within r m, eased out over `ease` m
 //     horn with crag   the same, weathered: arms [bearing, how far that side reaches], gully and fine: how deep the great and the small
 //                gullies are, ledge [how far apart in height, how much where bare, how much where soft], cap: the height its slopes
-//                make for, and over that, within `crown` m, tops [x, z from its middle, height, radius]
+//                make for, and over that tops [x, z from its middle, height, radius]
 //     dome       a rounded hill h m high with humps [x, z from its middle, height, radius] under a crown of rock [height, radius]
 //     crest      path [x, z, height, half width]: a sharp crest with saddles, spurs and ravines
 //     tilt       a tilted block: from (x, z) a long back down towards the bearing `back`, slope [how far down it, height], and a
@@ -233,13 +233,13 @@ export const ISLES = [
             { op: "flutes", x: 0, z: 0, n: 62, amp: 190, fine: 80 },
             // the Elder, the mountain in the middle of the valley's western half, and the hills at its feet
             { op: "horn", x: -1500, z: -500, h: 1240, r: 980, foot: 0.1, ribs: 3, turn: 30, pow: 1.6,
-                crag: { crown: 300, cap: 1085, pow: 1.55, gully: 125, fine: 30, ledge: [215, 0.52, 0.5], arms: [[0, 0.82], [35, 1.22], [75, 0.8], [118, 0.92], [150, 1.18], [195, 0.78], [232, 1.02], [268, 1.25], [315, 0.84]], tops: [[10, -15, 1250, 150], [-88, 40, 1170, 105], [74, 62, 1125, 100], [-22, -118, 1100, 105], [-175, 92, 1030, 100], [150, 18, 1000, 95]] } },
+                crag: { cap: 1085, pow: 1.55, gully: 125, fine: 30, ledge: [215, 0.52, 0.5], arms: [[0, 0.82], [35, 1.22], [75, 0.8], [118, 0.92], [150, 1.18], [195, 0.78], [232, 1.02], [268, 1.25], [315, 0.84]], tops: [[10, -15, 1250, 150], [-88, 40, 1170, 105], [74, 62, 1125, 100], [-22, -118, 1100, 105], [-175, 92, 1030, 100], [150, 18, 1000, 95]] } },
             // round it: a rounded hill with a rock crown, a sharp crest with a saddle, and a tilted block whose long green back runs south
             { op: "dome", x: -2020, z: -160, h: 800, r: 980, crown: [930, 210], humps: [[-330, 260, 520, 380], [240, 330, 470, 330]] },
             { op: "horn", x: -1080, z: -960, h: 900, r: 640, foot: 0.1, ribs: 3, turn: 70, pow: 1.5,
-                crag: { crown: 220, cap: 775, pow: 1.45, gully: 90, fine: 24, ledge: [170, 0.5, 0.45], arms: [[10, 1.2], [60, 0.82], [105, 1.15], [160, 0.8], [215, 1.0], [262, 0.84], [310, 1.12], [345, 0.95]], tops: [[0, 0, 908, 110], [58, -64, 845, 82], [-62, 44, 812, 80], [104, -126, 750, 85]] } },
+                crag: { cap: 775, pow: 1.45, gully: 90, fine: 24, ledge: [170, 0.5, 0.45], arms: [[10, 1.2], [60, 0.82], [105, 1.15], [160, 0.8], [215, 1.0], [262, 0.84], [310, 1.12], [345, 0.95]], tops: [[0, 0, 908, 110], [58, -64, 845, 82], [-62, 44, 812, 80], [104, -126, 750, 85]] } },
             { op: "crest", path: [[-1470, -1540, 330, 380], [-1650, -1330, 690, 500], [-1790, -1190, 860, 540], [-1970, -1020, 500, 480], [-2170, -860, 790, 520], [-2470, -640, 330, 400]] },
-            { op: "tilt", x: -1330, z: 40, back: 158, face: 1.9, wide: 85, side: 0.95, slope: [[0, 590], [200, 470], [620, 385], [960, 60]] },
+            { op: "tilt", x: -1330, z: 40, back: 158, face: 1.9, wide: 85, side: 0.95, slope: [[0, 590], [200, 470], [620, 385], [960, 60], [1060, -40]] },
             { op: "horn", x: -900, z: -1700, h: 720, r: 760, foot: 0.1, ribs: 4, turn: 50, pow: 1.2 },
             { op: "horn", x: -2250, z: 900, h: 830, r: 860, foot: 0.1, ribs: 3, turn: 10, pow: 1.25 },
             { op: "horn", x: 1250, z: -2350, h: 430, r: 520, foot: 0.12, ribs: 5, turn: 15, pow: 1.1 },

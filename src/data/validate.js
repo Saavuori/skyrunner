@@ -729,7 +729,7 @@ export function validateContent(C = CONTENT) {
                 if (o.op === "crack") list("ledge", [o.ledge], 2, 1000);
                 if (o.op === "tilt") { list("slope", o.slope, 2, I.R); if (o.slope) o.slope.forEach((p, j) => { if (j && p[0] <= o.slope[j - 1][0]) bad(`${k}.slope[${j}]`, "is not further down than the one before"); }); }
                 if (o.op === "dome") { list("humps", o.humps, 4, I.R); list("crown", [o.crown], 2, I.R); }
-                if (o.crag) { const g = o.crag; for (const n of ["crown", "cap", "pow", "gully", "fine"]) num(`${k}.crag.${n}`, g[n], n === "pow" ? 1 : 0, 3000); list("crag.ledge", [g.ledge], 3, 1000); list("crag.arms", g.arms, 2, 360); list("crag.tops", g.tops, 4, 3000); if (g.cap > o.h) bad(`${k}.crag.cap`, "stands over the summit"); }
+                if (o.crag) { const g = o.crag; for (const n of ["cap", "pow", "gully", "fine"]) num(`${k}.crag.${n}`, g[n], n === "pow" ? 1 : 0, 3000); list("crag.ledge", [g.ledge], 3, 1000); list("crag.arms", g.arms, 2, 360); list("crag.tops", g.tops, 4, 3000); if (g.cap > o.h) bad(`${k}.crag.cap`, "stands over the summit"); }
             });
             if (I.relief[0].op !== "coast") bad(`${w}.relief`, "starts with the coast");
             I.relief.forEach((o, i) => { const k = `${w}.relief[${i}]`; if (!OPS.includes(o.op)) bad(k, `${o.op} is not a building block`); if (o.ring) ring(`${k}.ring`, o.ring, 2, 50, I.R); if (o.path) path(`${k}.path`, o.path, 4); if (o.x !== undefined) pt(k, [o.x, o.z]); });

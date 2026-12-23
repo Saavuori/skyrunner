@@ -36,6 +36,7 @@ export function ringAt(T, p) { const i = p | 0; return i >= RN ? T[RN] : T[i] + 
 // and a summit broken into several tops (tops: [x, z from the middle, height, radius])
 function crag(o, isl) {
     const g = o.crag, S = isl.seed + 911 + (o.x | 0), A = ringTable(g.arms, 1), foot = o.h * (o.foot ?? 0.3), far = o.r * 1.6;
+    let crown = 0; for (const p of g.tops) crown = Math.max(crown, hypot(p[0], p[1]) + p[3] / 0.6);   // (as far as a top reaches)
     return (h, c) => {
         const dx = c.wx - o.x, dz = c.wz - o.z, d0 = hypot(dx, dz) || 1;
         if (d0 > far) return h;
@@ -44,7 +45,8 @@ function crag(o, isl) {
         const d = d0 / (1 + (ringAt(A, ringPos(ux, uz)) - 1) * smooth(0, 0.7 * o.r, d0));
         if (d >= o.r) return h;
         const t = 1 - d / o.r;
-        let v = foot + (g.cap - foot) * dpow(t, g.pow);
+        // (its foot runs out into the ground: ending at that height it would stand on a wall)
+        let v = foot * smooth(0, 0.14, t) + (g.cap - foot) * dpow(t, g.pow);
         // (deep here and shallow there, near together here and far apart there: rows of like gullies look combed)
         const run = d0 / 700, un = 0.35 + 1.1 * smooth(-0.35, 0.4, gnoise(c.x / 390, c.z / 390, S + 6)), wp = 0.55 * gnoise(c.x / 270, c.z / 270, S + 7), env = smooth(0.1, 0.42, t) * smooth(1, 0.72, t);
         const a = abs(gnoise(ux * 1.9 + run + wp, uz * 1.9 - run + wp, S + 1)) * 1.9, b = abs(gnoise(ux * 4.6 - run * 1.6 + wp * 1.7, uz * 4.6 + run * 1.6 - wp, S + 2)) * 1.9;
@@ -53,7 +55,7 @@ function crag(o, isl) {
         const q = v / g.ledge[0] + gnoise(c.x / 700, c.z / 700, S + 3) * 1.1, f = q - Math.floor(q), part = smooth(0.08, 0.25, t);
         const bare = smooth(0.12, 0.34, gnoise(c.x / 430, c.z / 430, S + 4)), soft = smooth(-0.4, 0.1, gnoise(c.x / 520, c.z / 520, S + 8));
         v += part * g.ledge[0] * (bare * g.ledge[1] * (smooth(0.36, 0.78, f) - f) + (1 - bare) * soft * g.ledge[2] * (smooth(0.2, 1, f) - f));
-        if (d0 < g.crown) {
+        if (d0 < crown) {
             const n = 1 + 0.35 * gnoise(c.x / 48, c.z / 48, S + 5), base = v;
             for (const p of g.tops) { const e = hypot(dx - p[0], dz - p[1]) / p[3] * n; if (e < 1 && p[2] > base) v = Math.max(v, base + (p[2] - base) * dpow(1 - e, 1.15)); }
         }
@@ -180,10 +182,10 @@ export const OPS = {
     dome(o, isl) {
         const S = isl.seed + 1031;
         return (h, c) => {
-            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz); if (d > o.r * 1.2) return h;
+            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz); if (d > o.r * 1.4) return h;
             const u = d / o.r * (1 + 0.28 * gnoise(c.x / 560, c.z / 560, S));
             let v = u < 1 ? o.h * (1 - dpow(u, 1.2)) : -1e3;
-            for (const p of o.humps) { const e = hypot(dx - p[0], dz - p[1]) / p[3]; if (e < 1) v = Math.max(v, p[2] * (1 - dpow(e, 1.7) * 0.75)) ; }
+            for (const p of o.humps) { const e = hypot(dx - p[0], dz - p[1]) / p[3]; if (e < 1) v = Math.max(v, p[2] * (1 - dpow(e, 1.7) * 0.75) * smooth(1, 0.55, e)); }
             v += 60 * gnoise(c.x / 330, c.z / 330, S + 1) * smooth(0, 200, v);
             const e = d / o.crown[1] * (1 + 0.55 * gnoise(c.x / 80, c.z / 80, S + 2)); v += (o.crown[0] - o.h) * smooth(1, 0.62, e) * (0.8 + 0.5 * gnoise(c.x / 60, c.z / 60, S + 3));
             const k = v - h;
@@ -194,8 +196,8 @@ export const OPS = {
     crest(o, isl) {
         const P = smoothPath(o.path, 1), pt = {}, S = isl.seed + 1061;
         return (h, c) => {
-            const B = P.box; if (c.x < B[0] - 700 || c.x > B[2] + 700 || c.z < B[1] - 700 || c.z > B[3] + 700) return h;
-            pathAt(P, c.wx, c.wz, pt);
+            const B = P.box; if (c.x < B[0] - 1000 || c.x > B[2] + 1000 || c.z < B[1] - 1000 || c.z > B[3] + 1000) return h;
+            pathMean(P, c.wx, c.wz, pt);
             const spur = gnoise(pt.t / 210 + 0.5 * gnoise(c.x / 260, c.z / 260, S), 0.4, S + 1), t = 1 - pt.d / (pt.w * (1 + 0.8 * spur)); if (t <= 0) return h;
             const n = abs(gnoise(pt.t / 150 + 0.9 * gnoise(c.x / 210, c.z / 210, S + 3), pt.d / 900, S + 4)) * 1.9;   // (ravines between the spurs)
             const v = 60 * (0.42 - Math.min(1, n)) * smooth(0.02, 0.3, t) * smooth(1, 0.78, t) + pt.level * (0.45 * t + 0.55 * dpow(t, 2)) + 26 * gnoise(pt.t / 55, 0.7, S + 2) * smooth(0.75, 1, t), k = v - h;
@@ -209,9 +211,10 @@ export const OPS = {
         return (h, c) => {
             const dx = c.x + 0.4 * c.jx - o.x, dz = c.z + 0.4 * c.jz - o.z, s0 = dx * nx + dz * nz, q = dz * nx - dx * nz;
             if (s0 < -60 || s0 > o.ease + 60 || abs(q) > o.half) return h;
-            const B = i => u01(hash2(i, 0, S)), i = Math.floor(q / o.block), s = s0 - 34 * (B(i) - 0.5) - 13 * (u01(hash2(Math.floor(q / o.block * 2.7), 1, S)) - 0.5);
+            // (one block's number beside the next one's, over the last eighth of its width: a steep joint and not a cut)
+            const of = (p, n) => { const i = Math.floor(p), a = u01(hash2(i, n, S)); return a + (u01(hash2(i + 1, n, S)) - a) * smooth(0.875, 1, p - i); }, s = s0 - 34 * (of(q / o.block, 0) - 0.5) - 13 * (of(q / o.block * 2.7, 1) - 0.5);
             // (a first step half way, on some of the blocks)
-            const first = 0.3 + 0.5 * B(i + 500), k = first * smooth(0, 9, s) + (1 - first) * smooth(16, 27, s);
+            const first = 0.3 + 0.5 * of(q / o.block, 2), k = first * smooth(0, 9, s) + (1 - first) * smooth(16, 27, s);
             return h - o.drop * k * smooth(o.ease, o.ease * 0.25, s) * smooth(o.half, o.half * 0.65, abs(q));
         };
     },
@@ -317,6 +320,19 @@ export function pathAt(P, x, z, out) {
         if (d2 < best) { best = d2; out.level = P.a[o + 2] + (P.a[o + 7] - P.a[o + 2]) * t; out.w = P.a[o + 3] + (P.a[o + 8] - P.a[o + 3]) * t; out.t = P.a[o + 4] + (P.a[o + 9] - P.a[o + 4]) * t; }
     }
     out.d = Math.sqrt(best);
+    return out;
+}
+// the same, but the level, width and way along are a mean over the path's stretches, the near ones counting most: on the inner side of a
+// bend they change little by little, where the nearest point leaps from one stretch to another (a crest's flank would be cut there)
+export function pathMean(P, x, z, out) {
+    let best = 1e18, W = 0, l = 0, w = 0, m = 0;
+    for (let i = 0; i + 1 < P.n; i++) {
+        const o = i * 5, ax = P.a[o], az = P.a[o + 1], dx = P.a[o + 5] - ax, dz = P.a[o + 6] - az, L2 = dx * dx + dz * dz;
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), ex = ax + dx * t - x, ez = az + dz * t - z, d2 = ex * ex + ez * ez, u = 1 / (d2 + 100), v = u * u, k = v * v;
+        if (d2 < best) best = d2;
+        W += k; l += k * (P.a[o + 2] + (P.a[o + 7] - P.a[o + 2]) * t); w += k * (P.a[o + 3] + (P.a[o + 8] - P.a[o + 3]) * t); m += k * (P.a[o + 4] + (P.a[o + 9] - P.a[o + 4]) * t);
+    }
+    out.d = Math.sqrt(best); out.level = l / W; out.w = w / W; out.t = m / W;
     return out;
 }
 // a path as numbers: x, z, level, half width, metres along; rounded off twice (Chaikin), so a river bends
