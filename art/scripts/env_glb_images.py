@@ -1,6 +1,6 @@
 # Sky Runner environment: a texture set changed, its models not: put the new pictures into the GLBs that carry them, the
 # meshes left as they are. Plain Python (Pillow):
-#   python art/scripts/env_glb_images.py flora_shrub
+#   python art/scripts/env_glb_images.py flora_shrub      (copy its PNGs to art/export/quest/env/textures/ too)
 import glob, io, json, os, struct, sys
 from PIL import Image
 
