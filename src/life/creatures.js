@@ -217,7 +217,7 @@ export function creaturesFrame(V, cam, dt) {
     // ----- who is drawn as what -----
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
     for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.n = 0; if (s.under) s.under.n = 0; }
-    const near = [], shade = L.shade; shade.n = 0; LIFE.drawn = LIFE.triangles = LIFE.draws = 0;
+    const near = [], shade = L.shade, cost = L.cost = { drawn: 0, draws: 0, triangles: 0 }; shade.n = 0;
     for (const a of W.agents) {
         if (a.gone) { a.d = 1e9; continue; }
         const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
@@ -246,17 +246,19 @@ export function creaturesFrame(V, cam, dt) {
             B[o + 8] = a.pitch; B[o + 9] = a.roll; B[o + 10] = coatOf(a); B[o + 11] = a.gaze;
         }
         if (!shown) continue;
-        LIFE.drawn++;
+        cost.drawn++;
         if (a.foot && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
             const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
         }
     }
     for (const k of L.kinds.values()) k.sets.flatMap((s, lod) => s && s.under ? [[s, lod], [s.under, 9]] : [[s, lod]]).forEach(([s, lod]) => {
         if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
-        s.buf.needsUpdate = true; s.me.castShadow = T.shadows && lod < 2; LIFE.draws++; LIFE.triangles += s.n * s.tris;
+        s.buf.needsUpdate = true; s.me.castShadow = T.shadows && lod < 2; cost.draws++; cost.triangles += s.n * s.tris;
         // (the open sea's middle moves)
         if (V.wants) s.me.position.set(X, 0, Z);
     });
+    // (LIFE counts the islands' animals; those of the open sea have their own count, SEALIFE.cost)
+    if (!V.wants) Object.assign(LIFE, cost);
     shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) shade.buf.needsUpdate = true;
 }
 // the species of an island (by its key) seen from the aircraft since last asked (src/finds.js "see")
