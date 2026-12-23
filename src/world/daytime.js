@@ -14,6 +14,7 @@ import { GREY, RAIN_N, SKY0, cloudFrame, clouds, rain, rainMat, setCloudLight, s
 import { landLight } from "../plane/model.js";
 import { ac, rainGain } from "../audio.js";
 import { st, wind, windV } from "../flight/physics.js";
+import { cloudLift, slopeLift } from "../flight/lift.js";
 import { state } from "../game.js";
 
 // ---------- time of day ----------
@@ -126,6 +127,13 @@ export function rainAt(x, y, z) {
 // the air the plane meets beyond the steady wind: rising air under cumulus, sinking air and an outflow under showers,
 // and how rough it is
 const airOut = { up: 0, ox: 0, oz: 0, turb: 0, rain: 0, cell: null };
+// the rising air a motor glider sails on (flight/lift.js): along the slopes that face the wind, and under the cumulus there are
+export function risingAt(p) {
+    const agl = p.y - Math.max(0, groundAt(p.x, p.z));
+    let up = slopeLift(groundAt, p.x, p.y, p.z, -Math.sin(wind.from) * wind.spd, Math.cos(wind.from) * wind.spd), most = 0;
+    if (wx.therm > 0) for (const c of clouds) if (!c.userData.cell && c.visible) most = Math.max(most, cloudLift(c.position.x, c.position.z, c.geometry.userData.W * 0.5, c.position.y, p.x, p.y, p.z, agl));
+    return up + most * Math.min(1, wx.therm) - 3 * rainAt(p.x, p.y, p.z).k * clamp(agl / 80, 0.3, 1);
+}
 export function airAt(p) {
     const agl = p.y - Math.max(0, groundAt(p.x, p.z));
     let up = 0, turb = 0, ox = 0, oz = 0;

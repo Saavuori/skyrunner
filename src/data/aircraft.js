@@ -1,7 +1,7 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 9;
+export const VERSION = 10;
 
 // The Sky Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
@@ -38,6 +38,8 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   angle its wing holds to upside down (rad); feed: true, its engine runs on in any attitude; spin: how fast it spins
 //   (rad/s) with the stick held back and the rudder over, and not at all without it; level: it trims itself, let go it holds
 //   at most this many g however fast it flies
+//   sail: a motor glider: it feels the rising air (flight/lift.js), and with the throttle closed for `off` s in the air its engine
+//   stops and the propeller folds away in `fold` s; open the throttle and it comes out and the engine starts
 //   sound: { pitch (× the Sky Runner's), bark (the upper voice's multiple of it), gain }: the engine's voice
 export const AIRCRAFT = {
     runner: { name: "Sky Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, prop: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
@@ -78,6 +80,16 @@ export const AIRCRAFT = {
             wheels: { up: 50, down: 46, low: 3, time: 2, cd: 0.012 },
         },
         desc: "A low-winged racer behind one big engine: the fastest propeller aeroplane there is, made for skimming the sea and pulling round tight turns. Its wheels fold away by themselves. It comes in fast, so give it one of the longer strips." },
+    wind: { name: "Wind Runner", cost: 2400, mass: 640, S: 1.05, flap: 0.2, drag: 0.45, thrust: 0.75, prop: 0.35, burn: 0.45, cap: 0.7, crates: -3, sink: 0.3, side: 0.7, pf: 0.4, rough: 0.9, inertia: 1.1, tyre: 0.8, paint: "#f2efe6",
+        without: ["eff", "floats", "tank", "wing", "gear", "hold"], pull: 0.3, drop: 0.3, stall: 0.6, sound: { pitch: 1.35, bark: 4, gain: 0.7 },
+        air: { k: 0.26, span: 1.7, propV: 0.72, roll: 1.5, load: [-1.5, 4] },
+        sail: { off: 1.5, fold: 2 },
+        body: {
+            ride: 1.0, at: [[1.1, -1.08, 0.25], [-1.1, -1.08, 0.25], [0, -1.04, -1.75], [0, -0.35, 3.9]],
+            hard: [["Belly strike", 0, -0.55, -0.2], ["Tail strike", 0, -0.2, 3.6], ["Wingtip strike", 8.4, 0.45, 0.2], ["Wingtip strike", -8.4, 0.45, 0.2], ["Flipped over", 0, 1.1, -0.2], ["Flipped over", 0, 1.6, 4.1], ["Nosed in", 0, -0.45, -2.6]],
+        },
+        desc: "A slender motor glider with very long wings. Climb with its small engine, close the throttle and the engine stops: then sail in silence along hills that face the wind and under the white clouds, where the air rises. From a kilometre up it glides more than thirty.",
+    },
 };
 // the one every new game starts with
 export const START = "runner";

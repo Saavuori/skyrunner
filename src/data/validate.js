@@ -9,6 +9,7 @@ import * as sea from "./sea.js";
 import * as hull from "./hull.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
+import * as lift from "./lift.js";
 import * as weather from "./weather.js";
 import * as profiles from "./profiles.js";
 import * as scenery from "./scenery.js";
@@ -27,7 +28,7 @@ import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
 import * as mode from "./mode.js";
 
-export const CONTENT = { aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, mode };
+export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, mode };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -102,7 +103,15 @@ export function validateContent(C = CONTENT) {
             if (!Array.isArray(J.at) || J.at.length !== 4) bad(`${w}.jet.at`, "needs the four contact points: right, left, nose, tail"); else J.at.forEach((p, i) => { if (p.length !== 3) bad(`${w}.jet.at[${i}]`, "needs x, y, z"); p.forEach((v, j) => n(`at[${i}][${j}]`, v, -10, 10)); });
             for (const [k, p] of (J.hard || []).entries()) { str(`${w}.jet.hard[${k}][0]`, p[0]); for (let j = 1; j < 4; j++) n(`hard[${k}][${j}]`, p[j], -10, 10); }
         }
+        if (a.sail) { num(`${w}.sail.off`, a.sail.off, 0.5, 10); num(`${w}.sail.fold`, a.sail.fold, 0.5, 10); }
         if (a.sound) { num(`${w}.sound.pitch`, a.sound.pitch, 0.4, 3); num(`${w}.sound.bark`, a.sound.bark, 1, 8); num(`${w}.sound.gain`, a.sound.gain, 0.2, 2); }
+    }
+
+    // the rising air (flight/lift.js)
+    if (C.lift) {
+        const { slope: S, cloud: K } = C.lift.LIFT, n = (k, v, lo, hi) => num(`lift.LIFT.${k}`, v, lo, hi);
+        n("slope.reach", S.reach, 10, 300); n("slope.ahead", S.ahead, 0, 400); n("slope.steep", S.steep, 0.1, 2); n("slope.high", S.high, 30, 800); n("slope.max", S.max, 1, 8); n("slope.lee", S.lee, 0, 1); n("slope.breeze", S.breeze, 0, 12);
+        n("slope.towards", Math.hypot(...S.towards), 0.99, 1.01); n("cloud.up", K.up, 1, 8); n("cloud.wide", K.wide, 0.3, 3); n("cloud.least", K.least, 50, 800); n("cloud.low", K.low, 0, 200); n("cloud.full", K.full, K.low + 10, 600); n("cloud.under", K.under, 10, 400);
     }
 
     // the sea's waves and the floats (world/waves.js, flight/physics.js)

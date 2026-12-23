@@ -146,7 +146,7 @@ function freshAircraft() {
     st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
     st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
-    st.engineOut = false; st.spun = 0; st.law = 0; st.appr = 0; st.warn = false; st.was = st.fall = st.sinks = 0;
+    st.engineOut = false; st.spun = st.furl = st.shut = 0; st.law = 0; st.appr = 0; st.warn = false; st.was = st.fall = st.sinks = 0;
 }
 // a new flight from strip id: the view and the systems with the aircraft where it is now, and the flight log
 function newLeg(id) {

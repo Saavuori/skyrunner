@@ -7,7 +7,7 @@ import { TYPE_NAMES, byId, rwLocal } from "./world/islands.js";
 import { SURF, approachKt, land } from "./world/jobs.js";
 import { appr, landingSense, rwyNum, slopeRules, stripText } from "./world/beacons.js";
 import { visKm, wx } from "./world/weather.js";
-import { airAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
+import { airAt, risingAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
 import { CHARTED, SIGHTED, bearing, compass, followClue, level, newSurvey, survey } from "./discovery.js";
 import { trackFound, trackPoint } from "./tracks.js";
 import { atHome, toHome } from "./world/origin.js";
@@ -128,10 +128,10 @@ function flightStep(h) {
     const air = airAt(st.pos), rough = 1 + 1.2 * air.rain;
     const gust = 1 + (noise(st.t * 0.35, 11) - 0.5) * 0.7 * (wx.gust / 0.7) * rough, wdir = wind.from + (noise(st.t * 0.2, 27) - 0.5) * 0.35;
     const shear = clamp(0.45 + st.pos.y / 60, 0.45, 1), ws = wind.spd * gust * shear;
-    windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + air.up, Math.cos(wdir) * ws + air.oz);
+    windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + (SP.sail ? risingAt(st.pos) : air.up), Math.cos(wdir) * ws + air.oz);
     st.turb = air.turb;
     if (air.cell && air.rain > 0.3 && !air.cell.warned) { air.cell.warned = true; flash("Rain shower", "Sinking air and bumps under the shower, and gusts blowing out of it near the ground. Keep your speed up and add power if you sink.", 5); }
-    if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
+    if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
     if (state === "fly" && atHome()) overIsle();
