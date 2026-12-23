@@ -24,7 +24,7 @@ export const FEED = { g: 0.1, drain: 0.8, fill: 0.4 };
 // the simple engine: spools up slowly and down a bit faster; heat from flight/physics.js
 function simpleTick(dt) {
     if (SP.jet) return turbineTick(dt);   // (a jet has a turbine: flight/jet.js)
-    const fed = st.gz > FEED.g;
+    const fed = st.gz > FEED.g || SP.feed;   // (an aerobatic engine's pumps feed it upside down: aircraft.js air.feed)
     st.feed += ((fed ? 1 : 0) - st.feed) * Math.min(1, dt / (fed ? FEED.fill : FEED.drain));
     const rt = st.fuel > 0 && !st.engineOut ? st.thr * smooth(0.15, 0.6, st.feed) : 0;
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));

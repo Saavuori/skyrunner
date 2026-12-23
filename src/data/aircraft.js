@@ -1,7 +1,7 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 8;
+export const VERSION = 9;
 
 // The Sky Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
@@ -27,6 +27,14 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   drop, stall: how much of the wing drop and of the lift's fall past the stall it has (1: all); pull: how far up the
 //   elevator can hold the wing (radians past its trim: 0.35 for the rest); a wing that can hardly be stalled has little;
 //   settle: how firmly the nose settles by itself as the wing nears the stall, so held there it sinks steadily, wings level
+//   body: an airframe of another shape: ride, how high its origin stands at rest; at, where the wheels (right, left, nose)
+//   and the tail bumper meet the ground; hard, the points that must not (m, in its own frame). A jet has these in `jet`
+//   air: how its wing and tail differ (each left out: as the Sky Runner's). k, the drag of lift; span, for the ground's
+//   effect and the wing's damping; propV, the propeller's top airspeed (all three ×); roll, the ailerons' strength (×), and
+//   soft, how much gentler they are near the middle of the stick (0 to 1); load: [push, pull], the g the stick hard forward
+//   and hard back make at speed (slow, the elevator's travel is the limit); push: that travel forward (rad); neg: the
+//   angle its wing holds to upside down (rad); feed: true, its engine runs on in any attitude; spin: how fast it spins
+//   (rad/s) with the stick held back and the rudder over, and not at all without it
 //   sound: { pitch (× the Sky Runner's), bark (the upper voice's multiple of it), gain }: the engine's voice
 export const AIRCRAFT = {
     runner: { name: "Sky Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, prop: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
@@ -50,6 +58,14 @@ export const AIRCRAFT = {
             hard: [["Belly strike", 0, -0.62, -0.6], ["Tail strike", 0, -0.35, 3.2], ["Wingtip strike", 4.35, -0.12, 0.5], ["Wingtip strike", -4.35, -0.12, 0.5], ["Flipped over", 0, 1.75, 3.9], ["Flipped over", 0, 0.95, -1], ["Nosed in", 0, -0.45, -3.6]],
         },
         desc: "A small jet with two seats and one turbine: twice as fast as the others, and it climbs as if the hills were not there. Hands off, it flies straight on. The engine takes a few seconds to wake up, so think ahead; big flaps and air brakes bring it down onto the longer strips." },
+    loop: { name: "Loop Runner", cost: 2200, mass: 620, S: 0.84, flap: 0.15, drag: 1.5, thrust: 0.95, prop: 0.8, burn: 0.8, cap: 0.8, crates: -3, sink: 0.4, side: 0.8, pf: 0.7, rough: 0.8, inertia: 1, tyre: 0.8, paint: "#c0261f",
+        without: ["eff", "floats", "tank", "wing", "gear", "hold"], pull: 0.45, drop: 0.5, sound: { pitch: 1.12, bark: 2, gain: 1.05 },
+        air: { k: 1.1, span: 0.65, roll: 3.2, soft: 0.5, load: [-3, 5], push: 0.4, neg: -0.25, feed: true, spin: 3.6 },
+        body: {
+            ride: 1.28, at: [[0.85, -1.35, 0.12], [-0.85, -1.35, 0.12], [0, -1.31, -1.55], [0, -0.42, 2.8]],
+            hard: [["Belly strike", 0, -0.64, -0.1], ["Tail strike", 0, -0.2, 2.6], ["Wingtip strike", 3.05, -0.4, 0.3], ["Wingtip strike", -3.05, -0.4, 0.3], ["Flipped over", 0, 1.55, -0.3], ["Flipped over", 0, 1.2, 3.1], ["Nosed in", 0, -0.6, -1.95]],
+        },
+        desc: "A small open biplane made for turning the world upside down: it rolls right round in under two seconds and loops from level flight. Let go of the stick and it comes out of a spin by itself. Short strips are no trouble." },
 };
 // the one every new game starts with
 export const START = "runner";
