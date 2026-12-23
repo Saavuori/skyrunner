@@ -1155,7 +1155,7 @@ frame is 3 cm wider each side. The web game itself is unchanged, and so are the 
 exports have not been built again from these scripts yet; the Quest repository has the measured rooms in `docs/CABIN.md`.
 
 The flap levers came nearer the pilot the same way: the Twin Runner's above its indicator, the Sky Runner's on a small housing
-beside the throttle, the Bush Runner's bar forward between the seats.
+out of the panel, the Bush Runner's bar forward between the seats.
 
 ## Next
 

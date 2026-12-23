@@ -1350,11 +1350,11 @@ def _lever_dir(V, rest):
 
 
 def flap_switch(ctx):
-    # on a small housing flush with the throttle quadrant's, so a 180 cm pilot reaches it (docs/CABIN.md in skyrunnerVR)
+    # on a small housing standing out as far as the throttle quadrant's, so a 180 cm pilot reaches it (docs/CABIN.md in skyrunnerVR)
     u, v = ctx.L['flapswitch']
-    OUT = 0.053
-    V, F = C.rbox((0.044, 0.051, OUT + 0.004), 0.008, 3)
-    ctx.add('FS_housing', frame_world(plate_frame(u, v, 0), V + (-0.001, 0.0, (OUT - 0.004) / 2)), F, 'panel')
+    OUT = 0.060
+    V, F = C.rbox((0.040, 0.054, OUT + 0.004), 0.008, 3)
+    ctx.add('FS_housing', frame_world(plate_frame(u, v, 0), V + (-0.001, 0.002, (OUT - 0.004) / 2)), F, 'panel')
     Mf = plate_frame(u, v, OUT)
     placard(ctx, 'flapsw', Mf, -0.004, 0.0, d=0.0003)
     W = lambda V: frame_world(Mf, V)

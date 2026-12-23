@@ -26,10 +26,10 @@ def pedestal(ctx):
     # the twin's flap lever and, under it, the flap indicator on a side block right of the pedestal. The block stands out
     # 4 cm past the pedestal's aft face and the lever is on top, so a 180 cm pilot reaches it (docs/CABIN.md in skyrunnerVR)
     Ya = 1.76
-    OUT, ZL, ZG = 0.07, -0.16, -0.25     # how much deeper than flush; the lever's and the indicator's height
+    OUT, ZL, ZG = 0.07, -0.16, -0.279    # how much deeper than flush; the lever's and the indicator's height
     Yb = Ya + 0.03 - OUT                 # the blocks' face
     # move the trim gauge left: done in RN.pedestal at x 0; put the flap gauge to the right on a side block
-    V, F = C.rbox((0.075, 0.06 + OUT, 0.075), 0.008, 2)
+    V, F = C.rbox((0.075, 0.06 + OUT, 0.1325), 0.008, 2)
     ctx.add('PD_flapblock', V + (0.095, Yb + 0.03 + OUT / 2, ZG), F, 'panel')
     Mg = RN.frame((0.095, Yb - 0.0005, ZG), (1, 0, 0), (0, 0, 1), (0, -1, 0))
     B.gauge(ctx, 'FLAP', 'FLAP', Mg)
