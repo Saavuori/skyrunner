@@ -12,7 +12,7 @@ function fly() {
     const ax = (x, y, z) => new V3(x, y, z).applyQuaternion(st.q), pitch = () => Math.asin(cl(ax(0, 0, -1).y)), roll = () => Math.asin(cl(-ax(1, 0, 0).y)), head = () => { const f = ax(0, 0, -1); return Math.atan2(-f.x, -f.z); };
     const hold = (p, k = 6) => { s.stick.y = cl((p - pitch()) * k - st.w.x * 0.6); s.stick.x = cl(-roll() * 2); };
     // at rest, settled: how it floats
-    function rest(o) { setup(o); put(1.1, 0); let lo = 9, hi = -9, p = 0, r = 0; for (let i = 0; i < 1200; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { lo = Math.min(lo, st.pos.y); hi = Math.max(hi, st.pos.y); p = Math.max(p, Math.abs(pitch() - 0.05)); r = Math.max(r, Math.abs(roll())); } } return { y: st.pos.y, heave: hi - lo, pitch: p, roll: r, afloat: st.afloat, gear: st.gear }; }
+    function rest(o) { setup(o); put(1.1 + s.sea.height(at.x, at.z, 0), 0); let lo = 9, hi = -9, p = 0, r = 0; for (let i = 0; i < 1200; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { lo = Math.min(lo, st.pos.y); hi = Math.max(hi, st.pos.y); p = Math.max(p, Math.abs(pitch() - 0.05)); r = Math.max(r, Math.abs(roll())); } } return { y: st.pos.y, heave: hi - lo, pitch: p, roll: r, afloat: st.afloat, gear: st.gear }; }
     out.rest = { calm: rest({}), rough: rest({ wind: 9, wx: "showers" }) };
     // full power from rest: hands off (assist levels it, nobody holds the nose), and flown; the trim must settle on the step
     function off(o, yaw, hands) {
