@@ -72,16 +72,18 @@ async function seaLifeTest(check) {
     }
     // by a flying boat at rest they breathe where its pilot sees them: ahead or to the side, not behind the seat
     {
-        let all = 0, seen = 0, by = 0, hull = 1e9;
+        let all = 0, seen = 0, by = 0, hull = 1e9, looks = 0, closest = 1e9, far = 0;
         for (let seed = 1; seed <= 6; seed++) {
-            const S = open({ id: "d", species: "dolphin", x: 120, z: 60, n: 9, calf: true, seed: seed * 17 }), W = S.W, was = new Map(), hd = seed;
+            const S = open({ id: "d", species: "dolphin", x: 120, z: 60, n: 9, calf: true, seed: seed * 17 }), W = S.W, was = new Map(), hd = seed, saw = new Map();
             for (let i = 0; i < 20 * 240; i++) {
                 S.t = i * DT; W.step(DT, craft(0, 0.6, 0, 0, 0, 0, true, hd), O); if (!W.groups.length) continue; let near = 0;
-                for (const a of W.groups[0].all) { const d = Math.hypot(a.x, a.z), up = a.shot === "surface"; if (d < 25) near++; hull = Math.min(hull, W.clearance(a) + a.k.ways.reach * a.size); if (up && !was.get(a) && d < 25) { all++; if (a.x * Math.sin(hd) + a.z * Math.cos(hd) > 0) seen++; } was.set(a, up); }
+                for (const a of W.groups[0].all) { const d = Math.hypot(a.x, a.z), up = a.shot === "surface"; if (d < 25) near++; hull = Math.min(hull, W.clearance(a) + a.k.ways.reach * a.size); if (up && !was.get(a) && d < 25) { all++; if (a.x * Math.sin(hd) + a.z * Math.cos(hd) > 0) seen++; } was.set(a, up);
+                    // (a head up to look at the pilot, its eye 0.3 m out of the water: how far off, ahead and to the left)
+                    const look = a.peek === 1 && a.y - 0.86 * a.size * Math.sin(a.pitch) - a.sea > 0.3; if (look && !saw.get(a)) { const f = a.x * Math.sin(hd) + a.z * Math.cos(hd), l = a.x * Math.cos(hd) - a.z * Math.sin(hd); if (f > 0 && l > 2) { looks++; closest = Math.min(closest, d); far = Math.max(far, d); } } saw.set(a, look); }
                 if (near >= 3) by += DT;
             }
         }
-        check("dolphins by a flying boat at rest breathe where its pilot sees them", seen / all > 0.7 && seen / by * 60 > 8 && hull > 0.9, `${seen} of ${all} breaths within 25 m ahead of the seat, ${(seen / by * 60).toFixed(1)} a minute; the nearest ${hull.toFixed(1)} m`);
+        check("dolphins by a flying boat at rest breathe where its pilot sees them", seen / all > 0.7 && seen / by * 60 > 8 && hull > 0.9 && looks / by * 60 > 1.5 && closest > 4 && far < 8.5, `${seen} of ${all} breaths within 25 m ahead of the seat, ${(seen / by * 60).toFixed(1)} a minute; one looks at him ${(looks / by * 60).toFixed(1)} times a minute, ${closest.toFixed(1)} to ${far.toFixed(1)} m off; the nearest ${hull.toFixed(1)} m`);
     }
 }
 module.exports = { seaLifeTest };
