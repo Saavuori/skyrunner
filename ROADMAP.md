@@ -21,6 +21,20 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Dragons and iguanas (23 December 2026)
+
+Two kinds of large lizard, made here from the bones out like the great animals and run by the same system (`docs/ARCHITECTURE.md`, "The big lizards").
+
+- **The Komodo dragon**, 3.2 to 4.4 m long: beaded grey-brown scales with paler and rusty patches, a folded neck, bowed legs, a forked tongue. It lies in the sun, raises its head, walks
+  with its whole body swinging, stands its ground, hisses with a swollen throat, and may rush a few steps and stop short. It hurts nobody.
+- **The iguana**, about 2 m: the green one with its comb, dewlap, cheek plate and banded tail, on driftwood by rivers and still water; and a dark, blunt-nosed, salt-crusted
+  shore kind in groups on rocks by the sea. They bob their heads, and when you come near they run for the water one after another, go under, and climb out again later.
+- **Where:** Home Key (two beaches and the north shore, a short walk from the strip), The Blank and Veilcrown. Home Key's are the first animals of this system on a start island.
+- **Walking like a lizard:** they turn only as they walk, in clips made for the bend, so no foot slides; and they lie along rocks and logs, not through them.
+- **No two alike:** sizes and coats vary from one to the next.
+- **Tests:** someone walks up to every group: the iguanas flee and come home, the dragons stay and stop short, nobody lies in the water or on a strip, no foot slides, and
+  a group costs no more than its budget. New scenes 282 to 289 in `tests/shots.js`.
+
 ## More power (23 December 2026)
 
 Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.

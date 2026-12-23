@@ -58,11 +58,13 @@ export const DEEP = { under: [45, 110], up: [50, 110], scare: 110, depth: 3.6 };
 //   steep   the slope they lie on at most; room: how far apart, × both their lengths; reach: how far (m) the water may be for
 //           them to run to it; deep, afloat: how deep it must be, × their length, to go under in and to swim; under: how deep (m)
 //           they go; swim: seconds before they do; hide: and before they come back
+//   budget  what a whole group and what it lies on may cost at most, close by, on High
 //   hiss    seconds between a dragon's hisses while you stand near; rush: at which share of its warning distance it may come at
 //           you, how far (m) at most, how far short of someone on foot and of an aircraft it stops, seconds before another
 export const LIZARD = {
     craft: { parked: 1, idling: 1.6, taxi: 2.2, flying: 3.5 },
     steep: 0.55, room: 0.42, reach: 28, deep: 0.34, afloat: 0.13, under: 1.5, swim: [4, 8], hide: [24, 55],
+    budget: { triangles: 62000 },
     hiss: [6, 11], rush: { at: 0.7, most: 2.6, short: 1.9, craft: 5.5, again: [15, 26] },
 };
 

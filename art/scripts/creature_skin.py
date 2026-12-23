@@ -41,7 +41,7 @@ class Tex:
             q = next((q for q in self.D.PARTS if q.name == nm), None); k = np.flatnonzero(hd & np.isin(self.chart, ch) & (self.n[:, 2] * sg > .05))
             if q is None or not len(k): continue
             l = q.local(self.p[k]); v = np.where(l[:, 2] > 0, l[:, 2] / l[:, 5], l[:, 2] / l[:, 6]) * sg; u = np.abs(l[:, 1]) / l[:, 4]; j0 = q.at(P(*self.D.MOUTH_BACK)) if hasattr(self.D, 'MOUTH_BACK') else 0
-            out[k] = smooth(.50, .66, v) * (1 - smooth(.80, .94, u)) * smooth(-.01, .03, (l[:, 0] - j0) / q.L)
+            out[k] = smooth(.50, .66, v) * (1 - smooth(.80, .94, u)) * smooth(-.01, .03, (l[:, 0] - j0) / q.L) * (1 - smooth(-.03, .03, (l[:, 0] - q.at(P(*self.D.MOUTH_FRONT))) / q.L) if hasattr(self.D, 'MOUTH_FRONT') else 1)
         return out
 
     def near(self, x, f, z, r):

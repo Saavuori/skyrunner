@@ -99,7 +99,7 @@ export function makeLizards(D, T) {
         const S = a.k.ways, r = R(); a.wait = lerp(S.still, R());
         if (r < 0.6) setClip(a, "bask"); else if (r < 0.72) setClip(a, "idle"); else if (r < 0.80) setClip(a, "graze"); else if (r < 0.88) { setClip(a, "look"); a.wait = 5 + R() * 5; }
         else if (r < 0.94) { if (S.nerve === "slip") bob(a); else setClip(a, "idle"); }
-        else { const s = spotFor(H, a, S); if (Math.hypot(s.x - a.x, s.z - a.z) < (S.nerve === "slip" ? 7 : 40)) { a.home = s; a.mode = "go"; } }
+        else { const s = spotFor(H, a, S); if (Math.hypot(s.x - a.x, s.z - a.z) < (S.nerve === "slip" ? 7 : 40)) { a.home = s; a.outs = null; a.lined = false; a.mode = "go"; } }
     }
     const bob = a => { setClip(a, "call", { from: 0 }); a.wait = a.clip.seconds; };
 
@@ -135,7 +135,7 @@ export function makeLizards(D, T) {
             a.v = 0; if (a.clip.name !== "look") setClip(a, "look");
             if (t && t.e < near * 1.35) a.cool = 3 + a.lag * 4; else if ((a.cool -= dt) < 0) { a.hot = 0; rest(a); }
             // one goes, and those beside it go after it
-            if (t && t.e < go) slip(a, t); else if (t && t.e < near && H.all.some(o => o !== a && (o.mode === "slip" || o.mode === "swim") && o.t > 0.3 + a.lag * 1.5 && Math.hypot(o.home.x - a.x, o.home.z - a.z) < 5)) slip(a, t);
+            if (t && t.e < go) slip(a, t); else if (t && t.e < near && H.all.some(o => o !== a && (o.mode === "slip" || o.mode === "swim") && o.t > 0.3 + a.lag * 1.5 && Math.hypot(o.home.x - a.x, o.home.z - a.z) < 9)) slip(a, t);
             return;
         }
         a.t += dt;

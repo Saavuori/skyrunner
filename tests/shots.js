@@ -264,7 +264,7 @@ function helpers() {
             await this.isle([x + off[0], y + off[1], z + off[2]], [x, y + 0.3, z], o);
         },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
-            const s = window.__sky, st = s.st, E = s.epic.epicIsle(key), C = st.pos.constructor;
+            const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0 } : s.epic.epicIsle(key), C = st.pos.constructor;   // (home: Home Key, heights over the sea only)
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
             const eye = new C(E.X + p[0], p[1], E.Z + p[2]), at = new C(E.X + t[0], t[1], E.Z + t[2]), d = at.clone().sub(eye).normalize();
             // (heights under 0: that far over the ground there)
@@ -280,7 +280,7 @@ function helpers() {
             for (let i = 0; i < 400; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
             await s.epic.ready(step, 90000); await s.sceneryReady(60000); await s.epic.ready(step, 60000);
             // (the great animals' files, where some live here: src/life/creatures.js)
-            const V = s.epic.EL.views.get(key), L = V && V.creatures;
+            const V = key === "home" ? s.nearby.get("isle 0") : s.epic.EL.views.get(key), L = V && V.creatures;
             for (let i = 0; i < 600 && L && (L.state === "asked" || (L.state === "on" && [...L.kinds.values()].some(k => !k.kit))); i++) { step(); await new Promise(r => setTimeout(r, 25)); }
             for (let i = 0; i < 40 + secs * 60; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 5)); }
             this.quiet(); this.step = step;
@@ -294,6 +294,19 @@ function helpers() {
             const p = [a.x + C * off[0] + S * off[2], a.y + off[1], a.z - S * off[0] + C * off[2]], g = W.haunt ? s.epic.epicIsle(key).C.ground(p[0], p[2]) : 0; if (p[1] < g + 1.5) p[1] = g + 1.5;
             await this.isle(p, at(), { ...o, hold: true }); if (o.track !== false) { const E = s.epic.epicIsle(key); for (let i = 0; i < 6; i++) { const q = at(); s.freeCam.at.set(E.X + q[0], q[1], E.Z + q[2]); this.step(); } }
             for (let i = 0; i < 80; i++) { this.step(); await new Promise(r => setTimeout(r, 10)); } this.quiet();
+        },
+        // beside one of the big lizards, as beside() but on Home Key too (key "home") and as low as a crouching visitor; foot: someone
+        // stands `foot` m in front of its nose, for `wait` s before the picture; clip: what it is doing in the picture, `frame` of the
+        // way through; aim as [m to its left, up, ahead] of its middle
+        async lizard(species, nth, off, { key = "home", aim = [0, 0.25, 0], foot = 0, wait = 0, clip = null, frame = 0.4, clock = 10, fov = 45 } = {}) {
+            const s = window.__sky, view = () => key === "home" ? s.nearby.get("isle 0") : s.epic.EL.views.get(key), q = key === "home" ? [-157, 353] : s.epic.epicIsle(key).D.haunts[{ blank: "barslope", veilcrown: "dryslope" }[key]].at;
+            await this.isle([q[0] + 30, 90, q[1] + 30], [q[0], 5, q[1]], { key, clock });
+            const V = view(), W = V.creatures.W, a = W.agents.filter(x => x.id === species)[nth], put = o => { const S = Math.sin(a.hd), c = Math.cos(a.hd); return [a.x + c * o[0] + S * o[2], a.y + o[1], a.z - S * o[0] + c * o[2]]; };
+            if (foot) { const f = put([0, 0, a.k.length_m * 0.4 + foot]); W.foot = { x: f[0], z: f[2] }; for (let i = 0; i < wait * 20; i++) W.step(0.05, null); }
+            if (clip) { a.clip = a.k.clip[clip]; a.frame = a.clip.frames * frame; a.last = null; a.fade = 1; a.wait = 99; a.v = 0; }
+            const p = put(off), g = V.isle.C.ground(p[0], p[2]) + 0.35; if (p[1] < g) p[1] = g; await this.isle(p, put(aim), { key, clock, fov, hold: true });
+            for (let i = 0; i < 120; i++) { if (clip) a.frame = a.clip.frames * frame; this.step(); await new Promise(r => setTimeout(r, 10)); } W.foot = null; this.quiet();
+            const L = V.creatures.cost; console.log(`${species}: ${L.drawn} drawn, ${L.draws} draws, ${L.triangles} triangles`);
         },
         // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
         boat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500, stick = 0, orbit = {}, more = 40 } = {}) {
@@ -650,6 +663,15 @@ const SCENES = [
     { name: "279-choir-beach", run: () => SH.isle([1610, 22, -2600], [1500, 6, -2700], { key: "choir", clock: 9 }) },
     { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
     { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
+    // the big lizards: on Home Key, The Blank and Veilcrown
+    { name: "282-lizards-shore", run: () => SH.lizard("iguana_shore", 6, [3.2, 1.5, 4.2], { aim: [0, 0, 0], fov: 60 }) },
+    { name: "283-lizards-shore-near", run: () => SH.lizard("iguana_shore", 1, [0.9, 0.55, 1.5], { aim: [0, 0.15, 0.35] }) },
+    { name: "284-lizards-green", run: () => SH.lizard("iguana", 1, [2.2, 0.9, 1.2], { aim: [0, 0.1, 0] }) },
+    { name: "285-lizards-green-head", run: () => SH.lizard("iguana", 3, [0.6, 0.35, 1.15], { aim: [0, 0.2, 0.6], fov: 38 }) },
+    { name: "286-lizards-dragon", run: () => SH.lizard("dragon", 0, [4, 1.6, 2.6], { fov: 55 }) },
+    { name: "287-lizards-dragon-hiss", run: () => SH.lizard("dragon", 0, [1.4, 1.2, 3.6], { foot: 5, wait: 9, clip: "call", frame: 0.45, aim: [0, 0.45, 1] }) },
+    { name: "288-lizards-blank", run: () => SH.lizard("dragon", 0, [5.5, 1.7, 5], { key: "blank", clip: "walk", frame: 0.3, fov: 55 }) },
+    { name: "289-lizards-veilcrown", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "veilcrown", aim: [0, 0, 0], fov: 58 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats

@@ -25,6 +25,8 @@ The tank is full at every start and fills again wherever you stop, on a runway, 
 
 Fifteen islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. All of them are on the map from the start. The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
+Something big lies in the sun by the beaches of Home Key. The iguanas on the rocks slip into the sea when you come near. The dragons do not: they turn and hiss, but they never bite.
+
 The map doesn't show everything. Land at a new strip and you may hear of a place no chart has: it appears as a dashed circle, and the rest is up to you. Some islands hide more than themselves. Whatever you find goes on your map, and any strip on it becomes a place to start from.
 
 **On the map** (M, or the pause menu), tap a place and choose *Guide me there* to turn the arrow and the landing lights to it, or *Start from here*.

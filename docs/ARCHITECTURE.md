@@ -84,7 +84,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/epicland.js` | Drawing one: which tiles, the ground's material (three-sided rock, moss, canopy, shores), the haze over something tall (`tallHaze`), the forest's chunks, the light under the trees; `epicFrame` once a frame, `epicReady` for the tests. |
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
-| The great animals | `data/creatures.js`, `life/herds.js`, `life/creatures.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
@@ -403,6 +403,24 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
+
+**The big lizards** (the Komodo dragon, the green iguana, the shore iguana) are species like the others, with a few things of their own:
+
+- **`life/lizards.js`, what they do.** `makeHerds` hands a herd to it when its species has `lizard` in `SPECIES`. A group has no trails: each
+  one has a spot (`home`) in the sun, on the ground or on a *perch*, and a `mode`. Iguanas (`nerve: "slip"`): watch, run for the nearest deep water that does
+  not lead past you, swim, go under (`gone`), come back and climb to their spot. Dragons (`nerve: "hold"`): watch, walk round to face you, hiss (`call`), and now
+  and then rush a few steps and stop short (`LIZARD.rush.short`); they touch nobody. `W.foot` ({ x, z } or null) is someone on foot; the web game has
+  nobody on foot yet, so only the aircraft and the tests set anything off. They draw from a random stream of their own, so other herds go on as they did.
+- **They turn only while they walk.** `crawl()` has three walks: straight, `walk_l` and `walk_r`. The art's `turn_per_m` says how far each turns in a metre,
+  and the heading follows exactly that, so no foot slides in a bend either. The gait is a lizard's: a diagonal pair at a time, the body bending from side to side.
+- **Perches** (`perches` on an island or in `NEARBY`: `searock`, `driftlog`) are things to lie on. Their art has the height of their top on a grid and
+  the spots that suit, so `W.surface(x, z)` is the ground or the top of one, and a lizard's belly follows it end to end. They are drawn as animals that never move.
+- **No two alike:** `sizes` and `coats` in `SPECIES`: each animal is somewhere between two sizes, and its picture is multiplied by a colour between two.
+- **`life/nearby.js`**: `NEARBY` puts groups on the start islands, which have no `epic` view. It gives `creatures.js` the same few things an authored island's
+  view does (the ground, the water, who lives there), so there is one system. Home Key has all three kinds, within a short walk of the strip.
+- **The budget:** `LIZARD.budget.triangles`, the worst one group and its perches can cost, is checked by `tests/flight.test.js`.
+- **The art:** `art/scripts/creature_lizard.py` (the clips of any lizard from a table), `creature_def_dragon.py`, `creature_def_iguana.py` (both
+  kinds; `creature_def_iguana_shore.py` asks it for the second), `creature_perch.py` with `creature_def_searock.py` and `creature_def_driftlog.py`.
 
 **The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
 

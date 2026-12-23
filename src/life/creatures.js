@@ -66,7 +66,7 @@ async function kitOf(c, mats) {
 // the lower neck, so the neck leads into the head without a kink. And where the neck starts: the middle of the
 // vertices that hang from both it and the chest
 function neckOf(c, bone, weight, n, position) {
-    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw)/.test(b) ? 1 : 0; return t * (2 - t); });
+    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw|tongue|lid)/.test(b) ? 1 : b === "throat" ? (neck - 0.5) / neck : 0; return t * (2 - t); });
     const out = new Float32Array(n), root = B.indexOf("neck1"), at = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
         let on = 0, rest = 0;
