@@ -491,3 +491,30 @@ body.learn #btns{row-gap:20px}
 .base .row .main{background:var(--gold);color:var(--navy);font-size:17px;padding:8px 22px;min-height:48px;box-shadow:none}
 .base .row .main:disabled{background:rgba(255,255,255,.12);color:var(--dim)}
 .base .row button.confirm{background:var(--red);color:#fff}
+/* ---------- free flying (src/mode.js): the chooser, at the side of the view so the aircraft shows beside it ---------- */
+body.free .full-only,body:not(.free) .free-only{display:none!important}
+body:not(.free) .saved>summary{display:none}
+.crafts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.craft{display:flex;flex-direction:column;justify-content:center;gap:2px;align-items:flex-start;text-align:left;padding:9px 12px 9px 16px;background:linear-gradient(90deg,var(--paint) 0 6px,rgba(255,255,255,.08) 6px);border:2px solid transparent;background-clip:padding-box;font:14px/1.3 Barlow,sans-serif;touch-action:pan-y}
+.craft b{font:17px "Russo One",sans-serif}
+.craft span{color:rgba(255,255,255,.82)}
+.craft.sel{border-color:var(--gold);background:linear-gradient(90deg,var(--paint) 0 6px,rgba(255,201,53,.18) 6px);background-clip:padding-box}
+.from{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.from label{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:var(--dim)}
+.from select{width:100%;min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#17354d;color:#fff;font:700 16px Barlow,sans-serif;padding:0 10px}
+.from select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.from .alt{min-height:46px}
+#flyNote p{margin:4px 0}
+#flyNote .found{padding:7px 12px}
+#pFly [hidden]{display:none}
+body.free #pMenu .card,#pFly .card{max-width:500px}
+@media (orientation:landscape) and (min-width:700px){
+body.free #pMenu,#pFly{place-items:center start;padding-left:max(28px,env(safe-area-inset-left),3vw);background:linear-gradient(90deg,rgba(5,22,38,.5),rgba(5,22,38,0) 75%)}}
+@media (orientation:portrait){
+body.free #pMenu,#pFly{place-items:end center;background:linear-gradient(0deg,rgba(5,22,38,.6),rgba(5,22,38,0) 80%)}}
+@media (max-height:500px) and (orientation:landscape){
+body.free #pMenu .card,#pFly .card{max-width:min(520px,62vw);padding:12px 16px}
+body.free #pMenu h1{font-size:30px}body.free #pMenu h1+p{display:none}
+.crafts{gap:6px;margin-top:8px}.craft{padding:6px 8px 6px 14px}.craft b{font-size:15px}.craft span{display:none}
+#pFly .row,body.free #pMenu .row{margin-top:8px;gap:8px}}
+@media (max-width:420px){.craft{padding-right:6px}.craft span{font-size:13px}}
