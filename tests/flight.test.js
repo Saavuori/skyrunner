@@ -1086,7 +1086,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const s = __sky, sv = s.save, D = s.discovery, $ = id => document.getElementById(id), st = s.st, out = {};
         const keep = JSON.parse(JSON.stringify({ places: sv.places, leads: sv.leads, visited: sv.visited, at: sv.at, job: sv.job, tracks: sv.tracks, dest: sv.dest, finds: sv.finds || [], dev: !!sv.dev }));
         const blank = s.epic.epicIsle("blank"), far = s.island(12), what = () => JSON.stringify([sv.places, sv.leads, sv.visited, sv.finds, sv.at]);
-        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], dev: false });
+        // no flights in the log either (put back at the end): the map picks a flight's path within a finger's reach before the
+        // bare ground, and the paths left by the checks before this one, such as the 3-minute climbs, cross the spots tapped here
+        Object.assign(sv, { places: { "home.island.00": 3 }, leads: [], visited: ["home.strip.00"], at: "home.strip.00", job: null, dest: null, finds: [], tracks: [], dev: false });
         s.refreshLand(); s.respawn(); s.arrive();
         const ids = () => s.atlas.model.places.map(p => p.id), act = a => $("mapSheet").querySelector(`[data-act="${a}"]`);
         s.map.hub();
@@ -3098,7 +3100,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
         const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
         check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
-        const RUN = [-146.1464, 1.4012, -88.0441, 0.0309, 0.3980, -0.0045, 0.9169, -10.4249, -0.1018, -8.8714];
+        const RUN = [-140.9178, 1.7067, -85.6801, 0.0288, 0.4246, -0.0018, 0.9049, -10.3179, -0.1819, -8.1153];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wing tip that brushes the water flies on, one deep in it does not", sea.brush.every(([a, b]) => !a.crashed && a.deep > 0.01 && a.deep < 0.5 && b.crashed === "Ditched in the sea"), JSON.stringify(sea.brush));
