@@ -54,6 +54,10 @@ The Blank's hills looked alike: one soft surface, rock wherever it was steep. No
 - **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
 - Next: the hills' shapes (ledges, broken crests), and the other islands.
 
+## No line across the mountains (23 December 2026)
+
+A thin bright line ran dead level across the big islands at eye height, plain in 4K pictures. The haze over something tall (`tallHaze` in `src/world/epicland.js`) is thinned by the mean height of the way to it, but within 4 m of the eye's own height it was not thinned at all: a band 8 m tall in full haze. It now takes the thinning at that height. A test looks at a wall 5 km off from 160, 450 and 1,100 m, and three new shots (224 to 226) look at Veilcrown level from the sea.
+
 ## More power (23 December 2026)
 
 Flown in VR, the aeroplanes felt short of power: full throttle, and still hard to gain height. Now they climb about twice as fast.
