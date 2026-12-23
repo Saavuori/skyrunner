@@ -131,7 +131,8 @@ export function validateContent(C = CONTENT) {
         // it must float every aircraft that uses it, loaded, with something to spare
         const lift = 2 * H.points.filter(p => !p.tip).reduce((s, p) => s + p.buoy, 0) / 9.81;
         for (const a of users) if (lift < 1.6 * (a.mass + 50 * (BASE.crates + a.crates + 4))) bad(`${w}.points`, `the hull displaces ${Math.round(lift)} kg: too little to carry ${a.name} loaded`);
-        for (const k of ["skim", "rho", "most", "damp", "hump", "humpV", "skin", "slow", "side", "slam", "dig", "digV", "tipDeep", "lean"]) num(`${w}.${k}`, H[k], 0, 100000);
+        for (const k of ["v", "from", "hold", "pitch"]) num(`${w}.rise.${k}`, H.rise[k], 0.01, 1000000); num(`${w}.rise.share`, H.rise.share, 0, 1); if (H.bowMost < H.most) bad(`${w}.bowMost`, "the bow holds the nose up: at least as much as the other plates");
+        for (const k of ["skim", "rho", "most", "bowMost", "damp", "hump", "humpV", "skin", "slow", "side", "slam", "dig", "digV", "tipDeep", "lean"]) num(`${w}.${k}`, H[k], 0, 100000);
         num(`${w}.face`, H.face, 0, 1); num(`${w}.slide`, H.slide, 0, 1); num(`${w}.vent[2]`, H.vent[2], 0, 1);
         for (const [k, r] of [["vent", H.vent], ["rudder.slow", H.rudder.slow], ["spray.v", H.spray.v]]) if (!(r[0] >= 0 && r[1] > r[0])) bad(`${w}.${k}`, "from a lower speed to a higher one");
         num(`${w}.rudder.push`, H.rudder.push, 0, 1000); num(`${w}.rudder.least`, H.rudder.least, 0, 10);
