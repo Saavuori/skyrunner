@@ -7,16 +7,17 @@
 const fs = require("fs");
 const path = require("path");
 
-// the sections in the order of the whole run, cut where the parts take about as long on GitHub's computers, which have
-// no graphics card (drawing frames is what takes the time). The workflow's matrix has as many parts as this list
+// the sections of each part, shared out by the time they take on GitHub's computers, which have no graphics card (drawing
+// frames is what takes the time; cover, one page's 430 frames of meadow, takes over 20 minutes alone). A part runs its
+// sections in the order of the whole run. The workflow's matrix has as many parts as this list
 const PARTS = [
     ["flight", "islands", "replay", "scene", "hub", "map", "epic", "deliveries", "bases"],
-    ["controls", "cameras"],
+    ["controls", "cameras", "balanced", "noscenery", "assets", "addons"],
     ["director", "aircraft", "content", "world", "planet"],
     ["stream", "saves", "menu", "phone", "nomodels", "settlements"],
     ["sea", "scenery"],
     ["cover"],
-    ["balanced", "noscenery", "assets", "addons", "webgpu"],
+    ["webgpu"],
 ];
 
 // --part k/n and --out file from the command line: null for the whole suite
