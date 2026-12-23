@@ -1160,9 +1160,9 @@ def wader_flying(b):
             wing(b, s, pv, 0.15, [-0.01, -0.03, -0.035, -0.01, 0.03], [0.055, 0.058, 0.05, 0.036, 0.008], [0.0, 0.008, 0.014, 0.012, 0.004], tint='#a8967c', ph=0.0)
             if b.lod == 0:                                    # the flight feathers' tips, a ragged edge behind the wing
                 for i in range(9):
-                    t = (i + 0.5) / 9; x = 0.03 + 0.125 * t; y = float(np.interp(x, [0.02, 0.0575, 0.095, 0.1325, 0.17], [0.045, 0.028, 0.015, 0.026, 0.038])) - 0.008; z = 0.018 + 0.012 * math.sin(t * 2.6); L = 0.024 + 0.012 * t; a = 0.15 + 0.8 * t ** 2
+                    t = (i + 0.5) / 9; x = 0.03 + 0.125 * t; at = [0.02, 0.0575, 0.095, 0.1325, 0.17]; y = float(np.interp(x, at, [0.025, 0.008, -0.005, 0.006, 0.018])) - 0.012; z = float(np.interp(x, at, [0.008, 0.0175, 0.026, 0.0267, 0.02])) - 0.0008; L = 0.024 + 0.012 * t; a = 0.15 + 0.8 * t ** 2
                     d = np.array([s * math.sin(a), math.cos(a), 0]); q = np.array([s * math.cos(a), -math.sin(a), 0]) * 0.0062; p = np.array([s * x, y, z])
-                    b.poly([p - q, p + q, p + d * L * 0.8 + q * 0.8, p + d * L, p + d * L * 0.8 - q * 0.8], 'wing', tint='#7a6750', uv=[(0.1, 0.4), (0.1, 0.6), (0.45, 0.6), (0.65, 0.5), (0.45, 0.4)], ds=True)
+                    b.poly([p - q, p + q, p + d * L * 0.8 + q * 0.8, p + d * L, p + d * L * 0.8 - q * 0.8], 'wing', tint='#7a6750', uv=[(0.1, 0.4), (0.1, 0.6), (0.45, 0.6), (0.65, 0.5), (0.45, 0.4)], ds=True, sw=lambda Q: np.clip((np.abs(Q[:, 0]) - 0.02) / 0.15, 0, 1))
 
 
 @asset('fish_reef', 'sights', 'a small reef fish, 22 cm (node tail)', ['water'], per100=0.0, lods=1, lod0_to=20, cull=90, align='upright', anim='tail wags about glTF Y, 25 degrees; the origin is the fish\'s middle')

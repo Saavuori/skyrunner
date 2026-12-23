@@ -10,13 +10,13 @@
   0.092,
   0.268
  ],
- "bounding_radius_m": 0.184,
+ "bounding_radius_m": 0.178,
  "bounding_centre_gltf": [
   0.0,
   0.0129,
   0.0111
  ],
- "footprint_radius_m": 0.181,
+ "footprint_radius_m": 0.176,
  "bounds_gltf": {
   "min": [
    -0.1749,
