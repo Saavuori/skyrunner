@@ -336,9 +336,11 @@ export function validateContent(C = CONTENT) {
             if (!/^#[0-9a-f]{6}$/i.test(k.colour || "")) bad(`${w}.colour`, "a #rrggbb colour");
             if (!(Array.isArray(k.scale) && k.scale[0] > 0 && k.scale[1] >= k.scale[0])) bad(`${w}.scale`, "[smallest, largest] above 0");
             if (k.sink !== undefined) num(`${w}.sink`, k.sink, 0, 0.8);
+            if (k.top !== undefined) num(`${w}.top`, k.top, 1, 100);
             for (const g of ["imp", "impFlat"]) if (k[g] !== undefined && !(Array.isArray(k[g]) && k[g].length === 3 && k[g].every(v => v > 0 && v < 3))) bad(`${w}.${g}`, "three colour gains above 0");
         });
         int("biomes.PLANTS.level", BP.level, C.terrain.TILES.root, C.terrain.TILES.lattice); num("biomes.PLANTS.above", BP.above, -30, 100); num("biomes.PLANTS.slope", BP.slope, 0, 5);
+        num("biomes.PLANTS.stand.cell", BP.stand.cell, 2, 200); num("biomes.PLANTS.stand.blend", BP.stand.blend, 0, 100);
         BP.share.forEach((v, i) => { num(`biomes.PLANTS.share[${i}]`, v, 0, 1); if (i && !(v <= BP.share[i - 1])) bad("biomes.PLANTS.share", "must fall level by level (a coarse tile keeps a subset)"); });
         if (BP.share[0] !== 1) bad("biomes.PLANTS.share", "the finest tiles keep every spot (share[0] = 1)");
         const T = C.terrain.TIERS, finest = t => C.terrain.TILES.lattice - Math.log2(T[t].cells);
@@ -349,6 +351,8 @@ export function validateContent(C = CONTENT) {
             if (!r) { bad(w, "every family (and the tundra) needs its plants"); continue; }
             for (const k of ["forest", "open", "rocks"]) if (r[k] !== undefined) num(`${w}.${k}`, r[k], 0, 1);
             for (const k of ["plants", "openPlants", "coastPlants", "rockKinds"]) { kindsIn(`${w}.${k}`, r[k]); if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind === "under") bad(`${w}.${k}.${m}`, "undergrowth belongs in UNDER"); } }
+            if (r.stands) { if (!r.stands.length) bad(`${w}.stands`, "at least one"); r.stands.forEach((q, i) => { kindsIn(`${w}.stands[${i}]`, q); if (!Object.values(q).some(v => v > 0)) bad(`${w}.stands[${i}]`, "needs a plant with a weight"); }); }
+            if (r.forest && !r.stands && !r.plants) bad(w, "a forest needs its plants or stands");
             for (const k of ["rockKinds"]) if (r[k]) for (const m of Object.keys(r[k])) { const K = KINDS.find(q => q.model === m); if (K && K.kind !== "rock") bad(`${w}.${k}.${m}`, "is not a rock"); }
         }
         // the undergrowth: its spots and clumping, each family's chances, and tables of undergrowth kinds only
@@ -507,6 +511,11 @@ export function validateContent(C = CONTENT) {
             }
         }
     };
+    num("scenery.FORMS.cell", SC.FORMS.cell, 10, 5000);
+    for (const [k, L] of Object.entries(SC.FORMS)) if (k !== "cell") {
+        if (!SC.PLANTS[k]) bad(`scenery.FORMS.${k}`, "not one of PLANTS");
+        L.forEach((T, i) => { for (const [m, v] of Object.entries(T)) { if (!SC.PLANTS[m]) bad(`scenery.FORMS.${k}[${i}].${m}`, "not one of PLANTS"); num(`scenery.FORMS.${k}[${i}].${m}`, v, 0, 100); } });
+    }
     rules("FLORA", SC.FLORA, SC.FLORA_TYPES, "vegetation");
     rules("ROCKS", SC.ROCKS, SC.ROCK_TYPES, "rocks");
     for (const [i, A] of SC.AIRFIELD.entries()) {

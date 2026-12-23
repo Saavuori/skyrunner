@@ -160,6 +160,13 @@ export const FLORA = [
     { id: "scrub", plants: { shrub_round: 1, shrub_flowering: 0.4 }, per1000: 5, h: [8, 220], shore: [25, 1e5], slopeMin: 16, slope: 42, clump: 0.6, scale: [0.7, 1.1] },
     { id: "mangroves", plants: { mangrove: 1 }, per1000: 14, h: [-0.5, 0.35], shore: [-30, 4], slope: 10, clump: 0.95, scale: [0.8, 1.15] },
 ];
+// The forms a rule's tree may take instead: each spot keeps its place, and which form stands there is its own number's choice
+// by the weights of the stand it is in (patches some `cell` m across, one entry of the list each). size: smallest and
+// largest, more of them small; a form too tall for an approach there gives way to the rule's own tree.
+export const FORMS = { cell: 170,
+    tree_rainforest: [{ tree_rainforest: 3, tree_vines: 1.4, tree_forked: 1.4, tree_young_b: 0.8, tree_dead: 0.1 }, { tree_umbrella: 2, tree_rainforest: 1.5, tree_pole: 1.6, tree_young_a: 1, tree_giant: 0.06 }],
+    tree_broadleaf: [{ tree_broadleaf: 3, tree_spreading: 1, tree_leaning: 1.4, tree_young_a: 0.9, tree_fern: 0.5 }, { tree_broadleaf: 2.4, tree_forked: 1.2, tree_fig: 0.6, tree_young_b: 1 }],
+};
 // how much of each rule an island type keeps (missing: all of it); islets keep `islet` of everything
 export const FLORA_TYPES = {
     volcanic: { "beach palms": 0.6, "inland palms": 0.3, rainforest: 1.2, "hill forest": 0.7, woods: 0.6, scrub: 1.4, mangroves: 0.4 },

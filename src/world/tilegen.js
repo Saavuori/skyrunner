@@ -21,6 +21,7 @@
 //   V = (N + 1)² grid vertices, then 4 × (N + 1) skirt vertices (edges y = 0, x = N, y = N, x = 0)
 import { TILES } from "../data/terrain.js";
 import { FAMILIES, KINDS, PLANTS, UNDER } from "../data/biomes.js";
+import { STRIP } from "../data/settlements.js";
 import { RADIUS, tileToUnit } from "./planet.js";
 import { LATTICE, heightXYZ } from "./height.js";
 import { clamp, hash3, mix32, smooth, vnoise } from "./dmath.js";
@@ -47,13 +48,24 @@ const u01 = h => (h >>> 0) / 4294967296, sq = v => v * v;
 const KI = Object.fromEntries(KINDS.map((k, i) => [k.model, i]));
 const table = o => { if (!o) return null; const e = Object.entries(o), t = e.reduce((s, [, v]) => s + v, 0); let c = 0; return e.map(([m, v]) => [KI[m], (c += v) / t]); };
 const pick = (T, r) => { for (const [k, b] of T) if (r < b) return k; return T[T.length - 1][0]; };
-const RULES = [...FAMILIES, "tundra"].map(f => { const r = PLANTS[f]; return { forest: r.forest || 0, open: r.open || 0, rocks: r.rocks || 0, steep: r.steep || 0, plants: table(r.plants), openPlants: table(r.openPlants), coastPlants: table(r.coastPlants), rockKinds: table(r.rockKinds) }; });
+const RULES = [...FAMILIES, "tundra"].map(f => { const r = PLANTS[f]; return { forest: r.forest || 0, open: r.open || 0, rocks: r.rocks || 0, steep: r.steep || 0, plants: table(r.plants), stands: r.stands ? r.stands.map(table) : null, openPlants: table(r.openPlants), coastPlants: table(r.coastPlants), rockKinds: table(r.rockKinds) }; });
 // the most any spot can keep (before the tier's density and the level's share): the cut that skips most spots at once
 const MAXP = Math.max(...RULES.map(r => Math.max(r.forest, r.open) + r.rocks * (1 + r.steep * PLANTS.slope)));
 // the undergrowth's tables (the same order: the four families, then the tundra), and the most a spot can keep
 const URULES = [...FAMILIES, "tundra"].map(f => { const r = UNDER[f] || {}; return { forest: r.forest || 0, open: r.open || 0, edge: r.edge || 0, plants: table(r.plants), edgePlants: table(r.edgePlants), openPlants: table(r.openPlants) }; });
 const MAXU = Math.max(...URULES.map(r => Math.max(r.forest, r.open) + r.edge)) * 1.85;
 const SEEDU = 0x0b5e4d17;
+// which stand the lattice point (X, Y) of a face is in: that of the nearest of the middles, one to a square of
+// PLANTS.stand.cell cells, somewhere in it; a number from 0 to 1
+const SEEDS = 0x36d1f0a7;
+function standAt(X, Y, face) {
+    const c = PLANTS.stand.cell, I = Math.floor(X / c), J = Math.floor(Y / c); let best = 1e18, u = 0;
+    for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) {
+        const a = hash3(i, j, face, SEEDS), b = mix32((a ^ 0x68e31da4) >>> 0), x = (i + u01(a)) * c - X, y = (j + u01(b)) * c - Y, d = x * x + y * y;
+        if (d < best) { best = d; u = u01(mix32((b + 0x1b56c4e9) >>> 0)); }
+    }
+    return u;
+}
 const SEEDP = 0x5a4b10e5, SLOWN = 8;
 // the slow climate on a (SLOWN + 1)² grid over the tile, read between its points: it changes over tens of km
 function slowGrid(t) {
@@ -171,10 +183,15 @@ export function buildTile(t, N, { props = 0 } = {}) {
                 let f = 4;
                 if (r1 >= tu) { let acc = 0, x = (r1 - tu) / (1 - tu || 1); f = 3; for (let q = 0; q < 4; q++) { acc += w[q]; if (x < acc) { f = q; break; } } }
                 const R = RULES[f], under = u01(mix32(h5 ^ 0x2545f491)) < fo;
-                kind = pick(f === 0 && y < 12 && R.coastPlants ? R.coastPlants : under && R.plants ? R.plants : R.openPlants || R.plants, r2);
+                let T = f === 0 && y < 12 && R.coastPlants ? R.coastPlants : under && R.plants ? R.plants : R.openPlants || R.plants;
+                // (each looks a little beside itself for its stand, so that one runs into the next)
+                if (under && R.stands && T !== R.coastPlants) { const j1 = mix32((h5 ^ 0x71c9a2e3) >>> 0), j2 = mix32((j1 + 0x4b1d6f35) >>> 0), B = PLANTS.stand.blend; T = R.stands[Math.min(R.stands.length - 1, Math.floor(standAt(X0 + Xl + fx + (u01(j1) - 0.5) * B, Y0 + Yl + fy + (u01(j2) - 0.5) * B, t.face) * R.stands.length))]; }
+                kind = pick(T, r2);
             }
             const K = KINDS[kind], h6 = mix32((h5 ^ 0x51ed270b) >>> 0);
-            A.push(p[0] - c[0], p[1] - c[1], p[2] - c[2]); Y.push(y); Sc.push(K.scale[0] + (K.scale[1] - K.scale[0]) * u01(h6)); Yaw.push(u01(mix32(h6 + 0x6a09e667)) * 6.2831853); Kd.push(kind); Tn.push(h6 >>> 24);
+            const v6 = u01(h6), sc = K.scale[0] + (K.scale[1] - K.scale[0]) * (K.small ? v6 * v6 : v6);
+            if (site && K.top && K.top * sc > STRIP.tall && !clearAt(site, p, STRIP.approachTall)) continue;
+            A.push(p[0] - c[0], p[1] - c[1], p[2] - c[2]); Y.push(y); Sc.push(sc); Yaw.push(u01(mix32(h6 + 0x6a09e667)) * 6.2831853); Kd.push(kind); Tn.push(h6 >>> 24);
         }
         out.props = { n: Y.length, at: Float32Array.from(A), y: Float32Array.from(Y), s: Float32Array.from(Sc), yaw: Float32Array.from(Yaw), kind: Uint8Array.from(Kd), tint: Uint8Array.from(Tn) };
         // the undergrowth: `spots` more spots in each cell, by the same rules, more of it along the forest's edges

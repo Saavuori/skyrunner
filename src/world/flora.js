@@ -81,7 +81,7 @@ const plantGain = (p, k) => { const g = PLANTS[p] && (PLANTS[p][k] || PLANTS[p].
 // (names: the plants, in layer order; gainOf(p, gain): a plant's gain, or null for none; world/biomeflora.js makes
 // its own for the streamed ground's plants)
 export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
-    const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const big = impNormalsWanted(), W = big ? 512 : 256, H = big ? 256 : 128, c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };

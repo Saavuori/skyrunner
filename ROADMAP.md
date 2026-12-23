@@ -21,6 +21,21 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Trees that differ (23 December 2026)
+
+The trees looked too much alike: a few models at nearly one size, mixed evenly everywhere.
+
+- **Twenty-four new trees**, told apart by outline: a giant on buttresses, an umbrella, a pole with a tuft, a fig on its hanging roots, a
+  tree on stilts, tree ferns, young trees, dead trunks, and two more forms each of oak, spruce, pine, birch and acacia.
+- **Sizes:** many young and middling trees, fewer tall ones, and now and then a giant, alone, about twice the height of the rest.
+- **Stands:** a forest is a patchwork. Each stand has a few kinds of its own and runs into the next; young trees, ferns and dead
+  trunks keep to clearings and edges. On the authored islands, the island chain and the generated world.
+- **Leaves:** smaller on the rainforest tree, the broadleaf and the oak. Crowns are darker inside, underneath and towards the rim, near
+  and far alike. Each kind has its own green, and one tree in many is in flower.
+- **Places:** no plant has moved: only which tree stands there, and how large, has changed. On the generated world a tree over 26 m
+  keeps clear of the approaches for 1,100 m instead of 600.
+- `tests/fixtures/determinism.json` was recorded again for it (kinds and sizes of plants).
+
 ## Free flying (23 December 2026)
 
 For now the game is just flying: pick any aircraft, pick a place, and go. Deliveries, money, upgrades, buying aircraft and owning airstrips are out of sight, not gone: `MODE.free` in `src/data/mode.js` is the one switch, and with it off the full game is back as it was (`?mode=full` in the address shows it without changing anything).
