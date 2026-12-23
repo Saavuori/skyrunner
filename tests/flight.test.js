@@ -931,12 +931,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         s.respawn(); s.setWeather("calm"); s.setWind(0);
         const y = s.landH(is1, is1.x, is1.z) + 250;
         s.st.pos.set(is1.x, y, is1.z + 150); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6;
-        for (let i = 0; i < 60 * (DD.CHART.hold + 1.5); i++) s.tick(1 / 60);
+        const snap = () => ({ state: s.state, plane: sv.plane, live: !!s.tracks.live, p: s.st.pos.toArray().map(Math.round), v: s.st.vel.toArray().map(Math.round), t: s.st.t, airT: s.st.airT, lvl: D.level(sv, is1.id), msg: document.getElementById("msg").textContent, isl: [is1.x, is1.z, is1.R].map(Math.round), msgT: s.msgT }); out.dbg = [snap()]; for (let i = 0; i < 60 * (DD.CHART.hold + 1.5); i++) { s.tick(1 / 60); if (i % 30 === 29) out.dbg.push(snap()); }
         out.flown = { lv: D.level(sv, is1.id), found: (s.tracks.live || { found: [] }).found.join(), msg: document.getElementById("msg").textContent, y: Math.round(s.st.pos.y) };
         out.saved = JSON.parse(localStorage.getItem("skyrunner-v2-slot0") || "{}").places;
         s.tracks.dropTrack(); Object.assign(sv, keep); s.respawn(); s.saves.persist(sv);
         return out;
     });
+    for (const d of disc.dbg) console.log("DBG", JSON.stringify(d));
     check("a new game reveals only its home strip and the leads to the next islands", disc.fresh.places === '{"home.island.00":3}' && disc.fresh.leads === "home.island.01,home.easy.00" && disc.fresh.tracks === 0 && disc.fresh.dest === null && disc.fresh.tally.sighted + disc.fresh.tally.charted === 0,
         `places ${disc.fresh.places}, leads ${disc.fresh.leads}, ${disc.fresh.tracks} tracks`);
     check("sighting, charting and visiting take their actions, in order", disc.seq === "0,0,1,1,1,1,1,2" && disc.visit.lv === 3 && disc.visit.first && disc.visit.visited && !disc.visit.again,
