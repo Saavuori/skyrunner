@@ -29,6 +29,7 @@ The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. 
 - **Sets.** `fan` (new, by weather) spreads the four swells wider round their common direction, so crests come in sets, begin and end, instead of running as even lines.
 - **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
 - The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
+- **The wind's streaks** come in bunches; one and the same streak used to stand in a row every 11 m.
 
 ## The Tide Runner lands without being thrown up (23 December 2026)
 
