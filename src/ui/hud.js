@@ -5,6 +5,7 @@ import { appr, rwyNum } from "../world/beacons.js";
 import { ac, chime, eng, eng2, engGain, horn, hornGain, jetSound, windF, windGain } from "../audio.js";
 import { _f, _r, _u, sinkLimit, st, wind, windOn } from "../flight/physics.js";
 import { gearWrong } from "../flight/hull.js";
+import { frameOf } from "../plane/frame.js";
 import { insideView } from "../render/cameras.js";
 import { buzzStall } from "./haptics.js";
 import { meterT, setMeterT, state, target, touchWord } from "../game.js";
@@ -47,7 +48,7 @@ export function hud(dt) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : SP.jet ? `engine ${Math.round(100 * (SP.jet.idle + (1 - SP.jet.idle) * st.rpm))}%` : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
+    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : SP.jet ? `engine ${Math.round(100 * (SP.jet.idle + (1 - SP.jet.idle) * st.rpm))}%` : st.furl > 0.02 ? st.furl < 1 ? "propeller " + (st.shut > 0 ? "folding" : "opening") : "sailing" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
     H.rpmlab.classList.toggle("hot", st.fuel > 0 && st.cht > 230);
     // the angle of attack: a small bar beside the speed, there only when the wing is getting near the stall
     const aoa = st.airT > 0.3 && st.ias > 8 ? clamp(st.alpha / 0.3, 0, 1) : 0;
@@ -55,15 +56,17 @@ export function hud(dt) {
     H.aoa.classList.toggle("on", aoa > 0.5);
     H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
     if (engGain) {
-        const run = st.fuel > 0 && state === "fly";
+        const run = st.fuel > 0 && st.furl < 0.02 && state === "fly";
         jetSound(SP.jet && run && !st.engineOut ? st.rpm : -1, V, insideView());
         engGain.gain.setTargetAtTime(run && !SP.jet ? (0.03 + 0.05 * st.rpm) * ((AC[save.plane].sound || 0).gain || 1) : 0, ac.currentTime, 0.15);
         // (its own voice for an aircraft that has one: aircraft.js sound)
         const vo = AC[save.plane].sound, ef = (40 + st.rpm * 80 + V * 0.4) * (vo ? vo.pitch : 1), bark = vo ? vo.bark : 3;
         eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * bark, ac.currentTime, 0.15);
         const wv = state === "fly" ? V : 0;
-        windGain.gain.setTargetAtTime(Math.min(0.09, (wv / 70) ** 2 * 0.07) * (insideView() ? 0.6 : 1), ac.currentTime, 0.3);
-        windF.frequency.setTargetAtTime(300 + wv * 18, ac.currentTime, 0.3);
+        // (in an open cockpit the wind is all round the head: louder there than outside, and lower)
+        const open = insideView() && frameOf(save.plane).open;
+        windGain.gain.setTargetAtTime(open ? Math.min(0.16, (wv / 60) ** 1.6 * 0.12) : Math.min(0.09, (wv / 70) ** 2 * 0.07) * (insideView() ? 0.6 : 1), ac.currentTime, 0.3);
+        windF.frequency.setTargetAtTime((open ? 220 : 300) + wv * (open ? 14 : 18), ac.currentTime, 0.3);
     }
     // sink-rate meter: live in the last few metres above the ground, then the measured touchdown for a few seconds
     const lim = sinkLimit(), scale = lim * 1.6;

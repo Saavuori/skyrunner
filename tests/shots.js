@@ -338,12 +338,12 @@ function helpers() {
             for (let i = 0; i < 80; i++) { this.step(); await new Promise(r => setTimeout(r, 10)); } this.quiet();
         },
         // the jet: on Home Key's strip, or `alt` metres up beside it at kt knots, climbing vs m/s, held there while the frames run
-        jet({ alt = 0, kt = 0, vs = 0, flaps = 0, thr = 0.7, clock = 10.5, cam = "orbit", orbit = {}, n = 150 } = {}) {
-            const s = window.__sky, st = s.st, v = kt / 1.944; s.clock = clock; s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam(cam, true); if (cam === "orbit") Object.assign(s.cam.orbit, orbit);
+        jet({ id = "jet", bank = 0, alt = 0, kt = 0, vs = 0, flaps = 0, thr = 0.7, clock = 10.5, cam = "orbit", orbit = {}, n = 150 } = {}) {
+            const s = window.__sky, st = s.st, v = kt / 1.944; s.clock = clock; s.save.plane = id; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam(cam, true); if (cam === "orbit") Object.assign(s.cam.orbit, orbit);
             if (!alt) { this.frames(60); this.quiet(); return; }
             const { rw } = s.islandOf(s.save.at), yaw = Math.atan2(-rw.dx, -rw.dz), a = Math.asin(vs / v) + (kt < 90 ? 0.03 : 0.01); st.flaps = st.flapPos = flaps; st.gear = st.gearTo = kt > 128 ? 0 : 1; st.rpm = Math.max(thr, flaps > 1 ? 0.22 : 0); st.appr = flaps > 1 && thr < 0.05 ? 1 : 0;
             for (let i = 0; i < n; i++) {
-                const d = (i - n) * v / 60 - 380; st.pos.set(rw.x + rw.dx * d, rw.elev + alt + vs * (i - n) / 60, rw.z + rw.dz * d); st.q.set(Math.sin(a / 2) * Math.cos(yaw / 2), Math.cos(a / 2) * Math.sin(yaw / 2), -Math.sin(a / 2) * Math.sin(yaw / 2), Math.cos(a / 2) * Math.cos(yaw / 2));
+                const d = (i - n) * v / 60 - 380; st.pos.set(rw.x + rw.dx * d, rw.elev + alt + vs * (i - n) / 60, rw.z + rw.dz * d); st.q.set(Math.sin(a / 2) * Math.cos(yaw / 2), Math.cos(a / 2) * Math.sin(yaw / 2), -Math.sin(a / 2) * Math.sin(yaw / 2), Math.cos(a / 2) * Math.cos(yaw / 2)); if (bank) st.q.multiply(st.q.clone().set(0, 0, Math.sin(bank / 2), Math.cos(bank / 2)));
                 st.vel.set(rw.dx * v, vs, rw.dz * v); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.ias = st.was = v; st.law = 1; st.thr = thr; st.fuel = s.SP.cap * 0.8; this.frames(1);
             }
             this.quiet();
@@ -479,6 +479,31 @@ const SCENES = [
     { name: "252-jet-low", run: () => { SH.jet({ alt: 40, kt: 270, clock: 10.5, orbit: { yaw: 0.5, pitch: 0.2, dist: 14 } }); } },
     { name: "253-jet-approach", run: () => { SH.jet({ alt: 60, kt: 66, vs: -2.5, flaps: 2, thr: 0, clock: 16.5, orbit: { yaw: 2.6, pitch: 0.1, dist: 12 } }); } },
     { name: "254-jet-cockpit", run: () => { SH.jet({ alt: 160, kt: 210, clock: 11, cam: "cockpit" }); } },
+    // the Loop Runner: parked, climbing out, on its side, on its back, and from its open seat
+    { name: "260-loop-strip", run: () => { SH.jet({ id: "loop", clock: 9.2, orbit: { yaw: 2.5, pitch: 0.12, dist: 8 } }); } },
+    { name: "261-loop-climb", run: () => { SH.jet({ id: "loop", alt: 160, kt: 85, vs: 10, thr: 1, clock: 17.2, orbit: { yaw: 2.3, pitch: -0.06, dist: 9 } }); } },
+    { name: "262-loop-knife", run: () => { SH.jet({ id: "loop", alt: 140, kt: 110, bank: 1.25, clock: 10.5, orbit: { yaw: 0.6, pitch: 0.25, dist: 9.5 } }); } },
+    { name: "263-loop-back", run: () => { SH.jet({ id: "loop", alt: 180, kt: 105, bank: 3.1416, clock: 16, orbit: { yaw: 2.6, pitch: 0.12, dist: 9 } }); } },
+    { name: "264-loop-seat", run: () => { SH.jet({ id: "loop", alt: 130, kt: 95, clock: 11, cam: "cockpit" }); } },
+    { name: "265-loop-seat-roll", run: () => { SH.jet({ id: "loop", alt: 150, kt: 100, bank: 0.9, clock: 16.5, cam: "cockpit" }); } },
+    // the Swift Runner: parked, low over the sea with its wheels away, in a tight turn, coming in, and from its seat
+    { name: "270-swift-strip", run: () => { SH.jet({ id: "swift", clock: 9.2, orbit: { yaw: 2.5, pitch: 0.12, dist: 9.5 } }); } },
+    { name: "271-swift-low", run: () => { SH.jet({ id: "swift", alt: 14, kt: 210, thr: 1, clock: 17, orbit: { yaw: 2.2, pitch: 0.05, dist: 10 } }); } },
+    { name: "272-swift-turn", run: () => { SH.jet({ id: "swift", alt: 140, kt: 190, bank: 1.2, thr: 1, clock: 10.5, orbit: { yaw: 0.6, pitch: 0.2, dist: 10.5 } }); } },
+    { name: "273-swift-below", run: () => { SH.jet({ id: "swift", alt: 90, kt: 70, vs: -3, flaps: 2, thr: 0.3, clock: 11, orbit: { yaw: 2.6, pitch: -0.35, dist: 9 } }); } },
+    { name: "274-swift-seat", run: () => { SH.jet({ id: "swift", alt: 120, kt: 200, thr: 0.9, clock: 11, cam: "cockpit" }); } },
+    // the Wind Runner: on its strip; under power; sailing with its propeller folded; its air brakes out; from the seat
+    { name: "280-wind-strip", run: () => { SH.jet({ id: "wind", clock: 9.2, orbit: { yaw: 2.5, pitch: 0.12, dist: 12 } }); } },
+    { name: "281-wind-climb", run: () => { SH.jet({ id: "wind", alt: 160, kt: 50, vs: 7, thr: 1, clock: 17, orbit: { yaw: 2.3, pitch: -0.05, dist: 13 } }); } },
+    { name: "282-wind-sail", run: () => { SH.jet({ id: "wind", alt: 190, kt: 50, vs: -0.7, thr: 0, bank: 0.35, clock: 16.5, n: 330, orbit: { yaw: 2.7, pitch: 0.16, dist: 11 } }); } },
+    { name: "283-wind-below", run: () => { SH.jet({ id: "wind", alt: 90, kt: 52, vs: -2, thr: 0.2, flaps: 2, clock: 11, orbit: { yaw: 2.6, pitch: -0.35, dist: 12 } }); } },
+    { name: "284-wind-seat", run: () => { SH.jet({ id: "wind", alt: 220, kt: 50, vs: -0.7, thr: 0, clock: 11, n: 330, cam: "cockpit" }); } },
+    // the Haul Runner: on its strip; low over the sea; turning; its flaps down; from the seat
+    { name: "290-haul-strip", run: () => { SH.jet({ id: "haul", clock: 9.2, orbit: { yaw: 2.5, pitch: 0.1, dist: 12.5 } }); } },
+    { name: "291-haul-low", run: () => { SH.jet({ id: "haul", alt: 30, kt: 125, thr: 0.8, clock: 17, orbit: { yaw: 2.3, pitch: 0.06, dist: 13 } }); } },
+    { name: "292-haul-turn", run: () => { SH.jet({ id: "haul", alt: 160, kt: 115, bank: 0.6, thr: 0.8, clock: 10.5, orbit: { yaw: 0.6, pitch: 0.22, dist: 13 } }); } },
+    { name: "293-haul-below", run: () => { SH.jet({ id: "haul", alt: 90, kt: 65, vs: -3, flaps: 2, thr: 0.4, clock: 11, orbit: { yaw: 2.6, pitch: -0.32, dist: 13 } }); } },
+    { name: "294-haul-seat", run: () => { SH.jet({ id: "haul", alt: 120, kt: 115, thr: 0.8, clock: 11, cam: "cockpit" }); } },
     { name: "255-jet-warning", run: () => { SH.jet({ alt: 14, kt: 61, vs: -5, flaps: 2, thr: 0, clock: 11, cam: "cockpit" }); } },
     { name: "256-jet-hangar", run: () => { const s = __sky; s.clock = 12; s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); s.arrive(); SH.frames(240); } },
     { name: "230-tide-strip", run: () => { const s = __sky; s.clock = 9.2; s.save.plane = "tide"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.12, dist: 9.5 }); SH.frames(60); SH.quiet(); } },
@@ -954,7 +979,7 @@ const SCENES = [
     // let any asset loading finish: the game may expose a promise for it
     await page.evaluate(() => window.__sky && window.__sky.ready).catch(() => {});
     // and every aircraft's models, for the scenes that switch aircraft
-    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin", "tide", "jet"].map(id => window.__sky.wantModels(id)))).catch(() => {});
+    await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
     // the isle scenes show the view alone
     await page.addStyleTag({ content: "body.noui #hud, body.noui #msg { display: none !important; }" });
@@ -974,8 +999,8 @@ const SCENES = [
             // every scene starts from the chase camera, outside any replay
             if (sc.vp) await page.setViewportSize(sc.vp);
             await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
-            // (and in the Sky Runner, after the flying boat's)
-            if (!/tide|jet/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide" || s.save.plane === "jet") { s.save.plane = "runner"; s.spec(); s.dress(); } });
+            // (and in the Island Runner, after the flying boat's)
+            if (!/tide|jet|loop|swift|wind-|haul/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide" || s.save.plane === "jet" || s.save.plane === "loop" || s.save.plane === "swift" || s.save.plane === "wind" || s.save.plane === "haul") { s.save.plane = "runner"; s.spec(); s.dress(); } });
             await page.evaluate(`(${sc.run.toString()})(${JSON.stringify(sc.arg ?? null)})`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it

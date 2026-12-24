@@ -1,7 +1,7 @@
 # Sky Runner aircraft models
 
-Five original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
-No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`). Textures are kept as
+Nine original aircraft, modelled, shaded and baked entirely in Blender 5.3 from Python (`art/scripts/`).
+No downloaded textures, HDRIs or models. Source file: `art/blender/aircraft.blend` (the Tide Runner: `art/blender/amphibian.blend`, the Jet Runner: `art/blender/jet.blend`, the Loop Runner: `art/blender/loop.blend`, the Swift Runner: `art/blender/swift.blend`, the Wind Runner: `art/blender/wind.blend`, the Haul Runner: `art/blender/haul.blend`). Textures are kept as
 files under `art/textures/` and are not packed into the .blend. Preview renders are in `docs/art/`.
 
 | file | size | visible tris | hidden-by-default tris | textures |
@@ -11,11 +11,19 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
 | `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `jet.glb` | 0.63 MB | 43,473 | 0 | 10 WebP |
+| `loop.glb` | 0.74 MB | 49,807 | 0 | 10 WebP |
 | `runner_lod1.glb` | 0.66 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
 | `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
 | `jet_lod1.glb` | 0.39 MB | 4,678 | 0 | 6 WebP |
+| `loop_lod1.glb` | 0.49 MB | 4,949 | 0 | 6 WebP |
+| `swift.glb` | 0.66 MB | 47,694 | 0 | 10 WebP |
+| `swift_lod1.glb` | 0.42 MB | 5,006 | 0 | 6 WebP |
+| `wind.glb` | 0.61 MB | 44,527 | 0 | 10 WebP |
+| `wind_lod1.glb` | 0.37 MB | 5,219 | 0 | 6 WebP |
+| `haul.glb` | 1.14 MB | 79,178 | 0 | 10 WebP |
+| `haul_lod1.glb` | 0.88 MB | 7,628 | 0 | 9 WebP |
 
 The hidden triangles are the upgrade parts, the alternative blade sets and the floats. Only a few of them are
 shown at once.
@@ -233,3 +241,26 @@ P.save()
 ```
 
 Each aircraft takes about 6 minutes on an RTX 5060 Ti (Cycles OptiX). The bakes dominate.
+
+**Loop (the Loop Runner).** `art/scripts/loop_build.py`, `loop_tex.py`, `loop_main.py`. One `Prop` with one set of `Blades`, no upgrade
+parts. An open cockpit for one, in the middle: `StickL`, `PedalLL` and `PedalLR`, and on the left rail `Throttle`, `FlapLever` and
+`BrakeLever`, turning about local X. The spoilers are on the lower wing. The pilot's eye is at (0, 0.72, 0.95); the tyres' bottoms are
+at y = -1.35 (mains) and -1.31 (nose), legs at full reach.
+
+**Swift (the Swift Runner).** `art/scripts/swift_build.py`, `swift_tex.py`, `swift_main.py`; its cockpit is the Loop Runner's
+(`loop_build.py build_cockpit`), moved. One `Prop` of four blades, no upgrade parts. `GearL/R/N` carry `fold` (an axis, its length the
+whole turn in radians), and the wells are drawn only while the wheels are out. `StickL`, `PedalLL`, `PedalLR`, `Throttle`, `FlapLever`,
+`BrakeLever` as the Loop Runner's; the shelf under the dials is left bare for buttons. The pilot's eye is at (0, 0.80, 0.75); the
+tyres' bottoms are at y = -1.33 (mains) and -1.28 (nose), legs at full reach.
+
+**Haul (the Haul Runner).** `art/scripts/haul_build.py`, `haul_tex.py`, `haul_main.py`; its cockpit has the Loop Runner's controls
+on the left of two seats, up a step at the front of a hold one can walk through (`Cockpit` holds both). Four propellers: `PropL`, `PropR` (inner), `PropL2`, `PropR2`
+(outer). `Ramp` and `RampFloor` (its outside and its inside) hinge at (0, -1.25, 4.30); their `fold` (radians about x) lets the ramp
+down to the ground of an aircraft standing level. The web game keeps it shut. The pilot's eye is at (-0.46, 0.32, -5.55), the hold's
+floor at y = -1.25, the tyres' bottoms at y = -2.40, legs at full reach. `PanelFace` is 0.86 x 0.252 m, its right end for the four
+engines. The sloping top of the stand between the seats (17.5 x 23.5 cm at (0, -0.40, -5.90)) is left free for buttons.
+
+**Wind (the Wind Runner).** `art/scripts/wind_build.py`, `wind_tex.py`, `wind_main.py`; its cockpit is the Loop Runner's made
+wider, under one clear canopy. `Prop` has two halves, `Blades` and `Blades2`, each on its own hinge at the hub; their `fold`
+(radians about x, y, z) lays them back along the nose (`rig.js` poses them by `furl`). The wheels do not fold. The bare shelf
+under the dials is left free for buttons.

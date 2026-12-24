@@ -117,6 +117,7 @@ export function controlStep(h) {
     if (SP.jet) st.trim = 0;
     else if (aim.trim) st.trim = clamp(st.trim + aim.trim * h * 0.25, -0.5, 0.3);
     // (only within about 60° of upright: it trims for the attitude you fly, not for flying on your back or a wingtip)
+    else if (P.autoTrim && SP.spin && st.alpha > 0.2) st.trim *= Math.max(0, 1 - 2 * h);   // (stalled, an aerobatic aircraft's goes back to neutral, or it would stay in its spin with the stick let go)
     else if (P.autoTrim && st.vel.length() > 20 && !afloat && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * h * 0.35, -0.5, 0.3);
     else if (P.autoTrim && (st.wheels > 0 || afloat)) st.trim *= Math.max(0, 1 - h);
 }
@@ -134,7 +135,9 @@ export function readControls(dt) {
     let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + pad.rudder + ta * (st.wheels > 0 || (SP.hull && st.afloat) ? P.groundSteer : P.coordRudder);
     const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z));
     // and flies balanced turns by itself: rudder against any sideslip, fading out low down, where de-crabbing takes over
-    if (P.turnCoord && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.8, 0.8) * smooth(8, 15, agl);
+    // (an aerobatic aircraft's pilot who holds the rudder over means it: a spin, a sideslip)
+    const over = SP.spin && Math.abs(tr) > 0.6;
+    if (P.turnCoord && !over && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.8, 0.8) * smooth(8, 15, agl);
     // and kicks out the crab: in the last few metres before touchdown the rudder turns the nose onto the
     // way the plane is actually moving over the ground, so the wheels meet the runway rolling straight
     if (P.decrab && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {

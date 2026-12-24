@@ -1,6 +1,6 @@
 import { clamp, smooth } from "../util.js";
-import { MASS } from "../progress.js";
-import { groundAt, stallV } from "../world/jobs.js";
+import { MASS, SP } from "../progress.js";
+import { genRw, groundAt, land, stallV } from "../world/jobs.js";
 import { st } from "../flight/physics.js";
 
 // ---------- the flaps and the brakes, worked for the player ----------
@@ -12,16 +12,35 @@ import { st } from "../flight/physics.js";
 //   land; in when fast. The setting itself moves slowly (RATE), so the lift never jumps.
 //   Brakes: with the throttle closed and the wheels on the ground, until power is added. A touch in a bounce is not yet a
 //   landing (SETTLE), and a hop after one doesn't let go (HOLD): the brakes come on once and stay on.
+//   A motor glider with its engine off (aircraft.js sail) is on the way down only in line with a runway (or a few metres up):
+//   else it is sailing, along a hillside perhaps, and stays clean. Its long wings hardly come down, so the air brakes stand out,
+//   as much as it is too high or too fast for the runway; open the throttle and they fold.
 // The flight tests set the flaps and the brakes themselves: auto.on = false leaves both alone.
 export const auto = { on: true };
 const RATE = 0.3, SETTLE = 0.3, HOLD = 0.6;
 const CLOSED = 0.03, OPEN = 0.05;               // the throttle: closed under the first, opened over the second
 const LOW = 250, GLIDE = 60;                    // how high up the landing flaps may come out (m): with an engine, without one
 const LOOK = 24;                                // the height over the ground is looked up every so many steps
-let look = 0, agl = 0, ground = 0, landing = false;
+const NEAR = 1600, SIDE = 220, LINE = 0.85;      // in line with a runway: how far before it, how far beside it (m), and the cosine of the angle to it
+const FAR = 0.06, STEEP = 0.11;                 // how steep the way down to it is (height by distance): the flaps come out and the air brakes start to, are all out
+const IN = 110;                                 // how far past the near end the way down leads (m)
+const KEEP = 0.055, FAST = 1.45;                // on a flatter way than this the flaps go in again; faster than this (by the stall speed) it is slowed down
+// how steep the way down to the runway ahead is, for a glider in line with one; 0 when there is none
+function wayDown() {
+    const { pos, vel } = st, v = Math.hypot(vel.x, vel.z) || 1; let best = 0;
+    const one = rw => {
+        const x = pos.x - rw.x, z = pos.z - rw.z, s = vel.x * rw.dx + vel.z * rw.dz < 0 ? -1 : 1, on = (x * rw.dx + z * rw.dz) * s, to = -rw.len / 2 - on;   // (to its near end)
+        if (Math.abs(x * rw.dz - z * rw.dx) > SIDE || to > NEAR || on > rw.len / 2 - 60 || (vel.x * rw.dx + vel.z * rw.dz) * s < LINE * v) return;
+        const h = pos.y - rw.elev; if (h > 0 && h < LOW) best = Math.max(best, h / Math.max(to + IN, 20));   // (to a point a little way in, so that it never comes down short)
+    };
+    for (const is of land) if (is.rw) one(is.rw);
+    for (const rw of genRw) one(rw);
+    return best;
+}
+let look = 0, agl = 0, ground = 0, landing = false, steep = 0;
 // the aircraft put somewhere: parked with its take-off flaps out and held by its brakes, or flying
 export function autoReset(air = false) {
-    look = 0; landing = false; ground = air ? 0 : HOLD;
+    look = 0; landing = false; steep = 0; ground = air ? 0 : HOLD;
     st.flaps = st.flapPos = auto.on && !air ? 1 : 0;
     st.brake = auto.on && !air; st.spoil = 0;
 }
@@ -37,14 +56,17 @@ export function autoStep(h) {
     // the air brakes put the weight on the wheels while they roll, and fold away once stopped
     st.spoil = st.brake && st.vel.lengthSq() > 9 ? 1 : 0;
 
-    if (--look <= 0) { look = LOOK; agl = st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z)); }
+    if (--look <= 0) { look = LOOK; agl = st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z)); steep = SP.sail ? wayDown() : 0; }
     let want = 1;
+    const sailing = SP.sail && thr <= CLOSED;
     if (ground > 0 || st.afloat) landing = false;
     else {
         const r = st.ias / stallV(MASS + st.cargo, 0);
-        if (landing) landing = thr < 0.7 && agl < LOW * 1.3 && r < 2.1;
+        if (sailing) landing = (agl < 15 || steep > (landing ? KEEP : FAR) || steep > 0.035 && r > FAST) && r < 2.3;
+        else if (landing) landing = thr < 0.7 && agl < LOW * 1.3 && r < 2.1;
         else landing = thr < 0.5 && agl < (dead ? GLIDE : LOW) && st.vel.y < -0.7 && r < 1.9;
-        want = Math.max(smooth(1.55, 1.25, r), landing ? 2 * smooth(1.9, 1.45, r) : 0);
+        if (sailing && landing) st.spoil = Math.max(smooth(FAR, STEEP, steep), steep > 0 ? smooth(FAST - 0.05, FAST + 0.25, r) : 0);
+        want = Math.max(sailing ? 0 : smooth(1.55, 1.25, r), landing ? 2 * smooth(1.9, 1.45, r) : 0);
     }
     st.flaps += clamp(want - st.flaps, -RATE * h, RATE * h);
 }
