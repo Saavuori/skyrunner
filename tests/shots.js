@@ -264,7 +264,7 @@ function helpers() {
             await this.isle([x + off[0], y + off[1], z + off[2]], [x, y + 0.3, z], o);
         },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
-            const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0 } : s.epic.epicIsle(key), C = st.pos.constructor;   // (home: Home Key, heights over the sea only)
+            const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0, C: { ground: () => 0 } } : s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
             const eye = new C(E.X + p[0], p[1], E.Z + p[2]), at = new C(E.X + t[0], t[1], E.Z + t[2]), d = at.clone().sub(eye).normalize();
             // (heights under 0: that far over the ground there)
@@ -277,7 +277,7 @@ function helpers() {
             s.freeCam = { pos: eye, at, fov }; document.body.classList.add("noui");
             const step = () => { pin(); s.state = "pinned"; this.frames(1); };
             step(); await s.sceneryReady(60000);
-            for (let i = 0; i < 400; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
+            for (let i = 0; i < 400 && key !== "home"; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
             await s.epic.ready(step, 90000); await s.sceneryReady(60000); await s.epic.ready(step, 60000);
             // (the great animals' files, where some live here: src/life/creatures.js)
             const V = key === "home" ? s.nearby.get("isle 0") : s.epic.EL.views.get(key), L = V && V.creatures;

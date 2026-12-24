@@ -323,15 +323,23 @@ function seaPolar({ seg, r0, grow, r1, grow2, r2 } = POLAR) {
 // two seas, one shown: the flat grid (Balanced: the waves shade it) and the polar grid the waves move (High)
 const MATS = {};
 const flat = new THREE.Mesh(seaGrid(), null), moved = new THREE.Mesh(seaPolar(), null);
+// the moved sea once more, its depth alone, after what swims under it has been drawn over it (life/creatures.js, -0.5): the
+// shade where things meet and the smoothing (render/post.js, High only) read the depth, and without it a hull or a rock
+// lost its shade at the waterline, and what lies under the water threw specks on it
+const seal = new THREE.Mesh(moved.geometry, null);
 flat.rotation.x = -Math.PI / 2;
-for (const m of [flat, moved]) { m.frustumCulled = false; m.renderOrder = -1; }
+for (const m of [flat, moved, seal]) { m.frustumCulled = false; m.renderOrder = m === seal ? -0.4 : -1; }
 export const sea = new THREE.Group();
-sea.add(flat, moved);
+sea.add(flat, moved, seal);
 // the water's detail for the graphics setting (render/quality.js): High moves the surface and shades it with every
 // wave; Balanced keeps it flat and shades it with the two highest swells and the longer half of the wind sea
 export function setSeaDetail(hq) {
-    moved.visible = !!hq; flat.visible = !hq;
-    if (hq) moved.material = MATS.high || (MATS.high = seaMaterial({ displace: true, waves: ALL_WAVES }));
+    moved.visible = seal.visible = !!hq; flat.visible = !hq;
+    if (hq) {
+        moved.material = MATS.high || (MATS.high = seaMaterial({ displace: true, waves: ALL_WAVES }));
+        if (!MATS.seal) { MATS.seal = new THREE.MeshBasicNodeMaterial({ transparent: true, colorWrite: false, fog: false, toneMapped: false }); MATS.seal.positionNode = MATS.high.positionNode; }
+        seal.material = MATS.seal;
+    }
     else flat.material = MATS.flat || (MATS.flat = seaMaterial({ displace: false, waves: [1, 2, NS, NS + 1, NS + 2, NS + 3] }));
 }
 setSeaDetail(false);
