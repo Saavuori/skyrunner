@@ -3858,13 +3858,21 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
             // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
+            // __whole(frame): draws until every piece of the islands is in, for as long as the number left keeps falling (a computer
+            // without a graphics card needs minutes), but not 90 s without a fall, nor more than 400 s in all. Returns how many
+            // are left, and in words how long it took and which of the two limits ran out
+            await gp.evaluate(() => { window.__whole = async frame => {
+                const s = window.__sky, left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
+                while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await new Promise(ok => setTimeout(ok, 15)); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
+                return { queue: was, wait: `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left${quiet >= 4 ? "" : t - fell >= 90000 ? ": 90 s went by without one coming in" : ": the 400 s ran out"}` };
+            }; });
             const isle = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("veilcrown"), V3 = s.st.pos.constructor, out = {}; let now = performance.now();
                 const frame = () => window.__raf(now += 16);
                 await s.sceneryReady(60000);
-                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
+                s.respawn(); const w0 = await window.__whole(frame); out.home = s.epic.info(); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
-                out.in = await s.epic.ready(frame, 90000); frame();
+                const w1 = await window.__whole(frame); out.in = s.epic.info(); out.wait = `from home ${w0.wait}; at the lake ${w1.wait}`; frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
                 s.freeCam = null; s.state = "fly";
                 return out;
@@ -3882,7 +3890,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const s = window.__sky, E = s.epic.epicIsle("blank"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
                 const far = () => performance.getEntriesByType("resource").filter(r => /assets\/creatures\//.test(r.name)).length, n0 = far();
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X + 14000, 300, E.Z), at: new V3(E.X, 300, E.Z), fov: 62 }; for (let i = 0; i < 30; i++) { frame(); await wait(10); } out.far = far() - n0;
-                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); await s.epic.ready(frame, 90000);
+                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); out.wait = (await window.__whole(frame)).wait;
                 const V = s.epic.EL.views.get("blank"), L = V.creatures; for (let i = 0; i < 1200 && (L.state !== "on" || [...L.kinds.values()].some(k => !k.kit)); i++) { frame(); await wait(20); }
                 for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; { const want = new Set([...E.D.herds.flatMap(h => h.young ? [h.species, h.species + "_young"] : [h.species]), ...(E.D.perches || []).map(p => p.id)]); out.want = want.size; out.same = want.size === L.kinds.size && [...want].every(k => L.kinds.has(k)); } out.drawn = s.life.drawn; out.draws = s.life.draws;
                 const a = L.W.agents.find(q => q.id === "sauropod"); s.freeCam.pos.set(E.X + a.x + 14, a.y + 5, E.Z + a.z + 14); for (let i = 0; i < 300 && !(L.kinds.get("sauropod").sets[0] || {}).n; i++) { s.freeCam.at.set(E.X + a.x, a.y + 5, E.Z + a.z); frame(); await wait(15); }
@@ -3897,11 +3905,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const cho = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 };
-                // every piece in: waited for as long as the number left keeps falling (a computer without a graphics card
-                // needs minutes), but not 90 s without a fall, nor more than 400 s in all
-                { const left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
-                    while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await wait(15); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
-                    out.queue = was; out.wait = `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left, the last fall ${((t - fell) / 1000).toFixed(0)} s before the end`; }
+                Object.assign(out, await window.__whole(frame));
                 const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
                 out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
@@ -3909,7 +3913,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
             check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
-                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left (${isle.wait})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

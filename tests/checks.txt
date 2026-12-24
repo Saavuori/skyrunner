@@ -178,6 +178,9 @@ the swift model wears no upgrade parts
 the wind model loads with every part
 the wind model's parts move
 the wind model wears no upgrade parts
+the haul model loads with every part
+the haul model's parts move
+the haul model wears no upgrade parts
 the models' tyres sit on the ground at rest
 a 180 cm pilot fits the Tide Runner's cabin
 a 180 cm pilot fits the Jet Runner's cabin
@@ -232,6 +235,7 @@ without its model the jet has a likeness made in code
 without its model the Loop Runner has a likeness made in code
 without its model the Swift Runner has a likeness made in code
 without its model the Wind Runner has a likeness made in code
+without its model the Haul Runner has a likeness made in code
 without the aircraft models the procedural plane flies
 settlements are placed the same everywhere
 nothing grows on the generated strips, their aprons or approaches
@@ -299,6 +303,9 @@ the Wind Runner is off the strip in 130 m and climbs well
 with the throttle shut its engine stops, and it glides 30 to 1
 in the air its engine starts again within 6 seconds
 the air rises along the hills and under the clouds
+the Haul Runner is off the strip in 200 m and climbs well
+it rolls slowly, like the heavy aircraft it is
+held in the stall it sinks with its wings level
 the shader draws the surface physics rides
 the golden flights fly as stored
 floats: they stand on a runway on their own wheels, and fly off it
