@@ -204,12 +204,13 @@ A table of limestone, sheer to the sea in the east, wooded slopes on the other s
 the ice.*
 
 A fjord some seven kilometres long and one and a quarter wide, in a slow S between dark mountains with snow on them. At its head stands a
-glacier's front, 50 m of blue ice from shore to shore, that now and then lets a piece of itself fall. Bergs stand aground in the fjord, one
+glacier's front, a wall of blue ice from shore to shore, 80 m high in its middle, that now and then lets a piece of itself fall. Bergs stand aground in the fjord, one
 of them worn right through; floes lie between them. Three streams fall from hanging valleys, 300 m at a time. On the only flat
 ground, a shelf of dark gravel, there is a strip and a red hut with a horn on its wall: somebody has sat here for years writing down
 what the ice says. Seven finds.
 
 - **trough**: a valley cut by ice, round at the foot, its bed under the sea; the walls ease into the old ground.
+- **gully**: lines a wall of the trough is worn into, straight down it, and at the foot of each a fan of what has come down.
 - **glacier**: ice along a path, higher in its middle, with crevasses, down to a straight wall at `front`. The land map's fourth channel is how much
   of the ground is its ice.
 - **ice**: the front's pieces, the bergs and the floes, all standing still, and the lanes no floe may lie in. The front calves every few minutes, never
