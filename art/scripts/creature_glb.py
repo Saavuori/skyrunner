@@ -178,6 +178,8 @@ def export(id_):
         r = dict(name=c.name, loop=c.loop, seconds=round(c.T, 3), fps=round(c.fps, 3), frames=c.n, speed_mps=round(c.speed, 3), stride_m=round(c.speed * c.T, 3) if c.stance else None, fade_s=round(c.fade, 2), texture_row=at[c.name][0], texture_rows=at[c.name][1])
         s = slide(D, M, rig, c)
         if s: r['foot_slide_mps'] = s
+        if getattr(c, 'marks', None): r['marks'] = dict(c.marks)
+        if hasattr(c, 'path') and not c.loop: r['path'] = c.path
         if c.note: r['note'] = c.note
         info.append({k: v for k, v in r.items() if v is not None})
     lo, hi = np.min([m['v'].min(0) for m in M], 0), np.max([m['v'].max(0) for m in M], 0); hl = [1, 2, 3]

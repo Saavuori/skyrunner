@@ -36,6 +36,7 @@ import { HULLS } from "./data/hull.js";
 import { fits } from "./progress.js";
 import { foldWings, folding } from "./ui/hangar.js";
 import { boat } from "./plane/boat.js";
+import { jetBody } from "./plane/jet.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -65,7 +66,11 @@ import "./world/terrain.js";
 import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
 import * as finds from "./finds.js";
+import * as sights from "./world/sights.js";
+import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
 import { LIFE } from "./life/creatures.js";
+import { SEALIFE, openSeaFrame, shiftSeaLife } from "./life/opensea.js";
+import * as CREATURES from "./data/creatures.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
 import { freshWaterVoice, waterSound, watersFrame } from "./render/inland.js";
@@ -123,6 +128,7 @@ export function reanchor(F) {
     setWind({ ...wind, from: wind.from - turn });
     syncSea(wind, wx.kind, wx.gust); seaAfter(st.pos.x, st.pos.z); shiftSeaFx(mp);
     setFrame(F);
+    shiftSeaLife(A, F, turn);
     SHORE.dirty = true;
 }
 // is a built (authored) island within km of home-frame point (x, z)?
@@ -257,12 +263,12 @@ function frame0(now) {
     plane.position.copy(pos); plane.quaternion.copy(q);
     // the blades fade into a blurred disc as the propeller speeds up
     const ps = state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
-    discMat.opacity = blur * 0.85;
+    discMat.opacity = blur * 0.85; discMat.visible = blur > 0;   // (a clear disc would still cost its draws)
     const tt = now / 1000;
     // control surfaces, gear legs on their springs, wheels rolling, propellers, strobes and beacon, the lamps' glow
     const S = POSE;
     S.flap = st.flapPos * 0.28; S.ailL = ctl.a * 0.35; S.ailR = -ctl.a * 0.35; S.elev = -clamp(ctl.e + st.trim, -1, 1) * 0.35;
-    S.rud = ctl.r * 0.4; S.spoil = -st.spoilPos * 0.9;
+    S.rud = ctl.r * 0.4; S.brk = st.spoilPos; S.spoil = -Math.min(1, st.spoilPos + st.appr * 0.6) * 0.9;   // (a jet's brakes stand out by themselves on the approach)
     for (let i = 0; i < 3; i++) S.comp[i] = Math.min(0.32, WHEELS[i].comp);
     S.gear = st.gear; S.wrud = st.wrud; S.thr = st.thr;
     _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
@@ -347,6 +353,9 @@ function frame0(now) {
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
     epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
+    // the places to come upon and the shores' small life (world/sightland.js)
+    sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
+    openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
     if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
@@ -425,10 +434,10 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, spraying, wheelAt,
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, spraying, wheelAt,
     AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
-    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, voices: VOICES,
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
     // the islands' sounds, played into a context of the caller's (tests/listen.js)
     sound: { useContext(c) { freshVoices(); freshWaterVoice(); return useContext(c); }, LOUD, call, choirFrame, forestFrame, voicesFrame, watersFrame },
     // the island scenery from assets/env (step 4b)
@@ -447,6 +456,7 @@ window.__sky.world = {
     cover: { info: groundCoverInfo, clumps: groundCoverClumps, on: setGroundCover, GC },
     // the home islands' undergrowth (world/scatter.js scatterUnder, drawn by world/biomeflora.js) and the streamed plants' state
     under: biomeFloraHomeItems, flora: BF,
+    sights: { ...sights, SL, info: sightsInfo, ready: sightsReady },
     follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {

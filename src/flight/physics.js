@@ -9,6 +9,7 @@ import { SEAS, nearSea, seaAt } from "../world/seastate.js";
 import { epicAt, epicWater } from "../world/epic.js";
 import { atHome } from "../world/origin.js";
 import { gearStep, hullForces } from "./hull.js";
+import { firmA, jetAngle, jetForce, lawStep, warnStep } from "./jet.js";
 
 // ---------- flight model ----------
 // Rigid body: forces from lift, drag, side force, thrust, gravity and spring-damper wheels. The airframe's drag and the
@@ -40,14 +41,14 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
-export const rideHeight = (floats = SP.floats) => SP.hull ? SP.hull.ride : 1.45 + (floats > 0 ? FLOATS.drop : 0);
-// where wheel i meets the ground with its leg at full reach (a flying boat's are its own: data/hull.js), in the aircraft's frame
+export const rideHeight = (floats = SP.floats) => SP.hull ? SP.hull.ride : SP.jet ? SP.jet.ride : 1.45 + (floats > 0 ? FLOATS.drop : 0);
+// where wheel i meets the ground with its leg at full reach (a flying boat's and a jet's are their own: data/hull.js, data/aircraft.js), in the aircraft's frame
 const _wheel = new V3();
-export function wheelAt(i) { const H = SP.hull, wh = WHEELS[i]; if (!H) return wh.p; const g = H.gear.at[i]; return g ? _wheel.set(g[0], g[1] + (1 - st.gear) * H.gear.fold, g[2]) : null; }
+export function wheelAt(i) { const H = SP.hull, wh = WHEELS[i]; if (!H) return SP.jet ? _wheel.set(...SP.jet.at[i]) : wh.p; const g = H.gear.at[i]; return g ? _wheel.set(g[0], g[1] + (1 - st.gear) * H.gear.fold, g[2]) : null; }
 // the flight in progress: the time since take-off
 export const mis = { t: 0 };
 export const _n = new V3(), _f = new V3(), _r = new V3(), _u = new V3(), _vb = new V3(), _qi = new Q(), _F = new V3(), _T = new V3(), _a = new V3(), _b = new V3(), _ww = new V3(), _rp = new V3(), _wp = new V3(), _pv = new V3(), _d = new V3(), _lat = new V3(), _Fc = new V3(), _tq = new V3(), _dq = new Q(), _up = new V3();
@@ -101,16 +102,18 @@ export function physics(dt, c) {
     // doesn't. c2: that share of the dynamic pressure, cos² of the sideslip. A plane skidding sideways loses its lift.
     const c2 = V > 2 ? (_vb.y * _vb.y + _vb.z * _vb.z) / (V * V) : 1, sb = V > 2 ? _vb.x / V : 0;
     // the control profile: Arcade tames the engine's swing, the wing drop and the stall's bite (src/data/profiles.js)
-    const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull;
+    const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet;
     if (H) gearStep(dt, H);
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < NEG_STALL;
     // ground effect: within about a wingspan of the surface induced drag falls away and lift rises a little
     const fresh = SP.floats > 0 || H ? freshLevel(pos.x, pos.z) : null;
     const hg = Math.max(0.3, pos.y + 0.7 - Math.max(fresh === null ? 0 : fresh, groundAt(pos.x, pos.z))), gr = (16 * hg / (10.2 * SP.span)) ** 2, ge = gr / (1 + gr);
-    const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * (1 - 0.3 * st.spoilPos) * (1 + 0.12 * (1 - ge));
+    // (a jet's air brakes stand out of the airflow over the wing: they take little lift in the air, and most of it on the wheels)
+    const spoil = J ? 1 - (J.brake.lift + (J.brake.dump - J.brake.lift) * (1 - st.law)) * st.spoilPos : 1 - 0.3 * st.spoilPos, near = 1 + 0.12 * (1 - ge);
+    const cl = (CLof(alpha, brk) + st.flapPos * SP.flap) * spoil * near;
     // the drag of making lift (and of a stalled wing) comes from the air across the wing too, like the lift itself
-    const cd = cdAirframe(cl * c2, ge) + (H ? H.gear.cd * st.gear : 0) + st.flapPos * 0.022 + 0.06 * st.spoilPos + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0);
+    const cd = cdAirframe(cl * c2, ge) + (H ? H.gear.cd * st.gear : 0) + st.flapPos * (J ? J.flap.cd : 0.022) + (J ? J.brake.cd : 0.06) * st.spoilPos + (J ? J.appr.cd * st.appr : 0) + (stalled ? 0.9 * c2 * Math.sin(Math.abs(alpha)) ** 2 : 0);
     _F.set(0, -9.81 * M, 0);
     if (V > 0.5) {
         _a.copy(_va).divideScalar(V);
@@ -122,7 +125,7 @@ export function physics(dt, c) {
         _F.addScaledVector(_r, -qd * (3 * sb * Math.sqrt(c2) + SP.fuse * sb * Math.abs(sb)));
     }
     const pw = st.rpm;
-    _F.addScaledVector(_f, propForce(pw, u, qd, st.hot));
+    _F.addScaledVector(_f, J ? jetForce(pw, u) : propForce(pw, u, qd, st.hot));
 
     // control and stability moments as angular accelerations (body axes: x pitch, y yaw (+ = nose left), z roll (+ = left))
     // The fin and rudder sit in the propeller's slipstream, which adds to the dynamic pressure on them as much as the
@@ -130,8 +133,8 @@ export function physics(dt, c) {
     // dynamic pressure. The slipstream blows along the nose, so it doesn't share the sideslip: the fin's pull back into
     // the airflow grows only with the square root of it (qy). Full rudder holds about 15° of sideslip, a little more
     // slow at full power.
-    const qe = qn + 0.35 * pw * st.hot * Math.max(0, 1 - Math.max(u, 0) / SP.propV), qy = Math.sqrt(qn * qe);
-    const E = clamp(c.e + st.trim, -1, 1), wash = pw * 0.3 * Math.max(0, 1 - V / 30);
+    const qe = J ? qn : qn + 0.35 * pw * st.hot * Math.max(0, 1 - Math.max(u, 0) / SP.propV), qy = Math.sqrt(qn * qe);
+    const E = clamp(c.e + st.trim, -1, 1), wash = J ? 0 : pw * 0.3 * Math.max(0, 1 - V / 30);
     // P-factor and engine torque: at high power and low speed the nose swings left and the plane rolls left
     const pf = pw * Math.max(0, 1 - V / 45) * SP.pf * P.pFactor;
     // weight and balance: the crates ride in the hold behind the centre of gravity, so a loaded plane
@@ -145,13 +148,16 @@ export function physics(dt, c) {
     const aL = alpha + dA + wander, aR = alpha - dA - wander, wd = P.wingDrop * SP.drop;
     const asym = CLof(aL, brk) - CLof(aR, brk) - 5 * (aL - aR), sdrag = a => 0.9 * Math.sin(a) ** 2 * smooth(0.25, 0.32, Math.abs(a));
     // rough air rocks the wings and bobs the nose
-    const tb = st.turb * qn, tX = tb ? tb * (noise(st.t * 1.3, 73) - 0.5) * 1.2 : 0, tZ = tb ? tb * (noise(st.t * 1.7, 61) - 0.5) * 2.5 : 0;
+    const tb = J ? st.turb * Math.min(qn, 1) : st.turb * qn, tX = tb ? tb * (noise(st.t * 1.3, 73) - 0.5) * 1.2 : 0, tZ = tb ? tb * (noise(st.t * 1.7, 61) - 0.5) * 2.5 : 0;
     // the elevator pushes the nose down less far than it pulls it up (its travel is about 28° up and 21° down): holding
     // a wing upside down at a negative angle of attack takes most of the forward stick. An aircraft that only settles in
     // the stall (`settle`) has a short pull, most of it in the first half of the stick
-    const aX = tX + 12 * qn * (0.07 + (E > 0 ? SP.settle ? SP.pull * (1.75 - 0.75 * E) : SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
-    const aY = -6 * qy * beta - SP.rudder * qe * c.r + 0.7 * qn * c.a + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
-    const aZ = tZ - 5 * qn * c.a + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z - 9 * qn * asym * wd;
+    // (a jet's stick asks for g, flight/jet.js; the tail damps the nose against the path it flies, so a steady pull keeps its g)
+    const fA = J ? firmA(V) : 1, fR = fA * fA;
+    if (J) _up.set(0, 1, 0).applyQuaternion(q);
+    const aX = J ? tX + 12 * qn * (jetAngle(E, M, qd * c2 * SP.S * spoil * near, st.flapPos * SP.flap, _f, _up) - alpha) - (4.5 * sq + 0.6) * (w.x - (V > 15 ? st.law * (qd * c2 * SP.S * cl / M - 9.81 * _up.y) / V : 0)) - SP.settle * qn * Math.max(0, alpha - 0.24) : tX + 12 * qn * (0.07 + (E > 0 ? SP.settle ? SP.pull * (1.75 - 0.75 * E) : SP.pull : 0.25) * E - alpha) + 0.6 * qn * cl * cg + 4.5 * wash * E - (4.5 * sq + 0.6) * w.x - (SP.settle ? SP.settle * qn * Math.max(0, alpha - 0.2) : 0);
+    const aY = -6 * qy * beta - SP.rudder * qe * c.r * fR + 0.7 * qn * c.a * fA + 0.5 * pf - (3 * sq + 0.5) * w.y + 4 * qn * (sdrag(aL) - sdrag(aR)) * wd;
+    const aZ = tZ - 5 * qn * c.a * fA + 1.5 * qn * beta + 0.25 * pf - (4 * sq + 0.5) * w.z - 9 * qn * asym * wd;
 
     _T.set(0, 0, 0);
     _ww.copy(w).applyQuaternion(q);
@@ -161,7 +167,7 @@ export function physics(dt, c) {
         const wh = WHEELS[wi];
         // (a flying boat has the wheels and the tail bumper its hull data gives, and they carry it only when they are down)
         if (H && (!H.gear.at[wi] || st.gear < 0.7)) { wh.comp = 0; wh.on = wh.first = false; continue; }
-        _rp.copy(H ? wheelAt(wi) : wh.p);
+        _rp.copy(H || J ? wheelAt(wi) : wh.p);
         // with floats fitted the wheels stand out below their keels
         if (floats) _rp.y -= FLOATS.drop;
         _rp.applyQuaternion(q);
@@ -265,7 +271,7 @@ export function physics(dt, c) {
     st.keel = 0;
     if (H) { afloat = hg < 8 ? hullForces(H, c, _F, _T, fresh, sinkMax) : 0; if (afloat === undefined) return; }
     st.afloat = afloat;
-    for (const [why, p, txt] of H ? hullHard(H) : HARD) {
+    for (const [why, p, txt] of H || J ? hullHard(H || J) : HARD) {
         _wp.copy(p); _wp.x *= SP.span;
         _wp.applyQuaternion(q).add(pos);
         const gh = groundAt(_wp.x, _wp.z);
@@ -288,6 +294,7 @@ export function physics(dt, c) {
         return crash(why, txt || "Keep the wings level and the nose up on the ground.");
     }
     st.wheels = wheels;
+    if (J) { lawStep(dt, wheels); warnStep(dt, V, wheels, Math.sqrt(M * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * st.flapPos)))); }
     // the load along the cabin floor, in g (everything but gravity, along the plane's up axis): 1 in level flight,
     // negative pushing over or upside down. The engine's fuel feed reads it (flight/systems.js).
     _up.set(0, 1, 0).applyQuaternion(q);

@@ -73,8 +73,47 @@ function drawBoat(kt, alt, fpm, pitch, roll) {
     [[st.cargo > 0, "CARGO", "#ffc935"], [st.brake, "BRAKE", "#ff7a4d"]].slice(FREE ? 1 : 0).forEach(([on, lab, c], i) => { g.fillStyle = on ? c : "#2c3438"; g.fillRect(862 + i * 71, 248, 66, 26); text(lab, 895 + i * 71, 262, 13, on ? "#101416" : "#59656a"); });
     panelTex.needsUpdate = true;
 }
+// The jet's panel: three screens. Speed and height as large figures either side of a wide horizon, with a tape's green
+// band where the flaps may be out; on the right the engine in per cent, its heat and the minutes of fuel left at this rate;
+// under them the flaps, the air brakes, the wheels and the load in g. Low and slow, the horizon carries the warning.
+let gNow = 1, burnNow = 0, vWas = null, gT = 0;
+function drawJet(kt, alt, fpm, pitch, roll) {
+    const g = pctx, TAU = 6.2832, J = SP.jet, dim = "#8fa0ab", ink = "#eef3f5", blink = performance.now() % 700 < 420;
+    g.fillStyle = "#15191d"; g.fillRect(0, 0, 1024, 300);
+    const text = (t, x, y, px, c = ink, al = "center") => { g.fillStyle = c; g.font = `bold ${px}px Arial`; g.textAlign = al; g.textBaseline = "middle"; g.fillText(t, x, y); };
+    const screen = (x, y, w, h) => { g.fillStyle = "#05080a"; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.strokeStyle = "#39434a"; g.lineWidth = 2; g.stroke(); };
+    // the load, smoothed, from how the speed changes; the fuel's rate
+    const now = performance.now() / 1000, dt = now - gT, v = st.vel;
+    if (vWas && dt > 0.01 && dt < 0.5) { const up = { x: 2 * (st.q.x * st.q.y - st.q.w * st.q.z), y: 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z), z: 2 * (st.q.y * st.q.z + st.q.w * st.q.x) }, n = ((v.x - vWas.x) * up.x + (v.y - vWas.y + 9.81 * dt) * up.y + (v.z - vWas.z) * up.z) / dt / 9.81; gNow += (clamp(n, -3, 8) - gNow) * Math.min(1, dt * 6); burnNow += (st.rpm - burnNow) * Math.min(1, dt); }
+    if (!vWas || dt > 0.01) { vWas = { x: v.x, y: v.y, z: v.z }; gT = now; }
+    // the horizon
+    screen(262, 12, 500, 206); g.save(); g.beginPath(); g.roundRect(264, 14, 496, 202, 9); g.clip(); g.translate(512, 112); g.rotate(-roll); g.translate(0, pitch * 210);
+    g.fillStyle = "#2f7fb8"; g.fillRect(-420, -600, 840, 600); g.fillStyle = "#5c4a35"; g.fillRect(-420, 0, 840, 600); g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(-420, 0); g.lineTo(420, 0); g.stroke();
+    g.lineWidth = 2; for (let p = -60; p <= 60; p += 10) if (p) { const y = -p / 57.3 * 210, w = p % 20 ? 24 : 46; g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); if (!(p % 20)) text(Math.abs(p), w + 18, y, 15); } g.restore();
+    g.strokeStyle = "#ff9a5c"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(432, 112); g.lineTo(482, 112); g.lineTo(497, 124); g.moveTo(592, 112); g.lineTo(542, 112); g.lineTo(527, 124); g.stroke(); g.fillStyle = "#ff9a5c"; g.beginPath(); g.arc(512, 112, 4, 0, TAU); g.fill();
+    if (st.warn && blink) { g.fillStyle = "#d42a1c"; g.fillRect(300, 160, 424, 46); text("LOW AND SLOW: FULL POWER", 512, 184, 27, "#fff"); }
+    // speed, with a bar that is green where the flaps may be out and amber near the slowest
+    screen(12, 12, 238, 206); text("SPEED", 131, 32, 17, dim); const slow = kt < 58 && st.airT > 1; text(Math.round(kt), 131, 92, 84, slow || st.warn ? "#ff6a50" : ink); text("knots", 131, 144, 18, dim);
+    const bx = k => 30 + clamp(k, 0, 320) / 320 * 202; g.fillStyle = "#2a3238"; g.fillRect(30, 168, 202, 12); g.fillStyle = "#efb02c"; g.fillRect(bx(50), 168, bx(62) - bx(50), 12); g.fillStyle = "#2fb45e"; g.fillRect(bx(62), 168, bx(J.flap.kt) - bx(62), 12); g.fillStyle = "#4c93c9"; g.fillRect(bx(J.flap.kt), 168, bx(300) - bx(J.flap.kt), 12);
+    g.fillStyle = "#fff"; g.beginPath(); g.moveTo(bx(kt), 166); g.lineTo(bx(kt) - 8, 154); g.lineTo(bx(kt) + 8, 154); g.fill(); for (const k of [0, 100, 200, 300]) text(k, bx(k), 197, 14, dim);
+    // height and the climb
+    screen(774, 12, 238, 98); text("HEIGHT ft", 786, 30, 15, dim, "left"); text(Math.round(alt / 10) * 10, 998, 66, 48, ink, "right"); text((fpm >= 0 ? "\u25b2 " : "\u25bc ") + Math.round(Math.abs(fpm) / 100) * 100 + " ft/min", 998, 98, 15, fpm < -1500 ? "#ffd23c" : dim, "right");
+    // the engine: a ring from idle to full, the throttle as a mark ahead of it, so that one sees it is on its way
+    screen(774, 120, 238, 98); const per = r => J.idle + (1 - J.idle) * r, on = st.fuel > 0 && !st.engineOut, A = r => 2.4 + r * 4.6, hot = st.cht > CHT.red;
+    g.lineWidth = 11; g.lineCap = "butt"; g.strokeStyle = "#2a3238"; g.beginPath(); g.arc(826, 170, 37, A(0), A(1)); g.stroke(); g.strokeStyle = hot ? "#ff5747" : "#2fb45e"; g.beginPath(); g.arc(826, 170, 37, A(0), A(on ? Math.max(0.02, per(st.rpm)) : 0.001)); g.stroke(); { const a = A(per(clamp(st.thr, 0, 1))); g.strokeStyle = "#ff9a5c"; g.lineWidth = 4; g.beginPath(); g.moveTo(826 + Math.cos(a) * 28, 170 + Math.sin(a) * 28); g.lineTo(826 + Math.cos(a) * 46, 170 + Math.sin(a) * 46); g.stroke(); }
+    text(on ? Math.round(100 * per(st.rpm)) : 0, 826, 170, 27); text("ENGINE %", 998, 138, 15, dim, "right"); text(Math.round(st.cht) + "\u00b0", 998, 160, 21, hot ? "#ff6a50" : ink, "right");
+    const lit = st.fuel / SP.cap, mins = st.fuel / Math.max(0.01, SP.burn * (0.12 + 0.88 * burnNow)); text("FUEL " + Math.round(100 * lit) + "%", 998, 183, 16, lit < 0.2 ? "#ff6a50" : ink, "right"); text(state0(mins), 998, 204, 14, dim, "right");
+    // the row below
+    const cell = (x, w, t, val, c = ink) => { screen(x, 228, w, 60); text(t, x + w / 2, 243, 13, dim); text(val, x + w / 2, 268, 23, c); }, fl = st.flapPos;
+    cell(12, 150, "FLAPS", fl < 0.05 ? "UP" : fl < 1.5 ? "10\u00b0" : "30\u00b0", fl < 0.05 ? ink : "#6fd6db"); cell(172, 196, "AIR BRAKES", st.spoilPos > 0.05 ? "OUT" : st.appr > 0.05 ? "AUTO" : "IN", st.spoilPos > 0.05 ? "#ff9a5c" : st.appr > 0.05 ? "#6fd6db" : ink);
+    const down = st.gear > 0.98, up = st.gear < 0.02; cell(378, 180, "WHEELS", down ? "DOWN" : up ? "UP" : "MOVING", down ? "#4fdb86" : up ? "#8cc4ee" : "#efc22c"); cell(568, 150, "LOAD g", gNow.toFixed(1), gNow > 3.5 ? "#ffd23c" : ink);
+    cell(728, 284, "", ""); [[st.brake, "BRAKE", "#ff7a4d"], [hot, "HOT", "#ff5747"], [st.fuel < SP.cap * 0.2, "FUEL", "#ffc935"]].forEach(([o, l, c], i) => { g.fillStyle = o ? c : "#20272c"; g.beginPath(); g.roundRect(738 + i * 90, 240, 84, 36, 6); g.fill(); text(l, 780 + i * 90, 259, 17, o ? "#101416" : "#4d5a62"); });
+    panelTex.needsUpdate = true;
+}
+const state0 = m => m > 99 ? "99+ min" : Math.round(m) + " min left";
 export function drawPanel(kt, alt, fpm, pitch, roll) {
-    if (frameOf(save.plane).panel === "aoa") return drawBoat(kt, alt, fpm, pitch, roll);
+    const kind = frameOf(save.plane).panel;
+    if (kind) return (kind === "jet" ? drawJet : drawBoat)(kt, alt, fpm, pitch, roll);
     const g = pctx, R = 96, xs = [125, 318, 512, 706, 899], cy = 100;
     const bg = g.createLinearGradient(0, 0, 0, 300); bg.addColorStop(0, "#2c2f33"); bg.addColorStop(1, "#1d1f22"); g.fillStyle = bg; g.fillRect(0, 0, 1024, 300);
     // airspeed

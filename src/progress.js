@@ -56,6 +56,8 @@ export function spec() {
         flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u),
         // how gently it stalls (aircraft.js): the wing drop, the lift's fall past the stall and the elevator's reach; and its hull
         drop: A.drop ?? 1, brk: A.stall ?? 1, pull: A.pull ?? 0.35, settle: A.settle ?? 0, hull: A.hull ? HULLS[A.hull] : null };
+    // (only a jet has this key)
+    if (A.jet) SP.jet = A.jet;
 }
 spec();
 
