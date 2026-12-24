@@ -3,7 +3,7 @@
 import sys, os, json, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_paths import ROOT
-ORDER = ['sauropod', 'sauropod_young', 'horned', 'armoured', 'duckbill', 'hunter', 'runner', 'skysail', 'marine']; ATLASES = ['giants', 'grazers', 'hunters', 'skysea']
+ORDER = ['sauropod', 'sauropod_young', 'horned', 'armoured', 'duckbill', 'hunter', 'runner', 'skysail', 'marine', 'dolphin', 'humpback', 'bluewhale']; PERCHES = []; ATLASES = ['giants', 'grazers', 'hunters', 'skysea', 'dolphins', 'whales']
 Q = os.path.join(ROOT, 'art', 'export', 'quest', 'creatures'); W = os.path.join(ROOT, 'assets', 'creatures')
 
 if __name__ == '__main__':

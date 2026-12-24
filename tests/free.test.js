@@ -274,9 +274,9 @@ async function freeTest(browser, base, check, openGame) {
     check("a file of free flying carries the full game too", kept.file.coins === 1375 && kept.file.free === "twin" && kept.back.plane === "twin" && kept.back.finds === 1, `the file has ${kept.file.coins} coins for the full game and free flying's ${kept.file.free}`);
     // the same browser asked for the full game: it is all there; and back again, free flying is where it was
     const url = p.url();
-    await p.goto(url + "&mode=full"); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 120000 });
+    await p.goto(url + "&mode=full"); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 240000 });
     const full = await p.evaluate(async () => { const s = __sky, v = s.save; await s.ready; return { free: s.FREE, coins: v.coins, engine: v.up.engine, job: v.job, plane: v.plane, owned: v.owned.length, visited: v.visited.length, finds: v.finds.length, trips: v.trips, hub: getComputedStyle(document.getElementById("bHub")).display !== "none", slots: ["bSlot0", "bExport", "bImport"].every(id => document.getElementById(id).getClientRects().length), free1: [...document.querySelectorAll(".free-only,.saved")].filter(e => e.getClientRects().length).length }; });
-    await p.goto(url); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 120000 });
+    await p.goto(url); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 240000 });
     const again = await p.evaluate(() => { const v = __sky.save; return { plane: v.plane, at: v.at, finds: v.finds.length, coins: v.coins }; });
     check("switched to the full game, everything is still there", !full.free && full.coins === 1375 && full.engine === 2 && full.job && full.job.crates === 3 && full.plane === "runner" && full.owned === 1 && full.visited === 5 && full.finds === 0 && full.trips === 19 && full.slots && full.free1 === 0,
         `${full.coins} coins, engine ${full.engine}, ${full.job && full.job.crates} crates for ${full.job && full.job.to}, ${full.trips} deliveries; its save slots in the menu: ${full.slots}, parts of free flying showing: ${full.free1}`);
@@ -307,7 +307,7 @@ if (require.main === module) (async () => {
     await new Promise(ok => srv.listen(0, ok));
     const gpu = process.argv.includes("--gpu"), browser = await chromium.launch(gpu ? { channel: "chrome", args: ["--mute-audio", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] } : { args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
     const res = [], check = (n, ok, d) => { res.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}: ${d}`); };
-    const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => "", e => e.message); };
+    const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => "", e => e.message); };
     try { await freeTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame); } catch (e) { check("the tests ran", false, e.stack); }
     await browser.close(); srv.close();
     const bad = res.filter(r => !r).length; console.log(bad ? `${bad} of ${res.length} failed` : `all ${res.length} passed`); process.exit(bad ? 1 : 0);

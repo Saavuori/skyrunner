@@ -72,6 +72,17 @@ def to_objects(b, name, coll):
         me.polygons.foreach_set('material_index', [used.index(f[2]) for f in F])
         me.polygons.foreach_set('use_smooth', [True] * len(F))
         me.update()
+        if getattr(b, 'weld', False):            # smooth across the seams and poles of rounded parts, but not over real edges
+            vn = np.zeros(len(P) * 3, np.float32); me.vertex_normals.foreach_get('vector', vn); vn = vn.reshape(-1, 3)
+            groups = {}
+            for i, q in enumerate(np.round(P * 20000).astype(int)):
+                groups.setdefault(tuple(q), []).append(i)
+            out = vn.copy()
+            for ix in groups.values():
+                if len(ix) > 1:
+                    N = vn[ix]; S = (N @ N.T > 0.25) @ N
+                    out[ix] = S / np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-9)
+            me.normals_split_custom_set_from_vertices([tuple(map(float, v)) for v in out])
         if d['NUP'].any():
             vn = np.zeros(len(P) * 3, np.float32); me.vertex_normals.foreach_get('vector', vn)
             vn = vn.reshape(-1, 3); vn[d['NUP']] = (0, 0, 1)

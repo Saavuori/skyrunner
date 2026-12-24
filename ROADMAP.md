@@ -75,6 +75,15 @@ A small biplane for one, free to choose like the others: 119 kt flat out, about 
 - `plane/likeness.js` makes the plain shape shown until a model has loaded, from one table entry an aircraft.
 - Tests: `tests/loop.js` (also on its own: `node tests/loop.js`).
 
+## Things to come upon (23 December 2026)
+
+Islands with somebody's traces on them, and small life on their shores. Nothing to collect, no missions: only to fly past, look at and wonder about.
+
+- **Places:** eleven, on five islands: six abandoned bungalows (on the beach, on stilts in the water, in the forest; each in its own state of decay, with an open door and rooms with different things left in them), a broken jetty, nets and a holed boat, a lookout tower, a wind pump, a castaway's camp and a survey crawler. Data in `src/data/sights.js`, models made in Blender (`art/scripts/env_props_models_d.py`, `art/scripts/sights/`).
+- **Shore life:** crabs that run sideways to their holes, small waders that run along the water and fly up, turtles, fish and rays in the shallows, butterflies by day and fireflies after dusk (`src/life/shore.js`).
+- **Solid:** an aircraft that flies into a house crashes. Trees, rocks, bushes and grass make way for each place without moving any other plant.
+- **Kept small:** a place is one draw (two with its path), fine only within 40 m; the most in view from anywhere is about 21,000 triangles in 13 draws. `tests/sights.test.js` holds that, and that every room can be walked into and out of.
+
 ## The Jet Runner: a turbine jet (23 December 2026)
 
 A small jet for two, free to choose like the others: 289 kt flat out, a sustained climb of about 5,100 ft/min near 175 kt, 20
@@ -91,6 +100,33 @@ minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft
 - Its own model, panel (large figures for speed, height and engine), sound, and wheels that fold by speed. The folding is only drawn:
   the flight model's wheels are always out, so nobody can land without them.
 - Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
+
+## A sea with some size (23 December 2026)
+
+The waves looked flat: in fair weather the swell was 0.24 m high and 70 m long. The numbers are in `src/data/sea.js` (version 2).
+
+- **Heights** (wind sea and swell together): calm nearly flat as before (0.15 m), hazy 0.6 m, fair about 1 m, scattered clouds about 1.5 m, showers about 2 m. Most of it is a long swell, so an aircraft rides over it instead of being hammered.
+- **Sets.** `fan` (new, by weather) spreads the four swells wider round their common direction, so crests come in sets, begin and end, instead of running as even lines.
+- **Shelter counts for more:** behind an island 12 % of the swell is left (it was 35 %), so bays stay quiet.
+- The length was chosen by flying: at 50 to 55 m a beginner's take-offs begin to break hulls and floats at this height, at 68 m they do not.
+- **The wind's streaks** come in bunches; one and the same streak used to stand in a row every 11 m.
+
+## Dolphins and whales (23 December 2026)
+
+Three animals of the open sea, made here (`art/scripts/creature_cetacean.py`, `creature_def_dolphin.py`, `creature_def_humpback.py`, `creature_def_bluewhale.py`)
+and drawn by the system of the great animals (`docs/ARCHITECTURE.md`, "The dolphins and the whales").
+
+- **The dolphin**, 2.6 m, in schools of 5 to 12: they breathe, leap, leap with a turn, ride at the bow of a flying boat on the water, circle one that lies still and
+  boats at anchor, and come under a low slow aircraft. They leap no nearer than 12 m to anything afloat and never touch a hull.
+- **The humpback**, 14 m, with long flippers and a knobbly head, sometimes a mother with her calf: it blows, rolls on its side, lifts its tail as it dives, and now and then breaches.
+- **The blue whale**, 25 m: a plume 9 m high that is seen from a kilometre away. Whales come up for a few breaths and are gone for two to four minutes.
+- **The sea answers:** they ride the real waves, water runs off their backs, rings, foam and splashes follow them, and under the water they are a dark, blurred shape,
+  fainter with depth.
+- **Where:** four schools round Home Key, so whoever flies out over the sea meets dolphins within a minute and a half; whales between the islands and off Veilcrown, the
+  Stone Choir and The Blank; and in the generated seas wherever the water suits them, the same for everybody.
+- **Manners:** no part of a whale comes up within 30 m of an aircraft on the water or a boat; they dive from a low aircraft; they keep off the water in front of strips.
+- **Sound:** breaths, splashes, whistles, and the humpback's song faintly when you are on the water near one. All synthesised.
+- **Tests:** `node tests/sealife.test.js` runs hours of it in half a minute, without a page; `tests/flight.test.js` runs the same. New scenes 290 to 306 in `tests/shots.js`.
 
 ## The Tide Runner lands without being thrown up (23 December 2026)
 
@@ -114,7 +150,34 @@ The Blank's hills looked alike: one soft surface, rock wherever it was steep. No
 - **Clear parts:** grey rock faces in two kinds of stone, scree under them with fallen boulders, worn earth, grass that is dry on the sunny ribs and green with fern in the hollows, and hills with and without forest.
 - **The same for all:** no tree stands on bare rock, tufts and animals keep to the grass, and the wheels roll easily on rock and badly on loose stones.
 - **Boulders** are baked again from the same scanned stone as the faces (`art/scripts/rocks_rescan.py`).
-- Next: the hills' shapes (ledges, broken crests), and the other islands.
+- **Five mountains, five shapes** (The Blank): the Elder broken into arms, gullies, ledges and several tops; its neighbour the same in small; a round hill under a crown of rock; a sharp ridge with a saddle, a green gully and a wooded ledge in its northern wall; and a tilted block with a high meadow you can land on. The smooth slab in the north-eastern wall has cracked, and its edge has broken away. Strips, herds, secrets and paths are where they were.
+- **No broken ground** (The Blank): where a hill, a river or a lake met the land there could be a sheer step of up to 65 m, which one fell through on foot. The parts now run into each other (`whole` in `data/epic.js`), and a check looks over the whole island. Veilcrown and the Stone Choir still have such steps.
+- Next: the other islands.
+
+## Trees that differ (23 December 2026)
+
+The trees looked too much alike: a few models at nearly one size, mixed evenly everywhere.
+
+- **Twenty-four new trees**, told apart by outline: a giant on buttresses, an umbrella, a pole with a tuft, a fig on its hanging roots, a
+  tree on stilts, tree ferns, young trees, dead trunks, and two more forms each of oak, spruce, pine, birch and acacia.
+- **Sizes:** a canopy of 24 to 34 m, young and middling trees below it and along the edges, and now and then a giant, alone, of 40 to 48 m.
+- **A closed canopy:** wide crowns touch each other, narrower trees stand between them, and what is small fills in below, where the
+  floor is litter and low green. Crowns have lobes and sprays at their edge. One canopy tree in fifteen spreads
+  half as wide again; what would stand wholly under a wide crown is left out.
+- **Stands:** a forest is a patchwork, each stand with its own shade of green. Each stand has a few kinds of its own and runs into the next; young trees, ferns and dead
+  trunks keep to clearings and edges. On the authored islands, the island chain and the generated world.
+- **Pine needles** are drawn thicker, so a pine keeps its crown at a middle distance; they were a pixel wide and vanished.
+- **Leaves:** smaller on the rainforest tree, the broadleaf and the oak. Crowns are darker inside, underneath and towards the rim, near
+  and far alike. Each kind has its own green, and one tree in many is in flower.
+- **The same colour near and far:** each tree's own colour (its leaves', its wood's, its flowers') is worked out once
+  (`world/flora.js plantColour()`) and given to its models and its far picture alike. Far trees in flower no longer glow white, and a
+  stand on the authored islands keeps its shade of green when its trees become models. The tests hold every far picture within 15% of
+  its full model's brightness.
+- **Bark:** the pale kinds were chalk white in the sun; now grey-brown, dark in the furrows, mossy down one side.
+- **Cheaper far trees:** a far tree's card is drawn no bigger than its picture.
+- **Places:** no plant has moved: only which tree stands there, and how large, has changed. On the generated world a tree over 26 m
+  keeps clear of the approaches for 1,100 m instead of 600.
+- `tests/fixtures/determinism.json` was recorded again for it (kinds and sizes of plants).
 
 ## No line across the mountains (23 December 2026)
 
