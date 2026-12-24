@@ -253,7 +253,7 @@ export function buildWoods(key, x0, z0, size, under) {
             const x = (I + u01(hash2(I, J, S + 70))) * ROCK_STEP, z = (J + u01(hash2(I, J, S + 71))) * ROCK_STEP, r = u01(hash2(I, J, S + 72));
             if (r > 0.6 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
             const h = at(x, z), up = ny(x, z); if (h < 2 || up < 0.62 || held(x, z, 1.6)) continue;
-            const l = C.land.at(x, z, LA), here = l.scree, bare = l.rock, stone = l.stone; if (bare > 0.7) continue;
+            const l = C.land.at(x, z, LA), here = l.scree, bare = l.rock, stone = l.stone; if (bare > 0.7 || (D.ice && stone > 0.02)) continue;
             // (up the slope: what may have rolled down to here)
             const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10, g = hypot(gx, gz); let above = 0;
             if (g > 0.03) for (let q = 1; q < 4; q++) { const o = C.land.at(x + gx / g * 22 * q, z + gz / g * 22 * q, LA); above = Math.max(above, o.scree * (1 - 0.25 * q)); }
