@@ -23,6 +23,7 @@ const LOW = 250, GLIDE = 60;                    // how high up the landing flaps
 const LOOK = 24;                                // the height over the ground is looked up every so many steps
 const NEAR = 1600, SIDE = 220, LINE = 0.85;      // in line with a runway: how far before it, how far beside it (m), and the cosine of the angle to it
 const FAR = 0.06, STEEP = 0.11;                 // how steep the way down to it is (height by distance): the flaps come out and the air brakes start to, are all out
+const IN = 110;                                 // how far past the near end the way down leads (m)
 const KEEP = 0.055, FAST = 1.45;                // on a flatter way than this the flaps go in again; faster than this (by the stall speed) it is slowed down
 // how steep the way down to the runway ahead is, for a glider in line with one; 0 when there is none
 function wayDown() {
@@ -30,7 +31,7 @@ function wayDown() {
     const one = rw => {
         const x = pos.x - rw.x, z = pos.z - rw.z, s = vel.x * rw.dx + vel.z * rw.dz < 0 ? -1 : 1, on = (x * rw.dx + z * rw.dz) * s, to = -rw.len / 2 - on;   // (to its near end)
         if (Math.abs(x * rw.dz - z * rw.dx) > SIDE || to > NEAR || on > rw.len / 2 - 60 || (vel.x * rw.dx + vel.z * rw.dz) * s < LINE * v) return;
-        const h = pos.y - rw.elev; if (h > 0 && h < LOW) best = Math.max(best, h / Math.max(to + 60, 20));
+        const h = pos.y - rw.elev; if (h > 0 && h < LOW) best = Math.max(best, h / Math.max(to + IN, 20));   // (to a point a little way in, so that it never comes down short)
     };
     for (const is of land) if (is.rw) one(is.rw);
     for (const rw of genRw) one(rw);
