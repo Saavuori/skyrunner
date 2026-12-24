@@ -6,9 +6,14 @@ and a long-necked marine reptile. Everything is made here by scripts (`art/scrip
 5.3); nothing is downloaded. The bodies follow published skeletons, skin impressions and trackways; the mixes, the
 colours, the patterns and the names are our own.
 
+The sea's own animals are made the same way (`creature_cetacean.py` and a `creature_def_` file each): a bottlenose dolphin,
+a humpback whale and a blue whale, as in nature. Their origin is the body's middle, on its axis; the tail beats up and down.
+Dolphin: `swim`, `fast`, `ride`, `glide`, `look`, `surface`, `leap`, `leap_low`, `leap_turn`; humpback: `swim`, `glide`, `blow`,
+`roll`, `dive`, `breach`; blue whale: `swim`, `glide`, `blow`, `dive`.
+
 ```
 creatures.json              every animal's numbers: size, mass, speeds, herds, senses, sounds, clips, LODs, triangles
-textures/                   four atlases: <atlas>_color.png, <atlas>_normal.png (2048), <atlas>_orm.png (1024)
+textures/                   the atlases: <atlas>_color.png, <atlas>_normal.png (2048), <atlas>_orm.png (1024)
 <id>/<id>.glb               the skinned model: skeleton, LOD0, LOD1, LOD2, every clip
 <id>/<id>_herd.glb          LOD1, LOD2 and LOD3 without a skeleton, to be drawn instanced and moved by the bone texture
 <id>/<id>_bones.bin         the bone texture: every clip baked, one row a frame
@@ -21,6 +26,8 @@ textures/                   four atlases: <atlas>_color.png, <atlas>_normal.png 
 | `creatures.Grazers` | `grazers` | `armoured` |
 | `creatures.Hunters` | `hunters` | `hunter`, `runner` |
 | `creatures.Skysea` | `skysea` | `skysail`, `marine` |
+| `creatures.Dolphins` | `dolphins` | `dolphin` |
+| `creatures.Whales` | `whales` | `humpback`, `bluewhale` |
 
 The GLBs name their material and carry no images: make one material per atlas. All are opaque and single-sided (thin
 things such as wings and feathers are built with two faces). ORM: red occlusion, green roughness, blue metal (always

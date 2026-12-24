@@ -332,6 +332,8 @@ def build_tree(name, M, P=None, cat=CAT):
             if lod == 1:
                 e = ends[k % len(ends)]      # every branch end gets its share, so no side of the crown goes bare
             off = Vector(rngc.normal(0, 1, 3)); off.z *= 0.6
+            if 'shade' in P and off.length > 1.9:      # (no clump of leaves by itself in the air)
+                off *= 1.9 / off.length
             p = e + off * P['crown_r'] * 0.22
             if lod == 1:
                 p = crown_c + (p - crown_c) * pull
@@ -351,7 +353,9 @@ def build_tree(name, M, P=None, cat=CAT):
             # normals: outward from the crown, blended with up, so the crown shades as a volume
             nrm = (out_d + Vector((0, 0, 0.6))).normalized()
             card(G, p - up * h0 * s * 0.35, right, up, w0 * s, h0 * s, cell, 1, tint, [nrm])
-        o = G.obj(f'{name}.{name}_LOD{lod}', c, root, [M['bark'], M['leaf']])
+            if 'shade' in P:      # (env_trees.py: per corner, by the clump the card is in and the crown)
+                P['shade'](G, e, crown_c, P)
+        o = G.obj(f'{name}.{name}_LOD{lod}', c, root, [M['bark'], M[P.get('leaf', 'leaf')]])
         if lod == 1:
             o['default_hidden'] = 1
             o.hide_set(True); o.hide_render = True
