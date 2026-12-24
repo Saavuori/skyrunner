@@ -2,6 +2,7 @@ import { save } from "../progress.js";
 import { renderer } from "./graphics.js";
 import { setCascades, sun } from "./sky.js";
 import { clouds } from "../world/weather.js";
+import { SC } from "./solidclouds.js";
 import { setViewW } from "../main.js";
 import { applyPost } from "./post.js";
 import { setSeaDetail } from "./sea.js";
@@ -20,6 +21,7 @@ export function applyGfx() {
     // the sea's waves move its surface on High and shade a flat one on Balanced (render/sea.js)
     setSeaDetail(hq);
     clouds.forEach((c, i) => c.visible = hq || i % 3 !== 0);
+    SC.steps = hq ? 30 : 22;   // (the solid clouds: how far a pixel may walk, render/solidclouds.js)
     // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
     applyPost();
 }

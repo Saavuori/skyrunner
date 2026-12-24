@@ -313,7 +313,7 @@ export function saveStore(store, { key = slotKey, seed = null } = {}) {
         // a file's text as a game (without the settings, which stay this device's own); throws with a reason
         importText(text) {
             let o;
-            try { o = JSON.parse(text); } catch (e) { throw new Error("That file isn't a Sky Runner save."); }
+            try { o = JSON.parse(text); } catch (e) { throw new Error("That file isn't a Farwing save."); }
             // free flying: its own record if the file has one, else a first record from the file's game; and the file's
             // game goes back into the slot with it (adopt)
             if (seed && o && o.free && typeof o.free === "object") {
@@ -324,7 +324,7 @@ export function saveStore(store, { key = slotKey, seed = null } = {}) {
                 return Object.defineProperty(fillSettings(Object.assign(s, settings(prefs))), "full", { value: parse(JSON.stringify(o.save || null)) });
             }
             const raw = o && o.game === "skyrunner" ? o.save : o;
-            if (!raw || typeof raw !== "object" || !("coins" in raw) || !("max" in raw || "visited" in raw)) throw new Error("That file isn't a Sky Runner save.");
+            if (!raw || typeof raw !== "object" || !("coins" in raw) || !("max" in raw || "visited" in raw)) throw new Error("That file isn't a Farwing save.");
             const s = normalize(migrate(JSON.parse(JSON.stringify(raw))));
             if (s.newer) throw new Error("That save is from a newer version of the game: update this one first.");
             const bad = problems(s);

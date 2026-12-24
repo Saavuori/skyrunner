@@ -126,6 +126,6 @@ export function readiness(is, t, crates, to = t.rw) {
 export function runCheck(R, grade) {
     const est = R.run(grade), empty = R.empty(grade);
     if (R.kg && est > R.len && empty <= R.len) R.blocks.push({ id: "runway", text: `Take-off run about ${est} m with this load: longer than the ${R.len} m runway.`, fix: "Carry fewer crates." });
-    else if (est > R.len * 0.75) R.warns.push({ id: "run", text: `Take-off run about ${est} m of the ${R.len} m runway: tight.`, fix: "Use the brake run-up and 10° of flaps, or carry less." });
+    else if (est > R.len * 0.75) R.warns.push({ id: "run", text: `Take-off run about ${est} m of the ${R.len} m runway: tight.`, fix: "Go to full power at once and hold it, or carry less." });
     return est;
 }

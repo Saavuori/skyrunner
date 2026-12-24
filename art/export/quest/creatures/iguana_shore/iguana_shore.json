@@ -1,0 +1,337 @@
+{
+ "id": "iguana_shore",
+ "name": "Shore iguana",
+ "kind": "iguana of the sea rocks",
+ "what": "the heap of black rocks that has eyes",
+ "length_m": 1.6,
+ "height_m": 0.26,
+ "hip_height_m": 0.125,
+ "mass_kg": 9,
+ "speeds": {
+  "walk": 0.42,
+  "run": 2.4
+ },
+ "herd": {
+  "min": 2,
+  "max": 7,
+  "young": 0,
+  "spacing_m": 1.6
+ },
+ "habitat": [
+  "rocks by the sea"
+ ],
+ "diet": "weed off the rocks",
+ "senses": {
+  "notice_m": 45,
+  "look_m": 40,
+  "wake_m": 30,
+  "flee_m": 14,
+  "foot_notice_m": 13,
+  "foot_warn_m": 0,
+  "foot_flee_m": 5.5
+ },
+ "group_speed_variation": 0.1,
+ "turn_radius_m": 0.9,
+ "swim_draft_m": 0.135,
+ "behaviour": "Lies in the sun in company, bobs its head at the others. Watches you come, then is gone, tail last, into the water.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "a scuttle over rock",
+   "clips": [
+    "run"
+   ],
+   "hear_m": 18
+  },
+  {
+   "id": "call",
+   "what": "a short sneeze of salt",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 18
+  },
+  {
+   "id": "crop",
+   "what": "tearing weed",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 8
+  }
+ ],
+ "material": "creatures.Iguanas",
+ "atlas": "iguanas",
+ "bones": 39,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tongue",
+  "tongue2",
+  "throat",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "tail5",
+  "tail6",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R",
+  "lid_L",
+  "lid_R"
+ ],
+ "files": {
+  "skinned": "iguana_shore.glb",
+  "herd": "iguana_shore_herd.glb",
+  "bones": "iguana_shore_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "iguana_shore_LOD0",
+   "herd_node": null,
+   "triangles": 8636,
+   "vertices": 5451,
+   "to_m": 9
+  },
+  {
+   "lod": 1,
+   "node": "iguana_shore_LOD1",
+   "herd_node": "iguana_shore_herd_LOD1",
+   "triangles": 2878,
+   "vertices": 2197,
+   "to_m": 26
+  },
+  {
+   "lod": 2,
+   "node": "iguana_shore_LOD2",
+   "herd_node": "iguana_shore_herd_LOD2",
+   "triangles": 820,
+   "vertices": 835,
+   "to_m": 85
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "iguana_shore_herd_LOD3",
+   "triangles": 128,
+   "vertices": 157,
+   "to_m": 420
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 10,
+   "fps": 15.0,
+   "frames": 150,
+   "speed_mps": 0.0,
+   "fade_s": 0.6,
+   "texture_row": 0,
+   "texture_rows": 151
+  },
+  {
+   "name": "bask",
+   "loop": true,
+   "seconds": 18,
+   "fps": 12.0,
+   "frames": 216,
+   "speed_mps": 0.0,
+   "fade_s": 1.3,
+   "texture_row": 151,
+   "texture_rows": 217,
+   "note": "lies on its belly; the ground is at the same height as the feet"
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 7,
+   "fps": 15.0,
+   "frames": 105,
+   "speed_mps": 0.0,
+   "fade_s": 0.8,
+   "texture_row": 368,
+   "texture_rows": 106,
+   "note": "scrapes weed off the rock"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 0.92,
+   "fps": 30.435,
+   "frames": 28,
+   "speed_mps": 0.42,
+   "stride_m": 0.386,
+   "fade_s": 0.3,
+   "texture_row": 474,
+   "texture_rows": 29,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.001
+   }
+  },
+  {
+   "name": "walk_l",
+   "loop": true,
+   "seconds": 0.92,
+   "fps": 30.435,
+   "frames": 28,
+   "speed_mps": 0.42,
+   "stride_m": 0.386,
+   "turn_per_m": 1.1111,
+   "fade_s": 0.3,
+   "texture_row": 503,
+   "texture_rows": 29,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.001
+   },
+   "note": "round a bend: turn it by turn_per_m for every metre walked, and no foot slides"
+  },
+  {
+   "name": "walk_r",
+   "loop": true,
+   "seconds": 0.92,
+   "fps": 30.435,
+   "frames": 28,
+   "speed_mps": 0.42,
+   "stride_m": 0.386,
+   "turn_per_m": -1.1111,
+   "fade_s": 0.3,
+   "texture_row": 532,
+   "texture_rows": 29,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.001
+   },
+   "note": "round a bend: turn it by turn_per_m for every metre walked, and no foot slides"
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.28,
+   "fps": 50.0,
+   "frames": 14,
+   "speed_mps": 2.4,
+   "stride_m": 0.672,
+   "fade_s": 0.3,
+   "texture_row": 561,
+   "texture_rows": 15,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.001
+   },
+   "note": "a scuttle: the tail off the ground, whipping"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 8,
+   "fps": 15.0,
+   "frames": 120,
+   "speed_mps": 0.0,
+   "fade_s": 0.7,
+   "texture_row": 576,
+   "texture_rows": 121,
+   "note": "the game turns the neck further towards what it watches"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 4.5,
+   "fps": 24.0,
+   "frames": 108,
+   "speed_mps": 0.0,
+   "fade_s": 0.45,
+   "texture_row": 697,
+   "texture_rows": 108,
+   "note": "bobs its head at the next rock"
+  },
+  {
+   "name": "swim",
+   "loop": true,
+   "seconds": 0.9,
+   "fps": 24.444,
+   "frames": 22,
+   "speed_mps": 0.8,
+   "fade_s": 0.6,
+   "texture_row": 805,
+   "texture_rows": 23,
+   "note": "the water lies draft_m over the feet"
+  }
+ ],
+ "bone_texture": {
+  "width": 78,
+  "height": 828,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 1033344
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.212,
+   0.0,
+   -1.272
+  ],
+  "max": [
+   0.212,
+   0.249,
+   0.382
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.032,
+   0.211,
+   0.333
+  ],
+  "eye_R": [
+   -0.032,
+   0.211,
+   0.333
+  ],
+  "mouth": [
+   0.0,
+   0.15,
+   0.367
+  ],
+  "chest": [
+   0.0,
+   0.14,
+   0.075
+  ],
+  "tail_tip": [
+   0.0,
+   0.006,
+   -1.277
+  ]
+ }
+}

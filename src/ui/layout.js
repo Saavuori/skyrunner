@@ -2,13 +2,13 @@ import { $, clamp } from "../util.js";
 import { persist, save } from "../progress.js";
 
 // ---------- the touch layout ----------
-// The player can move and resize the throttle, the button block (flaps, brake, trim), the rudder bar and the
-// stick's zone. Each layout is kept for one way of holding the device (landscape or portrait) and one stick side,
+// The player can move and resize the throttle, the trim buttons and the rudder bar (both only on the screen in the
+// profiles that leave them to the pilot, and while editing) and the stick's zone. Each layout is kept for one way of holding the device (landscape or portrait) and one stick side,
 // in the device's own settings (save.input.layout), so a phone and a tablet each keep their own.
 //   thr, btns, rud: { dx, dy, s }: moved by dx, dy (fractions of the screen's width and height), scaled by s
 //   pad: { x, y, w, h }: the stick zone's box, in fractions of the screen
 export const EDITABLE = ["thr", "btns", "rud", "pad"];
-export const LABELS = { thr: "Throttle", btns: "Buttons", rud: "Rudder", pad: "Stick zone" };
+export const LABELS = { thr: "Throttle", btns: "Trim", rud: "Rudder", pad: "Stick zone" };
 export const layoutKey = () => `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${save.hand === "left" ? "left" : "right"}`;
 const store = () => { if (!save.input.layout || typeof save.input.layout !== "object") save.input.layout = {}; return save.input.layout; };
 export const currentLayout = () => store()[layoutKey()] || {};

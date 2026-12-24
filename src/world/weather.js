@@ -7,6 +7,7 @@ import { cloudNoiseTex, fogDensity, hazeColor, skyUniforms, srgbOut } from "../r
 import { abs, attribute, cameraPosition, float, max, min, sqrt, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { noiseTex } from "../render/sea.js";
 import { CF, CL, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
+import { solidCloudFrame } from "../render/solidclouds.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
 import { CUMULUS, FORECAST, WEATHER } from "../data/weather.js";
@@ -233,8 +234,8 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     DK.uOff.value.x -= wx.drift.x * dt / 9000; DK.uOff.value.y -= wx.drift.z * dt / 9000;
     skyUniforms.uCirrusOff.value.x -= wx.drift.x * dt * 2 / 60000; skyUniforms.uCirrusOff.value.y -= wx.drift.z * dt * 2 / 60000;
     deck.position.set(camera.position.x, wx.deckH, camera.position.z);
-    // the cover map follows the clouds (render/cloudfield.js), and the puffs are drawn only where the volumetric
-    // clouds aren't (render/post.js sets CF.vol)
+    // the cover map follows the clouds (render/cloudfield.js); where the volumetric clouds aren't (render/post.js sets
+    // CF.vol) they are drawn solid (render/solidclouds.js), and as puffs until those shapes have loaded
     for (const cl of wx.cells) cl.lift = 0;
     liftClouds(dt);
     FL.length = 0;
@@ -245,7 +246,7 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     }
     FL.list.length = 0; for (let i = 0; i < FL.length; i++) FL.list.push(FL.pool[i]);
     cloudFieldFrame(FL.list, camera.position.x, camera.position.z, wx.drift.x * dt, wx.drift.z * dt, dt);
-    cloudMat.visible = cloudMatDark.visible = !CF.vol;
+    cloudMat.visible = cloudMatDark.visible = !solidCloudFrame(clouds, CF.vol, cloudMatDark) && !CF.vol;
     const k = inCloud(camera.position);
     CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
     _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);

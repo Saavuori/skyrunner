@@ -24,7 +24,7 @@ Z = dict(paint=1, paint_white=2, rubber=3, metal=4, dark=5, cavity=6, glass=7, l
 
 CFG = {
     'runner': dict(fus=FUS_ENGINE, engine='single', span=5.1, chord=1.5, thick=0.12, strut='single', tyre=0.30, tyre_n=0.24,
-                   tyre_w=0.19, paint=(0.710, 0.149, 0.114), reg='SR-101', script='Sky Runner', flap=(0.75, 2.75, 0.42),
+                   tyre_w=0.19, paint=(0.710, 0.149, 0.114), reg='SR-101', script='Farwing', flap=(0.75, 2.75, 0.42),
                    ail=(2.825, 4.575, 0.36), vg=False, gear='spring'),
     'bush': dict(fus=FUS_ENGINE, engine='single', span=5.4, chord=1.73, thick=0.13, strut='vee', tyre=0.45, tyre_n=0.36,
                  tyre_w=0.32, paint=(0.851, 0.576, 0.059), reg='SR-214', script='Bush Runner', flap=(0.72, 2.95, 0.50),

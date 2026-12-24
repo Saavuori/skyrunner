@@ -90,7 +90,7 @@ export function validateContent(C = CONTENT) {
 
     // the sea's waves and the floats (world/waves.js, flight/physics.js)
     if (C.sea) {
-        const { SEA, FLOATS } = C.sea, kinds = Object.keys(C.weather.WEATHER);
+        const { SEA, FLOATS, TIP } = C.sea, kinds = Object.keys(C.weather.WEATHER);
         num("sea.SEA.g", SEA.g, 1, 30); int("sea.SEA.seed", SEA.seed, 0);
         const W = SEA.wind, SW = SEA.swell;
         num("sea.wind.hs[0]", W.hs[0], 0, 0.01); num("sea.wind.hs[1]", W.hs[1], 0, 0.1); num("sea.wind.tp", W.tp, 0.05, 1); num("sea.wind.breath", W.breath, 0.1, 5); num("sea.wind.gust", W.gust, 0, 2);
@@ -117,6 +117,7 @@ export function validateContent(C = CONTENT) {
         num("sea.foam.wind[0]", SEA.foam.wind[0], 0, 30); num("sea.foam.wind[1]", SEA.foam.wind[1], SEA.foam.wind[0] + 0.1, 40); num("sea.foam.streak", SEA.foam.streak, 0, SEA.foam.wind[1]);
         // the floats: under the wheels' reach on the ground, enough buoyancy to carry the heaviest aircraft loaded, and
         // they must sit above their wheels
+        num("sea.TIP.deep", TIP.deep, 0, 2); num("sea.TIP.v", TIP.v, 5, 60); num("sea.TIP.hold", TIP.hold, 0, 5); num("sea.TIP.drag", TIP.drag, 0, 50); num("sea.TIP.tug", TIP.tug, 0, 1); num("sea.TIP.lift", TIP.lift, 0, 50);
         num("sea.FLOATS.x", FLOATS.x, 0.5, 4); num("sea.FLOATS.y", FLOATS.y, -4, -0.5); num("sea.FLOATS.depth", FLOATS.depth, 0.2, 2); num("sea.FLOATS.drop", FLOATS.drop, 0, 2);
         if (!Array.isArray(FLOATS.along) || FLOATS.along.length < 2) bad("sea.FLOATS.along", "needs at least a bow and a stern point"); else FLOATS.along.forEach((z, i) => { num(`sea.FLOATS.along[${i}]`, z, -8, 8); if (i && z <= FLOATS.along[i - 1]) bad("sea.FLOATS.along", "from the bow (−z) back"); });
         if (!(-1.55 - FLOATS.drop < FLOATS.y - 0.1)) bad("sea.FLOATS.drop", "the wheels must stand at least 0.1 m below the keels");
@@ -803,12 +804,13 @@ export function validateContent(C = CONTENT) {
             if (I.stone && !C.surfaces.STONES[I.stone]) bad(`${w}.stone`, `${I.stone} is not a stone`); num(`${w}.detail`, I.detail || 1, 0.5, 3);
             for (const [i, q] of (I.tones || []).entries()) { const k = `${w}.tones[${i}]`; pt(k, [q.at[0], q.at[2]]); num(`${k}.hz`, q.hz, 30, 800); q.with.forEach((h, j) => num(`${k}.with[${j}]`, h, q.hz, 1600)); num(`${k}.hear`, q.hear, 50, 6000); num(`${k}.loud`, q.loud, 0, 1); }
             if (I.clue && !ISLES.some(o => o.key === I.clue && o !== I && o.finds.length)) bad(`${w}.clue`, `${I.clue} has nothing to find`);
+            for (const [i, b] of (I.bare || []).entries()) { pt(`${w}.bare[${i}]`, b); num(`${w}.bare[${i}].r`, b[2], 2, 300); }
             // the great animals: their haunts, the trails between them, and the herds
             const haunts = I.haunts || {}, K = C.creatures;
             for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
             for (const [i, t] of (I.trails || []).entries()) { if (typeof t[0] !== "string" || typeof t[t.length - 1] !== "string") bad(`${w}.trails[${i}]`, "runs from a haunt to a haunt"); t.forEach((p, j) => { if (typeof p === "string") { if (!haunts[p]) bad(`${w}.trails[${i}][${j}]`, `${p} is not a haunt`); } else pt(`${w}.trails[${i}][${j}]`, p); }); }
             for (const [i, h] of (I.herds || []).entries()) {
-                const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; }
+                const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);
                 int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 10);
                 if (h.haunts) { if (!h.haunts.length) bad(k, "needs a haunt"); for (const q of h.haunts) if (!haunts[q]) bad(k, `${q} is not a haunt`); } else { pt(`${k}.at`, h.at); if (h.rings) h.rings.forEach((q, j) => { pt(`${k}.rings[${j}]`, q); num(`${k}.rings[${j}].r`, q[3], 60, 1500); }); else num(`${k}.r`, h.r, 50, 3000); }
             }
@@ -818,10 +820,20 @@ export function validateContent(C = CONTENT) {
         for (const t of ["high", "balanced"]) { const T = ET[t], w = `epic.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.far`, T.far, 1000, 30000); int(`${w}.cells`, T.cells, 8, 64); num(`${w}.split`, T.split, 0.3, 5); int(`${w}.relief`, T.relief, 128, 2048); int(`${w}.light`, T.light, 64, 1024); int(`${w}.workers`, T.workers, 1, 6); num(`${w}.trees.imp`, T.trees.imp, 200, 20000); num(`${w}.trees.mesh`, T.trees.mesh, 20, T.trees.imp); num(`${w}.trees.density`, T.trees.density, 0, 1); int(`${w}.mirror`, T.mirror, 0, 40); }
     }
 
+    // the lizards of the islands in reach, and what the big lizards lie on wherever they are
+    for (const [i, q] of C.creatures.NEARBY.entries()) {
+        const w = `creatures.NEARBY[${i}]`, K = C.creatures; int(`${w}.island`, q.island, 0, 60); int(`${w}.seed`, q.seed, 1, 1e6);
+        for (const [id, h] of Object.entries(q.haunts)) { num(`${w}.haunts.${id}.x`, h.at[0], -2000, 2000); num(`${w}.haunts.${id}.z`, h.at[1], -2000, 2000); num(`${w}.haunts.${id}.r`, h.r, 5, 200); }
+        for (const [j, h] of q.herds.entries()) { const k = `${w}.herds[${j}]`, S = K.SPECIES[h.species]; if (!S || !S.lizard) bad(`${k}.species`, `${h.species} is not one of the big lizards`); int(`${k}.n`, h.n, 1, 12); if (!h.stay) bad(`${k}.stay`, "they have nowhere else to go"); for (const a of h.haunts) if (!q.haunts[a]) bad(k, `${a} is not a haunt`); }
+    }
+    for (const [w, L] of [...C.creatures.NEARBY.map((q, i) => [`creatures.NEARBY[${i}]`, q.perches]), ...C.epic.ISLES.map(I => [`epic.${I.key}`, I.perches])]) for (const [i, p] of (L || []).entries()) { const k = `${w}.perches[${i}]`; if (!["searock", "driftlog"].includes(p.id)) bad(`${k}.id`, `${p.id} is nothing to lie on`); num(`${k}.at[0]`, p.at[0], -6000, 6000); num(`${k}.at[1]`, p.at[1], -6000, 6000); num(`${k}.hd`, p.hd, -7, 7); }
+
     // how the great animals behave and what is drawn of them
     {
-        const K = C.creatures, HOW = ["calm", "stand", "bolt", "hunker", "none", "curious", "dive"];
-        for (const [id, S] of Object.entries(K.SPECIES)) { const w = `creatures.${id}`; if (!HOW.includes(S.nerve)) bad(`${w}.nerve`, `${S.nerve} is not a nerve`); for (const k of ["rest", "still"]) { num(`${w}.${k}[0]`, S[k][0], 1, 1000); num(`${w}.${k}[1]`, S[k][1], S[k][0], 1000); } num(`${w}.tilt`, S.tilt, 0, 1); num(`${w}.see`, S.see, 50, 2000); int(`${w}.feet`, S.feet, 0, 4); num(`${w}.neck[0]`, S.neck[0], 0, 1.6); num(`${w}.neck[1]`, S.neck[1], 0, 4); str(`${w}.voice.kind`, S.voice.kind); num(`${w}.voice.hz`, S.voice.hz, 20, 4000); num(`${w}.voice.secs`, S.voice.secs, 0.1, 10); }
+        const K = C.creatures, HOW = ["slip", "hold", "calm", "stand", "bolt", "hunker", "none", "curious", "dive"];
+        for (const [id, S] of Object.entries(K.SPECIES)) { const w = `creatures.${id}`; if (!HOW.includes(S.nerve)) bad(`${w}.nerve`, `${S.nerve} is not a nerve`); for (const k of ["rest", "still"]) { num(`${w}.${k}[0]`, S[k][0], 1, 1000); num(`${w}.${k}[1]`, S[k][1], S[k][0], 1000); } num(`${w}.tilt`, S.tilt, 0, 1); num(`${w}.see`, S.see, 50, 2000); int(`${w}.feet`, S.feet, 0, 4); num(`${w}.neck[0]`, S.neck[0], 0, 1.6); num(`${w}.neck[1]`, S.neck[1], 0, 4); str(`${w}.voice.kind`, S.voice.kind); num(`${w}.voice.hz`, S.voice.hz, 20, 4000); num(`${w}.voice.secs`, S.voice.secs, 0.1, 10);
+            if (!!S.lizard !== ["slip", "hold"].includes(S.nerve)) bad(`${w}.lizard`, "goes with the nerves slip and hold"); if (S.lizard) { num(`${w}.lizard.low`, S.lizard.low, 0, 3); num(`${w}.lizard.span`, S.lizard.span, 0.2, 4); num(`${w}.sizes[0]`, S.sizes[0], 0.4, 2); num(`${w}.sizes[1]`, S.sizes[1], S.sizes[0], 2); num(`${w}.elder`, S.elder, S.sizes[1], 2.2); S.coats.forEach((c, i) => c.forEach((v, j) => num(`${w}.coats[${i}][${j}]`, v, 0.5, 1.5))); } }
+        { const L = K.LIZARD, w = "creatures.LIZARD"; for (const [k, v] of Object.entries(L.craft)) num(`${w}.craft.${k}`, v, 1, 8); num(`${w}.steep`, L.steep, 0.1, 1); num(`${w}.room`, L.room, 0.2, 1); num(`${w}.reach`, L.reach, 5, 60); num(`${w}.deep`, L.deep, 0.1, 1); num(`${w}.afloat`, L.afloat, 0.02, L.deep); num(`${w}.under`, L.under, 0.5, 5); num(`${w}.fold`, L.fold, 0, 0.02); int(`${w}.budget.triangles`, L.budget.triangles, 10000, 80000); for (const k of ["swim", "hide", "hiss"]) { num(`${w}.${k}[0]`, L[k][0], 1, 200); num(`${w}.${k}[1]`, L[k][1], L[k][0], 200); } num(`${w}.rush.at`, L.rush.at, 0.2, 1); num(`${w}.rush.most`, L.rush.most, 0.5, 4); num(`${w}.rush.short`, L.rush.short, 1.9, 6); num(`${w}.rush.craft`, L.rush.craft, 3, 12); num(`${w}.rush.again[0]`, L.rush.again[0], 60, 200); num(`${w}.rush.hiss`, L.rush.hiss, 2.5, 6); num(`${w}.rush.closer`, L.rush.closer, 0.2, 3); num(`${w}.rush.out`, L.rush.out, 15, 60); num(`${w}.rush.back`, L.rush.back, 1, 3); num(`${w}.rush.leash`, L.rush.leash, 5, 45); num(`${w}.rush.again[1]`, L.rush.again[1], L.rush.again[0], 200); }
         for (const k of ["walkOf", "runOf"]) { num(`creatures.HERD.${k}[0]`, K.HERD[k][0], 0.7, 1); num(`creatures.HERD.${k}[1]`, K.HERD[k][1], 1, 1.3); }
         num("creatures.HERD.room", K.HERD.room, 0.1, 0.5);
         num("creatures.ESCORT.wake", K.ESCORT.wake, 100, 3000); num("creatures.ESCORT.most", K.ESCORT.most, 20, K.ESCORT.leave);

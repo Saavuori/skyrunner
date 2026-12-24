@@ -82,7 +82,7 @@ class Clip:
         self.rig, self.name, self.loop, self.speed, self.fade, self.note = rig, name, loop, speed, fade, note
         self.n = max(int(round(seconds * fps)), 2); self.fps = self.n / seconds; self.T = seconds; self.u = np.arange(self.n) / self.n
         J = len(rig.names); self.L = np.tile(np.eye(3), (self.n, J, 1, 1)); self.off = np.zeros((self.n, J, 3)); self.s = np.ones((self.n, J)); self.feet = {}; self.stretch = 0
-        self.stance = {}
+        self.stance = {}; self.turn = 0
 
     def sin(self, k=1, ph=0.0): return np.sin(TAU * (k * self.u + ph))
 
@@ -139,10 +139,12 @@ class Clip:
         return self
 
     # ---------- walking and running ----------
-    def gait(self, duty, phase, lift, toe, foot, width=None, shift=None, swingtoe=None, yaw=0, late=.66, arc=.42, rock=0):
+    def gait(self, duty, phase, lift, toe, foot, width=None, shift=None, swingtoe=None, yaw=0, late=.66, arc=.42, rock=0, turn=0):
         """Feet for a steady gait. The stride is speed x seconds. duty, lift (m), toe and foot (degrees, heel up at
         push-off) per limb kind; phase per foot (when it lands); width: how far each foot moves in under the body (m);
-        rock: how far the metatarsus tips forward over the planted foot from landing to push-off (degrees)."""
+        rock: how far the metatarsus tips forward over the planted foot from landing to push-off (degrees);
+        turn: 1 / the radius of the bend it walks round (m, + to the left): the feet stand still on ground that turns too."""
+        self.turn = turn
         for leg in self.rig.legs:
             if leg not in phase: continue
             kind, side = leg.split('.'); sg = 1 if side == 'L' else -1; g = lambda v, d=0: (v.get(kind, d) if isinstance(v, dict) else v) if v is not None else d
@@ -155,7 +157,11 @@ class Clip:
             tsw = curve([(0, tt), (.14, tt * 1.12), (.55, -sw), (.82, -sw * .8), (.999, 0)], np.clip(t, 0, .9985)); tc = np.clip(t, 0, 1); fs2 = np.interp(tc, [0, 1], [rk / 2, -rk / 2]) + curve([(0, ft), (.25, ft * 1.7), (.62, ft * .5), (.999, 0)], np.clip(t, 0, .9985))
             zz = zz + np.maximum(0, -np.sin(np.radians(tsw))) * np.linalg.norm((self.rig.rest[self.rig.ix[self.rig.legs[leg][0][2]]] - self.rig.tip[self.rig.legs[leg][0][3]])[:2]) * 1.25   # toes held up must not push the heel into the ground
             # the heel's rise in stance turns about the toes' tip, which stays put; in the air the tip follows the arc
-            self.foot(leg, -sg * g(width), np.where(st, fst, fsw), np.where(st, 0, zz), np.where(st, h * tt, tsw), np.where(st, h * ft + rk * (s - .5), fs2), yaw * sg)
+            at, on, by = -sg * g(width), np.where(st, fst, fsw), yaw * sg
+            if turn:      # along the arc about the bend's middle, not straight back
+                tip = self.rig.tip[self.rig.legs[leg][0][3]]; w = turn * on; x0, y0 = tip[0] + at - 1 / turn, tip[1]
+                at, on, by = x0 * np.cos(w) - y0 * np.sin(w) + 1 / turn - tip[0], -(x0 * np.sin(w) + y0 * np.cos(w)) + tip[1], by + np.degrees(w)
+            self.foot(leg, at, on, np.where(st, 0, zz), np.where(st, h * tt, tsw), np.where(st, h * ft + rk * (s - .5), fs2), by)
             self.stance[leg] = st & (s < late)
         return self
 

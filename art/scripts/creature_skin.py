@@ -41,7 +41,7 @@ class Tex:
             q = next((q for q in self.D.PARTS if q.name == nm), None); k = np.flatnonzero(hd & np.isin(self.chart, ch) & (self.n[:, 2] * sg > .05))
             if q is None or not len(k): continue
             l = q.local(self.p[k]); v = np.where(l[:, 2] > 0, l[:, 2] / l[:, 5], l[:, 2] / l[:, 6]) * sg; u = np.abs(l[:, 1]) / l[:, 4]; j0 = q.at(P(*self.D.MOUTH_BACK)) if hasattr(self.D, 'MOUTH_BACK') else 0
-            out[k] = smooth(.50, .66, v) * (1 - smooth(.80, .94, u)) * smooth(-.01, .03, (l[:, 0] - j0) / q.L)
+            out[k] = smooth(.50, .66, v) * (1 - smooth(.80, .94, u)) * smooth(-.01, .03, (l[:, 0] - j0) / q.L) * (1 - smooth(-.03, .03, (l[:, 0] - q.at(P(*self.D.MOUTH_FRONT))) / q.L) if hasattr(self.D, 'MOUTH_FRONT') else 1)
         return out
 
     def near(self, x, f, z, r):
@@ -63,6 +63,19 @@ class Tex:
         d, j = tr.query(S, k=2, workers=4); drop = (d[:, 1] < .5 * lo) & (np.arange(len(S)) > j[:, 1]); S = S[~drop]; tr = cKDTree(S)
         d, i = tr.query(self.p, k=2, workers=4); e = (d[:, 1] - d[:, 0]) / size; r = rng.random(len(S))[i[:, 0]]
         return smooth(0, .42, e), r, e
+
+    def beads(self, size, seedn=0, turns=4):
+        """Small round scales, evenly spread (a lizard's): as scales(), but the seeds settle into even places first, and each
+        scale is a dome round its own middle, with a little left between them."""
+        size = np.broadcast_to(np.asarray(size, float), (len(self.p),)); rng = np.random.default_rng(500 + seedn); lev = np.round(np.log(size / size.min()) / np.log(1.12)).astype(int); seeds = []; pick = rng.permutation(len(self.p))
+        for L in np.unique(lev):
+            i = pick[lev[pick] == L]; g = size.min() * 1.12 ** L * 1.02; k = np.floor(self.p[i] / g + rng.random(3)).astype(np.int64); key = (k[:, 0] * 73856093) ^ (k[:, 1] * 19349663) ^ (k[:, 2] * 83492791); _, j = np.unique(key, return_index=True); seeds.append(i[j])
+        S = np.concatenate(seeds); own = size[S]; S = self.p[S]; d, j = cKDTree(S).query(S, k=2, workers=4); keep = ~((d[:, 1] < .62 * own) & (np.arange(len(S)) > j[:, 1])); S, own = S[keep], own[keep]
+        q = self.p[pick[:min(len(pick), 40 * len(S))]]
+        for _ in range(turns):
+            _, i = cKDTree(S).query(q, workers=4); n = np.bincount(i, minlength=len(S)); c = np.stack([np.bincount(i, q[:, a], len(S)) for a in range(3)], 1); S = np.where(n[:, None] > 3, c / np.maximum(n, 1)[:, None], S)
+        tr = cKDTree(S); nb, _ = tr.query(S, k=6, workers=4); R = .54 * nb[:, 1:].mean(1); d, i = tr.query(self.p, k=2, workers=4); r = rng.random(len(S))[i[:, 0]]; round_ = np.clip(1 - d[:, 0] / R[i[:, 0]], 0, 1); flat = np.clip((d[:, 1] - d[:, 0]) / (2 * R[i[:, 0]]), 0, 1)
+        e = .62 * round_ + .38 * flat; return smooth(-.12, .34, e), r, e
 
     def studs(self, spacing, radius, mask, seedn=0):
         """Scattered larger scales: (dome 0..1, random)."""

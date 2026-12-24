@@ -31,6 +31,9 @@ const NOTE = {
     bark: { pitch: [[0, 0.8], [0.12, 1.2], [0.3, 0.9], [0.42, 1.35], [0.6, 1], [0.72, 1.5], [1, 1.1]], amp: [[0, 0], [0.08, 1], [0.25, 0], [0.38, 1], [0.55, 0], [0.7, 1], [1, 0]], open: [900, 2600], wave: "square", flutter: [40, 0.04], rough: 0.1, gain: 0.35 },
     croak: { pitch: [[0, 1.1], [0.35, 0.8], [0.5, 1.15], [1, 0.72]], amp: [[0, 0], [0.06, 1], [0.38, 0], [0.52, 1], [1, 0]], open: [700, 1900], wave: "sawtooth", flutter: [52, 0.14], rough: 0.3, gain: 0.5 },
     moan: { pitch: [[0, 0.9], [0.4, 1.25], [1, 0.8]], amp: [[0, 0], [0.3, 1], [0.7, 0.8], [1, 0]], open: [240, 620], wave: "triangle", flutter: [3.6, 0.03], rough: 0.02, gain: 0.8 },
+    // (breath, not voice: air 1, and no throat in it)
+    hiss: { pitch: [[0, 1], [1, 0.8]], amp: [[0, 0], [0.12, 0.7], [0.35, 1], [0.8, 0.7], [1, 0]], open: [900, 5200], wave: "sawtooth", flutter: [27, 0.1], rough: 1.5, throat: 0.05, gain: 0.8 },
+    huff: { pitch: [[0, 1], [1, 0.7]], amp: [[0, 0], [0.1, 1], [0.5, 0.3], [1, 0]], open: [700, 3600], wave: "triangle", flutter: [20, 0.05], rough: 1.0, throat: 0.04, gain: 0.45 },
 };
 let hiss = null;
 export function noise() { if (!hiss) { const n = ac.sampleRate * 2, d = (hiss = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } return hiss; }
@@ -42,8 +45,8 @@ export function call(kind, hz, secs, dx, dy, dz, hear, loud = 0.5) {
     const t = ac.currentTime + 0.02 + Math.min(4, o.d / 340), f = ac.createBiquadFilter(), env = ac.createGain(), fl = ac.createOscillator(), fg = ac.createGain(), pitch = hz * (0.92 + Math.random() * 0.16);
     f.type = "lowpass"; f.Q.value = 3; line(f.frequency, S.amp.map(([a, v]) => [a, S.open[0] + (S.open[1] - S.open[0]) * v]), t, secs, 1); line(env.gain, S.amp, t, secs, S.gain); env.gain.linearRampToValueAtTime(0, t + secs + 0.02);
     fl.frequency.value = S.flutter[0]; fg.gain.value = pitch * S.flutter[1]; fl.connect(fg); fl.start(t); fl.stop(t + secs + 0.1);
-    for (const [m, g] of [[1, 0.6], [1.006, 0.4], [2.01, 0.18]]) { const s = ac.createOscillator(), sg = ac.createGain(); s.type = S.wave; sg.gain.value = g; line(s.frequency, S.pitch, t, secs, pitch * m); fg.connect(s.frequency); s.connect(sg).connect(f); s.start(t); s.stop(t + secs + 0.1); }
-    if (S.rough) { const n = ac.createBufferSource(), ng = ac.createGain(); n.buffer = noise(); n.loop = true; n.playbackRate.value = 0.5; ng.gain.value = S.rough; n.connect(ng).connect(f); n.start(t); n.stop(t + secs + 0.1); }
+    for (const [m, g] of [[1, 0.6], [1.006, 0.4], [2.01, 0.18]]) { const s = ac.createOscillator(), sg = ac.createGain(); s.type = S.wave; sg.gain.value = g * (S.throat || 1); line(s.frequency, S.pitch, t, secs, pitch * m); fg.connect(s.frequency); s.connect(sg).connect(f); s.start(t); s.stop(t + secs + 0.1); }
+    if (S.rough) { const n = ac.createBufferSource(), ng = ac.createGain(); n.buffer = noise(); n.loop = true; n.playbackRate.value = S.throat ? 1 : 0.5; ng.gain.value = S.rough; n.connect(ng).connect(f); n.start(t); n.stop(t + secs + 0.1); }
     f.connect(env).connect(o.g); VOICES.calls++;
 }
 // a dull thud, or the whoosh of a wing: noise through a low filter, quickly up and slowly away. The filter lets only a sliver
@@ -65,12 +68,13 @@ export function voicesFrame(V, W, eye, events, dt) {
         const a = e.a; if (!a || (a.herd.q.hours && (clock < a.herd.q.hours[0] || clock > a.herd.q.hours[1]))) continue;
         const dx = a.x - eye.x, dy = a.y - eye.y, dz = a.z - eye.z, s = SPECIES[a.id].voice, hear = a.k.sounds.find(q => q.id === "call");
         if (e.kind === "call") call(s.kind, s.hz, s.secs, dx, dy, dz, hear ? hear.hear_m : 1000, LOUD(a.id));
+        else if (e.kind === "slip") thump(dx, dy, dz, 70, 0.35, 1900, 0.45);
         else if (e.kind === "splash" || e.kind === "blow") thump(dx, dy, dz, 260, 0.5, e.kind === "blow" ? 2600 : 1200, e.kind === "blow" ? 0.7 : 1.1);
     }
     // the feet and the wings, by the clip's own time; no more than a dozen a second
     budget = Math.min(6, budget + dt * 12);
     for (const a of W.agents) {
-        const F = SPECIES[a.id].feet, air = a.herd.state === "air"; if (!(a.v > 0) || a.herd.state === "water") continue;
+        const F = SPECIES[a.id].feet, air = a.herd.state === "air"; if (!(a.v > 0) || a.herd.state === "water" || a.clip.name === "swim") continue;
         const n = air ? 1 : F, ph = Math.floor(a.frame / a.clip.frames * n); if (ph === a.ph) continue; a.ph = ph;
         if (budget < 1 || (air && a.clip.name !== "flap" && a.clip.name !== "climb")) continue;
         const dx = a.x - eye.x, dy = a.y - eye.y, dz = a.z - eye.z, m = a.k.mass_kg, hear = air ? 90 : Math.min(320, 20 + Math.sqrt(m) * 1.7); if (dx * dx + dy * dy + dz * dz > hear * hear) continue;
