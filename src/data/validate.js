@@ -832,7 +832,7 @@ export function validateContent(C = CONTENT) {
             // an island on fire: its vent, the air over its lava, its plume and the ash in it
             for (const q of [...I.rivers, ...I.lakes]) if (q.lava && !I.fire) bad(`${w}.${q.id}`, "lava needs the island's fire");
             if (I.fire) {
-                const F = I.fire, k = `${w}.fire`; pt(`${k}.vent.at`, F.vent.at); num(`${k}.vent.r`, F.vent.r, 20, 500); num(`${k}.vent.up`, F.vent.up, 1, 25); num(`${k}.vent.rise`, F.vent.rise, 50, 1000);
+                const F = I.fire, k = `${w}.fire`; pt(`${k}.vent.at`, F.vent.at); num(`${k}.vent.r`, F.vent.r, 20, 500); num(`${k}.vent.up`, F.vent.up, 1, 40); num(`${k}.vent.rise`, F.vent.rise, 50, 1000);
                 num(`${k}.lava.up`, F.lava.up, 0, 8); num(`${k}.lava.lake`, F.lava.lake, 0, 10); num(`${k}.lava.out`, F.lava.out, 20, 500); num(`${k}.lava.top`, F.lava.top, 50, 1500);
                 pt(`${k}.plume.from`, [F.plume.from[0], F.plume.from[2]]); num(`${k}.plume.from[1]`, F.plume.from[1], 0, 2500); num(`${k}.plume.rise`, F.plume.rise, 300, 6000); num(`${k}.plume.lean`, F.plume.lean, 0, 4); num(`${k}.plume.r[0]`, F.plume.r[0], 20, 800); num(`${k}.plume.r[1]`, F.plume.r[1], F.plume.r[0], 3000);
                 num(`${k}.ash.cost`, F.ash.cost, 0, 0.6); num(`${k}.ash.in`, F.ash.in, 1, 60); num(`${k}.ash.out`, F.ash.out, 1, 60);
