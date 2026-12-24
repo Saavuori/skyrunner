@@ -561,6 +561,8 @@ export const ISLES = [
             { op: "cut", path: [[3755, -2250, -12, 80], [3850, -1650, 4, 30], [3960, -950, 4, 30], [4035, -480, 0, 50], [4115, 30, -8, 80], [4180, 440, -14, 100]], wall: 9 },
             // the way in to the observatory's strip, a notch through the ribs of the cone
             { op: "cut", path: [[-590, 998, 626, 42], [-1100, 782, 596, 70], [-1700, 527, 400, 110]], wall: 1 },
+            // a shelf for the round spring, open to the south-west
+            { op: "cut", path: [[-2085, 1185, 184, 74], [-2150, 1250, 183, 74], [-2230, 1350, 182, 60]], wall: 0.8 },
             // the observatory's shoulder, and the green cove
             { op: "stack", x: -3320, z: -2140, r: 40, h: 52 }, { op: "stack", x: -3420, z: -1960, r: 26, h: 34 },
             { op: "stack", x: 2850, z: -3080, r: 52, h: 96 }, { op: "stack", x: 2650, z: -3260, r: 30, h: 60 },
@@ -568,12 +570,12 @@ export const ISLES = [
         rivers: [
             // (lava: true: molten rock, no water: src/data has it as a river because it cuts its valley as one)
             { id: "lava", name: "the Red Road", lava: true, depth: 3, wall: 1.05, bank: 12, path: [[-10, 150, 1085, 40], [-12, 330, 1084, 34], [-20, 440, 1081, 26], [-30, 560, 982, 20], [-20, 720, 822, 20], [20, 920, 655, 22], [10, 1150, 505, 24], [-60, 1400, 392, 26], [-140, 1700, 300, 26], [-120, 2050, 212, 28], [-170, 2450, 140, 30], [-290, 2850, 88, 32], [-310, 3300, 50, 34], [-380, 3750, 23, 40], [-400, 4200, 7, 54], [-420, 4520, 1.2, 74], [-425, 4640, 0.4, 84]] },
-            { id: "hot", name: "the Warm Water", hot: true, depth: 1.8, wall: 0.8, bank: 26, path: [[-2170, 1290, 180, 7], [-2330, 1480, 146, 8], [-2500, 1680, 108, 9], [-2690, 1860, 72, 10], [-2830, 1990, 42, 12], [-2960, 2100, 20, 14], [-3080, 2190, 7, 18], [-3190, 2270, 2, 24], [-3330, 2370, 0.2, 44]] },
+            { id: "hot", name: "the Warm Water", hot: true, depth: 1.8, wall: 0.8, bank: 26, path: [[-2174, 1279, 180.4, 7], [-2330, 1480, 146, 8], [-2500, 1680, 108, 9], [-2690, 1860, 72, 10], [-2830, 1990, 42, 12], [-2960, 2100, 20, 14], [-3080, 2190, 7, 18], [-3190, 2270, 2, 24], [-3330, 2370, 0.2, 44]] },
         ],
         falls: [],
         lakes: [
             { id: "fire", name: "the Hearth", lava: true, x: 0, z: 0, level: 1085, depth: 3, ring: [[0, 190], [40, 208], [80, 186], [120, 200], [160, 196], [200, 205], [240, 184], [280, 204], [320, 192]] },
-            { id: "spring", name: "the Warm Water's spring", x: -2150, z: 1262, level: 181, depth: 2.2, hot: true, ring: [[0, 24], [70, 30], [140, 26], [220, 31], [300, 25]] },
+            { id: "spring", name: "the Warm Water's spring", x: -2150, z: 1250, level: 181, depth: 9, hot: true, rings: true, ring: [[0, 45], [70, 47], [140, 44], [220, 46], [300, 44]] },
         ], isletsInLake: [],
         places: [
             { key: "cinder", main: true, name: "Emberhorn", x: -2398, z: 2758, hdg: 131, len: 520, surf: "dirt", slope: 0, elev: 4 },

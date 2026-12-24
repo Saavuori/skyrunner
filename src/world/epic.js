@@ -557,8 +557,7 @@ export function solidDist(solids, x, y, z) {
 // have the fields of a chain island (world/islands.js): id, name, x, z, R, rw, wind, n (900 on: never in the chain).
 const made = new Map();
 export const epicIsles = [];
-// (an island with `held` is not in this game yet: its data waits here)
-for (const D of ISLES.filter(i => !i.held)) {
+function make(D) {
     const C = compile(D), [X, Z] = D.at, solids = D.solids.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
     // an isle: D its data, C its ground and water, main its own place, places all of them
     // solids: each its parts, and a box round it (x0, y0, z0, x1, y1, z1)
@@ -571,16 +570,20 @@ for (const D of ISLES.filter(i => !i.held)) {
             unmarked: !!p.unmarked, clue: D.clue || null, word: D.word || null,
             rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
         };
-        isle.places.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
+        isle.places.push(pl); if (!D.held) { made.set(pl.id, pl); made.set(pl.rw.id, pl); }
         if (p.main) isle.main = pl;
     });
-    epicIsles.push(isle);
+    return isle;
 }
+for (const D of ISLES) if (!D.held) epicIsles.push(make(D));
+// An island with `held` is not in this game yet: its data waits here. Tools that measure one ask for it (epicIsle knows it from then on).
+const waiting = [];
+export function heldIsles() { if (!waiting.length) waiting.push(...ISLES.filter(i => i.held).map(make)); return waiting; }
 export const epicById = id => made.get(id) || null;
 // how loud one of an island's `tones` is d metres off (0 to its `loud`)
 export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
 export const epicPlaces = () => epicIsles.flatMap(e => e.places);
-export const epicIsle = key => epicIsles.find(e => e.key === key) || null;
+export const epicIsle = key => epicIsles.find(e => e.key === key) || waiting.find(e => e.key === key) || null;
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null
 export function epicAt(x, z, m = 0) { for (const e of epicIsles) if (abs(x - e.X) < e.D.R + m && abs(z - e.Z) < e.D.R + m) return e; return null; }
 // the ground's height at (x, z) of the home frame for a place on an authored island
