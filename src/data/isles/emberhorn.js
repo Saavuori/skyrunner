@@ -68,7 +68,7 @@ export default {
     // downwind a metre, r [at its foot, at its top] m wide; ash: in it the engine loses up to `cost` of its power, `in` seconds to
     // get there and `out` to have it all back
     fire: {
-        vent: { at: [-1870, -700], r: 230, up: 24, rise: 380 }, lava: { up: 2.4, lake: 4.5, out: 170, top: 380 },
+        vent: { at: [-1870, -700], r: 320, up: 34, rise: 460 }, lava: { up: 2.4, lake: 4.5, out: 170, top: 380 },
         plume: { from: [0, 1120, 0], rise: 4300, lean: 1.75, r: [170, 1500] }, ash: { cost: 0.4, in: 7, out: 5 },
     },
     woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120]], groves: [] },
