@@ -32,6 +32,8 @@ export default {
         { op: "cut", path: [[-590, 998, 626, 42], [-1100, 782, 596, 70], [-1700, 527, 400, 110]], wall: 1 },
         // a shelf for the round spring, open to the south-west
         { op: "cut", path: [[-2085, 1185, 153, 74], [-2150, 1250, 152, 74], [-2230, 1350, 151, 60]], wall: 0.8 },
+        // a saddle over the gully between the observatory's yard and the lookout
+        { op: "plate", x: -245, z: 1110, r: 9, ease: 58, h: 651 }, { op: "plate", x: -222, z: 1114, r: 9, ease: 58, h: 649 }, { op: "plate", x: -200, z: 1119, r: 9, ease: 58, h: 647 }, { op: "plate", x: -178, z: 1123, r: 9, ease: 58, h: 643 }, { op: "plate", x: -158, z: 1127, r: 9, ease: 58, h: 639 },
         // the observatory's shoulder, and the green cove
         { op: "stack", x: -3320, z: -2140, r: 40, h: 52 }, { op: "stack", x: -3420, z: -1960, r: 26, h: 34 },
         { op: "stack", x: 2850, z: -3080, r: 52, h: 96 }, { op: "stack", x: 2650, z: -3260, r: 30, h: 60 },
@@ -53,7 +55,7 @@ export default {
     wind: { from: 235, spd: 4.2 },
     solids: [
         // the Ember Door's roof: a tunnel the lava left, open at both ends
-        { id: "door", cell: 4, vault: { at: [3905, -1300], hdg: 171, long: 210, span: 58, rise: 50, thick: 26, top: 122 } },
+        { id: "door", cell: 4, vault: { at: [3905, -1300], hdg: 171, long: 210, span: 58, rise: 50, thick: 26, top: 90 } },
     ],
     // steam: where the Red Road meets the sea, over the vent and the warm water; and a little cloud on the shoulders
     mists: [
@@ -91,7 +93,7 @@ export default {
     herds: [{ species: "iguana_shore", n: 7, haunts: ["blackrocks"], stay: true }],
     perches: [{ id: "searock", at: [-1990, 3186], hd: 0.3 }, { id: "searock", at: [-1978, 3189], hd: 1.9 }, { id: "searock", at: [-1998, 3175], hd: 1.7 }],
     // ground trodden bare: the observatory's yard, the lookout over the lava, the landing on the green sand
-    bare: [[-2530, 2860, 190], [-2400, 2760, 230], [-2260, 2650, 190], [-330, 1033, 22], [-204, 1138, 11], [-318, 1050, 4], [-314, 1055, 4], [-311, 1061, 4], [-307, 1066, 4], [-303, 1071, 4], [-300, 1077, 4], [-296, 1082, 4], [-290, 1087, 4], [-285, 1092, 4], [-279, 1097, 4], [-273, 1102, 4], [-268, 1107, 4], [-262, 1112, 4], [-256, 1115, 4], [-250, 1118, 4], [-244, 1122, 4], [-238, 1125, 4], [-232, 1128, 4], [-226, 1130, 4], [-219, 1133, 4], [-212, 1136, 4]],
+    bare: [[-2530, 2860, 190], [-2400, 2760, 230], [-2260, 2650, 190], [-330, 1033, 22], [-158, 1127, 11], [3880, -1458, 46], [3885, -1426, 46], [3890, -1395, 46], [3895, -1363, 46], [3900, -1332, 46], [3905, -1300, 46], [3910, -1268, 46], [3915, -1237, 46], [3920, -1205, 46], [3925, -1174, 46], [3930, -1142, 46], [-318, 1050, 4], [-314, 1055, 4], [-311, 1061, 4], [-307, 1066, 4], [-303, 1071, 4], [-300, 1077, 4], [-296, 1082, 4], [-290, 1087, 4], [-285, 1092, 4], [-279, 1097, 4], [-273, 1102, 4], [-268, 1107, 4], [-261, 1108, 4], [-254, 1109, 4], [-246, 1110, 4], [-238, 1111, 4], [-230, 1113, 4], [-222, 1114, 4], [-214, 1116, 4], [-206, 1118, 4], [-198, 1119, 4], [-190, 1121, 4], [-182, 1122, 4], [-174, 1124, 4], [-166, 1126, 4]],
     life: [
         { model: "gull_flying", n: 160, at: [1500, -3760], r: 330, y: [20, 170], abs: true, move: "circle", ring: [25, 120], speed: 11, stir: 420, size: 2.6, tint: "#f4f4f0" },
         { model: "gull_flying", n: 60, at: [4150, -1300], r: 220, y: [60, 190], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 320, size: 1.6 },
