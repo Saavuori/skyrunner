@@ -63,6 +63,8 @@
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
 import emberhorn from "./isles/emberhorn.js";
 import stillwater from "./isles/stillwater.js";
+import palesand from "./isles/palesand.js";
+import skyglass from "./isles/skyglass.js";
 
 export const VERSION = 4;
 
@@ -540,6 +542,8 @@ export const ISLES = [
     },
     emberhorn,
     stillwater,
+    palesand,
+    skyglass,
 ];
 
 // What each graphics tier may spend on an authored island (world/epicland.js; distances in metres):

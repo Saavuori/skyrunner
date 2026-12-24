@@ -395,6 +395,26 @@ export const OPS = {
             return h;
         };
     },
+    // a dead flat plain inside a ring of low hills: ring: [bearing, how far out the plain reaches, how high the hills are there], level (m);
+    // knolls: [x, z, r, height], rocks standing up out of it
+    flat(o, isl) {
+        const S = isl.seed + 1409, R = ringTable(o.ring, 1), H = ringTable(o.ring, 2);
+        return (h, c) => {
+            const p = ringPos(c.wx, c.wz), d = hypot(c.wx, c.wz), r = ringAt(R, p) + 60 * gnoise(c.x / 240, c.z / 240, S);
+            let y = o.level;
+            if (d > r) {
+                // the hills: round backs with gullies down them, falling to the shore
+                const s = (d - r) / (d - r + Math.max(c.shore, 0) + 1), n = gnoise(c.x / 520, c.z / 520, S + 1), g = abs(gnoise(c.x / 420, c.z / 420, S + 2) + 0.22 * gnoise(c.x / 120, c.z / 120, S + 4)), k = smooth(0, 0.5, s) * smooth(1, 0.62, s);
+                y = h + (o.level - h) * smooth(0.6, 0, s) + ringAt(H, p) * k * (0.62 + 0.75 * n) * (0.7 + 0.45 * smooth(0, 0.42, g)) + 2.5 * k * gnoise(c.x / 31, c.z / 31, S + 3);
+            }
+            for (let i = 0; i < o.knolls.length; i++) {
+                const q = o.knolls[i], e = hypot(c.x + 0.8 * c.jx - q[0], c.z + 0.8 * c.jz - q[1]) / q[2]; if (e > 1.2) continue;
+                const top = q[3] * smooth(1, 0.35, e + 0.16 * gnoise(c.x / 38, c.z / 38, S + 9 + i)) * (0.8 + 0.5 * gnoise(c.x / 24, c.z / 24, S + 20 + i));
+                y = Math.max(y, o.level + top);
+            }
+            return y;
+        };
+    },
     // sand dunes in long crescents across the wind: from (the wind's bearing), len (from crest to crest), high (the tallest), in (how far in from
     // the shore they start), clear: [x, z, r] with none
     dunes(o, isl) {
