@@ -5,6 +5,17 @@
 // Lengths are metres in the aircraft's own frame: x right, y up from the centre of gravity, z aft.
 export const VERSION = 2;
 
+// How a hull lying in the water is drawn there (render/waterline.js), lengths in metres. Looks only: nothing floats by it.
+export const WATERLINE = {
+    // the baked distance from the hull and its sponsons to the water round them (art/scripts/tide_waterline.py): size: what it
+    // covers across and along, its middle the hull's origin; far: how far out full white means, and in black; y: the depths it was cut at
+    map: { id: "aircraft.tide.waterline", size: [4.8, 8], far: 0.64, y: [-0.88, -0.72, -0.55] },
+    foam: { w: 0.07, min: 0.03, max: 0.12, k: 0.8, gaps: [0.36, 0.52], even: 0.6, speed: 0.05, most: 0.23, close: 0.14 }, // wider by `speed` a m/s, at most by `most`; gaps: the noise between them is where it breaks, closing by `close` at 5 m/s; even: its strength from afar
+    patch: { r: 0.6, k: 0.45, contact: 0.3 },   // the darker water: how far out, how dark, and where the picture has contact shading too
+    under: [-0.9, -0.99],   // with the water this far down the hull both fade, and are gone by the keel (a lifted bow)
+    wet: { min: 0.07, max: 0.12, soft: 0.02, color: 0.3, rough: 0.6 },
+};
+
 export const HULLS = {
     // The Tide Runner (docs/AMPHIBIAN.md): a boat hull with a step under the centre of gravity, a stub wing (sponson)
     // on each side at the waterline, wheels that fold into the sponsons and the bow, and a rudder in the water.

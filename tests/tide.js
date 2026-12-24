@@ -12,8 +12,9 @@ function fly() {
     const ax = (x, y, z) => new V3(x, y, z).applyQuaternion(st.q), pitch = () => Math.asin(cl(ax(0, 0, -1).y)), roll = () => Math.asin(cl(-ax(1, 0, 0).y)), head = () => { const f = ax(0, 0, -1); return Math.atan2(-f.x, -f.z); };
     const hold = (p, k = 6) => { s.stick.y = cl((p - pitch()) * k - st.w.x * 0.6); s.stick.x = cl(-roll() * 2); };
     // at rest, settled: how it floats
-    function rest(o) { setup(o); put(1.1 + s.sea.height(at.x, at.z, 0), 0); let lo = 9, hi = -9, p = 0, r = 0; for (let i = 0; i < 1200; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { lo = Math.min(lo, st.pos.y); hi = Math.max(hi, st.pos.y); p = Math.max(p, Math.abs(pitch() - 0.05)); r = Math.max(r, Math.abs(roll())); } } return { y: st.pos.y, heave: hi - lo, pitch: p, roll: r, afloat: st.afloat, gear: st.gear }; }
-    out.rest = { calm: rest({}), rough: rest({ wind: 9, wx: "showers" }) };
+    function rest(o) { setup(o); put(1.1 + s.sea.height(at.x, at.z, 0), 0); let lo = 9, hi = -9, p = 0, r = 0, d = 0; for (let i = 0; i < 1200; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { lo = Math.min(lo, st.pos.y); hi = Math.max(hi, st.pos.y); p = Math.max(p, Math.abs(pitch() - 0.05)); r = Math.max(r, Math.abs(roll())); d += (s.sea.height(at.x, at.z, st.t) - st.pos.y) / 719; } } return { y: st.pos.y, line: d, heave: hi - lo, pitch: p, roll: r, afloat: st.afloat, gear: st.gear }; }
+    const calm = rest({}); s.sea.lineStep(); const L = s.sea.line();
+    out.rest = { calm, line: { ready: L.ready, k: L.k, off: L.level - (s.sea.detail().moved ? s.sea.height(st.pos.x, st.pos.z) : 0) }, rough: rest({ wind: 9, wx: "showers" }) };
     // full power from rest: hands off (assist levels it, nobody holds the nose), and flown; the trim must settle on the step
     function off(o, yaw, hands) {
         setup(o); put(0.9, 0, yaw); for (let i = 0; i < 240; i++) s.tick(1 / 60);
@@ -97,6 +98,8 @@ function judge(o, check) {
     const f = (v, n = 2) => v == null || Number.isNaN(+v) ? "?" : (+v).toFixed(n), J = JSON.stringify, R = o.rest, T = o.to, L = o.ld, all = [T.calm, T.breeze, T.loaded, T.hands, ...T.rough];
     check("the flying boat floats level on its hull and sponsons, and rides a rough sea", !R.calm.crashed && R.calm.y > 0.4 && R.calm.y < 0.9 && R.calm.heave < 0.3 && R.calm.roll < 0.03 && R.calm.gear === 0 && !R.rough.crashed && R.rough.heave > 3 * R.calm.heave && R.rough.heave < 3 && R.rough.roll < 0.25,
         R.calm.crashed || R.rough.crashed || `calm: heaving ${f(R.calm.heave)} m, rolling ${f(R.calm.roll * 57.3, 1)}°; rough: heaving ${f(R.rough.heave)} m, rolling ${f(R.rough.roll * 57.3, 1)}°`);
+    // (its keel is 0.95 m and its sponsons 0.72 m under its middle, the picture its waterline is drawn from cut at 0.72 and 0.55)
+    check("the water meets the floating hull where its waterline is drawn", R.calm.line < -0.6 && R.calm.line > -0.72 && R.line.k === 1 && Math.abs(R.line.off) < 0.02, `the water stands ${f(-R.calm.line)} m under its middle; the line ${R.line.ready ? "" : "is not loaded, "}${f(R.line.off, 3)} m off the drawn water`);
     check("it leaves the water in every sea, sooner than on floats", all.every(r => r.m > 0) && T.calm.off > 80 && T.calm.off < 330 && T.calm.m < 420 && T.breeze.m < T.calm.m && T.loaded.m > T.calm.m * 1.15 && T.loaded.m < 700,
         `calm: off the water after ${f(T.calm.off, 0)} m, 4 m high after ${f(T.calm.m, 0)} m, ${f(T.calm.s, 0)} s at ${f(T.calm.kt, 0)} kt; with 100 kg ${f(T.loaded.m, 0)} m; breeze ${f(T.breeze.m, 0)} m; rough ${T.rough.map(r => r.crashed || f(r.m, 0)).join(", ")} m; hands off ${T.hands.crashed || f(T.hands.m, 0) + " m"}`);
     check("no porpoising on the step, hands off or flown", [T.calm, T.loaded, T.hands].every(r => r.swing < 0.05), `largest swing of the nose past 20 kt: flown ${f(T.calm.swing * 57.3, 1)}°, loaded ${f(T.loaded.swing * 57.3, 1)}°, hands off ${f(T.hands.swing * 57.3, 1)}°; nose up ${f(T.calm.hump * 57.3, 1)}° over the hump`);
@@ -125,4 +128,4 @@ function judge(o, check) {
     check("the Floats upgrade does nothing to a flying boat", o.floats.same && !o.floats.fits && o.floats.other, J(o.floats));
 }
 module.exports = { fly, judge };
-if (require.main === module) console.log("run by tests/flight.test.js");
+if (require.main === module) require("./jet.js").alone("tide", fly, judge);   // node tests/tide.js [--gpu]

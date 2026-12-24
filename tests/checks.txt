@@ -141,6 +141,7 @@ a reposition awards nothing and is logged apart from the flights
 the map flags your strips and offers Reposition from the hub, not in flight
 a home base is chosen without moving, and everything survives a save and load
 Arcade coordinates turns, Pilot doesn't
+the yaw bar is there in every profile and turns the nose
 Simulation runs its systems, Pilot doesn't
 save.assist maps onto the profiles
 assists become control profiles (save version 3)
@@ -267,6 +268,7 @@ in showers it is the wave's own height that the wing tip meets
 a wheeled aircraft ditches on the wave, not at height zero
 a wake behind the floats
 the flying boat floats level on its hull and sponsons, and rides a rough sea
+the water meets the floating hull where its waterline is drawn
 it leaves the water in every sea, sooner than on floats
 no porpoising on the step, hands off or flown
 it lands on the water with its wheels left up
@@ -332,6 +334,7 @@ the ground cover grows on the generated land and stays within its caps
 a phone's frame stays within its object budget
 Balanced draws the test area with the small scans
 Balanced fetches the small ground textures
+on Balanced too the impostors look like their models, morning and evening
 without the scenery files the procedural islands stay
 models load on WebGL2 (Draco, meshopt, KTX2, WebP)
 the loading screen gives up on late and broken files
