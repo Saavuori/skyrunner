@@ -2,7 +2,7 @@
 // table with a cave right through it: down the well, along the hall, out by the sea gate (`cave`: world/cave.js). `held`: not in the
 // browser game yet, which draws no caves (world/epic.js leaves it out of epicIsles; heldIsles() has it for the tools).
 export default {
-    key: "lanternwell", name: "Lanternwell", n: 940, type: "tropical", held: true, look: "basin", whole: true,
+    key: "lanternwell", name: "Lanternwell", n: 980, type: "tropical", held: true, look: "basin", whole: true,
     land: { turf: 1.25, sheer: 1.35, open: 0.3, knolls: 0.2, bed: 38 },
     blurb: "a green table of limestone with a hole in it, and a light at the bottom of the hole",
     at: [-30000, 24000], R: 4500, top: 430, seed: 6121,
