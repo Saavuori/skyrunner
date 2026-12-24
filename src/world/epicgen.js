@@ -152,7 +152,7 @@ export function buildWoods(key, x0, z0, size, under) {
     const at = (x, z) => { const a = clamp((x - x0) / s, 0, n - 0.001), b = clamp((z - z0) / s, 0, n - 0.001), i = a | 0, j = b | 0, f = a - i, g = b - j, q = j * m + i; return (H[q] * (1 - f) + H[q + 1] * f) * (1 - g) + (H[q + m] * (1 - f) + H[q + m + 1] * f) * g; };
     const ny = (x, z) => { const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10; return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
     // the places to come upon (world/sights.js) keep their ground clear
-    const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => seen.length > 0 && inSight(key, x, z, m, seen) !== null;
+    const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => (seen.length > 0 && inSight(key, x, z, m, seen) !== null) || (C.rockAt !== null && C.rockAt(x, z, m));
     const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
     for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;

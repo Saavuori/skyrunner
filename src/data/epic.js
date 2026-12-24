@@ -62,12 +62,15 @@
 //   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns; water: true: what swims in a lake)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
+//   rocks, feet  standing rocks that are models (Hacklestone's blades): [kind, x, z, y, turn, size, tilt] and a kind's half length and
+//                half depth; drawn and met by the headset game (BladesView), kept clear of plants here
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
 import emberhorn from "./isles/emberhorn.js";
 import lanternwell from "./isles/lanternwell.js";
 import stillwater from "./isles/stillwater.js";
 import palesand from "./isles/palesand.js";
 import skyglass from "./isles/skyglass.js";
+import hacklestone from "./isles/hacklestone.js";
 
 export const VERSION = 4;
 
@@ -548,6 +551,7 @@ export const ISLES = [
     stillwater,
     palesand,
     skyglass,
+    hacklestone,
 ];
 
 // What each graphics tier may spend on an authored island (world/epicland.js; distances in metres):

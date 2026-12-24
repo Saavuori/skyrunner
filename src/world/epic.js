@@ -350,13 +350,13 @@ export const OPS = {
         };
     },
     cut(o) {
-        const P = smoothPath(o.path), pt = {}, m = 420;
+        const P = smoothPath(o.path), pt = {}, m = o.near || 420;   // (near: how far from the path it still cuts; less where many lie side by side)
         return (h, c) => {
             const B = P.box;
             if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
             pathAt(P, c.x, c.z, pt);
             const s = Math.max(0, pt.d - pt.w), b = o.bank ? Math.min(s, o.bank[0]) : 0, lim = pt.level + b * (o.bank ? o.bank[1] : 0) + (s - b) * o.wall;   // (bank: [how wide, how steep], a slope before the wall)
-            return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
+            return h > lim ? lim + (h - lim) * smooth(m * 13 / 21, m * 20 / 21, pt.d) : h;
         };
     },
     cavefloor: (o, isl) => caveFloor(o, isl),   // (world/cave.js)
@@ -491,6 +491,14 @@ const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1 };
 
 // the ground under a cave's roof as an island's data: what `cave.under` gives, the rest from the island over it
 const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: {}, ...D.cave.under, key: D.key, at: D.at, seed: D.seed + 41, whole: true, hollows: cave });
+// ---------- blades ----------
+// the island's standing rocks (`rocks`: [kind, x, z, y, turn, size, tilt]; `feet`: a kind's half length and half depth), found by squares of 64 m:
+// whether (x, z) is within m metres of the foot of one. A fallen one (tilt) has none: it lies over a lane
+export function rockFinder(D) {
+    const G = new Map(), R = (D.rocks || []).filter(r => !r[6] && D.feet[r[0]]).map(r => ({ x: r[1], z: r[2], c: dcos(r[4] * RAD), s: dsin(r[4] * RAD), a: D.feet[r[0]][0] * r[5], b: D.feet[r[0]][1] * r[5] }));
+    for (const r of R) { const e = r.a + r.b + 6; for (let j = Math.floor((r.z - e) / 64); j <= Math.floor((r.z + e) / 64); j++) for (let i = Math.floor((r.x - e) / 64); i <= Math.floor((r.x + e) / 64); i++) { const k = i * 4096 + j; if (!G.has(k)) G.set(k, []); G.get(k).push(r); } }
+    return R.length ? (x, z, m) => { const l = G.get(Math.floor(x / 64) * 4096 + Math.floor(z / 64)); if (l) for (const r of l) { const X = x - r.x, Z = z - r.z; if (abs(X * r.c - Z * r.s) < r.a + m && abs(X * r.s + Z * r.c) < r.b + m) return true; } return false; } : null;
+}
 // ---------- an island, ready to ask ----------
 // compile(data) → { data, ground(x, z), lakes, rivers, ... }, x and z from the island's middle
 export function compile(D) {
@@ -585,7 +593,7 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, cave, under, over, ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, cave, under, over, rockAt: rockFinder(D), ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------
