@@ -492,7 +492,7 @@ const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1 };
 export function compile(D) {
     const ops = D.relief.map(o => OPS[o.op](o, D)), c = { x: 0, z: 0, wx: 0, wz: 0, shore: 0 }, pt = {};
     const rivers = D.rivers.map(r => ({ ...r, P: smoothPath(r.path) }));
-    const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0; for (const v of T) if (v > rmax) rmax = v; return { ...l, T, rmax }; });
+    const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0, rmin = 1e9; for (const v of T) { if (v > rmax) rmax = v; if (v < rmin) rmin = v; } return { ...l, T, rmax, rmin }; });
     const islets = D.isletsInLake || [];
     const strips = D.places.map(p => ({ ...p, dx: dsin(p.hdg * RAD), dz: -dcos(p.hdg * RAD), hw: 12 }));
     const S0 = D.seed;
@@ -518,7 +518,8 @@ export function compile(D) {
             const r = ringAt(l.T, ringPos(dx, dz)), d = hypot(dx, dz), s = d - r, e = l.hot ? 9 : 46;
             if (s < 0) {
                 inLake = true;
-                let bed = l.level - 0.4 - (l.depth - 0.4) * smooth(0, 1, Math.min(1, -s / (l.hot ? 9 : 330)));
+                // (soft: one round deep in the middle however the shore bends; the others deepen by how far in from the shore it is)
+                let bed = l.level - 0.4 - (l.depth - 0.4) * (l.soft ? smooth(0, 0.6, 1 - d / r) / (1 + (d / l.rmin) * (d / l.rmin) * 0.5) : smooth(0, 1, Math.min(1, -s / (l.hot ? 9 : 330))));
                 for (const i of islets) { const q = hypot(x - i.x, z - i.z) / i.r; if (q < 2.2) bed = Math.max(bed, i.h - (i.h - l.level + 6) * smooth(0.3, 1.15, q + gnoise(x / 40, z / 40, S0 + 5) * 0.2) - 30 * smooth(1.15, 2.2, q)); }
                 h = bed;
             } else if (s < e) {
