@@ -74,6 +74,18 @@ function crag(o, isl) {
     };
 }
 
+// how high a glacier's ice stands at (x, z), far under the ground where it has none
+function iceTop(o, isl) {
+    const P = smoothPath(o.path), pt = {}, S = isl.seed + 1459; let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const m = W * 1.5;
+    return (x, z) => {
+        const B = P.box, back = o.front - z; if (back < 0 || x < B[0] - m || x > B[2] + m || z < B[1] - m) return -1e3;
+        pathMean(P, x, z, pt); const q = pt.d / pt.w; if (q > 1.5) return -1e3;
+        // (crevasses across the way it goes, bent by its sides holding it back; most of them where it falls steeply, and towards the front)
+        const n = gnoise(x / 310, z / 310, S), t = (pt.t + 0.25 * pt.d * q) / 62 + 1.7 * n, a = abs(gnoise(t, pt.d / 260 + 3.7, S + 1)), k = smooth(60, 260, back);
+        const y = pt.level + k * (o.bulge * (1 - q * q) + 5 * n - o.deep * smooth(0.13, 0.02, a) * smooth(-0.25, 0.25, gnoise(x / 420, z / 420, S + 2)) * smooth(1, 0.8, q));
+        return q > 1 ? y - (pt.d - pt.w) * 0.7 : y;
+    };
+}
 // ---------- the ground's building blocks ----------
 // make(op, island) → f(h, c): the height so far to the height with this one, at the point c = { x, z: the point;
 // wx, wz: the point pushed about a little, so that no ridge or shore runs true }
@@ -436,6 +448,23 @@ export const OPS = {
             return h + k * (o.high * (0.3 + 0.7 * a) * (0.35 + 0.65 * b) * (t < 0.8 ? y * e : y) + fine + less);
         };
     },
+    // a trough the ice has cut, wide and round at the foot: path [x, z, floor, half width]; a floor under the sea shelves up to a beach over `shelf` m.
+    // Its walls rise `wall` m a metre at last, over `foot` m of easing, and `out` m beyond the floor the ground is as it was
+    trough(o) {
+        const P = smoothPath(o.path); let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const pt = {}, m = W + o.out + 160;
+        return (h, c) => {
+            const B = P.box; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x + 0.7 * (c.wx - c.x), c.z + 0.7 * (c.wz - c.z), pt); const s = pt.d - pt.w; if (s >= o.out) return h;
+            const lim = s <= 0 ? (pt.level < 0 ? pt.level * smooth(0, o.shelf, -s) : pt.level) : Math.max(pt.level, 0) + Math.min(s, 30) * 0.05 + o.wall * s * s / (s + o.foot);
+            return h > lim ? lim + (h - lim) * smooth(o.out * 0.5, o.out, s) : h;
+        };
+    },
+    // a glacier: ice along a path [x, z, its height, half width], `bulge` m higher along its middle, with its crevasses `deep` m deep. It ends in a straight
+    // wall at z = `front` (its face is a row of models: `ice`), level there, and lies on the ground: what stands higher stands out of it
+    glacier(o, isl) {
+        const top = iceTop(o, isl);
+        return (h, c) => Math.max(h, top(c.x, c.z));
+    },
     plate(o) {
         return (h, c) => {
             const d = hypot(c.x - o.x, c.z - o.z);
@@ -487,7 +516,7 @@ export function smoothPath(path, rounds = 2) {
 }
 
 // what stands in the sea as well as on land
-const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1 };
+const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1, trough: 1 };
 
 // the ground under a cave's roof as an island's data: what `cave.under` gives, the rest from the island over it
 const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: {}, ...D.cave.under, key: D.key, at: D.at, seed: D.seed + 41, whole: true, hollows: cave });
@@ -579,13 +608,16 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 300; if (!r.lava || x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); b = Math.max(b, smooth(170, 110, pt.d - pt.w + 70 * gnoise(x / 74, z / 74, S0 + 14))); }
         return b;
     }
+    // on an island with a glacier, how much of the ground at (x, z), h m up, is its ice
+    const ices = D.ice ? D.relief.filter(o => o.op === "glacier").map(o => iceTop(o, D)) : [];
+    function frozen(x, z, h) { let b = 0; for (const f of ices) b = Math.max(b, smooth(-5, -0.5, f(x, z) - h)); return b; }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
     function water(x, z) {
         for (const l of lakes) { const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, cave, under, over, ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, cave, under, over, ground, burnt, frozen, land: makeLand(D, ground, D.ice ? frozen : burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------

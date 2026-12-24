@@ -221,7 +221,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const x = (I + u01(hash2(I, J, S + 60))) * HILL_STEP, z = (J + u01(hash2(I, J, S + 61))) * HILL_STEP, r = u01(hash2(I, J, S + 62));
         if (r > 0.5 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
         const up = ny(x, z); if (up > 0.975 || up < 0.6) continue;
-        const h = at(x, z), l = C.land.at(x, z, LA); if (h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
+        const h = at(x, z), l = C.land.at(x, z, LA); if (D.ice || h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
         if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
         const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
