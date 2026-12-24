@@ -89,7 +89,7 @@ function rigOf(root, gltf, lod, id) {
     for (const [node, dir, spinner, side] of props) {
         if (!node) { R.missing.push("Prop" + side); continue; }
         const named = k => node.children.find(c => (c.userData.src || c.name) === k);
-        const sets = [named("Blades"), ...[1, 2, 3, 4, 5].map(i => named("Blades_" + i))];
+        const sets = [named("Blades") || named("Blades" + side), ...[1, 2, 3, 4, 5].map(i => named("Blades_" + i))];
         // (one that takes no propeller upgrades has only the blades it was made with)
         const one = AC[id] && (AC[id].without || []).includes("eff");
         if (one ? !sets[0] : sets.some(s => !s)) R.missing.push(`Prop${side} blade sets`);
