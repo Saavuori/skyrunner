@@ -51,9 +51,6 @@ export function wetHull(m, noise) {
     const n = texture(noise, vec2(L.y.div(4.1).add(uT.mul(0.003)), L.x.div(4.1))).level(0).g, top = mix(float(D.wet.min), float(D.wet.max), ss(0.3, 0.7, n));
     const wet = ss(top.add(D.wet.soft / 2), top.sub(D.wet.soft / 2), up).mul(step(OFF / 2, uLevel.x));
     m.colorNode = materialColor.mul(mix(float(1), float(D.wet.color), wet)); m.roughnessNode = materialRoughness.mul(mix(float(1), float(D.wet.rough), wet));
-    // (a loaded material's nodes are not in the key three.js finds its shader by: without its own it was given another
-    // aircraft's, and stayed dry)
-    m.customProgramCacheKey = () => "wetHull"; m.needsUpdate = true;
     return m;
 }
 // each frame while it floats: h(x, z) the water's height, right and up the way its right side and its top point, v its speed over the

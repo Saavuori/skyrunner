@@ -62,7 +62,7 @@ function prepare(gltf) {
         // the exporter made every material double-sided; the meshes are closed and their normals face out
         mat.side = THREE.FrontSide; inCraftLight(mat);
         // a flying boat's outside is wet to just above the water it lies in
-        if (/^tide\.(Paint|Trim|Parts)$/.test(name) && !mat.colorNode) wetHull(mat, noiseTex);
+        if (/^tide(_lod1)?\.(Paint|Trim|Parts)$/.test(name) && !mat.colorNode) wetHull(mat, noiseTex);
         o.castShadow = !/Interior|PanelScreen/.test(name); o.receiveShadow = true;
         if (/PanelScreen$/.test(name)) {
             // the game's instrument canvas on the panel face; the glTF's v runs down the image, the canvas's up
