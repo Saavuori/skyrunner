@@ -25,6 +25,12 @@ Much of the "next level" list is already in the game:
 
 From a little way off the flying boat looked as if it stood on the sea, though its keel was 20 cm under. Now the water shows where it meets the hull, on the sea and on lakes: a thin broken line of foam, darker water close in, and a wet edge up the hull. The foam widens as the boat gets under way and gives over to the bow wave.
 
+## Birches and spruces look the same every time (24 December 2026)
+
+The biome trees share one leaf material, but its picture came with some of the models and as a file of its own, with another
+colour hidden between the leaves. Whichever loaded first decided how the birch, the spruces and the dry shrub looked from afar.
+Now it is always the file (`world/envkit.js` `dressed`); a model's own copy is used only where the file did not load.
+
 ## Dolphins that look at you, and seen from the air (24 December 2026)
 
 - **One comes to look.** Lie still on the water in a floatplane or the flying boat, and now and then a dolphin comes to where you look, ahead and to the open side, stands with its head out of the water for some seconds and looks at you (`src/life/pods.js`).
