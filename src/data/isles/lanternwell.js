@@ -57,7 +57,7 @@ export default {
             ],
             falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 9 }],
             lakes: [],
-            places: [{ key: "bar", name: "The Gravel Bar", x: 850, z: 72, hdg: 82.7, len: 460, surf: "gravel", slope: 0, elev: 3.2, hidden: true, unmarked: true, R: 200 }],
+            places: [{ key: "bar", name: "The Gravel Bar", x: 850, z: 70, hdg: 87.8, len: 460, surf: "gravel", slope: 0, elev: 3.2, hidden: true, unmarked: true, R: 200 }],
             // where the thread comes down
             mists: [{ x: -760, z: -352, y: 20, r: 22, h: 16, n: 6, size: 46, wide: 1.4, strength: 0.4, kind: 0 }],
             // (the last glades: the way on foot from the bar into the trees under the second opening)
