@@ -104,7 +104,7 @@ A steep dark cone, its crater wall broken on the south side, two side cones, bla
 - **Animals:** seabirds round the cliffs, the black shore lizards on the rocks.
 - **Nine hidden things:** the Hearth (the lava lake); the Ember Door (a lava tunnel open at both ends, flown through); the Drowned Chapel;
   Olive Cove (green sand under walls of basalt columns); the Warm Water (a hot river out of a round spring with rings of colour); the Seam
-  (a crack that glows at night); the Patient Margit (a freighter ashore); the Observatory's Notes; the Lift (the steam vent). The notes
+  (a crack that glows at night); the Ostrevanne (a freighter ashore); the Observatory's Notes; the Lift (the steam vent). The notes
   hold a clue to Longsorrow.
 - **On foot:** from The Watch a path goes to a safe view over the lava. Nobody can walk into it: the heat stops them.
 

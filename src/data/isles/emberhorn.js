@@ -32,6 +32,8 @@ export default {
         { op: "cut", path: [[-590, 998, 626, 42], [-1100, 782, 596, 70], [-1700, 527, 400, 110]], wall: 1 },
         // a shelf for the round spring, open to the south-west
         { op: "cut", path: [[-2085, 1185, 153, 74], [-2150, 1250, 152, 74], [-2230, 1350, 151, 60]], wall: 0.8 },
+        // a saddle over the gully between the observatory's yard and the lookout
+        { op: "plate", x: -245, z: 1110, r: 9, ease: 58, h: 651 }, { op: "plate", x: -222, z: 1114, r: 9, ease: 58, h: 649 }, { op: "plate", x: -200, z: 1119, r: 9, ease: 58, h: 647 }, { op: "plate", x: -178, z: 1123, r: 9, ease: 58, h: 643 }, { op: "plate", x: -158, z: 1127, r: 9, ease: 58, h: 639 },
         // the observatory's shoulder, and the green cove
         { op: "stack", x: -3320, z: -2140, r: 40, h: 52 }, { op: "stack", x: -3420, z: -1960, r: 26, h: 34 },
         { op: "stack", x: 2850, z: -3080, r: 52, h: 96 }, { op: "stack", x: 2650, z: -3260, r: 30, h: 60 },
@@ -39,7 +41,7 @@ export default {
     rivers: [
         // (lava: true: molten rock, no water: src/data has it as a river because it cuts its valley as one)
         { id: "lava", name: "the Red Road", lava: true, depth: 3, wall: 1.05, bank: 12, path: [[-10, 120, 1085, 36], [-12, 235, 1084, 32], [-16, 340, 1076, 26], [-22, 440, 1018, 22], [-30, 560, 916, 20], [-20, 720, 800, 20], [20, 920, 646, 22], [10, 1150, 470, 24], [-60, 1400, 384, 26], [-140, 1700, 318, 26], [-120, 2050, 232, 28], [-170, 2450, 128, 30], [-290, 2850, 92, 32], [-310, 3300, 72, 34], [-380, 3750, 38, 40], [-400, 4200, 10, 54], [-420, 4520, 1.4, 74], [-425, 4640, 0.4, 84]] },
-        { id: "hot", name: "the Warm Water", hot: true, depth: 1.8, wall: 0.8, bank: 26, path: [[-2174, 1279, 149.4, 7], [-2330, 1480, 104, 8], [-2500, 1680, 82, 9], [-2690, 1860, 44, 10], [-2830, 1990, 18, 12], [-2960, 2100, 4, 15], [-3080, 2190, 0.7, 24], [-3180, 2265, 0.2, 40]] },
+        { id: "hot", name: "the Warm Water", hot: true, depth: 1.8, wall: 0.8, bank: 26, path: [[-2174, 1279, 149.4, 6], [-2205, 1375, 132, 5], [-2300, 1420, 116, 6], [-2345, 1510, 100, 7], [-2310, 1610, 92, 8], [-2390, 1690, 82, 8], [-2510, 1690, 75, 9], [-2570, 1780, 60, 8], [-2660, 1830, 48, 9], [-2680, 1930, 34, 10], [-2790, 1985, 18, 12], [-2900, 1990, 9, 13], [-2960, 2090, 4, 16], [-3060, 2190, 0.7, 24], [-3180, 2265, 0.2, 40]] },
     ],
     falls: [],
     lakes: [
@@ -53,7 +55,7 @@ export default {
     wind: { from: 235, spd: 4.2 },
     solids: [
         // the Ember Door's roof: a tunnel the lava left, open at both ends
-        { id: "door", cell: 4, vault: { at: [3905, -1300], hdg: 171, long: 210, span: 58, rise: 50, thick: 26, top: 122 } },
+        { id: "door", cell: 4, vault: { at: [3905, -1300], hdg: 171, long: 210, span: 58, rise: 50, thick: 26, top: 90 } },
     ],
     // steam: where the Red Road meets the sea, over the vent and the warm water; and a little cloud on the shoulders
     mists: [
@@ -71,7 +73,9 @@ export default {
         vent: { at: [-1870, -700], r: 320, up: 34, rise: 460 }, lava: { up: 2.4, lake: 4.5, out: 170, top: 380 },
         plume: { from: [0, 1120, 0], rise: 4300, lean: 1.75, r: [170, 1500] }, ash: { cost: 0.4, in: 7, out: 5 },
     },
-    woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120]], groves: [] },
+    woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120], [-1555, 3620, 90],
+        // the way through the Ember Door
+        [3850, -1650, 100], [3864, -1562, 100], [3878, -1475, 100], [3891, -1388, 100], [3905, -1300, 100], [3919, -1212, 100], [3932, -1125, 100], [3946, -1038, 100], [3960, -950, 100], [3975, -856, 100], [3990, -762, 100], [4005, -668, 100], [4020, -574, 100]], groves: [] },
     finds: [
         { id: "hearth", name: "The Hearth", at: [0, 0], how: "near", r: 330, agl: 420, coins: 80, hint: "The cloud over Emberhorn is red underneath. Something up there is still lit.", text: "A lake of it, turning over in its sleep. The plates are as big as airfields and they never stop." },
         { id: "door", name: "The Ember Door", at: [3905, -1300], how: "gate", hdg: 171, w: 27, y: [5, 54], coins: 150, hint: "Under the east head there is a hole with daylight in it. Lava went through it first.", text: "In one side of the headland and out at the other. The walls are ribbed like a throat, and quite cold." },
@@ -79,7 +83,7 @@ export default {
         { id: "olive", name: "Olive Cove", at: [-3045, -1485], how: "near", r: 260, agl: 160, coins: 60, hint: "Every beach here is black but one. Look on the side where the sun goes down.", text: "Green sand. It is one mineral, sorted by the waves for ten thousand years. It gets into the shoes like any other." },
         { id: "warm", name: "The Warm Water", at: [-2500, 1680], how: "near", r: 230, agl: 160, coins: 50, hint: "One stream on the south-west side smokes, and nothing is burning.", text: "Too hot to stand in at the top, just right at the bend, cold by the sea. Somebody has built a small stone seat at the bend." },
         { id: "crack", name: "The Seam", at: [1500, 0], how: "near", r: 320, agl: 300, night: true, coins: 100, hint: "By day the east flank has a crack in it like any other. Come back when it is dark.", text: "Eight hundred metres of red thread. The mountain is not quite sewn up." },
-        { id: "freighter", name: "The Patient Margit", at: [-1525, 3620], how: "near", r: 260, agl: 150, coins: 70, hint: "A ship came in to see why the sky was red. She is still there, along the shore from Cinder Beach.", text: "The anchor is out, and forty metres of sand have come in round it. Her log ends: 'Aground. Everyone well. Very good view.'" },
+        { id: "freighter", name: "The Ostrevanne", at: [-1525, 3620], how: "near", r: 260, agl: 150, coins: 70, hint: "A ship came in to see why the sky was red. She is still there, along the shore from Cinder Beach.", text: "The anchor is out, and forty metres of sand have come in round it. Her log ends: 'Aground. Everyone well. Very good view.'" },
         { id: "notes", name: "The Observatory's Notes", at: [-330, 1033], how: "near", r: 170, agl: 70, coins: 90, hint: "Somebody watches the mountain from a shelf above the lava, and somebody flies in their tea.", text: "Forty years of one line a day. Most of them say 'Awake.' The last one says 'Awake. So am I. Gone down for the winter; kettle is behind the seismograph.'" },
         { id: "vent", name: "The Lift", at: [-1870, -700], how: "near", r: 130, agl: 330, coins: 80, hint: "The western daughter is out, but her chimney still draws. Cross the top of it with the wings level.", text: "Two hundred metres for nothing. The birds have known for years, and queue." },
     ],
@@ -89,7 +93,7 @@ export default {
     herds: [{ species: "iguana_shore", n: 7, haunts: ["blackrocks"], stay: true }],
     perches: [{ id: "searock", at: [-1990, 3186], hd: 0.3 }, { id: "searock", at: [-1978, 3189], hd: 1.9 }, { id: "searock", at: [-1998, 3175], hd: 1.7 }],
     // ground trodden bare: the observatory's yard, the lookout over the lava, the landing on the green sand
-    bare: [[-2530, 2860, 190], [-2400, 2760, 230], [-2260, 2650, 190], [-330, 1033, 22], [-204, 1138, 11], [-318, 1050, 4], [-314, 1055, 4], [-311, 1061, 4], [-307, 1066, 4], [-303, 1071, 4], [-300, 1077, 4], [-296, 1082, 4], [-290, 1087, 4], [-285, 1092, 4], [-279, 1097, 4], [-273, 1102, 4], [-268, 1107, 4], [-262, 1112, 4], [-256, 1115, 4], [-250, 1118, 4], [-244, 1122, 4], [-238, 1125, 4], [-232, 1128, 4], [-226, 1130, 4], [-219, 1133, 4], [-212, 1136, 4]],
+    bare: [[-2530, 2860, 190], [-2400, 2760, 230], [-2260, 2650, 190], [-330, 1033, 22], [-158, 1127, 11], [3880, -1458, 46], [3885, -1426, 46], [3890, -1395, 46], [3895, -1363, 46], [3900, -1332, 46], [3905, -1300, 46], [3910, -1268, 46], [3915, -1237, 46], [3920, -1205, 46], [3925, -1174, 46], [3930, -1142, 46], [-318, 1050, 4], [-314, 1055, 4], [-311, 1061, 4], [-307, 1066, 4], [-303, 1071, 4], [-300, 1077, 4], [-296, 1082, 4], [-290, 1087, 4], [-285, 1092, 4], [-279, 1097, 4], [-273, 1102, 4], [-268, 1107, 4], [-261, 1108, 4], [-254, 1109, 4], [-246, 1110, 4], [-238, 1111, 4], [-230, 1113, 4], [-222, 1114, 4], [-214, 1116, 4], [-206, 1118, 4], [-198, 1119, 4], [-190, 1121, 4], [-182, 1122, 4], [-174, 1124, 4], [-166, 1126, 4]],
     life: [
         { model: "gull_flying", n: 160, at: [1500, -3760], r: 330, y: [20, 170], abs: true, move: "circle", ring: [25, 120], speed: 11, stir: 420, size: 2.6, tint: "#f4f4f0" },
         { model: "gull_flying", n: 60, at: [4150, -1300], r: 220, y: [60, 190], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 320, size: 1.6 },
