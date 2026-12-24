@@ -3,6 +3,8 @@ import { abs, dot, float, frontFacing, mix, normalView, positionViewDirection, p
 import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
 import { inCraftLight } from "../render/landlight.js";
+import { noiseTex } from "../render/sea.js";
+import { wetHull } from "../render/waterline.js";
 import { foldTurn } from "./boat.js";
 import { isJet } from "./jet.js";
 import { frameOf } from "./frame.js";
@@ -60,6 +62,8 @@ function prepare(gltf) {
         }
         // the exporter made every material double-sided; the meshes are closed and their normals face out
         mat.side = THREE.FrontSide; inCraftLight(mat);
+        // a flying boat's outside is wet to just above the water it lies in
+        if (/^tide(_lod1)?\.(Paint|Trim|Parts)$/.test(name) && !mat.colorNode) wetHull(mat, noiseTex);
         o.castShadow = !/Interior|PanelScreen/.test(name); o.receiveShadow = true;
         if (/PanelScreen$/.test(name)) {
             // the game's instrument canvas on the panel face; the glTF's v runs down the image, the canvas's up
