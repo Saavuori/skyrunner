@@ -26,7 +26,7 @@ export default {
         { op: "rough", scale: 74, amp: 15 },
         { op: "bands", step: 23, k: 0.6, above: 205 },
         // the way in from the sea: the scree cleared from before the gate
-        { op: "cut", path: [[1452, 47, -10, 58], [1620, 40, -11, 80], [1900, 20, -13, 120], [2500, -40, -16, 200]], wall: 9 },
+        { op: "cut", path: [[1602, 41, -11, 60], [1680, 38, -11, 80], [1900, 20, -13, 120], [2500, -40, -16, 200]], wall: 9 },
         // towers standing in the bay and off the north-west
         { op: "stack", x: 2050, z: -430, r: 52, h: 128 }, { op: "stack", x: 2260, z: -300, r: 34, h: 82 }, { op: "stack", x: 2150, z: 560, r: 60, h: 146 }, { op: "stack", x: 1890, z: 690, r: 32, h: 70 },
         { op: "stack", x: -2750, z: -2850, r: 56, h: 110 }, { op: "stack", x: -2950, z: -2640, r: 30, h: 60 },
@@ -42,7 +42,7 @@ export default {
     solids: [],
     cave: {
         hall: [[-960, -655, 176, 74], [-700, -450, 208, 126], [-470, -285, 214, 94], [-230, -115, 210, 87], [20, 40, 206, 86], [240, 125, 203, 86], [470, 152, 200, 90], [760, 118, 192, 86], [1040, 80, 164, 82], [1230, 62, 120, 66], [1370, 53, 88, 52], [1530, 44, 82, 56]],
-        gate: [1452, 47, 47, 86],   // where it comes out over the sea: x, z, half its width, its top
+        gate: [1500, 45, 50, 84],   // where it comes out over the sea: x, z, half its width, its top
         wells: [
             { id: "well", x: -700, z: -450, turn: 127, long: 188, wide: 130, bell: 0.26, rim: 318, foot: 120 },
             { id: "lamp", x: 455, z: 155, turn: 80, long: 92, wide: 76, bell: 0.3, rim: 262, foot: 150 },
@@ -99,7 +99,7 @@ export default {
         { id: "thread", name: "The Lantern's Thread", at: [-764, -349], how: "near", r: 80, below: 230, coins: 70, hint: "The Thimble is a very small river. Follow it to where it runs out of island.", text: "Three hundred metres down, and most of it arrives as rain. The ferns at the bottom have never been dry." },
         { id: "bend", name: "The Low Stars", at: [-90, -10], how: "near", r: 95, below: 200, coins: 90, hint: "Between the two openings the hall bends, and there neither of them lights it. Something else does.", text: "Threads of light on the roof, each with a small patient hunter at the top of it. They go out when they hear an engine, and forget about it again." },
         { id: "lamp", name: "The Second Lantern", at: [455, 145], how: "near", r: 75, below: 190, hours: [9.5, 14.5], coins: 80, hint: "In the middle of the day a post of light stands in the hall, with a wood round its foot.", text: "The trees under it lean in, all of them, towards a piece of sky no bigger than a field." },
-        { id: "gate", name: "The Sea Gate", at: [1448, 47], how: "gate", hdg: 86, w: 46, y: [2, 86], coins: 120, hint: "The river under Lanternwell reaches the sea. So can you.", text: "Out of the dark at a hundred knots, and the whole sky at once. Wear the good sunglasses." },
+        { id: "gate", name: "The Sea Gate", at: [1496, 45], how: "gate", hdg: 86, w: 46, y: [2, 86], coins: 120, hint: "The river under Lanternwell reaches the sea. So can you.", text: "Out of the dark at a hundred knots, and the whole sky at once. Wear the good sunglasses." },
         { id: "bar", name: "The Gravel Bar", at: [850, 72], how: "land", place: "bar", coins: 150, hint: "Where the hall is widest the river has left a long bank of gravel, as flat as a runway and just as dry.", text: "Somebody has raked it. The rake is not here, and neither are they, but it was done with great care." },
         { id: "camp", name: "The Lamplighters' Camp", at: [557, 116], how: "near", r: 26, below: 22, coins: 100, hint: "Leave the aircraft on the gravel and follow the small lights upstream, on foot.", text: "Two tents and a very long rope. 'Day 19. We have stopped lighting the lamps at noon. Day 20. We have stopped going up for the night.'" },
         { id: "bats", name: "The Evening Smoke", at: [-700, -450], how: "near", r: 520, below: 620, hours: [17.7, 19.7], coins: 90, hint: "Just after sunset, smoke stands over Lanternwell, and nothing down there is burning.", text: "Not smoke. Every one of them turns left at the top. The lamplighters asked why, for a whole month, and wrote down: 'Habit.'" },
