@@ -3,6 +3,7 @@ import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, 
 import { canvas, canvasTex } from "./graphics.js";
 import { skyColor, skyUniforms, srgbOut } from "./sky.js";
 import { noiseTex } from "./sea.js";
+import { hullWater } from "./waterline.js";
 import { rng } from "../util.js";
 import { SKYLIGHT } from "./sky.js";
 import { ac, noiseBed } from "../audio.js";
@@ -83,8 +84,11 @@ function waterMaterial(V) {
     const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(max(hot, tar).oneMinus());
     const foam = clamp(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), 0, 0.96);
     c = mix(c, vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6))), foam);
+    // round a floating hull, as on the sea
+    const hull = hullWater(noiseTex, dist), wl = max(hull.x, hull.y);
+    c = mix(mix(c, vec3(0.02, 0.05, 0.07), hull.y), vec3(0.91, 0.95, 0.98).mul(amb.mul(0.8).add(sunHere.mul(0.6))), hull.x);
     const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c.min(mix(float(1.15), float(0.86), hot))), opacityNode: clamp(max(see, max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
+    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c.min(mix(float(1.15), float(0.86), hot))), opacityNode: clamp(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);

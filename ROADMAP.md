@@ -29,6 +29,10 @@ trees were half as bright as the near ones. The card is now half round by its ow
 the near trees' leaves do, and mirrors half as much; it reads no more pictures than before (`world/flora.js` `impostorMaterial`).
 The colours (`IMPOSTOR_GAIN.impFlat`) are measured again over five hours of the day. A new check looks at Balanced morning and evening.
 
+## The Tide Runner lies in the water (24 December 2026)
+
+From a little way off the flying boat looked as if it stood on the sea, though its keel was 20 cm under. Now the water shows where it meets the hull, on the sea and on lakes: a thin broken line of foam, darker water close in, and a wet edge up the hull. The foam widens as the boat gets under way and gives over to the bow wave.
+
 ## Birches and spruces look the same every time (24 December 2026)
 
 The biome trees share one leaf material, but its picture came with some of the models and as a file of its own, with another
@@ -121,6 +125,7 @@ On a phone and in the browser the player now steers and sets the power. The rest
 - **Only in Pilot and Simulation now:** the rudder bar, as the trim buttons already were. Arcade flies the rudder by itself; Q/E and the gamepad's shoulder buttons still work it. In its place the throttle is longer.
 - **The take-off run** without the old run-up against the brakes is about as long as before with it: the notch of flap makes up for the engine still spooling up.
 - **The flight model is untouched,** and so are the golden flights: only what the pilot would have set is new. Flight tests in `tests/auto.js`.
+
 ## Things to come upon (23 December 2026)
 
 Islands with somebody's traces on them, and small life on their shores. Nothing to collect, no missions: only to fly past, look at and wonder about.
