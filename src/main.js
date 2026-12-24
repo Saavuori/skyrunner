@@ -13,7 +13,7 @@ import { VC } from "./render/vclouds.js";
 import { SC } from "./render/solidclouds.js";
 const _sv = new THREE.Vector3();
 import * as devmode from "./devmode.js";
-import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
+import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaTrailBreak, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
@@ -163,6 +163,7 @@ function farView() {
 // The aircraft on the water or low over it, from the same sea: the floats' wake (a trail of foam that widens behind,
 // stronger the faster) and the spray off their bows, flung up where they meet the waves; and the air a low pass
 // blows down onto the water (the propeller's wash now; a rotor's downwash would call seaRing and seaTrail the same).
+let lowTip = 0; // the side of the wing tip that runs low over the water (1, -1), 0: none
 let sprayAcc = 0, heardT = 0, coast = 0;
 const _sp = new V3(), _sf = new V3(), _sr = new V3(), _sv2 = new V3();
 // What the sea sounds like from the camera: surf where a coast is near (land and water both within 160 m), louder
@@ -216,10 +217,27 @@ function waterFrame(dt) {
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
             emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
         }
-    } else if (lake === null && pos.y < 14 && V > 12) {
-        // a low pass: the wash ruffles a streak of water behind, and lifts a little mist when very low
-        const s = (1 - pos.y / 14) * (0.35 + 0.65 * st.rpm);
-        if (s > 0.12) seaTrail("wash", pos.x - _sf.x * 3, pos.z - _sf.z * 3, 2.2, 1.3, 0.55 * s);
+    } else if (lake === null && pos.y < 18 && V > 12) {
+        // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
+        // water, a narrow streak runs under that tip instead; and a tip that cuts a wave throws it up (physics.js brush)
+        _sp.set(5.1 * SP.span, 0.7, 0.5).applyQuaternion(q); _sr.set(-5.1 * SP.span, 0.7, 0.5).applyQuaternion(q);
+        const side = _sp.y < _sr.y ? 1 : -1, t = side > 0 ? _sp : _sr, low = t.y; t.add(pos);
+        const sea = seaHeight(groundAt, t.x, t.z, seaT), over = t.y - sea, cut = st.tipT > 0 && st.tipClear < 0.02;
+        const was = lowTip; lowTip = cut || low < -1 && over < (was ? 3.6 : 2.4) ? side : 0;
+        if (lowTip) {
+            if (was !== lowTip) seaTrailBreak(t.x, t.z);
+            seaTrail(cut ? "plane" : "wash", t.x, t.z, cut ? 0.7 : 1.1, 1.3, cut ? 1 : 0.85 * clamp(1 - over / 4.5, 0, 1));
+            sprayAcc += cut ? dt * 90 : 0;
+            while (sprayAcc >= 1) {
+                sprayAcc -= 1; const r = Math.random();
+                _sv2.set(vel.x * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6, 2 + 0.09 * V * (0.5 + r), vel.z * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6); _sf.copy(t); _sf.y = sea + 0.15;
+                emit(_sf, { n: 1, color: "#ffffff", vel: _sv2, size: 0.25 + 0.3 * r, grow: 1.6, life: 0.7, spread: 0.3, up: 0, speed: 0.8, opacity: 0.5 });
+            }
+        } else {
+            const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
+            if (was) seaTrailBreak(x, z);
+            if (s > 0.1) seaTrail("wash", x, z, 3.2, 1.3, Math.min(1, s));
+        }
     }
 }
 function frame(now) {

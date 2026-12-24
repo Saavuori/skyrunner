@@ -850,7 +850,17 @@ const SCENES = [
     { name: "135-float-run", run: () => { const s = __sky; SH.afloat({ wind: 4, wx: "fair", kt: 38, yaw: 0.6, thr: 0.5, secs: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.3, dist: 26 }); for (let i = 0; i < 50; i++) { s.st.thr = 0.5; SH.frames(1); } SH.quiet(); } },
     // golden hour, low over the sea towards the sun: its glitter follows the waves' own slopes
     { name: "136-sea-glitter", run: () => { const s = __sky; s.clock = 17.2; s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.frames(2); const d = s.sea.sunDir(); SH.over(0, 2500, 24, Math.atan2(-d.x, -d.z), 70); SH.fly(1); SH.quiet(); } },
+    // whitecaps in showers from 15 and 60 m: thin, drawn out along the wind, no cut-out edges
+    ...[["140-whitecaps-15m", 15], ["141-whitecaps-60m", 60]].map(([name, up]) => ({ name, arg: { up }, run: ({ up }) => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("showers"); s.setWind(10, 0.6); SH.frames(2); SH.over(0, 2500, up, 0.9, 70); SH.fly(1); SH.quiet(); } })),
     // the breeze of 131 on Balanced (the phone setting): the flat sea, shaded by the same waves
+    // a low pass: level at 3 m, then banked with the right wing tip in the wave tops
+    ...[["138-low-pass", 0, 3], ["139-wing-tip", -0.7, -0.25]].map(([name, bank, over]) => ({ name, arg: { bank, over }, run: ({ bank, over }) => {
+        const s = __sky, st = s.st, E = Object.getPrototypeOf(s.camera.rotation).constructor; s.clock = 11; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.over(0, 2500, 20, 0, 75); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.35, pitch: 0.3, dist: 24 });
+        for (let i = 0; i < 100; i++) {
+            const z = 2500 - i * 38 / 60, r = 5.1 * s.SP.span; st.q.setFromEuler(new E(0.03, 0, bank, "YXZ")); st.vel.set(0, 0, -38); st.w.set(0, 0, 0); st.tipT = 0; st.thr = 0.7;
+            const t = bank ? st.pos.clone().set(r, 0.7, 0.5).applyQuaternion(st.q) : st.pos.clone().set(0, 0, 0); st.pos.set(0, s.sea.height(t.x, z + t.z) + over - t.y, z); SH.frames(1);
+        }
+        SH.quiet(); } })),
     { name: "137-sea-breeze-balanced", run: () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); SH.afloat({ wind: 6, wx: "fair", kt: 10, thr: 0.3, yaw: 2.2, secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.07, dist: 16 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.3; SH.frames(1); } SH.quiet(); s.save.gfx = "high"; s.applyGfx(); } },
     // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
     // leaves the game on Balanced
@@ -956,7 +966,7 @@ const SCENES = [
             await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
             // (and in the Sky Runner, after the flying boat's)
             if (!/tide|jet/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide" || s.save.plane === "jet") { s.save.plane = "runner"; s.spec(); s.dress(); } });
-            await page.evaluate(`(${sc.run.toString()})()`);
+            await page.evaluate(`(${sc.run.toString()})(${JSON.stringify(sc.arg ?? null)})`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it
             await page.evaluate(async () => { const s = window.__sky; if (s.sceneryReady) { await s.sceneryReady(60000); SH.frames(1); } });
