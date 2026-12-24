@@ -128,4 +128,4 @@ function judge(o, check) {
     check("the Floats upgrade does nothing to a flying boat", o.floats.same && !o.floats.fits && o.floats.other, J(o.floats));
 }
 module.exports = { fly, judge };
-if (require.main === module) console.log("run by tests/flight.test.js");
+if (require.main === module) require("./jet.js").alone("tide", fly, judge);   // node tests/tide.js [--gpu]

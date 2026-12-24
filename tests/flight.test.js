@@ -3335,7 +3335,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
-        { const { fly, judge } = require("./tide.js"); judge(await page.evaluate(fly), check); }
+        { const { fly, judge } = require("./tide.js"); await page.evaluate(async () => { await window.__sky.wantModels("tide"); }); judge(await page.evaluate(fly), check); }
         // the jet: its warning low and slow, its stick, turbine, brakes and folding wheels (tests/jet.js)
         { const { fly, judge } = require("./jet.js"); judge(await page.evaluate(fly), check); }
         // the Loop Runner: its rolls, loops and spins (tests/loop.js)
