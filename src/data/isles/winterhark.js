@@ -32,7 +32,7 @@ export default {
         { op: "plate", x: -230, z: 1400, r: 150, ease: 150, h: 4 }, { op: "plate", x: -220, z: 1680, r: 175, ease: 150, h: 4.4 }, { op: "plate", x: -210, z: 1960, r: 150, ease: 150, h: 4 },
         // where the three waters come down, sheer
         { op: "cut", path: [[-474, 1640, 6, 14], [-420, 1640, 5, 22]], wall: 14 }, { op: "cut", path: [[1172, 2280, 2, 18], [1090, 2280, -2, 28], [1010, 2280, -5, 34]], wall: 14 }, { op: "cut", path: [[742, -20, 2, 10], [690, -20, -2, 16], [640, -20, -5, 20]], wall: 14 },
-        { op: "glacier", front: -1971.1, bulge: 30, deep: 14, path: [[-60, -1900, 44, 780], [-60, -2400, 74, 780], [-40, -2900, 150, 800], [-20, -3300, 262, 860], [0, -3700, 372, 900], [20, -4200, 440, 900], [0, -4900, 470, 800]] },
+        { op: "glacier", front: -1971.1, bulge: 30, deep: 14, path: [[-60, -1900, 34, 780], [-60, -2400, 68, 780], [-40, -2900, 150, 800], [-20, -3300, 262, 860], [0, -3700, 372, 900], [20, -4200, 440, 900], [0, -4900, 470, 800]] },
     ],
     rivers: [
         { id: "thread", name: "the Loose Thread's water", depth: 1.2, wall: 0.5, bank: 12, path: [[-1750, 1695, 428, 4], [-1200, 1655, 321, 6], [-800, 1640, 303, 6], [-535, 1640, 291, 7]] },
@@ -58,7 +58,7 @@ export default {
     // the ice in the water (the Quest build's IceView): front: a row of `n` pieces `step` m apart along x, the first's middle at `at`; kinds: which; mid: how much taller in the middle; towers: broken ice behind its edge. bergs:
     // [kind, x, z, turned, scale], aground: they stand still. floes: n of them within r of (x, z), none in the lanes [x, z, bearing, length, half width]
     ice: {
-        front: { at: [-740, -1927.2], step: 80, kinds: "acabacabcacbaacbab", mid: 1.62, towers: 74 },
+        front: { at: [-740, -1927.2], step: 80, kinds: "acabacabcacbaacbab", mid: 1.62, towers: 170 },
         bergs: [["arch", 190, 520, 12, 1.15], ["table", 640, 2700, 74, 1.1], ["spire", -440, -560, 40, 1.2], ["rolled", 130, -250, 200, 1.1], ["table", 220, 3700, 21, 0.85], ["spire", -640, 4450, 150, 0.9], ["rolled", 730, 1720, 320, 0.8], ["spire", 480, 1060, 250, 0.75], ["table", 150, -1080, 110, 0.7], ["rolled", -540, -1250, 80, 0.9], ["rolled", -1050, 5200, 10, 1.15],
             ["table", -1300, 5000, 35, 1.6], ["table", -380, 5230, 120, 1.7], ["spire", -110, 4720, 80, 1.5], ["rolled", -880, 4720, 200, 1.3], ["table", 10, 4250, 155, 1.2], ["spire", -980, 4080, 10, 0.9], ["rolled", -330, 3480, 95, 0.8], ["table", 470, 3330, 60, 1], ["spire", -270, 2960, 300, 1.1], ["rolled", 160, 3020, 30, 0.7], ["spire", 850, 2330, 190, 1], ["rolled", 60, 2350, 140, 0.6], ["table", 790, 1290, 15, 0.9], ["spire", -570, -60, 310, 1], ["table", 50, -130, 50, 0.9], ["rolled", -640, -420, 170, 0.9], ["spire", 320, -620, 20, 0.9], ["table", -390, -800, 140, 0.8], ["rolled", -50, -660, 250, 0.6], ["spire", -590, -960, 75, 0.7], ["rolled", 390, -960, 220, 0.8], ["table", 430, -1330, 165, 0.7], ["spire", -60, -1440, 120, 0.6], ["rolled", 280, -1500, 45, 0.55], ["rolled", -340, -1540, 300, 0.6], ["spire", -650, -1530, 200, 0.6], ["rolled", 210, -1740, 10, 0.45], ["spire", 520, -1660, 260, 0.5], ["rolled", -470, -1730, 130, 0.45]],
         floes: [{ at: [-80, -1350], r: 640, n: 170 }, { at: [-60, -200], r: 580, n: 90 }, { at: [250, 1000], r: 560, n: 60 }, { at: [400, 2300], r: 560, n: 80 }, { at: [-100, 3800], r: 640, n: 80 }, { at: [-700, 4900], r: 700, n: 60 },
