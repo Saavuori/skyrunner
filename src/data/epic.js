@@ -30,6 +30,9 @@
 //     table      ring [bearing, radius, height]: a plateau with a sheer edge, `wall` m a metre, over a scree slope
 //     ridge      path [x, z, height, half width]: a crest along it
 //     cut        path [x, z, floor, half width]: a canyon or a sea channel, walls rising `wall` m a metre
+//     atoll      ring [bearing, the reef's outer edge, how high its banks stand]: reef and sandbanks round a lagoon `deep` m deep, bank [how far in
+//                from the edge, half width], hole [x, z, radius]: a deep round one, lane [x, z, bearing, length, half width]: no coral in it
+//     isles      steep green isles in shallow water, at: [x, z, radius, height] each
 //     plate      the ground brought to `h` within r m, eased out over `ease` m
 //     horn with crag   the same, weathered: arms [bearing, how far that side reaches], gully and fine: how deep the great and the small
 //                gullies are, ledge [how far apart in height, how much where bare, how much where soft], cap: the height its slopes
@@ -49,16 +52,19 @@
 //                are places of their own. oneWay: 1 or -1: only ever landed on along (1) or against (-1) its heading,
 //                because of the ground at the far end, and taken off from the other way
 //   solids       rock that no height field can hold (arches, roofs, overhangs): each becomes chains of balls (world/epic.js
-//                partsOf: chain, vault, ledge), and the mesh and the collision are both made from those
+//                partsOf: chain, vault, ledge, islet; melt: how far (m) the chains run into each other), and the mesh and the collision are both made from those
 //   woods        what grows: slope [full, none]: the ground's normal (its up part) at which the forest is whole and gone;
 //                line [full, none]: the same by height (m); glades [x, z, r]: open ground; giants: the share of trees that
 //                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants];
 //                plains [x, z, r]: open grassland where thickets and lone trees stand, clear of the haunts and the trails
-//   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
+//   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns; water: true: what swims in a lake)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
 import emberhorn from "./isles/emberhorn.js";
+import stillwater from "./isles/stillwater.js";
+import palesand from "./isles/palesand.js";
+import skyglass from "./isles/skyglass.js";
 
 export const VERSION = 4;
 
@@ -535,6 +541,9 @@ export const ISLES = [
         ],
     },
     emberhorn,
+    stillwater,
+    palesand,
+    skyglass,
 ];
 
 // What each graphics tier may spend on an authored island (world/epicland.js; distances in metres):

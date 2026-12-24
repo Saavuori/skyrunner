@@ -304,6 +304,19 @@ longnecks with young, two big herds of callers and one at the nests, two of ring
 dawnrunners, one cinderjaw, nine skysails, three merenecks. A Balanced phone draws 55% of each. Veilcrown has one family of
 longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word of what it is.
 
+## The light islands
+
+Three islands with few plants (`src/data/isles/`). They are marked `held`: the tools and tests see them, the browser game does not have them yet.
+Each has six finds.
+
+- **Stillwater** (`stillwater.js`): a ring of reef and sandbanks round calm water, with a round hole 320 m across. Thirty islets
+  undercut by the sea are six shapes, turned and sized. The closed lake's bed must lie above the sea (level minus depth over 0), or the sea shows in it.
+- **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line
+  beyond which plants grow, here a narrow belt on the west shore.
+- **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
+
+`life` entries that move `still` are fixed things (cactuses, fence posts, heaps of salt); `line` puts each one so far from the last.
+
 ## Order of building
 
 1. Veilcrown (built): the data model, tools, inland water, finds, atlas.
