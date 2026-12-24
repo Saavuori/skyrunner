@@ -374,6 +374,14 @@ function helpers() {
             for (let i = 0; i < secs * 60 && !(i > 900 && near() < 7 && s.sealife.W.agents.some(a => !a.gone && a.shot === "surface" && a.frame / a.clip.frames > 0.4 && Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z) < 11)); i++) { this.frames(1); if (i % 8 === 0) await new Promise(r => setTimeout(r, 2)); }
             this.quiet(); console.log(`nearest dolphin ${near().toFixed(1)} m from the boat`);
         },
+        // from its seat: the dolphin that comes to look at the pilot, its head out of the water
+        async seaLook() {
+            await this.seaBoat({ secs: 20 }); const s = window.__sky, st = s.st, I = () => s.sealife.V.isle, one = () => s.sealife.W && s.sealife.W.agents.find(a => !a.gone && a.peek === 1);
+            for (let i = 0, up = 0; i < 90 * 60 && up < 90; i++) { this.frames(1); if (one()) up++; if (i % 8 === 0) await new Promise(r => setTimeout(r, 2)); }
+            const a = one(); if (!a) { console.log("no dolphin looked"); return; }
+            s.freeCam = { pos: st.pos.clone(), at: st.pos.clone(), fov: 45 }; s.freeCam.pos.y += 1.6; s.freeCam.at.set(a.x + I().X, a.sea + 0.5, a.z + I().Z); const to = s.freeCam.at.clone().sub(s.freeCam.pos); to.y = 0; s.freeCam.pos.addScaledVector(to.normalize(), 1.6);
+            this.frames(2); this.quiet(); console.log(`a dolphin looks from ${Math.hypot(a.x + I().X - st.pos.x, a.z + I().Z - st.pos.z).toFixed(1)} m`);
+        },
         // beside one of the big lizards, as beside() but on Home Key too (key "home") and as low as a crouching visitor; foot: someone
         // stands `foot` m in front of its nose, for `wait` s before the picture; clip: what it is doing in the picture, `frame` of the
         // way through; aim as [m to its left, up, ahead] of its middle
@@ -830,6 +838,7 @@ const SCENES = [
     { name: "292-dolphin-breath", run: () => SH.sea("home.sea.dolphin", 1, [2.4, 1.1, 1.8], { aim: [0, 0.05, 0.2], clip: "surface", frame: 0.45, fov: 55 }) },
     { name: "293-dolphins-30m", run: () => SH.sea("home.sea.dolphin", 0, [18, 30, -12], { aim: [0, 0, -2], deep: 0.8, fov: 45 }) },
     { name: "294-dolphins-boat", run: () => SH.seaBoat() },
+    { name: "294b-dolphin-looks", run: () => SH.seaLook() },
     { name: "295-humpback-blow", run: () => SH.sea("veilcrown.sea.humpback", 0, [22, 2.2, 12], { aim: [0, 1.5, 2], clip: "blow", frame: 0.4 }) },
     { name: "296-humpback-flukes", run: () => SH.sea("veilcrown.sea.humpback", 0, [16, 2.5, -20], { aim: [0, 1.5, -3], clip: "dive", frame: 0.55 }) },
     { name: "297-humpback-breach", run: () => SH.sea("veilcrown.sea.humpback", 0, [34, 2.5, 14], { aim: [0, 4, 0], clip: "breach", frame: 0.42 }) },

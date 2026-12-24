@@ -21,6 +21,12 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Dolphins that look at you, and seen from the air (24 December 2026)
+
+- **One comes to look.** Lie still on the water in a floatplane or the flying boat, and now and then a dolphin comes to where you look, ahead and to the open side, stands with its head out of the water for some seconds and looks at you (`src/life/pods.js`).
+- **Seen from above.** A school just under the surface had nearly the water's own colour. Backs are paler now and the rim a little darker, for the whales too (`deepSkin` in `src/life/wetskin.js`), and a dolphin near the surface leaves a small swirl on it now and then (`src/life/opensea.js`).
+- **Pictures:** `294b-dolphin-looks` in `tests/shots.js`; the schools from above are 293 and 304, the blue whale 305.
+
 ## The Haul Runner: a freighter with four engines (24 December 2026)
 
 A big aeroplane that is heavy and steady and still lands on grass, free to choose: 139 kt, about 1,680 ft/min, off the ground in

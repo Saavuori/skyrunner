@@ -64,6 +64,8 @@ function spot(a, W, on, out) {
 function waterline(a, W) { const q = W.pose(a), up = a.sea - a.y - q.mid, on = up > 0 === q.nose > q.mid, rise = (on ? q.nose : q.tail) - q.mid; return Math.abs(rise) < 0.01 ? 0 : Math.min(0.95, Math.max(0, up / rise)) * a.k.length_m * 0.5 * (on ? 1 : -1); }
 function wet(W, isle, eye, events, dt) {
     const X = isle.X, Z = isle.Z, some = tierOf().spray / SEA_LIFE.tiers.high.spray, wind = [-Math.sin(SEAS.from) * SEAS.U * 0.5, Math.cos(SEAS.from) * SEAS.U * 0.5], num = n => Math.max(1, Math.round(n * (0.4 + 0.6 * some)));
+    // a dolphin just under the surface now and then leaves a small swirl on it
+    for (const a of W.agents) if (!a.gone && !a.k.whale && a.v > 1.5 && a.sea - a.y - W.pose(a).mid < 1.1 && Math.random() < dt / 5.4 && Math.hypot(a.x - eye.x, a.z - eye.z) < 700) seaRing(a.x + X, a.z + Z, 0.3, 0.5, 0.3, 0.5);
     for (const e of events) {
         const a = e.a, w = a.k.whale, s = a.size, d = Math.hypot(a.x - eye.x, a.z - eye.z), L = a.k.length_m * s; if (d > (w ? 3500 : 700)) continue;
         const fx = Math.sin(a.hd), fz = Math.cos(a.hd);
