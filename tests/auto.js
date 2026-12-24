@@ -66,8 +66,8 @@ function fly() {
         }
         return Object.assign(r, { kt: td && td.kt, flap: td && td.flap, m: td && along() - td.x, stopped: st.vel.length() < 1.05, left: rw.len / 2 - along(), flips, rate, nose: low * 57.3, state: s.state });
     }
-    out.off = ["runner", "bush", "tide", "twin", "jet"].map(p => ({ p, ...takeoff(p) }));
-    for (const p of ["runner", "bush", "tide", "twin", "jet"]) out.land[p] = land(p);
+    out.off = ["runner", "bush", "tide", "twin", "jet", "loop", "swift", "wind", "haul"].map(p => ({ p, ...takeoff(p) }));
+    for (const p of ["runner", "bush", "tide", "twin", "jet", "loop", "swift", "wind", "haul"]) out.land[p] = land(p);
     out.land.grass = land("runner", { surf: "grass" }); out.land.firm = land("runner", { surf: "gravel", vs: 2.4 });
     out.go = ["runner", "twin"].map(p => ({ p, ...land(p, {}, "go") }));
     // parked across the grades strips have: a minute at idle, then a little power, taxiing, and the throttle closed again
@@ -77,6 +77,15 @@ function fly() {
         st.thr = 0.45; brakes = 0; let v = 0; for (let i = 0; i < 480; i++) { tick(0, steer()); v = st.vel.length(); } const taxi = brakes;
         st.thr = 0; let n = 0; while (st.vel.length() > 0.3 && n++ < 1200) tick(0, steer());
         return { grade, moved, v, taxi, stop: n / 60, why: why() };
+    });
+    // the glider with its engine off: a minute of sailing over the open sea stays clean; in line with a runway and high, it comes down on it
+    const sail = (x, y, z, dx, dz, kt) => { st.pos.set(x, y, z); st.q.setFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.atan2(-dx, -dz)); st.vel.set(dx * kt / KT, 0, dz * kt / KT); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.thr = st.rpm = 0; st.furl = 1; st.shut = 9; st.ias = kt / KT; s.autoReset(true); st.flapPos = 0; s.meas.kind = "air"; };
+    const nose = kt => (cl((st.ias - kt / KT) * 0.03 * 5) / 5 - 0.03 - pitch()) * 4 - 1.5 * st.w.x;
+    { strip("wind"); sail(rw.x + 9000, 300, rw.z + 9000, 0, -1, 47); let m = 0; for (let i = 0; i < 3600; i++) { tick(nose(47), -3 * roll()); m = Math.max(m, st.flapPos, st.spoilPos); } out.sail = { most: m, sink: (300 - st.pos.y) / 60, why: why() }; }
+    out.glide = [[1200, 90], [900, 120]].map(([D, up0]) => {
+        strip("wind"); const d = rw.len / 2 + D, fx = rw.dx * up, fz = rw.dz * up; sail(rw.x - fx * d, rw.elev + up0, rw.z - fz * d, fx, fz, 50); let td = null, air = 0;
+        for (let i = 0; i < 60 * 150; i++) { const h = st.pos.y - level() - 1; tick(td ? 0 : h > 4 ? nose(50) : -0.24 * (st.vel.y + 0.6) - 1.2 * st.w.x + 0.05, td ? steer() : wings()); if (!td) air = Math.max(air, st.spoilPos); if (why()) return { why: why() }; if (!td && st.wheels > 0) td = along() + rw.len / 2; if (td !== null && (s.state !== "fly" || st.vel.length() < 0.3)) break; }
+        return { air, td, end: along() + rw.len / 2, len: rw.len };
     });
     // on the water: no brakes, whatever the throttle does
     { strip("tide"); const is = s.island(0); let r = 1500; const z = is.z; while (r < 6000 && s.groundAt(is.x + r, z) > -12) r += 100; const x = is.x + r + 300; st.pos.set(x, 1.1, z); st.vel.set(0, 0, 0); st.q.set(0, 0, 0, 1); st.wheels = 0; st.airT = 0; st.gear = st.gearTo = 0; s.autoReset(true); brakes = 0;
@@ -104,8 +113,9 @@ function judge(o, check) {
     check("a touch-and-go rolls on: power lets the brakes go", o.go.every(q => !q.why && q.off && q.gone <= 2 && q.flap < 1.2), o.go.map(q => `${q.p}: ${q.why || `braked ${f(q.braked / 60)} s, then ${q.gone} frames with power, ${f(q.h, 0)} m up 8 s later`}`).join("; "));
     check("parked at idle it stays put on any slope, and taxies on a little power", o.hold.every(q => !q.why && q.moved < 0.3 && q.v > 1.5 && q.taxi <= 1 && q.stop < 8), o.hold.map(q => `${f(q.grade * 100)}%: ${f(q.moved, 2)} m in a minute, ${f(q.v)} m/s, stopped in ${f(q.stop)} s${q.why ? ", " + q.why : ""}`).join("; "));
     check("no brakes on the water, no flaps in the cruise", !o.water.why && o.water.afloat > 0 && o.water.brakes === 0 && !o.cruise.why && o.cruise.flap === 0, `${o.water.why || o.cruise.why || ""}afloat ${o.water.afloat}, ${f(o.water.v)} m/s, braked ${o.water.brakes} frames; ${f(o.cruise.kt, 0)} kt at 180 m: flap ${f(o.cruise.flap, 2)}`);
+    check("the glider sails clean, and its air brakes bring it down on the runway", !o.sail.why && o.sail.most < 0.05 && o.sail.sink < 1.5 && o.glide.every((q, i) => !q.why && q.air > (i ? 0.5 : 0.03) && q.td > 20 && q.end < q.len - 40), `${o.sail.why || `most flap or brake ${f(o.sail.most, 2)}, sinking ${f(o.sail.sink)} m/s`}; ${o.glide.map(q => q.why || `air brakes at most ${f(q.air, 2)}, down ${f(q.td, 0)} m past the threshold, stopped at ${f(q.end, 0)} of ${f(q.len, 0)}`).join("; ")}`);
     const [a, b, c] = o.same, d = (p, q) => Math.max(...p.p.map((v, i) => Math.abs(v - q.p[i])), Math.abs(p.flap - q.flap), Math.abs(p.set - q.set));
     check("the automatic flaps and brakes are the same at 30, 60 and 144 fps", !o.same.some(q => q.why) && d(a, b) < 1e-6 && d(a, c) < 1e-6, o.same.some(q => q.why) ? o.same.map(q => q.why).join() : `${f(d(a, b), 9)} and ${f(d(a, c), 9)} apart, flap ${f(a.flap, 2)} at ${f(a.kt, 0)} kt`);
 }
 module.exports = { fly, judge };
-if (require.main === module) console.log("run by tests/flight.test.js");
+if (require.main === module) require("./jet.js").alone("wind", fly, judge);   // node tests/auto.js [--gpu]

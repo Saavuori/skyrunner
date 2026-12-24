@@ -7,7 +7,7 @@ import { TYPE_NAMES, byId, rwLocal } from "./world/islands.js";
 import { SURF, approachKt, land } from "./world/jobs.js";
 import { appr, landingSense, rwyNum, slopeRules, stripText } from "./world/beacons.js";
 import { visKm, wx } from "./world/weather.js";
-import { airAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
+import { airAt, risingAt, applySky, clock, isNight, setClock } from "./world/daytime.js";
 import { CHARTED, SIGHTED, bearing, compass, followClue, level, newSurvey, survey } from "./discovery.js";
 import { trackFound, trackPoint } from "./tracks.js";
 import { atHome, toHome } from "./world/origin.js";
@@ -31,7 +31,7 @@ import { seaLifeAt } from "./life/opensea.js";
 
 // ---------- per-frame game logic ----------
 export let hinted = -1, offMsgT = 0;
-let starveWarned = false;
+let starveWarned = false, sailTold = false;
 // the crosswind on the approach, as a sentence: only when it is strong enough to matter
 function crossText(t) {
     const xw = windOn(t.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944);
@@ -131,10 +131,10 @@ function flightStep(h) {
     const air = airAt(st.pos), rough = 1 + 1.2 * air.rain;
     const gust = 1 + (noise(st.t * 0.35, 11) - 0.5) * 0.7 * (wx.gust / 0.7) * rough, wdir = wind.from + (noise(st.t * 0.2, 27) - 0.5) * 0.35;
     const shear = clamp(0.45 + st.pos.y / 60, 0.45, 1), ws = wind.spd * gust * shear;
-    windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + air.up, Math.cos(wdir) * ws + air.oz);
+    windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + (SP.sail ? risingAt(st.pos) : air.up), Math.cos(wdir) * ws + air.oz);
     st.turb = air.turb;
     if (air.cell && air.rain > 0.3 && !air.cell.warned) { air.cell.warned = true; flash("Rain shower", "Sinking air and bumps under the shower, and gusts blowing out of it near the ground. Keep your speed up and add power if you sink.", 5); }
-    if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
+    if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
     if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
@@ -189,6 +189,7 @@ export function gameTick(dt) {
     if (n) missionTick(n * STEP);
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
     else if (st.feed > 0.95) starveWarned = false;
+    if (SP.sail && st.furl === 1 && !sailTold && st.airT > 5) { sailTold = true; flash("Engine off", "Now you are sailing: look for rising air along the hills and under the white clouds. Open the throttle and the engine starts again.", 6); }
     const V = st.vel.length();
     // take-off run: from where the wheels start rolling to where they leave the ground for good
     if (st.wheels > 0) {

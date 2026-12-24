@@ -57,7 +57,7 @@ export function jetAngle(E, M, lift, add, f, up) {
     const air = clamp((n * W / Math.max(lift, 1) - add - 0.25) / 5, -0.13, Math.max(top, 0));
     return ground + (air - ground) * st.law;
 }
-const heightOver = () => st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z)) - SP.jet.ride;
+const heightOver = () => st.pos.y - Math.max(0, groundAt(st.pos.x, st.pos.z)) - SP.body.ride;
 // Low and slow with the engine down: a turbine needs seconds to answer, so st.warn comes on before the speed is too low to
 // save, from where the speed will be in W.lead s at the rate it is falling. W.slow: the speed that is too low, as a share of
 // the stall's for the flaps set. A steady glide with the engine down can also sink too fast to stop in the height left:
@@ -75,9 +75,9 @@ export function warnStep(dt, V, wheels, stall) {
 // st.law's step: over to the air's rule in J.ease s, back on the wheels in a fifth of it
 export function lawStep(dt, wheels) { st.law = clamp((st.law || 0) + (wheels > 0 ? -5 : 1) * dt / SP.jet.ease, 0, 1); }
 // The wheels see to themselves: away above W.up m/s, out again below W.down or near the ground, always out on it. Only
-// what is drawn (st.gear, 1 down to 0 up): the flight model's wheels are always there, so nobody can land without them.
+// what is drawn, and on a propeller aircraft their drag (st.gear, 1 down to 0 up): the flight model's wheels are always there, so nobody can land without them.
 export function wheelsStep(dt) {
-    const W = SP.jet.wheels, V = st.ias;
+    const W = SP.body.wheels, V = st.ias;
     if (st.wheels > 0 || V < W.down || heightOver() < W.low) st.gearTo = 1; else if (V > W.up) st.gearTo = 0;
     st.gear = clamp(st.gear + clamp(st.gearTo - st.gear, -dt / W.time, dt / W.time), 0, 1);
 }

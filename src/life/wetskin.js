@@ -33,11 +33,14 @@ export function deepSkin(m, own, Nv, sea) {
     // the light the waves gather and spread, and the surface's own sheen between it and the eye
     const dapple = texture(noiseTex, P.xz.add(V.xz.div(max(V.y, 0.3)).mul(d)).mul(0.11).add(vec2(wetU.t.mul(0.021), wetU.t.mul(0.013)))).r.toVar();
     const light = dot(Nv, normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz)).mul(0.3).add(0.3).mul(dapple.mul(1.1).add(0.45)).mul(day);
-    const seen = own.mul(through(way.add(d))).mul(light), c = mix(water.mul(0.7), seen.add(water.mul(0.25)), exp(way.mul(-0.16)));
+    // from the air a back near the surface shows paler than the deep water round it, as it does in life, a dark skin the most (or a dolphin would be the water's own colour), its rim a little darker
+    const to = dot(Nv, normalize(cameraViewMatrix.mul(vec4(V, 0)).xyz)).clamp(0, 1).toVar(), air = smoothstep(8, 22, dist).toVar(), skin = mix(own, own.mul(0.5).add(vec3(0.07, 0.088, 0.104)), air);
+    const pale = air.mul(exp(way.mul(-0.2))).mul(5).add(1.2).mul(mix(float(0.42), float(1), smoothstep(0.15, 0.65, to)));
+    const seen = skin.mul(through(way.add(d))).mul(light).mul(pale), c = mix(water.mul(0.7), seen.add(water.mul(0.25)), exp(way.mul(-0.16)));
     const low = pow(max(V.y, 0).oneMinus(), 4), fog = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate());
     // its outline softens the more water is over it
-    const soft = mix(float(1), smoothstep(0, 0.75, dot(Nv, normalize(cameraViewMatrix.mul(vec4(V, 0)).xyz)).clamp(0, 1)), way.div(4).add(0.3).clamp(0, 1));
+    const soft = mix(float(1), smoothstep(0, 0.6, to), way.div(7).add(0.1).clamp(0, 1));
     m.colorNode = c;
-    m.opacityNode = exp(way.mul(-0.13)).mul(0.84).mul(dapple.mul(0.5).add(0.72)).mul(soft).mul(smoothstep(0, 0.07, d)).mul(low.oneMinus()).mul(fog).mul(smoothstep(0.05, 0.3, V.y));
+    m.opacityNode = exp(way.mul(-0.1)).mul(0.94).mul(dapple.mul(0.5).add(0.72)).mul(soft).mul(smoothstep(0, 0.07, d)).mul(low.oneMinus()).mul(fog).mul(smoothstep(0.05, 0.3, V.y));
     return m;
 }

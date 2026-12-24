@@ -93,6 +93,70 @@
       "size": 391292
     },
     {
+      "id": "aircraft.loop",
+      "path": "aircraft/loop.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 738420
+    },
+    {
+      "id": "aircraft.loop.lod1",
+      "path": "aircraft/loop_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 487832
+    },
+    {
+      "id": "aircraft.swift",
+      "path": "aircraft/swift.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 662440
+    },
+    {
+      "id": "aircraft.swift.lod1",
+      "path": "aircraft/swift_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 420060
+    },
+    {
+      "id": "aircraft.haul",
+      "path": "aircraft/haul.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 1144376
+    },
+    {
+      "id": "aircraft.haul.lod1",
+      "path": "aircraft/haul_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 876432
+    },
+    {
+      "id": "aircraft.wind",
+      "path": "aircraft/wind.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 614260
+    },
+    {
+      "id": "aircraft.wind.lod1",
+      "path": "aircraft/wind_lod1.glb",
+      "kind": "gltf",
+      "required": false,
+      "version": 1,
+      "size": 371052
+    },
+    {
       "id": "env.palm_a",
       "path": "env/vegetation/palm_a.glb",
       "kind": "gltf",

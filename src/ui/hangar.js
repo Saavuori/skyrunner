@@ -169,7 +169,7 @@ export const folding = () => wantFold > 0.5;
 export function foldWings(on) { wantFold = on ? 1 : 0; }
 export function enterHangar() {
     hs.add(plane);
-    plane.position.set(0, 1.45, 0); plane.rotation.set(0, HG.yaw, 0); plane.updateMatrixWorld(true);
+    plane.position.set(0, Math.max(1.45, -(frameOf(save.plane).tyre || 0)), 0); plane.rotation.set(0, HG.yaw, 0); plane.updateMatrixWorld(true);
     // the parts at rest, the propeller still
     discMat.opacity = 0; wantFold = foldT = REST.fold = 0; poseAircraft(REST, 0); showCockpit(false);
     focus = null; preview = false; boughtT = 0; hintT = 7;

@@ -241,6 +241,9 @@ def _lod_target(nm, twin):
     return LOD_TARGET['surface']
 
 
+_lod_strip = None      # an aircraft's own: what its far copy leaves out, taken from each mesh's copy
+
+
 def build_lod1(ac):
     """a light copy: no cockpit, no upgrade parts, decimated meshes, small textures, darker glass"""
     lc_name = f'{ac}_lod1'
@@ -307,6 +310,8 @@ def build_lod1(ac):
             continue
         nm = o.name.split('.', 1)[1]
         me = c.data
+        if _lod_strip:
+            _lod_strip(me)
         me.calc_loop_triangles()
         n = len(me.loop_triangles)
         target = _lod_target(nm, twin)

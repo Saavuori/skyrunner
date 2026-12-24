@@ -4,6 +4,7 @@ import { getAsset, wantAsset, whenAsset } from "../assets.js";
 import { PM, ailL, ailR, beacon, cockpit, elev, flapL, flapR, gearPiv, landLight, plane, proc, prop, rudder, spL, spR, strobes, twinProps } from "./model.js";
 import { boat, isBoat, poseBoat } from "./boat.js";
 import { isJet, jetBody, poseJet } from "./jet.js";
+import { hasLikeness, likeness, poseLikeness, showLikeness } from "./likeness.js";
 import { cloneRig, dressRig, poseRig, rigFrom } from "./rig.js";
 import { bake, cloneBaked, unbake } from "../render/batch.js";
 
@@ -36,7 +37,8 @@ export function useModel(id) {
     const R = rigFor(id);
     if (AIR.rig && AIR.rig !== R) plane.remove(AIR.rig.root);
     AIR.rig = R;
-    proc.visible = !R && !isBoat(id) && !isJet(id); boat.visible = !R && isBoat(id); jetBody.visible = !R && isJet(id);
+    const own = !R && hasLikeness(id); showLikeness(own ? id : null);
+    proc.visible = !R && !own && !isBoat(id) && !isJet(id); boat.visible = !R && isBoat(id); jetBody.visible = !R && isJet(id);
     if (R) {
         if (R.root.parent !== plane) plane.add(R.root);
         // the landing light shines from the model's lamp, along it
@@ -46,16 +48,17 @@ export function useModel(id) {
     return R;
 }
 // the root that holds the model drawn now (what upgrades.js bakes)
-export const modelRoot = () => AIR.rig ? AIR.rig.root : boat.visible ? boat : jetBody.visible ? jetBody : proc;
+export const modelRoot = () => AIR.rig ? AIR.rig.root : boat.visible ? boat : jetBody.visible ? jetBody : likeness.visible ? likeness : proc;
 export function dressModel(lv) { if (AIR.rig) dressRig(AIR.rig, lv); }
 
 // the parts at rest: what the hangar shows
-export const REST = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0.1, 0.1, 0.1], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0 };
+export const REST = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0.1, 0.1, 0.1], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0 };
 // move the plane's parts for this frame (see poseRig in plane/rig.js for p)
 export function poseAircraft(p, dt) {
     if (AIR.rig) { poseRig(AIR.rig, p, dt); return; }
     if (boat.visible) { poseBoat(p, dt); return; }
     if (jetBody.visible) { poseJet(p); return; }
+    if (likeness.visible) { poseLikeness(p, dt); return; }
     flapL.rotation.x = flapR.rotation.x = p.flap;
     ailL.rotation.x = p.ailL; ailR.rotation.x = p.ailR;
     elev.rotation.x = p.elev; rudder.rotation.y = p.rud;
@@ -69,7 +72,7 @@ export function poseAircraft(p, dt) {
 // the cockpit's inside: the procedural one only in the cockpit view; the model's always (its glass is clear)
 export function showCockpit(on) {
     AIR.cockpitView = on;
-    cockpit.visible = on && !AIR.rig && !boat.visible && !jetBody.visible;
+    cockpit.visible = on && !AIR.rig && !boat.visible && !jetBody.visible && !likeness.visible;
     if (AIR.rig && AIR.rig.cockpit) AIR.rig.cockpit.visible = true;
     // from the seat a turning propeller is all but invisible: its blur disc (drawn for the views from outside) would
     // hang in the windscreen as a ring
