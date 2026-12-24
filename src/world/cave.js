@@ -37,8 +37,9 @@ export function makeCave(D) {
         }
         return d;
     }
-    // the rock's own unevenness: great bays, level beds, small stuff
-    const rough = (x, y, z) => 7.5 * gnoise(x / 58 + y / 97, z / 58 - y / 83, S) + 4.2 * gnoise((x - z) / 170, y / 13.5, S + 1) + 3.2 * gnoise((x + y) / 21, (z - y) / 21, S + 2);
+    // the rock's own unevenness: great bays, level beds that each stand out to a ledge at their top, small stuff
+    const beds = (x, y, z) => { const t = y / 21 + 1.2 * gnoise(x / 190, z / 190, S + 5), f = t - Math.floor(t); return (6.5 + 5 * gnoise(x / 47, z / 47, S + 6)) * (smooth(0, 0.82, f) - smooth(0.84, 1, f) - 0.45); };
+    const rough = (x, y, z) => 7.5 * gnoise(x / 58 + y / 97, z / 58 - y / 83, S) + 4.2 * gnoise((x - z) / 170, y / 13.5, S + 1) + 3.2 * gnoise((x + y) / 21, (z - y) / 21, S + 2) + beds(x, y, z);
     C.hollow = (x, y, z) => {
         let d = shape(x, y, z); if (d > 60 || d < -60) return d;
         d += rough(x, y, z);

@@ -19,9 +19,12 @@ export default {
         { op: "rough", scale: 330, amp: 26 },
         { op: "bands", step: 44, k: 0.55, above: 40 },
         { op: "rough", scale: 110, amp: 9 },
-        // the dip in the table round the second opening, and the Stair, the valley that leads down into the well
+        // the dip in the table round the second opening, and the Stair, the valley that leads down into the well: a notch in the table's edge, seen from the sea
         { op: "hollow", x: 455, z: 155, r: 60, floor: 262, wall: 0.55 },
-        { op: "cut", path: [[-2050, -1320, 318, 90], [-1700, -1040, 296, 74], [-1290, -900, 262, 84], [-980, -660, 228, 74], [-760, -495, 214, 70]], wall: 1.15 },
+        { op: "cut", path: [[-3050, -1960, 232, 170], [-2620, -1690, 250, 135], [-2250, -1430, 268, 104], [-1700, -1040, 280, 78], [-1290, -900, 262, 84], [-980, -660, 228, 74], [-760, -495, 214, 70]], wall: 1.15 },
+        // (its walls stand in steps, not in one slope)
+        { op: "rough", scale: 74, amp: 15 },
+        { op: "bands", step: 23, k: 0.6, above: 205 },
         // the way in from the sea: the scree cleared from before the gate
         { op: "cut", path: [[1452, 47, -10, 58], [1620, 40, -11, 80], [1900, 20, -13, 120], [2500, -40, -16, 200]], wall: 9 },
         // towers standing in the bay and off the north-west
@@ -44,7 +47,13 @@ export default {
             { id: "well", x: -700, z: -450, turn: 127, long: 188, wide: 130, bell: 0.26, rim: 318, foot: 120 },
             { id: "lamp", x: 455, z: 155, turn: 80, long: 92, wide: 76, bell: 0.3, rim: 262, foot: 150 },
         ],
-        stones: [[-250, -165, 52, 15], [-90, 15, 38, 12], [60, 20, 60, 17], [215, 160, 44, 13], [690, 160, 34, 11], [905, 60, 42, 12]],
+        stones: [
+            [-300, -120, 60, 17], [-272, -88, 34, 9], [-330, -140, 26, 7],   // three groups before the second opening, each on the side the way leaves free
+            [-20, -45, 60, 18], [12, -34, 40, 11], [-52, -52, 30, 8], [28, -52, 22, 6],
+            [205, 185, 58, 16], [236, 176, 36, 10], [178, 180, 28, 7],
+            [655, 88, 56, 15], [688, 76, 34, 9], [628, 92, 24, 6],   // and two over the bar
+            [900, 150, 44, 13], [928, 140, 28, 8],
+        ],
         under: {
             R: 1700,
             land: { turf: 1.6, sheer: 1.6, open: 0, knolls: 0.1 },
