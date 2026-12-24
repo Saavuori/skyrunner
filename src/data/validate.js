@@ -847,6 +847,7 @@ export function validateContent(C = CONTENT) {
             // a cave under it (world/cave.js): the hall, the shafts, what hangs in it, and its floor
             if (I.cave) {
                 const Q = I.cave, U = Q.under, k = `${w}.cave`; path(`${k}.hall`, Q.hall, 4); Q.hall.forEach((p, i) => { num(`${k}.hall[${i}][2]`, p[2], 20, 1000); num(`${k}.hall[${i}][3]`, p[3], 20, 400); });
+                if (!Array.isArray(Q.gate) || Q.gate.length !== 4) bad(`${k}.gate`, "needs 4 numbers"); else { pt(`${k}.gate`, Q.gate.slice(0, 2)); num(`${k}.gate's half width`, Q.gate[2], 20, 400); num(`${k}.gate's top`, Q.gate[3], 10, 1000); }
                 if (!Q.wells.length) bad(`${k}.wells`, "a cave needs a way to the sky"); unique(`${k}.wells`, Q.wells.map(q => q.id));
                 for (const q of Q.wells) { const m = `${k}.wells.${q.id}`; pt(m, [q.x, q.z]); num(`${m}.turn`, q.turn, 0, 360); num(`${m}.long`, q.long, 20, 600); num(`${m}.wide`, q.wide, 20, 600); num(`${m}.bell`, q.bell, 0, 2); num(`${m}.foot`, q.foot, 0, 2000); num(`${m}.rim`, q.rim, q.foot + 10, 2500); }
                 Q.stones.forEach((q, i) => { pt(`${k}.stones[${i}]`, q.slice(0, 2)); num(`${k}.stones[${i}]'s length`, q[2], 5, 200); num(`${k}.stones[${i}]'s radius`, q[3], 2, 60); });
