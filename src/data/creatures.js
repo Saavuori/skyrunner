@@ -147,7 +147,7 @@ export const SEA_LIFE = {
 export const NEARBY = [
     {
         island: 0, seed: 640,
-        haunts: { southbeach: { at: [-157, 353], r: 20, do: "rest" }, eastbeach: { at: [249, -355], r: 20, do: "rest" }, bungalow: { at: [56, -440], r: 20, do: "rest" } },
+        haunts: { southbeach: { at: [-157, 353], r: 20, do: "rest" }, eastbeach: { at: [249, -355], r: 20, do: "rest" }, bungalow: { at: [58, -432], r: 20, do: "rest" } },
         perches: [
             { id: "searock", at: [-156.7, 356.9], hd: 0.39 }, { id: "searock", at: [-151.6, 357.2], hd: 1.9 }, { id: "searock", at: [-163.5, 358.4], hd: -0.8 },
             { id: "driftlog", at: [248.4, -361.5], hd: 3.31 }, { id: "driftlog", at: [254, -348.6], hd: 3.75 },
@@ -155,7 +155,7 @@ export const NEARBY = [
         herds: [
             { species: "iguana_shore", n: 7, haunts: ["southbeach"], stay: true },
             { species: "iguana", n: 5, haunts: ["eastbeach"], stay: true },
-            { species: "dragon", n: 1, haunts: ["bungalow"], stay: true, spots: [[56, -440, 2.5]] },
+            { species: "dragon", n: 1, haunts: ["bungalow"], stay: true, spots: [[58, -432, 2.5]] },   // (clear of the Keeper's Bungalow at [65, -447], also when it backs away from somebody)
         ],
     },
 ];
