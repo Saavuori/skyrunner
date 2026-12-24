@@ -3728,14 +3728,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("Balanced fetches the small ground textures", b.files.length > 0 && b.want > 0 && big.length === 0 && b.loaded.every(w => w === 512),
                 `${b.files.length} ground and strip maps asked for, ${b.files.length - big.length} of them the _512 files${big.length ? " (full-size: " + big.join(", ") + ")" : ""}, loaded at ${[...new Set(b.loaded)].join("/")} px`);
             // Balanced's impostors have a light of their own (world/flora.js impostorMaterial): each in its model's colour in the
-            // forenoon, and with the sun low on either side as bright as the models, all together and none far off
+            // forenoon (a little short of blue, never over it: that would turn the trunks mauve), and with the sun low on either side as bright as the models, all together and none far off
             const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], bad = [], say = [];
             for (const hour of [10, 7, 17.3]) {
                 const pm = await bp.evaluate(h => { const s = window.__sky, t = performance.now(); s.clock = h; for (let i = 0; i < 40; i++) window.__raf(t + 1e6 * h + i * 1000 / 60);
                     return Promise.race([s.plantMatch(), new Promise(ok => setTimeout(() => ok({ plants: {} }), 180000))]); }, hour);
                 const all = Object.entries(pm.plants), L = all.map(([, [m, i]]) => lum(i.rgb) / lum(m.rgb)), mean = L.reduce((a, r) => a + r, 0) / L.length;
                 if (all.length < 20 || !(mean > 0.85 && mean < 1.15)) bad.push(`at ${hour} h ${mean.toFixed(2)}× as bright, ${all.length} plants`);
-                all.forEach(([p, [m, i]], q) => { if (hour === 10 ? m.rgb.some((v, c) => !(i.rgb[c] / v > 0.75 && i.rgb[c] / v < 1.33)) : !(L[q] > 0.6 && L[q] < 1.6)) bad.push(`${p} at ${hour} h: model ${m.rgb.join("/")}, impostor ${i.rgb.join("/")}`); });
+                all.forEach(([p, [m, i]], q) => { if (hour === 10 ? m.rgb.some((v, c) => !(i.rgb[c] / v > (c === 2 ? 0.5 : 0.75) && i.rgb[c] / v < 1.33)) : !(L[q] > 0.6 && L[q] < 1.6)) bad.push(`${p} at ${hour} h: model ${m.rgb.join("/")}, impostor ${i.rgb.join("/")}`); });
                 say.push(`${hour} h ${mean.toFixed(2)}× (${Math.min(...L).toFixed(2)} to ${Math.max(...L).toFixed(2)})`);
             }
             check("on Balanced too the impostors look like their models, morning and evening", bad.length === 0 && berr.length === 0, bad.length ? bad.join("; ") : `as bright as the models: ${say.join(", ")}`);
