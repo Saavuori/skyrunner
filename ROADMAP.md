@@ -21,6 +21,17 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Lanternwell: an island with a cave through it (24 December 2026)
+
+The world's data knows a third kind of place: a cave. Not in the browser game yet, which draws none: the island is `held`, on no chart here.
+
+- **The island** (`src/data/isles/lanternwell.js`, 940 in the numbering): a green limestone table some 300 to 450 m high with one round
+  hole in it, 260 m across. Below it a hall goes on under the table for over a kilometre, 170 m wide, with one bend, a second hole
+  over a wood, hanging stones, a river, a gravel bar long enough to land on, and a gate in the sea cliff. Eight finds.
+- **What a cave is** (`src/world/cave.js`, section 7 of `docs/EPIC_ISLANDS.md`): a hollow made of round and oval rooms along a way,
+  worked out the same in every browser; its floor is an island's ground of its own (`under`), with plants, water and life by the same rules.
+- **Checked** by `validateContent()`: the cave's parts, its own ground, its places and its finds are well formed.
+
 ## Far trees on Balanced, in the right colour all day (24 December 2026)
 
 On Balanced (phones) a far tree is a card lit by one direction, up. So it mirrored the blue sky above, which its colours had been
