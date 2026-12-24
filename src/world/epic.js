@@ -459,15 +459,16 @@ export const OPS = {
             return h > lim ? lim + (h - lim) * smooth(o.out * 0.5, o.out, s) : h;
         };
     },
-    // gullies down the walls of a trough, `deep` m, on the ground between `from` and `to` m, along the folds of a noise `scale` m wide; at the foot of each a fan
-    // of what has come down it, `fan` m high, out into the water. clear: [x, z, r] where there are none
+    // gullies down the walls of a trough (path: the same as its), `deep` m, on the ground between `from` and `to` m and within `out` m of its floor, one every `scale` m
+    // or so on either side; at the foot of each a fan of what has come down it, `fan` m high, out into the water. clear: [x, z, r] where there are none
     gully(o, isl) {
-        const S = isl.seed + 1613, clear = o.clear || [];
+        const S = isl.seed + 1613, clear = o.clear || [], P = smoothPath(o.path), pt = {}; let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const m = W + o.out;
         return (h, c) => {
-            if (h < -40 || h > o.to + 150 || c.shore < 0) return h;
-            let k = smooth(0, 80, c.shore); for (const q of clear) k *= smooth(q[2], q[2] + 160, hypot(c.x - q[0], c.z - q[1])); if (k <= 0) return h;
-            const a = abs(gnoise(c.wx / o.scale, c.wz / o.scale, S) + 0.35 * gnoise(c.x / o.scale * 2.7, c.z / o.scale * 2.7, S + 1)), d = smooth(0.17, 0, a);
-            return h - o.deep * d * k * smooth(o.from, o.from + 70, h) * smooth(o.to + 150, o.to, h) + o.fan * k * smooth(0.36, 0.02, a) * smooth(75, 8, h) * smooth(-40, -5, h);
+            const B = P.box; if (h < -40 || h > o.to + 150 || c.shore < 0 || c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x, c.z, pt); const s = pt.d - pt.w; if (s > o.out) return h;
+            let k = smooth(0, 80, c.shore) * smooth(o.out, o.out * 0.6, s); for (const q of clear) k *= smooth(q[2], q[2] + 160, hypot(c.x - q[0], c.z - q[1])); if (k <= 0) return h;
+            const n = gnoise(c.x / 130, c.z / 130, S + 1), a = abs(gnoise((pt.t + 26 * n) / o.scale, c.x / 1700, S)), d = smooth(0.15, 0, a);
+            return h - o.deep * d * k * smooth(o.from, o.from + 70, h) * smooth(o.to + 150, o.to, h) + o.fan * k * smooth(0.3, 0.02, a) * smooth(75, 8, h) * smooth(-40, -5, h);
         };
     },
     // a glacier: ice along a path [x, z, its height, half width], `bulge` m higher along its middle, right out to the wall, with its crevasses `deep` m deep. It ends in a straight

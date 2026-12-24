@@ -1,5 +1,8 @@
 // Winterhark, the ice fjord: a long inlet between dark mountains with a glacier's front across its head. One island of the list in ../epic.js, whose
 // header says what every field is. `held`: not in the browser game yet (world/epic.js leaves it out of epicIsles; heldIsles() has it for the tools).
+// its bed: x, z, the floor, half its width
+const FJORD = [[-900, 5590, -60, 900], [-560, 4600, -60, 760], [0, 3600, -60, 640], [380, 2600, -60, 620], [400, 1600, -58, 640], [80, 600, -60, 620], [-240, -300, -60, 610], [-200, -1200, -60, 640], [-60, -2000, -60, 660], [-40, -2900, 20, 700], [0, -3900, 260, 760], [0, -4600, 400, 640]];
+
 export default {
     key: "winterhark", name: "Winterhark", n: 990, type: "volcanic", held: true, look: "basin", whole: true,
     land: { turf: 0.42, craggy: 0.2, sheer: 1.0, soft: 0.6, knolls: 0.1, scree: 2.2, open: 1, face: 0.9 },
@@ -20,9 +23,9 @@ export default {
         { op: "trough", path: [[700, 50, 330, 170], [1500, -150, 372, 150], [2300, 100, 300, 170], [3100, 350, 60, 240], [3900, 500, -30, 330]], wall: 1.0, foot: 160, out: 460, shelf: 60 },
         { op: "trough", path: [[-3900, 300, -30, 420], [-3000, 150, -26, 280], [-2500, 550, -12, 150], [-2300, 850, 40, 90]], wall: 1.3, foot: 120, out: 480, shelf: 90 },
         // the fjord, and its bed on under the glacier
-        { op: "trough", path: [[-900, 5590, -60, 900], [-560, 4600, -60, 760], [0, 3600, -60, 640], [380, 2600, -60, 620], [400, 1600, -58, 640], [80, 600, -60, 620], [-240, -300, -60, 610], [-200, -1200, -60, 640], [-60, -2000, -60, 660], [-40, -2900, 20, 700], [0, -3900, 260, 760], [0, -4600, 400, 640]], wall: 1.8, foot: 110, out: 620, shelf: 90 },
+        { op: "trough", path: FJORD, wall: 1.8, foot: 110, out: 620, shelf: 90 },
         // gullies down its walls, and what has come down them; none where the waters fall, by the pass or where the animals are
-        { op: "gully", scale: 330, deep: 74, from: 30, to: 620, fan: 34, clear: [[-1000, 1720, 260], [-520, 1640, 170], [1200, 2280, 200], [760, -20, 180], [-2500, 500, 200], [3500, 250, 260], [-190, 1230, 160]] },
+        { op: "gully", path: FJORD, scale: 235, out: 520, deep: 66, from: 24, to: 560, fan: 30, clear: [[-1000, 1720, 260], [-520, 1640, 170], [1200, 2280, 200], [760, -20, 180], [-2500, 500, 200], [3500, 250, 260], [-190, 1230, 160]] },
         { op: "bands", step: 70, k: 0.12, above: 160 },
         { op: "rough", scale: 120, amp: 16 },
         // the gravel under the western hanging valley, where the hut stands
