@@ -133,7 +133,7 @@ LAYOUT = {
 OFFPANEL = {'runner': ['TRIM'], 'bush': ['TRIM'], 'twin': ['TRIM', 'FLAP']}
 
 REG = {'runner': 'SR-101', 'bush': 'SR-214', 'twin': 'SR-330'}
-NAME = {'runner': 'SKY RUNNER', 'bush': 'BUSH RUNNER', 'twin': 'TWIN RUNNER'}
+NAME = {'runner': 'ISLAND RUNNER', 'bush': 'BUSH RUNNER', 'twin': 'TWIN RUNNER'}
 
 # ---------------------------------------------------------------- the graphics atlas (instruments_<ac>.png)
 ATLAS = 4096           # authoring size; exported at 2048

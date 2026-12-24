@@ -26,7 +26,7 @@ Much of the "next level" list is already in the game:
 A big aeroplane that is heavy and steady and still lands on grass, free to choose: 139 kt, about 1,680 ft/min, off the ground in
 150 m (160 on grass), stopped in 171 m on a hard strip, 201 on gravel and 225 on grass.
 
-- **Heavy:** four times the Sky Runner's push from the side (`air.bulk`), stiffer legs and slower to turn (`body.legs`): 29 to 36
+- **Heavy:** four times the Island Runner's push from the side (`air.bulk`), stiffer legs and slower to turn (`body.legs`): 29 to 36
   degrees of roll a second, 2.1 g with the stick full back. Held in the stall it sinks with its wings level. The other aircraft fly
   as before.
 - **Every strip of the first islands takes it,** the two grass ones (483 and 345 m) too: landed and taken off again in the
@@ -45,11 +45,12 @@ the ground in 95 m, stopped in 145 m.
 - **Rising air** (`src/data/lift.js`, `src/flight/lift.js`): along slopes that face the wind (a still day counts as a light
   breeze) and under the cumulus. Pure functions in the project's own maths; only an aircraft with `sail` feels it.
 - Its own model, its blades on hinges (`Blades`, `Blades2` with `fold`), and a climb dial fine enough to find rising air by.
+- **Its flaps and air brakes work themselves too** (`src/ui/auto.js`): sailing it stays clean; with the engine off and in line with a runway they come out as much as it is too high or too fast for it.
 - Tests: `tests/wind.js`.
 
 ## The Swift Runner: a racer with one big engine (23 December 2026)
 
-The fastest of the propeller aircraft, free to choose: 220 kt (the Sky Runner 126, the Jet Runner 272), about 3,400 ft/min, off the
+The fastest of the propeller aircraft, free to choose: 220 kt (the Island Runner 126, the Jet Runner 272), about 3,400 ft/min, off the
 ground in 138 m, stopped in about 220 m on a hard strip and 260 m on gravel.
 
 - **Steady at speed:** its tail trims itself (`air.level`), so that it flies on with the stick let go at any speed instead of
@@ -75,6 +76,31 @@ A small biplane for one, free to choose like the others: 119 kt flat out, about 
 - `plane/likeness.js` makes the plain shape shown until a model has loaded, from one table entry an aircraft.
 - Tests: `tests/loop.js` (also on its own: `node tests/loop.js`).
 
+## A new name: Farwing: Lost Islands (24 December 2026)
+
+Sky Runner is now **Farwing: Lost Islands**, Farwing for short, here and on the headset.
+
+- **Where it reads:** the loading screen, the menu, the page's title, the home-screen app, the hangar and its crates, the messages about saved games (an exported file is `farwing-slot1-….json`) and the README.
+- **The first aeroplane** had the same name as the game. It is now the **Island Runner** (`src/data/aircraft.js`, version 11); its key, `runner`, is as it was. Its fin says *Farwing* in the lettering it had: `art/scripts/sr_letter.py` paints the name alone on the texture there is, for both levels of detail. The plates in the Quest cockpits of this aeroplane and the Hopper are redrawn too.
+- **What stays:** the keys saves are stored under, the export's format, the offline cache's name, file names and addresses. Old saves and old exported files work as before.
+
+## Low flying disturbs the water (23 December 2026)
+
+- **Low and level**, the air under the wings ruffles a wide strip behind the plane and tears flecks of foam off it, from about 15 m down and more the lower it flies.
+- **Banked low**, a narrow streak runs under the lower wing tip instead.
+- **A wing tip that cuts a wave** (`TIP` in `src/data/sea.js`: to 0.5 m deep, at 18 m/s or faster, for 0.6 s) throws up spray, costs some speed and pulls the plane towards that wing. Deeper, slower or longer is a crash, as any touch was before.
+- **Whitecaps** are thin and see-through where there is little of them, drawn out along the wind, and trail behind the crest that broke; they were white patches with hard edges.
+
+## Two controls to fly with (23 December 2026)
+
+On a phone and in the browser the player now steers and sets the power. The rest works itself (`src/ui/auto.js`).
+
+- **Flaps:** one notch for the take-off, in again as the speed builds, both on the way down to land (throttle under half, below 250 m, sinking), in when fast. It goes by the share of the stall speed at the weight carried, so it suits every aircraft. The setting moves at 0.3 notches a second, so the lift never jumps. With the engine dead they wait until 60 m, to keep the glide.
+- **Brakes:** on when the throttle is closed and the wheels have settled, held until power is added. A touch in a bounce doesn't start them and a short hop afterwards doesn't let them go. The air brakes help while rolling and fold away once stopped. Never on the water.
+- **Gone:** the flaps and brake buttons, their keys (F, B, X, Space) and gamepad buttons (A, B, X), and their prompts. The air brake can no longer be used in the air.
+- **Only in Pilot and Simulation now:** the rudder bar, as the trim buttons already were. Arcade flies the rudder by itself; Q/E and the gamepad's shoulder buttons still work it. In its place the throttle is longer.
+- **The take-off run** without the old run-up against the brakes is about as long as before with it: the notch of flap makes up for the engine still spooling up.
+- **The flight model is untouched,** and so are the golden flights: only what the pilot would have set is new. Flight tests in `tests/auto.js`.
 ## Things to come upon (23 December 2026)
 
 Islands with somebody's traces on them, and small life on their shores. Nothing to collect, no missions: only to fly past, look at and wonder about.
@@ -100,6 +126,22 @@ minutes and more of cruise at 200 kt (`flight/jet.js`, numbers in `data/aircraft
 - Its own model, panel (large figures for speed, height and engine), sound, and wheels that fold by speed. The folding is only drawn:
   the flight model's wheels are always out, so nobody can land without them.
 - Tests: `tests/jet.js` (also on its own: `node tests/jet.js`); `tests/speed.js` measures the world at a jet's speed.
+
+## Dragons and iguanas (23 December 2026)
+
+Two kinds of large lizard, made here from the bones out like the great animals and run by the same system (`docs/ARCHITECTURE.md`, "The big lizards").
+
+- **The Komodo dragon**, 3.6 to 4.5 m long: beaded grey-brown scales with paler and rusty patches, loose folds round the neck that deepen on the side it turns its head to, bowed legs, a forked tongue. It lies in the sun, raises its head, walks
+  with its whole body swinging, stands its ground, hisses with a swollen throat, and may rush a few steps and stop short. It hurts nobody.
+- **The iguana**: the green one, 2.4 to 3.3 m, with its comb, dewlap, cheek plate and banded tail, on driftwood by rivers and still water; and a dark, blunt-nosed, salt-crusted
+  shore kind, 2 to 2.9 m, in groups on rocks by the sea. They bob their heads, and when you come near they run for the water one after another, go under, and climb out again later.
+- **Where:** Home Key (two beaches and the north shore, a short walk from the strip), The Blank and Veilcrown. Home Key's are the first animals of this system on a start island.
+- **Walking like a lizard:** they turn only as they walk, in clips made for the bend, so no foot slides; and they lie along rocks and logs, not through them. On Home Key they stand on the ground as it is drawn.
+- **No two alike:** sizes and coats vary from one to the next.
+- **Mended after the first pictures:** the sea rocks carry a scanned rock surface, unfolded so that nothing is stretched and no seam crosses their tops; and the dragons of The Blank and
+  Veilcrown lie on ground trodden bare, where they can be seen, no longer hidden in the grass.
+- **Tests:** someone walks up to every group: the iguanas flee and come home, the dragons stay and stop short, nobody lies in the water or on a strip, no foot slides, and
+  a group costs no more than its budget. New scenes 282 to 290 in `tests/shots.js`.
 
 ## A sea with some size (23 December 2026)
 
@@ -142,6 +184,13 @@ A wave met at landing speed kicked the flying boat's nose up in 0.15 s and threw
 | Showers | 16, 0 | 13.1 m, 2.8 m | 216 m, 236 m |
 
 - **Two flight tests** (`tests/tide.js`): a wave face doesn't throw it into the air, and its bow doesn't dig in.
+
+## Solid clouds (23 December 2026)
+
+Close to, the cumulus on Balanced and on WebGL 2 were piles of flat puffs that turned to face you. They are now solid: four cloud shapes made here (`art/scripts/clouds/make_clouds.py`), each drawn as one box that a pixel looks through, lit from six sides, flat underneath, the same cloud from wherever you look (`src/render/solidclouds.js`).
+
+- High with WebGPU keeps its volumetric clouds. The puffs are still there until the shapes have loaded (1.5 MB, once), and with `?puffs` in the address.
+- Not timed on a phone.
 
 ## Rocky hills (23 December 2026)
 

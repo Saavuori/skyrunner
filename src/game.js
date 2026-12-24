@@ -24,8 +24,9 @@ import { crashFx } from "./render/effects.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { hullReset } from "./flight/hull.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn, rideHeight } from "./flight/physics.js";
-import { cycleFlaps, restRing, setBrakeOn } from "./ui/input.js";
-import { exploreReset, setBrakeHinted, setRunT, snapPose } from "./tick.js";
+import { restRing } from "./ui/input.js";
+import { autoReset } from "./ui/auto.js";
+import { exploreReset, snapPose } from "./tick.js";
 import { recReset, startReplay } from "./replay.js";
 import { applyGfx } from "./render/quality.js";
 import { camF, setCam } from "./render/cameras.js";
@@ -143,8 +144,7 @@ export function prepareLeg(is) {
 // the aircraft standing, its tank full, its engine idling and every control at rest
 function freshAircraft() {
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
-    st.thr = 0; st.rpm = 0; st.flaps = 2; cycleFlaps(); st.flapPos = 0; setBrakeOn(false); setBrakeHinted(false); setRunT(0);
-    st.spoil = 0; st.spoilPos = 0; st.feed = 1; st.gz = 1;
+    st.thr = 0; st.rpm = 0; autoReset(); st.spoilPos = 0; st.feed = 1; st.gz = 1;
     st.fuel = SP.cap; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
     st.engineOut = false; st.spun = st.furl = st.shut = 0; st.law = 0; st.appr = 0; st.warn = false; st.was = st.fall = st.sinks = 0;
 }
@@ -166,7 +166,7 @@ export function play() {
     dressPlane();
     state = "fly"; show(null);
     const L = legText(target(), st.pos.x, st.pos.z);
-    if (novice(1)) flash("Take off", `Tap Brake, push the throttle to full and let the engine spool up, then tap Brake again. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
+    if (novice(1)) flash("Take off", `Push the throttle all the way up. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
     else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
     else if (FREE) flash(islandOf(save.at).name, `Go where you like. The arrow points to ${L.text}.`, 5);
     else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
@@ -271,13 +271,12 @@ function arriveFree(is) {
     state = "paused";
     openFly("landed");
 }
-// from that card back into the aircraft where it stopped, brakes on
+// from that card back into the aircraft where it stopped, held by its brakes
 export function taxiOn() {
     const is = islandOf(save.at);
     if (runwayUnder() !== is) spawnOn(is); else prepareLeg(is);
-    setBrakeOn(true);
     state = "fly"; show(null);
-    flash(`Parked at ${is.name}`, "Brakes on. Tap Brake to let go, and taxi where you like.", 4);
+    flash(`Parked at ${is.name}`, "Add a little power to taxi; close the throttle and it brakes.", 4);
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
 // Open the hub on the strip the plane stands on: after a landing (arrive, which pays first), or again from the pause
@@ -318,14 +317,13 @@ export function departHub(is) {
     const L = legText(tt, st.pos.x, st.pos.z);
     flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of cargo for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
 }
-// back to the plane where it stopped, brakes on, without taking off; the hub opens again from the pause menu
+// back to the plane where it stopped, held by its brakes, without taking off; the hub opens again from the pause menu
 export function parkFromHub(is) {
     leaveHangar();
     // (after a ferry or a reposition the aircraft is put on the strip it was moved to, in that strip's frame)
     if (runwayUnder() !== is) spawnOn(is); else prepareLeg(is);
-    setBrakeOn(true);
     state = "fly"; show(null);
-    flash(`Parked at ${is.name}`, `Brakes on${save.job ? `, ${st.cargo} kg aboard for ${legText(target(), st.pos.x, st.pos.z).name}` : ""}. Taxi to the runway and take off when ready, or pause for ground operations.`, 5);
+    flash(`Parked at ${is.name}`, `It stays put until you add power${save.job ? `, ${st.cargo} kg aboard for ${legText(target(), st.pos.x, st.pos.z).name}` : ""}. Taxi to the runway and take off when ready, or pause for ground operations.`, 5);
 }
 // Reposition (fast travel, src/bases.js): from strip `is`, where the aircraft is parked with the hub open, to another
 // strip you own. It costs coins and game time, and is a move on paper: no landing, no discovery, nothing delivered,
@@ -350,15 +348,14 @@ export function restUntilMorning(is) { save.clock = setClock(6.2); persist(); hu
 // Out of the hub or the pause menu and straight to somewhere else, from the map (ui/atlas.js) or the world map
 // (ui/geomap.js). Nothing is found, paid or visited by it, and the last airstrip stays the one to go back to; what the
 // flight then passes and lands on counts as on any flight.
-// onto strip `is`, parked, brakes on
+// onto strip `is`, parked
 export function teleportStrip(is) {
     if (!devMode() || !is || !is.rw) return false;
     if (state === "hangar") leaveHangar();
     landNear(is.gen ? null : is, true);
     spawnOn(is);
-    setBrakeOn(true);
     state = "fly"; show(null);
-    flash(`Teleported to ${is.name}`, "Parked, brakes on.", 4);
+    flash(`Teleported to ${is.name}`, "Parked. Add power to roll.", 4);
     return true;
 }
 // into the air over unit vector u of the planet, flying level the way the aircraft was pointing
@@ -374,7 +371,7 @@ export function teleportAir(u) {
     if (!h) fieldsAt(st.pos);
     freshAircraft();
     st.q.setFromAxisAngle(UP, -hd); st.vel.set(Math.sin(hd) * v, 0, -Math.cos(hd) * v);
-    st.thr = st.rpm = 0.7; st.ias = st.was = v; st.law = 1; st.airT = 10; st.wheels = 0; st.parked = false; setBrakeOn(false);
+    st.thr = st.rpm = 0.7; st.ias = st.was = v; st.law = 1; st.airT = 10; st.wheels = 0; st.parked = false; autoReset(true);
     st.cargo = save.job ? save.job.crates * CRATE : 0;
     // the same weather, its clouds and showers round the aircraft
     setWeather(wx.kind, 1 + Math.floor(Math.random() * 1e6));
@@ -479,7 +476,7 @@ for (let n = 0; n < SLOTS; n++) $("bSlot" + n).onclick = () => {
 $("bExport").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([saves.exportText(save)], { type: "application/json" }));
-    a.download = `sky-runner-slot${saves.slot + 1}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `farwing-slot${saves.slot + 1}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     syncSlots(`Slot ${saves.slot + 1} saved as ${a.download}.`);

@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { attribute, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
+import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { save } from "../progress.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
-import { SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
+import { LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { makeHerds } from "./herds.js";
@@ -67,7 +67,7 @@ async function kitOf(c, mats) {
 // the lower neck, so the neck leads into the head without a kink. And where the neck starts: the middle of the
 // vertices that hang from both it and the chest
 function neckOf(c, bone, weight, n, position) {
-    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw)/.test(b) ? 1 : 0; return t * (2 - t); });
+    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw|tongue|lid)/.test(b) ? 1 : b === "throat" ? (neck - 0.5) / neck : 0; return t * (2 - t); });
     const out = new Float32Array(n), root = B.indexOf("neck1"), at = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
         let on = 0, rest = 0;
@@ -116,7 +116,9 @@ function creatureMaterial(V, K, lod, deep = false) {
     else if (lod === 3) add(bone.x, float(1));
     else { add(bone.x, bone.z); add(bone.y, float(1).sub(bone.z)); }
     // the head and neck turned towards what it watches: about the upright through the neck's root
+    let squeeze = null;      // (the loose skin of a lizard's neck: how much it is pressed together, on the side the head turns to, or drawn out on the other)
     if (K.neck && TURNS(K.c.id)) {
+        if (SPECIES[K.c.id].lizard) { const q = attribute("aNeck", "float"); squeeze = q.mul(float(1).sub(q)).mul(4).mul(normalize(N).x).mul(iC.w).toVar(); P = P.add(normalize(N).mul(squeeze.max(0).mul(LIZARD.fold * K.c.length_m))); }
         const g = iC.w.mul(attribute("aNeck", "float")).toVar(), c = g.cos().toVar(), s = g.sin().toVar(), at = vec3(...K.neck), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
         P = turn(P.toVar().sub(at)).add(at); N = turn(N.toVar());
     }
@@ -132,10 +134,11 @@ function creatureMaterial(V, K, lod, deep = false) {
     if (deep) return deepSkin(m, texture(color, t).rgb.mul(varying(floor(iC.z).div(100))), Nv, varying(iC.w));
     if (lod < 2 && normal) {
         // the normal map, its frame found from how the picture lies on the screen (the models carry no tangents)
-        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n = texture(normal, t).xyz.mul(2).sub(1);
+        const q0 = dFdx(positionView), q1 = dFdy(positionView), s0 = dFdx(t), s1 = dFdy(t), a = cross(q1, Nv), b = cross(Nv, q0), T = a.mul(s0.x).add(b.mul(s1.x)), B = a.mul(s0.y).add(b.mul(s1.y)), k = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-12)), n0 = texture(normal, t).xyz.mul(2).sub(1).toVar(), n = squeeze ? n0.mul(vec3(vec2(clamp(varying(squeeze).mul(1.6).add(1), 0.45, 2.2)), 1)) : n0;
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
-    const tone = WET(K.c.id) ? vec3(floor(iC.z).div(100)) : vec3(iC.z);
+    // (a kind with coats has its tone and its place between the two in one number: coatOf)
+    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, tone = WET(K.c.id) ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
     m.colorNode = vec4(texture(color, t).rgb.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
     if (V.U) m.hazeNode = tallHaze;
@@ -143,7 +146,7 @@ function creatureMaterial(V, K, lod, deep = false) {
     return m;
 }
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
-const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.tone;
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.tone;
 const STRIDE = 12;
 function instanced(V, src, cap, mat, name) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
@@ -165,7 +168,7 @@ function patches(V, cap) {
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: 0x05070a, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
     m.positionNode = vec3(A.x.add(w.x), A.y.add(w.x.mul(B.z)).add(w.y.mul(B.w)).add(0.12), A.z.add(w.y));
     m.opacityNode = smoothstep(1, 0.15, length(varying(p.xz))).mul(0.5);
-    m.hazeNode = tallHaze;
+    if (V.U) m.hazeNode = tallHaze;
     const me = new THREE.Mesh(g, m); me.position.set(V.isle.X, 0, V.isle.Z); me.frustumCulled = false; me.renderOrder = 1; me.name = "creature shade"; V.group.add(me);
     return { me, buf, n: 0 };
 }
@@ -179,8 +182,10 @@ async function wake(V, L) {
     if (!art || V.dead) { L.state = "none"; return; }
     const T = tier(), W = V.make ? V.make(art) : makeHerds(V.isle.D, V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
     L.shade = patches(V, W.agents.length);
-    for (const c of art.creatures) {
-        const n = W.agents.filter(a => a.id === c.id).length; if (!n) continue;
+    // the rocks and logs they lie on, drawn as animals that never move
+    L.props = (W.perches || []).map(P => ({ ...P, clip: P.k.clips[0], frame: 0, last: null, gaze: 0, prop: true, herd: { q: {} } }));
+    for (const c of [...art.creatures, ...(art.perches || [])]) {
+        const n = W.agents.filter(a => a.id === c.id).length + L.props.filter(a => a.id === c.id).length; if (!n) continue;
         const k = { c, n, kit: null, sets: [] }; L.kinds.set(c.id, k);
         k.load = () => { k.load = null; kitOf(c, art.materials).then(K => { if (K && !V.dead) k.kit = K; }); };
         // (the open sea fetches a kind only once one is near)
@@ -217,8 +222,8 @@ export function creaturesFrame(V, cam, dt) {
     // ----- who is drawn as what -----
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
     for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.n = 0; if (s.under) s.under.n = 0; }
-    const near = [], shade = L.shade, cost = L.cost = { drawn: 0, draws: 0, triangles: 0 }; shade.n = 0;
-    for (const a of W.agents) {
+    const near = [], all = L.props.length ? L.props.concat(W.agents) : W.agents, shade = L.shade, cost = L.cost = { drawn: 0, draws: 0, triangles: 0 }; shade.n = 0;
+    for (const a of all) {
         if (a.gone) { a.d = 1e9; continue; }
         const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
@@ -233,9 +238,9 @@ export function creaturesFrame(V, cam, dt) {
         const D = k.c.lods.map(l => l.to_m * T.lod); let l = 1; while (l < 3 && a.d > D[l] * (a.lod !== undefined && a.lod <= l ? 1.08 : 1)) l++;
         a.lod = l; if (l === 1 && a.d < D[0] * 1.15) near.push(a);
     }
-    near.sort((a, b) => a.d - b.d);
-    for (let i = 0; i < near.length && i < T.skinned; i++) { const a = near[i], K = a.k3.kit; wantWhole(K); if (K.lods[0] && a.d < a.k3.c.lods[0].to_m * T.lod * (a.was0 ? 1.12 : 1)) { a.lod = 0; } }
-    for (const a of W.agents) {
+    near.sort((a, b) => (b.prop ? 1 : 0) - (a.prop ? 1 : 0) || a.d - b.d); let full = 0;
+    for (const a of near) { if (!a.prop && full++ >= T.skinned) break; const K = a.k3.kit; wantWhole(K); if (K.lods[0] && a.d < a.k3.c.lods[0].to_m * T.lod * (a.was0 ? 1.12 : 1)) { a.lod = 0; } }
+    for (const a of all) {
         if (a.d > 1e8) { a.was0 = false; continue; }
         a.was0 = a.lod === 0;
         const set = setOf(V, a.k3, a.lod), part = set.under ? W.parts(a) : 1, row = a.clip.texture_row + a.frame, last = a.last ? a.last.clip.texture_row + a.last.frame : row; let shown = false;
@@ -247,8 +252,8 @@ export function creaturesFrame(V, cam, dt) {
         }
         if (!shown) continue;
         cost.drawn++;
-        if (a.foot && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
-            const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
+        if (a.foot && !(a.depth > 0) && !{ swim: 1, under: 1, back: 1 }[a.mode] && a.herd.state !== "air" && a.herd.state !== "water" && a.d < 900) {
+            const e = shade.n++ * 8, S = shade.buf.array, F = a.foot; S[e] = a.x; S[e + 1] = a.on ? a.y - 0.1 : a.y; S[e + 2] = a.z; S[e + 3] = a.hd; S[e + 4] = a.k3.c.length_m * 0.17 * a.size; S[e + 5] = a.k3.c.length_m * 0.36 * a.size; S[e + 6] = F.gx; S[e + 7] = F.gz;
         }
     }
     for (const k of L.kinds.values()) k.sets.flatMap((s, lod) => s && s.under ? [[s, lod], [s.under, 9]] : [[s, lod]]).forEach(([s, lod]) => {

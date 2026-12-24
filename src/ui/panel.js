@@ -60,7 +60,7 @@ function drawBoat(kt, alt, fpm, pitch, roll) {
     // the row below: bars, and the wheels as three lights and a word
     const box = (x, w) => { g.fillStyle = face; g.fillRect(x, 190, w, 100); };
     const bar = (x, y, w, title, v, c, marks = []) => { text(title, x, y - 11, 12, "#a9b4b8", "left"); g.fillStyle = "#363f43"; g.fillRect(x, y, w, 11); g.fillStyle = c; g.fillRect(x, y, w * clamp(v, 0, 1), 11); g.fillStyle = "#fff"; for (const m of marks) g.fillRect(x + m * w - 1, y - 2, 2, 15); };
-    box(14, 158); bar(24, 218, 138, st.flapPos < 0.05 ? "FLAPS UP" : st.flapPos < 1.5 ? "FLAPS 10°" : "FLAPS 30°", st.flapPos / 2, "#58c7cc", [0.5]);
+    box(14, 158); bar(24, 218, 138, "FLAPS AUTO", st.flapPos / 2, "#58c7cc", [0.5]);
     bar(24, 262, 138, "TRIM", (st.trim + 0.5) / 0.8, "#58c7cc", [0.625]);
     box(184, 176);
     const up = st.gear < 0.02, down = st.gear > 0.98, H = SP.hull, wrong = H && gearWrong(H), gc = wrong ? "#ff5747" : up ? "#5aa9ff" : down ? "#3fd273" : "#efc22c";
@@ -182,7 +182,7 @@ export function drawPanel(kt, alt, fpm, pitch, roll) {
     };
     const fly = st.airT > 0.3 && st.ias > 8, aoaD = fly ? st.alpha * 57.3 : 0;
     bar(24, 170, "AOA " + (fly ? Math.round(aoaD) + "°" : "—"), [[0, 0.6, "#2fbf4a"], [0.6, 0.73, "#e8c22a"], [0.73, 1, "#e0352b"]], aoaD / 17.2, [[0, "0"], [0.58, "10"], [0.9, "STALL"]]);
-    bar(224, 170, "FLAPS", [[0, 1, "#3a3d42"]], st.flapPos / 2, [[0, "UP"], [0.5, "10°"], [1, "30°"]]);
+    bar(224, 170, "FLAPS AUTO", [[0, 1, "#3a3d42"]], st.flapPos / 2, [[0, "UP"], [0.5, "10°"], [1, "30°"]]);
     bar(424, 170, "TRIM", [[0, 1, "#3a3d42"], [0.585, 0.665, "#2fbf4a"]], (st.trim + 0.5) / 0.8, [[0, "DN"], [0.625, "T/O"], [1, "UP"]]);
     const chtV = st.cht, hotC = chtV > CHT.red ? "#ff5a4a" : "#c9cdd2";
     bar(624, 170, "CHT " + Math.round(chtV) + "°C", [[0, 0.3, "#3a3d42"], [0.3, 0.79, "#2fbf4a"], [0.79, 0.86, "#e8c22a"], [0.86, 1, "#e0352b"]], (chtV - 50) / 230, [[0, "50"], [0.3, "120"], [0.86, "245"]]);

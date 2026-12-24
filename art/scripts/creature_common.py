@@ -84,11 +84,11 @@ def hardpaint(X, col, h, rough, iris, claw=('4d4336', '241f1a'), hornc=('b9a583'
     return col, h, rough
 
 
-def hide(X, size, legs, rel=.085, fold=1.0, studs=None, lowbelly=True):
+def hide(X, size, legs, rel=.085, fold=1.0, studs=None, lowbelly=True, bead=0, even=False):
     """What any scaly hide has: polygonal scales of `size` (m, an array), rings of folds at the joints, sagging creases at
     shoulder and hip, rings along neck and tail. legs: {chart word: (knee height, ankle height)}. Lengths go with D.SIZE.
-    Returns height, crease 0..1, scale dome, random per scale, limb mask."""
-    k = X.D.SIZE / 5; z, f, d = X.z, X.f, X.dorsal; dome, r, e = X.scales(size); h = rel * size * dome * (.6 + .5 * r)
+    bead: 0 for flat plates, 1 for scales as round as beads; even: small round scales, evenly spread (Tex.beads). Returns height, crease 0..1, scale dome, random per scale, limb mask."""
+    k = X.D.SIZE / 5; z, f, d = X.z, X.f, X.dorsal; dome, r, e = (X.beads if even else X.scales)(size); h = rel * size * (dome if not bead else dome * (1 - bead) + bead * np.sqrt(np.clip(1 - (1 - np.clip(e / .85, 0, 1)) ** 2, 0, 1)) * 1.25) * (.6 + .5 * r)
     lm = np.zeros(len(z)); joint = np.zeros(len(z))
     for w, (kn, an) in legs.items():
         m = X.soft(np.char.find(X.chart, w) >= 0); lm = np.clip(lm + m, 0, 1); joint += m * (np.exp(-((z - kn) / (.42 * k)) ** 2) + .9 * np.exp(-((z - an) / (.28 * k)) ** 2))

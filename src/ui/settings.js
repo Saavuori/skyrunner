@@ -28,7 +28,7 @@ const btn = (id, label, cls = "alt", attrs = "") => `<button class="${cls}" id="
 const slider = (id, label, v, min, max, step, fmt) => `<label class="slide"><span>${label} <b id="${id}V">${fmt(v)}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const FMT = { sens: v => `${Math.round(v * 100)}%`, expo: v => v < 0.05 ? "linear" : v.toFixed(1), dead: v => `${Math.round(v * 100)}%`, tiltSens: v => `${Math.round(v * 100)}%` };
 const motionName = m => m >= 1 ? "full" : m > 0 ? "reduced" : "off";
-const PAD_WORDS = { flaps: "Flaps", brake: "Brake on/off", brakeHold: "Brake (hold)", camera: "Next camera", rudderL: "Rudder left", rudderR: "Rudder right", thrDown: "Throttle down (at idle: brake)", thrUp: "Throttle up", cameraBack: "Previous camera", pause: "Pause", trimDown: "Trim nose down", trimUp: "Trim nose up" };
+const PAD_WORDS = { camera: "Next camera", rudderL: "Rudder left", rudderR: "Rudder right", thrDown: "Throttle down (closed on the ground: it brakes)", thrUp: "Throttle up", cameraBack: "Previous camera", pause: "Pause", trimDown: "Trim nose down", trimUp: "Trim nose up", gear: "Wheels (the Tide Runner)" };
 const PAD_NAMES = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Start", "Left stick", "Right stick", "D-pad up", "D-pad down", "D-pad left", "D-pad right"];
 function render() {
     const I = save.input, tabs = [["flying", "Flying"], ["controls", "Controls"], ["touch", "Touch"], ["pad", "Gamepad"], ["gfx", "Graphics"]];
@@ -48,7 +48,7 @@ function render() {
             <p class="note">The curve shows how far the controls move (up) for how far you push the stick (across). A softer centre makes small corrections easier; more sensitivity reaches full deflection sooner.</p>
             <div class="row">${btn("sInv2", `Invert pitch: ${onOff(save.invert)}`)}${btn("sHand", `Stick: ${save.hand === "left" ? "left" : "right"} hand`)}${btn("sCurveReset", "Reset to default", "alt small")}</div>`;
     } else if (tab === "touch") {
-        body = `<p class="note">Move and resize the throttle, the buttons, the rudder bar and the stick's zone. Each way of holding the device (landscape, portrait) and each stick side keeps its own layout.</p>
+        body = `<p class="note">Move and resize the throttle and the stick's zone, and the trim buttons and rudder bar that Pilot and Simulation add. Each way of holding the device (landscape, portrait) and each stick side keeps its own layout.</p>
             <div class="row">${btn("sLayout", "Edit touch layout")}${btn("sLayoutReset", "Reset layout", "alt small")}</div>
             <h3 class="sec">Tilt steering</h3><p class="note">Bank by turning the device like a steering wheel; tip its top edge away to push the nose down. Works with the stick too.</p>
             <div class="row">${btn("sTilt", `Tilt steering: ${onOff(I.tilt)}`)}${I.tilt ? btn("sCal", "Calibrate: hold it as you like, tap") : ""}</div>

@@ -1,9 +1,9 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 11;
+export const VERSION = 12;
 
-// The Sky Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
+// The Island Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
 // The drag and the propeller (flight/aero.js): cd0, the drag coefficient that doesn't depend on lift (the fixed gear,
 // struts and skin), and k, the drag that grows with the square of the lift; together they give a best glide of about
@@ -17,7 +17,7 @@ export const VERSION = 11;
 // propeller's slipstream blows over the rudder. floats: 1 with the Floats upgrade fitted (data/upgrades.js, data/sea.js).
 export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 0.8, crates: 4, cd0: 0.032, k: 0.055, propV: 90, prop: 0.25, fuse: 6, rudder: 1.6, floats: 0 };
 
-// The aircraft: the upgrades apply to whichever one you fly. Each one's numbers scale the Sky Runner's:
+// The aircraft: the upgrades apply to whichever one you fly. Each one's numbers scale the Island Runner's:
 //   mass (kg, empty), S wing area, flap lift per notch, drag (the lift-free drag, cd0), thrust, prop (the idle
 //   propellers' drag), burn, cap (tank), crates (extra), sink (extra gear rating, m/s), side (crosswind limit), pf
 //   (P-factor and torque; under 0.5 means two counter-rotating engines), rough (rolling drag and bumps on rough
@@ -31,7 +31,7 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   and the tail bumper meet the ground; hard, the points that must not (m, in its own frame). A jet has these in `jet`.
 //   wheels: they fold away by themselves above `up` m/s, come out again below `down` or lower than `low` m, in `time` s; cd,
 //   their drag while they are out
-//   air: how its wing and tail differ (each left out: as the Sky Runner's). k, the drag of lift; span, for the ground's
+//   air: how its wing and tail differ (each left out: as the Island Runner's). k, the drag of lift; span, for the ground's
 //   effect and the wing's damping; propV, the propeller's top airspeed (all three ×); roll, the ailerons' strength (×), and
 //   soft, how much gentler they are near the middle of the stick (0 to 1); load: [push, pull], the g the stick hard forward
 //   and hard back make at speed (slow, the elevator's travel is the limit); push: that travel forward (rad); neg: the
@@ -42,9 +42,9 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   springs, how much stiffer (k) and how much more its weight resists being turned by its wheels (turn), both ×
 //   sail: a motor glider: it feels the rising air (flight/lift.js), and with the throttle closed for `off` s in the air its engine
 //   stops and the propeller folds away in `fold` s; open the throttle and it comes out and the engine starts
-//   sound: { pitch (× the Sky Runner's), bark (the upper voice's multiple of it), gain }: the engine's voice
+//   sound: { pitch (× the Island Runner's), bark (the upper voice's multiple of it), gain }: the engine's voice
 export const AIRCRAFT = {
-    runner: { name: "Sky Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, prop: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
+    runner: { name: "Island Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, prop: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
         desc: "The all-rounder you started with." },
     bush: { name: "Bush Runner", cost: 1200, mass: 960, S: 1.22, flap: 0.45, drag: 1.3, thrust: 1.08, prop: 1.1, burn: 1.05, cap: 1, crates: 0, sink: 1, side: 0.62, pf: 1, rough: 0.5, inertia: 0.95, tyre: 1.5, paint: "#d9930f",
         desc: "Short-field specialist: a bigger wing and stronger flaps for slow approaches and short runs, fat tyres that roll over grass and gravel, and tough gear. Slower in the cruise, and its light, high wing takes less crosswind." },

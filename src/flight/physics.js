@@ -4,7 +4,7 @@ import { SURF, bumpAt, groundAt, surfaceAt } from "../world/jobs.js";
 import { UP } from "../render/graphics.js";
 import { crash, flash } from "../game.js";
 import { cdAirframe, propForce } from "./aero.js";
-import { FLOATS } from "../data/sea.js";
+import { FLOATS, TIP } from "../data/sea.js";
 import { SEAS, nearSea, seaAt } from "../world/seastate.js";
 import { epicAt, epicWater } from "../world/epic.js";
 import { atHome } from "../world/origin.js";
@@ -17,7 +17,7 @@ import { firmA, jetAngle, jetForce, lawStep, warnStep, wheelsStep } from "./jet.
 // Control moments scale with dynamic pressure (plus prop wash on the tail), so the
 // controls go soft when slow and the wing stalls past ~15° angle of attack.
 const INERTIA = new V3(1300, 2300, 1000);
-// a heavy aeroplane's legs (aircraft.js body.legs): how much stiffer its springs, and how much harder it is to turn, than the Sky Runner
+// a heavy aeroplane's legs (aircraft.js body.legs): how much stiffer its springs, and how much harder it is to turn, than the Island Runner
 const LEGS = { k: 1, turn: 1 };
 // the touchdown sink rate the gear is rated for: less when it carries more
 export const sinkLimit = () => SP.sink * Math.sqrt(MASS / (MASS + st.cargo));
@@ -43,7 +43,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, fuel: 30, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
@@ -90,13 +90,21 @@ function reach(E, M, lift, add, V, sq, rest) {
     const a = (n * M * 9.81 / Math.max(lift, 1) - add - 0.25) / 5 - rest + lag;
     return E > 0 ? clamp(a, 0.03, SP.pull) : clamp(-a, 0.03, SP.push);
 }
-// where the wing rides with the stick let go: 0.07 rad past the airflow, the angle that carries the Sky Runner in its cruise. A
+// where the wing rides with the stick let go: 0.07 rad past the airflow, the angle that carries the Island Runner in its cruise. A
 // much faster aeroplane would be thrown up by it at speed, so one with air.level trims itself: never more than about 1 g
 // holds (a little more the faster, so that it still slows in the climb), and it flies on where it points
 const REST = 0.07;
 const restAngle = (M, lift, add) => SP.level ? Math.min(REST, (SP.level * M * 9.81 / Math.max(lift, 1) - add - 0.25) / 5) : REST;
+// a tip s metres under water, on the side of x: false when that is too deep, too slow or too long
+function brush(s, x, dt) {
+    const v = Math.hypot(st.vel.x, st.vel.z); if (s > TIP.deep || v < TIP.v || st.tipT > TIP.hold) return false;
+    st.tip = Math.sign(x) * s; st.tipT += dt; st.tipClear = 0;
+    const k = s / TIP.deep * v; _rp.copy(_wp).sub(st.pos); _Fc.set(-TIP.drag * k * st.vel.x, TIP.lift * k * v, -TIP.drag * k * st.vel.z); _F.add(_Fc); _Fc.x *= TIP.tug; _Fc.z *= TIP.tug; _T.add(_tq.crossVectors(_rp, _Fc));
+    return true;
+}
 export function physics(dt, c) {
     const { pos, vel, q, w } = st;
+    st.tip = 0; st.tipClear += dt; if (st.tipClear > 1) st.tipT = 0;
     // cargo adds mass (longer runs, faster stalls, slower climbs) and inertia (slower to respond),
     // and the gear takes a softer touchdown when it carries more
     const M = MASS + st.cargo, kI = MASS / (MASS + 0.5 * st.cargo) / SP.inertia, sinkMax = sinkLimit();
@@ -302,6 +310,8 @@ export function physics(dt, c) {
         const gh = groundAt(_wp.x, _wp.z);
         if (_wp.y >= Math.max(gh, gh < 0 && _wp.y < top ? waterAt(_wp.x, _wp.z) : 0)) continue;
         if (gh < 0) {
+            // a wing tip that only brushes the water at flying speed throws spray and flies on (data/sea.js TIP)
+            if (!H && why === "Wingtip strike" && !afloat && brush(waterAt(_wp.x, _wp.z) - _wp.y, p.x, dt)) continue;
             // (the hull is made for it: only over on its back, fin or canopy under, is it lost; hull.js has the wing tips)
             if (H) { if (why === "Flipped over") return crash("Capsized", "The aircraft rolled over in the water. Keep the wings level, and turn gently at speed."); continue; }
             // on floats the airframe may take spray; a wingtip or the cabin top in the water is a capsize

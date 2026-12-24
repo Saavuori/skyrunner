@@ -10,9 +10,10 @@ import { SKY, SUN, camera, renderer, scene } from "./render/graphics.js";
 import { SHADOWS, SKYLIGHT, cascadeFrame, fogDensity, placeSunShadow, sky, skyLUT, sun } from "./render/sky.js";
 import { CF } from "./render/cloudfield.js";
 import { VC } from "./render/vclouds.js";
+import { SC } from "./render/solidclouds.js";
 const _sv = new THREE.Vector3();
 import * as devmode from "./devmode.js";
-import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
+import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaTrailBreak, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState } from "./world/scenery.js";
@@ -41,6 +42,7 @@ import { likeness } from "./plane/likeness.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
+import { auto, autoReset } from "./ui/auto.js";
 import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
 import { bake, unbake } from "./render/batch.js";
 import { SYSTEMS, registerSystem } from "./flight/systems.js";
@@ -72,6 +74,7 @@ import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
 import { LIFE } from "./life/creatures.js";
 import { SEALIFE, openSeaFrame, shiftSeaLife } from "./life/opensea.js";
 import * as CREATURES from "./data/creatures.js";
+import { nearbyFrame, views as nearbyViews } from "./life/nearby.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
 import { freshWaterVoice, waterSound, watersFrame } from "./render/inland.js";
@@ -161,6 +164,7 @@ function farView() {
 // The aircraft on the water or low over it, from the same sea: the floats' wake (a trail of foam that widens behind,
 // stronger the faster) and the spray off their bows, flung up where they meet the waves; and the air a low pass
 // blows down onto the water (the propeller's wash now; a rotor's downwash would call seaRing and seaTrail the same).
+let lowTip = 0; // the side of the wing tip that runs low over the water (1, -1), 0: none
 let sprayAcc = 0, heardT = 0, coast = 0;
 const _sp = new V3(), _sf = new V3(), _sr = new V3(), _sv2 = new V3();
 // What the sea sounds like from the camera: surf where a coast is near (land and water both within 160 m), louder
@@ -214,10 +218,27 @@ function waterFrame(dt) {
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
             emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
         }
-    } else if (lake === null && pos.y < 14 && V > 12) {
-        // a low pass: the wash ruffles a streak of water behind, and lifts a little mist when very low
-        const s = (1 - pos.y / 14) * (0.35 + 0.65 * st.rpm);
-        if (s > 0.12) seaTrail("wash", pos.x - _sf.x * 3, pos.z - _sf.z * 3, 2.2, 1.3, 0.55 * s);
+    } else if (lake === null && pos.y < 18 && V > 12) {
+        // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
+        // water, a narrow streak runs under that tip instead; and a tip that cuts a wave throws it up (physics.js brush)
+        _sp.set(5.1 * SP.span, 0.7, 0.5).applyQuaternion(q); _sr.set(-5.1 * SP.span, 0.7, 0.5).applyQuaternion(q);
+        const side = _sp.y < _sr.y ? 1 : -1, t = side > 0 ? _sp : _sr, low = t.y; t.add(pos);
+        const sea = seaHeight(groundAt, t.x, t.z, seaT), over = t.y - sea, cut = st.tipT > 0 && st.tipClear < 0.02;
+        const was = lowTip; lowTip = cut || low < -1 && over < (was ? 3.6 : 2.4) ? side : 0;
+        if (lowTip) {
+            if (was !== lowTip) seaTrailBreak(t.x, t.z);
+            seaTrail(cut ? "plane" : "wash", t.x, t.z, cut ? 0.7 : 1.1, 1.3, cut ? 1 : 0.85 * clamp(1 - over / 4.5, 0, 1));
+            sprayAcc += cut ? dt * 90 : 0;
+            while (sprayAcc >= 1) {
+                sprayAcc -= 1; const r = Math.random();
+                _sv2.set(vel.x * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6, 2 + 0.09 * V * (0.5 + r), vel.z * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6); _sf.copy(t); _sf.y = sea + 0.15;
+                emit(_sf, { n: 1, color: "#ffffff", vel: _sv2, size: 0.25 + 0.3 * r, grow: 1.6, life: 0.7, spread: 0.3, up: 0, speed: 0.8, opacity: 0.5 });
+            }
+        } else {
+            const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
+            if (was) seaTrailBreak(x, z);
+            if (s > 0.1) seaTrail("wash", x, z, 3.2, 1.3, Math.min(1, s));
+        }
     }
 }
 function frame(now) {
@@ -339,6 +360,7 @@ function frame0(now) {
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
+    nearbyFrame(camera.position, state === "paused" ? 0 : dt);
     if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
@@ -405,7 +427,7 @@ window.__sky = {
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
     // free flying (src/mode.js): whether it is on, and its chooser
     FREE, free: { starts, flyNow, open: openFly, sync: syncPicker },
-    AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+    AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),
@@ -413,14 +435,15 @@ window.__sky = {
     // Reposition from the strip the plane is on (the game's own: refused unless the hub is open there)
     bases: Object.assign({}, bases, { move: to => reposition(islandOf(save.at), to) }),
     hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, get arrival() { return arrival; }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
-    // cameras, control profiles and input (step 1b)
+    // cameras, control profiles and input (step 1b); the flaps and brakes that work themselves (ui/auto.js)
+    auto, autoReset,
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
     cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt,
     risingAt, AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
-    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
+    camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, nearby: nearbyViews, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
     // the islands' sounds, played into a context of the caller's (tests/listen.js)
     sound: { useContext(c) { freshVoices(); freshWaterVoice(); return useContext(c); }, LOUD, call, choirFrame, forestFrame, voicesFrame, watersFrame },
     // the island scenery from assets/env (step 4b)

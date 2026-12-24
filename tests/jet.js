@@ -90,6 +90,7 @@ const alone = async (id, fly, judge) => {
         // (each frame drawn once with the jet in it, outside and from the seat: the panel, the wheels and the sound run)
         const drawn = await p.evaluate(async id => { const s = window.__sky, t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); }; const keep = s.save.plane; await s.wantModels(id); s.save.plane = id; s.spec(); s.dress(); s.respawn(); run(3); const o = { rig: !!s.AIR.rig, missing: s.AIR.rig ? s.AIR.rig.missing : null, shown: s.modelRoot().visible }; s.setCam("cockpit", true); run(3); o.eye = s.state; s.setCam("chase", true); run(1); s.save.plane = keep; s.spec(); s.dress(); return o; }, id);
         check("the " + id + " is drawn, outside and from the seat", drawn.shown && drawn.eye === "fly" && !(drawn.missing || []).length, JSON.stringify(drawn));
+        await p.evaluate(() => { const s = window.__sky; s.auto.on = false; s.autoReset(); });   // (flown by hand, flaps and brakes included)
         judge(await p.evaluate(fly), check); check("no page errors", errors.length === 0, errors.join(" | ") || "none");
     } catch (e) { bad++; console.log("FAIL", e.message, errors.join(" | ")); }
     console.log(bad ? `${bad} failed` : "all passed"); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

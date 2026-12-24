@@ -280,7 +280,7 @@ function helpers() {
             for (let i = 0; i < 400 && key !== "home"; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
             await s.epic.ready(step, 90000); await s.sceneryReady(60000); await s.epic.ready(step, 60000);
             // (the great animals' files, where some live here: src/life/creatures.js)
-            const V = s.epic.EL.views.get(key), L = V && V.creatures;
+            const V = key === "home" ? s.nearby.get("isle 0") : s.epic.EL.views.get(key), L = V && V.creatures;
             for (let i = 0; i < 600 && L && (L.state === "asked" || (L.state === "on" && [...L.kinds.values()].some(k => !k.kit))); i++) { step(); await new Promise(r => setTimeout(r, 25)); }
             for (let i = 0; i < 40 + secs * 60; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 5)); }
             this.quiet(); this.step = step;
@@ -373,6 +373,19 @@ function helpers() {
             const near = () => s.sealife.W ? Math.min(...s.sealife.W.agents.filter(a => !a.gone).map(a => Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z))) : 1e9;
             for (let i = 0; i < secs * 60 && !(i > 900 && near() < 7 && s.sealife.W.agents.some(a => !a.gone && a.shot === "surface" && a.frame / a.clip.frames > 0.4 && Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z) < 11)); i++) { this.frames(1); if (i % 8 === 0) await new Promise(r => setTimeout(r, 2)); }
             this.quiet(); console.log(`nearest dolphin ${near().toFixed(1)} m from the boat`);
+        },
+        // beside one of the big lizards, as beside() but on Home Key too (key "home") and as low as a crouching visitor; foot: someone
+        // stands `foot` m in front of its nose, for `wait` s before the picture; clip: what it is doing in the picture, `frame` of the
+        // way through; aim as [m to its left, up, ahead] of its middle
+        async lizard(species, nth, off, { key = "home", aim = [0, 0.25, 0], foot = 0, wait = 0, clip = null, frame = 0.4, clock = 10, fov = 45 } = {}) {
+            const s = window.__sky, view = () => key === "home" ? s.nearby.get("isle 0") : s.epic.EL.views.get(key), q = key === "home" ? [-157, 353] : s.epic.epicIsle(key).D.haunts[{ blank: "barslope", veilcrown: "dryslope" }[key]].at;
+            await this.isle([q[0] + 30, 90, q[1] + 30], [q[0], 5, q[1]], { key, clock });
+            const V = view(), W = V.creatures.W, a = W.agents.filter(x => x.id === species)[nth], put = o => { const S = Math.sin(a.hd), c = Math.cos(a.hd); return [a.x + c * o[0] + S * o[2], a.y + o[1], a.z - S * o[0] + c * o[2]]; };
+            if (foot) { const f = put([0, 0, a.k.length_m * 0.4 + foot]); W.foot = { x: f[0], z: f[2] }; for (let i = 0; i < wait * 20; i++) W.step(0.05, null); }
+            const pose = () => { if (clip) { a.clip = a.k.clip[clip]; a.frame = a.clip.frames * frame; a.last = null; a.fade = 1; a.wait = 99; a.v = 0; } }; pose();
+            const p = put(off), g = V.isle.C.ground(p[0], p[2]) + 0.35; if (p[1] < g) p[1] = g; await this.isle(p, put(aim), { key, clock, fov, hold: true });
+            for (let i = 0; i < 120; i++) { pose(); this.step(); await new Promise(r => setTimeout(r, 10)); } W.foot = null; this.quiet();
+            const L = V.creatures.cost; console.log(`${species}: ${L.drawn} drawn, ${L.draws} draws, ${L.triangles} triangles`);
         },
         // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
         boat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500, stick = 0, orbit = {}, more = 40 } = {}) {
@@ -739,7 +752,9 @@ const SCENES = [
     { name: "255-blank-trees-over300-south", run: () => SH.isle([-300, -320, 1700], [-950, -10, 2450], { key: "blank", clock: 15 }) },
     { name: "256-blank-trees-plain", run: () => SH.isle([1150, -14, -330], [1500, -6, -700], { key: "blank", clock: 9.5 }) },
     // from the sea, level, at three heights: nothing crosses the mountains at the height of the horizon behind them (tallHaze)
-    ...[160, 450, 900].map((y, i) => ({ name: `22${4 + i}-isle-level-${y}m`, run: () => SH.isle([7000, y, 3000], [0, y, 0], { clock: 10, fov: 40 }) })),
+    { name: "224-isle-level-160m", run: () => SH.isle([7000, 160, 3000], [0, 160, 0], { clock: 10, fov: 40 }) },
+    { name: "225-isle-level-450m", run: () => SH.isle([7000, 450, 3000], [0, 450, 0], { clock: 10, fov: 40 }) },
+    { name: "226-isle-level-900m", run: () => SH.isle([7000, 900, 3000], [0, 900, 0], { clock: 10, fov: 40 }) },
     // on floats on the Mere, the Fang behind
     { name: "223-isle-floatplane", run: async () => { const s = __sky, up = s.save.up; up.floats = 1; s.spec(); s.dress(); await SH.isle([300, 291.9, 330], [420, 293.5, 262], { clock: 16.6, fov: 48 }); const st = s.st, C = s.freeCam.pos; s.freeCam.at.set(C.x + 500, 356, C.z - 330);
         s.state = "fly"; st.pos.set(C.x + 24, 291.6, C.z - 17); st.q.set(0, Math.sin(0.9), 0, Math.cos(0.9)); st.vel.set(0, 0, 0); st.thr = st.rpm = 0; SH.fly(4); SH.quiet(); } },
@@ -827,6 +842,18 @@ const SCENES = [
     { name: "304-dolphins-60m", run: () => SH.sea("home.sea.dolphin", 0, [6, 60, -34], { aim: [0, 0, 0], fov: 50 }) },
     { name: "305-bluewhale-shadow", run: () => SH.sea("blank.sea.bluewhale", 0, [20, 70, -34], { aim: [6, 0, 0], deep: 1.2, shadow: [16, 0, 2, 45], fov: 48 }) },
     { name: "306-dolphins-depths", run: () => SH.sea("home.sea.dolphin", 0, [10, 26, -14], { aim: [0, 0, 0], deep: [0.2, 2, 5, 10], fov: 50 }) },
+    // the big lizards: on Home Key, The Blank and Veilcrown
+    { name: "282-lizards-shore", run: () => SH.lizard("iguana_shore", 6, [3.8, 1.6, 4.6], { aim: [0, 0, 0], fov: 60 }) },
+    { name: "283-lizards-shore-near", run: () => SH.lizard("iguana_shore", 1, [1.2, 0.7, 1.9], { aim: [0, 0.15, 0.35] }) },
+    { name: "284-lizards-green", run: () => SH.lizard("iguana", 1, [2.6, 1.1, 1.4], { aim: [0, 0.1, 0] }) },
+    { name: "285-lizards-green-head", run: () => SH.lizard("iguana", 3, [0.8, 0.45, 1.5], { aim: [0, 0.2, 0.6], fov: 38 }) },
+    { name: "286-lizards-dragon", run: () => SH.lizard("dragon", 0, [4, 1.6, 2.6], { fov: 55 }) },
+    { name: "287-lizards-dragon-hiss", run: () => SH.lizard("dragon", 0, [1.1, 0.95, 3.2], { foot: 5, wait: 9, clip: "call", frame: 0.45, aim: [0, 0.45, 1] }) },
+    { name: "288-lizards-blank", run: () => SH.lizard("dragon", 0, [2.6, 2, 2.4], { key: "blank", clip: "walk", frame: 0.3, fov: 55 }) },
+    { name: "289-lizards-veilcrown", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "veilcrown", aim: [0, 0, 0], fov: 58 }) },
+    { name: "307-lizards-blank-shore", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "blank", aim: [0, 0, 0], fov: 58 }) },
+    { name: "308-lizards-veilcrown-dragons", run: () => SH.lizard("dragon", 0, [5, 2.4, 4.4], { key: "veilcrown", fov: 58 }) },
+    { name: "290-lizards-dragon-walk", run: () => SH.lizard("dragon", 0, [3, 1.5, 0.9], { clip: "walk", frame: 0.55, aim: [0, 0.3, 0.2], fov: 62 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // the trees near, in the middle distance and far away, side by side in the same light: plain, a dark one, and those in flower
     { name: "283-trees-near-far", run: () => SH.nearFar(0.5) },
@@ -849,7 +876,17 @@ const SCENES = [
     { name: "135-float-run", run: () => { const s = __sky; SH.afloat({ wind: 4, wx: "fair", kt: 38, yaw: 0.6, thr: 0.5, secs: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.3, dist: 26 }); for (let i = 0; i < 50; i++) { s.st.thr = 0.5; SH.frames(1); } SH.quiet(); } },
     // golden hour, low over the sea towards the sun: its glitter follows the waves' own slopes
     { name: "136-sea-glitter", run: () => { const s = __sky; s.clock = 17.2; s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.frames(2); const d = s.sea.sunDir(); SH.over(0, 2500, 24, Math.atan2(-d.x, -d.z), 70); SH.fly(1); SH.quiet(); } },
+    // whitecaps in showers from 15 and 60 m: thin, drawn out along the wind, no cut-out edges
+    ...[["140-whitecaps-15m", 15], ["141-whitecaps-60m", 60]].map(([name, up]) => ({ name, arg: { up }, run: ({ up }) => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("showers"); s.setWind(10, 0.6); SH.frames(2); SH.over(0, 2500, up, 0.9, 70); SH.fly(1); SH.quiet(); } })),
     // the breeze of 131 on Balanced (the phone setting): the flat sea, shaded by the same waves
+    // a low pass: level at 3 m, then banked with the right wing tip in the wave tops
+    ...[["138-low-pass", 0, 3], ["139-wing-tip", -0.7, -0.25]].map(([name, bank, over]) => ({ name, arg: { bank, over }, run: ({ bank, over }) => {
+        const s = __sky, st = s.st, E = Object.getPrototypeOf(s.camera.rotation).constructor; s.clock = 11; s.save.plane = "runner"; s.spec(); s.dress(); s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.over(0, 2500, 20, 0, 75); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.35, pitch: 0.3, dist: 24 });
+        for (let i = 0; i < 100; i++) {
+            const z = 2500 - i * 38 / 60, r = 5.1 * s.SP.span; st.q.setFromEuler(new E(0.03, 0, bank, "YXZ")); st.vel.set(0, 0, -38); st.w.set(0, 0, 0); st.tipT = 0; st.thr = 0.7;
+            const t = bank ? st.pos.clone().set(r, 0.7, 0.5).applyQuaternion(st.q) : st.pos.clone().set(0, 0, 0); st.pos.set(0, s.sea.height(t.x, z + t.z) + over - t.y, z); SH.frames(1);
+        }
+        SH.quiet(); } })),
     { name: "137-sea-breeze-balanced", run: () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); SH.afloat({ wind: 6, wx: "fair", kt: 10, thr: 0.3, yaw: 2.2, secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.07, dist: 16 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.3; SH.frames(1); } SH.quiet(); s.save.gfx = "high"; s.applyGfx(); } },
     // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
     // leaves the game on Balanced
@@ -953,9 +990,9 @@ const SCENES = [
             // every scene starts from the chase camera, outside any replay
             if (sc.vp) await page.setViewportSize(sc.vp);
             await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
-            // (and in the Sky Runner, after the flying boat's)
+            // (and in the Island Runner, after the flying boat's)
             if (!/tide|jet|loop|swift|wind-|haul/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide" || s.save.plane === "jet" || s.save.plane === "loop" || s.save.plane === "swift" || s.save.plane === "wind" || s.save.plane === "haul") { s.save.plane = "runner"; s.spec(); s.dress(); } });
-            await page.evaluate(`(${sc.run.toString()})()`);
+            await page.evaluate(`(${sc.run.toString()})(${JSON.stringify(sc.arg ?? null)})`);
             // the island scenery (world/scenery.js) is placed and loaded in the background: wait for it, then one
             // more frame to draw it
             await page.evaluate(async () => { const s = window.__sky; if (s.sceneryReady) { await s.sceneryReady(60000); SH.frames(1); } });
