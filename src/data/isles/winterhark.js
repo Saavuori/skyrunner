@@ -43,7 +43,12 @@ export default {
     lakes: [{ id: "eye", name: "the Summer Eye", x: 260, z: -3000, level: 176, depth: 9, ring: [[0, 60], [60, 74], [120, 58], [180, 66], [240, 80], [300, 62]] }], isletsInLake: [],
     places: [{ key: "shingle", main: true, name: "Winterhark", x: -160, z: 1680, hdg: 1, len: 500, surf: "gravel", slope: 0, elev: 4.2 }],
     wind: { from: 352, spd: 3.6 },
-    solids: [], mists: [],
+    solids: [],
+    // fog low on the fjord before sunrise, and the snow that blows off the horns
+    mists: [
+        { x: -60, z: -1250, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: -160, z: -300, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: 200, z: 700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: 420, z: 1700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: 330, z: 2700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: -100, z: 3700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 },
+        { x: 2150, z: -880, y: 1390, r: 200, h: 90, n: 8, size: 210, wide: 2.6, strength: 0.34, kind: 3 }, { x: -1740, z: -1240, y: 1320, r: 200, h: 90, n: 8, size: 210, wide: 2.6, strength: 0.34, kind: 3 }, { x: -1150, z: 2900, y: 1265, r: 200, h: 90, n: 8, size: 210, wide: 2.6, strength: 0.34, kind: 3 },
+    ],
     woods: { slope: [0.62, 0.4], line: [-20, -10], giants: 0, palms: 0, glades: [], groves: [] },
     // the ice in the water (the Quest build's IceView): front: a row of `n` pieces `step` m apart along x, the first's middle at `at`; kinds: which. bergs:
     // [kind, x, z, turned, scale], aground: they stand still. floes: n of them within r of (x, z), none in the lanes [x, z, bearing, length, half width]
