@@ -3731,7 +3731,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             // forenoon (a little short of blue, never over it: that would turn the trunks mauve), and with the sun low on either side as bright as the models, all together and none far off
             const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], bad = [], say = [];
             for (const hour of [10, 7, 17.3]) {
-                const pm = await bp.evaluate(h => { const s = window.__sky, t = performance.now(); s.clock = h; for (let i = 0; i < 40; i++) window.__raf(t + 1e6 * h + i * 1000 / 60);
+                const pm = await bp.evaluate(h => { const s = window.__sky; s.clock = h; for (let i = 0; i < 40; i++) window.__raf(window.__at = Math.max(window.__at || 0, performance.now()) + 1000 / 60);
                     return Promise.race([s.plantMatch(), new Promise(ok => setTimeout(() => ok({ plants: {} }), 180000))]); }, hour);
                 const all = Object.entries(pm.plants), L = all.map(([, [m, i]]) => lum(i.rgb) / lum(m.rgb)), mean = L.reduce((a, r) => a + r, 0) / L.length;
                 if (all.length < 20 || !(mean > 0.85 && mean < 1.15)) bad.push(`at ${hour} h ${mean.toFixed(2)}× as bright, ${all.length} plants`);
