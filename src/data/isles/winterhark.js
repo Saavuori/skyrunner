@@ -52,6 +52,7 @@ export default {
         bergs: [["arch", 190, 520, 12, 1.15], ["table", 640, 2700, 74, 1.1], ["spire", -440, -560, 40, 1.2], ["rolled", 130, -250, 200, 1.1], ["table", 220, 3700, 21, 0.85], ["spire", -640, 4450, 150, 0.9], ["rolled", 730, 1720, 320, 0.8], ["spire", 480, 1060, 250, 0.75], ["table", 150, -1080, 110, 0.7], ["rolled", -540, -1250, 80, 0.9], ["rolled", -1050, 5200, 10, 1.15]],
         floes: [{ at: [-80, -1300], r: 600, n: 60 }, { at: [-60, -100], r: 560, n: 30 }, { at: [400, 2300], r: 560, n: 26 }, { at: [-150, 3900], r: 640, n: 18 }],
         lanes: [[-160, 1680, 1, 3600, 60], [200, 1900, 4, 1700, 100], [190, 520, 12, 1100, 45]],
+        hut: [-300, 1800, 94],   // the listener's: its door, and its horn to the glacier
         // it calves: now and then a stretch of the front comes down, never within `clear` m of the aircraft
         calve: { every: [150, 330], clear: 550 },
     },

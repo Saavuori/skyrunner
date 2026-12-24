@@ -851,7 +851,7 @@ export function validateContent(C = CONTENT) {
                 pt(`${k}.front.at`, Q.front.at); num(`${k}.front.step`, Q.front.step, 40, 200); if (!/^[abc]{1,40}$/.test(Q.front.kinds)) bad(`${k}.front.kinds`, "a, b or c for each piece");
                 Q.bergs.forEach((b, i) => { if (!KINDS.includes(b[0])) bad(`${k}.bergs[${i}]`, `${b[0]} is not a berg`); pt(`${k}.bergs[${i}]`, b.slice(1, 3)); num(`${k}.bergs[${i}]'s turn`, b[3], 0, 360); num(`${k}.bergs[${i}]'s scale`, b[4], 0.5, 1.5); });
                 Q.floes.forEach((f, i) => { pt(`${k}.floes[${i}].at`, f.at); num(`${k}.floes[${i}].r`, f.r, 20, I.R); int(`${k}.floes[${i}].n`, f.n, 1, 200); }); Q.lanes.forEach((l, i) => { if (l.length !== 5) bad(`${k}.lanes[${i}]`, "needs 5 numbers"); pt(`${k}.lanes[${i}]`, l.slice(0, 2)); });
-                num(`${k}.calve.every[0]`, Q.calve.every[0], 10, 3600); num(`${k}.calve.every[1]`, Q.calve.every[1], Q.calve.every[0], 7200); num(`${k}.calve.clear`, Q.calve.clear, 200, 3000);
+                pt(`${k}.hut`, Q.hut.slice(0, 2)); num(`${k}.hut's turn`, Q.hut[2], 0, 360); num(`${k}.calve.every[0]`, Q.calve.every[0], 10, 3600); num(`${k}.calve.every[1]`, Q.calve.every[1], Q.calve.every[0], 7200); num(`${k}.calve.clear`, Q.calve.clear, 200, 3000);
             }
             // a cave under it (world/cave.js): the hall, the shafts, what hangs in it, and its floor
             if (I.cave) {
