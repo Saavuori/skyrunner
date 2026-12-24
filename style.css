@@ -90,9 +90,8 @@ body.swap #lrow{flex-direction:row-reverse}
 #thr.live #thrlab{opacity:1;transition:none}
 #brklab{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:700 11px/1 Barlow,sans-serif;text-shadow:var(--sh);opacity:0;transition:opacity .25s;pointer-events:none}
 #thr.brk #brklab{opacity:1}
-/* Arcade works the rudder and the trim: the throttle has the whole corner, down to where the rudder bar would be */
-body:not(.manual):not(.editing) #btns,body:not(.manual):not(.editing) #rud{display:none}
-body:not(.manual):not(.editing) #thr{height:calc(clamp(124px,40vh,200px) + 56px)}
+/* Arcade works the trim; the yaw bar is there in every profile */
+body:not(.manual):not(.editing) #btns{display:none}
 #btns{display:grid;align-content:end}
 .cbtn{position:relative;pointer-events:auto;width:50px;height:50px;min-height:50px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(9,27,44,.26);border:1.5px solid rgba(255,255,255,.5)}
 .cbtn svg{width:30px;height:30px;fill:#fff;stroke:#fff;stroke-width:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
@@ -105,8 +104,9 @@ body.manual #trim{display:flex}
 #trimbar{position:relative;width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);box-shadow:0 1px 2px rgba(0,0,0,.35)}
 #trimbar::before{content:"";position:absolute;left:62.5%;top:-2px;bottom:-2px;width:1.5px;background:rgba(255,255,255,.7)}
 #trimmark{position:absolute;top:-3px;width:5px;height:10px;margin-left:-2.5px;border-radius:2px;background:var(--gold);box-shadow:0 0 3px rgba(0,0,0,.6)}
-#rud{position:relative;height:44px;border-radius:22px;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
+#rud{position:relative;width:150px;height:44px;border-radius:22px;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
 #rud::before{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1.5px;margin-left:-.75px;background:rgba(255,255,255,.3)}
+#rud::after{content:"";position:absolute;inset:0;pointer-events:none;background:no-repeat 9px 50%/9px 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M7 2L2 7l5 5' fill='none' stroke='white' stroke-opacity='.8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),no-repeat calc(100% - 9px) 50%/9px 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M2 2l5 5-5 5' fill='none' stroke='white' stroke-opacity='.8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #rudknob{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:1}
 .panel{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(5,22,38,.45);touch-action:pan-y}
 .panel.on{display:grid}
@@ -245,7 +245,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 @media (orientation:landscape){#pad{top:64px;height:auto}}
 /* a phone: the approach map only when it helps */
 @media (max-height:500px),(max-width:500px){#amapw{opacity:0}body.near #amapw,body.hudmore #amapw{opacity:1}}
-@media (max-height:420px){#thr{height:124px}#rud{height:44px}#left{gap:10px}body:not(.manual):not(.editing) #thr{height:178px}}
+@media (max-height:420px){#thr{height:124px}#rud{height:44px}#left{gap:10px}}
 /* a phone held upright: the numbers on the left of the buttons, the approach map under them */
 @media (orientation:portrait){#top{left:var(--sl);transform:none;width:calc(100vw - var(--sl) - 112px);align-items:flex-start}#strip{justify-content:flex-start;padding-left:4px;gap:16px}
   #strip{gap:12px;margin-bottom:16px}.val{font-size:20px}#tname{position:absolute;left:26px;top:calc(100% + 17px);max-width:200px}#nav{position:relative}

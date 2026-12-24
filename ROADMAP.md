@@ -1407,6 +1407,12 @@ flicker in the headset when nearer; the helicopter's radio, transponder and hour
 The Bush Runner's side panels, three of the trike's fittings and the Twin Runner's engine inlets are clear of what they touched in
 the same way, and the foot of the helicopter's mast fairing ends in the roof: it hung down into the cabin.
 
+## The yaw bar on phones, in every profile
+
+The touch controls had a rudder bar only in *Pilot* and *Simulation*, so a new player on a phone could not turn the nose at
+all. The bar, now called *Yaw*, is under the throttle in *Arcade* too. Arcade's turn coordinator gives way as far as the
+pilot uses the rudder (the bar, Q/E or a gamepad's shoulder buttons); before, it held the nose against them.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
