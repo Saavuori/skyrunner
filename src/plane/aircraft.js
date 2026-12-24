@@ -26,8 +26,8 @@ export function lodFor(id) {
     const g = getAsset(modelId(id, 1));
     return g ? (LODS[id] = rigFrom(g, 1, id)) : null;
 }
-// fetch an aircraft's models now (the one just picked, the one the game starts with)
-export const wantModels = id => Promise.all([wantAsset(modelId(id)), wantAsset(modelId(id, 1))]);
+// fetch an aircraft's models now (the one just picked, the one the game starts with), and a floating hull's waterline
+export const wantModels = id => Promise.all([wantAsset(modelId(id)), wantAsset(modelId(id, 1)), wantAsset(`${modelId(id)}.waterline`)]);
 export const whenModel = (id, lod = 0) => whenAsset(modelId(id, lod));
 
 // which model is on the plane now: the rig, or null for the procedural one
