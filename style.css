@@ -88,26 +88,17 @@ body.swap #lrow{flex-direction:row-reverse}
 #thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(255,201,53,.95),rgba(233,144,42,.85))}
 #thrlab{position:absolute;left:0;right:0;top:8px;text-align:center;font:13px "Russo One",sans-serif;text-shadow:var(--sh);opacity:0;transition:opacity .4s}
 #thr.live #thrlab{opacity:1;transition:none}
-#btns{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;align-content:end;gap:12px}
+#brklab{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:700 11px/1 Barlow,sans-serif;text-shadow:var(--sh);opacity:0;transition:opacity .25s;pointer-events:none}
+#thr.brk #brklab{opacity:1}
+/* Arcade works the rudder and the trim: the throttle has the whole corner, down to where the rudder bar would be */
+body:not(.manual):not(.editing) #btns,body:not(.manual):not(.editing) #rud{display:none}
+body:not(.manual):not(.editing) #thr{height:calc(clamp(124px,40vh,200px) + 56px)}
+#btns{display:grid;align-content:end}
 .cbtn{position:relative;pointer-events:auto;width:50px;height:50px;min-height:50px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(9,27,44,.26);border:1.5px solid rgba(255,255,255,.5)}
 .cbtn svg{width:30px;height:30px;fill:#fff;stroke:#fff;stroke-width:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .cbtn.act{background:var(--gold);border-color:var(--gold)}
 .cbtn.act svg{fill:var(--navy);stroke:var(--navy);filter:none}
-#bFlap .flap{fill:none;stroke-width:3;stroke-linecap:round;transform-origin:22px 13.6px;transition:transform .25s}
-#bFlap[data-f="1"] .flap{transform:rotate(16deg)}
-#bFlap[data-f="2"] .flap{transform:rotate(38deg)}
-.pips{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
-.pips b{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.35)}
-#bFlap[data-f="1"] .pips b:first-child,#bFlap[data-f="2"] .pips b{background:#fff}
-#bFlap.act[data-f] .pips b{background:rgba(11,34,54,.3)}
-#bFlap.act[data-f="1"] .pips b:first-child,#bFlap.act[data-f="2"] .pips b{background:var(--navy)}
-#bBrake svg{fill:none;stroke-width:2.2;stroke-linecap:round}
-#bBrake .gnd circle{fill:rgba(255,255,255,.18)}
-#bBrake .airb path:first-child{fill:#fff;stroke-width:0}
-#bBrake.act .airb path:first-child{fill:var(--navy)}
-#bBrake .airb,#bBrake.air .gnd{display:none}
-#bBrake.air .airb{display:inline}
-#trim{display:none;grid-row:1/3;position:relative;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
+#trim{display:none;position:relative;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
 body.manual #trim{display:flex}
 #trim .cbtn svg{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #trim .cbtn{width:46px;height:46px;min-height:46px}
@@ -253,7 +244,7 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 @media (orientation:landscape){#pad{top:64px;height:auto}}
 /* a phone: the approach map only when it helps */
 @media (max-height:500px),(max-width:500px){#amapw{opacity:0}body.near #amapw,body.hudmore #amapw{opacity:1}}
-@media (max-height:420px){#thr{height:124px}#rud{height:44px}#left{gap:10px}#btns{gap:10px}}
+@media (max-height:420px){#thr{height:124px}#rud{height:44px}#left{gap:10px}body:not(.manual):not(.editing) #thr{height:178px}}
 /* a phone held upright: the numbers on the left of the buttons, the approach map under them */
 @media (orientation:portrait){#top{left:var(--sl);transform:none;width:calc(100vw - var(--sl) - 112px);align-items:flex-start}#strip{justify-content:flex-start;padding-left:4px;gap:16px}
   #strip{gap:12px;margin-bottom:16px}.val{font-size:20px}#tname{position:absolute;left:26px;top:calc(100% + 17px);max-width:200px}#nav{position:relative}
@@ -467,7 +458,6 @@ button.confirm{background:var(--red);color:#fff}
 .slot.sel{background:rgba(255,201,53,.14);color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 #slots .small{background:none;color:var(--dim);font:600 14px Barlow,sans-serif}
 @media (max-height:500px){h1{font-size:44px}#pMenu .card>p{font-size:14px}}
-body.learn #btns{row-gap:20px}
 /* the airstrip card (Services): for sale, not for sale, or yours: its upgrades, the reposition rows and preview */
 .base{margin:2px 0 12px;padding:2px 0 6px;border-bottom:1px solid var(--line)}
 .base .bhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:30px}

@@ -826,6 +826,7 @@ const SCENES = [
     { name: "287-lizards-dragon-hiss", run: () => SH.lizard("dragon", 0, [1.1, 0.95, 3.2], { foot: 5, wait: 9, clip: "call", frame: 0.45, aim: [0, 0.45, 1] }) },
     { name: "288-lizards-blank", run: () => SH.lizard("dragon", 0, [2.6, 2, 2.4], { key: "blank", clip: "walk", frame: 0.3, fov: 55 }) },
     { name: "289-lizards-veilcrown", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "veilcrown", aim: [0, 0, 0], fov: 58 }) },
+    { name: "307-lizards-blank-shore", run: () => SH.lizard("iguana_shore", 0, [2.6, 1.3, 3.2], { key: "blank", aim: [0, 0, 0], fov: 58 }) },
     { name: "290-lizards-dragon-walk", run: () => SH.lizard("dragon", 0, [3, 1.5, 0.9], { clip: "walk", frame: 0.55, aim: [0, 0.3, 0.2], fov: 62 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // the trees near, in the middle distance and far away, side by side in the same light: plain, a dark one, and those in flower

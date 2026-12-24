@@ -41,6 +41,7 @@ import { jetBody } from "./plane/jet.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
+import { auto, autoReset } from "./ui/auto.js";
 import { CAM_ORDER, cam, camF, cycleCam, director, directorNext, flightCamera, lookBy, lookRelease, menuCamera, setBaseFov, setCam } from "./render/cameras.js";
 import { bake, unbake } from "./render/batch.js";
 import { SYSTEMS, registerSystem } from "./flight/systems.js";
@@ -415,7 +416,8 @@ window.__sky = {
     // Reposition from the strip the plane is on (the game's own: refused unless the hub is open there)
     bases: Object.assign({}, bases, { move: to => reposition(islandOf(save.at), to) }),
     hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, get arrival() { return arrival; }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
-    // cameras, control profiles and input (step 1b)
+    // cameras, control profiles and input (step 1b); the flaps and brakes that work themselves (ui/auto.js)
+    auto, autoReset,
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)

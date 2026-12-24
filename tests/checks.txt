@@ -1,6 +1,14 @@
 take-off run
 same physics at any frame rate
 the same flight at 30, 60 and 144 fps
+the flaps set themselves for the take-off
+with the throttle closed it brakes by itself and stops
+the brakes come on once, bounce or not
+the landing flaps are out in time, and never jump
+a touch-and-go rolls on: power lets the brakes go
+parked at idle it stays put on any slope, and taxies on a little power
+no brakes on the water, no flaps in the cruise
+the automatic flaps and brakes are the same at 30, 60 and 144 fps
 the automatic trim winds the same at 30, 60 and 144 fps
 a sideslip takes the wing's lift away
 a knife edge can't be held
