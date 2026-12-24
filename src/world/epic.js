@@ -246,6 +246,43 @@ export const OPS = {
             return k > 0 ? h + (pt.level - h) * k : h;
         };
     },
+    // a stratovolcano round (x, z): a rim (ring: [bearing, its radius, its height]; a low stretch is a breach) with a crater `inner` m wide
+    // down to `floor` inside it, and outside flanks that steepen all the way up from the shore
+    cone(o, isl) {
+        const R = ringTable(o.ring, 1), H = ringTable(o.ring, 2);
+        return (h, c) => {
+            const dx = c.wx - o.x, dz = c.wz - o.z, d = hypot(dx, dz), p = ringPos(dx, dz), u = d - ringAt(R, p), top = ringAt(H, p);
+            if (u < 0) {
+                const t0 = clamp(-u / o.inner, 0, 1), q = 1 - t0 * t0 / (t0 + 0.05) * 1.05;
+                c.inside = t0;
+                return o.floor + (top - o.floor) * (0.55 * q * q + 0.45 * q);
+            }
+            if (c.shore < 0) return h;
+            const t0 = clamp(u / Math.max(700, u + c.shore), 0, 1), q = 1 - t0 * t0 / (t0 + 0.012) * 1.012, low = Math.max(h, 0);
+            c.outside = t0;
+            return low + (top - low) * (0.7 * q * q * q + 0.3 * dpow(q, 1.5)) * smooth(0, 160, c.shore);
+        };
+    },
+    // a cinder cone: a level rim `top` m up round a bowl `mouth` m across its middle and `deep` m deep, flanks falling `slope` m a metre
+    cinder(o, isl) {
+        const S = isl.seed + 1123;
+        return (h, c) => {
+            const d = hypot(c.x + 0.6 * c.jx - o.x, c.z + 0.6 * c.jz - o.z); if (d > o.mouth + o.top / o.slope) return h;
+            const top = o.top + 26 * gnoise(c.x / 130, c.z / 130, S), v = top - Math.max(0, d - o.mouth) * o.slope, k = v - h;
+            if (d >= o.mouth) return k > 0 ? h + k * smooth(0, 40, k) : h;
+            const q = d / o.mouth, bowl = top - o.deep * (1 - q * q);
+            return bowl + (Math.max(h, bowl) - bowl) * smooth(0.7, 1, q);
+        };
+    },
+    // an old tongue of lava along a path ([x, z, how thick, half width]): it lies on the ground, blocky, with banks; a thickness under nought is a crack
+    flow(o, isl) {
+        const P = smoothPath(o.path), pt = {}, S = isl.seed + 1151;
+        return (h, c) => {
+            const B = P.box, m = 260; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x + 1.4 * c.jx, c.z + 1.4 * c.jz, pt); const q = pt.d / pt.w; if (q >= 1) return h;
+            return h + pt.level * smooth(1, 0.72, q) * (pt.level < 0 ? 1 : 0.8 + 0.3 * smooth(0.4, 0.75, q) + 0.7 * gnoise(c.x / 38, c.z / 38, S));
+        };
+    },
     hollow(o) {
         return (h, c) => {
             const d = hypot(c.x + c.jx - o.x, c.z + c.jz - o.z) - o.r;
@@ -449,13 +486,21 @@ export function compile(D) {
         }
         return h;
     }
+    // on an island on fire, how much of the ground at (x, z) is young black lava: its tongues, and the banks of what still runs
+    const tongues = D.fire ? D.relief.filter(o => o.op === "flow" && o.path[0][2] > 0).map(o => smoothPath(o.path)) : [];
+    function burnt(x, z) {
+        let b = 0;
+        for (const P of tongues) { const B = P.box, m = 460; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathMean(P, x, z, pt); b = Math.max(b, smooth(1.12, 0.86, pt.d / pt.w + 0.34 * gnoise(x / 74, z / 74, S0 + 14) + 0.12 * gnoise(x / 21, z / 21, S0 + 15))); }
+        for (const r of rivers) { const B = r.P.box, m = 300; if (!r.lava || x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); b = Math.max(b, smooth(150, 80, pt.d - pt.w + 90 * gnoise(x / 74, z / 74, S0 + 14))); }
+        return b;
+    }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
     function water(x, z) {
         for (const l of lakes) { const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, ground, land: makeLand(D, ground), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------
@@ -512,7 +557,7 @@ export function solidDist(solids, x, y, z) {
 // have the fields of a chain island (world/islands.js): id, name, x, z, R, rw, wind, n (900 on: never in the chain).
 const made = new Map();
 export const epicIsles = [];
-for (const D of ISLES) {
+function make(D) {
     const C = compile(D), [X, Z] = D.at, solids = D.solids.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
     // an isle: D its data, C its ground and water, main its own place, places all of them
     // solids: each its parts, and a box round it (x0, y0, z0, x1, y1, z1)
@@ -525,16 +570,20 @@ for (const D of ISLES) {
             unmarked: !!p.unmarked, clue: D.clue || null, word: D.word || null,
             rw: { x: X + p.x, z: Z + p.z, dx: s.dx, dz: s.dz, len: p.len, hw: s.hw, elev: p.elev, slope: p.slope || 0, surf: p.surf, oneWay: p.oneWay || 0, id: epicStripId(D.key, p.key) },
         };
-        isle.places.push(pl); made.set(pl.id, pl); made.set(pl.rw.id, pl);
+        isle.places.push(pl); if (!D.held) { made.set(pl.id, pl); made.set(pl.rw.id, pl); }
         if (p.main) isle.main = pl;
     });
-    epicIsles.push(isle);
+    return isle;
 }
+for (const D of ISLES) if (!D.held) epicIsles.push(make(D));
+// An island with `held` is not in this game yet: its data waits here. Tools that measure one ask for it (epicIsle knows it from then on).
+const waiting = [];
+export function heldIsles() { if (!waiting.length) waiting.push(...ISLES.filter(i => i.held).map(make)); return waiting; }
 export const epicById = id => made.get(id) || null;
 // how loud one of an island's `tones` is d metres off (0 to its `loud`)
 export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
 export const epicPlaces = () => epicIsles.flatMap(e => e.places);
-export const epicIsle = key => epicIsles.find(e => e.key === key) || null;
+export const epicIsle = key => epicIsles.find(e => e.key === key) || waiting.find(e => e.key === key) || null;
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null
 export function epicAt(x, z, m = 0) { for (const e of epicIsles) if (abs(x - e.X) < e.D.R + m && abs(z - e.Z) < e.D.R + m) return e; return null; }
 // the ground's height at (x, z) of the home frame for a place on an authored island
@@ -570,7 +619,7 @@ export function woodsAt(C, x, z, h, ny) {
     if (!C.D.look) return d;
     // an island drawn from its land map: no tree on a rock face or on loose stones, and some hills are open grass (world/land.js); the flats keep their forest
     const l = C.land.at(x, z, LO), hill = gnoise(x / L_OPEN, z / L_OPEN, S + 4) + 0.4 * gnoise(x / 260, z / 260, S + 5) + 0.5 * (l.dry - 0.5);
-    return d * smooth(0.42, 0.24, l.rock) * smooth(0.45, 0.2, l.scree) * (1 - C.land.open * smooth(0.985, 0.94, ny) * smooth(-0.12, 0.1, hill));
+    return d * (C.D.fire ? smooth(0.45, 0.12, l.stone) : 1) * smooth(0.42, 0.24, l.rock) * smooth(0.45, 0.2, l.scree) * (1 - C.land.open * smooth(0.985, 0.94, ny) * smooth(-0.12, 0.1, hill));
 }
 const L_OPEN = 940, LO = {};
 // on a strip's cleared ground: the runway, its sides and ends and its apron

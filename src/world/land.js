@@ -18,7 +18,7 @@ export const LN = 1024, BLOCK = 32;
 const BN = LN / BLOCK;
 
 // D: the island's data (its `land` changes some of LAND's numbers); ground(x, z): its height, from its middle
-export function makeLand(D, ground) {
+export function makeLand(D, ground, burnt) {
     const L = { ...LAND, ...(D.land || {}) }, s = 2 * D.R / LN, S = D.seed + 901, heights = new Array(BN * BN), nodes = new Array(BN * BN), soft = Object.values(D.haunts || {}).map(p => [p.at[0], p.at[1], p.r]);
     // the lattice's heights, a block at a time, when first asked for
     function height(i, j) {
@@ -74,7 +74,7 @@ export function makeLand(D, ground) {
         const wear = gnoise(x / 63, z / 63, S + 13) + 0.4 * gnoise(x / 29, z / 29, S + 14);
         const earth = clamp(smooth(0.12, 0.3, g) * smooth(1.2, 0.8, g) * (Math.max(hollow, 0.8 * smooth(0.45, 0.8, chute)) * (0.8 + 1.1 * wear) + 0.7 * smooth(0.62, 0.95, dry) * smooth(0.12, 0.42, wear)), 0, 1) * (1 - scree) * smooth(0.6, 0.4, rock);
         // which stone: in beds a good deal thicker than the ledges, and by the hill
-        const stone = smooth(-0.22, 0.22, 0.6 * gnoise((h + 0.42 * x - 0.27 * z) / 340 + 1.4 * gnoise(x / 700, z / 700, S + 15), 0.61, S + 16) + 1.1 * gnoise(x / 1500, z / 1500, S + 17));
+        const stone = D.fire ? burnt(x, z) : smooth(-0.22, 0.22, 0.6 * gnoise((h + 0.42 * x - 0.27 * z) / 340 + 1.4 * gnoise(x / 700, z / 700, S + 15), 0.61, S + 16) + 1.1 * gnoise(x / 1500, z / 1500, S + 17));
         o[k] = 255 * rock + 0.5; o[k + 1] = 128 + 127 * (scree - earth); o[k + 2] = 255 * dry + 0.5; o[k + 3] = 255 * stone + 0.5;
     }
     function block(b) {
