@@ -1,6 +1,6 @@
-import { PI, TAU, datan2, dcos, dsin, hypot, legacyNoise as noise, rng, smooth } from "./dmath.js";
+import { PI, TAU, datan2, dcos, dsin, hash2, hypot, legacyNoise as noise, rng, smooth, u01 } from "./dmath.js";
 import { rwLocal, rwBlend } from "./islands.js";
-import { BOATS, FLORA, FLORA_TYPES, HOUSES, LANDMARKS, LANDMARK_RULES, PLANTS, ROCKS, ROCK_TYPES, UNDERGROWTH, VILLAGES, VILLAGE_RULES } from "../data/scenery.js";
+import { BOATS, FLORA, FLORA_TYPES, FORMS, HOUSES, LANDMARKS, LANDMARK_RULES, PLANTS, ROCKS, ROCK_TYPES, STANDS, UNDERGROWTH, VILLAGES, VILLAGE_RULES } from "../data/scenery.js";
 import { KINDS as BIOME_KINDS } from "../data/biomes.js";
 
 // ---------- where the scenery stands: plants, rocks, villages, boats and landmarks, by rule ----------
@@ -182,6 +182,15 @@ function landmarkSpot(is, G, where, r, keep, seaward) {
 }
 
 // ---------- plants and rocks ----------
+// the form the tree `name` takes at (x, z) (src/data/scenery.js FORMS), by numbers of the spot's own, so the rules' stream
+// of chance, and with it every plant's place, is as it was without
+function formOf(name, x, z, seed) {
+    const L = FORMS[name];
+    if (!L) return null;
+    const X = Math.floor(x * 8), Z = Math.floor(z * 8), u = k => u01(hash2(X, Z, 0x2f6b + k)), c = FORMS.cell, n = noise(x / c + seed * 1.3, z / c - seed);
+    const T = L[Math.min(L.length - 1, Math.floor(smooth(0.3, 0.7, n + (u(0) - 0.5) * 0.12) * L.length))], to = pick(() => u(1), T), S = STANDS.size[to] || STANDS.giants.scale, b = u(2);
+    return to === name ? null : { name: to, s: S[0] + b * b * (S[1] - S[0]) };
+}
 // one jittered grid per rule: a candidate in every cell, kept where the rule's conditions hold, the clumping noise
 // allows, and nothing else stands. Returns flat arrays (for thousands of plants): x, y, z, scale, yaw, lean x/z, kind
 // (index into names), keep (0..1: Balanced draws those under its density), tint.
@@ -218,6 +227,8 @@ export function scatter(is, G, rules, typeRules, names, tops, keep, seedSalt) {
             if (R.lean) { const e = G.step, gx2 = sample(G, G.shore, x - e, z) - sample(G, G.shore, x + e, z), gz2 = sample(G, G.shore, x, z - e) - sample(G, G.shore, x, z + e), l = hypot(gx2, gz2) || 1, a = (0.3 + r() * 0.7) * R.lean * DEG; lx = gz2 / l * a; lz = -gx2 / l * a; }
             const sink = R.sink ? R.sink[0] + r() * (R.sink[1] - R.sink[0]) : 0;
             L.x.push(x); L.y.push(h - sink * (tops[name] || 2) * sc); L.z.push(z); L.s.push(sc); L.yaw.push(r() * TAU); L.lx.push(lx); L.lz.push(lz);
+            const F = formOf(name, x, z, seed);
+            if (F && !inApproach(is, x, z, h + tops[F.name] * F.s)) { name = F.name; L.s[L.s.length - 1] = F.s; }
             L.kind.push(names.indexOf(name)); L.keep.push(r()); L.tint.push(r()); L.rule.push(ri);
         }
     });

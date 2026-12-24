@@ -1,0 +1,124 @@
+{
+ "name": "wind_pump",
+ "version": 1,
+ "family": "sights",
+ "what": "an old wind pump, 9 m: a lattice tower, a rusty wheel that still turns (the node wheel), a tank",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 9.07,
+ "size_m": [
+  4.656,
+  9.576,
+  3.55
+ ],
+ "bounding_radius_m": 5.504,
+ "bounding_centre_gltf": [
+  0.9719,
+  4.2821,
+  -0.6252
+ ],
+ "footprint_radius_m": 3.324,
+ "bounds_gltf": {
+  "min": [
+   -1.3562,
+   -0.5058,
+   -2.4
+  ],
+  "max": [
+   3.3,
+   9.07,
+   1.1497
+  ]
+ },
+ "lods": [
+  {
+   "file": "wind_pump_lod0.glb",
+   "node": "wind_pump_LOD0",
+   "triangles": 664,
+   "vertices": 745,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wheel"
+   ]
+  },
+  {
+   "file": "wind_pump_lod1.glb",
+   "node": "wind_pump_LOD1",
+   "triangles": 255,
+   "vertices": 315,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wheel"
+   ],
+   "share_of_lod0": 0.38
+  },
+  {
+   "file": "wind_pump_lod2.glb",
+   "node": "wind_pump_LOD2",
+   "triangles": 99,
+   "vertices": 147,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wheel"
+   ],
+   "share_of_lod0": 0.15
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 60,
+  "cull_m": 2500,
+  "lod1_to_m": 2500,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "meadow"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 1.0,
+  "align": "yaw",
+  "contact_shade": true
+ },
+ "animation": "the child node wheel turns about its origin on the model's front axis (glTF Z), 0.6 turns a second in a fresh wind",
+ "pivots_gltf": {
+  "wheel": [
+   0.0,
+   7.72,
+   0.42
+  ]
+ }
+}

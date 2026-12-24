@@ -1,0 +1,107 @@
+{
+ "name": "lookout_tower",
+ "version": 1,
+ "family": "sights",
+ "what": "a timber lookout, 7.5 m: a ladder, a platform with a roof, a telescope left on its stand",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 8.5,
+ "size_m": [
+  3.8,
+  9.314,
+  4.04
+ ],
+ "bounding_radius_m": 5.344,
+ "bounding_centre_gltf": [
+  0.0,
+  3.843,
+  -0.1199
+ ],
+ "footprint_radius_m": 2.687,
+ "bounds_gltf": {
+  "min": [
+   -1.9,
+   -0.814,
+   -2.1398
+  ],
+  "max": [
+   1.9,
+   8.5,
+   1.9
+  ]
+ },
+ "lods": [
+  {
+   "file": "lookout_tower_lod0.glb",
+   "node": "lookout_tower_LOD0",
+   "triangles": 750,
+   "vertices": 1055,
+   "materials": [
+    "props.Opaque"
+   ]
+  },
+  {
+   "file": "lookout_tower_lod1.glb",
+   "node": "lookout_tower_LOD1",
+   "triangles": 218,
+   "vertices": 328,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.29
+  },
+  {
+   "file": "lookout_tower_lod2.glb",
+   "node": "lookout_tower_LOD2",
+   "triangles": 46,
+   "vertices": 72,
+   "materials": [
+    "props.Opaque"
+   ],
+   "share_of_lod0": 0.06
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 60,
+  "cull_m": 2500,
+  "lod1_to_m": 2500,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "meadow"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 1.0,
+  "align": "yaw",
+  "contact_shade": true
+ }
+}

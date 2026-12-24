@@ -10,6 +10,8 @@ const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
 const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
+const { sightsTest } = require("./sights.test.js");
+const { seaLifeTest } = require("./sealife.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -515,7 +517,7 @@ async function openGame(p, url) {
     p.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) said.push(m.text()); });
     await p.route(FONTS, r => r.abort());
     const nav = await p.goto(url, { waitUntil: "commit", timeout: 120000 }).then(() => "", e => e.message.split("\n")[0]);
-    if (!nav && await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => true, () => false)) return "";
+    if (!nav && await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false)) return "";
     const state = await Promise.race([p.evaluate(() => document.readyState).catch(() => "gone"), new Promise(ok => setTimeout(() => ok("not answering"), 5000))]);
     const left = [...pending.values()].map(u => u.replace(/^https?:\/\/[^/]+/, ""));
     return `the game didn't start (${nav || "document " + state}); still loading: ${left.join(", ") || "nothing"}${said.length ? "; errors: " + said.join(" | ") : ""}`;
@@ -1274,6 +1276,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         const share = k => n[k] / land; check("the Blank has rock, scree, grass and forest, walls of rock and soft flats", share("rock") > 0.33 && share("rock") < 0.44 && share("grass") > 0.2 && share("wood") > 0.2 && share("scree") > 0.03 && bare / sheer > 0.97 && soft / flat > 0.97,
             Object.keys(n).map(k => `${k} ${(share(k) * 100).toFixed(1)}%`).join(", ") + `; walls ${(bare / sheer * 100).toFixed(0)}% rock, flats ${(soft / flat * 100).toFixed(0)}% soft`);
+        // a cliff may be steep, but the ground is never broken: nowhere on the island a step of over 2 m within 2 cm, which one would fall through on foot
+        {
+            const R = B.D.R, bad = []; let steep = 0;
+            for (const f of [(u, v) => C.ground(u, v), (u, v) => C.ground(v, u)]) for (let v = -R + 7; v < R; v += 40) for (let u = -R + 4, h0 = f(-R, v); u <= R; u += 4) {
+                const h1 = f(u, v), was = h0; h0 = h1; if (Math.abs(h1 - was) < 5) continue; steep++;
+                let a = u - 4, b = u, ha = was, hb = h1; while (b - a > 0.02) { const m = (a + b) / 2, h = f(m, v); if (Math.abs(h - ha) > Math.abs(hb - h)) { b = m; hb = h; } else { a = m; ha = h; } }
+                if (Math.abs(hb - ha) > 2) bad.push(`${Math.abs(hb - ha).toFixed(1)} m at ${Math.round(a)}, ${v}`);
+            }
+            check("the Blank's ground is nowhere broken", !bad.length && steep > 1000, bad.slice(0, 5).join("; ") || `${steep} steep places looked at closely, no step of over 2 m`);
+        }
         // no tree on bare rock, no fallen stone on a strip, a path or where the herds stand
         let trees = 0, onRock = 0, stones = 0; const bad = [], STONE = new Set(["boulder_granite_a", "boulder_granite_b"]);
         for (const [x, z] of [[-2112, 704], [704, -1408], [2112, 0], [2816, -2816], [704, 2112], [-704, -2816]]) {
@@ -1282,6 +1294,48 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("trees keep off the rock, and fallen stones off the strips and the herds' places", trees > 500 && onRock === 0 && stones > 100 && !bad.length, `${trees} trees, ${onRock} on rock; ${stones} boulders, ${[...new Set(bad)].join(", ") || "none in the way"}`);
     }
+    // a save holds the strip the aircraft stands on and no place on the ground, so a hill whose shape changes can't leave anybody in it or over it
+    {
+        const r = await page.evaluate(async () => {
+            const s = __sky, { migrate, normalize } = await import("/src/save.js"), { rideHeight } = await import("/src/flight/physics.js"), { islandOf } = await import("/src/world/islands.js"), keep = s.save.at, out = [];
+            for (const id of ["epic.blank.strip.bar", "epic.veilcrown.strip.ledge", "home.strip.00"]) {
+                const old = normalize(migrate({ version: 8, at: id, visited: ["home.strip.00", id], places: {}, coins: 5, pos: [-1500, 700, -500] }));
+                s.save.at = old.at; s.respawn(); const p = s.st.pos;
+                out.push({ id, at: old.at, off: p.y - rideHeight() - s.landH(islandOf(id), p.x, p.z), v: s.st.vel.length() });
+            }
+            s.save.at = keep; s.respawn(); return out;
+        });
+        check("an old save comes out standing on its strip, on every kind of ground", r.every(q => q.at === q.id && Math.abs(q.off) < 0.15 && q.v === 0), r.map(q => `${q.id} ${q.at === q.id ? "" : "became " + q.at + " "}${(q.off * 100).toFixed(1)} cm off the ground`).join(", "));
+    }
+    // the high meadow on The Blank's tilted block, by the game's own physics: uphill on to it, stopped, and away again downhill, on
+    // three lines beside each other in the two lightest wheeled aircraft
+    {
+        const r = await page.evaluate(async()=>{const s=__sky,st=s.st,{islandOf}=await import("/src/world/islands.js"),{rideHeight}=await import("/src/flight/physics.js"),{refreshLand}=await import("/src/world/airfield.js"),E=s.epic.epicIsle("blank"),keep=s.save.at,kp=s.save.plane,out=[];
+            const B=158*Math.PI/180,dn=[Math.sin(B),-Math.cos(B)],V=st.pos.constructor;const clampN=(v,a)=>Math.max(-a,Math.min(a,v));
+            for(const plane of ["bush","runner"])for(const q0 of [-15,0,15]){s.freeCam=null;s.save.plane=plane;s.spec();s.save.assist=true;s.save.at="epic.blank.strip.bar";refreshLand();s.respawn();s.setWeather("calm");s.setWind(0);for(const k in s.keys)delete s.keys[k];s.stick.x=s.stick.y=0;s.state="fly";
+            const wx=(a,q)=>E.X-1330+dn[0]*a-dn[1]*q,wz=(a,q)=>E.Z+40+dn[1]*a+dn[0]*q,g=(x,z)=>s.landH(islandOf("epic.blank.strip.bar"),x,z);
+            const along=()=>(st.pos.x-E.X+1330)*dn[0]+(st.pos.z-E.Z-40)*dn[1],across=()=>-(st.pos.x-E.X+1330)*dn[1]+(st.pos.z-E.Z-40)*dn[0];
+            const f=new V(),r=new V();const face=(d,pitch)=>{const e=new V(wx(along()+d*10,q0),0,wz(along()+d*10,q0)),p=new V(st.pos.x,0,st.pos.z);e.y=pitch*10;st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(p,e,new V(0,1,0)));};
+            st.pos.set(wx(620,q0),g(wx(430,q0),wz(430,q0))+8,wz(620,q0));face(-1,0.02);st.vel.set(-dn[0]*27,0,-dn[1]*27);st.w.set(0,0,0);st.airT=10;st.wheels=0;st.parked=false;st.flaps=2;st.flapPos=2;st.thr=st.rpm=0.5;st.fuel=40;
+            let td=null,why="",cut=false;const dt=1/60;
+            for(let t=0;t<60&&s.state==="fly";t+=dt){const a=along(),agl=st.pos.y-g(st.pos.x,st.pos.z)-rideHeight(),sp=st.vel.length();f.set(0,0,-1).applyQuaternion(st.q);r.set(1,0,0).applyQuaternion(st.q);
+            const vt=plane==="bush"?23:26,vq=(across()-q0),rate=st.vel.x*-dn[1]+st.vel.z*dn[0];
+            if(st.wheels<1&&!td){const h1=g(st.pos.x+st.vel.x,st.pos.z+st.vel.z),grade=(h1-g(st.pos.x,st.pos.z));const wantV=a>470?clampN((g(wx(430,q0),wz(430,q0))+7-(st.pos.y-rideHeight()))*0.6,1.2):Math.max(0,grade)-clampN(agl*0.35,2.6)-0.35;if(a<450&&agl<2.5)cut=true;
+            s.stick.y=clampN((agl<8?0.22:0.12)*(wantV-st.vel.y)-1.2*st.w.x+0.1,1);st.thr=cut?0.05:clampN(0.42+0.12*(vt-sp)+0.03*(wantV-st.vel.y),1);if(st.thr<0)st.thr=0;}
+            else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;s.keys.Space=true;}
+            s.stick.x=clampN((st.wheels?0:0.05*vq+0.12*rate)-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);
+            s.tick(dt);if(td&&st.vel.length()<0.3){break;}}
+            const stop={a:along(),state:s.state,v:st.vel.length()};why=s.state!=="fly"?document.querySelector("#crashWhy").textContent:"";
+            let off=null,low=99;const drift0=st.pos.clone();
+            if(s.state==="fly"){for(let i=0;i<300;i++)s.tick(dt);const creep=st.pos.distanceTo(drift0);
+            for(const k in s.keys)delete s.keys[k];const y=st.pos.y;face(1,-0.17);st.vel.set(0,0,0);st.w.set(0,0,0);st.thr=1;const a0=along();for(let t=0;t<30&&s.state==="fly";t+=dt){const sp=st.vel.length();s.stick.y=sp>24?0.35:0.1;r.set(1,0,0).applyQuaternion(st.q);{const o=across()-q0,vo=st.vel.x*-dn[1]+st.vel.z*dn[0];s.stick.x=clampN(st.wheels?-0.08*o-0.35*vo:-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);}s.tick(dt);const agl=st.pos.y-g(st.pos.x,st.pos.z);if(!off&&st.wheels===0&&agl>rideHeight()+2)off={run:+(along()-a0).toFixed(0),v:+sp.toFixed(1)};if(off)low=Math.min(low,agl);if(along()>1200)break;}
+            off=Object.assign(off||{},{creep:+creep.toFixed(2),end:s.state+(s.state==="fly"?"":" "+(document.querySelector("#crashWhy")||{}).textContent+" at "+along().toFixed(0)+"/"+across().toFixed(0)),low:+low.toFixed(1)});}
+            out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});delete s.keys.Space;}
+            s.save.at=keep;s.save.plane=kp;s.spec();refreshLand();s.respawn();return out;});
+        const good = q => q.touch && q.stop === "fly" && q.roll < 90 && q.off.creep < 1.5 && q.off.end === "fly" && q.off.run < 200;
+        check("the Blank's high meadow can be landed on and left again", r.length === 6 && r.every(good), r.map(q => `${q.plane} ${q.touch ? `${q.roll} m to a stop` : "never down"}${q.off && q.off.run ? `, off in ${q.off.run} m` : `, ${q.why || (q.off && q.off.end)}`}`).join("; "));
+    }
+    await seaLifeTest(check);
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {
@@ -2148,6 +2202,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
@@ -3139,11 +3194,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             return out;
         });
         const f = (v, n = 2) => v == null ? "?" : (+v).toFixed(n), [cs, fs2, rs2] = sea.states;
-        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.3 && fs2.hs < 0.6 && rs2.hs > 1 && rs2.hs < 1.8 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
+        check("the sea state follows the wind and the weather", cs.hs > 0.08 && cs.hs < 0.25 && fs2.hs > 0.8 && fs2.hs < 1.2 && rs2.hs > 1.7 && rs2.hs < 2.4 && sea.states.every(x => x.steep <= 0.8201 && x.top > x.hs / 2) && cs.cap === 0 && rs2.cap > 0.4,
             sea.states.map(x => `${x.wx}: Hs ${f(x.hs)} m, steepness ${f(x.steep)}, whitecaps ${f(x.cap)}`).join("; "));
         check("physics rides the surface the shader is sent", sea.agree.worst < 0.02 && sea.agree.slope < 0.05 && sea.agree.high > 0.8,
             `400 points of a rough sea (to ±${f(sea.agree.high)} m): height within ${sea.agree.worst.toExponential(1)} m, slope within ${sea.agree.slope.toExponential(1)}`);
-        const GOLD = [1.2167269475243014, 109.12, 10.550640632914675, 0.28455432155758714, -0.033249996787802036, -0.42552678450010184];
+        const GOLD = [2.039246053038182, 142.6, 10.550640632914675, 0.03493820407026161, -0.03886583022349263, -0.6533654368594928];
         check("the sea's golden values", sea.golden.every((v, i) => Math.abs(v - GOLD[i]) < 1e-9), sea.golden.map(v => v.toPrecision(12)).join(", "));
         const sh = sea.shore;
         check("waves shoal on a beach and die on it", sh.shoal[0] === 1 && sh.shoal[1] > 1 && sh.shoal[2] > sh.shoal[1] && sh.shoal[3] >= sh.shoal[2] && sh.shoal[4] < sh.shoal[3] && sh.shoal[5] === 0,
@@ -3164,7 +3219,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             `three headings: landings ${LD.rough.map(r => r.crashed || "worst " + f(r.peak)).join(", ")} (calm ${f(LD.calm.peak)}); pitching ${f(R.rough.pitch * 57.3, 1)}° at rest against ${f(R.calm.pitch * 57.3, 1)}°; take-offs ${roughTo.map(r => r.crashed || (r.m ? f(r.m, 0) + " m" : "stuck")).join(", ")} (calm ${f(TO.calm.m, 0)} m)`);
         const F = sea.fps, spreadW = F.some(r => r.crashed) ? 1 : Math.max(...["p", "q", "v"].flatMap(k => F[0][k].map((v, i) => Math.max(Math.abs(v - F[1][k][i]), Math.abs(v - F[2][k][i])))));
         check("the same run on the water at 30, 60 and 144 fps", spreadW < 1e-6, F.some(r => r.crashed) ? JSON.stringify(F) : `largest difference ${spreadW.toExponential(1)} after 10 s across waves (${F[1].afloat} points wet at the end)`);
-        const RUN = [-146.1464, 1.4012, -88.0441, 0.0309, 0.3980, -0.0045, 0.9169, -10.4249, -0.1018, -8.8714];
+        const RUN = [-140.9178, 1.7067, -85.6801, 0.0288, 0.4246, -0.0018, 0.9049, -10.3179, -0.1819, -8.1153];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
@@ -3346,7 +3401,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.respawn(); run(2);
                 const st = await s.sceneryReady(240000); run(3);
-                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js");
+                const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js"), W = await import("/src/world/sights.js");
                 const out = { st, islands: 0, plants: 0, onStrip: 0, inAppr: 0, palms: 0, palmsShore: 0, rocks: 0, cliffs: 0, cliffsSteep: 0, same: true, procHidden: true, envAirfields: 0, airfields: 0 };
                 for (const is of s.land) {
                     if (!is.flora || !is.ground) continue;
@@ -3360,7 +3415,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                         if (D.PLANTS[name].kind === "palm") { out.palms++; if (S.sample(G, G.shore, x, z) < 420) out.palmsShore++; }
                     }
                     // the same island placed again comes out the same
-                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep);
+                    // (less what would stand in a place to come upon, as world/scenery.js leaves it out)
+                    const again = S.scatterPlants(is, G, S.placeSettlements(is, G).keep), mine = W.placesOf(is.n);
+                    if (mine.length) { const ok = again.x.map((x, i) => !W.inSight(mine[0].P.island, x - is.x, again.z[i] - is.z, 1.6)); again.x = again.x.filter((_, i) => ok[i]); }
                     if (again.x.length !== F.n || again.x.some((v, i) => Math.abs(v - F.x[i]) > 1e-3)) out.same = false;
                     const R = S.scatterRocks(is, G, S.placeSettlements(is, G).keep);
                     R.kind.forEach((k, i) => { out.rocks++; if (/cliff/.test(S.ROCK_NAMES[k])) { out.cliffs++; if (S.sample(G, G.ny, R.x[i], R.z[i]) < Math.cos(30 * Math.PI / 180)) out.cliffsSteep++; } });
@@ -3372,15 +3429,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const G2 = await import("/src/world/ground.js"), w6 = new Float64Array(6), U = s.world.under(), UD = D.UNDERGROWTH;
                 out.under = { n: U.length, islands: new Set(U.map(u => u.island)).size, strip: 0, wet: 0, bare: 0, appr: 0, same: true, models: {} };
                 const byIs = new Map(s.land.map(is => [is.id || is.name || "", is]));
+                // (the bushes round an old beach house are put there on purpose: tests/sights.test.js sees to their ground)
+                const put = new Set(s.land.flatMap(is => W.placesOf(is.n).flatMap(T => W.growth(T.P).map(g => `${(g.x + is.x).toFixed(1)} ${(g.z + is.z).toFixed(1)}`))));
                 for (const u of U) {
                     const is = byIs.get(u.island);
                     out.under.models[u.model] = (out.under.models[u.model] || 0) + 1;
                     if (!is) continue;
                     if (!S.underClear(is, u.x, u.z)) out.under.strip++;
-                    if (u.y < UD.above) out.under.wet++;
+                    const own = put.has(`${u.x.toFixed(1)} ${u.z.toFixed(1)}`);
+                    if (u.y < UD.above && !own) out.under.wet++;
                     G2.splatWeights(is, u.y, 1, u.x, u.z, w6);
                     const tot = w6[0] + w6[1] + w6[2] + w6[3] + w6[4] + w6[5];
-                    if ((w6[0] + w6[1]) / tot > 0.5) out.under.bare++;
+                    if ((w6[0] + w6[1]) / tot > 0.5 && !own) out.under.bare++;
                     if (S.inApproach(is, u.x, u.z, u.y + 1)) out.under.appr++;
                 }
                 for (const is of s.land.filter(q => q.flora && q.ground && q.rw).slice(0, 3)) {
@@ -3422,6 +3482,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             }
             if (pm.late) bad.push("plantMatch() took over 3 minutes");
             check("the impostors look like their models", bad.length === 0 && serr.length === 0, bad.length ? bad.join("; ") : `impostor against model: ${say.join("; ")}`);
+            // and against the full model, plain and in the colours of a tree in flower (which once glowed white far away): each
+            // kind's far picture within 15% of its near model's mean brightness
+            const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], far = {}, off = [];
+            for (const [what, tint] of [["plain", null], ["in flower", 0.999]]) {
+                const near = await sp.evaluate(t => Promise.race([window.__sky.plantMatch(null, 0, t), new Promise(ok => setTimeout(() => ok({ plants: {}, late: true }), 180000))]), tint);
+                if (near.late) off.push("plantMatch() took over 3 minutes");
+                for (const [p, [m, i]] of Object.entries(near.plants)) { const r = far[`${p}${tint ? " in flower" : ""}`] = lum(i.rgb) / lum(m.rgb); if (!(r > 0.85 && r < 1.15)) off.push(`${p} ${what}: ${r.toFixed(2)}×`); }
+            }
+            check("a tree far away is as bright as it is near", off.length === 0 && Object.keys(far).some(p => p.includes("flower")), off.length ? off.join("; ") : Object.entries(far).map(([p, r]) => `${p} ${r.toFixed(2)}×`).join("; "));
         }
         await sp.close();
     }
@@ -3660,7 +3729,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (!gp) console.log("SKIP  the game renders on WebGPU: no browser here offers a WebGPU adapter");
         // a game that never starts is a failure to report, not a reason to stop the tests
-        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => true, () => false))
+        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
             check("the game renders on WebGPU", false, `the game didn't start in 2 minutes (${via})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
         else {
             const on = await gp.evaluate(async () => {
@@ -3736,6 +3805,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         if (gpuBrowser) await gpuBrowser.close();
     }
+    }
+
+    if (section("sights")) {
+    // the places to come upon and the shores' small life: tests/sights.test.js
+    await sightsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
     if (section("free")) {

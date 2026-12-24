@@ -72,7 +72,7 @@ def fit(id_, D):
         if getattr(D, 'LEGS', None) and not D.DATA.get('air') and not D.DATA.get('water'): V[:, 2] = np.maximum(V[:, 2], 0)      # soles are flat on the ground
         N = fld.normals(V, e * (.5, .7, 1.5, 2.5)[lod]); N[mid, 0] = 0; N = normalize(N)
         fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(fn, axis=1)
-        flipped = (fn * N[F].mean(1)).sum(1) < 0; F = F[ar > 1e-10]; print(id_, 'LOD', lod, 'faces turned over by the fit', int(flipped.sum()))
+        flipped = (fn * N[F].mean(1)).sum(1) < 0; F = F[ar > 1e-10]; _, u = np.unique(np.sort(F, 1), axis=0, return_index=True); F = F[np.sort(u)]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(fn, axis=1); print(id_, 'LOD', lod, 'faces turned over by the fit', int(flipped.sum()))
         if lod == 3 and getattr(D, 'FAR', None):      # on a sheet (a frill) a corner can take the other side's normal: then its faces' own
             m = np.zeros_like(N)
             for k in range(3): np.add.at(m, F[:, k], fn[ar > 1e-10])

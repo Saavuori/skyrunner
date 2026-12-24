@@ -264,7 +264,7 @@ function helpers() {
             await this.isle([x + off[0], y + off[1], z + off[2]], [x, y + 0.3, z], o);
         },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
-            const s = window.__sky, st = s.st, E = s.epic.epicIsle(key), C = st.pos.constructor;
+            const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0, C: { ground: () => 0 } } : s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
             const eye = new C(E.X + p[0], p[1], E.Z + p[2]), at = new C(E.X + t[0], t[1], E.Z + t[2]), d = at.clone().sub(eye).normalize();
             // (heights under 0: that far over the ground there)
@@ -272,18 +272,60 @@ function helpers() {
             d.copy(at).sub(eye).normalize();
             const pin = () => {
                 st.pos.copy(eye).addScaledVector(d, plane || -12); if (!plane) st.pos.y -= 1000;
-                st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(eye, at, new C(0, 1, 0))); st.vel.copy(d).multiplyScalar(40); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.fuel = 50;
+                st.q.setFromRotationMatrix(new s.camera.matrix.constructor().lookAt(eye, at, new C(0, 1, 0))); st.vel.copy(d).multiplyScalar(40); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.fuel = 50; if (this.fly) this.fly(st);
             };
             s.freeCam = { pos: eye, at, fov }; document.body.classList.add("noui");
             const step = () => { pin(); s.state = "pinned"; this.frames(1); };
             step(); await s.sceneryReady(60000);
-            for (let i = 0; i < 400; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
+            for (let i = 0; i < 400 && key !== "home"; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.size) break; }
             await s.epic.ready(step, 90000); await s.sceneryReady(60000); await s.epic.ready(step, 60000);
             // (the great animals' files, where some live here: src/life/creatures.js)
             const V = s.epic.EL.views.get(key), L = V && V.creatures;
             for (let i = 0; i < 600 && L && (L.state === "asked" || (L.state === "on" && [...L.kinds.values()].some(k => !k.kit))); i++) { step(); await new Promise(r => setTimeout(r, 25)); }
             for (let i = 0; i < 40 + secs * 60; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 5)); }
             this.quiet(); this.step = step;
+        },
+        // the places to come upon and the shores' life (src/data/sights.js): the camera at p, looking at t, both [x, metres over
+        // the ground or the sea there, z] from the island's middle (inside: over the place's floor), with the island made and
+        // everything on it in; o.animal: [entry of SHORE, side, up, ahead]: that near to its first animal that is out
+        async sight(key, p, t, o = {}) {
+            const s = window.__sky, S = s.world.sights, st = s.st, C = st.pos.constructor, I = S.sightIsle(key), { clock = 10, wx = "fair", fov = 62, secs = 1 } = o;
+            s.world.debug(false); s.clock = clock; s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); document.body.classList.add("noui");
+            const over = q => { const g = Math.max(0, I.ground(q[0], q[2])); let y = g; if (o.inside) for (const T of S.placesOf(key)) { const f = S.placeFloor(T, q[0], q[2]); if (f !== null) y = Math.max(y, f); } return new C(I.X + q[0], y + q[1], I.Z + q[2]); };
+            let eye = over(p), at = over(t); const cam = () => { s.freeCam = { pos: eye, at, fov }; }; cam();
+            const step = () => { st.pos.set(eye.x, eye.y - 1000, eye.z); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.fuel = 50; st.airT = 10; st.parked = false; s.state = "pinned"; this.frames(1); };
+            step(); await S.ready(); await s.sceneryReady(90000);
+            if (typeof key === "string") { for (let i = 0; i < 400; i++) { step(); await new Promise(r => setTimeout(r, 20)); if (s.epic.EL.views.get(key)) break; } await s.epic.ready(step, 90000); }
+            for (let i = 0; i < 40 + secs * 60; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 5)); }
+            await s.sceneryReady(60000);
+            if (o.animal) {
+                // (it is held where it stands: a camera that comes as near as this would have sent it home)
+                const [id, side, up, ahead] = o.animal, L = S.SL.shores.get(id); if (!L) return; const A = L.sim.all.find(q => q.out > 0.9 && !q.up) || L.sim.all[0]; L.sim.still = 99; L.sim.seen = null;
+                const f = [Math.sin(A.hd), Math.cos(A.hd)]; eye = new C(I.X + A.x + f[0] * ahead + f[1] * side, A.y + up, I.Z + A.z + f[1] * ahead - f[0] * side); at = new C(I.X + A.x, A.y + (o.aim || 0.06), I.Z + A.z); cam(); s.camera.near = 0.05; s.camera.updateProjectionMatrix();
+                const keep = { ...A }; for (let i = 0; i < 6; i++) { L.sim.still = 99; Object.assign(A, keep); step(); } s.camera.near = 1; s.camera.updateProjectionMatrix();
+            }
+            this.quiet(); this.step = step; const i = S.info(); delete i.animals; console.log("sight " + JSON.stringify(i));
+        },
+        // the islands' trees and palms as you see them near (LOD0), in the middle distance (LOD1) and far away (the card), side by
+        // side in the same light and the colours of the number `tint`, up in the sky; only: those in flower then
+        async nearFar(tint, only = false, clock = 10) {
+            const s = window.__sky, F = await import("/src/world/flora.js"), K = await import("/src/world/envkit.js"), N = (await import("/src/world/scatter.js")).PLANT_NAMES, T = await import("three"), P = (await import("/src/data/scenery.js")).PLANTS, scene = (await import("/src/render/graphics.js")).scene;
+            s.clock = clock; s.respawn(); s.setWeather("fair"); s.setCam("chase", true); await s.sceneryReady(60000);
+            const names = N.map((n, k) => [n, k]).filter(([, k]) => !only || F.bloomOf(k, tint)), across = only ? 2 : 4, c = 20, rows = Math.ceil(names.length / across), G = new T.Group(), Y = 1200, Z = 9000, D = 900;
+            names.forEach(([n, k], i) => {
+                const kit = K.kit(n), col = F.plantColour(k, tint, [0, 0, 0, 0]), sc = c * 0.92 / F.FL.imp.size[k], y = Y + (rows / 2 - 1 - Math.floor(i / across)) * c;
+                for (let j = 0; j < 3; j++) {
+                    const x = ((i % across) * 3 + j - across * 1.5 + 0.5) * c;
+                    if (j === 2) { const p = F.impostorProbe(k, x, y, Z, 0, F.FL.imp, true, col); p.geometry.attributes.aP.array[3] *= sc; G.add(p); continue; }
+                    for (const [mk, g] of (P[n].lod1 !== false && kit.lods[j]) || kit.lods[0]) {
+                        const mat = kit.mats.get(mk), me = new T.InstancedMesh(g, mat, 1); me.setMatrixAt(0, new T.Matrix4().makeScale(sc, sc, sc).setPosition(x, y, Z));
+                        me.setColorAt(0, mat.alphaTest > 0 ? new T.Color().fromArray(col) : new T.Color().setScalar(col[3])); me.frustumCulled = false; G.add(me);
+                    }
+                }
+            });
+            scene.add(G);
+            const at = new T.Vector3(0, Y, Z), fov = 2 * Math.atan(Math.max(rows * c / 2, across * 1.5 * c / 1.7778) / D) * 57.2958;
+            s.freeCam = { pos: at.clone().add(new T.Vector3(0, 0, D)), at, fov: fov * 1.03 }; document.body.classList.add("noui"); this.frames(4); this.quiet();
         },
         // beside an animal of The Blank: the camera `off` [m to its left, up, ahead] from the one `pick` picks (the nth of its
         // species), looking at it, once the island there is made; aim: how high on it (× its height)
@@ -305,6 +347,32 @@ function helpers() {
                 st.vel.set(rw.dx * v, vs, rw.dz * v); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.ias = st.was = v; st.law = 1; st.thr = thr; st.fuel = s.SP.cap * 0.8; this.frames(1);
             }
             this.quiet();
+        },
+        // a dolphin or a whale of the school `id` (src/data/creatures.js SEA_LIFE.always): the camera `off` [m to its left, over the water,
+        // ahead] from the nth, looking at `aim` in the same terms, once it is `frame` of the way through `clip` (none: swimming, `deep` m down;
+        // a list: one after another at those depths). shadow: the aircraft flies level so that its shadow falls there, shadow[3] m up
+        async sea(id, nth, off, { aim = [0, 0, 0], clip = null, frame = 0.5, deep = null, clock = 10, wx = "fair", fov = 50, more = 0, shadow = null } = {}) {
+            const s = window.__sky, q = s.creatureData.SEA_LIFE.always.find(x => x.id === id), [x, z] = q.at;
+            await this.isle([x + 60, 40, z + 60], [x, 0, z], { key: "home", clock, wx, hold: false });
+            const pause = ms => new Promise(r => setTimeout(r, ms)), W = () => s.sealife.W, find = () => W() && W().groups.find(g => g.id === id);
+            for (let i = 0; i < 900; i++) { this.step(); await pause(20); const g = find(), k = g && s.sealife.V.creatures.kinds.get(q.species); if (k && k.kit && k.kit.whole !== 1) { if (i > 40) break; } }
+            const g = find(), a = g.all[Math.min(nth, g.all.length - 1)], I = s.sealife.V.isle, cam = s.freeCam;
+            if (g.whale) W().rise(g); g.leapT = 1e9; a.trick = null;
+            const put = o => { const S = Math.sin(a.hd), c = Math.cos(a.hd); return [a.x + I.X + c * o[0] + S * o[2], o[1], a.z + I.Z - S * o[0] + c * o[2]]; };
+            const look = () => { cam.pos.set(...put(off)); cam.at.set(...put(aim)); cam.fov = fov; if (deep !== null) { for (const [j, b] of g.all.entries()) { b.deep = b.want = Array.isArray(deep) ? deep[j % deep.length] : deep * (1 + 0.15 * (b.lag || 0)); b.next = 99; b.shot = b.shot && null; } } };
+            if (shadow) { const sun = (await import(new URL("src/render/sea.js", location.href).href)).sunDir(); this.fly = st => { const p = put(shadow), k = shadow[3] / sun.y; st.pos.set(p[0] + sun.x * k, shadow[3], p[2] + sun.z * k); st.q.set(0, Math.sin((a.hd + Math.PI) / 2), 0, Math.cos((a.hd + Math.PI) / 2)); }; }
+            for (let i = 0; i < 90; i++) { look(); this.step(); await pause(8); }
+            if (clip) { a.deep = 0.3; W().shot(a, clip); for (let i = 0; i < 1500 && a.shot === clip && a.frame / a.clip.frames < frame; i++) { look(); this.step(); if (i % 4 === 0) await pause(4); } }
+            for (let i = 0; i < more * 60; i++) { look(); this.step(); }
+            this.fly = null; this.quiet(); const L = s.sealife.cost; console.log(`${id}: ${L.drawn} drawn, ${L.draws} draws, ${L.triangles} triangles`);
+        },
+        // the flying boat afloat among the dolphins of Home Key: they come to it; from beside it
+        async seaBoat({ secs = 45, orbit = { yaw: 0.8, pitch: 0.25, dist: 12 } } = {}) {
+            const s = window.__sky, q = s.creatureData.SEA_LIFE.always[0].at; await this.sea("home.sea.dolphin", 0, [20, 12, 20]); s.freeCam = null; s.state = "fly";
+            this.boat({ x: q[0] + 120, z: q[1] + 60, secs: 1, orbit }); const st = s.st;
+            const near = () => s.sealife.W ? Math.min(...s.sealife.W.agents.filter(a => !a.gone).map(a => Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z))) : 1e9;
+            for (let i = 0; i < secs * 60 && !(i > 900 && near() < 7 && s.sealife.W.agents.some(a => !a.gone && a.shot === "surface" && a.frame / a.clip.frames > 0.4 && Math.hypot(a.x + s.sealife.V.isle.X - st.pos.x, a.z + s.sealife.V.isle.Z - st.pos.z) < 11)); i++) { this.frames(1); if (i % 8 === 0) await new Promise(r => setTimeout(r, 2)); }
+            this.quiet(); console.log(`nearest dolphin ${near().toFixed(1)} m from the boat`);
         },
         // the flying boat (the Tide Runner): on the open sea as afloat() below, its hull in the water. o.stick: the elevator
         boat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500, stick = 0, orbit = {}, more = 40 } = {}) {
@@ -603,6 +671,33 @@ const SCENES = [
         await s.sceneryReady(60000); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.75, pitch: 0.12, dist: 12 });
         for (let i = 0; i < 30; i++) { SH.frames(1); st.pos.copy(Q); st.vel.copy(V); st.q.copy(R); } SH.cover(); SH.quiet(); } },
     // ---------- Veilcrown (src/data/epic.js): positions from the island's middle, metres ----------
+    // the places to come upon and the shores' life
+    { name: "300-sight-keepers-air", run: () => SH.sight(0, [150, 60, -385], [74, 1, -443]) },
+    { name: "301-sight-keepers-beach", run: () => SH.sight(0, [82, 1.7, -455], [70, 1.6, -444]) },
+    { name: "302-sight-keepers-jetty", run: () => SH.sight(0, [72.5, 1.7, -441.5], [86, 0.6, -426]) },
+    { name: "303-sight-keepers-inside", run: () => SH.sight(0, [67.4, 1.65, -446.2], [62, 1.0, -449.4], { inside: true, fov: 74 }) },
+    { name: "304-sight-netpoint", run: () => SH.sight(0, [-79, 1.7, 413], [-90, 0.8, 402]) },
+    { name: "305-sight-lookout", run: () => SH.sight(0, [98, 6, 380], [80, 4, 361]) },
+    { name: "306-sight-lagoonhouse", run: () => SH.sight(1, [228, 2.2, -92], [246, 1.8, -116]) },
+    { name: "307-sight-lagoonhouse-inside", run: () => SH.sight(1, [244.2, 1.65, -117.4], [249.2, 1.0, -121], { inside: true, fov: 74 }) },
+    { name: "308-sight-greenhouse", run: () => SH.sight(1, [119, 1.7, 99.5], [125, 1.8, 86]) },
+    { name: "309-sight-greenhouse-inside", run: () => SH.sight(1, [123.2, 1.65, 87.2], [127.4, 1.0, 84.2], { inside: true, fov: 74 }) },
+    { name: "310-sight-greenhouse-dusk", run: () => SH.sight(1, [118, 1.7, 98], [125, 1.8, 86], { clock: 18.6 }) },
+    { name: "311-sight-windpump", run: () => SH.sight(1, [112, 1.7, 243], [100, 4, 230]) },
+    { name: "312-sight-shellhouse", run: () => SH.sight(100, [160, 1.7, 180], [149, 1.4, 166]) },
+    { name: "313-sight-castaway", run: () => SH.sight(101, [-171, 1.7, 36], [-161, 0.7, 30]) },
+    { name: "314-sight-landing", run: () => SH.sight("blank", [3866, 1.7, -742], [3880, 1.6, -759]) },
+    { name: "315-sight-landing-air", run: () => SH.sight("blank", [3930, 60, -690], [3880, 1, -758]) },
+    { name: "316-sight-crawler", run: () => SH.sight("blank", [2430, 1.7, -31], [2440, 1.2, -40]) },
+    { name: "317-sight-secondhouse", run: () => SH.sight("blank", [2790, 1.7, 474], [2800, 1.8, 460]) },
+    { name: "318-sight-secondhouse-inside", run: () => SH.sight("blank", [2800.6, 1.65, 461.6], [2799.4, 1.0, 456.5], { inside: true, fov: 74 }) },
+    { name: "320-shore-crab-near", run: () => SH.sight(0, [84, 1.7, -452], [78, 0.2, -446], { fov: 45, animal: ["keepers.crabs", 0.18, 0.2, 0.42] }) },
+    { name: "321-shore-crab-5m", run: () => SH.sight(0, [84, 1.7, -452], [78, 0.2, -446], { fov: 45, animal: ["keepers.crabs", 2, 1.5, 4.2] }) },
+    { name: "322-shore-redcrab-near", run: () => SH.sight(1, [240, 1.7, -88], [246, 0.2, -95], { fov: 45, animal: ["cove.crabs", 0.18, 0.2, 0.42] }) },
+    { name: "323-shore-wader-near", run: () => SH.sight(0, [-60, 1.7, 400], [-70, 0.2, 412], { fov: 45, aim: 0.09, animal: ["netpoint.waders", 0.46, 0.16, 0.16] }) },
+    { name: "324-shore-wader-5m", run: () => SH.sight(0, [-60, 1.7, 400], [-70, 0.2, 412], { fov: 45, aim: 0.09, animal: ["netpoint.waders", 4.2, 1.4, 2.2] }) },
+    { name: "325-shore-turtle", run: () => SH.sight(100, [150, 1.7, 182], [165, 0.3, 192], { fov: 50, aim: 0.15, animal: ["shell.turtles", 1.2, 0.9, 1.4] }) },
+    { name: "326-shore-fish", run: () => SH.sight(1, [246.6, 2.9, -111], [252, -1, -122], { fov: 60 }) },
     { name: "200-isle-from-home-20km", run: () => SH.isle([-19500, 190, 5900], [0, 420, -200], { clock: 8.2, fov: 34 }) },
     { name: "201-isle-arrival-1500ft", run: () => SH.isle([-4650, 457, 1250], [-1000, 520, 250], { clock: 16.4, plane: 22 }) },
     { name: "202-isle-canyon", run: () => SH.isle([-3000, 110, 760], [-1900, 200, 560], { clock: 15.5 }) },
@@ -625,6 +720,18 @@ const SCENES = [
     { name: "219-isle-kettles", run: () => SH.isle([1000, 205, 2590], [885, 174, 2505], { clock: 11.5 }) },
     { name: "220-isle-widows-ledge", run: () => SH.isle([3860, 560, 640], [3540, 474, 240], { clock: 8 }) },
     { name: "221-isle-lake-shore", run: () => SH.isle([955, 294.5, 8], [-900, 430, 330], { clock: 7.4 }) },
+    // the forest's trees (src/data/scenery.js STANDS): in it, from its edge, 40 m over its tops, and from 300 m
+    { name: "224-isle-trees-ground", run: () => SH.isle([-2816, -1.8, 1293], [-2781, -10, 1328], { clock: 10.5, fov: 70 }) },
+    { name: "225-isle-trees-edge", run: () => SH.isle([-3420, -2.5, 1010], [-3300, -14, 960], { clock: 15.5, fov: 60 }) },
+    { name: "226-isle-trees-over40", run: () => SH.isle([-3130, -70, 1330], [-2850, -14, 1130], { clock: 9.5 }) },
+    { name: "227-isle-trees-over300", run: () => SH.isle([-3350, -320, 1650], [-2700, -10, 1000], { clock: 9.5 }) },
+    { name: "228-isle-trees-over300-grove", run: () => SH.isle([100, -320, 1650], [380, -10, 950], { clock: 15 }) },
+    { name: "251-blank-trees-ground", run: () => SH.isle([-700, -1.8, -2600], [-655, -9, -2555], { key: "blank", clock: 10.5, fov: 70 }) },
+    { name: "252-blank-trees-edge", run: () => SH.isle([-330, -2.5, -2460], [-370, -13, -2640], { key: "blank", clock: 15.5, fov: 60 }) },
+    { name: "253-blank-trees-over40", run: () => SH.isle([-1000, -70, -2350], [-650, -14, -2650], { key: "blank", clock: 9.5 }) },
+    { name: "254-blank-trees-over300", run: () => SH.isle([-1500, -320, -2000], [-600, -10, -2800], { key: "blank", clock: 9.5 }) },
+    { name: "255-blank-trees-over300-south", run: () => SH.isle([-300, -320, 1700], [-950, -10, 2450], { key: "blank", clock: 15 }) },
+    { name: "256-blank-trees-plain", run: () => SH.isle([1150, -14, -330], [1500, -6, -700], { key: "blank", clock: 9.5 }) },
     // from the sea, level, at three heights: nothing crosses the mountains at the height of the horizon behind them (tallHaze)
     ...[160, 450, 900].map((y, i) => ({ name: `22${4 + i}-isle-level-${y}m`, run: () => SH.isle([7000, y, 3000], [0, y, 0], { clock: 10, fov: 40 }) })),
     // on floats on the Mere, the Fang behind
@@ -696,7 +803,29 @@ const SCENES = [
     { name: "279-choir-beach", run: () => SH.isle([1610, 22, -2600], [1500, 6, -2700], { key: "choir", clock: 9 }) },
     { name: "280-choir-monkeys", run: () => SH.critter("monkey_sitting", 0, [2.2, 1.1, 3], { key: "choir", clock: 9 }) },
     { name: "281-choir-turtles", run: () => SH.critter("turtle_swimming", 1, [2, 9, 5], { key: "choir", clock: 10 }) },
+    // the dolphins and the whales (src/life/opensea.js): from the water, from 30 m and from 300 m
+    { name: "290-dolphin-leap", run: () => SH.sea("home.sea.dolphin", 1, [5, 1.3, 1.5], { aim: [0, 1, 0.3], clip: "leap", frame: 0.42 }) },
+    { name: "291-dolphin-entry", run: () => SH.sea("home.sea.dolphin", 1, [4.5, 1.2, 1.5], { aim: [0, 0.4, 0.4], clip: "leap", frame: 0.56 }) },
+    { name: "292-dolphin-breath", run: () => SH.sea("home.sea.dolphin", 1, [2.4, 1.1, 1.8], { aim: [0, 0.05, 0.2], clip: "surface", frame: 0.45, fov: 55 }) },
+    { name: "293-dolphins-30m", run: () => SH.sea("home.sea.dolphin", 0, [18, 30, -12], { aim: [0, 0, -2], deep: 0.8, fov: 45 }) },
+    { name: "294-dolphins-boat", run: () => SH.seaBoat() },
+    { name: "295-humpback-blow", run: () => SH.sea("veilcrown.sea.humpback", 0, [22, 2.2, 12], { aim: [0, 1.5, 2], clip: "blow", frame: 0.4 }) },
+    { name: "296-humpback-flukes", run: () => SH.sea("veilcrown.sea.humpback", 0, [16, 2.5, -20], { aim: [0, 1.5, -3], clip: "dive", frame: 0.55 }) },
+    { name: "297-humpback-breach", run: () => SH.sea("veilcrown.sea.humpback", 0, [34, 2.5, 14], { aim: [0, 4, 0], clip: "breach", frame: 0.42 }) },
+    { name: "298-humpback-splash", run: () => SH.sea("veilcrown.sea.humpback", 0, [34, 3, 14], { aim: [0, 3, 0], clip: "breach", frame: 0.62 }) },
+    { name: "299-humpback-30m", run: () => SH.sea("veilcrown.sea.humpback", 0, [14, 30, -16], { aim: [0, 0, 1], deep: 2.5 }) },
+    { name: "300-bluewhale-30m", run: () => SH.sea("blank.sea.bluewhale", 0, [18, 30, -18], { aim: [0, 0, 1], clip: "blow", frame: 0.5, fov: 60 }) },
+    { name: "301-bluewhale-300m", run: () => SH.sea("blank.sea.bluewhale", 0, [330, 300, -200], { aim: [0, 0, 0], clip: "blow", frame: 0.42 }) },
+    { name: "302-bluewhale-blow-far", run: () => SH.sea("blank.sea.bluewhale", 0, [900, 60, -700], { aim: [0, 0, 0], clip: "blow", frame: 0.45, fov: 40 }) },
+    { name: "303-bluewhale-side", run: () => SH.sea("blank.sea.bluewhale", 0, [26, 3, 14], { aim: [0, 0.5, 3], clip: "blow", frame: 0.45 }) },
+    { name: "304-dolphins-60m", run: () => SH.sea("home.sea.dolphin", 0, [6, 60, -34], { aim: [0, 0, 0], fov: 50 }) },
+    { name: "305-bluewhale-shadow", run: () => SH.sea("blank.sea.bluewhale", 0, [20, 70, -34], { aim: [6, 0, 0], deep: 1.2, shadow: [16, 0, 2, 45], fov: 48 }) },
+    { name: "306-dolphins-depths", run: () => SH.sea("home.sea.dolphin", 0, [10, 26, -14], { aim: [0, 0, 0], deep: [0.2, 2, 5, 10], fov: 50 }) },
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
+    // the trees near, in the middle distance and far away, side by side in the same light: plain, a dark one, and those in flower
+    { name: "283-trees-near-far", run: () => SH.nearFar(0.5) },
+    { name: "284-trees-near-far-dark", run: () => SH.nearFar(0.05) },
+    { name: "285-trees-near-far-flower", run: () => SH.nearFar(0.999, true) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------
     // a calm day: a long low swell and the lightest ripple, the aircraft at rest on its floats
     { name: "130-sea-calm", run: () => { const s = __sky; SH.afloat({ wind: 0, wx: "calm", secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.8, pitch: 0.05, dist: 15 }); SH.frames(40); SH.quiet(); } },
@@ -786,7 +915,7 @@ const SCENES = [
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await page.addInitScript(m => { window.__skyMode = m; }, mode);
     page.on("pageerror", e => errors.push(e.message));
-    page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+    page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); else if (m.text().startsWith("sight ")) console.log(m.text()); });
     // --gfx=balanced: the phone setting from the start (it fetches its own, smaller files)
     const GFX = (args.find(a => a.startsWith("--gfx=")) || "").slice(6);
     if (GFX) await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx: g })), GFX);
