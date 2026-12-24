@@ -141,6 +141,7 @@ a reposition awards nothing and is logged apart from the flights
 the map flags your strips and offers Reposition from the hub, not in flight
 a home base is chosen without moving, and everything survives a save and load
 Arcade coordinates turns, Pilot doesn't
+the yaw bar is there in every profile and turns the nose
 Simulation runs its systems, Pilot doesn't
 save.assist maps onto the profiles
 assists become control profiles (save version 3)

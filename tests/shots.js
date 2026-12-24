@@ -614,6 +614,8 @@ const SCENES = [
     // after a first landing, the receipt of a delivery); the map's panel upright; the pause menu,
     // the main menu and the touch layout editor on a phone on its side
     { name: "63-phone-flight", vp: { width: 844, height: 390 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); SH.frames(2); } },
+    // (the yaw bar held to the right, with the first flights' labels)
+    { name: "63b-phone-yaw", vp: { width: 844, height: 390 }, run: () => { SH.phoneFlight(); SH.fly(4); SH.quiet(); document.body.classList.add("learn"); const b = document.getElementById("rud"), r = b.getBoundingClientRect(), ev = (t, dx) => b.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: r.left + 75 + dx, clientY: r.top + 20 })); b.setPointerCapture = () => {}; ev("pointerdown", 0); ev("pointermove", 45); SH.fly(1); SH.frames(2); } },
     { name: "64-phone-receipt", vp: { width: 390, height: 844 }, run: () => { SH.receipt(); SH.frames(120); } },
     { name: "65-phone-approach", vp: { width: 844, height: 390 }, run: () => { const s = __sky; SH.career("mid"); s.clock = 13; s.respawn(); s.setWeather("fair"); s.setWind(5, 1.2); SH.final(1600, 85, 68); SH.fly(4.5); SH.frames(2); } },
     { name: "66-phone-portrait-flight", vp: { width: 390, height: 844 }, run: () => { SH.phoneFlight(); SH.fly(9); SH.quiet(); SH.frames(2); } },

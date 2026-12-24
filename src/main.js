@@ -53,7 +53,7 @@ import { tilt, tiltAngles } from "./ui/tilt.js";
 import { shape, shape2 } from "./ui/curves.js";
 import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js";
 import { openSettings, settingsTab } from "./ui/settings.js";
-import { arrival, arrive, ferry, reposition, teleportAir, teleportStrip, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, target } from "./game.js";
+import { arrival, arrive, ferry, reposition, teleportAir, teleportStrip, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, syncToggles, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { STEP, drawnPose, gameTick, remapPose, snapPose, stepAcc } from "./tick.js";
 import { hud } from "./ui/hud.js";
@@ -437,7 +437,7 @@ window.__sky = {
     hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, get arrival() { return arrival; }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
     // cameras, control profiles and input (step 1b); the flaps and brakes that work themselves (ui/auto.js)
     auto, autoReset,
-    target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
+    target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab, syncToggles,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
     cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt,

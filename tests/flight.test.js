@@ -1901,6 +1901,29 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         return out;
     });
     check("Arcade coordinates turns, Pilot doesn't", prof.arcade < prof.pilot * 0.6 && prof.pilot > 1, `mean sideslip in a banked turn with no rudder: Arcade ${prof.arcade.toFixed(2)}°, Pilot ${prof.pilot.toFixed(2)}°`);
+    // the yaw bar (the touch rudder) is on the screen in every profile, and in Arcade, whose turn coordinator would hold the
+    // nose against it, it still turns the nose: a thumb slides it right for 2 s, holds, and lets go
+    const yaw = await page.evaluate(() => {
+        const s = window.__sky, bar = document.getElementById("rud"), out = {}, hud = document.getElementById("hud");
+        const ev = (type, x, y) => bar.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+        const cap = bar.setPointerCapture; bar.setPointerCapture = () => {};
+        for (const profile of ["arcade", "pilot"]) {
+            s.save.profile = profile; s.respawn(); s.syncToggles(); s.setWeather("calm"); s.setWind(0);
+            for (const k in s.keys) delete s.keys[k];
+            s.st.pos.set(0, 500, 0); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0);
+            s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6; s.st.t = 0;
+            const b = bar.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, hit = document.elementFromPoint(x, y);
+            const run = sec => { for (let t = 0; t < sec; t += 1 / 60) s.tick(1 / 60); }, nose = () => { const f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q); return Math.atan2(f.x, -f.z) * 57.3; };
+            const o = out[profile] = { shown: hud.classList.contains("on") && b.width >= 140 && b.height >= 40 && !!hit && bar.contains(hit) };
+            run(1); const n0 = nose(); ev("pointerdown", x, y); ev("pointermove", x + 60, y); run(2);
+            o.turned = nose() - n0; o.slip = Math.abs(s.st.beta) * 57.3;
+            ev("pointerup", x + 60, y); run(4); o.after = Math.abs(s.st.beta) * 57.3;
+        }
+        bar.setPointerCapture = cap; s.save.profile = "arcade"; s.respawn(); s.syncToggles();
+        return out;
+    });
+    check("the yaw bar is there in every profile and turns the nose", ["arcade", "pilot"].every(k => yaw[k].shown && yaw[k].turned > 8) && yaw.arcade.slip > 6 && yaw.arcade.after < 2,
+        ["arcade", "pilot"].map(k => `${k}: ${yaw[k].shown ? "on the screen" : "NOT on the screen"}, held right for 2 s the nose turns ${yaw[k].turned.toFixed(0)}° with ${yaw[k].slip.toFixed(1)}° of slip, ${yaw[k].after.toFixed(1)}° 4 s after letting go`).join("; "));
     check("Simulation runs its systems, Pilot doesn't", prof.pilotRan === 0 && prof.simRan >= 30, `a registered engine system ticked ${prof.pilotRan} times under Pilot, ${prof.simRan} under Simulation`);
     check("save.assist maps onto the profiles", prof.a1 === true && prof.p1 === "pilot" && prof.p2 === "simulation" && prof.p3 === "arcade", `Arcade reads assist ${prof.a1}; assist off → ${prof.p1}; off under Simulation keeps ${prof.p2}; on → ${prof.p3}`);
 
