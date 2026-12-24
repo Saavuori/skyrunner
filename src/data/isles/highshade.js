@@ -3,7 +3,7 @@
 export default {
     key: "highshade", name: "Highshade", n: 970, type: "tropical", held: true, look: "basin", whole: true,
     // (thin soil: stone through the turf nearly everywhere it leans, loose stone under every wall)
-    land: { hill: 760, turf: 0.62, craggy: 0.34, sheer: 1.0, soft: 0.6, knolls: 0.02, scree: 2.3, open: 0.2, face: 0.9 },
+    land: { hill: 760, turf: 0.5, craggy: 0.36, sheer: 1.0, soft: 0.6, knolls: 0.02, scree: 2.3, open: 0.2, face: 0.9 },
     blurb: "a dry table of white stone where the trees keep their umbrellas up",
     at: [-33000, -46000], R: 5200, top: 392, seed: 6421,
     relief: [
@@ -27,7 +27,7 @@ export default {
         { op: "gorge", step: 58, wall: 1.9, path: [[4100, -640, -8, 130], [3420, -520, 3, 56], [2880, -700, 60, 34], [2500, -420, 150, 30], [2240, -520, 236, 40]] },
         // (gravel banks and hummocks on the floors)
         { op: "rolls", scale: 150, amp: 8 },
-        { op: "stack", x: -2300, z: -3560, r: 44, h: 92 }, { op: "stack", x: -2480, z: -3440, r: 26, h: 58 }, { op: "stack", x: 900, z: -4080, r: 52, h: 110 }, { op: "stack", x: 4320, z: -900, r: 34, h: 64 },
+        { op: "stack", x: -2300, z: -3560, r: 44, h: 92 }, { op: "stack", x: -2408, z: -3488, r: 26, h: 58 }, { op: "stack", x: 900, z: -4080, r: 52, h: 110 }, { op: "stack", x: 4320, z: -900, r: 34, h: 64 },
     ],
     rivers: [], falls: [],
     lakes: [
@@ -45,15 +45,15 @@ export default {
         { id: "ring", cell: 0.6, stones: { at: [1150, -1420, 378.6], r: 15, n: 9, h: [2, 3.4], w: 0.9, door: 214, gone: [5] } },
     ],
     mists: [],
-    // (stand: the umbrella trees, which only the headset build has; here nothing grows yet)
-    woods: { stand: "umbrella", elders: [[-900, 560, 1.9]], slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
+    // (stand: the umbrella trees, which only the headset build has; here nothing grows yet; elders: giants by themselves, [x, z, scale, which: 0 bent, 1 wide, 2 many-limbed])
+    woods: { stand: "umbrella", elders: [[-900, 560, 2.0, 0], [-1377, 851, 1.9, 1], [-1227, 705, 1.8, 2], [-1075, 745, 1.9, 0], [1065, 1874, 1.9, 1], [980, 1740, 1.8, 0], [870, 1220, 1.9, 2], [1180, 1060, 1.8, 1], [1320, 900, 1.7, 0], [-150, 400, 1.9, 1], [-460, -390, 1.8, 2]], slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
     finds: [
         { id: "lintel", name: "The Lintel", at: [1200, 1686], how: "gate", hdg: 312, w: 95, y: [18, 228], coins: 150, hint: "Follow the Long Cut up from the sea. Somewhere in it you will be in the shade of something that is not a cloud.", text: "The river took the wall and left the beam over the door. The river has gone since. The door is still open." },
         { id: "eye", name: "The Cool Eye", at: [2235, 770], how: "near", r: 190, agl: 230, coins: 110, hint: "The Long Cut has a side door on the right-hand bank, too narrow for most wings. It leads to the only water on the island.", text: "Round, green and twelve metres deep, at the bottom of a hole with the sky for a lid. Every hoofprint on Highshade leads here, or away from here." },
         { id: "first", name: "The First Umbrella", at: [-900, 560], how: "near", r: 190, agl: 90, coins: 70, hint: "One tree by the strip on the top is half as large again as the rest, and stands by itself.", text: "All the others stand at a polite distance. Its shade is eighteen paces across at noon. Somebody has measured it, and cut a small mark in the stone every year, and it has not moved." },
         { id: "ring", name: "Nine Less One", at: [1150, -1420], how: "near", r: 260, agl: 90, coins: 80, hint: "The flat hill on the north side is the highest seat on the island. Somebody set out chairs.", text: "Eight stones in a ring for nine. The ninth lies on the beach, seven kilometres off, with a rope's groove worn round it. They must have changed their minds about halfway up." },
         { id: "cellar", name: "The Cellar", at: [-2080, -2400], how: "near", r: 260, agl: 160, coins: 60, hint: "In the short gorge on the north-west side fat little trees sit on every ledge, like bottles on a shelf.", text: "Each of them holds a barrel of water and will not say so. The pink flowers come out before the leaves do, in the driest week of the year, out of what can only be pride." },
-        { id: "chimneys", name: "Between the Chimneys", at: [-2392, -3505], how: "gate", hdg: 233, w: 30, y: [2, 55], coins: 120, hint: "Two pillars stand in the sea off the north-west cove, a tall one and a short one, not quite touching.", text: "Room for a pair of wings and a held breath. The gulls on the short one looked down at you, which few can say of gulls." },
+        { id: "chimneys", name: "Between the Chimneys", at: [-2362, -3519], how: "gate", hdg: 146, w: 60, y: [2, 55], coins: 120, hint: "Two pillars stand in the sea off the north-west cove, a tall one and a short one, not quite touching.", text: "Room for a pair of wings and a held breath. The gulls on the short one looked down at you, which few can say of gulls." },
         { id: "mile", name: "The White Mile", at: [-1700, 3560], how: "near", r: 240, agl: 60, coins: 50, hint: "Fly low along the great white beach in the south, and look for the stone that has no business there.", text: "One long stone, a groove round its middle, and forty metres of drag mark that the wind has never quite filled in. It points at the hill." },
         { id: "shade", name: "The Shade", at: [-1250, 760], how: "near", r: 200, agl: 30, coins: 90, hint: "There is a strip up on the top, among the trees. The cliff comes first, then the wheels.", text: "It is ten degrees cooler under the crowns than over them. Whoever laid out the strip took down no tree for it. They only asked the wind where it wanted to blow." },
         { id: "dark", name: "Folded for the Night", at: [300, -300], how: "near", r: 900, agl: 160, night: true, coins: 100, hint: "Come over the middle of the island after dark, low and slowly.", text: "The bats come out from under the umbrellas all at once, as if somebody had shaken them. For a moment the trees seem to be the ones that are leaving." },
