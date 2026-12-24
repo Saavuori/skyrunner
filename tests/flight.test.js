@@ -3708,7 +3708,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans"].forEach(n => check(n, false, why));
+        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "on Balanced too the impostors look like their models, morning and evening"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -3727,6 +3727,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const big = b.files.filter(id => !/_512$/.test(id));
             check("Balanced fetches the small ground textures", b.files.length > 0 && b.want > 0 && big.length === 0 && b.loaded.every(w => w === 512),
                 `${b.files.length} ground and strip maps asked for, ${b.files.length - big.length} of them the _512 files${big.length ? " (full-size: " + big.join(", ") + ")" : ""}, loaded at ${[...new Set(b.loaded)].join("/")} px`);
+            // Balanced's impostors have a light of their own (world/flora.js impostorMaterial): each in its model's colour in the
+            // forenoon, and with the sun low on either side as bright as the models, all together and none far off
+            const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], bad = [], say = [];
+            for (const hour of [10, 7, 17.3]) {
+                const pm = await bp.evaluate(h => { const s = window.__sky, t = performance.now(); s.clock = h; for (let i = 0; i < 40; i++) window.__raf(t + 1e6 * h + i * 1000 / 60);
+                    return Promise.race([s.plantMatch(), new Promise(ok => setTimeout(() => ok({ plants: {} }), 180000))]); }, hour);
+                const all = Object.entries(pm.plants), L = all.map(([, [m, i]]) => lum(i.rgb) / lum(m.rgb)), mean = L.reduce((a, r) => a + r, 0) / L.length;
+                if (all.length < 20 || !(mean > 0.85 && mean < 1.15)) bad.push(`at ${hour} h ${mean.toFixed(2)}× as bright, ${all.length} plants`);
+                all.forEach(([p, [m, i]], q) => { if (hour === 10 ? m.rgb.some((v, c) => !(i.rgb[c] / v > 0.75 && i.rgb[c] / v < 1.33)) : !(L[q] > 0.6 && L[q] < 1.6)) bad.push(`${p} at ${hour} h: model ${m.rgb.join("/")}, impostor ${i.rgb.join("/")}`); });
+                say.push(`${hour} h ${mean.toFixed(2)}× (${Math.min(...L).toFixed(2)} to ${Math.max(...L).toFixed(2)})`);
+            }
+            check("on Balanced too the impostors look like their models, morning and evening", bad.length === 0 && berr.length === 0, bad.length ? bad.join("; ") : `as bright as the models: ${say.join(", ")}`);
         }
         await bp.close();
     }

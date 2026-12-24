@@ -21,6 +21,14 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Far trees on Balanced, in the right colour all day (24 December 2026)
+
+On Balanced (phones) a far tree is a card lit by one direction, up. So it mirrored the blue sky above, which its colours had been
+set darker and darker to hide (the saguaro's to a thirtieth), and they were right at ten o'clock only: at a low sun most far
+trees were half as bright as the near ones. The card is now half round by its own outline, lets the sun through its far side as
+the near trees' leaves do, and mirrors half as much; it reads no more pictures than before (`world/flora.js` `impostorMaterial`).
+The colours (`IMPOSTOR_GAIN.impFlat`) are measured again over five hours of the day. A new check looks at Balanced morning and evening.
+
 ## Birches and spruces look the same every time (24 December 2026)
 
 The biome trees share one leaf material, but its picture came with some of the models and as a file of its own, with another
