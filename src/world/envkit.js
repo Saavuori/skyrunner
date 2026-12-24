@@ -100,8 +100,11 @@ const wantSet = S => S.asked || (S.asked = Promise.all(["color", "normal"].map(k
 }));
 function dressed(m) {
     const S = SETS[m.name];
-    if (!S || m.map) return m;
+    if (!S || (m.map && (!S.maps || m.map === S.maps.map))) return m;   // (done already; or its own picture, where the set's file did not load)
     if (!S.maps) throw new Error(`no pictures for ${m.name}`);
+    // some of the models carry the set's pictures too, with another colour between the leaves: whichever loaded first gave
+    // all of them their look from afar. The set's file it is, always
+    for (const k of MAPS) if (m[k]) { m[k].dispose(); if (m[k].image && m[k].image.close) m[k].image.close(); m[k] = null; }
     Object.assign(m, S.maps); m.color.set(1, 1, 1); m.metalness = 0; m.roughness = S.rough || 0.95; if (S.leaf) m.alphaTest = 0.5;
     return m;
 }
@@ -203,8 +206,8 @@ const asked = new Map();
 export function wantKit(name, moving = []) {
     if (!asked.has(name)) asked.set(name, wantAsset("env." + name).then(async g => {
         if (!g) return null;
-        const bare = new Set(); if (g.scene) g.scene.traverse(o => { if (o.isMesh && SETS[o.material.name] && !o.material.map) bare.add(SETS[o.material.name]); });
-        await Promise.all([...bare].map(wantSet));
+        const sets = new Set(); if (g.scene) g.scene.traverse(o => { if (o.isMesh && SETS[o.material.name]) sets.add(SETS[o.material.name]); });
+        await Promise.all([...sets].map(wantSet));
         try { const k = kitFrom(name, g, moving); KITS.set(name, k); return k; } catch (e) { console.warn(`scenery: ${name} couldn't be used: ${e.message}`); return null; }
     }));
     return asked.get(name);

@@ -21,6 +21,12 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Birches and spruces look the same every time (24 December 2026)
+
+The biome trees share one leaf material, but its picture came with some of the models and as a file of its own, with another
+colour hidden between the leaves. Whichever loaded first decided how the birch, the spruces and the dry shrub looked from afar.
+Now it is always the file (`world/envkit.js` `dressed`); a model's own copy is used only where the file did not load.
+
 ## The Haul Runner: a freighter with four engines (24 December 2026)
 
 A big aeroplane that is heavy and steady and still lands on grass, free to choose: 139 kt, about 1,680 ft/min, off the ground in
