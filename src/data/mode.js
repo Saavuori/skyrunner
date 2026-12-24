@@ -5,7 +5,7 @@
 //                    record of its own (src/free.js); the full game's saves are not touched.
 //   MODE.free false  the full game
 // To try the other one without changing this: ?mode=full or ?mode=free in the address. Bump VERSION when it changes.
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const MODE = { free: true };
 
@@ -15,4 +15,5 @@ export const FLY_WORDS = {
     bush: "Big wing and fat tyres for short, rough strips. Slow and steady.",
     tide: "A little flying boat. Lands on the sea, on lakes and on runways.",
     twin: "Two engines and long legs. Fast, heavy, and lands fast too.",
+    jet: "A little two-seat jet, more than twice as fast as the rest. Think ahead: the engine wakes slowly.",
 };

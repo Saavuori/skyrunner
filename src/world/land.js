@@ -56,7 +56,8 @@ export function makeLand(D, ground) {
         const crag = smooth(-0.3, 0.3, gnoise(x / L.hill, z / L.hill, S) + 0.45 * gnoise(x / L.hill * 2.7, z / L.hill * 2.7, S + 1));
         const q = (h + 0.31 * x - 0.22 * z) / L.bed + 2.4 * gnoise(x / 420, z / 420, S + 2) + 0.7 * gnoise(x / 130, z / 130, S + 3), bed = smooth(-0.3, 0.3, gnoise(q, 0.37, S + 4)), patch = gnoise(x / 130, z / 130, S + 5) + 0.35 * gnoise(x / 47, z / 47, S + 6);
         // the steepness (a tangent) at which turf gives way
-        const give = L.turf + L.craggy * (1 - 2 * crag) - L.crest * crest + L.hollow * hollow + L.beds * (1 - 2 * bed) + L.gully * chute - L.patch * patch;
+        let deep = 0; if (L.green) for (const p of L.green) deep = Math.max(deep, p[3] * smooth(1, 0.7, hypot(x - p[0], z - p[1]) / p[2]));
+        const give = L.turf + deep + L.craggy * (1 - 2 * crag) - L.crest * crest + L.hollow * hollow + L.beds * (1 - 2 * bed) + L.gully * chute - L.patch * patch;
         let rock = Math.max(0.5 + (g - give) / L.soft, smooth(L.sheer, L.sheer + 1, g));
         // knolls: rock breaking through a craggy hill's turf
         rock = Math.max(rock, smooth(0.16, 0.34, g) * (0.5 + 1.6 * (smooth(0.35, 0.8, crag) * smooth(0.22, 0.5, g) * (0.35 + 0.65 * bed) * (gnoise(x / 68, z / 68, S + 8) + 0.4 * gnoise(x / 31, z / 31, S + 18)) - L.knolls) - 0.8 * hollow));

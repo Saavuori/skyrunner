@@ -5,7 +5,7 @@
 // and world/biomeflora.js draw them; the developer map (?geo) shows them. docs/ARCHITECTURE.md ("Biomes") explains
 // the model. Everything here decides how the generated world looks and where its plants stand (never its heights,
 // IDs or physics): a change here changes the stored values in tests/fixtures/determinism.json, so bump VERSION.
-export const VERSION = 2;
+export const VERSION = 3;
 
 // The four families, in the order their weights are kept (world/biome.js), and their names for players and the map
 export const FAMILIES = ["tropical", "temperate", "boreal", "arid"];
@@ -79,18 +79,18 @@ export const DETAIL = { repeat: 4, far: 7, strength: 0.9 };
 // undergrowth (UNDER below): bushes, saplings, fallen logs, stumps and stones, drawn as models near the camera and
 // not at all beyond the tier's `under` distance (no impostors: they are a few pixels there).
 export const KINDS = [
-    { model: "tree_rainforest", kind: "tree", scale: [0.7, 1.1], fallback: "round", colour: "#2f4a24" },
-    { model: "tree_broadleaf", kind: "tree", scale: [0.8, 1.2], fallback: "round", colour: "#3c5a2a" },
+    { model: "tree_rainforest", kind: "tree", scale: [0.6, 1.1], small: true, fallback: "round", colour: "#2f4a24" },
+    { model: "tree_broadleaf", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "round", colour: "#3c5a2a" },
     { model: "palm_c", kind: "tree", scale: [0.8, 1.1], fallback: "round", colour: "#4d6a2e" },
     { model: "shrub_round", kind: "shrub", scale: [0.8, 1.3], fallback: "round", colour: "#4a6230" },
-    { model: "tree_oak", kind: "tree", scale: [0.8, 1.25], fallback: "round", colour: "#3d5a2a", imp: [0.88, 0.92, 1.0], impFlat: [0.68, 0.78, 0.88] },
-    { model: "tree_pine", kind: "tree", scale: [0.8, 1.2], fallback: "cone", colour: "#2c4228", imp: [0.62, 0.66, 0.68], impFlat: [0.42, 0.5, 0.52] },
-    { model: "shrub_hedge", kind: "shrub", scale: [0.8, 1.3], fallback: "round", colour: "#465f2e", imp: [0.62, 0.7, 0.71], impFlat: [0.42, 0.56, 0.59] },
-    { model: "tree_spruce", kind: "tree", scale: [0.7, 1.25], fallback: "cone", colour: "#243a2a", imp: [0.62, 0.68, 0.72], impFlat: [0.42, 0.5, 0.56] },
-    { model: "tree_birch", kind: "tree", scale: [0.8, 1.2], fallback: "round", colour: "#6d8a3c", imp: [0.4, 0.44, 0.5], impFlat: [0.3, 0.36, 0.4] },
-    { model: "tree_acacia", kind: "tree", scale: [0.8, 1.2], fallback: "round", colour: "#6b7a3a", imp: [0.7, 0.7, 0.72], impFlat: [0.5, 0.55, 0.56] },
-    { model: "cactus_saguaro", kind: "cactus", scale: [0.7, 1.2], fallback: "column", colour: "#5c7a46", imp: [0.8, 0.82, 0.82], impFlat: [0.6, 0.66, 0.66] },
-    { model: "shrub_dry", kind: "shrub", scale: [0.7, 1.3], fallback: "round", colour: "#8a8456", imp: [0.66, 0.66, 0.66], impFlat: [0.5, 0.52, 0.52] },
+    { model: "tree_oak", kind: "tree", scale: [0.6, 1.25], small: true, fallback: "round", colour: "#3d5a2a", imp: [0.64, 0.71, 0.73], impFlat: [0.29, 0.45, 0.33] },
+    { model: "tree_pine", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "cone", colour: "#2c4228", imp: [1.57, 1.42, 1.57], impFlat: [0.91, 0.97, 0.76] },
+    { model: "shrub_hedge", kind: "shrub", scale: [0.8, 1.3], fallback: "round", colour: "#465f2e", imp: [0.41, 0.56, 0.44], impFlat: [0.21, 0.39, 0.3] },
+    { model: "tree_spruce", kind: "tree", scale: [0.5, 1.25], small: true, fallback: "cone", colour: "#243a2a", imp: [0.64, 0.82, 0.7], impFlat: [0.14, 0.33, 0.29] },
+    { model: "tree_birch", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "round", colour: "#6d8a3c", imp: [0.52, 0.62, 0.36], impFlat: [0.28, 0.43, 0.22] },
+    { model: "tree_acacia", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "round", colour: "#6b7a3a", imp: [0.52, 0.58, 0.47], impFlat: [0.49, 0.56, 0.51] },
+    { model: "cactus_saguaro", kind: "cactus", scale: [0.7, 1.2], fallback: "column", colour: "#5c7a46", imp: [0.81, 0.87, 0.75], impFlat: [0.03, 0.09, 0.04] },
+    { model: "shrub_dry", kind: "shrub", scale: [0.7, 1.3], fallback: "round", colour: "#8a8456", imp: [0.66, 0.71, 0.5], impFlat: [0.47, 0.54, 0.36] },
     { model: "boulder_granite_b", kind: "rock", scale: [0.6, 1.6], sink: 0.2, fallback: "rock", colour: "#8a857c" },
     { model: "rock_sandstone", kind: "rock", scale: [0.6, 1.5], sink: 0.15, fallback: "rock", colour: "#a8744e" },
     { model: "boulder_granite_a", kind: "rock", scale: [0.6, 1.4], sink: 0.2, fallback: "rock", colour: "#7f7a72" },
@@ -103,6 +103,31 @@ export const KINDS = [
     { model: "log_fallen", kind: "under", scale: [0.8, 1.2], sink: 0.08, fallback: "rock", colour: "#5a4d3a" },
     { model: "stump", kind: "under", scale: [0.8, 1.3], sink: 0.05, fallback: "rock", colour: "#54493a" },
     { model: "stones_scatter", kind: "under", scale: [0.8, 1.6], sink: 0.1, fallback: "rock", colour: "#77736a" },
+    // the trees that differ in outline and size (assets/env/trees/). small: more of them small than large; top: the height (m,
+    // at scale 1) of one tall enough to matter to an approach (settlements.js STRIP.approachTall)
+    { model: "tree_umbrella", kind: "tree", scale: [0.6, 1.1], small: true, top: 27.1, fallback: "round", colour: "#35562a" },
+    { model: "tree_pole", kind: "tree", scale: [0.6, 1.2], small: true, top: 25, fallback: "round", colour: "#3f5f35" },
+    { model: "tree_vines", kind: "tree", scale: [0.6, 1.02], small: true, top: 30, fallback: "round", colour: "#33522a" },
+    { model: "tree_forked", kind: "tree", scale: [0.65, 1.2], small: true, top: 20.9, fallback: "round", colour: "#4a6a2c" },
+    { model: "tree_tiered", kind: "tree", scale: [0.6, 1.2], small: true, top: 21.6, fallback: "round", colour: "#2f4c26" },
+    { model: "tree_spreading", kind: "tree", scale: [0.65, 1.1], small: true, fallback: "round", colour: "#3c5a2a" },
+    { model: "tree_leaning", kind: "tree", scale: [0.7, 1.15], small: true, fallback: "round", colour: "#456a34" },
+    { model: "tree_fig", kind: "tree", scale: [0.6, 1.15], small: true, top: 21.8, fallback: "round", colour: "#2c4a26" },
+    { model: "tree_giant", kind: "tree", scale: [0.75, 0.95], small: true, top: 44.8, fallback: "round", colour: "#365a2c" },
+    { model: "tree_young_a", kind: "tree", scale: [0.6, 1.3], small: true, fallback: "round", colour: "#4d7034" },
+    { model: "tree_young_b", kind: "tree", scale: [0.6, 1.3], small: true, fallback: "round", colour: "#4d7034" },
+    { model: "tree_fern", kind: "tree", scale: [0.6, 1.2], small: true, fallback: "round", colour: "#4a7030" },
+    { model: "tree_dead", kind: "tree", scale: [0.6, 1.05], small: true, fallback: "column", colour: "#8a8378" },
+    { model: "tree_oak_old", kind: "tree", scale: [0.7, 1.2], small: true, fallback: "round", colour: "#3d5a2a", imp: [0.8, 0.83, 0.67], impFlat: [0.3, 0.46, 0.25] },
+    { model: "tree_oak_tall", kind: "tree", scale: [0.6, 1.1], small: true, top: 25.8, fallback: "round", colour: "#466030", imp: [0.72, 0.76, 0.65], impFlat: [0.19, 0.33, 0.17] },
+    { model: "tree_spruce_tall", kind: "tree", scale: [0.6, 1.04], small: true, top: 32.2, fallback: "cone", colour: "#243a2a", imp: [0.87, 0.83, 0.81], impFlat: [0.1, 0.21, 0.22] },
+    { model: "tree_spruce_broken", kind: "tree", scale: [0.7, 1.2], small: true, fallback: "cone", colour: "#2a3f2c", imp: [0.51, 0.59, 0.66], impFlat: [0.09, 0.2, 0.23] },
+    { model: "tree_pine_flat", kind: "tree", scale: [0.7, 1.2], small: true, fallback: "round", colour: "#2f4a2c", imp: [0.82, 0.85, 0.81], impFlat: [0.21, 0.39, 0.3] },
+    { model: "tree_pine_mast", kind: "tree", scale: [0.6, 1.08], small: true, top: 29.8, fallback: "round", colour: "#2f4a2c", imp: [0.7, 0.76, 0.7], impFlat: [0.14, 0.28, 0.2] },
+    { model: "tree_birch_clump", kind: "tree", scale: [0.7, 1.2], small: true, fallback: "round", colour: "#6d8a3c", imp: [0.56, 0.66, 0.48], impFlat: [0.27, 0.41, 0.23] },
+    { model: "tree_birch_weeping", kind: "tree", scale: [0.6, 1.1], small: true, fallback: "round", colour: "#6d8a3c", imp: [0.79, 0.86, 0.61], impFlat: [0.34, 0.48, 0.28] },
+    { model: "tree_acacia_low", kind: "tree", scale: [0.7, 1.3], small: true, fallback: "round", colour: "#6b7a3a", imp: [0.52, 0.61, 0.52], impFlat: [0.28, 0.4, 0.29] },
+    { model: "tree_acacia_tall", kind: "tree", scale: [0.65, 1.15], small: true, fallback: "round", colour: "#6b7a3a", imp: [0.93, 0.96, 0.94], impFlat: [0.33, 0.46, 0.29] },
 ];
 
 // Where they stand. The ground is cut into the height lattice's cells (about 15.6 m): each cell has one spot, its
@@ -112,16 +137,30 @@ export const KINDS = [
 // steep ground: × (1 + `steep` × slope)), the kinds in `rockKinds`. A tile of level L keeps a spot only if its draw is
 // also under share[lattice − cells − L]: the finest tiles all of them, coarser ones a share, always a subset of what
 // their children keep, so trees never jump when a tile splits; tiles coarser than `level` have none.
+// Under the canopy a family with `stands` grows in stands: patches some `stand.cell` lattice cells across, each with a few
+// kinds of its own (by the weights in its entry of `stands`), running into the next one over `stand.blend` cells.
 // Nothing stands below `above` m, on slopes over `slope`, on snow or beaches.
 export const PLANTS = {
-    level: 11, above: 2, slope: 0.6, share: [1, 0.35, 0.12],
-    tropical: { forest: 0.5, open: 0.05, plants: { tree_rainforest: 3, tree_broadleaf: 2, shrub_round: 0.6 }, openPlants: { tree_acacia: 1.2, shrub_round: 1, tree_broadleaf: 0.4, palm_c: 0.5 },
+    level: 11, above: 2, slope: 0.6, share: [1, 0.35, 0.12], stand: { cell: 15, blend: 5 },
+    tropical: { forest: 0.5, open: 0.05, stands: [
+            { tree_umbrella: 2, tree_broadleaf: 2.5, tree_pole: 2, tree_vines: 1, tree_young_a: 1.6, shrub_round: 0.6, tree_giant: 0.05 },
+            { tree_rainforest: 3, tree_vines: 2, tree_forked: 2, tree_tiered: 0.6, tree_young_b: 1.5, tree_fern: 0.8, tree_dead: 0.12, tree_giant: 0.05 },
+            { tree_broadleaf: 3, tree_spreading: 1.2, tree_leaning: 2, tree_fig: 0.8, tree_young_a: 1.2, shrub_round: 0.8, tree_fern: 0.5 },
+        ], openPlants: { tree_acacia: 0.8, shrub_round: 1, tree_broadleaf: 0.3, tree_spreading: 0.3, tree_young_b: 0.4, palm_c: 0.5 },
         coastPlants: { palm_c: 1 }, rocks: 0.006, steep: 3, rockKinds: { boulder_granite_a: 1 } },
-    temperate: { forest: 0.45, open: 0.045, plants: { tree_oak: 3, tree_pine: 1.2, shrub_hedge: 0.6 }, openPlants: { shrub_hedge: 2, tree_oak: 1 },
+    temperate: { forest: 0.45, open: 0.045, stands: [
+            { tree_oak: 3, tree_oak_old: 0.6, tree_oak_tall: 0.8, tree_young_b: 0.6, shrub_hedge: 0.7 },
+            { tree_oak_tall: 3, tree_oak: 1.2, tree_birch_clump: 0.6, shrub_hedge: 0.6 },
+            { tree_pine: 1.6, tree_pine_mast: 1.6, tree_pine_flat: 0.6, tree_oak: 0.5, shrub_hedge: 0.4 },
+        ], openPlants: { shrub_hedge: 2, tree_oak: 0.5, tree_oak_old: 0.4, tree_pine_flat: 0.2 },
         rocks: 0.006, steep: 3, rockKinds: { boulder_granite_a: 1, boulder_granite_b: 1 } },
-    boreal: { forest: 0.5, open: 0.05, plants: { tree_spruce: 4, tree_birch: 1.2, tree_pine: 0.5 }, openPlants: { tree_birch: 1, tree_spruce: 0.6, shrub_hedge: 0.3 },
+    boreal: { forest: 0.5, open: 0.05, stands: [
+            { tree_spruce: 4, tree_spruce_tall: 1.4, tree_spruce_broken: 0.3, tree_birch: 0.5 },
+            { tree_birch: 2, tree_birch_clump: 1.1, tree_birch_weeping: 1, tree_spruce: 1.2 },
+            { tree_pine: 1.6, tree_pine_mast: 2, tree_pine_flat: 0.4, tree_spruce: 1.2, tree_birch: 0.4 },
+        ], openPlants: { tree_birch: 0.6, tree_birch_clump: 0.4, tree_birch_weeping: 0.2, tree_spruce: 0.6, shrub_hedge: 0.3 },
         rocks: 0.012, steep: 3, rockKinds: { boulder_granite_b: 2, boulder_granite_a: 1 } },
-    arid: { forest: 0.12, open: 0.06, plants: { tree_acacia: 1 }, openPlants: { shrub_dry: 3, cactus_saguaro: 1.2, tree_acacia: 0.3 },
+    arid: { forest: 0.12, open: 0.06, plants: { tree_acacia: 1, tree_acacia_low: 1.2, tree_acacia_tall: 0.6 }, openPlants: { shrub_dry: 3, cactus_saguaro: 1.2, tree_acacia: 0.15, tree_acacia_low: 0.25 },
         rocks: 0.012, steep: 4, rockKinds: { rock_sandstone: 2, boulder_granite_a: 0.4 } },
     // tundra and alpine meadow: low shrubs and boulders only
     tundra: { open: 0.02, openPlants: { shrub_hedge: 1 }, rocks: 0.015, rockKinds: { boulder_granite_b: 1, boulder_granite_a: 1 } },

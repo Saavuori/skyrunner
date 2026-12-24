@@ -1,6 +1,7 @@
 # Sky Runner environment: pack the flora cells (rendered by env_flora_src.py) into the three card atlases. Plain Python
 # (numpy + Pillow):
 #   python art/scripts/env_flora_pack.py [cells dir]
+#   python art/scripts/env_flora_pack.py patch [cells dir]     only the cells rendered there, into the atlases as they are
 # Per atlas (flora_flowers, flora_grass, flora_shrub), into art/textures/env/ (the materials load these; the GLBs embed
 # them as WebP):
 #   <atlas>_color.png   1024 x 1024 RGBA: albedo x (0.62 + 0.38 AO), coverage as alpha (the cards cut at 0.5);
@@ -90,6 +91,32 @@ def pack(d=CELLS):
     return out
 
 
+def patch(d=CELLS):
+    """a few cells rendered again (cells.json holds only those): put into the atlases as they are, the rest left alone"""
+    meta = json.load(open(os.path.join(d, 'cells.json')))
+    for atlas, A in meta.items():
+        for nm, c in A['cells'].items():
+            k = A['px'] // OUT_PX
+            x, y, w, h = (v // k for v in c['rect'])
+            al = _load(d, atlas, nm, 'albedo'); ao = _load(d, atlas, nm, 'ao'); nn = _load(d, atlas, nm, 'normal')
+            a = al[..., 3]; n = nn[..., :3] * 2 - 1
+            n[..., 2] = np.maximum(n[..., 2], 0) + NORMAL_EASE
+            n = np.where(a[..., None] > 0.01, n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6), [0, 0, 1])
+            a2 = _down(a, k); s = np.maximum(a2[..., None], 1e-6)
+            c2 = _down(al[..., :3] * (0.62 + 0.38 * ao[..., :1]) * a[..., None], k) / s
+            n2 = np.where(a2[..., None] > 0.004, _down(n * a[..., None], k) / s, [0, 0, 1])
+            n2 /= np.maximum(np.linalg.norm(n2, axis=-1, keepdims=True), 1e-6)
+            c2 = _fill(bleed(np.clip(c2, 0, 1), a2, iters=24), (c2[a2 > 0.5]).mean(0))
+            n2 = _fill(bleed(n2 * 0.5 + 0.5, a2, iters=24), np.array([0.5, 0.5, 1.0]))
+            o2 = _down(np.stack([0.4 + 0.6 * ao[..., 0], np.full(a.shape, c['rough']), np.zeros(a.shape)], -1), 2 * k)
+            for kind, arr, q in (('color', np.concatenate([c2, a2[..., None]], -1), 1), ('normal', n2, 1), ('orm', o2, 2)):
+                p = os.path.join(TEX, f'{atlas}_{kind}.png')
+                im = Image.open(p); im.paste(Image.fromarray((np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8)), (x // q, y // q)); im.save(p, optimize=True)
+            print(atlas, nm, 'alpha', round(float(a2.mean()), 3), 'size', c['size_m'])
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['patch']:
+        patch(*sys.argv[2:]); sys.exit()
     r = pack(*sys.argv[1:])
     print(json.dumps({k: v['files'] for k, v in r.items()}, indent=1))

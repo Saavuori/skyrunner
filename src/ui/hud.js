@@ -2,7 +2,7 @@ import { $, clamp } from "../util.js";
 import { AC, SP, save } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { appr, rwyNum } from "../world/beacons.js";
-import { ac, eng, eng2, engGain, horn, hornGain, windF, windGain } from "../audio.js";
+import { ac, chime, eng, eng2, engGain, horn, hornGain, jetSound, windF, windGain } from "../audio.js";
 import { _f, _r, _u, sinkLimit, st, wind, windOn } from "../flight/physics.js";
 import { gearWrong } from "../flight/hull.js";
 import { insideView } from "../render/cameras.js";
@@ -16,6 +16,8 @@ import { aimHere, live } from "../world/fields.js";
 // A few numbers over the view (speed, height, where to and how far, the fuel as a line under them); the rest only when
 // it matters (a warning, the approach cue, the stall) or on a tap: the numbers open the attitude, climb, fuel, range and
 // engine.
+const LOW = "Low and slow: full power";
+let warnT = 0;
 const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip", "bGear", "gearlab"].forEach(id => H[id] = $(id));
 let hudT = 0;
 // the instruments' second row: open by default on a big screen, closed on a phone
@@ -43,7 +45,7 @@ export function hud(dt) {
         horn.frequency.setTargetAtTime(stalling ? 640 : 430, ac.currentTime, 0.01);
         hornGain.gain.setTargetAtTime(stalling ? 0.04 : 0, ac.currentTime, 0.02);
     }
-    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
+    H.rpmlab.textContent = st.engineOut ? "engine out" : st.fuel > 0 ? (st.feed < 0.5 ? "fuel starved" : st.cht > 230 ? Math.round(st.cht) + "°C hot" : SP.jet ? `engine ${Math.round(100 * (SP.jet.idle + (1 - SP.jet.idle) * st.rpm))}%` : Math.round(600 + st.rpm * 2100) + " rpm") : "engine off";
     H.rpmlab.classList.toggle("hot", st.fuel > 0 && st.cht > 230);
     // the angle of attack: a small bar beside the speed, there only when the wing is getting near the stall
     const aoa = st.airT > 0.3 && st.ias > 8 ? clamp(st.alpha / 0.3, 0, 1) : 0;
@@ -52,7 +54,8 @@ export function hud(dt) {
     H.trimmark.style.left = (st.trim + 0.5) / 0.8 * 100 + "%";
     if (engGain) {
         const run = st.fuel > 0 && state === "fly";
-        engGain.gain.setTargetAtTime(run ? (0.03 + 0.05 * st.rpm) * ((AC[save.plane].sound || 0).gain || 1) : 0, ac.currentTime, 0.15);
+        jetSound(SP.jet && run && !st.engineOut ? st.rpm : -1, V, insideView());
+        engGain.gain.setTargetAtTime(run && !SP.jet ? (0.03 + 0.05 * st.rpm) * ((AC[save.plane].sound || 0).gain || 1) : 0, ac.currentTime, 0.15);
         // (its own voice for an aircraft that has one: aircraft.js sound)
         const vo = AC[save.plane].sound, ef = (40 + st.rpm * 80 + V * 0.4) * (vo ? vo.pitch : 1), bark = vo ? vo.bark : 3;
         eng.frequency.setTargetAtTime(ef, ac.currentTime, 0.15); eng2.frequency.setTargetAtTime(ef * bark, ac.currentTime, 0.15);
@@ -82,6 +85,11 @@ export function hud(dt) {
     // the target as far as it is known (src/discovery.js): a rumoured island is an area, not a runway
     const t = target(), a = aim(save, t), lt = live(t);
     drawMap(t, appr.s, a);
+    // a jet low and slow with its engine down (flight/jet.js warnStep): said at once, and two notes over and over until it is answered
+    if (st.warn && state === "fly") {
+        if (H.warn.textContent !== LOW) { H.warn.textContent = LOW; H.warn.classList.add("show"); }
+        warnT -= dt; if (warnT <= 0) { warnT = 0.7; chime([988, 740]); }
+    } else warnT = 0;
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
     { const xw = windOn(lt.rw, appr.s).cross, xk = Math.round(Math.abs(xw) * 1.944), w = wind.spd > 2.5 ? `wind ${Math.round(wind.spd * 1.944)} kt` : "calm";
       H.amaplab.textContent = a.lv < CHARTED ? `${a.lead ? "rumoured" : "not charted"} · ${w}` : `RWY ${rwyNum(lt, appr.s)} · ${w}${wind.spd > 2.5 && xk >= 3 ? `\ncrosswind ${xk} kt ${xw > 0 ? "R" : "L"}` : ""}`; }
@@ -116,6 +124,6 @@ export function hud(dt) {
     const range = st.airT > 1 && V > 15 && st.rpm > 0.05 ? st.fuel / burn * V : st.fuel / (SP.burn * 0.7) * 50;
     H.range.textContent = (range / 1000).toFixed(1) + " km";
     // a warning only while it matters: the engine stopped, starved or hot, the fuel low
-    const w = st.engineOut ? "Engine out: glide" : st.fuel <= 0 ? "Out of fuel: glide" : st.feed < 0.5 && st.thr > 0.2 ? "Fuel starved: ease the push" : st.cht > 230 ? `Engine hot ${Math.round(st.cht)}°C` : low ? `Fuel low · ${(range / 1000).toFixed(1)} km left` : "";
+    const w = st.warn ? LOW : st.engineOut ? "Engine out: glide" : st.fuel <= 0 ? "Out of fuel: glide" : st.feed < 0.5 && st.thr > 0.2 ? "Fuel starved: ease the push" : st.cht > 230 ? `Engine hot ${Math.round(st.cht)}°C` : low ? `Fuel low · ${(range / 1000).toFixed(1)} km left` : "";
     if (H.warn.textContent !== w) { H.warn.textContent = w; H.warn.classList.toggle("show", !!w); }
 }
