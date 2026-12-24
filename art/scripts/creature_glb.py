@@ -166,7 +166,7 @@ def slide(D, M, rig, c):
     for leg, st in c.stance.items():
         toe = rig.ix[rig.legs[leg][0][3]]; k = np.flatnonzero((m['v'][:, 2] < .012 * D.SIZE) & ((m['w'] * (m['j'] == toe)).sum(1) > .9))
         if not len(k): continue
-        V = skin(c.R, c.T_, c.s, rig.rest, m['v'][k], m['j'][k], m['w'][k]); d = (np.roll(V, -1, 0) - V) * c.fps; ok = st & np.roll(st, -1); d[..., 1] -= c.speed; e = np.linalg.norm(d[ok][:, :, :2], axis=2); worst = max(worst, e.max()); mean.append(e.mean()); low = min(low, V[..., 2].min())
+        V = skin(c.R, c.T_, c.s, rig.rest, m['v'][k], m['j'][k], m['w'][k]); d = (np.roll(V, -1, 0) - V) * c.fps; ok = st & np.roll(st, -1); w = c.speed * getattr(c, 'turn', 0); at = (V + np.roll(V, -1, 0)) / 2; d[..., 0] -= w * at[..., 1]; d[..., 1] -= c.speed - w * at[..., 0]; e = np.linalg.norm(d[ok][:, :, :2], axis=2); worst = max(worst, e.max()); mean.append(e.mean()); low = min(low, V[..., 2].min())
     return dict(worst=round(float(worst), 4), mean=round(float(np.mean(mean)), 4), lowest=round(float(low), 3))
 
 
@@ -175,7 +175,7 @@ def export(id_):
     clips = D.clips(rig, Clip); about = f'{id_}: made by art/scripts/creature_*.py'; q = os.path.join(QUEST, D.ID)
     A, at = bonetexture(rig, clips, os.path.join(q, D.ID + '_bones.bin')); info, y = [], 0
     for c in clips:
-        r = dict(name=c.name, loop=c.loop, seconds=round(c.T, 3), fps=round(c.fps, 3), frames=c.n, speed_mps=round(c.speed, 3), stride_m=round(c.speed * c.T, 3) if c.stance else None, fade_s=round(c.fade, 2), texture_row=at[c.name][0], texture_rows=at[c.name][1])
+        r = dict(name=c.name, loop=c.loop, seconds=round(c.T, 3), fps=round(c.fps, 3), frames=c.n, speed_mps=round(c.speed, 3), stride_m=round(c.speed * c.T, 3) if c.stance else None, turn_per_m=round(c.turn, 4) if getattr(c, 'turn', 0) else None, fade_s=round(c.fade, 2), texture_row=at[c.name][0], texture_rows=at[c.name][1])
         s = slide(D, M, rig, c)
         if s: r['foot_slide_mps'] = s
         if getattr(c, 'marks', None): r['marks'] = dict(c.marks)

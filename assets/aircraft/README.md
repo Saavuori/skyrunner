@@ -6,12 +6,12 @@ files under `art/textures/` and are not packed into the .blend. Preview renders 
 
 | file | size | visible tris | hidden-by-default tris | textures |
 |---|---|---|---|---|
-| `runner.glb` | 1.39 MB | 51,701 | 57,124 | 16 WebP |
+| `runner.glb` | 1.38 MB | 51,701 | 57,124 | 16 WebP |
 | `bush.glb` | 1.46 MB | 53,449 | 57,444 | 16 WebP |
 | `twin.glb` | 1.40 MB | 60,329 | 59,164 | 13 WebP |
 | `tide.glb` | 1.08 MB | 47,566 | 30,709 | 13 WebP |
 | `jet.glb` | 0.63 MB | 43,473 | 0 | 10 WebP |
-| `runner_lod1.glb` | 0.67 MB | 5,302 | 1,732 | 9 WebP |
+| `runner_lod1.glb` | 0.66 MB | 5,302 | 1,732 | 9 WebP |
 | `bush_lod1.glb` | 0.72 MB | 5,300 | 1,732 | 9 WebP |
 | `twin_lod1.glb` | 0.66 MB | 6,256 | 1,792 | 6 WebP |
 | `tide_lod1.glb` | 0.51 MB | 5,927 | 1,043 | 6 WebP |
@@ -183,10 +183,11 @@ the right way out. It skips the cockpit lining, the glass, the panel face and th
 exhaust bores). The left wing half used to be inside-out, so the underside registration showed through its top
 skin, mirrored.
 
-The liveries are SR-101 Sky Runner (red #b5261d over white), SR-214 Bush Runner (yellow-orange #d9930f with a
+The liveries are SR-101 Island Runner (red #b5261d over white), SR-214 Bush Runner (yellow-orange #d9930f with a
 dark belly and wingtips) and SR-330 Twin Runner (blue #2456a8 over white with a gold pinstripe). Each has its
 registration on both sides of the aft fuselage, on top of the right wing and under the left wing, and its name in
-script on both sides of the fin.
+script on both sides of the fin; the Island Runner carries the game's, Farwing (`art/scripts/sr_letter.py` repaints
+the name alone, without a new bake).
 
 ## LOD1
 

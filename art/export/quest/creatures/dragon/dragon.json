@@ -1,0 +1,343 @@
+{
+ "id": "dragon",
+ "name": "Komodo dragon",
+ "kind": "monitor lizard, half as big again as the biggest alive",
+ "what": "the heavy one on the beach that does not move out of your way",
+ "length_m": 3.96,
+ "height_m": 0.62,
+ "hip_height_m": 0.44,
+ "mass_kg": 210,
+ "speeds": {
+  "walk": 0.8,
+  "run": 3.4
+ },
+ "herd": {
+  "min": 1,
+  "max": 3,
+  "young": 0,
+  "spacing_m": 7
+ },
+ "habitat": [
+  "dry beaches",
+  "grassy slopes",
+  "under porches"
+ ],
+ "diet": "carrion, and whatever stands still",
+ "senses": {
+  "notice_m": 70,
+  "look_m": 60,
+  "wake_m": 45,
+  "flee_m": 12,
+  "foot_notice_m": 16,
+  "foot_warn_m": 9,
+  "foot_flee_m": 0
+ },
+ "group_speed_variation": 0.08,
+ "turn_radius_m": 2.6,
+ "swim_draft_m": 0.47,
+ "behaviour": "Lies in the sun with its chin on the ground. Lifts its head at whoever comes, tastes the air, and stays. Nearer, it swells and hisses; nearer still, it comes three steps, stops, and waits for you to think again.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "claws and a dragging tail in sand",
+   "clips": [
+    "walk",
+    "walk_l",
+    "walk_r",
+    "run"
+   ],
+   "hear_m": 25
+  },
+  {
+   "id": "call",
+   "what": "a long hoarse hiss",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 60
+  },
+  {
+   "id": "crop",
+   "what": "scraping at the ground",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 15
+  }
+ ],
+ "material": "creatures.Dragon",
+ "atlas": "dragon",
+ "bones": 40,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "head",
+  "jaw",
+  "tongue",
+  "tongue2",
+  "throat",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "tail5",
+  "tail6",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R",
+  "lid_L",
+  "lid_R"
+ ],
+ "files": {
+  "skinned": "dragon.glb",
+  "herd": "dragon_herd.glb",
+  "bones": "dragon_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "dragon_LOD0",
+   "herd_node": null,
+   "triangles": 8776,
+   "vertices": 5157,
+   "to_m": 14
+  },
+  {
+   "lod": 1,
+   "node": "dragon_LOD1",
+   "herd_node": "dragon_herd_LOD1",
+   "triangles": 2760,
+   "vertices": 1810,
+   "to_m": 42
+  },
+  {
+   "lod": 2,
+   "node": "dragon_LOD2",
+   "herd_node": "dragon_herd_LOD2",
+   "triangles": 650,
+   "vertices": 601,
+   "to_m": 130
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "dragon_herd_LOD3",
+   "triangles": 150,
+   "vertices": 191,
+   "to_m": 620
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 9,
+   "fps": 15.0,
+   "frames": 135,
+   "speed_mps": 0.0,
+   "fade_s": 0.6,
+   "texture_row": 0,
+   "texture_rows": 136
+  },
+  {
+   "name": "bask",
+   "loop": true,
+   "seconds": 16,
+   "fps": 12.0,
+   "frames": 192,
+   "speed_mps": 0.0,
+   "fade_s": 1.3,
+   "texture_row": 136,
+   "texture_rows": 193,
+   "note": "lies on its belly; the ground is at the same height as the feet"
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 8,
+   "fps": 15.0,
+   "frames": 120,
+   "speed_mps": 0.0,
+   "fade_s": 0.8,
+   "texture_row": 329,
+   "texture_rows": 121,
+   "note": "smells the ground with its tongue, then scrapes at it with the left forefoot"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.35,
+   "fps": 29.63,
+   "frames": 40,
+   "speed_mps": 0.8,
+   "stride_m": 1.08,
+   "fade_s": 0.3,
+   "texture_row": 450,
+   "texture_rows": 41,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.009
+   }
+  },
+  {
+   "name": "walk_l",
+   "loop": true,
+   "seconds": 1.35,
+   "fps": 29.63,
+   "frames": 40,
+   "speed_mps": 0.8,
+   "stride_m": 1.08,
+   "turn_per_m": 0.3846,
+   "fade_s": 0.3,
+   "texture_row": 491,
+   "texture_rows": 41,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.009
+   },
+   "note": "round a bend: turn it by turn_per_m for every metre walked, and no foot slides"
+  },
+  {
+   "name": "walk_r",
+   "loop": true,
+   "seconds": 1.35,
+   "fps": 29.63,
+   "frames": 40,
+   "speed_mps": 0.8,
+   "stride_m": 1.08,
+   "turn_per_m": -0.3846,
+   "fade_s": 0.3,
+   "texture_row": 532,
+   "texture_rows": 41,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.009
+   },
+   "note": "round a bend: turn it by turn_per_m for every metre walked, and no foot slides"
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.56,
+   "fps": 30.357,
+   "frames": 17,
+   "speed_mps": 3.4,
+   "stride_m": 1.904,
+   "fade_s": 0.3,
+   "texture_row": 573,
+   "texture_rows": 18,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.011
+   },
+   "note": "a short burst: the tail held off the ground"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 8,
+   "fps": 15.0,
+   "frames": 120,
+   "speed_mps": 0.0,
+   "fade_s": 0.7,
+   "texture_row": 591,
+   "texture_rows": 121,
+   "note": "the game turns the neck further towards what it watches"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 4.2,
+   "fps": 24.048,
+   "frames": 101,
+   "speed_mps": 0.0,
+   "fade_s": 0.45,
+   "texture_row": 712,
+   "texture_rows": 101,
+   "note": "a long hoarse hiss from 24% to 78%, the throat and flanks swollen"
+  },
+  {
+   "name": "swim",
+   "loop": true,
+   "seconds": 1.5,
+   "fps": 24.0,
+   "frames": 36,
+   "speed_mps": 1.1,
+   "fade_s": 0.6,
+   "texture_row": 813,
+   "texture_rows": 37,
+   "note": "the water lies draft_m over the feet"
+  }
+ ],
+ "bone_texture": {
+  "width": 80,
+  "height": 850,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 1088000
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.596,
+   0.0,
+   -2.607
+  ],
+  "max": [
+   0.596,
+   0.634,
+   1.425
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.061,
+   0.569,
+   1.246
+  ],
+  "eye_R": [
+   -0.061,
+   0.569,
+   1.246
+  ],
+  "mouth": [
+   0.0,
+   0.417,
+   1.375
+  ],
+  "chest": [
+   0.0,
+   0.44,
+   0.32
+  ],
+  "tail_tip": [
+   0.0,
+   0.026,
+   -2.62
+  ]
+ }
+}

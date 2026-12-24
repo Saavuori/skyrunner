@@ -38,6 +38,9 @@ function serve() {
 // runs inside the page: helpers that drive the game's own simulation
 function helpers() {
     const s = window.__sky, KT = 1.944;
+    // these tests fly by hand, flaps and brakes included; tests/auto.js has the ones that work themselves (src/ui/auto.js)
+    s.auto.on = false; s.autoReset();
+    window.braking = on => { s.st.brake = on; s.st.spoil = on ? 1 : 0; };
     const bank = () => { const r = { x: 1, y: 0, z: 0 }, q = s.st.q; const v = new s.st.pos.constructor(r.x, r.y, r.z).applyQuaternion(q); return Math.asin(Math.max(-1, Math.min(1, -v.y))); };
     function reset({ cargo = 0, assist = true } = {}) {
         s.save.assist = assist;
@@ -101,7 +104,7 @@ function helpers() {
             const rw = s.islandOf(s.save.at).rw, f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q);
             rw.surf = surf;
             s.st.vel.set(f.x * 25, 0, f.z * 25);
-            s.keys.Space = true;
+            braking(true);
             const dt = 1 / 60, from = s.st.pos.clone(), comp = [];
             for (let t = 0; t < 30; t += dt) {
                 steer();
@@ -109,7 +112,7 @@ function helpers() {
                 comp.push(s.WHEELS[0].comp);
                 if (s.st.vel.length() < 0.5 || s.state !== "fly") break;
             }
-            delete s.keys.Space; rw.surf = "paved";
+            braking(false); rw.surf = "paved";
             // jitter: the leg's movement from one frame to the next, so the slow settle as the brakes load the gear doesn't count
             let j = 0; for (let i = 1; i < comp.length; i++) j += (comp[i] - comp[i - 1]) ** 2;
             return { m: Math.hypot(s.st.pos.x - from.x, s.st.pos.z - from.z), shake: Math.sqrt(j / (comp.length - 1)) * 1000 };
@@ -214,12 +217,12 @@ function helpers() {
                 const t = i / fps;
                 s.st.thr = t < 2 ? 1 : t < 5 ? 0.3 : t < 8 ? 0 : 1;
                 s.st.flaps = t >= 2 && t < 8 ? 2 : 0;
-                if (t >= 5 && t < 7) s.keys.Space = true; else delete s.keys.Space;
+                braking(t >= 5 && t < 7);
                 s.stick.y = t < 6 ? 0.15 : -0.05; s.stick.x = t >= 3 && t < 4 ? 0.3 : 0;
                 s.tick(1 / fps);
                 if (s.state !== "fly") return null;
             }
-            delete s.keys.Space; s.stick.x = s.stick.y = 0;
+            braking(false); s.stick.x = s.stick.y = 0;
             const st = s.st;
             return { p: [st.pos.x, st.pos.y, st.pos.z], rpm: st.rpm, cht: st.cht, flap: st.flapPos, fuel: st.fuel, kt: st.ias * KT, e: s.ctl.e };
         },
@@ -403,9 +406,9 @@ function helpers() {
         // a long full-power run-up against the brakes: the engine heats past the red line and loses power
         runUp(secs) {
             reset();
-            s.keys.Space = true; s.st.thr = 1; s.st.fuel = 999;   // a full tank burns out in about two minutes at full power
+            braking(true); s.st.thr = 1; s.st.fuel = 999;   // a full tank burns out in about two minutes at full power
             for (let t = 0; t < secs; t += 1 / 30) s.tick(1 / 30);
-            s.keys.Space = false;
+            braking(false);
             return { cht: s.st.cht, hot: s.st.hot };
         },
         // hands-off level flight at 250 m for 40 s, straight at a shower or in calm air: height lost and how much
@@ -580,6 +583,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const engSpread = frOk ? Math.max(...["rpm", "cht", "flap", "fuel", "e"].map(k => Math.max(Math.abs(fr[30][k] - fr[60][k]), Math.abs(fr[30][k] - fr[144][k])))) : Infinity;
     check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
         frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
+
+    // the flaps and the brakes that work themselves (tests/auto.js)
+    { const { fly, judge } = require("./auto.js"); judge(await page.evaluate(fly), check); }
 
     const tr = {};
     for (const fps of [30, 60, 144]) tr[fps] = await page.evaluate(fps => T.sameTrim(fps), fps);
@@ -1263,6 +1269,89 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         }
         check("an animal far off is still a whole animal", !bad.length && n === ids.length * 3, bad.join(", ") || `${n} models of ${ids.length} animals, at least ${(least * 100).toFixed(0)}% of the finest one's length, width and height`);
     }
+    // the big lizards (life/lizards.js) on Home Key and the two authored islands they live on: someone walks up to each group,
+    // stands there and leaves. The iguanas make off to the water and come back to their spots; the dragons stay, hiss and stop
+    // short; no foot slides, nobody lies in the water or on a strip, and a whole group costs what it may
+    {
+        const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href), E = await mod("src/world/epic.js"), { makeHerds } = await mod("src/life/herds.js"), K = await mod("src/data/creatures.js"), I0 = await mod("src/world/islands.js");
+        const art = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")), dt = 1 / 20, bad = [], said = [], cost = [], wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
+        const near = K.NEARBY.map(q => { const is = I0.island(q.island), ground = (x, z) => I0.landH(is, x, z); return { key: "isle " + q.island, D: { ...q, R: is.R }, C: { ground, water: (x, z) => ground(x, z) < 0 ? 0 : null }, strips: [{ x: is.rw.x - is.x, z: is.rw.z - is.z, dx: is.rw.dx, dz: is.rw.dz, len: is.rw.len }] }; });
+        const far = ["blank", "veilcrown"].map(k => { const e = E.epicIsle(k); return { key: k, D: { ...e.D, herds: e.D.herds.filter(h => K.SPECIES[h.species].lizard) }, C: e.C, strips: e.D.places.map(p => ({ x: p.x, z: p.z, dx: Math.sin(p.hdg * Math.PI / 180), dz: -Math.cos(p.hdg * Math.PI / 180), len: p.len })), trails: e.D.trails }; });
+        let slid = 0, steps = 0, spun = 0, groups = 0, fled = 0, iguanas = 0, home = 0, hisses = 0, dragons = 0, closest = 9, alike = 0, rushes = 0, yields = 0; const visits = [], few = [];
+        for (const I of [...near, ...far]) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), twin = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), was = new Map();
+            if (JSON.stringify(w.agents.map(a => [a.x, a.z, a.size])) !== JSON.stringify(twin.agents.map(a => [a.x, a.z, a.size]))) bad.push(`${I.key}: not the same start`);
+            for (const a of w.agents) {
+                const water = I.C.water(a.x, a.z), lying = w.surface(a.x, a.z); if (lying < (water === null ? 0 : water) + 0.2) bad.push(`${I.key} ${a.id} lies in the water`); if (Math.abs(a.y - lying) > 0.12) bad.push(`${I.key} ${a.id} ${(a.y - lying).toFixed(2)} m off what it lies on`);
+                for (const s of I.strips) { const dx = a.x - s.x, dz = a.z - s.z, on = dx * s.dx + dz * s.dz, off = dx * s.dz - dz * s.dx; if (Math.abs(on) < s.len / 2 + 60 && Math.abs(off) < 45) bad.push(`${I.key} ${a.id} on the strip`); }
+                for (const b of a.herd.all) if (b !== a && Math.hypot(a.x - b.x, a.z - b.z) < 5 && Math.abs(a.size - b.size) < 0.005 && Math.abs(a.lag - b.lag) < 0.02) alike++;
+            }
+            for (const H of w.herds) {
+                const mx = H.all.reduce((s, a) => s + a.x, 0) / H.all.length, mz = H.all.reduce((s, a) => s + a.z, 0) / H.all.length, dragon = H.id === "dragon", gone = new Set(), start = H.all.map(a => [a.x, a.z]); groups++;
+                if (dragon) dragons += 1; else iguanas += H.all.length;
+                for (let i = 0; i < 20 * 330; i++) {
+                    // from 24 m to the middle of the group in 40 s, a minute there, and away
+                    const t = i * dt, d = t < 20 ? 1e3 : t < 60 ? 24 - (t - 20) * 0.58 : t < 120 ? 0.8 : t < 150 ? 0.8 + (t - 120) * 2 : 1e3; w.foot = d < 900 ? { x: mx + Math.sin(0.6) * d, z: mz + Math.cos(0.6) * d } : null;
+                    for (const e of w.step(dt, null)) if (e.kind === "call" && e.a.herd === H && dragon) hisses++;
+                    for (const a of H.all) {
+                        if (!Number.isFinite(a.x + a.y + a.z + a.hd + a.frame + a.pitch + a.roll + a.gaze)) { bad.push(`${I.key} ${a.id}: a number lost`); i = 1e9; break; }
+                        const p = was.get(a), v = p ? Math.hypot(a.x - p.x, a.z - p.z) / dt : 0, c = a.clip;
+                        if (a.mode === "slip" || a.mode === "swim" || a.mode === "under" || a.mode === "hide") gone.add(a);
+                        if (p && p.c === c && p.f >= 1 && !["swim", "under", "back"].includes(a.mode)) { steps++; if (Math.abs(v - c.speed_mps * a.size * Math.abs(a.rate)) > 0.04) slid++; if (!c.speed_mps && Math.abs(wrap(a.hd - p.hd)) > 1e-6) spun++; if (/^walk_/.test(c.name) && Math.abs(Math.abs(wrap(a.hd - p.hd)) / dt - Math.abs(c.turn_per_m) * c.speed_mps) > 0.02) slid++; }
+                        // (its nose, from someone who stands still)
+                        if (dragon && w.foot && t > 60 && t < 120 && a.mode === "rush") closest = Math.min(closest, Math.hypot(a.x - w.foot.x, a.z - w.foot.z) - a.k.length_m * a.size * 0.36);
+                        was.set(a, { x: a.x, z: a.z, hd: a.hd, c, f: a.fade });
+                    }
+                }
+                // four visits to a dragon: someone steps out of an aircraft 24 m before it and walks straight at it, and goes on
+                // when it has rushed; the same at a run; steps out and stands still in its reach; steps out 11 m off and walks at it
+                if (dragon) for (const [how, from, pace] of [["walks", 24, 1.4], ["runs", 24, 3], ["stands", 4, 0], ["near", 11, 1.4]]) {
+                    const v = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }), G = v.herds[w.herds.indexOf(H)], a = G.all[0], len = a.k.length_m * a.size, F = { x: a.x + Math.sin(a.hd) * (len * 0.36 + from), z: a.z + Math.cos(a.hd) * (len * 0.36 + from) }, out = { ...F }, T = new Map(G.all.map(q => [q, { hiss: 0, last: -1e9, mode: "" }]));
+                    const nd = q => Math.hypot(q.x - F.x, q.z - F.z) - q.k.length_m * q.size * 0.36; let any = -1e9, x0 = null, z0 = 0, gave = 0, n = 0;
+                    for (let i = 0; i < 20 * 100; i++) {
+                        const t = i * dt; if (pace && nd(a) > 0.9) { const d = Math.hypot(a.x - F.x, a.z - F.z); F.x += (a.x - F.x) / d * pace * dt; F.z += (a.z - F.z) / d * pace * dt; }
+                        v.foot = { x: F.x, z: F.z }; v.step(dt, null);
+                        for (const q of G.all) {
+                            const Q = T.get(q), who = `${I.key} dragon, one ${how}:`;
+                            if (q.mode === "rush") {
+                                if (Q.mode !== "rush") { n++; if (Q.hiss < 1.5) bad.push(`${who} rushed after ${Q.hiss.toFixed(1)} s of hissing`); if (t - any < 60) bad.push(`${who} rushed again after ${(t - any).toFixed(0)} s`); any = t; if (!pace) bad.push(`${who} rushed at someone standing still`); if (Math.min(Math.hypot(q.x - out.x, q.z - out.z), Math.hypot(F.x - out.x, F.z - out.z)) < 15) bad.push(`${who} rushed by the aircraft`); }
+                                closest = Math.min(closest, nd(q));
+                            } else if (Q.mode === "rush") { closest = Math.min(closest, nd(q)); if (q === a) { x0 = a.x; z0 = a.z; } }
+                            if (q.mode === "yield") yields++; if (q === a && x0 !== null) gave = Math.max(gave, Math.hypot(a.x - x0, a.z - z0));
+                            Q.hiss = q.clip.name === "call" && q.frame > q.clip.frames * 0.24 ? Q.hiss + dt : 0; Q.mode = q.mode;
+                            const p = Q.p; if (p && p.c === q.clip && p.f >= 1) { steps++; if (Math.abs(Math.hypot(q.x - p.x, q.z - p.z) / dt - q.clip.speed_mps * q.size * Math.abs(q.rate)) > 0.04) slid++; } Q.p = { x: q.x, z: q.z, c: q.clip, f: q.fade };
+                        }
+                    }
+                    rushes += n; if (how === "walks" && (!n || gave < 1)) bad.push(`${I.key} dragon, one walks: ${n} rushes, gave ${gave.toFixed(1)} m`); visits.push(`${I.key} ${how} ${n}${n ? `, gave ${gave.toFixed(1)} m` : ""}`);
+                }
+                w.foot = null; if (!dragon) { fled += gone.size; home += H.all.filter(a => ["rest", "go"].includes(a.mode) && Math.hypot(a.x - a.home.x, a.z - a.home.z) < 6).length; } else for (const [i, a] of H.all.entries()) if (Math.hypot(a.x - start[i][0], a.z - start[i][1]) > 45) bad.push(`${I.key} a dragon left`);
+                // the worst it can cost: three whole ones, the rest and what they lie on one step down
+                const c = art.creatures.find(q => q.id === H.id), P = w.perches.filter(p => Math.hypot(p.x - H.x, p.z - H.z) < 30), T = K.TIERS.high, n = H.all.length, tris = Math.min(n, T.skinned) * c.lods[0].triangles + Math.max(0, n - T.skinned) * c.lods[1].triangles + P.reduce((s, p) => s + p.k.lods[0].triangles, 0);
+                cost.push(`${I.key} ${H.id} ${tris}`); if (tris > K.LIZARD.budget.triangles) bad.push(`${I.key} ${H.id}: ${tris} triangles`);
+            }
+        }
+        check("the big lizards: iguanas slip into the water and come home, dragons stay, hiss and stop short, and no foot slides", !bad.length && slid < steps * 0.002 && !spun && fled > iguanas * 0.6 && home > iguanas * 0.9 && hisses >= dragons * 2 && rushes >= dragons && yields > 0 && closest >= 1.9 && !alike,
+            `${groups} groups; ${fled} of ${iguanas} iguanas made off, ${home} are back; ${hisses} hisses from ${dragons} places of dragons, ${rushes} rushes, never nearer than ${closest.toFixed(2)} m in one (${visits.join("; ")}); ${slid} of ${steps} steps slid${bad.length ? "; " + bad.slice(0, 5).join(", ") : ""}`);
+        // the dragons are few and what one comes to see: a lighter tier's share thins the iguanas, never a pair of dragons
+        for (const I of [...near, ...far]) for (const share of [0.7, 0.55]) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77, share });
+            I.D.herds.forEach((q, i) => { if (q.n <= 2 && w.herds[i].all.length !== q.n) few.push(`${I.key} ${q.species}: ${w.herds[i].all.length} of ${q.n} at ${share}`); });
+            for (const a of w.agents) { const water = I.C.water(a.x, a.z); if (w.surface(a.x, a.z) < (water === null ? 0 : water) + 0.2) few.push(`${I.key} ${a.id} lies in the water at ${share}`); }
+        }
+        check("no tier's share thins a pair of dragons", !few.length, few.slice(0, 4).join(", ") || "whole at 0.7 and at 0.55 (Balanced)");
+        // the heaps and logs of the authored islands touch the ground as it is drawn there (triangles of 5.5 m, cut along the shorter
+        // diagonal): on a ledge's edge the exact ground under a heap's middle says nothing of the drop beside it
+        const hang = []; for (const I of far) {
+            const s = 5.5, node = (i, j) => I.C.ground(i * s, j * s), drawn = (x, z) => { let u = x / s, v = z / s; const i = Math.floor(u), j = Math.floor(v); u -= i; v -= j; const a = node(i, j), b = node(i + 1, j), c = node(i, j + 1), d = node(i + 1, j + 1); return Math.abs(a - d) < Math.abs(b - c) ? (u >= v ? a + (b - a) * u + (d - b) * v : a + (d - c) * u + (c - a) * v) : u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
+            for (const p of I.D.perches) for (let a = 0; a < 8; a++) { const x = p.at[0] + Math.sin(a * Math.PI / 4) * 2, z = p.at[1] + Math.cos(a * Math.PI / 4) * 2, gap = I.C.ground(p.at[0], p.at[1]) - drawn(x, z); if (gap > 1.2) hang.push(`${I.key} ${p.id} ${p.at}: ${gap.toFixed(1)} m of air`); }
+        }
+        check("no heap of rocks or log hangs over an authored island's drawn ground", !hang.length, hang.slice(0, 4).join(", ") || "all of them lie on it");
+        const lost = [], { trodden } = await import(url.pathToFileURL(path.join(ROOT, "src/world/epicgen.js")).href); for (const I of far) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }); for (let i = 0; i < 2400; i++) { w.step(0.5, null); if (i % 60 === 0) for (const a of w.agents) if (a.id === "dragon") { const t = trodden(I.C, a.x, a.z); if (t < 0.5) lost.push(`${I.key} ${a.x.toFixed(0)}, ${a.z.toFixed(0)}: ${t.toFixed(2)}`); } }
+        }
+        check("the authored islands' dragons lie on trodden ground, not hidden in the grass", !lost.length, lost.slice(0, 4).join(", ") || "through twenty minutes");
+        check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
+    }
     // what an authored island's ground is made of (world/land.js), one answer for the picture, the plants, the wheels and the animals
     {
         const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href), E = await mod("src/world/epic.js"), { makeLand, landKind, LN, BLOCK } = await mod("src/world/land.js"), G = await mod("src/world/epicgen.js"), { gnoise } = await mod("src/world/dmath.js"), names = Object.keys((await mod("src/data/scenery.js")).PLANTS), low = (await mod("src/data/biomes.js")).KINDS, B = E.epicIsle("blank"), C = B.C, o = {};
@@ -1322,15 +1411,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const vt=plane==="bush"?23:26,vq=(across()-q0),rate=st.vel.x*-dn[1]+st.vel.z*dn[0];
             if(st.wheels<1&&!td){const h1=g(st.pos.x+st.vel.x,st.pos.z+st.vel.z),grade=(h1-g(st.pos.x,st.pos.z));const wantV=a>470?clampN((g(wx(430,q0),wz(430,q0))+7-(st.pos.y-rideHeight()))*0.6,1.2):Math.max(0,grade)-clampN(agl*0.35,2.6)-0.35;if(a<450&&agl<2.5)cut=true;
             s.stick.y=clampN((agl<8?0.22:0.12)*(wantV-st.vel.y)-1.2*st.w.x+0.1,1);st.thr=cut?0.05:clampN(0.42+0.12*(vt-sp)+0.03*(wantV-st.vel.y),1);if(st.thr<0)st.thr=0;}
-            else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;s.keys.Space=true;}
+            else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;braking(true);}
             s.stick.x=clampN((st.wheels?0:0.05*vq+0.12*rate)-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);
             s.tick(dt);if(td&&st.vel.length()<0.3){break;}}
             const stop={a:along(),state:s.state,v:st.vel.length()};why=s.state!=="fly"?document.querySelector("#crashWhy").textContent:"";
             let off=null,low=99;const drift0=st.pos.clone();
-            if(s.state==="fly"){for(let i=0;i<300;i++)s.tick(dt);const creep=st.pos.distanceTo(drift0);
+            if(s.state==="fly"){for(let i=0;i<300;i++)s.tick(dt);const creep=st.pos.distanceTo(drift0);braking(false);
             for(const k in s.keys)delete s.keys[k];const y=st.pos.y;face(1,-0.17);st.vel.set(0,0,0);st.w.set(0,0,0);st.thr=1;const a0=along();for(let t=0;t<30&&s.state==="fly";t+=dt){const sp=st.vel.length();s.stick.y=sp>24?0.35:0.1;r.set(1,0,0).applyQuaternion(st.q);{const o=across()-q0,vo=st.vel.x*-dn[1]+st.vel.z*dn[0];s.stick.x=clampN(st.wheels?-0.08*o-0.35*vo:-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);}s.tick(dt);const agl=st.pos.y-g(st.pos.x,st.pos.z);if(!off&&st.wheels===0&&agl>rideHeight()+2)off={run:+(along()-a0).toFixed(0),v:+sp.toFixed(1)};if(off)low=Math.min(low,agl);if(along()>1200)break;}
             off=Object.assign(off||{},{creep:+creep.toFixed(2),end:s.state+(s.state==="fly"?"":" "+(document.querySelector("#crashWhy")||{}).textContent+" at "+along().toFixed(0)+"/"+across().toFixed(0)),low:+low.toFixed(1)});}
-            out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});delete s.keys.Space;}
+            out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});braking(false);}
             s.save.at=keep;s.save.plane=kp;s.spec();refreshLand();s.respawn();return out;});
         const good = q => q.touch && q.stop === "fly" && q.roll < 90 && q.off.creep < 1.5 && q.off.end === "fly" && q.off.run < 200;
         check("the Blank's high meadow can be landed on and left again", r.length === 6 && r.every(good), r.map(q => `${q.plane} ${q.touch ? `${q.roll} m to a stop` : "never down"}${q.off && q.off.run ? `, off in ${q.off.run} m` : `, ${q.why || (q.off && q.off.end)}`}`).join("; "));
@@ -1878,7 +1967,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     check("input settings and the touch layout persist", Math.abs(sp1.moved + 60) < 2 && sp1.lay && sp1.sens === 1.4 && sp1.expo === 0.3 && sp1.dead === 0.08 && sp1.motion === 0.5 && sp1.other === 1.4 && sp1.layout && sp1.inSlot.length === 0 && sp1.reset,
         `throttle dragged ${sp1.moved.toFixed(0)} px; after a reload sensitivity ${sp1.sens}, curve ${sp1.expo}, dead zone ${sp1.dead}, camera motion ${sp1.motion}, the layout kept; the other slots share them; none of it in the slot`);
 
-    // a gamepad (a fake navigator.getGamepads): sticks fly, triggers are the throttle, buttons flap, change camera, pause
+    // a gamepad (a fake navigator.getGamepads): sticks fly, triggers are the throttle, buttons change camera, pause
     const gp = await page.evaluate(() => {
         const s = window.__sky, btns = () => Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
         const g = { id: "Test pad (standard)", index: 0, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: btns() };
@@ -1890,19 +1979,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         g.axes = [0.8, -0.6, 0, 0]; press(7); run(30);
         const out = { connected: s.pad.connected, a: s.ctl.a, e: s.ctl.e, thr: s.st.thr };
         g.axes = [0, 0, 0, 0]; press(7, false); run(2);
-        const f0 = s.st.flaps; press(0); run(2); press(0, false); run(2); out.flaps = [f0, s.st.flaps];
         press(3); run(2); press(3, false); run(2); out.cam = s.cam.mode;
         press(8); run(2); press(8, false); run(2); out.camBack = s.cam.mode;
         press(9); run(2); press(9, false); run(2); out.paused = s.state;
         press(9); run(2); press(9, false); run(2); out.resumed = s.state;
-        press(6); s.st.thr = 0; run(4); out.brake = s.st.brake; press(6, false);
+        s.st.thr = 0.5; press(6); run(120); out.down = s.st.thr; press(6, false);
         Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [] });
         run(2); out.gone = !s.pad.connected;
         s.save.profile = "arcade"; s.setCam("chase", true); s.respawn();
         return out;
     });
-    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.flaps[1] === (gp.flaps[0] + 1) % 3 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.brake && gp.gone,
-        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; A flaps ${gp.flaps.join("→")}; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT at idle brakes: ${gp.brake}`);
+    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.down === 0 && gp.gone,
+        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT closes the throttle: ${gp.down}`);
 
     // vibration: a buzz at touchdown (a stubbed navigator.vibrate), none when the setting is off
     const hp = await page.evaluate(() => {
@@ -2781,19 +2869,23 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.more = shown($("more")); $("strip").click(); out.moreOpen = shown($("more")); $("strip").click();
                 out.warn = shown($("warn"));
                 const small = [], outside = [];
-                for (const id of ["thr", "bFlap", "bBrake", "rud", "pause", "bCam", "strip"]) {
+                for (const id of ["thr", "pause", "bCam", "strip"]) {
                     const q = $(id).getBoundingClientRect();
                     if (q.width < 44 || q.height < 44) small.push(`${id} ${Math.round(q.width)}×${Math.round(q.height)}`);
                     if (q.left < 0 || q.top < 0 || q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5) outside.push(id);
                 }
                 out.small = small; out.outside = outside;
+                // Arcade: a throttle and the stick, no flaps or brakes anywhere; Pilot adds the rudder bar and the trim
+                out.arcade = !$("bFlap") && !$("bBrake") && !shown($("rud")) && !shown($("btns")) && !!$("brklab");
+                const prof = sv.profile; sv.profile = "pilot"; document.body.classList.add("manual");
+                out.pilot = ["rud", "bTrimUp", "bTrimDn"].every(id => { const q = $(id).getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.left >= 0 && q.bottom <= innerHeight; });
                 const key = `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${sv.hand === "left" ? "left" : "right"}`, keep = JSON.stringify(sv.input.layout || {});
                 const r0 = { btns: $("btns").getBoundingClientRect(), rud: $("rud").getBoundingClientRect() };
                 sv.input.layout = { [key]: { btns: { dx: 0.05, dy: -0.1, s: 1.2 }, rud: { dx: 0.02, dy: 0, s: 1 }, pad: { x: 0.55, y: 0.3, w: 0.4, h: 0.6 } } };
                 s.applyLayout();
                 const r1 = { btns: $("btns").getBoundingClientRect(), rud: $("rud").getBoundingClientRect(), pad: $("pad").getBoundingClientRect() };
                 out.layout = { btns: Math.round(r1.btns.left - r0.btns.left) === Math.round(0.05 * innerWidth) && r1.btns.width > r0.btns.width * 1.15, rud: Math.round(r1.rud.left - r0.rud.left) === Math.round(0.02 * innerWidth), pad: Math.abs(r1.pad.left - 0.55 * innerWidth) < 1 };
-                sv.input.layout = JSON.parse(keep); s.applyLayout();
+                sv.input.layout = JSON.parse(keep); s.applyLayout(); sv.profile = prof; document.body.classList.remove("manual");
                 // on final for the next strip, 1.5 km out: the cue line, short
                 const tg = s.target(), rw = tg.rw, sg = s.appr.s, Lx = rw.dx * sg, Lz = rw.dz * sg, a = -rw.len / 2 - 1400, h = Math.atan2(-Lx, -Lz);
                 st.pos.set(rw.x + Lx * a, Math.max(0, s.groundAt(rw.x, rw.z)) + 80, rw.z + Lz * a); st.q.set(0, Math.sin(h / 2), 0, Math.cos(h / 2));
@@ -2809,9 +2901,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("the map works by touch on a phone", Math.abs(ph.pan.dx - 120) <= 2 && Math.abs(ph.pan.dz - 80) <= 2 && !ph.pan.sel && Math.abs(ph.pinch - 2.5) < 0.05 && ph.tap.sel === "home.island.01" && ph.tap.sheet && ph.tap.bottom <= 844 && ph.tap.top > 844 * 0.4 && ph.tap.width === 390
                 && ph.small.length === 0 && ph.outside.length === 0 && land.open && land.width < 844 * 0.5 && land.right <= 844 && !land.overlap && merr.length === 0,
                 `drag moved the map ${ph.pan.dx}, ${ph.pan.dz} px (no tap); pinch zoomed ${ph.pinch.toFixed(2)}×; a tap opened "${ph.tap.text}…" as a sheet from ${ph.tap.top} to ${ph.tap.bottom} px; ${ph.small.length ? "small: " + ph.small.join(", ") : "every control 44 px or more"}${ph.outside.length ? "; off screen: " + ph.outside.join(", ") : ""}; landscape: a ${land.width} px side panel, zoom buttons clear of it${merr.length ? "; errors: " + merr.join(" | ") : ""}`);
-            check("the phone's flight UI is short, a tap opens the rest, and old layouts still fit", !ui.more && ui.moreOpen && !ui.warn && ui.small.length === 0 && ui.outside.length === 0 && ui.layout.btns && ui.layout.rud && ui.layout.pad
-                && ui.cue.on && /^RWY \d\d/.test(ui.cue.text) && /flaps 30 · \d+ kt/.test(ui.cue.text) && ui.cue.text.length < 110 && ui.cue.near && !ui.cue.after,
-                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; an old layout moves the buttons ${ui.layout.btns}, the rudder ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
+            check("the phone's flight UI is short, a tap opens the rest, and old layouts still fit", !ui.more && ui.moreOpen && !ui.warn && ui.small.length === 0 && ui.outside.length === 0 && ui.arcade && ui.pilot && ui.layout.btns && ui.layout.rud && ui.layout.pad
+                && ui.cue.on && /^RWY \d\d/.test(ui.cue.text) && /fly \d+ kt/.test(ui.cue.text) && ui.cue.text.length < 110 && ui.cue.near && !ui.cue.after,
+                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; throttle and stick alone in Arcade ${ui.arcade}, rudder and trim in Pilot ${ui.pilot}; an old layout moves the trim ${ui.layout.btns}, the rudder ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
         }
         await ctx.close();
     }
@@ -2981,13 +3073,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     s.stick.y = Math.max(-1, Math.min(1, -0.5 * (s.st.vel.y + 1.1) - 1.2 * s.st.w.x + 0.1));
                     s.stick.x = Math.max(-1, Math.min(1, -3 * bank() + 0.8 * s.st.w.z));
                     s.st.thr = Math.max(0, Math.min(1, 0.3 + 0.08 * (gs - Math.hypot(s.st.vel.x, s.st.vel.z))));
-                } else { s.stick.y = 0; s.stick.x = 0; s.st.thr = 0; s.keys.Space = true; }
+                } else { s.stick.y = 0; s.stick.x = 0; s.st.thr = 0; braking(true); }
                 s.tick(1 / 60);
                 if (s.state !== "fly") break;
                 if (s.st.wheels > 0 && !touched) { touched = true; land = { heavy: s.st.lastHeavy, under: !!s.hub.parkedOn || true }; }
                 if (touched && s.st.vel.length() < 0.5) break;
             }
-            delete s.keys.Space; s.stick.x = s.stick.y = 0;
+            braking(false); s.stick.x = s.stick.y = 0;
             out.land = { state: s.state, touched, heavy: land && land.heavy, stopped: s.st.vel.length() < 0.5 || s.state === "hangar", speed: s.st.vel.length(), on: (s.hub.parkedOn() || {}).id || null };
             // discovery there: an unknown settlement nearby is sighted from the air, charted by a low pass, visited by landing
             const near = W.fields.FD.list.find(p => p !== gw && D.level(sv, p.id) === D.UNKNOWN) || W.fields.FD.list.find(p => p !== gw);
@@ -3175,6 +3267,19 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             // dropped onto the water from height
             out.drop = (() => { setup({}); onSea(9, 20); st.vel.y = -7; for (let i = 0; i < 600; i++) { s.tick(1 / 60); if (s.state !== "fly") return why(); } return "afloat"; })();
             // a wheeled aircraft meets the same surface: it ditches where the wave is, not at height zero
+            // a low turn, 45 degrees over with the low (right) tip a hand above the water, sinking at vy: held, it goes deep in; rolled
+            // out when the tip touches, it flies on, slower and pulled round to the right. In showers the waves come up to meet it: held
+            // at a height that is clear of a still sea, the tip touches
+            const low = (fps, wx, y, vy, hold, t) => { setup({ floats: 0, wind: wx === "calm" ? 0 : 10, wx }); s.setWind(0, 0.6); st.t = t; onSea(y, 46); st.q.set(0, 0, -Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)); st.vel.y = -vy; st.thr = 0.6; st.tipT = 0;
+                const pull = want => Math.max(-0.2, Math.min(0.9, 0.3 + (want - st.vel.y) * 0.4));
+                let deep = 0, wet = 0, t0 = -1, v0 = 0, r0 = 0, lost = 0, tug = 0; if (wx !== "calm") { W.setSea(SEAS, 0.6, 10, wx, 0.7); s.sea.forget(); }
+                for (let i = 0; i < fps * 4; i++) {
+                    if (!hold && t0 >= 0) { s.stick.x = -1; s.stick.y = pull(3); st.thr = 1; } else { s.stick.x = 0; s.stick.y = pull(vy ? -vy : (y - st.pos.y) * 2 - 0.8); } const v = st.vel.length(), r = st.w.y; s.tick(1 / fps); if (s.state !== "fly") return { crashed: why(), deep, wet };
+                    if (st.tip) { if (t0 < 0) { t0 = i; v0 = v; r0 = r; } deep = Math.max(deep, Math.abs(st.tip)); wet = st.tipT; lost = v0 - st.vel.length(); tug = Math.max(tug, r0 - st.w.y); }
+                }
+                return { deep, wet, lost, tug: tug * 57.3, y: st.pos.y }; };
+            out.brush = [30, 60, 144].map(fps => [low(fps, "calm", 3.3, 0.5, false, 0), low(fps, "calm", 3.3, 3, true, 0)]);
+            out.brushRough = Array.from({ length: 12 }, (_, i) => low(60, "showers", 4.45, 0, false, i * 1.7)); out.brushClear = low(60, "calm", 4.45, 0, false, 0);
             out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
                 for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
             // the wake and the ring it leaves, drawn from the same place
@@ -3211,6 +3316,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const RUN = [-140.9178, 1.7067, -85.6801, 0.0288, 0.4246, -0.0018, 0.9049, -10.3179, -0.1819, -8.1153];
         check("the water run's golden values", !F[1].crashed && [...F[1].p, ...F[1].q, ...F[1].v].every((v, i) => Math.abs(v - RUN[i]) < 1e-3), F[1].crashed || [...F[1].p, ...F[1].q, ...F[1].v].map(v => v.toFixed(4)).join(", "));
         check("floats: on its side it capsizes, dropped hard it breaks", sea.capsize === "Capsized" && sea.drop === "Floats broken", `${sea.capsize}; ${sea.drop}`);
+        const flew = sea.brushRough.filter(r => !r.crashed && r.deep > 0), felt = r => !r.crashed && r.deep > 0.01 && r.deep < 0.5 && r.wet > 0 && r.wet <= 0.605 && r.lost > 0.2 && r.tug > 2;
+        check("a wing tip that brushes the water flies on, one deep in it does not", sea.brush.every(([a, b]) => felt(a) && b.crashed === "Ditched in the sea"), JSON.stringify(sea.brush));
+        check("in showers it is the wave's own height that the wing tip meets", sea.brushClear.deep === 0 && !sea.brushClear.crashed && flew.length >= 3 && flew.every(r => r.deep < 0.5 && r.lost > 0), `12 turns that clear a still sea: ${sea.brushRough.map(r => r.crashed ? "in" : r.deep ? `${f(r.deep)} m` : "clear").join(", ")}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
@@ -3520,6 +3628,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.clumps = s.world.cover.info().clumps; out.max = T.max;
                 // far from home: the generated land's meadows (the temperate heartland), low over the ground
                 const W = s.world, b = W.findBiome("temperate"), p = W.along(b.km, b.deg);
+                s.auto.on = false; s.autoReset(true);   // (nobody flies: the flaps as they were left, so it looks at the same meadow)
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 5, 0, 30);
                 for (let i = 0; i < 300; i++) { run(1); await new Promise(r => setTimeout(r, 5)); }
                 for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
@@ -3728,30 +3837,46 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
             // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
+            // __whole(frame): draws until every piece of the islands is in, for as long as the number left keeps falling (a computer
+            // without a graphics card needs minutes), but not 90 s without a fall, nor more than 400 s in all. Returns how many
+            // are left, and in words how long it took and which of the two limits ran out
+            await gp.evaluate(() => { window.__whole = async frame => {
+                const s = window.__sky, left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
+                while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await new Promise(ok => setTimeout(ok, 15)); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
+                return { queue: was, wait: `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left${quiet >= 4 ? "" : t - fell >= 90000 ? ": 90 s went by without one coming in" : ": the 400 s ran out"}` };
+            }; });
             const isle = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("veilcrown"), V3 = s.st.pos.constructor, out = {}; let now = performance.now();
                 const frame = () => window.__raf(now += 16);
                 await s.sceneryReady(60000);
-                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
+                s.respawn(); const w0 = await window.__whole(frame); out.home = s.epic.info(); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
-                out.in = await s.epic.ready(frame, 90000); frame();
+                const w1 = await window.__whole(frame); out.in = s.epic.info(); out.wait = `from home ${w0.wait}; at the lake ${w1.wait}`; frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
                 s.freeCam = null; s.state = "fly";
                 return out;
             });
+            // the lizards of a start island stand on its ground as it is drawn (flat triangles), not on the exact height between their corners
+            const stand = await gp.evaluate(async () => {
+                const THREE = await import("three"), { island, landH } = await import("/src/world/islands.js"), { drawnH } = await import("/src/world/vegetation.js"), is = island(0), me = is.mesh.children.find(o => o.isMesh), ray = new THREE.Raycaster(); me.updateWorldMatrix(true, false);
+                const out = { n: 0, off: 0, exact: 0 };
+                for (let i = 0; i < 60; i++) { const t = i * 2.4, r = is.R * Math.sqrt((i + 0.5) / 60) * 0.9, x = is.x + Math.cos(t) * r, z = is.z + Math.sin(t) * r; ray.set(new THREE.Vector3(x, 900, z), new THREE.Vector3(0, -1, 0)); const hit = ray.intersectObject(me, false)[0]; if (!hit) continue; out.n++; out.off = Math.max(out.off, Math.abs(hit.point.y - drawnH(is, x, z))); out.exact = Math.max(out.exact, Math.abs(hit.point.y - landH(is, x, z))); }
+                return out;
+            });
+            check("a start island's lizards stand on its ground as it is drawn", stand.n > 50 && stand.off < 0.01, `${stand.n} places: at most ${(stand.off * 100).toFixed(1)} cm off the drawn ground (the exact height: ${stand.exact.toFixed(2)} m)`);
             // The Blank: nothing of the animals fetched from out at sea; over its lake the herds drawn, the full model close by
             const bl = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("blank"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
                 const far = () => performance.getEntriesByType("resource").filter(r => /assets\/creatures\//.test(r.name)).length, n0 = far();
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X + 14000, 300, E.Z), at: new V3(E.X, 300, E.Z), fov: 62 }; for (let i = 0; i < 30; i++) { frame(); await wait(10); } out.far = far() - n0;
-                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); await s.epic.ready(frame, 90000);
+                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); out.wait = (await window.__whole(frame)).wait;
                 const V = s.epic.EL.views.get("blank"), L = V.creatures; for (let i = 0; i < 1200 && (L.state !== "on" || [...L.kinds.values()].some(k => !k.kit)); i++) { frame(); await wait(20); }
-                for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; out.drawn = s.life.drawn; out.draws = s.life.draws;
+                for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; { const want = new Set([...E.D.herds.flatMap(h => h.young ? [h.species, h.species + "_young"] : [h.species]), ...(E.D.perches || []).map(p => p.id)]); out.want = want.size; out.same = want.size === L.kinds.size && [...want].every(k => L.kinds.has(k)); } out.drawn = s.life.drawn; out.draws = s.life.draws;
                 const a = L.W.agents.find(q => q.id === "sauropod"); s.freeCam.pos.set(E.X + a.x + 14, a.y + 5, E.Z + a.z + 14); for (let i = 0; i < 300 && !(L.kinds.get("sauropod").sets[0] || {}).n; i++) { s.freeCam.at.set(E.X + a.x, a.y + 5, E.Z + a.z); frame(); await wait(15); }
                 out.whole = (L.kinds.get("sauropod").sets[0] || {}).n || 0; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
             });
-            check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.kinds === 9 && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.same && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
             // (the frames of The Blank still waiting to be drawn come first: without a graphics card they are a minute's
             // work, which would come off the time the Choir's pieces have to come in)
@@ -3759,11 +3884,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const cho = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 };
-                // every piece in: waited for as long as the number left keeps falling (a computer without a graphics card
-                // needs minutes), but not 90 s without a fall, nor more than 400 s in all
-                { const left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
-                    while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await wait(15); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
-                    out.queue = was; out.wait = `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left, the last fall ${((t - fell) / 1000).toFixed(0)} s before the end`; }
+                Object.assign(out, await window.__whole(frame));
                 const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
                 out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
@@ -3771,7 +3892,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
             check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
-                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left (${isle.wait})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

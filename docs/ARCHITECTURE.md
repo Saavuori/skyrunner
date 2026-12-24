@@ -87,13 +87,14 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `data/sights.js`, `world/sights.js`, `world/sightland.js`, `life/shore.js` | The places to come upon (abandoned houses, a jetty, a camp, a lookout, a wreck) and the shores' small life. The data says what stands where on which island; `sights.js` works out each piece's height and turn, what is solid, what can be stood on and which plants make way (no three.js, ported to C#); `sightland.js` joins a place's pieces into one mesh per level of detail (fine within 40 m), hung on the island's own group, and draws the animals `shore.js` moves near the viewer. Models and their solids: `assets/sights/sights.glb` and `data/sightshapes.js`, made by `art/scripts/sights/`. |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
-| The great animals | `data/creatures.js`, `life/herds.js`, `life/creatures.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
 | The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
 | | `render/vclouds.js` | The volumetric clouds (High with WebGPU): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
+| | `render/solidclouds.js` | The solid clouds (Balanced, and WebGL 2): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
@@ -114,7 +115,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `plane/spray.js` | The sheets of water a planing hull throws off its chines: two ribbons of ballistic points in one mesh (`hullSpray`). |
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
-| Interface | `ui/input.js` (155), `ui/hud.js` (124), `ui/map.js` (58), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the HUD (`ui/hud.js`): speed, the target's arrow and distance and height with the fuel as a line under them, a second row opened by a tap (`body.hudmore`, open by default only on a big screen), a warning chip only while one applies, the destination with the load aboard under the numbers, and the approach cue that `tick.js` sets on final (`setCue`) and the HUD clears on touchdown; `body.near` shows the approach map on a phone near the destination, `body.learn` labels the touch controls until the second island; the approach map; the cockpit instrument panel (canvas); the hangar scene behind the ground operations hub, and its camera; the frame-stats readout. |
+| Interface | `ui/input.js` (155), `ui/hud.js` (124), `ui/map.js` (58), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the flaps and brakes that work themselves, in the same steps (`ui/auto.js`; the flight tests that set them by hand turn it off, `__sky.auto.on`); the HUD (`ui/hud.js`): speed, the target's arrow and distance and height with the fuel as a line under them, a second row opened by a tap (`body.hudmore`, open by default only on a big screen), a warning chip only while one applies, the destination with the load aboard under the numbers, and the approach cue that `tick.js` sets on final (`setCue`) and the HUD clears on touchdown; `body.near` shows the approach map on a phone near the destination, `body.learn` labels the touch controls until the second island; the approach map; the cockpit instrument panel (canvas); the hangar scene behind the ground operations hub, and its camera; the frame-stats readout. |
 | | `ui/geomap.js` (402) | The developer's world map (`?geo`, `__sky.geoMap`), loaded only when asked for: the planet, the region round home or a river system, in relief, temperature, rain or biome families, with rivers, lakes and the home chain, drawn on a 2D canvas from a pool of `world/geoworker.js` workers. |
 | | `ui/settings.js` (137), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, with developer mode, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons; tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
@@ -167,7 +168,7 @@ whenever a panel is up.
    - **the flight in fixed steps**: `stepAcc += dt × 240`; run `floor(stepAcc)` steps of exactly 1/240 s, keeping the
      pose before each step; the remainder carries to the next frame. Each step (`flightStep`) moves the control
      surfaces towards the pilot's hands (`controlStep`), runs the profile's engine model (`ENGINES[profile.engine]`:
-     spool and cylinder-head temperature) and its systems, moves the flaps and spoilers, samples the wind, gusts and
+     spool and cylinder-head temperature) and its systems, sets and moves the flaps, brakes and spoilers, samples the wind, gusts and
      the weather's air, burns fuel, advances the flight clock `st.t`, then runs `physics`. Whatever changes how the
      plane flies is in the step, so a flight comes out the same at any frame rate (a test flies one at 30, 60 and
      144 fps and compares);
@@ -446,6 +447,32 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/wetskin.js`, how they look.** Each is drawn twice: what is over the water, wet, with water running off; and what is under it, right after the sea, its own
   colour lost with depth. It needs no picture of what is under the sea, so it costs the same on every tier and on both backends.
 - **The budget:** `SEA_LIFE.budget`, draws and triangles in one view by tier. The Quest build has a port of `pods.js`, so a change to the behaviour changes there too.
+
+**The big lizards** (the Komodo dragon, the green iguana, the shore iguana) are species like the others, with a few things of their own:
+
+- **`life/lizards.js`, what they do.** `makeHerds` hands a herd to it when its species has `lizard` in `SPECIES`. A group has no trails: each
+  one has a spot (`home`) in the sun, on the ground or on a *perch*, and a `mode`. Iguanas (`nerve: "slip"`): watch, run for the nearest deep water that does
+  not lead past you, swim, go under (`gone`), come back and climb to their spot. Dragons (`nerve: "hold"`): watch, walk round to face you and hiss (`call`). A rush
+  (`LIZARD.rush`) comes only at someone on foot who walks on at it through at least 1.5 s of that hiss; it stops 1.9 m short or more, also of someone who comes
+  to meet it, and the group then leaves them alone for a minute. Come nearer than that and it backs off (`yield`, its walk played backwards). None rushes
+  within 15 m of where they stepped out of an aircraft (`W.out`). `W.foot` ({ x, z } or null) is someone on foot; the web game has
+  nobody on foot yet, so only the aircraft and the tests set anything off. They draw from a random stream of their own, so other herds go on as they did.
+- **They turn only while they walk.** `crawl()` has three walks: straight, `walk_l` and `walk_r`. The art's `turn_per_m` says how far each turns in a metre,
+  and the heading follows exactly that, so no foot slides in a bend either. The gait is a lizard's: a diagonal pair at a time, the body bending from side to side.
+- **Perches** (`perches` on an island or in `NEARBY`: `searock`, `driftlog`) are things to lie on. Their art has the height of their top on a grid and
+  the spots that suit, so `W.surface(x, z)` is the ground or the top of one, and a lizard's belly follows it end to end. They are drawn as animals that never move.
+  On a start island the ground is `drawnH` (`world/vegetation.js`), the flat triangles as drawn, since those lie off the exact height between their corners.
+- **No two alike:** `sizes` and `coats` in `SPECIES`: each animal is somewhere between two sizes, and its picture is multiplied by a colour between two.
+  The first of a group is an old one (`elder`), larger than all the others.
+- **Loose skin:** the folds on the dragon's neck and flanks are part of the model. When a lizard turns its head, the skin on the inside of the bend swells
+  by up to `LIZARD.fold` × its length and its relief deepens, and on the outside both go flat (`squeeze` in `life/creatures.js`, from the same `aNeck` weights that
+  turn the head). The scales come from `Tex.beads` in `creature_skin.py`: seeds moved into even places first, so they are round and of one size.
+- **`life/nearby.js`**: `NEARBY` puts groups on the start islands, which have no `epic` view. It gives `creatures.js` the same few things an authored island's
+  view does (the ground, the water, who lives there), so there is one system. Home Key has all three kinds, within a short walk of the strip.
+- **Pairs:** a tier's `share` thins the iguanas' groups; the dragons' herds have `least: 2` (`data/epic.js`), so a pair stays a pair everywhere.
+- **The budget:** `LIZARD.budget.triangles`, the worst one group and its perches can cost, is checked by `tests/flight.test.js`.
+- **The art:** `art/scripts/creature_lizard.py` (the clips of any lizard from a table), `creature_def_dragon.py`, `creature_def_iguana.py` (both
+  kinds; `creature_def_iguana_shore.py` asks it for the second), `creature_perch.py` with `creature_def_searock.py` and `creature_def_driftlog.py`.
 
 **The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
 
@@ -1019,7 +1046,13 @@ weighs the four half-resolution texels by how close their depth is to the pixel'
 hill), and the post chain composites it over the scene; a cloud in front of the sun hides its glare. The puff
 clusters are hidden while it runs (`CF.vol`).
 
-*Balanced, and WebGL: baked puffs.* The same clusters of camera-facing puffs, but each puff is one of four baked
+*Balanced, and WebGL: solid clouds* (`render/solidclouds.js`). Each cumulus is a box round one of four shapes made
+beforehand: the distance to its skin and the light reaching inside it from six sides, as small 3D textures. A pixel walks
+its line of sight by that distance (30 steps at most, 22 on Balanced), gathers how much the soft skin hides, and is lit
+from the sun's and the sky's directions in the cloud's own frame. Nothing turns to face the camera, so a cloud keeps its
+shape as you fly past. `?puffs` in the address shows the old puffs instead.
+
+*Until those shapes have loaded: baked puffs.* The same clusters of camera-facing puffs, but each puff is one of four baked
 puffs from an atlas (`puffAtlas`: heaps of overlapping balls broken into cauliflower by a noise, stored as thickness,
 the front face's normal and opacity): lit by that normal turned back into the quad (blended with the puff's ball),
 the sun let through where it is thin (the silver lining), the thick middles of low puffs darker, cut flat at the

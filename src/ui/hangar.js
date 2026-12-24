@@ -64,7 +64,7 @@ function backWallTexture() {
     g.fillStyle = "#b5261d"; g.fillRect(232, 250, 560, 112);
     g.fillStyle = "#d9a13a"; g.fillRect(232, 362, 560, 8);
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = "bold 66px Arial, Helvetica, sans-serif"; g.fillText("SKY RUNNER", 512, 296);
+    g.font = "bold 66px Arial, Helvetica, sans-serif"; g.fillText("FARWING", 512, 296);
     g.font = "bold 24px Arial, Helvetica, sans-serif"; g.fillText("ISLAND AIR CARGO", 512, 342);
     // pegboard with tools
     g.fillStyle = "#8a6c4a"; g.fillRect(150, 398, 230, 100);
@@ -83,7 +83,7 @@ function crateTexture() {
     for (let y = 0; y < 128; y += 21) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
     g.fillStyle = "#8d6234"; g.fillRect(0, 0, 128, 12); g.fillRect(0, 116, 128, 12); g.fillRect(0, 0, 12, 128); g.fillRect(116, 0, 12, 128);
     g.fillStyle = "rgba(30,20,10,0.8)"; g.textAlign = "center"; g.font = "bold 15px Arial, Helvetica, sans-serif";
-    g.fillText("SKY RUNNER", 64, 58); g.font = "bold 20px Arial, Helvetica, sans-serif"; g.fillText("50 KG", 64, 84);
+    g.fillText("FARWING", 64, 58); g.font = "bold 20px Arial, Helvetica, sans-serif"; g.fillText("50 KG", 64, 84);
     return canvasTex(c, true, false);
 }
 const crates = [];

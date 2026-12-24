@@ -18,7 +18,7 @@ import { aimHere, live } from "../world/fields.js";
 // engine.
 const LOW = "Low and slow: full power";
 let warnT = 0;
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip", "bGear", "gearlab"].forEach(id => H[id] = $(id));
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thr", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip", "bGear", "gearlab"].forEach(id => H[id] = $(id));
 let hudT = 0;
 // the instruments' second row: open by default on a big screen, closed on a phone
 const compact = () => matchMedia("(max-height: 500px), (max-width: 500px), (pointer: coarse)").matches;
@@ -36,6 +36,8 @@ export function hud(dt) {
     const V = st.vel.length(), agl = st.pos.y - 1.53 - Math.max(0, groundAt(st.pos.x, st.pos.z));
     H.thrfill.style.height = st.thr * 100 + "%";
     H.thrlab.textContent = Math.round(st.thr * 100) + "%";
+    // (the empty throttle says so while the brakes hold)
+    if (st.brake !== H.thr.classList.contains("brk")) H.thr.classList.toggle("brk", st.brake);
     const pitch = Math.asin(clamp(_f.y, -1, 1)), roll = Math.atan2(-_r.y, _u.y);
     H.horizon.style.transform = `rotate(${-roll}rad) translateY(${pitch * 40}px)`;
     const stalling = st.airT > 0.5 && st.ias > 8 && st.alpha > 0.22;
