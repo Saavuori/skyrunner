@@ -360,6 +360,82 @@ export const OPS = {
         };
     },
     cavefloor: (o, isl) => caveFloor(o, isl),   // (world/cave.js)
+    // a ring of reef and sandbanks round a lagoon, with one deep round hole in it. ring: [bearing, the reef's outer edge, how high its
+    // banks stand]: `bank` [how far in from the edge they lie, half their width]; hole [x, z, r]; deep: the lagoon's depth; lane
+    // [x, z, bearing, length, half width]: water kept clear of coral, to land on. shore is counted from the reef's outer edge
+    atoll(o, isl) {
+        const R = ringTable(o.ring, 1), B = ringTable(o.ring, 2), S = isl.seed + 1303, [hx, hz, hr] = o.hole, [at, half] = o.bank, [lx, lz, lb, ll, lw] = o.lane, dx = dsin(lb * RAD), dz = -dcos(lb * RAD);
+        return (h, c) => {
+            const p = ringPos(c.wx, c.wz), s = ringAt(R, p) - hypot(c.wx, c.wz);
+            c.shore = s;
+            if (s <= 0) return s > -170 ? s * 0.045 - 1.4 : Math.max(-26, (s + 170) * 0.16 - 9.05);
+            const n = gnoise(c.x / 210, c.z / 210, S), m = gnoise(c.x / 62, c.z / 62, S + 1);
+            // the reef's flat just under the water, then the lagoon's floor with heads of coral on it
+            let y = -1.4 + 0.55 * smooth(0, 60, s) + 0.35 * m - (o.deep - 1.6) * smooth(at + half * 0.7, at + half * 2.6, s + 160 * n);
+            const ax = c.x - lx, az = c.z - lz, a = abs(ax * dx + az * dz) - ll / 2, b = abs(ax * dz - az * dx) - lw, free = smooth(0, 90, Math.max(a, b));
+            // (heads of coral, small and great, thick in some parts and few in others, and tongues of sand running in from the banks)
+            const few = 0.2 + 0.3 * smooth(-0.3, 0.35, gnoise(c.x / 900, c.z / 900, S + 4)), dd = hypot(c.wx, c.wz) + 1, max2 = (p1, p2, p3) => Math.max(p1, p2, p3);
+            y += (o.deep - 1.3) * max2(smooth(few, few + 0.13, gnoise(c.x / 235, c.z / 235, S + 2) + 0.35 * m), 0.85 * smooth(few + 0.02, few + 0.2, gnoise(c.x / 58, c.z / 58, S + 5) + 0.3 * n), smooth(0.05, 0.3, gnoise(8 * c.wx / dd, 8 * c.wz / dd, S + 6) + 0.35 * n - (s - at) / 1500)) * smooth(at + half, at + half * 2, s) * free * 0.8;
+            // the banks
+            const u = abs(s - at - 110 * n) / half, top = ringAt(B, p) + 0.5 * n;
+            if (u < 1.5) y += (top - y) * smooth(1.5, 0.35, u);
+            // the hole: a pale lip all round, and a wall straight down
+            const d = hypot(c.x + 0.3 * c.jx - hx, c.z + 0.3 * c.jz - hz) - hr;
+            if (d < 170) y += (-1 + 0.3 * m - y) * smooth(170, 40, d);
+            return d < 0 ? y + (-26 - y) * smooth(0, -13, d) : y;
+        };
+    },
+    // steep green isles standing in shallow water: at: [x, z, radius, height] each
+    isles(o, isl) {
+        const S = isl.seed + 1327;
+        return (h, c) => {
+            for (let i = 0; i < o.at.length; i++) {
+                const [x, z, r, top] = o.at[i], d = hypot(c.x + c.jx - x, c.z + c.jz - z); if (d > r * 2) continue;
+                const q = d / r + 0.2 * gnoise(c.x / 95, c.z / 95, S + i), k = smooth(1, 0.72, q);
+                h = Math.max(h, k > 0 ? 0.8 + top * k * (0.62 + 0.26 * smooth(0.9, 0.2, q) + 0.5 * gnoise(c.x / 58, c.z / 58, S + 40 + i)) : 0.8 - 6.5 * smooth(1, 1.7, q));
+            }
+            return h;
+        };
+    },
+    // a dead flat plain inside a ring of low hills: ring: [bearing, how far out the plain reaches, how high the hills are there], level (m);
+    // knolls: [x, z, r, height], rocks standing up out of it
+    flat(o, isl) {
+        const S = isl.seed + 1409, R = ringTable(o.ring, 1), H = ringTable(o.ring, 2);
+        return (h, c) => {
+            const p = ringPos(c.wx, c.wz), d = hypot(c.wx, c.wz), r = ringAt(R, p) + 60 * gnoise(c.x / 240, c.z / 240, S);
+            let y = o.level;
+            if (d > r) {
+                // the hills: round backs with gullies down them, falling to the shore
+                const s = (d - r) / (d - r + Math.max(c.shore, 0) + 1), n = gnoise(c.x / 520, c.z / 520, S + 1), g = abs(gnoise(c.x / 420, c.z / 420, S + 2) + 0.22 * gnoise(c.x / 120, c.z / 120, S + 4)), k = smooth(0, 0.5, s) * smooth(1, 0.62, s);
+                y = h + (o.level - h) * smooth(0.6, 0, s) + ringAt(H, p) * k * (0.62 + 0.75 * n) * (0.7 + 0.45 * smooth(0, 0.42, g)) + 2.5 * k * gnoise(c.x / 31, c.z / 31, S + 3);
+            }
+            for (let i = 0; i < o.knolls.length; i++) {
+                const q = o.knolls[i], e = hypot(c.x + 0.8 * c.jx - q[0], c.z + 0.8 * c.jz - q[1]) / q[2]; if (e > 1.2) continue;
+                const top = q[3] * smooth(1, 0.35, e + 0.16 * gnoise(c.x / 38, c.z / 38, S + 9 + i)) * (0.8 + 0.5 * gnoise(c.x / 24, c.z / 24, S + 20 + i));
+                y = Math.max(y, o.level + top);
+            }
+            return y;
+        };
+    },
+    // sand dunes in long crescents across the wind: from (the wind's bearing), len (from crest to crest), high (the tallest), in (how far in from
+    // the shore they start), clear: [x, z, r] with none
+    dunes(o, isl) {
+        const S = isl.seed + 1361, a0 = o.from * RAD, ux = -dsin(a0), uz = dcos(a0);
+        return (h, c) => {
+            let k = smooth(o.in, o.in + 420, c.shore); if (k <= 0) return h;
+            for (const p of o.clear) k *= smooth(p[2], p[2] + 260, hypot(c.x - p[0], c.z - p[1]));
+            if (k <= 0) return h;
+            const u = c.x * ux + c.z * uz, v = c.x * uz - c.z * ux;
+            // where a dune is low it walks faster: its ends run ahead of its middle
+            const a = smooth(-0.6, 0.6, gnoise((v + 0.35 * u) / 900, (u - 0.35 * v) / 1300, S) + 0.12 * gnoise((v - 0.5 * u) / 330, (u + 0.5 * v) / 500, S + 1));
+            // (broad country of great dunes far apart and of small ones close together, and lesser dunes that ride on the low ground)
+            const b = smooth(-0.45, 0.45, gnoise(v / 1500, u / 1700, S + 5)), f = u / o.len - 0.95 * a + 0.7 * gnoise(v / 2100, u / 1900, S + 2), t = f - Math.floor(f);
+            const f2 = u / 185 + 1.6 * gnoise(v / 240, u / 420, S + 6), t2 = f2 - Math.floor(f2), less = 5.5 * (1 - b) * smooth(-0.3, 0.35, gnoise(v / 520, u / 610, S + 7)) * (t2 < 0.8 ? t2 / 0.8 : (1 - t2) / 0.2);
+            const y = t < 0.8 ? smooth(0.04, 0.95, t / 0.8) * 0.75 + 0.25 * t / 0.8 : 1 - smooth(-0.12, 1, (t - 0.8) / 0.2), e = 1 - smooth(-0.12, 1, 0);
+            const fine = 0.35 * gnoise(c.x / 26, c.z / 26, S + 3) + 7 * smooth(-0.05, 0.42, gnoise(c.x / 260, c.z / 260, S + 4));   // (and low saddles that part the hollows)
+            return h + k * (o.high * (0.3 + 0.7 * a) * (0.35 + 0.65 * b) * (t < 0.8 ? y * e : y) + fine + less);
+        };
+    },
     plate(o) {
         return (h, c) => {
             const d = hypot(c.x - o.x, c.z - o.z);
@@ -420,7 +496,7 @@ const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: 
 export function compile(D) {
     const ops = D.relief.map(o => OPS[o.op](o, D)), c = { x: 0, z: 0, wx: 0, wz: 0, shore: 0 }, pt = {};
     const rivers = D.rivers.map(r => ({ ...r, P: smoothPath(r.path) }));
-    const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0; for (const v of T) if (v > rmax) rmax = v; return { ...l, T, rmax }; });
+    const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0, rmin = 1e9; for (const v of T) { if (v > rmax) rmax = v; if (v < rmin) rmin = v; } return { ...l, T, rmax, rmin }; });
     const islets = D.isletsInLake || [];
     // a cave (world/cave.js): the hollow, and its floor as a ground of its own (under), in the same metres from the same middle
     const cave = D.cave ? makeCave(D) : null, under = cave ? compile(underOf(D, cave)) : null;
@@ -450,7 +526,8 @@ export function compile(D) {
             const r = ringAt(l.T, ringPos(dx, dz)), d = hypot(dx, dz), s = d - r, e = l.hot ? 9 : 46;
             if (s < 0) {
                 inLake = true;
-                let bed = l.level - 0.4 - (l.depth - 0.4) * smooth(0, 1, Math.min(1, -s / (l.hot ? 9 : 330)));
+                // (soft: one round deep in the middle however the shore bends; the others deepen by how far in from the shore it is)
+                let bed = l.level - 0.4 - (l.depth - 0.4) * (l.soft ? smooth(0, 0.6, 1 - d / r) / (1 + (d / l.rmin) * (d / l.rmin) * 0.5) : smooth(0, 1, Math.min(1, -s / (l.hot ? 9 : 330))));
                 for (const i of islets) { const q = hypot(x - i.x, z - i.z) / i.r; if (q < 2.2) bed = Math.max(bed, i.h - (i.h - l.level + 6) * smooth(0.3, 1.15, q + gnoise(x / 40, z / 40, S0 + 5) * 0.2) - 30 * smooth(1.15, 2.2, q)); }
                 h = bed;
             } else if (s < e) {
@@ -518,9 +595,11 @@ export function compile(D) {
 //           rise: how far through, how wide and how high the opening; thick: the arch's; top: how high the rock over it goes
 //   stones  a ring of standing stones: at: its middle [x, z, ground]; r; n of them, h [low, high] tall; the two either side
 //           of `door` (a bearing) carry a lintel
+//   islet   a mushroom of rock the sea has undercut: at [x, z], r, turn, kind
 //   ledge   a tongue of rock standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across at its root, `thick`
 export function partsOf(s) {
     if (s.chain) return [{ chain: s.chain }];
+    if (s.chains) return s.chains.map(chain => ({ chain }));
     const out = [];
     if (s.vault) {
         const v = s.vault, dx = dsin(v.hdg * RAD), dz = -dcos(v.hdg * RAD), cx = -dz, cz = dx, r = v.thick / 2, n = Math.max(2, Math.round(v.long / (r * 1.1))), a = v.span / 2 + r;
@@ -529,6 +608,16 @@ export function partsOf(s) {
             out.push({ chain: [P(-a, -8, 1.15), P(-a, v.rise * 0.45, 1.05), P(-a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(0, v.rise + r, 1), P(a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(a, v.rise * 0.45, 1.05), P(a, -8, 1.15)] });
             for (let y = v.rise + r * 2.2; y < v.top; y += r * 1.3) out.push({ chain: [P(-a * 1.1, y, 1), P(0, y + r * 0.5, 1), P(a * 1.1, y, 1)] });
         }
+    }
+    // a mushroom of rock the sea has eaten into at the waterline: at [x, z], r across the half of it, turned by `turn`, one of the few
+    // shapes there are (kind). Those of a kind are the same shape, turned and sized: one mesh does for them all
+    if (s.islet) {
+        const q = s.islet, U = i => u01(hash2(q.kind, i, 1907)), cs = dcos(q.turn * RAD), sn = dsin(q.turn * RAD), long = 1 + 0.4 * U(90), rim = [], mid = [];
+        const P = (u, y, v, w) => [q.at[0] + (u * long * cs - v * sn) * q.r, y * q.r, q.at[1] + (u * long * sn + v * cs) * q.r, w * q.r];
+        for (let i = 0; i <= 9; i++) { const j = i % 9, a = (j + 0.5 * (U(j) - 0.5)) * TAU / 9, e = 0.68 + 0.13 * U(20 + j); rim.push(P(dcos(a) * e, 0.47 + 0.12 * U(60 + j), dsin(a) * e, 0.18 + 0.07 * U(40 + j))); }
+        for (let i = 0; i <= 5; i++) { const j = i % 5, a = (j + 0.6 * U(100 + j)) * TAU / 5; mid.push(P(dcos(a) * 0.36, 0.58 + 0.26 * U(110 + j), dsin(a) * 0.36, 0.34 + 0.08 * U(120 + j))); }
+        out.push({ chain: rim }, { chain: mid }, { chain: [P(1 - long, -0.36, 0, 0.5), P(1 - long, 0.36, 0, 0.42), P(long - 1, 0.36, 0, 0.42), P(long - 1, -0.36, 0, 0.5)] });
+        for (let i = 0; i < 3; i++) { const a = (i + U(130 + i)) * TAU / 3, e = 0.1 + 0.34 * U(133 + i), top = 0.7 + 0.85 * U(136 + i) * U(150); out.push({ chain: [P(dcos(a) * e, 0.62, dsin(a) * e, 0.3), P(dcos(a) * e * 0.8, top, dsin(a) * e * 0.8, 0.14 + 0.18 * U(139 + i))] }); }
     }
     if (s.stones) {
         const q = s.stones, [X, Z, Y] = q.at, up = (b, r, h, w) => { const x = X + dsin(b * RAD) * r, z = Z - dcos(b * RAD) * r; return [[x, Y - 1.5, z, w * 1.1], [x, Y + h * 0.55, z, w], [x + dsin(b * 7) * 0.3, Y + h - w * 0.6, z + dcos(b * 5) * 0.3, w * 0.72]]; };
@@ -616,11 +705,17 @@ export function epicSolid(e, x, y, z) {
 // ---------- what grows, and what the ground is made of ----------
 // How thick the forest stands at (x, z) from the island's middle, on ground h m up whose normal rises ny: 0 none to 1
 // closed canopy. The scatter (world/epicgen.js) places trees by it, and the far ground is drawn as canopy by it.
+// Where plants grow at all: woods.green [x, z, from, wide] (x, z: the way to the green side, of length 1; from: how many metres that way it
+// begins, wide: over how many more), or everywhere.
+export function greenAt(C, x, z) {
+    const G = C.D.woods.green; return G ? smooth(G[2], G[2] + G[3], x * G[0] + z * G[1] + 350 * gnoise(x / 420, z / 420, C.D.seed + 611)) : 1;
+}
 export function woodsAt(C, x, z, h, ny) {
     const W = C.D.woods, S = C.D.seed + 601;
     if (h < 1.4) return 0;
     if (C.cave && C.cave.inBox(x, z) && C.cave.hollow(x, h + 25, z) < 0) return 0;   // (at the foot of a well: the cave's own woods stand there)
     let d = smooth(W.slope[1], W.slope[0], ny) * smooth(W.line[1], W.line[0], h + 60 * gnoise(x / 300, z / 300, S)) * smooth(1.4, 4, h);
+    if (W.green) d *= greenAt(C, x, z);
     if (d <= 0) return 0;
     // the rivers' banks are open
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }

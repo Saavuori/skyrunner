@@ -161,7 +161,7 @@ function lampPlant() {
 const uGlow = { on: uniform(0), at: uniform(new THREE.Vector3()), t: uniform(0) };
 function glowMesh(V) {
     const I = V.isle, r = rng(I.D.seed + 1300), list = [], high = [];
-    for (const g of I.D.glow) for (let i = 0, k = 0; i < g.n && k < g.n * 8; k++) { const a = r() * 6.2832, d = Math.sqrt(r()) * g.r, x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d; if (I.C.water(x, z) !== null || (g.sea && I.C.ground(x, z) > -2)) continue; const up = g.trees ? 15 + r() * 24 : 0; (g.trees || g.sea ? high : list).push([I.X + x, g.sea ? 0.35 : I.C.ground(x, z) + up, I.Z + z, r() * 6.2832, g.trees ? 0.2 : 0.7 + r() * 1.5, g.sea ? 0.8 + r() * 0.2 : r()]); i++; }
+    for (const g of I.D.glow) for (let i = 0, k = 0; i < g.n && k < g.n * 8; k++) { const a = r() * 6.2832, d = Math.sqrt(r()) * g.r, x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d; const W = I.C.water(x, z); if ((g.water ? W === null || W - I.C.ground(x, z) < 1 : W !== null) || (g.sea && I.C.ground(x, z) > -2)) continue; const up = g.trees ? 15 + r() * 24 : 0; (g.trees || g.sea || g.water ? high : list).push([I.X + x, g.sea ? 0.35 : g.water ? W - 0.3 : I.C.ground(x, z) + up, I.Z + z, r() * 6.2832, g.trees ? 0.2 : 0.7 + r() * 1.5, g.sea ? 0.8 + r() * 0.2 : r()]); i++; }
     const nLow = list.length; list.push(...high);
     const n = list.length, A = new Float32Array(n * 4), B = new Float32Array(n * 2); list.forEach((q, i) => { A.set(q.slice(0, 4), i * 4); B.set(q.slice(4), i * 2); });
     const pI = attribute("aI", "vec4"), pS = attribute("aS", "vec2");
