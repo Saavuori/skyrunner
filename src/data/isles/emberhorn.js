@@ -71,7 +71,9 @@ export default {
         vent: { at: [-1870, -700], r: 320, up: 34, rise: 460 }, lava: { up: 2.4, lake: 4.5, out: 170, top: 380 },
         plume: { from: [0, 1120, 0], rise: 4300, lean: 1.75, r: [170, 1500] }, ash: { cost: 0.4, in: 7, out: 5 },
     },
-    woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120]], groves: [] },
+    woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120], [-1555, 3620, 90],
+        // the way through the Ember Door
+        [3850, -1650, 100], [3864, -1562, 100], [3878, -1475, 100], [3891, -1388, 100], [3905, -1300, 100], [3919, -1212, 100], [3932, -1125, 100], [3946, -1038, 100], [3960, -950, 100], [3975, -856, 100], [3990, -762, 100], [4005, -668, 100], [4020, -574, 100]], groves: [] },
     finds: [
         { id: "hearth", name: "The Hearth", at: [0, 0], how: "near", r: 330, agl: 420, coins: 80, hint: "The cloud over Emberhorn is red underneath. Something up there is still lit.", text: "A lake of it, turning over in its sleep. The plates are as big as airfields and they never stop." },
         { id: "door", name: "The Ember Door", at: [3905, -1300], how: "gate", hdg: 171, w: 27, y: [5, 54], coins: 150, hint: "Under the east head there is a hole with daylight in it. Lava went through it first.", text: "In one side of the headland and out at the other. The walls are ribbed like a throat, and quite cold." },
@@ -79,7 +81,7 @@ export default {
         { id: "olive", name: "Olive Cove", at: [-3045, -1485], how: "near", r: 260, agl: 160, coins: 60, hint: "Every beach here is black but one. Look on the side where the sun goes down.", text: "Green sand. It is one mineral, sorted by the waves for ten thousand years. It gets into the shoes like any other." },
         { id: "warm", name: "The Warm Water", at: [-2500, 1680], how: "near", r: 230, agl: 160, coins: 50, hint: "One stream on the south-west side smokes, and nothing is burning.", text: "Too hot to stand in at the top, just right at the bend, cold by the sea. Somebody has built a small stone seat at the bend." },
         { id: "crack", name: "The Seam", at: [1500, 0], how: "near", r: 320, agl: 300, night: true, coins: 100, hint: "By day the east flank has a crack in it like any other. Come back when it is dark.", text: "Eight hundred metres of red thread. The mountain is not quite sewn up." },
-        { id: "freighter", name: "The Patient Margit", at: [-1525, 3620], how: "near", r: 260, agl: 150, coins: 70, hint: "A ship came in to see why the sky was red. She is still there, along the shore from Cinder Beach.", text: "The anchor is out, and forty metres of sand have come in round it. Her log ends: 'Aground. Everyone well. Very good view.'" },
+        { id: "freighter", name: "The Ostrevanne", at: [-1525, 3620], how: "near", r: 260, agl: 150, coins: 70, hint: "A ship came in to see why the sky was red. She is still there, along the shore from Cinder Beach.", text: "The anchor is out, and forty metres of sand have come in round it. Her log ends: 'Aground. Everyone well. Very good view.'" },
         { id: "notes", name: "The Observatory's Notes", at: [-330, 1033], how: "near", r: 170, agl: 70, coins: 90, hint: "Somebody watches the mountain from a shelf above the lava, and somebody flies in their tea.", text: "Forty years of one line a day. Most of them say 'Awake.' The last one says 'Awake. So am I. Gone down for the winter; kettle is behind the seismograph.'" },
         { id: "vent", name: "The Lift", at: [-1870, -700], how: "near", r: 130, agl: 330, coins: 80, hint: "The western daughter is out, but her chimney still draws. Cross the top of it with the wings level.", text: "Two hundred metres for nothing. The birds have known for years, and queue." },
     ],
