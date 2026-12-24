@@ -21,12 +21,12 @@ export default {
         { op: "rough", scale: 110, amp: 9 },
         // the dip in the table round the second opening, and the Stair, the valley that leads down into the well: a notch in the table's edge, seen from the sea
         { op: "hollow", x: 455, z: 155, r: 60, floor: 262, wall: 0.55 },
-        { op: "cut", path: [[-3050, -1960, 232, 170], [-2620, -1690, 250, 135], [-2250, -1430, 268, 104], [-1700, -1040, 280, 78], [-1290, -900, 262, 84], [-980, -660, 228, 74], [-760, -495, 214, 70]], wall: 1.15 },
+        { op: "cut", path: [[-3050, -1960, 205, 230], [-2620, -1690, 236, 165], [-2250, -1430, 264, 108], [-1700, -1040, 280, 78], [-1290, -900, 262, 84], [-980, -660, 228, 74], [-760, -495, 214, 70]], wall: 1.15 },
         // (its walls stand in steps, not in one slope)
         { op: "rough", scale: 74, amp: 15 },
         { op: "bands", step: 23, k: 0.6, above: 205 },
         // the way in from the sea: the scree cleared from before the gate
-        { op: "cut", path: [[1602, 41, -11, 60], [1680, 38, -11, 80], [1900, 20, -13, 120], [2500, -40, -16, 200]], wall: 9 },
+        { op: "cut", path: [[1624, 40, -11, 58], [1700, 37, -11, 74], [1900, 20, -13, 112], [2500, -40, -16, 190]], wall: 9, bank: [22, 0.52] },
         // towers standing in the bay and off the north-west
         { op: "stack", x: 2050, z: -430, r: 52, h: 128 }, { op: "stack", x: 2260, z: -300, r: 34, h: 82 }, { op: "stack", x: 2150, z: 560, r: 60, h: 146 }, { op: "stack", x: 1890, z: 690, r: 32, h: 70 },
         { op: "stack", x: -2750, z: -2850, r: 56, h: 110 }, { op: "stack", x: -2950, z: -2640, r: 30, h: 60 },

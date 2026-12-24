@@ -355,7 +355,7 @@ export const OPS = {
             const B = P.box;
             if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
             pathAt(P, c.x, c.z, pt);
-            const s = pt.d - pt.w, lim = pt.level + Math.max(0, s) * o.wall;
+            const s = Math.max(0, pt.d - pt.w), b = o.bank ? Math.min(s, o.bank[0]) : 0, lim = pt.level + b * (o.bank ? o.bank[1] : 0) + (s - b) * o.wall;   // (bank: [how wide, how steep], a slope before the wall)
             return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
         };
     },
