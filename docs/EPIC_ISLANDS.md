@@ -1,4 +1,4 @@
-# The Sleeping Isles: six islands worth flying to
+# The Sleeping Isles: seven islands worth flying to
 
 Status: design for all six; **Veilcrown** and **The Blank** are built. The other four have draft ground
 (`art/scripts/epic/drafts.mjs`), which is what their maps below are rendered from.
@@ -29,8 +29,9 @@ or game is referred to.
 | 4 | **Rainshelf** | 40 km E | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
 | 5 | **Longsorrow** | 56 km NE | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
 | 6 | **The Blank** (built) | 60 km E | 12 km | 1,290 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
+| 7 | **Lanternwell** | 38 km SW | 8 km | 430 m | a green table with a round dark hole in it, breathing mist in the morning | down the hole, along a hall under the island, out of a gate over the sea |
 
-Distances are from Home Key's runway. All are inside the empty home sea (the generated world starts 200 km out), east of
+Distances are from Home Key's runway. All are inside the empty home sea (the generated world starts 200 km out), all but Lanternwell east of
 the archipelago's chain, which runs north-west; nothing that exists moves. Reach: a stock Sky Runner's full tank reaches
 Veilcrown and back three times over; the Blank is a one-way trip in it, so you need a strip on the way, which is what
 the others are for.
@@ -174,6 +175,28 @@ river mouth on the far side, and inside it a valley that never got the news that
 
 ---
 
+### 7. Lanternwell: the island with the fallen roof
+
+*Built in the headset version (December 2026); the browser game holds it back (`held` in `src/data/isles/lanternwell.js`) until it can
+draw what is under a roof.*
+
+A table of limestone, sheer to the sea in the east, wooded slopes on the other sides, and a cave right through it.
+
+- **Mood:** green and blue dusk with daylight at both ends of it. Never so dark that the walls are lost.
+- **The way through:** a valley, the Stair, leads down into *the well* (some 370 by 260 m, hanging gardens, a thread of water falling
+  300 m). At its foot the hall begins: 170 m wide, 200 m high, 1,900 m to the sea with one bend; at the bend neither opening lights it and
+  the plants do. In the middle a second, smaller opening with a wood under it in a beam of light; then a long bank of gravel by the river,
+  and the sea gate, 90 m wide. At the speeds of the three light aeroplanes a steady hand stays 28 m or more from the rock
+  (`CaveTests` in the headset's repository). There is room to turn round under the well (a level ring 140 m in radius), nowhere else.
+- **Strips:** the table (grass, 520 m at 352 m); *the Gravel Bar* (460 m, in the hall, straight in from the sea gate; no marks, no lights).
+- **Life:** bats, which leave the well at dusk in a turning column; swifts in the well by day; butterflies in the light; crabs by the gate.
+- **On foot:** from the bar small lights lead upstream to a camp under the trees.
+- **Eight hidden things:** the Breathing Hole, the Lantern's Thread, the Low Stars, the Second Lantern (only round noon), the Sea Gate,
+  the Gravel Bar, the Lamplighters' Camp, the Evening Smoke (only at dusk).
+- **How it is made:** two grounds one over the other. The island's own is a height field like the others'; under it `cave` holds a second
+  one, the floor, and the rock between them is a field in space (`src/world/cave.js`: the hall along a path, the shafts, the hanging
+  stones). The cells of drawn ground that the hollow goes through are left out, and the rock is a mesh worked out beforehand.
+
 ## Veilcrown's twelve
 
 Each is a record in `src/data/epic.js` (`finds`) with a place, a way of finding it, a hint for the atlas, a line of story
@@ -310,4 +333,5 @@ longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word
 2. The Stone Choir (built, after The Blank): rows of gates, things that are there at an hour, stones that hum, scanned rock.
 3. The Blank (built, before the Stone Choir): the herds, the sound of the forest, an island on no chart.
 4. Emberhorn (built in the headset version; the browser game needs its lava, smoke and ash).
-5. Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).
+5. Lanternwell (built in the headset version; the browser game needs a mesh for the cave, its light, and a ground that knows who is under the roof).
+6. Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).
