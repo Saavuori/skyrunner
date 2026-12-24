@@ -361,6 +361,29 @@ export const OPS = {
     // a ring of reef and sandbanks round a lagoon, with one deep round hole in it. ring: [bearing, the reef's outer edge, how high its
     // banks stand]: `bank` [how far in from the edge they lie, half their width]; hole [x, z, r]; deep: the lagoon's depth; lane
     // [x, z, bearing, length, half width]: water kept clear of coral, to land on. shore is counted from the reef's outer edge
+    // a gorge through beds of hard and soft rock: path [x, z, floor, half width], its walls rising `wall` m a metre over all, in steps of `step` m,
+    // here wider and there narrower
+    gorge(o, isl) {
+        const P = smoothPath(o.path), pt = {}, m = 420, S = isl.seed + 1453;
+        return (h, c) => {
+            const B = P.box;
+            if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x, c.z, pt);
+            const s = pt.d - pt.w * (1 + 0.45 * gnoise(c.x / 260, c.z / 260, S)) + 34 * gnoise(c.x / 105, c.z / 105, S + 1) + c.jx, r = Math.max(0, s) * o.wall / o.step, q = r + 0.8 * gnoise(c.x / 340, c.z / 340, S + 2) * smooth(0, 1, r), f = q - Math.floor(q);
+            const lim = pt.level + o.step * (q + 0.85 * (smooth(0.36, 0.7, f) - f) * smooth(0, 0.6, r));
+            return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
+        };
+    },
+    // dry valleys that eat into a table from its edge, some `size` m apart: down to `floor`, w m wide at the bottom, their walls rising `wall` m a
+    // metre; at `far` m from the shore they have come up to the top
+    wadis(o, isl) {
+        const S = isl.seed + 1481;
+        return (h, c) => {
+            if (h <= o.floor || c.shore > o.far) return h;
+            const a = abs(gnoise(c.wx / o.size, c.wz / o.size, S) + 0.25 * gnoise(c.wx / o.size * 2.6, c.wz / o.size * 2.6, S + 1)) * o.size * 0.6, lim = o.floor + (h - o.floor) * smooth(o.near, o.far, c.shore) + Math.max(0, a - o.w) * o.wall;
+            return h > lim ? lim : h;
+        };
+    },
     atoll(o, isl) {
         const R = ringTable(o.ring, 1), B = ringTable(o.ring, 2), S = isl.seed + 1303, [hx, hz, hr] = o.hole, [at, half] = o.bank, [lx, lz, lb, ll, lw] = o.lane, dx = dsin(lb * RAD), dz = -dcos(lb * RAD);
         return (h, c) => {
@@ -485,7 +508,7 @@ export function smoothPath(path, rounds = 2) {
 }
 
 // what stands in the sea as well as on land
-const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1 };
+const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1, gorge: 1 };
 
 // ---------- an island, ready to ask ----------
 // compile(data) → { data, ground(x, z), lakes, rivers, ... }, x and z from the island's middle
