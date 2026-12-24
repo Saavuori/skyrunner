@@ -80,7 +80,7 @@ for (const [id, k] of [["bTrimUp", "up"], ["bTrimDn", "dn"]]) {
     b.addEventListener("pointerdown", e => { trimIn[k] = 1; b.classList.add("act"); b.setPointerCapture(e.pointerId); e.preventDefault(); });
     b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off);
 }
-// rudder bar: slide left or right from wherever you touch it; it springs back to centre
+// yaw bar (the rudder): slide left or right from wherever you touch it; it springs back to centre
 const rudEl = $("rud"), rudKnob = $("rudknob");
 let rudId = null, rudX0 = 0, rudIn = 0;
 rudEl.addEventListener("pointerdown", e => { rudId = e.pointerId; rudEl.setPointerCapture(e.pointerId); rudX0 = e.clientX; rudIn = 0; e.preventDefault(); });
@@ -132,12 +132,14 @@ export function readControls(dt) {
     const tk = I.tiltSens || 1, tx = tilt.on ? shape(clamp(tilt.x * tk, -1, 1), Object.assign({}, C, { dead: Math.max(0.04, I.dead) })) : 0, ty = tilt.on ? shape(clamp(tilt.y * tk, -1, 1), Object.assign({}, C, { dead: Math.max(0.04, I.dead) })) : 0;
     const te = clamp(ke + sy + gy + ty, -1, 1) * inv, ta = clamp(ka + sx + gx + tx, -1, 1);
     // Arcade coordinates the rudder with the stick (and steers the nosewheel with it on the ground)
-    let tr = (k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + rudIn + pad.rudder + ta * (st.wheels > 0 || (SP.hull && st.afloat) ? P.groundSteer : P.coordRudder);
+    const own = clamp((k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + (editing ? 0 : rudIn) + pad.rudder, -1, 1);   // the pilot's own feet
+    let tr = own + ta * (st.wheels > 0 || (SP.hull && st.afloat) ? P.groundSteer : P.coordRudder);
     const agl = st.pos.y - 1.55 - Math.max(0, groundAt(st.pos.x, st.pos.z));
     // and flies balanced turns by itself: rudder against any sideslip, fading out low down, where de-crabbing takes over
-    // (an aerobatic aircraft's pilot who holds the rudder over means it: a spin, a sideslip)
+    // (it gives way as far as the pilot uses the rudder: it would hold the nose against the yaw bar. An aerobatic
+    // aircraft's pilot who holds the rudder over means it: a spin, a sideslip)
     const over = SP.spin && Math.abs(tr) > 0.6;
-    if (P.turnCoord && !over && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += clamp(P.turnCoord * (st.beta || 0), -0.8, 0.8) * smooth(8, 15, agl);
+    if (P.turnCoord && !over && st.wheels === 0 && st.airT > 1 && st.ias > 15) tr += (1 - Math.abs(own)) * clamp(P.turnCoord * (st.beta || 0), -0.8, 0.8) * smooth(8, 15, agl);
     // and kicks out the crab: in the last few metres before touchdown the rudder turns the nose onto the
     // way the plane is actually moving over the ground, so the wheels meet the runway rolling straight
     if (P.decrab && st.wheels === 0 && st.airT > 1 && st.vel.y < 0.5) {

@@ -48,7 +48,7 @@ function render() {
             <p class="note">The curve shows how far the controls move (up) for how far you push the stick (across). A softer centre makes small corrections easier; more sensitivity reaches full deflection sooner.</p>
             <div class="row">${btn("sInv2", `Invert pitch: ${onOff(save.invert)}`)}${btn("sHand", `Stick: ${save.hand === "left" ? "left" : "right"} hand`)}${btn("sCurveReset", "Reset to default", "alt small")}</div>`;
     } else if (tab === "touch") {
-        body = `<p class="note">Move and resize the throttle and the stick's zone, and the trim buttons and rudder bar that Pilot and Simulation add. Each way of holding the device (landscape, portrait) and each stick side keeps its own layout.</p>
+        body = `<p class="note">Move and resize the throttle, the yaw bar and the stick's zone, and the trim buttons that Pilot and Simulation add. Each way of holding the device (landscape, portrait) and each stick side keeps its own layout.</p>
             <div class="row">${btn("sLayout", "Edit touch layout")}${btn("sLayoutReset", "Reset layout", "alt small")}</div>
             <h3 class="sec">Tilt steering</h3><p class="note">Bank by turning the device like a steering wheel; tip its top edge away to push the nose down. Works with the stick too.</p>
             <div class="row">${btn("sTilt", `Tilt steering: ${onOff(I.tilt)}`)}${I.tilt ? btn("sCal", "Calibrate: hold it as you like, tap") : ""}</div>
