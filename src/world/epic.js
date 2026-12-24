@@ -426,10 +426,12 @@ export const OPS = {
             const u = c.x * ux + c.z * uz, v = c.x * uz - c.z * ux;
             // where a dune is low it walks faster: its ends run ahead of its middle
             const a = smooth(-0.6, 0.6, gnoise((v + 0.35 * u) / 900, (u - 0.35 * v) / 1300, S) + 0.12 * gnoise((v - 0.5 * u) / 330, (u + 0.5 * v) / 500, S + 1));
-            const f = u / o.len - 0.95 * a + 0.5 * gnoise(v / 2100, u / 2600, S + 2), t = f - Math.floor(f);
+            // (broad country of great dunes far apart and of small ones close together, and lesser dunes that ride on the low ground)
+            const b = smooth(-0.45, 0.45, gnoise(v / 1500, u / 1700, S + 5)), f = u / o.len - 0.95 * a + 0.7 * gnoise(v / 2100, u / 1900, S + 2), t = f - Math.floor(f);
+            const f2 = u / 185 + 1.6 * gnoise(v / 240, u / 420, S + 6), t2 = f2 - Math.floor(f2), less = 5.5 * (1 - b) * smooth(-0.3, 0.35, gnoise(v / 520, u / 610, S + 7)) * (t2 < 0.8 ? t2 / 0.8 : (1 - t2) / 0.2);
             const y = t < 0.8 ? smooth(0.04, 0.95, t / 0.8) * 0.75 + 0.25 * t / 0.8 : 1 - smooth(-0.12, 1, (t - 0.8) / 0.2), e = 1 - smooth(-0.12, 1, 0);
             const fine = 0.35 * gnoise(c.x / 26, c.z / 26, S + 3) + 7 * smooth(-0.05, 0.42, gnoise(c.x / 260, c.z / 260, S + 4));   // (and low saddles that part the hollows)
-            return h + k * (o.high * (0.3 + 0.7 * a) * (t < 0.8 ? y * e : y) + fine);
+            return h + k * (o.high * (0.3 + 0.7 * a) * (0.35 + 0.65 * b) * (t < 0.8 ? y * e : y) + fine + less);
         };
     },
     plate(o) {

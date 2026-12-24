@@ -28,7 +28,7 @@ export default {
     props: [],
     life: [
         // (still: things that never move, made by the headset game itself; line: each so far from the one before)
-        { model: "cactus", n: 90, at: [-820, 540], r: 150, move: "still" }, { model: "cactus", n: 9, at: [-560, 700], r: 45, move: "still", size: 0.8 },
+        { model: "cactus", n: 90, at: [-820, 540], r: 150, move: "still", size: 1.5 }, { model: "cactus", n: 9, at: [-560, 700], r: 45, move: "still", size: 0.8 },
         { model: "salt_ring", n: 1, at: [1650, -1180], r: 1, move: "still" }, { model: "salt_room", n: 1, at: [-2250, -1500], r: 1, move: "still" },
         { model: "flamingo", n: 44, at: [-1500, 2050], r: 210, move: "stand", where: "open" },
         { model: "flamingo", n: 14, at: [-900, 2250], r: 90, move: "stand", where: "open" },
