@@ -1346,6 +1346,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             for (const p of I.D.perches) for (let a = 0; a < 8; a++) { const x = p.at[0] + Math.sin(a * Math.PI / 4) * 2, z = p.at[1] + Math.cos(a * Math.PI / 4) * 2, gap = I.C.ground(p.at[0], p.at[1]) - drawn(x, z); if (gap > 1.2) hang.push(`${I.key} ${p.id} ${p.at}: ${gap.toFixed(1)} m of air`); }
         }
         check("no heap of rocks or log hangs over an authored island's drawn ground", !hang.length, hang.slice(0, 4).join(", ") || "all of them lie on it");
+        const lost = [], { trodden } = await import(url.pathToFileURL(path.join(ROOT, "src/world/epicgen.js")).href); for (const I of far) {
+            const w = makeHerds(I.D, I.C, art, { seed: I.D.seed + 77 }); for (let i = 0; i < 2400; i++) { w.step(0.5, null); if (i % 60 === 0) for (const a of w.agents) if (a.id === "dragon") { const t = trodden(I.C, a.x, a.z); if (t < 0.5) lost.push(`${I.key} ${a.x.toFixed(0)}, ${a.z.toFixed(0)}: ${t.toFixed(2)}`); } }
+        }
+        check("the authored islands' dragons lie on trodden ground, not hidden in the grass", !lost.length, lost.slice(0, 4).join(", ") || "through twenty minutes");
         check("a group of lizards costs no more than its budget", !cost.some(c => +c.split(" ").pop() > K.LIZARD.budget.triangles), `${K.LIZARD.budget.triangles} triangles allowed: ${cost.join(", ")}`);
     }
     // what an authored island's ground is made of (world/land.js), one answer for the picture, the plants, the wheels and the animals

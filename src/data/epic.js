@@ -206,7 +206,7 @@ export const ISLES = [
             { id: "searock", at: [-3735.5, 797], hd: 0.3 }, { id: "searock", at: [-3738, 805.5], hd: 1.9 }, { id: "searock", at: [-3734.5, 788], hd: 1.7 },
         ],
         // ground trodden bare: [x, z, r]
-        bare: [[760, 700, 17], [60, -330, 19]],
+        bare: [[760, 700, 17], [60, -330, 19], [-3586, 759, 25]],   // (the last: where the dragons lie, or the grass would hide them)
         // the lights of the grove: plants that glow after dark
         glow: [{ x: 100, z: -1250, r: 165, n: 420 }, { x: 100, z: -1250, r: 420, n: 700, trees: true }],
         // the animals: model (of the pack), how many, where [x, z], over what radius r, and how they move (world/wildlife.js):
@@ -339,7 +339,7 @@ export const ISLES = [
             ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
         ],
         // ground trodden bare: [x, z, r]
-        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60]],
+        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60], [2641, 320, 25], [3762, -724, 25]],   // (the last two: where the dragons lie)
         // the great animals (src/life/herds.js): how many of which, and the haunts each herd goes between. young: that many of their
         // young with them; stay: they never leave; rings: the circles flown, [x, z, height, radius, way round]
         herds: [

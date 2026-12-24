@@ -35,13 +35,13 @@ def write(id_, col, h, rough, ao, metres, n):
     for k, v in (('col', np.clip(col * (.6 + .4 * ao[..., None]), 0, 1)), ('nrm', N * .5 + .5), ('orm', np.stack([ao, rough, ao * 0], -1))): cv2.imwrite(os.path.join(BUILD, f'{id_}_{k}.png'), (np.clip(v, 0, 1) * 255 + .5).astype('u1')[..., ::-1])
 
 
-def rockpicture(id_, n=1024, m=1.7):
-    from creature_skin import hexc, mix
-    a, b, c, f = tile(n, (3, 3), 1, 6, .55), tile(n, (9, 9), 2, 5, .6), tile(n, (4, 4), 3, 4), tile(n, (60, 60), 4, 3, .7); bend = [.16 * (tile(n, (5, 5), k, 5, .6) - .5) for k in (11, 12)]; d1, d2, r = cells(n, 11, 5, bend); some = smooth(.50, .66, tile(n, (4, 4), 13, 3)); crack = some * (1 - smooth(.0, .007, (d2 - d1) + .012 * (b - .5)));      # (a few joints, bent, that open and close again: not a net of them)
-    e1, e2, _ = cells(n, 900, 6); pit = smooth(.35, .7, tile(n, (6, 6), 14, 3)) * (1 - smooth(.002, .008, e1 + .012 * (b - .35)))
-    h = .030 * a + .012 * b + .0045 * f + .003 * r - .009 * crack - .0035 * pit; ao = np.clip(1 - .4 * crack - .3 * pit - .8 * (ndimage.gaussian_filter(h, 9, mode="wrap") - h) / .012, .25, 1)
-    col = mix(hexc('45423e') * np.ones((n, n, 3)), hexc('5f5a53'), smooth(.35, .7, a * .5 + b * .5)); col = mix(col, hexc('2f2d2c'), smooth(.52, .72, c)); col = col * (.86 + .28 * f)[..., None] * (.97 + .06 * r)[..., None]; col = mix(col, hexc('8d887c'), .55 * smooth(.62, .74, b * .6 + tile(n, (14, 14), 8, 4) * .4)); col = mix(col, hexc('2a2725'), .5 * crack)
-    write(id_, col, h, .80 + .12 * f - .1 * pit, ao, (m, m), n)
+def rockpicture(id_, n=1024):
+    """The scanned cliff rock of the surface library (its cracks run every way), darkened to rock the sea has worn and the sun dried."""
+    from creature_paths import ROOT
+    g = lambda k: cv2.imread(os.path.join(ROOT, 'assets', 'env', 'surfaces', f'cliff_rock_{k}.webp')).astype('f4') / 255
+    a = cv2.resize(g('a'), (n, n))[..., ::-1]; q = g('n')[..., 1]; N = np.stack([q[:len(q) // 2], q[len(q) // 2:]], -1) * 2 - 1; N = np.dstack([N, np.sqrt(np.clip(1 - (N ** 2).sum(-1), .05, 1))]); m = cv2.resize(g('m')[..., 1], (n, 2 * n)); rough, ao = m[:n], m[n:]
+    g1 = a.mean(2, keepdims=True); col = g1 + .45 * (a - g1); col = np.clip(.25 * (col / g1.mean()) ** 1.35, 0, 1)
+    for k, v in (('col', col), ('nrm', cv2.resize(N, (n, n)) * .5 + .5), ('orm', np.stack([ao, rough, ao * 0], -1))): cv2.imwrite(os.path.join(BUILD, f'{id_}_{k}.png'), (np.clip(v, 0, 1) * 255 + .5).astype('u1')[..., ::-1])
 
 
 def logpicture(id_, n=1024, m=(1.9, 1.9)):
@@ -59,10 +59,38 @@ def boulder(c, r, yaw, tilt, seed, flat=.62):
         q = np.full(len(d), 1.0); hard = 9.0; inv = np.ones(len(d))       # a smooth least of the round and the faces
         for n_, o in list(zip(pl, off)) + [(top, flat)]: inv += (np.clip(d @ n_, 0, None) / o) ** hard
         q = inv ** (-1 / hard); p = d * q[:, None]; p = p * (1 + .13 * (fbm(p * 1.6 + seed * 7.1, 3) - .5) + .035 * (fbm(p * 6 + seed * 3.3, 3) - .5))[:, None]; return (p * r) @ Rz.T + c
-    return f
+    f.r = r; return f
 
 
-def lattice(n, faces=((0, 1), (0, -1), (1, 1), (1, -1), (2, 1))):
+ROCK_M = 2.4                                                              # how much rock the picture shows across
+NET_N = 16
+def net(f):
+    """A boulder unfolded as a paper box: the top spreads out, each side runs on down from its edge, and only the four upright
+    corners between the sides are cut. Then relaxed until lengths on the picture are those on the rock (as rigid as possible),
+    so that nothing is stretched. Returns, for each cube face, its lattice's picture coordinates in metres."""
+    from scipy import sparse; from scipy.sparse.linalg import splu
+    n = NET_N; d, F, _ = lattice(n); P = f(d); k = (n + 1) ** 2; q = d.copy(); U = np.zeros((len(d), 2)); ij = lambda i, j: i * (n + 1) + j
+    same = np.arange(len(d)); edge = {tuple(np.round(d[4 * k + i], 6)): 4 * k + i for i in range(k)}                    # (the sides' upper edges are the top's edges)
+    for i in range(4 * k): c = tuple(np.round(d[i], 6)); same[i] = edge[c] if c in edge else edge.setdefault((i // k, c), i)   # (and the points a side's foot draws together)
+    for j, (ax, sg) in enumerate(FACES):                                  # to begin with: the flat box
+        v = d[j * k:(j + 1) * k]; h = v / np.abs(v).max(1, keepdims=True); u = h[:, :2].copy()
+        if ax < 2: u[:, ax] = sg * (2 - np.clip(h[:, 2], -1, 1))
+        U[j * k:(j + 1) * k] = u * f.r[:2]
+    T = same[F]; use, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); p, u = P[use], U[use]; t = p[T]; A = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1); T, t = T[A > 1e-9], t[A > 1e-9]
+    e1 = t[:, 1] - t[:, 0]; e2 = t[:, 2] - t[:, 0]; nn = normalize(np.cross(e1, e2)); x = normalize(e1); y = np.cross(nn, x); X = np.stack([np.zeros((len(T), 2)), np.stack([(e1 * x).sum(1), (e1 * y).sum(1)], 1), np.stack([(e2 * x).sum(1), (e2 * y).sum(1)], 1)], 1)
+    C = np.stack([1 / np.tan(np.clip(np.arccos(np.clip((normalize(t[:, (i + 1) % 3] - t[:, i]) * normalize(t[:, (i + 2) % 3] - t[:, i])).sum(1), -1, 1)), .1, 3.0)) for i in range(3)], 1); C = np.maximum(C, .05)
+    I, J, W = [], [], []
+    for i in range(3): a, b, c = T[:, (i + 1) % 3], T[:, (i + 2) % 3], C[:, i]; I += [a, b, a, b]; J += [b, a, a, b]; W += [-c, -c, c, c]
+    L = sparse.csc_matrix((np.concatenate(W), (np.concatenate(I), np.concatenate(J))), (len(p), len(p))) + sparse.eye(len(p), format='csc') * 1e-6; solve = splu(L.tocsc()).solve
+    for _ in range(200):
+        S = sum(C[:, i, None, None] * np.einsum('ni,nj->nij', u[T[:, (i + 1) % 3]] - u[T[:, (i + 2) % 3]], X[:, (i + 1) % 3] - X[:, (i + 2) % 3]) for i in range(3)); a, _, c = np.linalg.svd(S); a[:, :, 1] *= np.sign(np.linalg.det(a @ c))[:, None]; R = a @ c; B = 1e-6 * u
+        for i in range(3): q = C[:, i, None] * np.einsum('nij,nj->ni', R, X[:, (i + 1) % 3] - X[:, (i + 2) % 3]); np.add.at(B, T[:, (i + 1) % 3], q); np.add.at(B, T[:, (i + 2) % 3], -q)
+        u = solve(B)
+    full = np.zeros((len(d), 2)); full[use] = u; return full[same].reshape(5, n + 1, n + 1, 2)
+
+
+FACES = ((0, 1), (0, -1), (1, 1), (1, -1), (2, 1))
+def lattice(n, faces=FACES):
     """A cube's faces (no underside), n x n each, as directions; picture coordinates come later, from the place."""
     V, F, G = [], [], []; t = np.tan(np.linspace(-1, 1, n + 1) * np.pi / 4)
     for ax, sg in faces:
@@ -80,10 +108,11 @@ def rocks(l, S):
     V, N, F, U = [], [], [], []; k = 0
     for i, (f, big) in enumerate(S):
         n = [7, 4, 2, 1][l] + (1 if big and l < 3 else 0)
-        d, fc, g = lattice(n); v = f(d); e = .02; t1 = normalize(np.cross(d, np.where(np.abs(d[:, 2:3]) < .9, [[0, 0, 1.0]], [[1.0, 0, 0]]))); t2 = np.cross(d, t1); nn = normalize(np.cross(f(normalize(d + e * t1)) - f(normalize(d - e * t1)), f(normalize(d + e * t2)) - f(normalize(d - e * t2)))); nn *= np.sign((nn * (v - v.mean(0))).sum(1, keepdims=True) + 1e-9)
-        t = v[fc]; uv = np.zeros((len(fc), 3, 2)); g = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])).argmax(1)      # (laid on from the side a face really looks to: a flat boulder's flanks run on over its top)
-        for ax in range(3): o = [q for q in range(3) if q != ax]; m = g == ax; uv[m] = t[m][..., o] / 1.7 + [i * .37, i * .61]
-        V.append(v); N.append(nn); F.append(fc + k); U.append(uv); k += len(v)
+        d, fc, _ = lattice(n); v = f(d); e = .02; t1 = normalize(np.cross(d, np.where(np.abs(d[:, 2:3]) < .9, [[0, 0, 1.0]], [[1.0, 0, 0]]))); t2 = np.cross(d, t1); nn = normalize(np.cross(f(normalize(d + e * t1)) - f(normalize(d - e * t1)), f(normalize(d + e * t2)) - f(normalize(d - e * t2)))); nn *= np.sign((nn * (v - v.mean(0))).sum(1, keepdims=True) + 1e-9)
+        if not hasattr(f, 'net'): f.net = net(f)
+        g = np.linspace(0, NET_N, n + 1); g = np.linspace(0, NET_N, n + 1); a, b = [q.ravel() for q in np.meshgrid(g, g, indexing='ij')]
+        U.append(np.concatenate([np.stack([ndimage.map_coordinates(f.net[j, ..., q], [a, b], order=1) for q in (0, 1)], 1) for j in range(5)])[fc] / ROCK_M + [i * .37, i * .61])
+        V.append(v); N.append(nn); F.append(fc + k); k += len(v)
     return np.concatenate(V), np.concatenate(N), np.concatenate(F), np.concatenate(U)
 
 

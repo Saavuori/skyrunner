@@ -2311,7 +2311,7 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 7,
+      "version": 8,
       "size": 150823
     },
     {
@@ -4585,8 +4585,8 @@
       "path": "creatures/searock_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 29842
+      "version": 2,
+      "size": 173964
     },
     {
       "id": "creature.tex.searock_normal",
@@ -4594,8 +4594,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 142548
+      "version": 2,
+      "size": 326038
     },
     {
       "id": "creature.tex.searock_orm",
@@ -4603,8 +4603,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 19756
+      "version": 2,
+      "size": 15124
     },
     {
       "id": "creature.tex.dragon_color",
@@ -4689,16 +4689,16 @@
       "path": "creatures/searock.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 55912
+      "version": 3,
+      "size": 40788
     },
     {
       "id": "creature.searock.herd",
       "path": "creatures/searock_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 3,
-      "size": 145184
+      "version": 4,
+      "size": 117868
     },
     {
       "id": "creature.searock.bones",

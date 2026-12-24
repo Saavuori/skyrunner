@@ -804,6 +804,7 @@ export function validateContent(C = CONTENT) {
             if (I.stone && !C.surfaces.STONES[I.stone]) bad(`${w}.stone`, `${I.stone} is not a stone`); num(`${w}.detail`, I.detail || 1, 0.5, 3);
             for (const [i, q] of (I.tones || []).entries()) { const k = `${w}.tones[${i}]`; pt(k, [q.at[0], q.at[2]]); num(`${k}.hz`, q.hz, 30, 800); q.with.forEach((h, j) => num(`${k}.with[${j}]`, h, q.hz, 1600)); num(`${k}.hear`, q.hear, 50, 6000); num(`${k}.loud`, q.loud, 0, 1); }
             if (I.clue && !ISLES.some(o => o.key === I.clue && o !== I && o.finds.length)) bad(`${w}.clue`, `${I.clue} has nothing to find`);
+            for (const [i, b] of (I.bare || []).entries()) { pt(`${w}.bare[${i}]`, b); num(`${w}.bare[${i}].r`, b[2], 2, 300); }
             // the great animals: their haunts, the trails between them, and the herds
             const haunts = I.haunts || {}, K = C.creatures;
             for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }

@@ -83,6 +83,8 @@ Two kinds of large lizard, made here from the bones out like the great animals a
 - **Where:** Home Key (two beaches and the north shore, a short walk from the strip), The Blank and Veilcrown. Home Key's are the first animals of this system on a start island.
 - **Walking like a lizard:** they turn only as they walk, in clips made for the bend, so no foot slides; and they lie along rocks and logs, not through them. On Home Key they stand on the ground as it is drawn.
 - **No two alike:** sizes and coats vary from one to the next.
+- **Mended after the first pictures:** the sea rocks carry a scanned rock surface, unfolded so that nothing is stretched and no seam crosses their tops; and the dragons of The Blank and
+  Veilcrown lie on ground trodden bare, where they can be seen, no longer hidden in the grass.
 - **Tests:** someone walks up to every group: the iguanas flee and come home, the dragons stay and stop short, nobody lies in the water or on a strip, no foot slides, and
   a group costs no more than its budget. New scenes 282 to 290 in `tests/shots.js`.
 

@@ -44,4 +44,4 @@ skies. Aircraft, animals, props and islands are our own.
 <!-- /table -->
 
 The fallen granite boulders (`env/rocks/boulder_granite_a` and `_b`) are our own shapes, their pictures baked from the
-`cliff_rock` scan above (`art/scripts/rocks_rescan.py`).
+`cliff_rock` scan above (`art/scripts/rocks_rescan.py`). The sea rocks the shore iguanas lie on carry the same scan, darkened (`art/scripts/creature_perch.py`).
