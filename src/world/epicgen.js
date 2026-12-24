@@ -154,7 +154,7 @@ export function buildWoods(key, x0, z0, size, under) {
     // the places to come upon (world/sights.js) keep their ground clear
     const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => seen.length > 0 && inSight(key, x, z, m, seen) !== null;
     const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
-    for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
+    if (!D.ice) for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
         if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
         const h = at(x, z), up = ny(x, z), d = woodsAt(C, x, z, h, up), r = u01(hash2(I, J, S + 2)), a = u01(hash2(I, J, S + 3)), b = u01(hash2(I, J, S + 4)), yaw = u01(hash2(I, J, S + 5)) * TAU, keep = u01(hash2(I, J, S + 6)); let tint = u01(hash2(I, J, S + 7));
@@ -237,7 +237,7 @@ export function buildWoods(key, x0, z0, size, under) {
     const out = { n: N, kind: col(0, Uint8Array), x: col(1, Float32Array), y: col(2, Float32Array), z: col(3, Float32Array), s: col(4, Float32Array), yaw: col(5, Float32Array), keep: col(6, Float32Array), tint: col(7, Float32Array), lx: col(8, Float32Array), lz: col(9, Float32Array) };
     if (under) {
         const U = [], pick = [["bush_berry", 0.42], ["log_fallen", 0.62], ["stump", 0.72], ["bush_rose", 0.84], ["stones_scatter", 1]].map(([k, v]) => [UI(k), v, KINDS[UI(k)].scale]);
-        for (let J = Math.floor(z0 / UNDER_STEP); J * UNDER_STEP < z0 + size; J++) for (let I = Math.floor(x0 / UNDER_STEP); I * UNDER_STEP < x0 + size; I++) {
+        if (!D.ice) for (let J = Math.floor(z0 / UNDER_STEP); J * UNDER_STEP < z0 + size; J++) for (let I = Math.floor(x0 / UNDER_STEP); I * UNDER_STEP < x0 + size; I++) {
             const x = (I + u01(hash2(I, J, S + 20))) * UNDER_STEP, z = (J + u01(hash2(I, J, S + 21))) * UNDER_STEP;
             if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
             const h = at(x, z), up = ny(x, z);

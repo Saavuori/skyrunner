@@ -21,24 +21,26 @@ export default {
         { op: "trough", path: [[-3900, 300, -30, 420], [-3000, 150, -26, 280], [-2500, 550, -12, 150], [-2300, 850, 40, 90]], wall: 1.3, foot: 120, out: 480, shelf: 90 },
         // the fjord, and its bed on under the glacier
         { op: "trough", path: [[-900, 5590, -60, 900], [-560, 4600, -60, 760], [0, 3600, -60, 640], [380, 2600, -60, 620], [400, 1600, -58, 640], [80, 600, -60, 620], [-240, -300, -60, 610], [-200, -1200, -60, 640], [-60, -2000, -60, 660], [-40, -2900, 20, 700], [0, -3900, 260, 760], [0, -4600, 400, 640]], wall: 1.8, foot: 110, out: 620, shelf: 90 },
-        { op: "bands", step: 70, k: 0.18, above: 120 },
+        // gullies down its walls, and what has come down them; none where the waters fall, by the pass or where the animals are
+        { op: "gully", scale: 330, deep: 74, from: 30, to: 620, fan: 34, clear: [[-1000, 1720, 260], [-520, 1640, 170], [1200, 2280, 200], [760, -20, 180], [-2500, 500, 200], [3500, 250, 260], [-190, 1230, 160]] },
+        { op: "bands", step: 70, k: 0.12, above: 160 },
         { op: "rough", scale: 120, amp: 16 },
         // the gravel under the western hanging valley, where the hut stands
         { op: "plate", x: -230, z: 1400, r: 150, ease: 150, h: 4 }, { op: "plate", x: -220, z: 1680, r: 175, ease: 150, h: 4.4 }, { op: "plate", x: -210, z: 1960, r: 150, ease: 150, h: 4 },
         // where the three waters come down, sheer
-        { op: "cut", path: [[-474, 1640, 6, 14], [-420, 1640, 5, 22]], wall: 5 }, { op: "cut", path: [[1172, 2280, 2, 18], [1090, 2280, -2, 28], [1010, 2280, -5, 34]], wall: 5 }, { op: "cut", path: [[742, -20, 2, 10], [690, -20, -2, 16], [640, -20, -5, 20]], wall: 5 },
-        { op: "glacier", front: -1971.1, bulge: 30, deep: 14, path: [[-60, -1900, 47, 780], [-60, -2400, 78, 780], [-40, -2900, 150, 800], [-20, -3300, 262, 860], [0, -3700, 372, 900], [20, -4200, 440, 900], [0, -4900, 470, 800]] },
+        { op: "cut", path: [[-474, 1640, 6, 14], [-420, 1640, 5, 22]], wall: 14 }, { op: "cut", path: [[1172, 2280, 2, 18], [1090, 2280, -2, 28], [1010, 2280, -5, 34]], wall: 14 }, { op: "cut", path: [[742, -20, 2, 10], [690, -20, -2, 16], [640, -20, -5, 20]], wall: 14 },
+        { op: "glacier", front: -1971.1, bulge: 30, deep: 14, path: [[-60, -1900, 44, 780], [-60, -2400, 74, 780], [-40, -2900, 150, 800], [-20, -3300, 262, 860], [0, -3700, 372, 900], [20, -4200, 440, 900], [0, -4900, 470, 800]] },
     ],
     rivers: [
-        { id: "thread", name: "the Loose Thread's water", depth: 1.2, wall: 0.5, bank: 12, path: [[-1750, 1695, 428, 4], [-1200, 1655, 321, 6], [-800, 1640, 303, 6], [-512, 1640, 291, 7]] },
-        { id: "gravel", name: "the Many Ways", depth: 1.1, wall: 0.3, bank: 30, path: [[-446, 1640, 6, 12], [-415, 1560, 4, 9], [-375, 1430, 2.8, 9], [-320, 1320, 1.6, 12], [-240, 1230, 0.6, 18], [-150, 1150, 0.2, 30]] },
-        { id: "east", name: "the Shout's water", depth: 1.4, wall: 0.5, bank: 12, path: [[1900, 2335, 404, 5], [1600, 2305, 358, 7], [1400, 2290, 337, 8], [1210, 2280, 314, 10]] },
-        { id: "pass", name: "the pass's water", depth: 1, wall: 0.5, bank: 10, path: [[1450, -140, 356, 3], [1050, -60, 344, 4], [772, -20, 318, 5]] },
+        { id: "thread", name: "the Loose Thread's water", depth: 1.2, wall: 0.5, bank: 12, path: [[-1750, 1695, 428, 4], [-1200, 1655, 321, 6], [-800, 1640, 303, 6], [-535, 1640, 291, 7]] },
+        { id: "gravel", name: "the Many Ways", depth: 1.1, wall: 6, bank: 30, path: [[-446, 1640, 6, 12], [-415, 1560, 4, 9], [-375, 1430, 2.8, 9], [-320, 1320, 1.6, 12], [-240, 1230, 0.6, 18], [-150, 1150, 0.2, 30]] },
+        { id: "east", name: "the Shout's water", depth: 1.4, wall: 0.5, bank: 12, path: [[1900, 2335, 404, 5], [1600, 2305, 358, 7], [1400, 2290, 337, 8], [1221, 2280, 314, 10]] },
+        { id: "pass", name: "the pass's water", depth: 1, wall: 0.5, bank: 10, path: [[1450, -140, 356, 3], [1050, -60, 344, 4], [782, -20, 318, 5]] },
     ],
     falls: [
-        { id: "thread", name: "the Loose Thread", lip: [-506, 291, 1640], foot: [-448, 6, 1640], width: 12 },
-        { id: "east", name: "the Shout", lip: [1204, 314, 2280], foot: [1130, 0, 2280], width: 20 },
-        { id: "pass", name: "the Whisper", lip: [767, 318, -20], foot: [712, 0, -20], width: 8 },
+        { id: "thread", name: "the Loose Thread", lip: [-530, 291, 1640], foot: [-448, 6, 1640], width: 12 },
+        { id: "east", name: "the Shout", lip: [1217, 314, 2280], foot: [1130, 0, 2280], width: 20 },
+        { id: "pass", name: "the Whisper", lip: [778, 318, -20], foot: [712, 0, -20], width: 8 },
     ],
     lakes: [{ id: "eye", name: "the Summer Eye", x: 260, z: -3000, level: 176, depth: 9, ring: [[0, 60], [60, 74], [120, 58], [180, 66], [240, 80], [300, 62]] }], isletsInLake: [],
     places: [{ key: "shingle", main: true, name: "Winterhark", x: -160, z: 1680, hdg: 1, len: 500, surf: "gravel", slope: 0, elev: 4.2 }],
@@ -46,16 +48,20 @@ export default {
     solids: [],
     // fog low on the fjord before sunrise, and the snow that blows off the horns
     mists: [
-        { x: -60, z: -1250, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: -160, z: -300, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: 200, z: 700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: 420, z: 1700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: 330, z: 2700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 }, { x: -100, z: 3700, y: 9, r: 420, h: 10, n: 12, size: 230, wide: 2.2, strength: 0.4, kind: 1 },
+        { x: -60, z: -1250, y: 9, r: 420, h: 8, n: 5, size: 210, wide: 2.6, strength: 0.3, kind: 1 }, { x: -160, z: -300, y: 9, r: 420, h: 8, n: 5, size: 210, wide: 2.6, strength: 0.3, kind: 1 }, { x: 200, z: 700, y: 9, r: 420, h: 8, n: 5, size: 210, wide: 2.6, strength: 0.3, kind: 1 }, { x: 420, z: 1700, y: 9, r: 420, h: 8, n: 5, size: 210, wide: 2.6, strength: 0.3, kind: 1 }, { x: 330, z: 2700, y: 9, r: 420, h: 8, n: 5, size: 210, wide: 2.6, strength: 0.3, kind: 1 }, { x: -100, z: 3700, y: 9, r: 420, h: 8, n: 5, size: 210, wide: 2.6, strength: 0.3, kind: 1 },
         { x: 2150, z: -880, y: 1390, r: 200, h: 90, n: 8, size: 210, wide: 2.6, strength: 0.34, kind: 3 }, { x: -1740, z: -1240, y: 1320, r: 200, h: 90, n: 8, size: 210, wide: 2.6, strength: 0.34, kind: 3 }, { x: -1150, z: 2900, y: 1265, r: 200, h: 90, n: 8, size: 210, wide: 2.6, strength: 0.34, kind: 3 },
     ],
     woods: { slope: [0.62, 0.4], line: [-20, -10], giants: 0, palms: 0, glades: [], groves: [] },
-    // the ice in the water (the Quest build's IceView): front: a row of `n` pieces `step` m apart along x, the first's middle at `at`; kinds: which. bergs:
+    // the ice in the water (the Quest build's IceView): front: a row of `n` pieces `step` m apart along x, the first's middle at `at`; kinds: which; mid: how much taller in the middle; towers: broken ice behind its edge. bergs:
     // [kind, x, z, turned, scale], aground: they stand still. floes: n of them within r of (x, z), none in the lanes [x, z, bearing, length, half width]
     ice: {
-        front: { at: [-740, -1927.2], step: 80, kinds: "acabacabcacbaacbab" },
-        bergs: [["arch", 190, 520, 12, 1.15], ["table", 640, 2700, 74, 1.1], ["spire", -440, -560, 40, 1.2], ["rolled", 130, -250, 200, 1.1], ["table", 220, 3700, 21, 0.85], ["spire", -640, 4450, 150, 0.9], ["rolled", 730, 1720, 320, 0.8], ["spire", 480, 1060, 250, 0.75], ["table", 150, -1080, 110, 0.7], ["rolled", -540, -1250, 80, 0.9], ["rolled", -1050, 5200, 10, 1.15]],
-        floes: [{ at: [-80, -1300], r: 600, n: 60 }, { at: [-60, -100], r: 560, n: 30 }, { at: [400, 2300], r: 560, n: 26 }, { at: [-150, 3900], r: 640, n: 18 }],
+        front: { at: [-740, -1927.2], step: 80, kinds: "acabacabcacbaacbab", mid: 1.62, towers: 74 },
+        bergs: [["arch", 190, 520, 12, 1.15], ["table", 640, 2700, 74, 1.1], ["spire", -440, -560, 40, 1.2], ["rolled", 130, -250, 200, 1.1], ["table", 220, 3700, 21, 0.85], ["spire", -640, 4450, 150, 0.9], ["rolled", 730, 1720, 320, 0.8], ["spire", 480, 1060, 250, 0.75], ["table", 150, -1080, 110, 0.7], ["rolled", -540, -1250, 80, 0.9], ["rolled", -1050, 5200, 10, 1.15],
+            ["table", -1300, 5000, 35, 1.6], ["table", -380, 5230, 120, 1.7], ["spire", -110, 4720, 80, 1.5], ["rolled", -880, 4720, 200, 1.3], ["table", 10, 4250, 155, 1.2], ["spire", -980, 4080, 10, 0.9], ["rolled", -330, 3480, 95, 0.8], ["table", 470, 3330, 60, 1], ["spire", -270, 2960, 300, 1.1], ["rolled", 160, 3020, 30, 0.7], ["spire", 850, 2330, 190, 1], ["rolled", 60, 2350, 140, 0.6], ["table", 790, 1290, 15, 0.9], ["spire", -570, -60, 310, 1], ["table", 50, -130, 50, 0.9], ["rolled", -640, -420, 170, 0.9], ["spire", 320, -620, 20, 0.9], ["table", -390, -800, 140, 0.8], ["rolled", -50, -660, 250, 0.6], ["spire", -590, -960, 75, 0.7], ["rolled", 390, -960, 220, 0.8], ["table", 430, -1330, 165, 0.7], ["spire", -60, -1440, 120, 0.6], ["rolled", 280, -1500, 45, 0.55], ["rolled", -340, -1540, 300, 0.6], ["spire", -650, -1530, 200, 0.6], ["rolled", 210, -1740, 10, 0.45], ["spire", 520, -1660, 260, 0.5], ["rolled", -470, -1730, 130, 0.45]],
+        floes: [{ at: [-80, -1350], r: 640, n: 170 }, { at: [-60, -200], r: 580, n: 90 }, { at: [250, 1000], r: 560, n: 60 }, { at: [400, 2300], r: 560, n: 80 }, { at: [-100, 3800], r: 640, n: 80 }, { at: [-700, 4900], r: 700, n: 60 },
+            // (brash: small bits, only to be looked at)
+            { at: [-60, -1720], r: 660, n: 820, brash: true }, { at: [-120, -1000], r: 640, n: 420, brash: true }, { at: [0, 200], r: 600, n: 240, brash: true }, { at: [350, 2000], r: 600, n: 200, brash: true }, { at: [-200, 4000], r: 700, n: 160, brash: true }],
+        calm: [0, 1700, 3900],   // no swell comes in here
         lanes: [[-160, 1680, 1, 3600, 60], [200, 1900, 4, 1700, 100], [190, 520, 12, 1100, 45]],
         hut: [-300, 1800, 94],   // the listener's: its door, and its horn to the glacier
         // it calves: now and then a stretch of the front comes down, never within `clear` m of the aircraft

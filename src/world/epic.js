@@ -82,7 +82,7 @@ function iceTop(o, isl) {
         pathMean(P, x, z, pt); const q = pt.d / pt.w; if (q > 1.5) return -1e3;
         // (crevasses across the way it goes, bent by its sides holding it back; most of them where it falls steeply, and towards the front)
         const n = gnoise(x / 310, z / 310, S), t = (pt.t + 0.25 * pt.d * q) / 62 + 1.7 * n, a = abs(gnoise(t, pt.d / 260 + 3.7, S + 1)), k = smooth(60, 260, back);
-        const y = pt.level + k * (o.bulge * (1 - q * q) + 5 * n - o.deep * smooth(0.13, 0.02, a) * smooth(-0.25, 0.25, gnoise(x / 420, z / 420, S + 2)) * smooth(1, 0.8, q));
+        const y = pt.level + o.bulge * (1 - q * q) + k * (5 * n - o.deep * smooth(0.13, 0.02, a) * smooth(-0.25, 0.25, gnoise(x / 420, z / 420, S + 2)) * smooth(1, 0.8, q));
         return q > 1 ? y - (pt.d - pt.w) * 0.7 : y;
     };
 }
@@ -459,7 +459,18 @@ export const OPS = {
             return h > lim ? lim + (h - lim) * smooth(o.out * 0.5, o.out, s) : h;
         };
     },
-    // a glacier: ice along a path [x, z, its height, half width], `bulge` m higher along its middle, with its crevasses `deep` m deep. It ends in a straight
+    // gullies down the walls of a trough, `deep` m, on the ground between `from` and `to` m, along the folds of a noise `scale` m wide; at the foot of each a fan
+    // of what has come down it, `fan` m high, out into the water. clear: [x, z, r] where there are none
+    gully(o, isl) {
+        const S = isl.seed + 1613, clear = o.clear || [];
+        return (h, c) => {
+            if (h < -40 || h > o.to + 150 || c.shore < 0) return h;
+            let k = smooth(0, 80, c.shore); for (const q of clear) k *= smooth(q[2], q[2] + 160, hypot(c.x - q[0], c.z - q[1])); if (k <= 0) return h;
+            const a = abs(gnoise(c.wx / o.scale, c.wz / o.scale, S) + 0.35 * gnoise(c.x / o.scale * 2.7, c.z / o.scale * 2.7, S + 1)), d = smooth(0.17, 0, a);
+            return h - o.deep * d * k * smooth(o.from, o.from + 70, h) * smooth(o.to + 150, o.to, h) + o.fan * k * smooth(0.36, 0.02, a) * smooth(75, 8, h) * smooth(-40, -5, h);
+        };
+    },
+    // a glacier: ice along a path [x, z, its height, half width], `bulge` m higher along its middle, right out to the wall, with its crevasses `deep` m deep. It ends in a straight
     // wall at z = `front` (its face is a row of models: `ice`), level there, and lies on the ground: what stands higher stands out of it
     glacier(o, isl) {
         const top = iceTop(o, isl);
