@@ -50,7 +50,9 @@ export function buildTile(key, x0, z0, size, n) {
 function wetness(C, x, z, h) {
     let w = 0;
     for (const l of C.lakes) { const dx = x - l.x, dz = z - l.z; if (dx > l.rmax + 30 || dx < -l.rmax - 30 || dz > l.rmax + 30 || dz < -l.rmax - 30) continue; const d = hypot(dx, dz) - ringAt(l.T, ringPos(dx, dz)); w = Math.max(w, smooth(14, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
-    for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); w = Math.max(w, smooth(q.w + 13, q.w + 2, q.d) * smooth(q.level + 6, q.level + 1, h)); }
+    // (by lava: how much of its light the ground may catch, up the valley's walls)
+    for (const r of C.rivers) if (r.lava) { const B = r.P.box; if (x < B[0] - 270 || x > B[2] + 270 || z < B[1] - 270 || z > B[3] + 270) continue; const q = C.riverAt(r, x, z), s = q.d - q.w; w = Math.max(w, smooth(260, 0, s) * smooth(260, 0, s) * smooth(q.level + 240, q.level + 60, h)); }
+    for (const r of C.rivers) { const B = r.P.box; if (r.lava || x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); w = Math.max(w, smooth(q.w + 13, q.w + 2, q.d) * smooth(q.level + 6, q.level + 1, h)); }
     // (a strip nobody made is a bank of the river's own gravel)
     for (const p of C.strips) if (p.unmarked) { const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = Math.abs(px * p.dz - pz * p.dx) + 7 * gnoise(x / 31, z / 31, 79); w = Math.max(w, smooth(46, 8, a) * smooth(p.hw + 24, p.hw + 6, c)); }
     return w;
@@ -156,7 +158,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const wl = C.water(x, z);
         if (wl !== null && h < wl + 0.2) continue;
         const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
-        if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
+        if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && !onStrip(C, x, z) && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
         else if (r < d) {
             let giants = W.giants;
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];
@@ -185,7 +187,7 @@ export function buildWoods(key, x0, z0, size, under) {
                 }
             }
         } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
-        if (kind < 0 || held(x, z, 1.6) || (C.D.trails && C.D.trails.length && trodden(C, x, z) > 0.25)) continue;
+        if (kind < 0 || held(x, z, 1.6) || (C.D.trails && (C.D.trails.length || C.D.fire) && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
@@ -214,7 +216,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const x = (I + u01(hash2(I, J, S + 60))) * HILL_STEP, z = (J + u01(hash2(I, J, S + 61))) * HILL_STEP, r = u01(hash2(I, J, S + 62));
         if (r > 0.5 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
         const up = ny(x, z); if (up > 0.975 || up < 0.6) continue;
-        const h = at(x, z), l = C.land.at(x, z, LA); if (h < 6 || l.rock > 0.42) continue;
+        const h = at(x, z), l = C.land.at(x, z, LA); if (h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
         if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
         const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);

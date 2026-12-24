@@ -57,7 +57,10 @@
 //   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
-export const VERSION = 3;
+// An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
+import emberhorn from "./isles/emberhorn.js";
+
+export const VERSION = 4;
 
 // how near the aircraft must be (m) before an island is built, and how far off it is let go
 export const BUILD = { near: 34000, drop: 42000 };
@@ -531,6 +534,7 @@ export const ISLES = [
             { model: "crab", n: 30, at: [2600, 1870], r: 280, move: "crawl", where: "beach", size: 1.4 }, { model: "butterfly_a", n: 40, at: [1210, 170], r: 34, y: [0.4, 2.5], move: "flutter", size: 1.6 },
         ],
     },
+    emberhorn,
 ];
 
 // What each graphics tier may spend on an authored island (world/epicland.js; distances in metres):
