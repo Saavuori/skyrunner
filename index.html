@@ -9,7 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Sky Runner</title>
+<meta name="apple-mobile-web-app-title" content="Farwing">
+<title>Farwing: Lost Islands</title>
 <meta name="claude:search" content="A mobile flight simulator game in 3D: pick a small propeller plane, a short-field bush plane, a flying boat or a twin, pick an island, and fly free over a tropical sea. Real lift, drag, stall and landing-gear physics; land on airstrips, or on the water in the flying boat; find hidden islands and the secrets on them. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall; flaps and brakes that work themselves. On phones two controls fly it, a floating stick on the right and a throttle on the left; keyboard on desktop, and gamepads. Realistic look with a physically lit sky, reflective sea, surf on the beaches, islands with palms and forest, volcanic, rocky and coral-atoll islands, detailed airstrips, soft clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways, weather that changes between flights, a working cockpit panel, and instant replays.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
@@ -53,13 +54,13 @@
 </div>
 
 <div class="panel on" id="pLoad"><div class="card">
-  <h1>Sky Runner</h1>
+  <h1>Farwing<span>Lost Islands</span></h1>
   <div id="loadbar"><i id="loadfill"></i></div>
   <p class="note" id="loadTxt">Loading…</p>
 </div></div>
 
 <div class="panel" id="pMenu"><div class="card">
-  <h1>Sky Runner</h1>
+  <h1>Farwing<span>Lost Islands</span></h1>
   <p class="free-only">Pick an aircraft, pick a place, and fly.</p>
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
@@ -124,7 +125,7 @@
 <script>
 // if the game can't start at all (no WebGL, a script that fails to load), say so instead of loading for ever;
 // other files failing (the fonts, offline) don't stop it
-addEventListener("error", e => { const t = document.getElementById("loadTxt"); if (e.target !== window && e.target.tagName !== "SCRIPT") return; if (t && document.getElementById("pLoad").classList.contains("on")) t.textContent = "Sky Runner couldn't start here: " + (e.message || "a file failed to load") + ". Try reloading, or another browser."; }, true);
+addEventListener("error", e => { const t = document.getElementById("loadTxt"); if (e.target !== window && e.target.tagName !== "SCRIPT") return; if (t && document.getElementById("pLoad").classList.contains("on")) t.textContent = "Farwing couldn't start here: " + (e.message || "a file failed to load") + ". Try reloading, or another browser."; }, true);
 </script>
 <script type="module" src="src/main.js"></script>
 </body>

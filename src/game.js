@@ -476,7 +476,7 @@ for (let n = 0; n < SLOTS; n++) $("bSlot" + n).onclick = () => {
 $("bExport").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([saves.exportText(save)], { type: "application/json" }));
-    a.download = `sky-runner-slot${saves.slot + 1}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `farwing-slot${saves.slot + 1}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     syncSlots(`Slot ${saves.slot + 1} saved as ${a.download}.`);

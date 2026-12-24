@@ -1,4 +1,4 @@
-# Sky Runner
+# Farwing: Lost Islands
 
 A flying game in the browser, built with [three.js](https://threejs.org/). Pick an aircraft, pick an island, and fly wherever you like over a warm sea.
 
@@ -16,7 +16,7 @@ The tank is full at every start and fills again wherever you stop, on a runway, 
 
 ## The aircraft
 
-- **Sky Runner:** the all-rounder. Easy to fly and happy almost anywhere.
+- **Island Runner:** the all-rounder. Easy to fly and happy almost anywhere.
 - **Bush Runner:** a big wing, strong flaps and fat tyres. Slow and steady, and at home on short strips of grass and gravel. It minds a crosswind more than the others.
 - **Tide Runner:** a little flying boat. It lands on the sea, on lakes and on runways, and its wheels look after themselves (G changes that). To leave the water: full power, a little back stick, and let it climb onto the step.
 - **Twin Runner:** two engines, a big tank and a high cruising speed. It is heavy, and it lands fast, so give it a long runway.
@@ -38,7 +38,7 @@ The map doesn't show everything. Land at a new strip and you may hear of a place
 
 - **Two beams** stand over the runway the arrow points to: a bright gold one over the end to land on and a pale one over the far end. Line them up, the bright one nearer, and you are on the runway's line. Flashing lights lead you in.
 - **The round map** at the top right draws the runway the way it lies, with the wind. On final a line of text gives the runway, the wind and the speed to fly.
-- Come in at the speed the game gives: just under 60 knots in the Sky Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner, 65 in the Jet Runner. Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway and ease back just before the wheels touch. The flaps set themselves on the way down, and with the throttle all the way down the plane brakes by itself and stays where it stops. Push the throttle up again and it rolls on.
+- Come in at the speed the game gives: just under 60 knots in the Island Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner, 65 in the Jet Runner. Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway and ease back just before the wheels touch. The flaps set themselves on the way down, and with the throttle all the way down the plane brakes by itself and stays where it stops. Push the throttle up again and it rolls on.
 - **The Jet Runner's warning,** *Low and slow: full power*, with two notes: open the throttle at once. On the way down to land its air brakes stand out by themselves while the throttle is closed, and fold as you open it.
 - Windsocks show the wind. In a crosswind, point the nose into it on the way in and straighten up with the rudder just before the wheels touch. In *Arcade* the game does that for you.
 
@@ -87,11 +87,11 @@ Settings belong to the device and are shared by all three save slots.
 
 ## Saved games
 
-What you have found and where you stand save themselves in this browser. *Saved games* in the main menu has three slots, each with its own discoveries, and *Export* and *Import* to move one to another device. If you played an earlier version of Sky Runner, that game is still in your browser, untouched, and is part of the file *Export* makes.
+What you have found and where you stand save themselves in this browser. *Saved games* in the main menu has three slots, each with its own discoveries, and *Export* and *Import* to move one to another device. The game used to be called Sky Runner: what you saved then is still here. If you played its very first version, that game is still in your browser, untouched, and is part of the file *Export* makes.
 
 ## Install it as an app
 
-Sky Runner can be installed like an app. It then opens full screen from its own icon and works offline once it has been opened.
+Farwing can be installed like an app. It then opens full screen from its own icon and works offline once it has been opened.
 
 - **Android (Chrome):** open the game, tap the ⋮ menu, then *Add to Home screen* (or *Install app*) and choose *Install*.
 - **iPhone or iPad (Safari):** tap Share, then *Add to Home Screen*.

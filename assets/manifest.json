@@ -8,16 +8,16 @@
       "path": "aircraft/runner.glb",
       "kind": "gltf",
       "required": false,
-      "version": 2,
-      "size": 1386088
+      "version": 3,
+      "size": 1379092
     },
     {
       "id": "aircraft.runner.lod1",
       "path": "aircraft/runner_lod1.glb",
       "kind": "gltf",
       "required": false,
-      "version": 2,
-      "size": 668132
+      "version": 3,
+      "size": 661136
     },
     {
       "id": "aircraft.bush",
@@ -2296,7 +2296,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 1,
-      "size": 2338544
+      "size": 2411116
     },
     {
       "id": "epic.props.color",
@@ -4586,7 +4586,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 37694
+      "size": 29842
     },
     {
       "id": "creature.tex.searock_normal",
@@ -4595,7 +4595,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 160916
+      "size": 142548
     },
     {
       "id": "creature.tex.searock_orm",
@@ -4604,7 +4604,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 36618
+      "size": 19756
     },
     {
       "id": "creature.tex.dragon_color",
@@ -4638,7 +4638,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 51126
+      "size": 30976
     },
     {
       "id": "creature.tex.driftlog_normal",
@@ -4647,7 +4647,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 90588
+      "size": 66914
     },
     {
       "id": "creature.tex.driftlog_orm",
@@ -4656,7 +4656,7 @@
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 18546
+      "size": 7762
     },
     {
       "id": "creature.tex.iguanas_color",

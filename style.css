@@ -1,4 +1,4 @@
-/* Sky Runner's overlay. One accent (gold) on deep-sea navy; red only for what needs the pilot now. Type: Russo One
+/* Farwing's overlay. One accent (gold) on deep-sea navy; red only for what needs the pilot now. Type: Russo One
    for numbers and titles, Barlow for words; three sizes (--t1 readouts and titles, --t2 text, --t3 labels). */
 :root{--red:#d7322b;--warn:#ff5b4b;--gold:#ffc935;--navy:#0b2236;--sheet:#0e2538;--glass:rgba(9,27,44,.5);--line:rgba(255,255,255,.12);--dim:rgba(255,255,255,.7);
   --sh:0 1px 2px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.35);--t1:22px;--t2:15px;--t3:12px;
@@ -112,6 +112,7 @@ body.manual #trim{display:flex}
 .panel.on{display:grid}
 .card{background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px;width:100%;max-width:680px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 h1{font:clamp(40px,8vw,72px)/1 "Russo One",sans-serif;margin:0;text-shadow:0 4px 0 var(--red)}
+h1 span{display:block;margin-top:.25em;font-size:.4em;letter-spacing:.06em;color:var(--gold);text-shadow:none}
 h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 .card p{margin:8px 0}
 .main{background:var(--red);font-size:20px;padding:10px 30px;box-shadow:0 4px 0 #7d1611}
