@@ -35,6 +35,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `replay.js` (78) | The 30 s flight recorder (20 Hz ring buffer) and its playback with a ghost plane (batched like the plane), filmed by the director in `render/cameras.js`. |
 | Flight | `flight/physics.js` (213) | The flight state `st`, wheels, wind on the runway, the rigid-body step `physics(dt, controls)` (P-factor, wing drop and how sharply lift breaks past the stall come from the control profile; lift from the air across the wing only, falling with cos² of the sideslip; a cambered wing that lifts less upside down; the rudder (the aircraft's `rudder`) against the fin's pull into the airflow, both in the propeller's slipstream, which fades with the thrust; the load on the cabin floor `st.gz`), mission effects in flight (passenger comfort, the examiner's engine cut). |
 | | `flight/aero.js` (21) | The airframe's drag polar (`cdAirframe`: the lift-free drag plus the induced drag) and the propeller (`propForce`: thrust that fades with airspeed, and the windmilling drag when the throttle is closed), from the aircraft's numbers in `SP`. Shared by the physics and the take-off estimate, so the two can't drift apart. |
+| | `flight/jet.js` | A jet (an aircraft with `jet` in `data/aircraft.js`, `SP.jet`): the turbine and its approach idle (`turbineTick`, `st.appr`), its push, the stick that asks for g (`jetAngle`, `st.law`), the low-and-slow warning (`warnStep`, `st.warn`), the wheels that fold for the eye only (`wheelsStep`). |
 | | `flight/hull.js`, `data/hull.js` | The flying boat (an aircraft with `hull`): `hullForces` in place of the floats in every step, `gearStep` (wheels that follow what lies below, `st.gear` 1 down to 0 up, `st.gearMode` by hand; the water rudder `st.wrud`); `gearWrong` for the warning; its numbers. See *Sky, clouds and light* and `docs/AMPHIBIAN.md`. |
 | | `flight/systems.js` (46) | The fuel feed (`FEED`: a float carburettor that starves under negative g, `st.feed`) and extension points for Simulation: `ENGINES` (engine models: `simple`; `managed` is simple until engine management lands) and `SYSTEMS` (`registerSystem({ id, reset, tick })`), run in every fixed physics step by `tick.js` for the systems the profile lists. |
 | Airstrips | `bases.js`, `data/bases.js` | Owning airstrips and repositioning between them (the addendum's Releases 5 and 6, simplified). `data/bases.js` holds the numbers: each kind of strip (a settlement tier, an island's, a practice strip) for sale or not (with why), its price and demand; the income and upkeep a delivery, the owner's bonus, four upgrades (one price, one effect each), the reposition's rates. `bases.js` holds the rules over a save, pure (no DOM, no three.js): `assess` (price, what it brings, why not), `buy`, `sell`, `buyFix`, `setHome`, `ledger` (each strip's income less upkeep a delivery, and the total), `bonus`, `facilities` (a strip's own and those its upgrades add; `ops.js` asks it), `moveQuote`, `canMove` and `move` (the reposition: coins and the strip; the clock is the caller's). Each checks everything before it changes anything, so a refused one changes nothing and a repeated one does nothing. `game.js` `arrive` adds the bonus and the "Your strips" line to a delivery's receipt and mends the gear free at your own strip; `game.js` `reposition` moves the plane (no track, landing, discovery or receipt), advances the clock and opens the hub there. `ui/hub.js` draws the card at the top of Services; `ui/atlas.js` flags your strips and offers Reposition on their cards; `world/fields.js` builds a generated strip with the hangar or lights its owner bought (`rebuildField`). |
@@ -84,8 +85,10 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/land.js`, `world/epicground.js` | What an authored island's ground is made of (rock, scree, earth, dry or wet turf, which stone), and the ground's material drawn from it. |
 | | `world/epicland.js` | Drawing one: which tiles, the ground's material (three-sided rock, moss, canopy, shores), the haze over something tall (`tallHaze`), the forest's chunks, the light under the trees; `epicFrame` once a frame, `epicReady` for the tests. |
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
+| | `data/sights.js`, `world/sights.js`, `world/sightland.js`, `life/shore.js` | The places to come upon (abandoned houses, a jetty, a camp, a lookout, a wreck) and the shores' small life. The data says what stands where on which island; `sights.js` works out each piece's height and turn, what is solid, what can be stood on and which plants make way (no three.js, ported to C#); `sightland.js` joins a place's pieces into one mesh per level of detail (fine within 40 m), hung on the island's own group, and draws the animals `shore.js` moves near the viewer. Models and their solids: `assets/sights/sights.glb` and `data/sightshapes.js`, made by `art/scripts/sights/`. |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
 | The great animals | `data/creatures.js`, `life/herds.js`, `life/creatures.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
@@ -107,7 +110,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/batch.js` (146) | Static batching: `bake(root)` merges every visible, non-moving mesh under root per material and shadow setting and hides the originals; `bakeSkinned(root)` merges every mesh, moving or not, per material into one `SkinnedMesh` whose bones are the parts that move (each vertex bound to its nearest moving ancestor, so the GPU moves the controls, propeller and gear), taking the originals off every layer so their children still draw; `unbake`, `cloneBaked`. `bakeSkinned` draws the plane (about 8 objects instead of 25), `bake` the replay ghost and each airfield's detail. |
 | Aircraft | `plane/model.js` (218) | The procedural aircraft under `proc` (the fallback): lofted fuselage, aerofoil wings, control surfaces, gear, props, cockpit. |
 | | `plane/rig.js` | An authored aircraft model (`assets/aircraft/*.glb`) by its node names (`assets/aircraft/README.md`): control surfaces, propellers with blade sets and blur discs, gear legs and wheels, light anchors with glows, the cockpit panel showing the instruments, glass, upgrade parts (`dressRig`), the pose of the moving parts (`poseRig`). |
-| | `plane/frame.js`, `plane/boat.js` | What differs on an aircraft of another shape (the eye, cameras, hangar views, tyre height, panel); the flying boat made in code, shown until its model has loaded. |
+| | `plane/frame.js`, `plane/boat.js`, `plane/jet.js` | What differs on an aircraft of another shape (the eye, cameras, hangar views, tyre height, panel); the flying boat and the jet made in code, shown until their models have loaded. |
 | | `plane/spray.js` | The sheets of water a planing hull throws off its chines: two ribbons of ballistic points in one mesh (`hullSpray`). |
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
@@ -332,10 +335,11 @@ lead's area is always within sighting range of its island, so following a lead f
 for 200 km round the chain) and the chain runs the other way, so nothing that existed moved.
 
 **Ground** (`world/epic.js` `compile(data)`): `ground(x, z)`, from the island's middle, runs the island's `relief` list
-in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin,
+in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin, crack, tilt, dome, crest, edge, bench,
 table, ridge, cut, plate) that takes the height so far and returns the next. The point is first pushed about by three
 scales of noise, so no ridge runs true. Then the lakes, rivers and strips are cut in, so the water, the strips, the
-mesh and the wheels agree. About 3 µs a point. `water(x, z)` is the fresh water's level or null. `woodsAt` says how
+mesh and the wheels agree. With `whole: true` (The Blank) the blocks, rivers and lakes run into each other without sudden
+steps; the other islands still have some. About 3 to 5 µs a point. `water(x, z)` is the fresh water's level or null. `woodsAt` says how
 thick the forest stands; the scatter places trees by it and the far ground is drawn as canopy by it.
 
 **Places**: every strip is a place object like a chain island's (`id`, `name`, `x`, `z`, `R`, `rw`, `wind`), with `epic`
@@ -367,6 +371,10 @@ worker whenever the sun has moved about 0.7°; ground, trees, water, mist and an
 the crater lies in shadow until the sun clears the rim. Trees: chunks of 704 m, each one instanced draw of impostors
 (sorted so that drawing the first k thins them evenly); chunks near the camera also hand their plants to `flora.js`
 (`ownImpostors`) and their undergrowth to `biomeflora.js`, so near models share the chain islands' batches.
+Every island plant's own colour comes from `flora.js plantColour()` (four numbers: its leaves' or flowers', and its
+wood's; an authored island gives its stands' greens, `epicland.js standGreen()`), kept in the list's `col` and given to
+the batches (`setColorAt`) and to the impostors (attribute `aL`) alike, so a tree keeps its colour from near to far; `tests/shots.js`
+scenes 283 to 285 show each kind near, middle and far side by side. A card is cut to what its pictures fill (`cardCorner()`).
 `tallHaze` thins the haze by how much of the line of sight is above it, which is why the peaks float over the
 horizon from Home Key.
 
@@ -380,6 +388,14 @@ empties at take-off), `near` (a radius and a height; `night`, or `hours: [from, 
 
 **Adding an island**: write its record, look at it with `art/scripts/epic/map.mjs`, run the tests (they check every
 strip's ground, every way in, every gate's opening), then `node tests/fixtures/make-determinism.mjs`.
+
+**The stands.** Which tree stands at a spot and how large it is comes from `data/scenery.js STANDS`, by numbers of the spot's own, so
+no plant has moved since there were only two kinds. `epicgen.js standAt` gives a place its stand (the nearest of one middle to a
+240 m square) and that stand's shade of green, which is three quarters of each tree's own. The scatter's squares are taken four by
+four: one grows a wide crown of the canopy, one a narrower tree beside it, the third either, and the rest young trees, ferns and
+bushes; so crowns close over the ground with about half the leaf area an even mix needs. Giants come one to a square of 125 m at the
+most. The generated world has the same idea in `tilegen.js standAt` (`data/biomes.js` `stands`), the island chain in `scatter.js
+formOf` (`FORMS`).
 
 **The plains.** `woods.plains` are circles of open grassland: `epicgen.js buildWoods` puts thickets and lone trees there from streams of chance of
 their own, after the forest, so the forest is as it was. The ground's material gives every meadow dry, wet and thin patches.
@@ -415,6 +431,21 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
+
+**The dolphins and the whales** live in the open sea, not on an island. They are drawn by `life/creatures.js` like the others; the rest is their own:
+
+- **`life/seahomes.js`, where they live.** Each tile of the planet at `SEA_LIFE.level` may be home to one school and one group of whales, drawn from the world's
+  named streams, if the water there is as deep and as far from land as they want. `always` are those there in any world. Home IDs and seeds are stable.
+- **`life/pods.js`, what they do** (no drawing, runs in Node, 20 steps a second or as the frame comes). The caller gives it the sea floor, the waves, the strips' water, the homes
+  near by and the boats; it gives back `events` (blow, splash, call and so on). A school has a middle that travels, each dolphin a place round it; whales have
+  states (`up`, `under`). `clearance(a)` is the distance from the nearest part of an animal, flippers and flukes included, to the nearest hull: every rule about keeping off uses it.
+- **`SEA_LIFE.owed`** keeps the promises: over whales' water with none seen for a while, the next to rise does so ahead of the aircraft; a school nobody can see is moved
+  on to the way of someone who flies out low.
+- **`life/opensea.js`, the join.** One view whose middle moves along with the camera. It looks after the floating origin (`shiftSeaLife`), makes spray (`life/seaspray.js`),
+  rings and sound (`life/seavoices.js`) of the events, and answers `seaLifeAt` for the aircraft's collisions.
+- **`life/wetskin.js`, how they look.** Each is drawn twice: what is over the water, wet, with water running off; and what is under it, right after the sea, its own
+  colour lost with depth. It needs no picture of what is under the sea, so it costs the same on every tier and on both backends.
+- **The budget:** `SEA_LIFE.budget`, draws and triangles in one view by tier. The Quest build has a port of `pods.js`, so a change to the behaviour changes there too.
 
 **The Stone Choir's own** (`data/epic.js`, key `choir`), all usable by any island:
 

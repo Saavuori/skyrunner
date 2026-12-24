@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, length, max, mix, normalize, select, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, dot, float, int, length, max, min, mix, normalize, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { SHADOWS, lightU } from "../render/sky.js";
-import { PLANTS, TIERS } from "../data/scenery.js";
+import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
 import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
@@ -51,14 +51,14 @@ function batchPool(band, L) {
     }
     return {
         meshes: [...meshes.values()],
-        add(kind, m, c) {
+        add(kind, m, leaf, wood) {
             const h = [];
             for (const [mk, bm] of meshes) {
                 const gid = geo.get(mk).get(kind);
                 if (gid === undefined) continue;
                 if (bm.userData.live >= bm.maxInstanceCount) { FL.full = true; continue; }
                 const id = bm.addInstance(gid);
-                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, c);
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, bm.material.alphaTest > 0 ? leaf : wood);
                 h.push([bm, id]);
             }
             return h;
@@ -77,27 +77,38 @@ function makePools() {
 // impostors are lit by their normal pictures, impFlat where they aren't) in linear light, once here rather than per
 // pixel drawn; the normal pictures (env.imp.<plant>.normal: the crown's normals in each
 // view's own frame) are copied as they are
-const plantGain = (p, k) => { const g = PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp), m = LOOK_NEW && IMPOSTOR_GAIN[k] && IMPOSTOR_GAIN[k][p]; return g && m ? g.map((v, i) => v * m[i]) : g; };
+export const lookGain = (g, p, k) => { const m = LOOK_NEW && IMPOSTOR_GAIN[k] && IMPOSTOR_GAIN[k][p]; return g && m ? g.map((v, i) => v * m[i]) : g; };
+const plantGain = (p, k) => lookGain(PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp), p, k);
 // (names: the plants, in layer order; gainOf(p, gain): a plant's gain, or null for none; world/biomeflora.js makes
 // its own for the streamed ground's plants)
 export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
-    const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const big = impNormalsWanted(), W = big ? 512 : 256, H = big ? 256 : 128, c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
+    const box = [];   // how much of its square card each plant's pictures fill: half its width and its top, as shares of it
     names.forEach((p, i) => {
         const t = getAsset("env.imp." + p + suffix), k = (gain && gainOf(p, gain)) || [1, 1, 1];
         g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
         const px = g.getImageData(0, 0, W, H).data;
         if (gain) for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
         data.set(px, i * W * H * 4);
+        let half = 0, top = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { half = Math.max(half, Math.abs((x % H) + 0.5 - H / 2) + 0.5); top = Math.max(top, H - y); }
+        box.push(new THREE.Vector2(half / H, top / H));
     });
     const t = new THREE.DataArrayTexture(data, W, H, names.length);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box;
     return t;
 }
+// a corner of a plant's card, no more of it than its pictures fill (and a hundredth and a pixel or so round them, for the
+// soft edge): x from the middle and y from the foot, as shares of the square; its uv is (x + 0.5, y)
+const cardCorner = (arr, layer, corner, d, size) => {
+    const b = uniformArray(arr.userData.box, "vec2").element(int(layer.add(0.5))), pad = d.mul(0.0012).div(size).add(0.01);
+    return vec2(corner.x.mul(2).mul(min(b.x.add(pad), 0.5)), corner.y.mul(min(b.y.add(pad), 1)));
+};
 // the normal pictures are drawn where the tier asks for them and every one has arrived
 const impNormalsWanted = () => !!(TIERS[save.gfx] || TIERS.balanced).impostorNormals;
 export const impNormalIds = () => impNormalsWanted() ? PLANT_NAMES.map(p => "env.imp." + p + ".normal") : [];
@@ -106,7 +117,7 @@ function impostorMesh() {
     const arr = impostorArray("", lit ? "imp" : "impFlat"), nArr = lit ? impostorArray(".normal", false) : null;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
-    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, tints: LOOK_NEW });
+    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: true });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW;
     scene.add(mesh);
@@ -130,8 +141,9 @@ export function impostorShadowMesh(imp, arr, U) {
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
-    m.positionNode = C.add(right.mul(corner.x.mul(aP.w))).add(vec3(0, corner.y.mul(aP.w), 0)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
-    const u = uv(), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
+    const at = cardCorner(arr, aQ.x, corner, d, aP.w);
+    m.positionNode = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
+    const u = varying(vec2(at.x.add(0.5), at.y)), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
     m.colorNode = vec4(0, 0, 0, a);
     const me = new THREE.Mesh(imp.geometry, m);
     me.name = imp.name + " shadows"; me.frustumCulled = false; me.castShadow = true; me.receiveShadow = false; me.layers.set(SHADOW_LAYER);
@@ -154,8 +166,9 @@ export function impostorGeometry() {
     return g;
 }
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
-// density, gain } that say where they show (tints: each tree its own colour, TREE_TINTS). Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
-// aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`)
+// density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
+// aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
+// and its wood are multiplied by, the same as its model's)
 export function impostorMaterial(arr, nArr, U) {
     const { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain } = U;
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
@@ -168,15 +181,16 @@ export function impostorMaterial(arr, nArr, U) {
     const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN).sub(14);
     const show = step(from, d).mul(step(d, uFar)).mul(step(aQ.w, thin));
     const right = vec3(v.y, 0, v.x.negate());
-    const pos = C.add(right.mul(corner.x.mul(aP.w))).add(vec3(0, corner.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
+    const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
+    const pos = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
     // which picture: the front where you look at the plant's front or back, the side where you look across it
     const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
     const vFront = varying(smoothstep(0.45, 0.8, abs(cf))), vFlipF = varying(step(cf, 0)), vFlipS = varying(step(cs, 0));
-    const vLayer = varying(aQ.x), vTint = varying(aQ.z);
+    const vLayer = varying(aQ.x);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
     const pick = (A, flipNormal) => Fn(() => {
-        const u = uv(), layer = int(vLayer.add(0.5));
+        const u = vUv, layer = int(vLayer.add(0.5));
         const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
         let a = texture(A, vec2(uf, u.y.oneMinus())).depth(layer), b = texture(A, vec2(us, u.y.oneMinus())).depth(layer);
         // a normal picture seen mirrored (from the plant's back, or its other side) has its x the other way round
@@ -185,7 +199,11 @@ export function impostorMaterial(arr, nArr, U) {
     })();
     const look = pick(arr, false);
     // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
-    m.colorNode = vec4(look.rgb.mul(uGain).mul(U.tints ? mix(vec3(...TREE_TINTS[0]), vec3(...TREE_TINTS[1]), clamp(vTint.mul(2), 0, 1)).add(vec3(...TREE_TINTS[2]).sub(vec3(...TREE_TINTS[1])).mul(clamp(vTint.mul(2).sub(1), 0, 1))) : mix(0.9, 1.15, vTint)), 1);
+    // (the leaves are what is greener than it is red, or a flame tree's red: they and the wood each have the tree's own
+    // colour. One in flower, its leaves many times as bright: only what is surely a leaf, not the moss on its bark)
+    const vL = U.own ? varying(attribute("aL", "vec4")) : null, gr = look.g.div(max(look.r, 0.001)), petals = vL ? step(3, vL.x) : 0;
+    const leafy = vL ? max(smoothstep(mix(1.1, 1.5, petals), mix(1.35, 1.7, petals), gr), smoothstep(0.5, 0.62, gr).oneMinus()) : null;
+    m.colorNode = vec4(look.rgb.mul(uGain).mul(vL ? mix(vec3(vL.w), vL.xyz, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
     // (in the shadow of the hills it doesn't)
     m.emissiveNode = leafGlow(0.3).mul(inLandLight(m, C, false, true));
@@ -208,17 +226,18 @@ export function impostorMaterial(arr, nArr, U) {
 // every island's plants into the one impostor list
 function rebuildImpostors() {
     const I = FL.imp, own = [...FL.islands].filter(is => !is.ownImpostors), n = own.reduce((s, is) => s + is.flora.n, 0);
-    const P = new Float32Array(Math.max(1, n) * 4), Qa = new Float32Array(Math.max(1, n) * 4);
+    const P = new Float32Array(Math.max(1, n) * 4), Qa = new Float32Array(Math.max(1, n) * 4), La = new Float32Array(Math.max(1, n) * 4);
     let k = 0;
     for (const is of own) {
         const F = is.flora;
+        La.set(F.col, k * 4);
         for (let i = 0; i < F.n; i++, k++) {
             P[k * 4] = F.x[i]; P[k * 4 + 1] = F.y[i]; P[k * 4 + 2] = F.z[i]; P[k * 4 + 3] = I.size[F.kind[i]] * F.s[i];
             Qa[k * 4] = F.kind[i]; Qa[k * 4 + 1] = F.yaw[i]; Qa[k * 4 + 2] = F.tint[i]; Qa[k * 4 + 3] = F.keep[i];
         }
     }
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
-    I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4));
+    I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4)); I.geo.setAttribute("aL", new THREE.InstancedBufferAttribute(La, 4));
     const N = new Float32Array(Math.max(1, n)); let j = 0;
     for (const is of own) for (let i = 0; i < is.flora.n; i++) N[j++] = NO_LOD1[is.flora.kind[i]] ? 1 : 0;
     I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(N, 1));
@@ -229,7 +248,7 @@ function rebuildImpostors() {
 // ---------- islands ----------
 // (ownImpostors: an owner whose far plants something else draws: the authored islands' chunks, world/epicland.js, which
 // also give their plants' middle height, midY, and how far off they are models, reach)
-// L: world/scatter.js's lists; the island keeps them in typed arrays with a 64 m cell index
+// L: world/scatter.js's lists (col: its plants' colours, plantColour(), where an owner has its own); the island keeps them in typed arrays with a 64 m cell index
 export function floraAdd(is, L) {
     const n = L.x.length, F = { n, x: Float32Array.from(L.x), y: Float32Array.from(L.y), z: Float32Array.from(L.z), s: Float32Array.from(L.s), yaw: Float32Array.from(L.yaw), lx: Float32Array.from(L.lx), lz: Float32Array.from(L.lz), kind: Uint8Array.from(L.kind), keep: Float32Array.from(L.keep), tint: Float32Array.from(L.tint), band: new Int8Array(n).fill(2), ids: new Array(n) };
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -239,7 +258,8 @@ export function floraAdd(is, L) {
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => cellOf(a) - cellOf(b)), start = new Int32Array(cx * cz + 1);
     for (const i of order) start[cellOf(i) + 1]++;
     for (let c = 0; c < cx * cz; c++) start[c + 1] += start[c];
-    Object.assign(F, { order: Int32Array.from(order), start, x0, z0, cx, cz, active: new Set() });
+    Object.assign(F, { order: Int32Array.from(order), start, x0, z0, cx, cz, active: new Set(), col: L.col });
+    if (!F.col) { F.col = new Float32Array(n * 4); for (let i = 0; i < n; i++) plantColour(F.kind[i], F.tint[i], F.col, i * 4); }
     is.flora = F;
     FL.islands.add(is);
     if (FL.on && !is.ownImpostors) rebuildImpostors();
@@ -253,10 +273,23 @@ export function floraDrop(is) {
     is.flora = null;
     if (FL.on && !is.ownImpostors) rebuildImpostors();
 }
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _w = new THREE.Color(), _e = new THREE.Euler();
 const Y = new THREE.Vector3(0, 1, 0);
-// a tree's own colour (src/data/surfaces.js TREE_TINTS), the same for its model and its impostor
-const treeTint = (t, c) => { const u = t * 2, a = TREE_TINTS[u < 1 ? 0 : 1], b = TREE_TINTS[u < 1 ? 1 : 2], f = u < 1 ? u : u - 1; return c.setRGB(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f); };
+// a plant in flower now and then (src/data/scenery.js BLOOM), by its own number: 0 not, else 1 + its colour's place in the list
+const BLOOMS = Object.values(BLOOM.colours), BLOOM_K = PLANT_NAMES.map(p => PLANTS[p].flower ? 1 + Object.keys(BLOOM.colours).indexOf(PLANTS[p].flower) : 0);
+export const bloomOf = (kind, tint) => tint > 1 - BLOOM.share ? BLOOM_K[kind] : 0;
+// What a plant's own colour is multiplied by, into out at o: its leaves (three: its tint, src/data/surfaces.js TREE_TINTS,
+// yellower or darker, never two neighbours the same; or its flowers'), then its wood (one). Its models and its far picture
+// are given the same, so it keeps its colour from near to far. (stand: what the leaves of the trees round it are multiplied by)
+export function plantColour(kind, tint, out, o = 0, stand = null) {
+    const fl = bloomOf(kind, tint), t = tint;
+    if (fl) for (let c = 0; c < 3; c++) out[o + c] = BLOOMS[fl - 1][c];
+    else if (stand) for (let c = 0; c < 3; c++) out[o + c] = stand[c];
+    else if (LOOK_NEW) { const u = t * 2, a = TREE_TINTS[u < 1 ? 0 : 1], b = TREE_TINTS[u < 1 ? 1 : 2], f = u < 1 ? u : u - 1; for (let c = 0; c < 3; c++) out[o + c] = a[c] + (b[c] - a[c]) * f; }
+    else { out[o] = 0.86 + t * 0.2; out[o + 1] = 0.9 + t * 0.14; out[o + 2] = 0.86 + (1 - t) * 0.1; }
+    out[o + 3] = 0.88 + 0.2 * t;
+    return out;
+}
 // move plant i of island F to band b (0 near, 1 middle, 2 not drawn as a model)
 function setBand(F, i, b) {
     const old = F.band[i];
@@ -271,10 +304,8 @@ function setBand(F, i, b) {
     const band = b ? "mid" : "near";
     _q.setFromAxisAngle(Y, F.yaw[i]); _q2.setFromEuler(_e.set(F.lx[i], 0, F.lz[i])); _q.premultiply(_q2);
     _m.compose(_p.set(F.x[i], F.y[i], F.z[i]), _q, _s.setScalar(F.s[i]));
-    // a little colour per plant: yellower or darker, never two neighbours the same
-    const t = F.tint[i];
-    if (LOOK_NEW) treeTint(t, _c); else _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
-    F.ids[i] = P[band].add(F.kind[i], _m, _c, F, i);
+    _c.fromArray(F.col, i * 4);
+    F.ids[i] = P[band].add(F.kind[i], _m, _c, _w.setScalar(F.col[i * 4 + 3]));
     F.active.add(i); FL.stats[band]++;
 }
 // palms have no LOD1 worth drawing (decimated, their fronds go thin and half of them vanish): they are the full model
@@ -329,14 +360,15 @@ export function floraStart() {
     return true;
 }
 // one plant as an impostor on its own, drawn with the impostors' material (for tests: does it match the model?)
-export function impostorProbe(kind, x, y, z, yaw = 0) {
+export function impostorProbe(kind, x, y, z, yaw = 0, I = FL.imp, noLod1 = NO_LOD1[kind], col = [1, 1, 1, 1]) {
     if (!FL.on) return null;
-    const I = FL.imp, g = new THREE.InstancedBufferGeometry();
+    const g = new THREE.InstancedBufferGeometry();
     for (const k of ["position", "uv"]) g.setAttribute(k, I.geo.attributes[k]);
     g.setIndex(I.geo.index);
     g.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array([x, y, z, I.size[kind]]), 4));
     g.setAttribute("aQ", new THREE.InstancedBufferAttribute(new Float32Array([kind, yaw, 0.5, 0]), 4));
-    g.setAttribute("aN", new THREE.InstancedBufferAttribute(new Float32Array([NO_LOD1[kind] ? 1 : 0]), 1));
+    g.setAttribute("aN", new THREE.InstancedBufferAttribute(new Float32Array([noLod1 ? 1 : 0]), 1));
+    g.setAttribute("aL", new THREE.InstancedBufferAttribute(new Float32Array(col), 4));
     g.instanceCount = 1;
     const m = new THREE.Mesh(g, I.mesh.material);
     m.frustumCulled = false;

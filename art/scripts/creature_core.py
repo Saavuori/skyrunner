@@ -96,7 +96,7 @@ class Tube:
 
     def near(self, Q):
         """Which points are close enough to matter, and their nearest samples."""
-        if self.tree is None: self.tree = cKDTree(self.C); self.reach = max(self.R.max() * 1.02, self.L / len(self.C)) + self.k * 1.3
+        if self.tree is None: self.reach = max(self.R.max() * 1.02, self.L / len(self.C)) + self.k * 1.3; self.tree = cKDTree(self.C)      # (the tree last: other threads look for it)
         d, i = self.tree.query(Q, workers=1, distance_upper_bound=self.reach); m = np.isfinite(d); return m, i[m]
 
     def local(self, Q, i0=None):
