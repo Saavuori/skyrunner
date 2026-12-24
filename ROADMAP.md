@@ -27,6 +27,12 @@ The biome trees share one leaf material, but its picture came with some of the m
 colour hidden between the leaves. Whichever loaded first decided how the birch, the spruces and the dry shrub looked from afar.
 Now it is always the file (`world/envkit.js` `dressed`); a model's own copy is used only where the file did not load.
 
+## Dolphins that look at you, and seen from the air (24 December 2026)
+
+- **One comes to look.** Lie still on the water in a floatplane or the flying boat, and now and then a dolphin comes to where you look, ahead and to the open side, stands with its head out of the water for some seconds and looks at you (`src/life/pods.js`).
+- **Seen from above.** A school just under the surface had nearly the water's own colour. Backs are paler now and the rim a little darker, for the whales too (`deepSkin` in `src/life/wetskin.js`), and a dolphin near the surface leaves a small swirl on it now and then (`src/life/opensea.js`).
+- **Pictures:** `294b-dolphin-looks` in `tests/shots.js`; the schools from above are 293 and 304, the blue whale 305.
+
 ## The Haul Runner: a freighter with four engines (24 December 2026)
 
 A big aeroplane that is heavy and steady and still lands on grass, free to choose: 139 kt, about 1,680 ft/min, off the ground in
