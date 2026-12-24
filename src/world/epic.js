@@ -358,6 +358,41 @@ export const OPS = {
             return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
         };
     },
+    // a ring of reef and sandbanks round a lagoon, with one deep round hole in it. ring: [bearing, the reef's outer edge, how high its
+    // banks stand]: `bank` [how far in from the edge they lie, half their width]; hole [x, z, r]; deep: the lagoon's depth; lane
+    // [x, z, bearing, length, half width]: water kept clear of coral, to land on. shore is counted from the reef's outer edge
+    atoll(o, isl) {
+        const R = ringTable(o.ring, 1), B = ringTable(o.ring, 2), S = isl.seed + 1303, [hx, hz, hr] = o.hole, [at, half] = o.bank, [lx, lz, lb, ll, lw] = o.lane, dx = dsin(lb * RAD), dz = -dcos(lb * RAD);
+        return (h, c) => {
+            const p = ringPos(c.wx, c.wz), s = ringAt(R, p) - hypot(c.wx, c.wz);
+            c.shore = s;
+            if (s <= 0) return s > -170 ? s * 0.045 - 1.4 : Math.max(-26, (s + 170) * 0.16 - 9.05);
+            const n = gnoise(c.x / 210, c.z / 210, S), m = gnoise(c.x / 62, c.z / 62, S + 1);
+            // the reef's flat just under the water, then the lagoon's floor with heads of coral on it
+            let y = -1.4 + 0.55 * smooth(0, 60, s) + 0.35 * m - (o.deep - 1.6) * smooth(at + half * 0.7, at + half * 2.6, s + 160 * n);
+            const ax = c.x - lx, az = c.z - lz, a = abs(ax * dx + az * dz) - ll / 2, b = abs(ax * dz - az * dx) - lw, free = smooth(0, 90, Math.max(a, b));
+            y += (o.deep - 1.3) * smooth(0.3, 0.46, gnoise(c.x / 150, c.z / 150, S + 2) + 0.5 * m + 0.6 * n) * smooth(at + half, at + half * 2, s) * free * 0.8;
+            // the banks
+            const u = abs(s - at - 110 * n) / half, top = ringAt(B, p) + 0.5 * n;
+            if (u < 1.5) y += (top - y) * smooth(1.5, 0.35, u);
+            // the hole: a pale lip all round, and a wall straight down
+            const d = hypot(c.x + 0.3 * c.jx - hx, c.z + 0.3 * c.jz - hz) - hr;
+            if (d < 170) y += (-1 + 0.3 * m - y) * smooth(170, 40, d);
+            return d < 0 ? y + (-26 - y) * smooth(0, -13, d) : y;
+        };
+    },
+    // steep green isles standing in shallow water: at: [x, z, radius, height] each
+    isles(o, isl) {
+        const S = isl.seed + 1327;
+        return (h, c) => {
+            for (let i = 0; i < o.at.length; i++) {
+                const [x, z, r, top] = o.at[i], d = hypot(c.x + c.jx - x, c.z + c.jz - z); if (d > r * 2) continue;
+                const q = d / r + 0.2 * gnoise(c.x / 95, c.z / 95, S + i), k = smooth(1, 0.72, q);
+                h = Math.max(h, k > 0 ? 0.8 + top * k * (0.62 + 0.26 * smooth(0.9, 0.2, q) + 0.5 * gnoise(c.x / 58, c.z / 58, S + 40 + i)) : 0.8 - 6.5 * smooth(1, 1.7, q));
+            }
+            return h;
+        };
+    },
     plate(o) {
         return (h, c) => {
             const d = hypot(c.x - o.x, c.z - o.z);
@@ -510,6 +545,7 @@ export function compile(D) {
 //           rise: how far through, how wide and how high the opening; thick: the arch's; top: how high the rock over it goes
 //   stones  a ring of standing stones: at: its middle [x, z, ground]; r; n of them, h [low, high] tall; the two either side
 //           of `door` (a bearing) carry a lintel
+//   islet   a mushroom of rock the sea has undercut: at [x, z], r, turn, kind
 //   ledge   a tongue of rock standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across at its root, `thick`
 export function partsOf(s) {
     if (s.chain) return [{ chain: s.chain }];
@@ -521,6 +557,16 @@ export function partsOf(s) {
             out.push({ chain: [P(-a, -8, 1.15), P(-a, v.rise * 0.45, 1.05), P(-a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(0, v.rise + r, 1), P(a * 0.72, v.rise * 0.8 + r * 0.7, 1), P(a, v.rise * 0.45, 1.05), P(a, -8, 1.15)] });
             for (let y = v.rise + r * 2.2; y < v.top; y += r * 1.3) out.push({ chain: [P(-a * 1.1, y, 1), P(0, y + r * 0.5, 1), P(a * 1.1, y, 1)] });
         }
+    }
+    // a mushroom of rock the sea has eaten into at the waterline: at [x, z], r across the half of it, turned by `turn`, one of the few
+    // shapes there are (kind). Those of a kind are the same shape, turned and sized: one mesh does for them all
+    if (s.islet) {
+        const q = s.islet, U = i => u01(hash2(q.kind, i, 1907)), cs = dcos(q.turn * RAD), sn = dsin(q.turn * RAD), long = 1 + 0.4 * U(90), rim = [], mid = [];
+        const P = (u, y, v, w) => [q.at[0] + (u * long * cs - v * sn) * q.r, y * q.r, q.at[1] + (u * long * sn + v * cs) * q.r, w * q.r];
+        for (let i = 0; i <= 9; i++) { const j = i % 9, a = (j + 0.5 * (U(j) - 0.5)) * TAU / 9, e = 0.68 + 0.13 * U(20 + j); rim.push(P(dcos(a) * e, 0.31 + 0.12 * U(60 + j), dsin(a) * e, 0.19 + 0.08 * U(40 + j))); }
+        for (let i = 0; i <= 5; i++) { const j = i % 5, a = (j + 0.6 * U(100 + j)) * TAU / 5; mid.push(P(dcos(a) * 0.36, 0.42 + 0.28 * U(110 + j), dsin(a) * 0.36, 0.34 + 0.08 * U(120 + j))); }
+        out.push({ chain: rim }, { chain: mid }, { chain: [P(1 - long, -0.36, 0, 0.6), P(1 - long, 0.3, 0, 0.56), P(long - 1, 0.3, 0, 0.56), P(long - 1, -0.36, 0, 0.6)] });
+        for (let i = 0; i < 3; i++) { const a = (i + U(130 + i)) * TAU / 3, e = 0.12 + 0.22 * U(133 + i); out.push({ chain: [P(dcos(a) * e, 0.5, dsin(a) * e, 0.3), P(dcos(a) * e, 0.72 + 0.3 * U(136 + i), dsin(a) * e, 0.22 + 0.08 * U(139 + i))] }); }
     }
     if (s.stones) {
         const q = s.stones, [X, Z, Y] = q.at, up = (b, r, h, w) => { const x = X + dsin(b * RAD) * r, z = Z - dcos(b * RAD) * r; return [[x, Y - 1.5, z, w * 1.1], [x, Y + h * 0.55, z, w], [x + dsin(b * 7) * 0.3, Y + h - w * 0.6, z + dcos(b * 5) * 0.3, w * 0.72]]; };

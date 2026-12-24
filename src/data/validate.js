@@ -780,7 +780,7 @@ export function validateContent(C = CONTENT) {
     }
     // the authored islands
     {
-        const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate", "crack", "tilt", "dome", "crest", "edge", "bench", "cone", "cinder", "flow"];
+        const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate", "crack", "tilt", "dome", "crest", "edge", "bench", "cone", "cinder", "flow", "atoll", "isles"];
         num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000);
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const [k, L] of Object.entries(C.surfaces.LANDS)) for (const s of [...L.rocks, L.scree, L.earth, L.floor, L.grass]) if (!C.surfaces.SURFACES[s.scan]) bad(`surfaces.LANDS.${k}`, `${s.scan} is not a surface`);
@@ -794,16 +794,17 @@ export function validateContent(C = CONTENT) {
             str(`${w}.name`, I.name); str(`${w}.blurb`, I.blurb); int(`${w}.n`, I.n, 900, 999); int(`${w}.seed`, I.seed, 1, 1e6); num(`${w}.R`, I.R, 1000, 9000); num(`${w}.top`, I.top, 50, 2000); num(`${w}.at[0]`, I.at[0], -9e4, 9e4); num(`${w}.at[1]`, I.at[1], -9e4, 9e4);
             if (!C.islands.TYPES[I.type]) bad(`${w}.type`, `${I.type} is not an island type`);
             // the shapes with parts of their own: every number they need is there, heights and lengths within reason
-            const NEEDS = { crack: ["x", "z", "r", "gully", "size", "above"], tilt: ["x", "z", "back", "face", "wide", "side"], dome: ["x", "z", "h", "r"], edge: ["x", "z", "out", "half", "block", "drop", "ease"], bench: ["ease"], cone: ["x", "z", "floor", "inner"], cinder: ["x", "z", "top", "mouth", "deep", "slope"], flow: [] };
+            const NEEDS = { crack: ["x", "z", "r", "gully", "size", "above"], tilt: ["x", "z", "back", "face", "wide", "side"], dome: ["x", "z", "h", "r"], edge: ["x", "z", "out", "half", "block", "drop", "ease"], bench: ["ease"], cone: ["x", "z", "floor", "inner"], cinder: ["x", "z", "top", "mouth", "deep", "slope"], flow: [], atoll: ["deep"] };
             I.relief.forEach((o, i) => {
                 const k = `${w}.relief[${i}]`, list = (n, a, least, most) => { if (!Array.isArray(a) || !a.length) return bad(`${k}.${n}`, "missing"); a.forEach((p, j) => { if (!Array.isArray(p) || p.length !== least) bad(`${k}.${n}[${j}]`, `needs ${least} numbers`); else p.forEach((v, q) => num(`${k}.${n}[${j}][${q}]`, v, -I.R, most)); }); };
                 for (const n of NEEDS[o.op] || []) num(`${k}.${n}`, o[n], n === "x" || n === "z" ? -I.R : 0, I.R);
+                if (o.op === "atoll") { list("bank", [o.bank], 2, I.R); list("hole", [o.hole], 3, I.R); list("lane", [o.lane], 5, I.R); } if (o.op === "isles") list("at", o.at, 4, I.R);
                 if (o.op === "crack") list("ledge", [o.ledge], 2, 1000);
                 if (o.op === "tilt") { list("slope", o.slope, 2, I.R); if (o.slope) o.slope.forEach((p, j) => { if (j && p[0] <= o.slope[j - 1][0]) bad(`${k}.slope[${j}]`, "is not further down than the one before"); }); }
                 if (o.op === "dome") { list("humps", o.humps, 4, I.R); list("crown", [o.crown], 2, I.R); }
                 if (o.crag) { const g = o.crag; for (const n of ["cap", "pow", "gully", "fine"]) num(`${k}.crag.${n}`, g[n], n === "pow" ? 1 : 0, 3000); list("crag.ledge", [g.ledge], 3, 1000); list("crag.arms", g.arms, 2, 360); list("crag.tops", g.tops, 4, 3000); if (g.cap > o.h) bad(`${k}.crag.cap`, "stands over the summit"); }
             });
-            if (I.relief[0].op !== "coast") bad(`${w}.relief`, "starts with the coast");
+            if (I.relief[0].op !== "coast" && I.relief[0].op !== "atoll") bad(`${w}.relief`, "starts with the coast");
             I.relief.forEach((o, i) => { const k = `${w}.relief[${i}]`; if (!OPS.includes(o.op)) bad(k, `${o.op} is not a building block`); if (o.ring) ring(`${k}.ring`, o.ring, 2, 50, I.R); if (o.path) path(`${k}.path`, o.path, 4); if (o.x !== undefined) pt(k, [o.x, o.z]); });
             for (const r of I.rivers) { path(`${w}.rivers.${r.id}`, r.path, 4); r.path.forEach((p, i) => { if (i && p[2] > r.path[i - 1][2]) bad(`${w}.rivers.${r.id}[${i}]`, "water runs downhill"); }); num(`${w}.rivers.${r.id}.depth`, r.depth, 0.3, 20); }
             for (const l of I.lakes) { ring(`${w}.lakes.${l.id}.ring`, l.ring, 1, 5, I.R); num(`${w}.lakes.${l.id}.level`, l.level, 0.5, 2000); num(`${w}.lakes.${l.id}.depth`, l.depth, 0.5, 200); }
@@ -811,7 +812,7 @@ export function validateContent(C = CONTENT) {
             unique(`${w}.places`, I.places.map(p => p.key));
             if (I.places.filter(p => p.main).length !== 1) bad(`${w}.places`, "one of them is the island's own");
             for (const p of I.places) { const k = `${w}.places.${p.key}`; str(`${k}.name`, p.name); pt(k, [p.x, p.z]); num(`${k}.hdg`, p.hdg, 0, 360); num(`${k}.len`, p.len, 200, 1500); num(`${k}.slope`, p.slope || 0, -0.12, 0.12); num(`${k}.elev`, p.elev, 1, 2000); if (!C.islands.SURFACES[p.surf]) bad(`${k}.surf`, `${p.surf} is not a surface`); if (p.oneWay && Math.abs(p.oneWay) !== 1) bad(`${k}.oneWay`, "1 or -1"); if (p.oneWay && (p.slope || 0) * p.oneWay < 0) bad(`${k}.slope`, "a one-way strip runs uphill the way it is landed on"); }
-            unique(`${w}.solids`, I.solids.map(s => s.id)); for (const s of I.solids) { if (!["chain", "vault", "ledge", "stones"].some(t => s[t])) bad(`${w}.solids.${s.id}`, "a chain, a vault, a ledge or stones"); num(`${w}.solids.${s.id}.cell`, s.cell, 0.4, 10); }
+            unique(`${w}.solids`, I.solids.map(s => s.id)); for (const s of I.solids) { if (!["chain", "vault", "ledge", "stones", "islet"].some(t => s[t])) bad(`${w}.solids.${s.id}`, "a chain, a vault, a ledge, stones or an islet"); num(`${w}.solids.${s.id}.cell`, s.cell, 0.4, 10); if (s.islet) { pt(`${w}.solids.${s.id}.at`, s.islet.at); num(`${w}.solids.${s.id}.r`, s.islet.r, 5, 80); num(`${w}.solids.${s.id}.turn`, s.islet.turn, 0, 360); int(`${w}.solids.${s.id}.kind`, s.islet.kind, 0, 9); } }
             unique(`${w}.finds`, I.finds.map(f => f.id));
             for (const f of I.finds) {
                 const k = `${w}.finds.${f.id}`; if (!/^[a-z0-9]+$/.test(f.id)) bad(k, "ids are lower-case letters and digits (saves store them)");

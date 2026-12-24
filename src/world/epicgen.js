@@ -273,7 +273,7 @@ export function buildWoods(key, x0, z0, size, under) {
 export function buildSolid(key, i, cell) {
     const { D, solids } = epicIsle(key), G = solids[i].parts, rough = D.solids[i].rough ?? 1, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (const g of G) for (const p of g.chain) for (let c = 0; c < 3; c++) { B[c] = Math.min(B[c], p[c] - p[3] - 5); B[c + 3] = Math.max(B[c + 3], p[c] + p[3] + 5); }
-    const S = D.seed + 811 + i * 7, big = Math.max(...G.map(g => g.chain[0][3])), K = big < 4 ? 0.5 : 7 + 0.35 * big * (rough < 1 ? 1 : 0.3), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
+    const S = D.seed + 811 + i * 7, big = Math.max(...G.map(g => g.chain[0][3])), K = D.solids[i].melt ?? (big < 4 ? 0.5 : 7 + 0.35 * big * (rough < 1 ? 1 : 0.3)), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
     const f = (x, y, z) => {
         let d = 1e9;
         for (const g of G) { const e = solidDist([g], x, y, z), h = clamp(0.5 + 0.5 * (e - d) / K, 0, 1); d = e + (d - e) * h - K * h * (1 - h); }
