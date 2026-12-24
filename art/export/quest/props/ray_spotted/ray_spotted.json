@@ -1,0 +1,118 @@
+{
+ "name": "ray_spotted",
+ "version": 1,
+ "family": "sights",
+ "what": "a spotted ray, 1.3 m across (nodes wing_L, wing_R)",
+ "frame": "glTF: +Y up, metres; the origin on the ground under the prop (flying animals: at the body); Unity (glTFast) mirrors X",
+ "height_m": 0.08,
+ "size_m": [
+  1.29,
+  0.125,
+  1.745
+ ],
+ "bounding_radius_m": 0.873,
+ "bounding_centre_gltf": [
+  0.0,
+  0.018,
+  -0.3775
+ ],
+ "footprint_radius_m": 1.25,
+ "bounds_gltf": {
+  "min": [
+   -0.645,
+   -0.0444,
+   -1.25
+  ],
+  "max": [
+   0.645,
+   0.0804,
+   0.4949
+  ]
+ },
+ "lods": [
+  {
+   "file": "ray_spotted_lod0.glb",
+   "node": "ray_spotted_LOD0",
+   "triangles": 804,
+   "vertices": 572,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ]
+  },
+  {
+   "file": "ray_spotted_lod1.glb",
+   "node": "ray_spotted_LOD1",
+   "triangles": 89,
+   "vertices": 81,
+   "materials": [
+    "props.Opaque"
+   ],
+   "child_nodes": [
+    "wing_L",
+    "wing_R"
+   ],
+   "share_of_lod0": 0.11
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 10,
+  "cull_m": 160,
+  "lod1_to_m": 160,
+  "note": "no impostor: the last LOD is drawn to the cull distance, then the prop is dropped (fade by density)"
+ },
+ "materials": {
+  "props.Opaque": {
+   "color": "../textures/props_color.png",
+   "normal": "../textures/props_normal.png",
+   "orm": "../textures/props_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1); it carries each part's colour and a baked contact shade near the ground",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "motion: x = weight 0 to 1 (wind sway or the animation's reach), y = phase 0 to 1 per part",
+  "normals": "smooth where vertices are shared; the cards lying on the ground point up"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2)",
+  "weight": 0.0,
+  "mode": "none"
+ },
+ "placement": {
+  "places": [
+   "water"
+  ],
+  "biomes": [
+   "tropical",
+   "temperate",
+   "boreal",
+   "arid",
+   "tundra"
+  ],
+  "per_100m2": 0.0,
+  "min_spacing_m": 1.0,
+  "align": "upright",
+  "contact_shade": true
+ },
+ "animation": "wing_L and wing_R beat slowly about glTF Z, 18 degrees; the origin is its middle",
+ "pivots_gltf": {
+  "wing_L": [
+   0.12,
+   0.01,
+   -0.0
+  ],
+  "wing_R": [
+   -0.12,
+   0.01,
+   -0.0
+  ]
+ }
+}

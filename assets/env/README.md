@@ -218,6 +218,44 @@ and checks as the islands' plants.
 - The game draws simple coloured shapes in their place until they load, or if they fail (`fallback` and `colour` in
   `KINDS`).
 
+## Trees of other outlines and sizes (`trees/`)
+
+Twenty-four trees made to differ in outline first: which one it is should be plain from its shadow alone. Built by
+`art/scripts/env_trees.py` into `art/blender/trees.blend` (run with `env_trees_run.py`: `build`, `sheet`, `web`, `quest`).
+They hold no pictures of their own: leaves and bark are the shared sets in `assets/env/` (`src/world/envkit.js` SETS).
+The shade of the crown (darker inside, underneath and towards the rim) is in the vertices. Their sizes in the game, and
+which stand together, are in `src/data/scenery.js` (STANDS, FORMS) and `src/data/biomes.js` (PLANTS `stands`).
+
+| file | height | where | LOD0 tris | LOD1 tris |
+|---|---|---|---:|---:|
+| tree_giant.glb | 44.7 m, a buttressed giant with a dome of boughs over everything else | rainforest | 2552 | 882 |
+| tree_umbrella.glb | 27.02 m, a bare trunk under a wide flat umbrella; pink blossom now and then | rainforest | 1600 | 540 |
+| tree_pole.glb | 24.89 m, a thin pole with a small tuft at the top | rainforest | 458 | 170 |
+| tree_vines.glb | 29.93 m, a tall narrow crown hung with creepers | rainforest | 1062 | 608 |
+| tree_forked.glb | 20.83 m, forks low into leaders with a clump each; yellow blossom now and then | rainforest | 1160 | 408 |
+| tree_tiered.glb | 21.45 m, level shelves of leaves with air between | rainforest | 2238 | 1374 |
+| tree_spreading.glb | 12.76 m, broader than tall, on heavy level limbs | rainforest, open ground | 2126 | 730 |
+| tree_leaning.glb | 16.41 m, leans, its crown to one side; white blossom now and then | rainforest, shores | 852 | 434 |
+| tree_fig.glb | 21.73 m, many hanging roots under a dense dome | rainforest | 2534 | 792 |
+| tree_stilt.glb | 12.33 m, stands on stilt roots | swamp | 650 | 316 |
+| tree_fern.glb | 6.55 m, a tree fern: a rosette of fronds | clearings, stream sides | 278 | 116 |
+| tree_young_a.glb | 10.45 m, a young tree, slender | clearings, edges | 326 | 90 |
+| tree_young_b.glb | 5.84 m, a young tree, low and round | clearings, edges | 246 | 90 |
+| tree_dead.glb | 19.4 m, a dead trunk with broken limbs | clearings, edges | 680 | 300 |
+| tree_oak_old.glb | 13.9 m, an old oak: short thick trunk, broader than tall | temperate | 2222 | 830 |
+| tree_oak_tall.glb | 25.75 m, a forest oak: long trunk, narrow high crown | temperate | 1142 | 558 |
+| tree_spruce_tall.glb | 32.15 m, a tall thin spire | boreal | 2564 | 400 |
+| tree_spruce_broken.glb | 18.35 m, its top broken off, boughs missing | boreal | 1934 | 374 |
+| tree_pine_flat.glb | 14.95 m, a wind-shaped pine with flat plates | temperate, boreal | 906 | 386 |
+| tree_pine_mast.glb | 29.74 m, a long bare mast with a small crown | temperate, boreal | 810 | 428 |
+| tree_birch_clump.glb | 13.73 m, several stems from one foot | temperate, boreal | 1368 | 504 |
+| tree_birch_weeping.glb | 21.1 m, long hanging twigs | boreal | 1196 | 534 |
+| tree_acacia_low.glb | 5.89 m, low, wide and many-stemmed | arid | 792 | 324 |
+| tree_acacia_tall.glb | 14.71 m, tall, in two storeys | arid | 1200 | 596 |
+
+The rainforest tree, the broadleaf and the oak have the same trunks, sizes and outlines as before, with smaller leaves and the
+same shade in the crown (`RELEAF` in `env_trees.py`).
+
 ## Rocks: `rocks/` (3.5 MB)
 
 | file | size (w × h × d) | LOD0 tris | LOD1 tris |

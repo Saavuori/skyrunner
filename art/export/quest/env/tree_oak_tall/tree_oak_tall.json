@@ -1,0 +1,119 @@
+{
+ "name": "tree_oak_tall",
+ "version": 1,
+ "kind": "tree",
+ "what": "a forest oak: tall and straight, a narrow high crown, 26 m",
+ "biomes": [
+  "temperate"
+ ],
+ "habitat": "forest",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 25.787,
+ "bounding_radius_m": 13.621,
+ "bounding_centre_gltf": [
+  0.002,
+  12.639,
+  0.038
+ ],
+ "footprint_radius_m": 6.396,
+ "bounds_gltf": {
+  "min": [
+   -5.755,
+   -0.509,
+   -5.429
+  ],
+  "max": [
+   5.76,
+   25.787,
+   5.504
+  ]
+ },
+ "lods": [
+  {
+   "file": "tree_oak_tall_lod0.glb",
+   "node": "tree_oak_tall_LOD0",
+   "triangles": 1142,
+   "vertices": 1784,
+   "materials": [
+    "trees.Bark",
+    "trees.North"
+   ]
+  },
+  {
+   "file": "tree_oak_tall_lod1.glb",
+   "node": "tree_oak_tall_LOD1",
+   "triangles": 558,
+   "vertices": 840,
+   "materials": [
+    "trees.Bark",
+    "trees.North"
+   ],
+   "share_of_lod0": 0.49
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 56,
+  "lod1_to_m": 168,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "trees.Bark": {
+   "color": "../textures/bark_trees_color.png",
+   "normal": "../textures/bark_trees_normal.png",
+   "orm": "../textures/bark_trees_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "trees.North": {
+   "color": "../textures/leaf_north_color.png",
+   "normal": "../textures/leaf_north_normal.png",
+   "orm": "../textures/leaf_north_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "tree_oak_tall_impostor.png",
+  "normal": "tree_oak_tall_impostor_normal.png",
+  "top": "tree_oak_tall_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 26.56,
+  "quad_height_m": 26.56,
+  "plant_top_m": 25.79,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 26.56,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   71.2,
+   88.6,
+   35.3
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

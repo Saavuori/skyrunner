@@ -85,9 +85,9 @@ export const LAYOUT = { across: [140, 260], along: [-160, 160], spacing: [16, 26
 //   pad: the levelled ground round it: ends m beyond each end, side m beyond the edge away from the buildings,
 //   apron m beyond the edge on their side; blend: the metres over which the levelled ground meets the land
 //   clear: the plants are kept this far (m) from the levelled ground, and approach × the strip's half width either side
-//   of the extended centre line for `approach` m beyond each end
+//   of the extended centre line for `approach` m beyond each end (`approachTall` for one over `tall` m high)
 export const STRIP = { step: 15, samples: 9, width: 40, wind: 2.5, maxCut: 22, maxSlope: 0.02, minElev: 2.5,
-    pad: { ends: 60, side: 30, apron: 110 }, blend: 140, clear: 12, approach: 600, approachW: 3 };
+    pad: { ends: 60, side: 30, apron: 110 }, blend: 140, clear: 12, approach: 600, approachTall: 1100, tall: 26, approachW: 3 };
 // The strip's prevailing wind: the climate's wind there (src/data/geo.js CLIMATE) times share, within [min, max] m/s
 export const WIND = { share: 0.55, min: 1.5, max: 6.5 };
 

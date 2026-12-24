@@ -81,7 +81,16 @@ the Stone Choir's rows, hours and notes
 an animal far off is still a whole animal
 the land map is the same in whatever order it is asked for, and handed over whole
 the Blank has rock, scree, grass and forest, walls of rock and soft flats
+the Blank's ground is nowhere broken
 trees keep off the rock, and fallen stones off the strips and the herds' places
+an old save comes out standing on its strip, on every kind of ground
+the Blank's high meadow can be landed on and left again
+the sea's animals live in the same places for everyone, in water deep enough and off the land
+whoever flies out from Home Key meets dolphins, five minutes over whales' water show a whale, and none strands
+no part of a whale is up within 30 m of an aircraft on the water or a boat
+dolphins come to what floats, never touch it, leap well off and clear the way of a take-off
+dolphins keep apart from each other and swim without shaking
+dolphins by a flying boat at rest breathe where its pilot sees them
 the great animals keep their feet: no sliding, drowning or climbing in a quarter of an hour
 the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited
 the plains have thickets and lone trees, off the trails and out of the herds' way
@@ -283,6 +292,7 @@ the bushes and saplings sway by their wind channel
 the scenery is the same every time
 the scenery draws in a fixed number of batches
 the impostors look like their models
+a tree far away is as bright as it is near
 the ground cover keeps to its rules
 the ground cover is the same every time
 the meadow's flowers stand in drifts of one kind, the reeds by the water
@@ -305,6 +315,14 @@ The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden
 Veilcrown is drawn: a silhouette from home, the whole island close by
 the add-ons load and the post effects render on WebGPU
 models load on WebGPU (Draco, meshopt, KTX2, WebP)
+the places to come upon stand on their ground, clear of the strips, the ways in and the herds
+nobody is shut in or out of an old house
+the plants make way for the places, and nothing else on the islands moves
+the shores' animals keep to the shore and to the ground
+the places and animals keep to their triangles and draws
+the places are drawn: fine only near, and the crabs are out
+an aircraft that flies into an old house crashes
+without their file the places are neither seen nor solid
 free flying is the game as it opens, with every aircraft to pick on a new save
 every ordinary island is a place to start, and no hidden one is named
 aircraft take off and land in free flying

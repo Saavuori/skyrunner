@@ -19,12 +19,15 @@ import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
 import { seenOn } from "./life/creatures.js";
 import { epicAt, epicSolid, epicWater } from "./world/epic.js";
+import { sightHit } from "./world/sights.js";
+import { SL } from "./world/sightland.js";
 import { seaRing } from "./render/sea.js";
 import { syncSea } from "./world/seastate.js";
 import { WHEELS, wheelAt, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, cycleFlaps, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
+import { seaLifeAt } from "./life/opensea.js";
 
 // ---------- per-frame game logic ----------
 export let hinted = -1, offMsgT = 0, brakeHinted = false, runT = 0;
@@ -134,12 +137,17 @@ function flightStep(h) {
     if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
-    if (state === "fly" && atHome()) overIsle();
+    if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
 }
 // Over an authored island (world/epic.js): the rock that isn't in the ground's height (arches, roofs, overhangs), met by the
 // nose, the wing tips, the tail and the fin; and the lakes and rivers, which are no more a runway than the sea is
 const HULL = [[0, 0, -3.2], [-5.4, 0.9, -0.6], [5.4, 0.9, -0.6], [0, 0.4, 4], [0, 1.6, 0]].map(p => new V3(...p)), _h = new V3();
+// the old houses, towers and wrecks (world/sights.js): as solid as they look, once they are there to be seen
+function intoSights() {
+    if (!sightHit(st.pos.x, st.pos.y, st.pos.z, 7)) return;
+    for (const p of HULL) { _h.copy(p).applyQuaternion(st.q).add(st.pos); const T = sightHit(_h.x, _h.y, _h.z, 0.15); if (T) return crash("Flew into " + T.P.name[0].toLowerCase() + T.P.name.slice(1), "It had stood there quietly for years."); }
+}
 function overIsle() {
     const e = epicAt(st.pos.x, st.pos.z);
     if (!e) return;
@@ -152,6 +160,18 @@ function overIsle() {
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
     if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. " + (FREE ? "The Tide Runner could have landed here; on wheels only the land will do." : "Fit floats and you could land here; on wheels only the airstrips are safe."));
 }
+// A dolphin or a whale (life/opensea.js) is as solid as any animal: flown into, it ends the flight, and the animal swims on;
+// met slowly on the water it only pushes the aircraft aside
+function metAtSea(dt) {
+    if (st.pos.y > 25) return;
+    for (const p of HULL) {
+        _h.copy(p).applyQuaternion(st.q).add(st.pos); const a = seaLifeAt(_h.x, _h.y, _h.z, 0.3); if (!a) continue;
+        const whale = a.k.whale, V = st.vel.length();
+        if (V > (whale ? 10 : 16)) return crash(whale ? "Flew into a whale" : "Flew into a dolphin", whale ? "It hardly noticed, and dived. The aircraft is another matter: give a whale at the surface room, above all when it may jump." : "It is unhurt and off with the others. Pass over them a little higher.");
+        const l = Math.hypot(st.pos.x - a.wx, st.pos.z - a.wz) || 1, k = (whale ? 2.5 : 0.8) * dt;
+        st.vel.x += (st.pos.x - a.wx) / l * k; st.vel.z += (st.pos.z - a.wz) / l * k; return;
+    }
+}
 export function gameTick(dt) {
     readControls(dt);
     // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
@@ -162,6 +182,7 @@ export function gameTick(dt) {
     syncSea(wind, wx.kind, wx.gust);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
     if (SP.jet && state === "fly") wheelsStep(dt);
+    if (state === "fly") metAtSea(dt);
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
