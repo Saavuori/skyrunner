@@ -15,7 +15,7 @@ export default {
     ],
     wind: { from: 200, spd: 1.6 },
     solids: [], mists: [],
-    woods: { slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, glades: [], groves: [] },
+    woods: { slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
     finds: [
         { id: "knoll", name: "The Dry Isle", at: [-820, 540], how: "near", r: 260, agl: 120, coins: 60, hint: "One rock stands in the middle of the plain, with something tall and green on it.", text: "Cactuses, the oldest of them planted by nobody some nine hundred years ago. There are sea shells in the rock between them. It has been an island all along, only the sea has gone out for a while." },
         { id: "line", name: "Two Suns", at: [0, -400], how: "near", r: 900, agl: 25, coins: 80, hint: "Fly low over the wet side when the sun is low, and count.", text: "Half way across there is neither up nor down, only two skies with a thin line between them. A pilot who was asked later which one he had been in said: the upper, mostly." },
@@ -27,6 +27,9 @@ export default {
     complete: { coins: 400, text: "All six. Beneath the blank pages lies a chart of these islands. It has every one of them on it, and a pencil line that joins them, and at the end of it a small drawing of a hut with its lamp on." },
     props: [],
     life: [
+        // (still: things that never move, made by the headset game itself; line: each so far from the one before)
+        { model: "cactus", n: 90, at: [-820, 540], r: 150, move: "still" }, { model: "cactus", n: 9, at: [-560, 700], r: 45, move: "still", size: 0.8 },
+        { model: "salt_ring", n: 1, at: [1650, -1180], r: 1, move: "still" }, { model: "salt_room", n: 1, at: [-2250, -1500], r: 1, move: "still" },
         { model: "flamingo", n: 44, at: [-1500, 2050], r: 210, move: "stand", where: "open" },
         { model: "flamingo", n: 14, at: [-900, 2250], r: 90, move: "stand", where: "open" },
     ],

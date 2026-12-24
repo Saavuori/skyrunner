@@ -3,7 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { clearOfStrips, epicIsle, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -156,7 +156,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const wl = C.water(x, z);
         if (wl !== null && h < wl + 0.2) continue;
         const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
-        if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
+        if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && (!W.green || greenAt(C, x, z) > 0.4) && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
         else if (r < d) {
             let giants = W.giants;
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];

@@ -425,11 +425,11 @@ export const OPS = {
             if (k <= 0) return h;
             const u = c.x * ux + c.z * uz, v = c.x * uz - c.z * ux;
             // where a dune is low it walks faster: its ends run ahead of its middle
-            const a = smooth(-0.4, 0.34, gnoise(v / 640, u / 1500, S) + 0.12 * gnoise(v / 210, u / 600, S + 1));
-            const f = u / o.len - 0.85 * a + 0.5 * gnoise(v / 2100, u / 2600, S + 2), t = f - Math.floor(f);
-            const y = t < 0.74 ? smooth(0.04, 0.95, t / 0.74) * 0.75 + 0.25 * t / 0.74 : 1 - smooth(-0.12, 1, (t - 0.74) / 0.26), e = 1 - smooth(-0.12, 1, 0);
+            const a = smooth(-0.6, 0.6, gnoise((v + 0.35 * u) / 900, (u - 0.35 * v) / 1300, S) + 0.12 * gnoise((v - 0.5 * u) / 330, (u + 0.5 * v) / 500, S + 1));
+            const f = u / o.len - 0.95 * a + 0.5 * gnoise(v / 2100, u / 2600, S + 2), t = f - Math.floor(f);
+            const y = t < 0.8 ? smooth(0.04, 0.95, t / 0.8) * 0.75 + 0.25 * t / 0.8 : 1 - smooth(-0.12, 1, (t - 0.8) / 0.2), e = 1 - smooth(-0.12, 1, 0);
             const fine = 0.35 * gnoise(c.x / 26, c.z / 26, S + 3) + 7 * smooth(-0.05, 0.42, gnoise(c.x / 260, c.z / 260, S + 4));   // (and low saddles that part the hollows)
-            return h + k * (o.high * (0.3 + 0.7 * a) * (t < 0.74 ? y * e : y) + fine);
+            return h + k * (o.high * (0.3 + 0.7 * a) * (t < 0.8 ? y * e : y) + fine);
         };
     },
     plate(o) {
@@ -691,10 +691,16 @@ export function epicSolid(e, x, y, z) {
 // ---------- what grows, and what the ground is made of ----------
 // How thick the forest stands at (x, z) from the island's middle, on ground h m up whose normal rises ny: 0 none to 1
 // closed canopy. The scatter (world/epicgen.js) places trees by it, and the far ground is drawn as canopy by it.
+// Where plants grow at all: woods.green [x, z, from, wide] (x, z: the way to the green side, of length 1; from: how many metres that way it
+// begins, wide: over how many more), or everywhere.
+export function greenAt(C, x, z) {
+    const G = C.D.woods.green; return G ? smooth(G[2], G[2] + G[3], x * G[0] + z * G[1] + 350 * gnoise(x / 420, z / 420, C.D.seed + 611)) : 1;
+}
 export function woodsAt(C, x, z, h, ny) {
     const W = C.D.woods, S = C.D.seed + 601;
     if (h < 1.4) return 0;
     let d = smooth(W.slope[1], W.slope[0], ny) * smooth(W.line[1], W.line[0], h + 60 * gnoise(x / 300, z / 300, S)) * smooth(1.4, 4, h);
+    if (W.green) d *= greenAt(C, x, z);
     if (d <= 0) return 0;
     // the rivers' banks are open
     for (const r of C.rivers) { const B = r.P.box; if (x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); d *= smooth(q.w + 5, q.w + 24, q.d); }
