@@ -91,7 +91,7 @@ export const STRIP_LOOK = {
 // imp: the impostor's colour gain (linear R, G, B). The impostor pictures are the plants' plain albedo (no occlusion),
 //   brighter than the model lit in the game, whose leaves shade each other; these bring each one to its model's mean
 //   colour at the switch distance on High (measured with __sky.plantMatch(); the tests hold them to it).
-// impFlat: the same where the impostors aren't lit by their normal pictures (Balanced), but by one normal leaning up,
+// impFlat: the same where the impostors aren't lit by their normal pictures (Balanced), but by a crown half round and leaning up,
 //   which lights them more evenly (measured the same way on Balanced).
 // flower: now and then one stands in flower (BLOOM: what share of them; the colours are what its leaves' own are multiplied by).
 export const PLANTS = {

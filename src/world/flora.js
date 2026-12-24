@@ -1,15 +1,15 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, dot, float, int, length, max, min, mix, normalize, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
-import { SHADOWS, lightU } from "../render/sky.js";
+import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
 import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
-import { IMPOSTOR_GAIN, TREE_TINTS } from "../data/surfaces.js";
+import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 
 // ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
 // Every plant of every island built is in one list per island (world/scatter.js placed them). Near the camera they are
@@ -206,7 +206,8 @@ export function impostorMaterial(arr, nArr, U) {
     m.colorNode = vec4(look.rgb.mul(uGain).mul(vL ? mix(vec3(vL.w), vL.xyz, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
     // (in the shadow of the hills it doesn't)
-    m.emissiveNode = leafGlow(0.3).mul(inLandLight(m, C, false, true));
+    const sunny = inLandLight(m, C, false, true);
+    m.emissiveNode = leafGlow(0.3).mul(sunny);
     m.opacityNode = look.a;
     const toCamN = vec3(v.x, 0, v.y);
     if (nArr) {
@@ -218,7 +219,17 @@ export function impostorMaterial(arr, nArr, U) {
     } else {
         // Balanced: a canopy is lit mostly from above: the normal leans only a little towards the camera, or a tree
         // with the sun behind it would go black against the sky
-        const nW = normalize(vec3(v.x.mul(0.35), 1, v.y.mul(0.35)));
+        let nW = normalize(vec3(v.x.mul(0.35), 1, v.y.mul(0.35)));
+        if (LOOK_NEW) {
+            // That alone is right at one hour only: a flat mirror of the blue sky above, and dark when the sun is low. So the
+            // crown is half round too (by the place on the card: no picture to read), the sun comes through its far side as
+            // through the models' leaves, and it mirrors half as much, its leaves facing every way
+            const b = uniformArray(arr.userData.box, "vec2").element(int(aQ.x.add(0.5))), x = varying(at.x.div(b.x)), y = varying(at.y.div(b.y).sub(0.5).mul(1.6));
+            nW = normalize(nW.add(normalize(vec3(v.y, 0, v.x.negate()).mul(x).add(vec3(0, y, 0)).add(toCamN.mul(0.6)))));
+            m.emissiveNode = m.emissiveNode.add(throughLeaf(nW, LEAF_THROUGH).mul(diffuseColor.rgb).mul(sunny));
+            const was = m.setupSpecular;
+            m.setupSpecular = function () { was.call(this); for (const s of [specularColor, specularColorBlended]) s.assign(s.mul(0.5)); specularF90.assign(0.5); };
+        }
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     }
     return m;

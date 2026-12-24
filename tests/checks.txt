@@ -334,6 +334,7 @@ the ground cover grows on the generated land and stays within its caps
 a phone's frame stays within its object budget
 Balanced draws the test area with the small scans
 Balanced fetches the small ground textures
+on Balanced too the impostors look like their models, morning and evening
 without the scenery files the procedural islands stay
 models load on WebGL2 (Draco, meshopt, KTX2, WebP)
 the loading screen gives up on late and broken files
