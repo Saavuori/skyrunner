@@ -6,6 +6,7 @@ import { inCraftLight } from "../render/landlight.js";
 import { foldTurn } from "./boat.js";
 import { isJet } from "./jet.js";
 import { frameOf } from "./frame.js";
+import { AC } from "../progress.js";
 
 // ---------- the authored aircraft: a glTF model made in Blender (assets/aircraft/, its README is the contract) ----------
 // rigFrom(gltf) gets a loaded model ready to fly once (materials, shadows, the instrument panel, the glass, light
@@ -83,19 +84,22 @@ function rigOf(root, gltf, lod, id) {
     const TYRE = frameOf(id).tyre ?? TYRE_BOTTOM;
     const R = { id, root, lod, n, gltf, bladeMats: gltf.userData.bladeMats, surf: {}, props: [], gear: [], ups: [], lights: {}, missing: [] };
     for (const [k, name] of Object.entries(SURFACES)) { R.surf[k] = n[name]; if (!n[name]) R.missing.push(name); else n[name].userData.moves = true; }
-    // propellers (a jet has none): one in the nose, or two on the twin turning opposite ways (its right one is mirrored)
-    const props = isJet(id) ? [] : n.Prop ? [[n.Prop, 1, n.Spinner, ""]] : [[n.PropL, 1, n.SpinnerL, "L"], [n.PropR, -1, n.SpinnerR, "R"]];
+    // propellers (a jet has none): one in the nose, or two on the twin turning opposite ways (its right one is mirrored), four on the freighter
+    const props = isJet(id) ? [] : n.Prop ? [[n.Prop, 1, n.Spinner, ""]] : [[n.PropL, 1, n.SpinnerL, "L"], [n.PropR, -1, n.SpinnerR, "R"], ...n.PropL2 ? [[n.PropL2, 1, n.SpinnerL2, "L2"], [n.PropR2, -1, n.SpinnerR2, "R2"]] : []];
     for (const [node, dir, spinner, side] of props) {
         if (!node) { R.missing.push("Prop" + side); continue; }
         const named = k => node.children.find(c => (c.userData.src || c.name) === k);
-        const sets = [named("Blades"), ...[1, 2, 3, 4, 5].map(i => named("Blades_" + i))];
-        if (sets.some(s => !s)) R.missing.push(`Prop${side} blade sets`);
+        const sets = [named("Blades") || named("Blades" + side), ...[1, 2, 3, 4, 5].map(i => named("Blades_" + i))];
+        // (one that takes no propeller upgrades has only the blades it was made with)
+        const one = AC[id] && (AC[id].without || []).includes("eff");
+        if (one ? !sets[0] : sets.some(s => !s)) R.missing.push(`Prop${side} blade sets`);
         node.userData.moves = true;
         // the disc is as big as the blades reach
-        const box = new THREE.Box3().setFromObject(sets[0] || node, true), r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 || 0.9;
+        const box = new THREE.Box3().setFromObject(sets[0] || node, true), fold = [sets[0], named("Blades2")].filter(o => o && o.userData.fold), r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / (fold.length ? 1 : 2) + (fold.length ? Math.abs(sets[0].position.x) : 0) || 0.9;
         let disc = root.children.find(c => c.userData.disc === side);
         if (!disc) { disc = new THREE.Mesh(new THREE.CircleGeometry(r, 40), discMat); disc.position.copy(node.position); disc.position.z -= 0.02; disc.userData = { live: true, disc: side }; disc.castShadow = false; root.add(disc); }
-        R.props.push({ node, dir, sets, spinner, side, disc, r });
+        for (const o of fold) o.userData.moves = true;
+        R.props.push({ node, dir, sets, spinner, side, disc, r, fold });
     }
     for (const [g, w, l, side] of GEAR) {
         const node = n[g], wheel = n[w];
@@ -111,7 +115,7 @@ function rigOf(root, gltf, lod, id) {
     R.wrud = n.WaterRudder && n.WaterRudder.userData.fold ? n.WaterRudder : null;
     R.wings = [n.WingR, n.WingL].filter(o => o && o.userData.fold);
     // the cockpit's controls, where they are nodes of their own: they move as the pilot's hands and feet would move them
-    R.sticks = [n.StickL, n.StickR].filter(Boolean); R.pedals = ["PedalLL", "PedalRL", "PedalLR", "PedalRR"].map(k => n[k]).filter(Boolean);
+    R.sticks = [n.StickL, n.StickR].filter(Boolean); R.pedals = ["PedalLL", "PedalRL", "PedalLR", "PedalRR"].filter(k => n[k]).map(k => { n[k].userData.foot = k.endsWith("L") ? 1 : -1; return n[k]; });
     R.lever = n.Throttle || null; R.wlever = n.WheelLever || null; R.flever = n.FlapLever || null; R.blever = n.BrakeLever || null;
     for (const o of [...R.wells, ...R.wings, ...R.sticks, ...R.pedals, ...[R.wrud, R.lever, R.wlever, R.flever, R.blever].filter(Boolean)]) o.userData.moves = true;
     if (R.wrud) R.wrud.rotation.order = "YXZ";
@@ -165,7 +169,7 @@ export function dressRig(R, lv) {
         if (eff) shown.filter(u => u.upg === "engine" && u.part === sp).forEach(u => u.node.visible = false);
         if (p.spinner) p.spinner.visible = !shown.some(u => u.part === sp && u.node.visible);
         // the blade set for the propeller level
-        const k = Math.min(lv.eff || 0, p.sets.length - 1);
+        const k = p.sets[1] ? Math.min(lv.eff || 0, p.sets.length - 1) : 0;
         p.sets.forEach((s, i) => { if (s) s.visible = i === k; });
     }
     // gear: sturdier or chrome legs replace the plain ones; bigger tyres (level 1 and up) keep their bottoms where they were
@@ -193,6 +197,9 @@ export function dressRig(R, lv) {
 // lamps (landing and taxi light glow, 0..1) }; a flying boat's gear (1 down, 0 folded), wrud (the water rudder, 1 down) and
 // fold (the wings, 1 folded)
 const _fq = new THREE.Quaternion();
+// a motor glider's propeller, folding (furl 0 turning .. 1 away): stopped with its blades level, then the blades laid back
+export const furled = f => { const e = Math.max(0, Math.min(1, (f - 0.3) / 0.7)); return e * e * (3 - 2 * e); };
+export const furlTo = (a, f) => a + (Math.round(a / Math.PI) * Math.PI - a) * Math.min(1, f / 0.3);
 export function poseRig(R, p, dt) {
     const S = R.surf;
     if (S.flapL) S.flapL.rotation.x = p.flap; if (S.flapR) S.flapR.rotation.x = p.flap;
@@ -217,11 +224,11 @@ export function poseRig(R, p, dt) {
     if (R.wrud) { const d = p.wrud || 0; R.wrud.rotation.x = R.wrud.userData.fold[0] * (1 - d); R.wrud.rotation.y = p.rud * 1.2 * d; }
     for (const w of R.wings) w.quaternion.copy(foldTurn(_fq, w.userData.fold, p.fold || 0));
     for (const s of R.sticks) s.rotation.set(-0.5 * p.elev, 0, -0.45 * (p.ailL - p.ailR) / 2);
-    R.pedals.forEach((s, i) => { s.rotation.x = (i < 2 ? 1 : -1) * 0.35 * p.rud; });
+    for (const s of R.pedals) s.rotation.x = s.userData.foot * 0.35 * p.rud;
     if (R.lever) R.lever.rotation.x = 0.35 - 0.8 * (p.thr || 0);
     if (R.flever) R.flever.rotation.x = 0.35 - 0.7 * (1 - Math.min(1, Math.abs(p.flap) / 0.6)); if (R.blever) R.blever.rotation.x = -0.35 + 0.7 * (p.brk || 0);
     if (R.wlever) R.wlever.rotation.x = 0.7 * (1 - (p.gear ?? 1));
-    for (const q of R.props) q.node.rotation.z += q.dir * p.spin * dt;
+    for (const q of R.props) { q.node.rotation.z = p.furl > 0 ? furlTo(q.node.rotation.z, p.furl) : q.node.rotation.z + q.dir * p.spin * dt; for (const o of q.fold) o.quaternion.copy(foldTurn(_fq, o.userData.fold, furled(p.furl || 0))); }
     const op = 1 - p.blur * 0.88;
     for (const m of R.bladeMats) m.opacity = op;
     const G = R.glow;

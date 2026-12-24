@@ -21,6 +21,61 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The Haul Runner: a freighter with four engines (24 December 2026)
+
+A big aeroplane that is heavy and steady and still lands on grass, free to choose: 139 kt, about 1,680 ft/min, off the ground in
+150 m (160 on grass), stopped in 171 m on a hard strip, 201 on gravel and 225 on grass.
+
+- **Heavy:** four times the Island Runner's push from the side (`air.bulk`), stiffer legs and slower to turn (`body.legs`): 29 to 36
+  degrees of roll a second, 2.1 g with the stick full back. Held in the stall it sinks with its wings level. The other aircraft fly
+  as before.
+- **Every strip of the first islands takes it,** the two grass ones (483 and 345 m) too: landed and taken off again in the
+  flight model on each.
+- Its own model, 24 m across: a round body with a high wing, four engines, a tall tail, twin wheels in pods, a flight deck with two
+  seats and a dial for each engine, a hold with folding seats and crates, and a ramp (kept shut here; the headset game lets it down). The cameras stand further off for it (`frame.js` `far`).
+- Tests: `tests/haul.js`.
+
+## The Wind Runner: a motor glider (23 December 2026)
+
+Long narrow wings, a small engine, and air that rises. Glides 34 to 1 at 47 kt, sinks 0.7 m/s; about 1,600 ft/min under power; off
+the ground in 95 m, stopped in 145 m.
+
+- **Sailing** (`aircraft.js` `sail`): with the throttle shut in the air the engine stops after 1.5 s and the propeller folds
+  away in 1.5 more; with it open again there is full power in about 4.5 s.
+- **Rising air** (`src/data/lift.js`, `src/flight/lift.js`): along slopes that face the wind (a still day counts as a light
+  breeze) and under the cumulus. Pure functions in the project's own maths; only an aircraft with `sail` feels it.
+- Its own model, its blades on hinges (`Blades`, `Blades2` with `fold`), and a climb dial fine enough to find rising air by.
+- **Its flaps and air brakes work themselves too** (`src/ui/auto.js`): sailing it stays clean; with the engine off and in line with a runway they come out as much as it is too high or too fast for it.
+- Tests: `tests/wind.js`.
+
+## The Swift Runner: a racer with one big engine (23 December 2026)
+
+The fastest of the propeller aircraft, free to choose: 220 kt (the Island Runner 126, the Jet Runner 272), about 3,400 ft/min, off the
+ground in 138 m, stopped in about 220 m on a hard strip and 260 m on gravel.
+
+- **Steady at speed:** its tail trims itself (`air.level`), so that it flies on with the stick let go at any speed instead of
+  pulling up; full back is about 4.5 g. The other aircraft fly as before.
+- **Folding wheels** on an aircraft that is not a jet (`body.wheels`): away above 50 m/s, out again below 46 or near the ground.
+- Its own model: a long nose with six short pipes a side, a clear canopy in front of a high back, tapered wings, green and cream.
+  The eye sees 10 degrees down over the nose. Under the dials a bare shelf waits for working buttons.
+- The airspeed dial and the climb dial take their scales from the aircraft (`plane/frame.js`).
+- Tests: `tests/swift.js`.
+
+## The Loop Runner: an open aerobatic biplane (23 December 2026)
+
+A small biplane for one, free to choose like the others: 119 kt flat out, about 2,450 ft/min, off the ground in 83 m.
+
+- **Aerobatics:** 198 degrees of roll a second at 87 kt and 239 at 113 (milder when slow, so that a clumsy turn does not roll over),
+  4.8 g at the most, a loop from level flight in 9 s, an engine that runs inverted.
+- **It spins when asked** (stick back, rudder over, slow) and stops in under a second when let go; then the tail brings the nose
+  up at up to 3.5 g. 8 s later it is about 130 m lower in Pilot, 60 m in Arcade. The other aircraft have no spin.
+- An aircraft may now have `air` (how its wings answer) and `body` (its wheels and hard points) of its own in `data/aircraft.js`;
+  without them everything flies as before.
+- Its own model, a g meter on the panel, loud wind round the head in the open seat. Nothing stands in the view ahead: the windscreen
+  ends below the line of sight and the upper wing begins 22 degrees above it.
+- `plane/likeness.js` makes the plain shape shown until a model has loaded, from one table entry an aircraft.
+- Tests: `tests/loop.js` (also on its own: `node tests/loop.js`).
+
 ## A new name: Farwing: Lost Islands (24 December 2026)
 
 Sky Runner is now **Farwing: Lost Islands**, Farwing for short, here and on the headset.

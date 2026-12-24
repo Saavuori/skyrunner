@@ -11,9 +11,9 @@ import { foldTurn } from "./boat.js";
 export const jetBody = new THREE.Group();
 jetBody.visible = false; plane.add(jetBody);
 export const isJet = id => !!(AC[id] && AC[id].jet);
-const J = { cream: phys("#efe9da"), navy: phys("#17324d"), coral: phys("#ec6a3a"), dark: std("#15181b", 0.8), seat: std("#7a5a40", 0.8), glass: new THREE.MeshPhysicalMaterial({ color: lin("#26343a"), transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
+export const J = { cream: phys("#efe9da"), navy: phys("#17324d"), coral: phys("#ec6a3a"), dark: std("#15181b", 0.8), seat: std("#7a5a40", 0.8), glass: new THREE.MeshPhysicalMaterial({ color: lin("#26343a"), transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
 // rings of points joined into a skin
-function skin(rows, m, parent = jetBody) {
+export function skin(rows, m, parent = jetBody) {
     const pos = [], idx = [], n = rows[0].length;
     for (const r of rows) for (const p of r) pos.push(...p);
     for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1; idx.push(a, a + n, b, b, a + n, b + n); }
@@ -22,16 +22,16 @@ function skin(rows, m, parent = jetBody) {
 }
 // the body's stations: z, half width, bottom, the sill (the widest there), top without the canopy
 const S = [[-3.78, 0.03, -0.31, -0.25, -0.21], [-3.5, 0.2, -0.47, -0.2, -0.05], [-2.9, 0.38, -0.57, -0.07, 0.09], [-2.2, 0.57, -0.61, 0.1, 0.16], [-1.4, 0.68, -0.625, 0.18, 0.2], [-0.6, 0.71, -0.62, 0.21, 0.23], [0.2, 0.66, -0.59, 0.24, 0.72], [1, 0.54, -0.52, 0.26, 0.6], [2, 0.37, -0.37, 0.28, 0.54], [3, 0.24, -0.18, 0.27, 0.42], [3.72, 0.19, -0.07, 0.24, 0.32]];
-const arc = (z, w, y0, y1, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return [w * Math.cos(a), y0 + (y1 - y0) * Math.abs(Math.sin(a)), z]; });
+export const arc = (z, w, y0, y1, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return [w * Math.cos(a), y0 + (y1 - y0) * Math.abs(Math.sin(a)), z]; });
 skin(S.map(([z, w, b, s]) => arc(z, w, s, b, Math.PI, 0, 17)), J.cream);
 skin(S.map(([z, w, , s, t]) => arc(z, w, s, t, 0, Math.PI, 13)), J.cream);
 skin([[-2.45, 0.02, 0.2, 0.21], [-2.1, 0.55, 0.13, 0.5], [-1.7, 0.62, 0.17, 0.79], [-1.1, 0.67, 0.2, 1], [-0.6, 0.68, 0.21, 1], [-0.1, 0.66, 0.23, 0.9], [0.4, 0.45, 0.3, 0.68]].map(([z, w, s, t]) => arc(z, w, s, t, 0, Math.PI, 15)), J.glass);
 skin([[0.35, 0.29, 0.66, 0.98], [0.8, 0.31, 0.6, 1.03], [1.4, 0.26, 0.52, 0.95], [2.1, 0.15, 0.5, 0.8], [2.9, 0.05, 0.4, 0.69]].map(([z, w, s, t]) => arc(z, w, s, t, 0, Math.PI, 11)), J.navy);
 { const m = mesh(new THREE.CircleGeometry(1, 20).scale(0.27, 0.14, 1).rotateY(Math.PI), J.dark, jetBody); m.position.set(0, 0.83, 0.37); }
 { const n = mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.26, 18).rotateX(-Math.PI / 2), J.dark, jetBody); n.position.set(0, 0.125, 3.82); }
-const slab = (parent, w, h, d, m, x = 0, y = 0, z = 0) => { const o = mesh(new THREE.BoxGeometry(w, h, d), m, parent); o.position.set(x, y, z); return o; };
+export const slab = (parent, w, h, d, m, x = 0, y = 0, z = 0) => { const o = mesh(new THREE.BoxGeometry(w, h, d), m, parent); o.position.set(x, y, z); return o; };
 // a flat panel with a little thickness from its outline [x, z] and heights y(x)
-function sheet(pts, y, th, m, parent = jetBody) { const mid = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]), pos = []; for (const s of [1, -1]) pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], tri = [[mid[0], y(mid[0]) + s * th, mid[1]], [p[0], y(p[0]) + s * th * 0.2, p[1]], [q[0], y(q[0]) + s * th * 0.2, q[1]]]; const up = (tri[1][2] - tri[0][2]) * (tri[2][0] - tri[0][0]) - (tri[1][0] - tri[0][0]) * (tri[2][2] - tri[0][2]) > 0; if (up !== s > 0) tri.reverse(); for (const v of tri) pos.push(...v); }); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return mesh(g, m, parent); }
+export function sheet(pts, y, th, m, parent = jetBody) { const mid = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]), pos = []; for (const s of [1, -1]) pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], tri = [[mid[0], y(mid[0]) + s * th, mid[1]], [p[0], y(p[0]) + s * th * 0.2, p[1]], [q[0], y(q[0]) + s * th * 0.2, q[1]]]; const up = (tri[1][2] - tri[0][2]) * (tri[2][0] - tri[0][0]) - (tri[1][0] - tri[0][0]) * (tri[2][2] - tri[0][2]) > 0; if (up !== s > 0) tri.reverse(); for (const v of tri) pos.push(...v); }); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return mesh(g, m, parent); }
 export const JET = { gear: [] };
 const wy = x => { x = Math.abs(x); return -0.42 + 0.045 * x + 0.032 * Math.max(0, x - 2.6) ** 2 + (x > 4.22 ? 0.2 * ((x - 4.22) / 0.58) ** 2 : 0); };
 for (const sd of [1, -1]) {

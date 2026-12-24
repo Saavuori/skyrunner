@@ -2101,7 +2101,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const ac = await page.evaluate(async () => {
         const s = window.__sky, out = {}, keep = s.save.plane, V = s.st.pos.constructor;
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
-        for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"]) {
             await s.wantModels(id);
             const R = s.rigFor(id), F = s.lodFor(id), o = out[id] = {};
             if (!R) { o.loaded = false; continue; }
@@ -2133,7 +2133,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // wheel's contact with the ground, in the plane's frame)
         const box = new (await import("three")).Box3();
         out.tyres = {};
-        for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"]) {
             s.save.plane = id; s.spec(); s.dress(s.save.up);
             const R = s.AIR.rig, P = s.plane, keepP = P.position.clone(), keepQ = P.quaternion.clone();
             P.position.set(0, 0, 0); P.quaternion.identity();
@@ -2155,7 +2155,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.seat = {};
         const T = await import("three"), rc = new T.Raycaster();
         const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-        for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
+        for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"]) {
             s.save.plane = id; s.spec(); s.dress(s.save.up); s.respawn(); s.setCam("cockpit", true); run(3);
             const R = s.AIR.rig, e = cam.getWorldPosition(new V()), o = { discs: R.props.every(p => !p.disc.visible), proc: !s.cockpit.visible, seen: [] };
             const meshes = []; R.root.traverse(m => { if (m.isMesh && shown(m) && !m.material.transparent) meshes.push(m); });
@@ -2190,13 +2190,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         s.save.plane = keep; s.spec(); s.dress(s.save.up);
         return out;
     });
-    for (const id of ["runner", "bush", "twin", "tide", "jet"]) {
+    for (const id of ["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"]) {
         const o = ac[id], m = o.moved || {};
-        check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "twin" ? 2 : id === "jet" ? 0 : 1) && o.panel && o.flown,
+        check(`the ${id} model loads with every part`, o.loaded && o.missing.length === 0 && o.farMissing.length === 0 && o.counts.surfaces === 8 && o.counts.gear === 3 && o.counts.lights === 8 && o.counts.props === (id === "haul" ? 4 : id === "twin" ? 2 : id === "jet" ? 0 : 1) && o.panel && o.flown,
             o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
-        check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "twin" ? "1,-1" : id === "jet" ? "" : "1"),
+        check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "haul" ? "1,-1,1,-1" : id === "twin" ? "1,-1" : id === "jet" ? "" : "1"),
             `${JSON.stringify(m)}`);
-        if (id === "jet") check("the jet model wears no upgrade parts", o.loaded && o.counts.ups === 0, `${o.counts && o.counts.ups} of them`);
+        if (id === "jet" || id === "loop" || id === "swift" || id === "wind" || id === "haul") check(`the ${id} model wears no upgrade parts`, o.loaded && o.counts.ups === 0, `${o.counts && o.counts.ups} of them`);
         else check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
             `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
     }
@@ -2944,12 +2944,25 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.save.plane = "jet"; s.spec(); s.dress(); s.respawn(); run(3); const JB = s.jetBody, jq = () => { const o = []; JB.traverse(x => { if (x.userData.fold) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); };
                 s.poseAircraft(s.REST, 0); const j0 = jq(); s.poseAircraft({ ...s.REST, gear: 0 }, 0); const jet = { shown: s.modelRoot() === JB && JB.visible, moves: j0 !== jq(), draws: 0, state: s.state };
                 JB.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; jet.draws++; } }); s.setCam("cockpit", true); run(2); jet.seat = JB.visible && !s.cockpit.visible && !s.boat.visible; s.setCam("chase", true); run(2);
-                s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible; jet.gone = !JB.visible;
-                return { tide, jet, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+                // and the Loop Runner
+                s.save.plane = "loop"; s.spec(); s.dress(); s.respawn(); run(3); const LB = s.likeness, loop = { shown: s.modelRoot() === LB && LB.visible, draws: 0, state: s.state }; LB.traverse(o => { if (o.isMesh && o.layers.mask) { for (let q = o; q; q = q.parent) if (!q.visible) return; loop.draws++; } });
+                // and the Swift Runner, its wheels folding
+                s.save.plane = "swift"; s.spec(); s.dress(); s.respawn(); run(3); const swift = { shown: s.modelRoot() === LB && LB.visible, state: s.state }, lq = () => { const o = []; LB.traverse(x => { if (x.userData.fold) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); };
+                s.poseAircraft(s.REST, 0); const l0 = lq(); s.poseAircraft({ ...s.REST, gear: 0 }, 0); swift.moves = l0 !== lq();
+                // and the Wind Runner, its propeller folding
+                s.save.plane = "wind"; s.spec(); s.dress(); s.respawn(); run(3); const wind = { shown: s.modelRoot() === LB && LB.visible, state: s.state }, wq = () => { const o = []; LB.traverse(x => { if (x.userData.turn) o.push(x.quaternion.toArray()); }); return JSON.stringify(o); };
+                s.poseAircraft(s.REST, 0); const w0 = wq(); s.poseAircraft({ ...s.REST, furl: 1 }, 0); wind.moves = w0 !== wq();
+                s.save.plane = "haul"; s.spec(); s.dress(); s.respawn(); run(3); const haul = { shown: s.modelRoot() === LB && LB.visible, state: s.state };
+                s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible; jet.gone = !JB.visible; loop.gone = !LB.visible;
+                return { tide, jet, loop, swift, wind, haul, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
             });
             check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
             check("without its model the flying boat has a likeness made in code", fb.tide.shown && fb.tide.moves && fb.tide.seat && fb.tide.gone && fb.tide.draws < 60 && fb.tide.state === "fly", JSON.stringify(fb.tide));
             check("without its model the jet has a likeness made in code", fb.jet.shown && fb.jet.moves && fb.jet.seat && fb.jet.gone && fb.jet.draws < 60 && fb.jet.state === "fly", JSON.stringify(fb.jet));
+            check("without its model the Loop Runner has a likeness made in code", fb.loop.shown && fb.loop.gone && fb.loop.draws < 60 && fb.loop.state === "fly", JSON.stringify(fb.loop));
+            check("without its model the Swift Runner has a likeness made in code", fb.swift.shown && fb.swift.moves && fb.swift.state === "fly", JSON.stringify(fb.swift));
+            check("without its model the Wind Runner has a likeness made in code", fb.wind.shown && fb.wind.moves && fb.wind.state === "fly", JSON.stringify(fb.wind));
+            check("without its model the Haul Runner has a likeness made in code", fb.haul.shown && fb.haul.state === "fly", JSON.stringify(fb.haul));
             check("without the aircraft models the procedural plane flies", !fb.rig && fb.root && fb.meshes > 20 && fb.cockpit && fb.state === "fly" && fb.post && ferr.length === 0,
                 `models: ${fb.rig ? "loaded?" : "none"} (failed: ${fb.failed.join(", ") || "none listed"}); the procedural plane shows with ${fb.meshes} meshes, its cockpit in the cockpit view; ${fb.state}${ferr.length ? "; errors: " + ferr.join(" | ") : ""}`);
         }
@@ -3325,6 +3338,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         { const { fly, judge } = require("./tide.js"); judge(await page.evaluate(fly), check); }
         // the jet: its warning low and slow, its stick, turbine, brakes and folding wheels (tests/jet.js)
         { const { fly, judge } = require("./jet.js"); judge(await page.evaluate(fly), check); }
+        // the Loop Runner: its rolls, loops and spins (tests/loop.js)
+        { const { fly, judge } = require("./loop.js"); judge(await page.evaluate(fly), check); }
+        // the Swift Runner: its speed, its wheels (tests/swift.js)
+        { const { fly, judge } = require("./swift.js"); judge(await page.evaluate(fly), check); }
+        // the Wind Runner: its glide, its folding propeller, the rising air (tests/wind.js)
+        { const { fly, judge } = require("./wind.js"); judge(await page.evaluate(fly), check); }
+        // the Haul Runner: heavy, slow to roll, and strong in the climb (tests/haul.js)
+        { const { fly, judge } = require("./haul.js"); judge(await page.evaluate(fly), check); }
         // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
         // a float target at 1,024 points and read back, against the model the floats ride
         const gpu = await page.evaluate(async () => {
@@ -3837,13 +3858,21 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
             // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
+            // __whole(frame): draws until every piece of the islands is in, for as long as the number left keeps falling (a computer
+            // without a graphics card needs minutes), but not 90 s without a fall, nor more than 400 s in all. Returns how many
+            // are left, and in words how long it took and which of the two limits ran out
+            await gp.evaluate(() => { window.__whole = async frame => {
+                const s = window.__sky, left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
+                while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await new Promise(ok => setTimeout(ok, 15)); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
+                return { queue: was, wait: `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left${quiet >= 4 ? "" : t - fell >= 90000 ? ": 90 s went by without one coming in" : ": the 400 s ran out"}` };
+            }; });
             const isle = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("veilcrown"), V3 = s.st.pos.constructor, out = {}; let now = performance.now();
                 const frame = () => window.__raf(now += 16);
                 await s.sceneryReady(60000);
-                s.respawn(); out.home = await s.epic.ready(frame, 60000); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
+                s.respawn(); const w0 = await window.__whole(frame); out.home = s.epic.info(); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
-                out.in = await s.epic.ready(frame, 90000); frame();
+                const w1 = await window.__whole(frame); out.in = s.epic.info(); out.wait = `from home ${w0.wait}; at the lake ${w1.wait}`; frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
                 s.freeCam = null; s.state = "fly";
                 return out;
@@ -3861,7 +3890,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const s = window.__sky, E = s.epic.epicIsle("blank"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
                 const far = () => performance.getEntriesByType("resource").filter(r => /assets\/creatures\//.test(r.name)).length, n0 = far();
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X + 14000, 300, E.Z), at: new V3(E.X, 300, E.Z), fov: 62 }; for (let i = 0; i < 30; i++) { frame(); await wait(10); } out.far = far() - n0;
-                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); await s.epic.ready(frame, 90000);
+                s.freeCam.pos.set(E.X + 1500, 100, E.Z - 330); s.freeCam.at.set(E.X + 1300, 60, E.Z - 150); out.wait = (await window.__whole(frame)).wait;
                 const V = s.epic.EL.views.get("blank"), L = V.creatures; for (let i = 0; i < 1200 && (L.state !== "on" || [...L.kinds.values()].some(k => !k.kit)); i++) { frame(); await wait(20); }
                 for (let i = 0; i < 20; i++) frame(); out.state = L.state; out.kinds = L.kinds.size; { const want = new Set([...E.D.herds.flatMap(h => h.young ? [h.species, h.species + "_young"] : [h.species]), ...(E.D.perches || []).map(p => p.id)]); out.want = want.size; out.same = want.size === L.kinds.size && [...want].every(k => L.kinds.has(k)); } out.drawn = s.life.drawn; out.draws = s.life.draws;
                 const a = L.W.agents.find(q => q.id === "sauropod"); s.freeCam.pos.set(E.X + a.x + 14, a.y + 5, E.Z + a.z + 14); for (let i = 0; i < 300 && !(L.kinds.get("sauropod").sets[0] || {}).n; i++) { s.freeCam.at.set(E.X + a.x, a.y + 5, E.Z + a.z); frame(); await wait(15); }
@@ -3876,11 +3905,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const cho = await gp.evaluate(async () => {
                 const s = window.__sky, E = s.epic.epicIsle("choir"), V3 = s.st.pos.constructor, out = {}; let now = performance.now(); const frame = () => window.__raf(now += 16), wait = ms => new Promise(ok => setTimeout(ok, ms));
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 330, 58, E.Z - 285), at: new V3(E.X + 1014, 62, E.Z + 844), fov: 62 };
-                // every piece in: waited for as long as the number left keeps falling (a computer without a graphics card
-                // needs minutes), but not 90 s without a fall, nor more than 400 s in all
-                { const left = () => { const i = s.epic.info(); return i.queue + i.ready; }, t0 = performance.now(); let t = t0, fell = t0, was = left(), quiet = 0, most = was;
-                    while (quiet < 4 && t - fell < 90000 && t - t0 < 400000) { frame(); await wait(15); t = performance.now(); const n = left(); if (n < was) fell = t; was = n; most = Math.max(most, n); quiet = n ? 0 : quiet + 1; }
-                    out.queue = was; out.wait = `${((t - t0) / 1000).toFixed(0)} s, ${was} of at most ${most} pieces left, the last fall ${((t - fell) / 1000).toFixed(0)} s before the end`; }
+                Object.assign(out, await window.__whole(frame));
                 const V = s.epic.EL.views.get("choir"); for (let i = 0; i < 600 && !(V.look && V.life.on && V.finds.camp); i++) { frame(); await wait(20); }
                 out.look = !!V.look; let solids = 0; V.group.traverse(o => { if (o.isMesh && o.material === V.rock) solids++; }); out.solids = solids; out.life = V.life.groups.length; out.of = E.D.life.length; out.glow = !!V.finds.glow; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
@@ -3888,7 +3913,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
             check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
-                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left (${isle.wait})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

@@ -22,7 +22,7 @@ import { propsAtlas } from "./world/props.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, deck, forecast, placeCloud, rain, setCloudGround, setWeather, shafts, visKm, wx } from "./world/weather.js";
-import { LIGHT, airAt, applySky, clock, isNight, rainAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
+import { LIGHT, airAt, applySky, clock, isNight, rainAt, risingAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { cockpit, discMat, landLight, plane } from "./plane/model.js";
 import { dressPlane } from "./plane/upgrades.js";
 import { AIR, REST, lodFor, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
@@ -38,6 +38,7 @@ import { fits } from "./progress.js";
 import { foldWings, folding } from "./ui/hangar.js";
 import { boat } from "./plane/boat.js";
 import { jetBody } from "./plane/jet.js";
+import { likeness } from "./plane/likeness.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -102,7 +103,7 @@ export { camF };
 export const _c = new V3(), _l = new V3();   // scratch vectors (the hangar camera uses them)
 const _pm = new THREE.Matrix4(), _pp = new V3(), _pq = new Q(), _ps = new V3();
 // the plane's moving parts this frame (plane/aircraft.js poseAircraft)
-const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0 };
+const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0 };
 let last = performance.now(), cloudsPlaced = false, panelT = 0;
 // the frame, timed for the stats readout (and for tests/perf.js, which collects every frame's numbers in PERF.log:
 // when, the frame's time, the part of it in renderer.render(), draw calls, triangles, pixel ratio)
@@ -265,7 +266,7 @@ function frame0(now) {
     const P = drawnPose(state === "fly" || state === "paused"), pos = P.pos, q = P.q;
     plane.position.copy(pos); plane.quaternion.copy(q);
     // the blades fade into a blurred disc as the propeller speeds up
-    const ps = state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
+    const ps = st.furl > 0.02 ? 0 : state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
     discMat.opacity = blur * 0.85; discMat.visible = blur > 0;   // (a clear disc would still cost its draws)
     const tt = now / 1000;
     // control surfaces, gear legs on their springs, wheels rolling, propellers, strobes and beacon, the lamps' glow
@@ -275,7 +276,7 @@ function frame0(now) {
     for (let i = 0; i < 3; i++) S.comp[i] = Math.min(0.32, WHEELS[i].comp);
     S.gear = st.gear; S.wrud = st.wrud; S.thr = st.thr;
     _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
-    S.spin = ps; S.blur = blur;
+    S.spin = ps; S.blur = blur; S.furl = st.furl;
     S.strobe = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19); S.beacon = tt % 1.1 < 0.16;
     S.lamps = clamp(landLight.intensity / (3 * LIGHT_UNIT), 0, 1);
     poseAircraft(S, state === "paused" ? 0 : dt);
@@ -439,8 +440,8 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, spraying, wheelAt,
-    AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt,
+    risingAt, AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, sound: waterSound }), finds, life: LIFE, nearby: nearbyViews, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
     // the islands' sounds, played into a context of the caller's (tests/listen.js)

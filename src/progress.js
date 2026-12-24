@@ -34,7 +34,7 @@ export const price = c => devMode() ? 0 : c;
 // the aircraft and the upgrades are content: src/data/ holds them, and spec() turns them into flight numbers
 export const UPS = UPGRADES, AC = AIRCRAFT;
 export let SP, MASS = 1000;
-// a number of the plane: the Sky Runner's own (BASE, or 1 for span), with every upgrade's per-level scale and add
+// a number of the plane: the Island Runner's own (BASE, or 1 for span), with every upgrade's per-level scale and add
 // (an upgrade the aircraft has no use for does nothing to it: aircraft.js without)
 export const fits = (upg, id = save.plane) => !((AC[id] || AC[START]).without || []).includes(upg);
 function upgraded(key, u) {
@@ -48,6 +48,9 @@ function upgraded(key, u) {
 }
 // the wing's length for a set of upgrade levels (1 = stock): the physics and the plane's looks both use it
 export const spanOf = lv => upgraded("span", lv);
+// a negative angle of attack at which the wing stalls upside down: the Island Runner's (flight/physics.js CLof)
+export const NEG_STALL = -0.17;
+const NO_AIR = {};
 export function spec() {
     const u = save.up, A = AC[save.plane] || AC[START];
     MASS = A.mass;
@@ -56,6 +59,12 @@ export function spec() {
         flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u),
         // how gently it stalls (aircraft.js): the wing drop, the lift's fall past the stall and the elevator's reach; and its hull
         drop: A.drop ?? 1, brk: A.stall ?? 1, pull: A.pull ?? 0.35, settle: A.settle ?? 0, hull: A.hull ? HULLS[A.hull] : null };
+    // where its wheels and its hard points are, when they are its own (a jet's are with its other numbers)
+    SP.body = A.jet || A.body || null;
+    // how its wing and tail differ from the Island Runner's (aircraft.js air); 1 and none change nothing
+    const W = A.air || NO_AIR;
+    SP.k *= W.k ?? 1; SP.propV *= W.propV ?? 1; SP.wide = W.span ?? 1; SP.roll = W.roll ?? 1; SP.soft = W.soft ?? 0; SP.load = W.load || null; SP.push = W.push ?? 0.25; SP.neg = W.neg ?? NEG_STALL; SP.feed = !!W.feed; SP.spin = W.spin ?? 0; SP.level = W.level ?? 0; SP.bulk = W.bulk ?? 1;
+    if (A.sail) SP.sail = A.sail;
     // (only a jet has this key)
     if (A.jet) SP.jet = A.jet;
 }

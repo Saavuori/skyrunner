@@ -8,6 +8,7 @@ the landing flaps are out in time, and never jump
 a touch-and-go rolls on: power lets the brakes go
 parked at idle it stays put on any slope, and taxies on a little power
 no brakes on the water, no flaps in the cruise
+the glider sails clean, and its air brakes bring it down on the runway
 the automatic flaps and brakes are the same at 30, 60 and 144 fps
 the automatic trim winds the same at 30, 60 and 144 fps
 a sideslip takes the wing's lift away
@@ -168,6 +169,18 @@ the tide model's upgrade parts follow the levels
 the jet model loads with every part
 the jet model's parts move
 the jet model wears no upgrade parts
+the loop model loads with every part
+the loop model's parts move
+the loop model wears no upgrade parts
+the swift model loads with every part
+the swift model's parts move
+the swift model wears no upgrade parts
+the wind model loads with every part
+the wind model's parts move
+the wind model wears no upgrade parts
+the haul model loads with every part
+the haul model's parts move
+the haul model wears no upgrade parts
 the models' tyres sit on the ground at rest
 a 180 cm pilot fits the Tide Runner's cabin
 a 180 cm pilot fits the Jet Runner's cabin
@@ -219,6 +232,10 @@ the phone's flight UI is short, a tap opens the rest, and old layouts still fit
 the procedural plane's static parts are batched
 without its model the flying boat has a likeness made in code
 without its model the jet has a likeness made in code
+without its model the Loop Runner has a likeness made in code
+without its model the Swift Runner has a likeness made in code
+without its model the Wind Runner has a likeness made in code
+without its model the Haul Runner has a likeness made in code
 without the aircraft models the procedural plane flies
 settlements are placed the same everywhere
 nothing grows on the generated strips, their aprons or approaches
@@ -274,6 +291,21 @@ the jet's stall is a level mush
 the turbine takes seconds from idle, half that from its approach idle; the air brakes slow it
 the jet flies the same at 30, 60 and 144 fps
 the jet leaves its strip and folds its wheels, and has them out again when slow
+the Loop Runner is off the strip in 120 m and climbs well
+it rolls fast and loops from level flight
+its engine runs upside down
+it spins when asked to, and comes out by itself
+the Swift Runner is off the strip in 200 m and climbs well
+it is the fastest propeller aircraft
+flat out it flies on with the stick let go, and pulls a firm turn
+its wheels fold and come out by themselves
+the Wind Runner is off the strip in 130 m and climbs well
+with the throttle shut its engine stops, and it glides 30 to 1
+in the air its engine starts again within 6 seconds
+the air rises along the hills and under the clouds
+the Haul Runner is off the strip in 200 m and climbs well
+it rolls slowly, like the heavy aircraft it is
+held in the stall it sinks with its wings level
 the shader draws the surface physics rides
 the golden flights fly as stored
 floats: they stand on a runway on their own wheels, and fly off it
