@@ -261,7 +261,7 @@ export const OPS = {
             if (c.shore < 0) return h;
             const t0 = clamp(u / Math.max(700, u + c.shore), 0, 1), q = 1 - t0 * t0 / (t0 + 0.012) * 1.012, low = Math.max(h, 0);
             c.outside = t0;
-            return low + (top - low) * (0.7 * q * q * q + 0.3 * dpow(q, 1.5)) * smooth(0, 160, c.shore);
+            return low + (top - low) * (0.35 * q * q * q + 0.4 * q * q * q * q + 0.25 * dpow(q, 1.5)) * smooth(0, 160, c.shore);
         };
     },
     // a cinder cone: a level rim `top` m up round a bowl `mouth` m across its middle and `deep` m deep, flanks falling `slope` m a metre
@@ -499,7 +499,7 @@ export function compile(D) {
     function burnt(x, z) {
         let b = 0;
         for (const P of tongues) { const B = P.box, m = 460; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathMean(P, x, z, pt); b = Math.max(b, smooth(1.12, 0.86, pt.d / pt.w + 0.34 * gnoise(x / 74, z / 74, S0 + 14) + 0.12 * gnoise(x / 21, z / 21, S0 + 15))); }
-        for (const r of rivers) { const B = r.P.box, m = 300; if (!r.lava || x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); b = Math.max(b, smooth(150, 80, pt.d - pt.w + 90 * gnoise(x / 74, z / 74, S0 + 14))); }
+        for (const r of rivers) { const B = r.P.box, m = 300; if (!r.lava || x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); b = Math.max(b, smooth(170, 110, pt.d - pt.w + 70 * gnoise(x / 74, z / 74, S0 + 14))); }
         return b;
     }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
