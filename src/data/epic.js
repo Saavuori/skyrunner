@@ -57,7 +57,7 @@
 //                line [full, none]: the same by height (m); glades [x, z, r]: open ground; giants: the share of trees that
 //                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants];
 //                plains [x, z, r]: open grassland where thickets and lone trees stand, clear of the haunts and the trails
-//   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns)
+//   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns; water: true: what swims in a lake)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.

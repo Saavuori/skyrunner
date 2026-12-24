@@ -371,7 +371,9 @@ export const OPS = {
             // the reef's flat just under the water, then the lagoon's floor with heads of coral on it
             let y = -1.4 + 0.55 * smooth(0, 60, s) + 0.35 * m - (o.deep - 1.6) * smooth(at + half * 0.7, at + half * 2.6, s + 160 * n);
             const ax = c.x - lx, az = c.z - lz, a = abs(ax * dx + az * dz) - ll / 2, b = abs(ax * dz - az * dx) - lw, free = smooth(0, 90, Math.max(a, b));
-            y += (o.deep - 1.3) * smooth(0.3, 0.46, gnoise(c.x / 150, c.z / 150, S + 2) + 0.5 * m + 0.6 * n) * smooth(at + half, at + half * 2, s) * free * 0.8;
+            // (heads of coral, small and great, thick in some parts and few in others, and tongues of sand running in from the banks)
+            const few = 0.2 + 0.3 * smooth(-0.3, 0.35, gnoise(c.x / 900, c.z / 900, S + 4)), dd = hypot(c.wx, c.wz) + 1, max2 = (p1, p2, p3) => Math.max(p1, p2, p3);
+            y += (o.deep - 1.3) * max2(smooth(few, few + 0.13, gnoise(c.x / 235, c.z / 235, S + 2) + 0.35 * m), 0.85 * smooth(few + 0.02, few + 0.2, gnoise(c.x / 58, c.z / 58, S + 5) + 0.3 * n), smooth(0.05, 0.3, gnoise(8 * c.wx / dd, 8 * c.wz / dd, S + 6) + 0.35 * n - (s - at) / 1500)) * smooth(at + half, at + half * 2, s) * free * 0.8;
             // the banks
             const u = abs(s - at - 110 * n) / half, top = ringAt(B, p) + 0.5 * n;
             if (u < 1.5) y += (top - y) * smooth(1.5, 0.35, u);
@@ -391,6 +393,23 @@ export const OPS = {
                 h = Math.max(h, k > 0 ? 0.8 + top * k * (0.62 + 0.26 * smooth(0.9, 0.2, q) + 0.5 * gnoise(c.x / 58, c.z / 58, S + 40 + i)) : 0.8 - 6.5 * smooth(1, 1.7, q));
             }
             return h;
+        };
+    },
+    // sand dunes in long crescents across the wind: from (the wind's bearing), len (from crest to crest), high (the tallest), in (how far in from
+    // the shore they start), clear: [x, z, r] with none
+    dunes(o, isl) {
+        const S = isl.seed + 1361, a0 = o.from * RAD, ux = -dsin(a0), uz = dcos(a0);
+        return (h, c) => {
+            let k = smooth(o.in, o.in + 420, c.shore); if (k <= 0) return h;
+            for (const p of o.clear) k *= smooth(p[2], p[2] + 260, hypot(c.x - p[0], c.z - p[1]));
+            if (k <= 0) return h;
+            const u = c.x * ux + c.z * uz, v = c.x * uz - c.z * ux;
+            // where a dune is low it walks faster: its ends run ahead of its middle
+            const a = smooth(-0.4, 0.34, gnoise(v / 640, u / 1500, S) + 0.12 * gnoise(v / 210, u / 600, S + 1));
+            const f = u / o.len - 0.85 * a + 0.5 * gnoise(v / 2100, u / 2600, S + 2), t = f - Math.floor(f);
+            const y = t < 0.74 ? smooth(0.04, 0.95, t / 0.74) * 0.75 + 0.25 * t / 0.74 : 1 - smooth(-0.12, 1, (t - 0.74) / 0.26), e = 1 - smooth(-0.12, 1, 0);
+            const fine = 0.35 * gnoise(c.x / 26, c.z / 26, S + 3) + 7 * smooth(-0.05, 0.42, gnoise(c.x / 260, c.z / 260, S + 4));   // (and low saddles that part the hollows)
+            return h + k * (o.high * (0.3 + 0.7 * a) * (t < 0.74 ? y * e : y) + fine);
         };
     },
     plate(o) {
@@ -549,6 +568,7 @@ export function compile(D) {
 //   ledge   a tongue of rock standing out from a cliff: from [x, y, z] to [x, y, z] (its upper face), `wide` across at its root, `thick`
 export function partsOf(s) {
     if (s.chain) return [{ chain: s.chain }];
+    if (s.chains) return s.chains.map(chain => ({ chain }));
     const out = [];
     if (s.vault) {
         const v = s.vault, dx = dsin(v.hdg * RAD), dz = -dcos(v.hdg * RAD), cx = -dz, cz = dx, r = v.thick / 2, n = Math.max(2, Math.round(v.long / (r * 1.1))), a = v.span / 2 + r;
@@ -563,10 +583,10 @@ export function partsOf(s) {
     if (s.islet) {
         const q = s.islet, U = i => u01(hash2(q.kind, i, 1907)), cs = dcos(q.turn * RAD), sn = dsin(q.turn * RAD), long = 1 + 0.4 * U(90), rim = [], mid = [];
         const P = (u, y, v, w) => [q.at[0] + (u * long * cs - v * sn) * q.r, y * q.r, q.at[1] + (u * long * sn + v * cs) * q.r, w * q.r];
-        for (let i = 0; i <= 9; i++) { const j = i % 9, a = (j + 0.5 * (U(j) - 0.5)) * TAU / 9, e = 0.68 + 0.13 * U(20 + j); rim.push(P(dcos(a) * e, 0.31 + 0.12 * U(60 + j), dsin(a) * e, 0.19 + 0.08 * U(40 + j))); }
-        for (let i = 0; i <= 5; i++) { const j = i % 5, a = (j + 0.6 * U(100 + j)) * TAU / 5; mid.push(P(dcos(a) * 0.36, 0.42 + 0.28 * U(110 + j), dsin(a) * 0.36, 0.34 + 0.08 * U(120 + j))); }
-        out.push({ chain: rim }, { chain: mid }, { chain: [P(1 - long, -0.36, 0, 0.6), P(1 - long, 0.3, 0, 0.56), P(long - 1, 0.3, 0, 0.56), P(long - 1, -0.36, 0, 0.6)] });
-        for (let i = 0; i < 3; i++) { const a = (i + U(130 + i)) * TAU / 3, e = 0.12 + 0.22 * U(133 + i); out.push({ chain: [P(dcos(a) * e, 0.5, dsin(a) * e, 0.3), P(dcos(a) * e, 0.72 + 0.3 * U(136 + i), dsin(a) * e, 0.22 + 0.08 * U(139 + i))] }); }
+        for (let i = 0; i <= 9; i++) { const j = i % 9, a = (j + 0.5 * (U(j) - 0.5)) * TAU / 9, e = 0.68 + 0.13 * U(20 + j); rim.push(P(dcos(a) * e, 0.47 + 0.12 * U(60 + j), dsin(a) * e, 0.18 + 0.07 * U(40 + j))); }
+        for (let i = 0; i <= 5; i++) { const j = i % 5, a = (j + 0.6 * U(100 + j)) * TAU / 5; mid.push(P(dcos(a) * 0.36, 0.58 + 0.26 * U(110 + j), dsin(a) * 0.36, 0.34 + 0.08 * U(120 + j))); }
+        out.push({ chain: rim }, { chain: mid }, { chain: [P(1 - long, -0.36, 0, 0.5), P(1 - long, 0.36, 0, 0.42), P(long - 1, 0.36, 0, 0.42), P(long - 1, -0.36, 0, 0.5)] });
+        for (let i = 0; i < 3; i++) { const a = (i + U(130 + i)) * TAU / 3, e = 0.1 + 0.34 * U(133 + i), top = 0.7 + 0.85 * U(136 + i) * U(150); out.push({ chain: [P(dcos(a) * e, 0.62, dsin(a) * e, 0.3), P(dcos(a) * e * 0.8, top, dsin(a) * e * 0.8, 0.14 + 0.18 * U(139 + i))] }); }
     }
     if (s.stones) {
         const q = s.stones, [X, Z, Y] = q.at, up = (b, r, h, w) => { const x = X + dsin(b * RAD) * r, z = Z - dcos(b * RAD) * r; return [[x, Y - 1.5, z, w * 1.1], [x, Y + h * 0.55, z, w], [x + dsin(b * 7) * 0.3, Y + h - w * 0.6, z + dcos(b * 5) * 0.3, w * 0.72]]; };
