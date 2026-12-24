@@ -27,7 +27,7 @@ export default {
     complete: { coins: 400, text: "All six. Beneath the blank pages lies a chart of these islands. It has every one of them on it, and a pencil line that joins them, and at the end of it a small drawing of a hut with its lamp on." },
     props: [],
     life: [
-        // (still: things that never move, made by the headset game itself; line: each so far from the one before)
+        // (still: things that never move, small shapes made in code; line: each so far from the one before)
         { model: "cactus", n: 90, at: [-820, 540], r: 150, move: "still", size: 1.5 }, { model: "cactus", n: 9, at: [-560, 700], r: 45, move: "still", size: 0.8 },
         { model: "salt_ring", n: 1, at: [1650, -1180], r: 1, move: "still" }, { model: "salt_room", n: 1, at: [-2250, -1500], r: 1, move: "still" },
         { model: "flamingo", n: 44, at: [-1500, 2050], r: 210, move: "stand", where: "open" },
