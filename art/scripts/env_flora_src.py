@@ -993,7 +993,9 @@ def cell_birch(A, rng):
 
 
 def cell_pine(A, rng):
-    """a Scots pine shoot, 0.7 m: orange-brown twigs ending in brushes of long paired grey-green needles, and a cone"""
+    """a Scots pine shoot, 0.7 m: orange-brown twigs ending in brushes of long paired grey-green needles, and a cone
+    (the needles three times as thick as a real one's: a pixel wide in the atlas, they fell under the cut-out in the
+    smaller mips, and a pine lost its needles 15 m off)"""
     shoots = spray_skeleton(A, rng, 0.62, lin('#8a5a34'), side=6, spread=0.8, L_side=0.45, r0=0.005)
     for sh in list(shoots[1:]):
         for k in range(2):
@@ -1015,7 +1017,7 @@ def cell_pine(A, rng):
             c = jit(rng, rng.choice([lin('#3e5634'), lin('#4c6440'), lin('#5a7048')]), 0.08, 0.03)
             for pair in (-0.06, 0.06):
                 d = (dd * math.cos(ang) + out * math.sin(ang) + s * pair).normalized()
-                leaf(A, rng, p, d, out.cross(d), 0.06 * rng.uniform(0.75, 1.05), 0.0014, c, shape='needle', n=4, fold=0.2, droop=0.08, mid_col=c * 1.25)
+                leaf(A, rng, p, d, out.cross(d), 0.066 * rng.uniform(0.75, 1.05), 0.0042, c, shape='needle', n=4, fold=0.2, droop=0.08, mid_col=c * 1.25)
         tip, dd = along(sh, 1.0)
         blob(A, tip, dd, 0.003, lin('#8a5a3a'), nu=6, nv=4, rz=0.007)
     p, dd = along(shoots[2], 0.4)

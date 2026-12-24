@@ -62,6 +62,33 @@ OLD = {
     'shrub_hedge': ('shrub', 'hedgerow shrub, 3.4 m', ['temperate', 'tundra', 'boreal'], 'open ground, field edges'),
     'shrub_dry': ('shrub', 'dry grey-green scrub, 2.6 m', ['arid'], 'open dry ground'), 'cactus_saguaro': ('cactus', 'saguaro, 8.7 m', ['arid'], 'desert'),
 }
+# the trees that differ in outline and size (env_trees.py, art/blender/trees.blend: env_trees_run.py quest). Their simple level is their own LOD1.
+TREES = {
+    'tree_giant': ('tree', 'a giant that stands above the forest: buttress roots, a bare trunk, a flat broken crown, 45 m', ['tropical'], 'forest'),
+    'tree_umbrella': ('tree', 'an umbrella: a slim trunk under one wide thin dome, 27 m', ['tropical'], 'forest'),
+    'tree_pole': ('tree', 'a pole: very tall and slim, a small crown of broad leaves, 25 m', ['tropical'], 'forest'),
+    'tree_spreading': ('tree', 'low and very wide, on heavy level limbs, 13 m', ['tropical'], 'forest'),
+    'tree_forked': ('tree', 'a fork: two leaning stems, each with a round crown of its own, 21 m', ['tropical'], 'forest'),
+    'tree_leaning': ('tree', 'a leaning trunk, its crown far out to one side, 16 m', ['tropical'], 'forest'),
+    'tree_fig': ('tree', 'a strangler fig: a cage of roots for a trunk, hanging roots and props under a wide dark crown, 22 m', ['tropical'], 'forest'),
+    'tree_vines': ('tree', 'a tall narrow tree hung with vines from top to foot, 30 m', ['tropical'], 'forest'),
+    'tree_stilt': ('tree', 'on stilt roots, long narrow leaves in brushes at the ends of the branches, 12 m', ['tropical'], 'forest'),
+    'tree_fern': ('tree', 'a tree fern: a dark trunk and a wheel of lacy fronds, 7 m', ['tropical'], 'forest'),
+    'tree_tiered': ('tree', 'in storeys: flat tiers of leaves one above the other round a straight trunk, 22 m', ['tropical'], 'forest'),
+    'tree_young_a': ('tree', 'a young forest tree, slim, its boughs still low, 10 m', ['tropical'], 'forest'),
+    'tree_young_b': ('tree', 'a sapling of three stems, broad pale leaves, 6 m', ['tropical'], 'forest'),
+    'tree_dead': ('tree', 'a dead standing trunk, silver, its top broken, 19 m', ['tropical'], 'forest'),
+    'tree_oak_old': ('tree', 'an old oak: squat, a huge bole, crooked limbs, one of them dead, 14 m', ['temperate'], 'forest'),
+    'tree_oak_tall': ('tree', 'a forest oak: tall and straight, a narrow high crown, 26 m', ['temperate'], 'forest'),
+    'tree_spruce_tall': ('tree', 'a pillar: very tall, narrow from foot to top, 32 m', ['boreal'], 'forest'),
+    'tree_spruce_broken': ('tree', 'a storm-worn spruce: ragged, bare on one side, two tops, 18 m', ['boreal'], 'forest'),
+    'tree_pine_flat': ('tree', 'an old pine by the sea: a bent trunk, flat plates of needles, 15 m', ['temperate'], 'forest'),
+    'tree_pine_mast': ('tree', 'a mast: a long bare trunk, a small pointed crown at the top, 30 m', ['boreal'], 'forest'),
+    'tree_birch_clump': ('tree', 'three birch stems from one foot, spreading, 14 m', ['boreal'], 'forest'),
+    'tree_birch_weeping': ('tree', 'a tall slender birch, leaning a little, its boughs hanging, 21 m', ['boreal'], 'forest'),
+    'tree_acacia_low': ('tree', 'a low thorn tree of many stems, wider than it is high, 6 m', ['arid'], 'forest'),
+    'tree_acacia_tall': ('tree', 'a tall thorn tree, two flat plates of leaves one over the other, 15 m', ['arid'], 'forest'),
+}
 BUDGET = dict(tree=(4000, 1500), palm=(4000, 1500), cactus=(4000, 1500), shrub=(1500, 0), groundcover=(300, 0), deadwood=(1500, 0), rock=(1500, 0))
 # the biome models (src/data/biomes.js KINDS) and which Quest plant stands for each; the flora set fills in below them
 KINDS = ['tree_rainforest', 'tree_broadleaf', 'palm_c', 'shrub_round', 'tree_oak', 'tree_pine', 'shrub_hedge', 'tree_spruce', 'tree_birch',
@@ -196,7 +223,7 @@ def quest_lods(name, kind):
         if old is not None:
             me = old.data; bpy.data.objects.remove(old); bpy.data.meshes.remove(me)
         src = src0
-        if lod == 1 and (name in NEW or kind == 'palm'):
+        if lod == 1 and (name in NEW or name in TREES or kind == 'palm'):
             src = src1          # the flora set's own LOD1; the palms' web LOD1 (one card per frond: thinning drops whole fronds)
         o = bpy.data.objects.new(qn, src.data.copy())
         qc.objects.link(o)
@@ -204,7 +231,7 @@ def quest_lods(name, kind):
         t0 = C.tris(src0)
         if lod == 0 and t0 > b0:
             thin(o, int(b0 * 0.95), 11)
-        elif lod == 1 and name not in NEW and kind != 'palm':
+        elif lod == 1 and name not in NEW and name not in TREES and kind != 'palm':
             thin(o, int(round(0.4 * min(t0, b0 * 0.95))), 12, grow=0.88)
         add_wind(o, 'none' if kind in ('deadwood', 'rock') else 'tree')
         out.append(o)
@@ -293,7 +320,7 @@ def _principled_col(m):
 
 def export_all(names=None):
     imps = json.load(open(os.path.join(C.OUT, 'impostors', 'impostors.json')))
-    everything = dict(NEW); everything.update(OLD)
+    everything = dict(NEW); everything.update(OLD); names = names or list(everything); everything.update(TREES)      # (the trees are in a file of their own: by name)
     tex = set()
     rows = {}
     for nm in names or list(everything):
@@ -318,7 +345,7 @@ def export_all(names=None):
         sc = sidecar(nm, kind, what, biomes, habitat, objs, imp)
         rows[nm] = dict(folder=f'{nm}/', kind=kind, what=what, biomes=biomes, habitat=habitat, height_m=sc['height_m'],
                         triangles=[l['triangles'] for l in sc['lods']], materials=sorted(sc['materials']), impostor=imp is not None,
-                        source='new (flora set)' if nm in NEW else 'the web game\'s model, Quest LODs')
+                        source='new (flora set)' if nm in NEW else 'new (env_trees.py)' if nm in TREES else 'the web game\'s model, Quest LODs')
     td = os.path.join(OUT, 'textures'); os.makedirs(td, exist_ok=True)
     for f in sorted(tex):
         stem = os.path.splitext(f)[0]
@@ -328,11 +355,11 @@ def export_all(names=None):
     plants = old.get('plants', {}); plants.update(rows)
     by_biome = {}
     for b in ('tropical', 'temperate', 'boreal', 'arid', 'tundra'):
-        by_biome[b] = dict(models=sorted(n for n, r in plants.items() if b in r['biomes'] and n in OLD or (n == 'tree_pine' and b in r['biomes'])),
+        by_biome[b] = dict(models=sorted(n for n, r in plants.items() if b in r['biomes'] and (n in OLD or n in TREES) or (n == 'tree_pine' and b in r['biomes'])),
                            **UNDER.get(b, {}))
     flora = dict(version=VERSION, about='Sky Runner plants for the Quest 3 build: made by art/scripts/env_flora*.py and env_veg/env_biome.py; '
                                          'see README.md here. Not used by the web game.',
-                 textures=sorted(os.path.splitext(f)[0] + '.png' for f in tex),
+                 textures=sorted({os.path.splitext(f)[0] + '.png' for f in tex} | set(old.get('textures', []))),
                  kinds={k: dict(quest=k, note='src/data/biomes.js KINDS model' + (' (rebuilt in this set)' if k == 'tree_pine' else '')) for k in KINDS},
                  by_biome=by_biome, plants=dict(sorted(plants.items())))
     json.dump(flora, open(jp, 'w'), indent=1)

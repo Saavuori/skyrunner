@@ -119,7 +119,9 @@ export function controlStep(h) {
     // input held for a while becomes the new hands-off attitude, and the trim winds back to neutral on the ground.
     // In Pilot and Simulation the trim stays where you leave it, and you wind it yourself.
     const P = profile(), afloat = SP.hull && st.afloat;
-    if (aim.trim) st.trim = clamp(st.trim + aim.trim * h * 0.25, -0.5, 0.3);
+    // (a jet's stick asks for a load factor, hands off is straight on: there is nothing to trim)
+    if (SP.jet) st.trim = 0;
+    else if (aim.trim) st.trim = clamp(st.trim + aim.trim * h * 0.25, -0.5, 0.3);
     // (only within about 60° of upright: it trims for the attitude you fly, not for flying on your back or a wingtip)
     else if (P.autoTrim && st.vel.length() > 20 && !afloat && 1 - 2 * (st.q.x * st.q.x + st.q.z * st.q.z) > 0.5) st.trim = clamp(st.trim + ctl.e * h * 0.35, -0.5, 0.3);
     else if (P.autoTrim && (st.wheels > 0 || afloat)) st.trim *= Math.max(0, 1 - h);

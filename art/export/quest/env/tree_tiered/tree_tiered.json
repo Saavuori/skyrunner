@@ -1,0 +1,119 @@
+{
+ "name": "tree_tiered",
+ "version": 1,
+ "kind": "tree",
+ "what": "in storeys: flat tiers of leaves one above the other round a straight trunk, 22 m",
+ "biomes": [
+  "tropical"
+ ],
+ "habitat": "forest",
+ "frame": "glTF: +Y up, metres; origin at the plant's foot on the ground (rocks and logs sit on it, slightly sunk); Unity (glTFast) mirrors X",
+ "height_m": 21.509,
+ "bounding_radius_m": 11.048,
+ "bounding_centre_gltf": [
+  -0.27,
+  10.503,
+  -0.193
+ ],
+ "footprint_radius_m": 7.325,
+ "bounds_gltf": {
+  "min": [
+   -7.29,
+   -0.503,
+   -6.819
+  ],
+  "max": [
+   6.749,
+   21.509,
+   6.432
+  ]
+ },
+ "lods": [
+  {
+   "file": "tree_tiered_lod0.glb",
+   "node": "tree_tiered_LOD0",
+   "triangles": 2238,
+   "vertices": 3604,
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ]
+  },
+  {
+   "file": "tree_tiered_lod1.glb",
+   "node": "tree_tiered_LOD1",
+   "triangles": 1374,
+   "vertices": 2140,
+   "materials": [
+    "trees.Bark",
+    "trees.Leaf"
+   ],
+   "share_of_lod0": 0.61
+  }
+ ],
+ "lod_distances": {
+  "lod0_to_m": 51,
+  "lod1_to_m": 153,
+  "impostor_to_m": 2500
+ },
+ "materials": {
+  "trees.Bark": {
+   "color": "../textures/bark_trees_color.png",
+   "normal": "../textures/bark_trees_normal.png",
+   "orm": "../textures/bark_trees_orm.png",
+   "alpha": "OPAQUE",
+   "alpha_cutoff": null,
+   "double_sided": false,
+   "base_color_factor": null
+  },
+  "trees.Leaf": {
+   "color": "../textures/leaf_trees_color.png",
+   "normal": "../textures/leaf_trees_normal.png",
+   "orm": "../textures/leaf_trees_orm.png",
+   "alpha": "MASK",
+   "alpha_cutoff": 0.5,
+   "double_sided": true,
+   "base_color_factor": null
+  }
+ },
+ "vertex_data": {
+  "COLOR_0": "tint: multiplies the base colour (alpha 1)",
+  "TEXCOORD_0": "atlas UV",
+  "TEXCOORD_1": "wind: x = sway weight, 0 where rooted (ground, trunk foot) to 1 at the tips; y = phase 0-1 per card or branch",
+  "normals": "authored for the front face; on the double-sided cards keep the same normal for the back face (do not flip)"
+ },
+ "wind": {
+  "channel": "TEXCOORD_1 (Unity: mesh.uv2 / UV1)",
+  "mode": "tree"
+ },
+ "impostor": {
+  "albedo": "tree_tiered_impostor.png",
+  "normal": "tree_tiered_impostor_normal.png",
+  "top": "tree_tiered_impostor_top.png",
+  "size_px": [
+   1024,
+   512
+  ],
+  "views": [
+   "front (left half)",
+   "side (right half)"
+  ],
+  "quad_width_m": 22.154,
+  "quad_height_m": 22.154,
+  "plant_top_m": 21.51,
+  "origin": "bottom centre of each half",
+  "normal_space": "per half: X right, Y up, Z toward the viewer; rgb = n * 0.5 + 0.5",
+  "top_views": [
+   "albedo (left half)",
+   "normal (right half)"
+  ],
+  "top_quad_m": 22.154,
+  "top_origin": "centre of each half = the plant origin; image right +X, image up -Z",
+  "mean_srgb": [
+   54.4,
+   82.4,
+   35.6
+  ],
+  "colour": "albedo: base colour only, no lighting or occlusion"
+ }
+}

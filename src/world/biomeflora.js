@@ -6,7 +6,7 @@ import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
 import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery.js";
 import { conform, kit, wantKit } from "./envkit.js";
-import { farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, uEye, uGain } from "./flora.js";
+import { farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 
@@ -36,7 +36,10 @@ const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
 const normalsWanted = () => !!(SCENERY_TIERS[tierOf()] || SCENERY_TIERS.balanced).impostorNormals;
 
 // the impostors' colour gains: the islands' own for the plants they share, the biome data's for the rest
-const gainOf = (p, k) => { const I = ISLAND_PLANTS[p], K = KINDS.find(q => q.model === p); return (I && (I[k] || I.imp)) || (K && (K[k] || K.imp)) || null; };
+const gainOf = (p, k) => { const I = ISLAND_PLANTS[p], K = KINDS.find(q => q.model === p); return lookGain((I && (I[k] || I.imp)) || (K && (K[k] || K.imp)) || null, p, k); };
+// for the tests (world/scenery.js plantMatch): the kinds with impostors that the islands don't have, and their impostors from m on
+export const biomePlants = () => BF.state !== "ready" ? [] : IMP_NAMES.map((name, layer) => ({ name, layer })).filter(p => !ISLAND_PLANTS[p.name]);
+export const setBiomeImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
 
 // ---------- loading ----------
 // every model, the impostors' sizes and pictures (and their normal pictures where the tier draws them)
