@@ -21,6 +21,16 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Winterhark: an ice fjord in the far north (25 December 2026)
+
+Another island for the headset version, `held` here like Lanternwell: on no chart in the browser game, which has no ice to draw yet.
+
+- **The island** (`src/data/isles/winterhark.js`, 990 in the numbering): a fjord seven kilometres long between dark mountains, a glacier's front across its
+  head, bergs (one with a gate through it), floes, three high falls, a strip of dark gravel, a red hut with a horn on it. Seven finds.
+- **Two new building blocks of relief**: `trough` (a valley the ice has cut, its bed under the sea) and `glacier` (ice down to a straight wall, with crevasses).
+- **Lanternwell**: more small lights along its river, a thinner thread of water, shallows that slope into the channel at its gate, a wider notch in the
+  table's edge.
+
 ## Lanternwell: an island with a cave through it (24 December 2026)
 
 The world's data knows a third kind of place: a cave. Not in the browser game yet, which draws none: the island is `held`, on no chart here.

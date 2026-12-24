@@ -331,7 +331,7 @@ lead's area is always within sighting range of its island, so following a lead f
 
 ## The Sleeping Isles (authored islands)
 
-`docs/EPIC_ISLANDS.md` is the design. An island is a record in the list of `data/epic.js`, each new one in a file of its own (`data/isles/<key>.js`; list it in `sw.js` too). One with `held: true` is not in the game yet: `world/epic.js` leaves it out of `epicIsles`, and only `heldIsles()`, for tools, has it (Emberhorn, Lanternwell). An island may have a `cave` (`world/cave.js`): the rock's hollow as a field, and its floor as a ground of its own (`under`). One is built, **Veilcrown**
+`docs/EPIC_ISLANDS.md` is the design. An island is a record in the list of `data/epic.js`, each new one in a file of its own (`data/isles/<key>.js`; list it in `sw.js` too). One with `held: true` is not in the game yet: `world/epic.js` leaves it out of `epicIsles`, and only `heldIsles()`, for tools, has it (Emberhorn, Lanternwell, Winterhark). One with a glacier (relief ops `trough` and `glacier`) may say what ice stands in its water (`ice`: the front, bergs, floes), and its land map tells ice from rock. An island may have a `cave` (`world/cave.js`): the rock's hollow as a field, and its floor as a ground of its own (`under`). One is built, **Veilcrown**
 (`epic.veilcrown`, 17.5 km east and 5.5 km north of Home Key). The generated world can't reach it (its sea stays empty
 for 200 km round the chain) and the chain runs the other way, so nothing that existed moved.
 
