@@ -1901,6 +1901,29 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         return out;
     });
     check("Arcade coordinates turns, Pilot doesn't", prof.arcade < prof.pilot * 0.6 && prof.pilot > 1, `mean sideslip in a banked turn with no rudder: Arcade ${prof.arcade.toFixed(2)}°, Pilot ${prof.pilot.toFixed(2)}°`);
+    // the yaw bar (the touch rudder) is on the screen in every profile, and in Arcade, whose turn coordinator would hold the
+    // nose against it, it still turns the nose: a thumb slides it right for 2 s, holds, and lets go
+    const yaw = await page.evaluate(() => {
+        const s = window.__sky, bar = document.getElementById("rud"), out = {}, hud = document.getElementById("hud");
+        const ev = (type, x, y) => bar.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+        const cap = bar.setPointerCapture; bar.setPointerCapture = () => {};
+        for (const profile of ["arcade", "pilot"]) {
+            s.save.profile = profile; s.respawn(); s.syncToggles(); s.setWeather("calm"); s.setWind(0);
+            for (const k in s.keys) delete s.keys[k];
+            s.st.pos.set(0, 500, 0); s.st.vel.set(0, 0, -45); s.st.q.set(0, 0, 0, 1); s.st.w.set(0, 0, 0);
+            s.st.airT = 10; s.st.wheels = 0; s.st.parked = false; s.st.thr = s.st.rpm = 0.6; s.st.t = 0;
+            const b = bar.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, hit = document.elementFromPoint(x, y);
+            const run = sec => { for (let t = 0; t < sec; t += 1 / 60) s.tick(1 / 60); }, nose = () => { const f = new s.st.pos.constructor(0, 0, -1).applyQuaternion(s.st.q); return Math.atan2(f.x, -f.z) * 57.3; };
+            const o = out[profile] = { shown: hud.classList.contains("on") && b.width >= 140 && b.height >= 40 && !!hit && bar.contains(hit) };
+            run(1); const n0 = nose(); ev("pointerdown", x, y); ev("pointermove", x + 60, y); run(2);
+            o.turned = nose() - n0; o.slip = Math.abs(s.st.beta) * 57.3;
+            ev("pointerup", x + 60, y); run(4); o.after = Math.abs(s.st.beta) * 57.3;
+        }
+        bar.setPointerCapture = cap; s.save.profile = "arcade"; s.respawn(); s.syncToggles();
+        return out;
+    });
+    check("the yaw bar is there in every profile and turns the nose", ["arcade", "pilot"].every(k => yaw[k].shown && yaw[k].turned > 8) && yaw.arcade.slip > 6 && yaw.arcade.after < 2,
+        ["arcade", "pilot"].map(k => `${k}: ${yaw[k].shown ? "on the screen" : "NOT on the screen"}, held right for 2 s the nose turns ${yaw[k].turned.toFixed(0)}° with ${yaw[k].slip.toFixed(1)}° of slip, ${yaw[k].after.toFixed(1)}° 4 s after letting go`).join("; "));
     check("Simulation runs its systems, Pilot doesn't", prof.pilotRan === 0 && prof.simRan >= 30, `a registered engine system ticked ${prof.pilotRan} times under Pilot, ${prof.simRan} under Simulation`);
     check("save.assist maps onto the profiles", prof.a1 === true && prof.p1 === "pilot" && prof.p2 === "simulation" && prof.p3 === "arcade", `Arcade reads assist ${prof.a1}; assist off → ${prof.p1}; off under Simulation keeps ${prof.p2}; on → ${prof.p3}`);
 
@@ -2869,14 +2892,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.more = shown($("more")); $("strip").click(); out.moreOpen = shown($("more")); $("strip").click();
                 out.warn = shown($("warn"));
                 const small = [], outside = [];
-                for (const id of ["thr", "pause", "bCam", "strip"]) {
+                for (const id of ["thr", "rud", "pause", "bCam", "strip"]) {
                     const q = $(id).getBoundingClientRect();
                     if (q.width < 44 || q.height < 44) small.push(`${id} ${Math.round(q.width)}×${Math.round(q.height)}`);
                     if (q.left < 0 || q.top < 0 || q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5) outside.push(id);
                 }
                 out.small = small; out.outside = outside;
-                // Arcade: a throttle and the stick, no flaps or brakes anywhere; Pilot adds the rudder bar and the trim
-                out.arcade = !$("bFlap") && !$("bBrake") && !shown($("rud")) && !shown($("btns")) && !!$("brklab");
+                // Arcade: a throttle, the yaw bar and the stick, no flaps or brakes anywhere; Pilot adds the trim
+                out.arcade = !$("bFlap") && !$("bBrake") && shown($("rud")) && !shown($("btns")) && !!$("brklab");
                 const prof = sv.profile; sv.profile = "pilot"; document.body.classList.add("manual");
                 out.pilot = ["rud", "bTrimUp", "bTrimDn"].every(id => { const q = $(id).getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.left >= 0 && q.bottom <= innerHeight; });
                 const key = `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${sv.hand === "left" ? "left" : "right"}`, keep = JSON.stringify(sv.input.layout || {});
@@ -2903,7 +2926,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `drag moved the map ${ph.pan.dx}, ${ph.pan.dz} px (no tap); pinch zoomed ${ph.pinch.toFixed(2)}×; a tap opened "${ph.tap.text}…" as a sheet from ${ph.tap.top} to ${ph.tap.bottom} px; ${ph.small.length ? "small: " + ph.small.join(", ") : "every control 44 px or more"}${ph.outside.length ? "; off screen: " + ph.outside.join(", ") : ""}; landscape: a ${land.width} px side panel, zoom buttons clear of it${merr.length ? "; errors: " + merr.join(" | ") : ""}`);
             check("the phone's flight UI is short, a tap opens the rest, and old layouts still fit", !ui.more && ui.moreOpen && !ui.warn && ui.small.length === 0 && ui.outside.length === 0 && ui.arcade && ui.pilot && ui.layout.btns && ui.layout.rud && ui.layout.pad
                 && ui.cue.on && /^RWY \d\d/.test(ui.cue.text) && /fly \d+ kt/.test(ui.cue.text) && ui.cue.text.length < 110 && ui.cue.near && !ui.cue.after,
-                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; throttle and stick alone in Arcade ${ui.arcade}, rudder and trim in Pilot ${ui.pilot}; an old layout moves the trim ${ui.layout.btns}, the rudder ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
+                `instruments ${ui.more ? "open" : "closed"}, open on a tap ${ui.moreOpen}; no warning ${!ui.warn}; ${ui.small.length ? "small: " + ui.small.join(", ") : "every control 44 px or more"}${ui.outside.length ? "; off screen: " + ui.outside.join(", ") : ""}; throttle, yaw bar and stick alone in Arcade ${ui.arcade}, yaw bar and trim in Pilot ${ui.pilot}; an old layout moves the trim ${ui.layout.btns}, the yaw bar ${ui.layout.rud}, the stick zone ${ui.layout.pad}; on final "${ui.cue.text}", the approach map shown ${ui.cue.near}; gone after a respawn ${!ui.cue.after}`);
         }
         await ctx.close();
     }
@@ -3335,7 +3358,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
-        { const { fly, judge } = require("./tide.js"); judge(await page.evaluate(fly), check); }
+        { const { fly, judge } = require("./tide.js"); await page.evaluate(async () => { await window.__sky.wantModels("tide"); }); judge(await page.evaluate(fly), check); }
         // the jet: its warning low and slow, its stick, turbine, brakes and folding wheels (tests/jet.js)
         { const { fly, judge } = require("./jet.js"); judge(await page.evaluate(fly), check); }
         // the Loop Runner: its rolls, loops and spins (tests/loop.js)
@@ -3708,7 +3731,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans"].forEach(n => check(n, false, why));
+        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "on Balanced too the impostors look like their models, morning and evening"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -3727,6 +3750,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const big = b.files.filter(id => !/_512$/.test(id));
             check("Balanced fetches the small ground textures", b.files.length > 0 && b.want > 0 && big.length === 0 && b.loaded.every(w => w === 512),
                 `${b.files.length} ground and strip maps asked for, ${b.files.length - big.length} of them the _512 files${big.length ? " (full-size: " + big.join(", ") + ")" : ""}, loaded at ${[...new Set(b.loaded)].join("/")} px`);
+            // Balanced's impostors have a light of their own (world/flora.js impostorMaterial): each in its model's colour in the
+            // forenoon (a little short of blue, never over it: that would turn the trunks mauve), and with the sun low on either side as bright as the models, all together and none far off
+            const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], bad = [], say = [];
+            for (const hour of [10, 7, 17.3]) {
+                const pm = await bp.evaluate(h => { const s = window.__sky; s.clock = h; for (let i = 0; i < 40; i++) window.__raf(window.__at = Math.max(window.__at || 0, performance.now()) + 1000 / 60);
+                    return Promise.race([s.plantMatch(), new Promise(ok => setTimeout(() => ok({ plants: {} }), 180000))]); }, hour);
+                const all = Object.entries(pm.plants), L = all.map(([, [m, i]]) => lum(i.rgb) / lum(m.rgb)), mean = L.reduce((a, r) => a + r, 0) / L.length;
+                if (all.length < 20 || !(mean > 0.85 && mean < 1.15)) bad.push(`at ${hour} h ${mean.toFixed(2)}× as bright, ${all.length} plants`);
+                all.forEach(([p, [m, i]], q) => { if (hour === 10 ? m.rgb.some((v, c) => !(i.rgb[c] / v > (c === 2 ? 0.5 : 0.75) && i.rgb[c] / v < 1.33)) : !(L[q] > 0.6 && L[q] < 1.6)) bad.push(`${p} at ${hour} h: model ${m.rgb.join("/")}, impostor ${i.rgb.join("/")}`); });
+                say.push(`${hour} h ${mean.toFixed(2)}× (${Math.min(...L).toFixed(2)} to ${Math.max(...L).toFixed(2)})`);
+            }
+            check("on Balanced too the impostors look like their models, morning and evening", bad.length === 0 && berr.length === 0, bad.length ? bad.join("; ") : `as bright as the models: ${say.join(", ")}`);
         }
         await bp.close();
     }

@@ -25,7 +25,7 @@ or game is referred to.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Veilcrown** | 18 km E | 9 km | 1,590 m | a broken crown, a white thread in the gap, one fang behind | in through the Cleft over a 225 m waterfall, land by the crater lake |
 | 2 | **The Stone Choir** (built) | 32 km E | 8 km | 670 m | an organ: sixty pillars standing in the sea | weave the pillars, land on the biggest one |
-| 3 | **Emberhorn** | 39 km NE | 9 km | 1,490 m | a perfect cone, leaning smoke, a glow at night | up the lava valley in rotor and sulphur, a strip of black sand |
+| 3 | **Emberhorn** | 39 km NE | 9 km | 1,490 m | a dark cone with a bite out of it, leaning smoke, a glow at night | up the lava valley, a strip of black sand |
 | 4 | **Rainshelf** | 40 km E | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
 | 5 | **Longsorrow** | 56 km NE | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
 | 6 | **The Blank** (built) | 60 km E | 12 km | 1,290 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
@@ -88,17 +88,24 @@ them makes a chord you can hear from the water, a different one each side of the
 
 ![Map](art/epic/emberhorn-map.webp) ![From the south-west](art/epic/emberhorn-view.webp)
 
-A stratovolcano with a smoking summit crater, two side cones, black beaches and old lava running into the sea.
+*Built in the headset version (December 2026); the browser game holds it back (`held` in `src/data/isles/emberhorn.js`) until it can
+draw the lava and the smoke.*
 
-- **Mood:** ash and orange. At night the underside of the smoke glows and you can navigate by it from 60 km.
-- **The flying:** heat. Strong lift on the lava side, sulphur haze, ash that costs engine power if you fly through the plume.
-  A pass over the crater rim at 1,490 m needs the climb planned; the lava valley is a one-way street uphill.
-- **Strips:** Cinder Beach (black sand, 520 m, soft: long roll); the Vulcanologists' (gravel, 340 m at 640 m, 7% slope).
-- **Animals:** boobies and frigatebirds, marine iguanas on the black rocks, whales offshore in season.
-- **Nine hidden things:** the lava lake itself, seen from above; a lava tube open at both ends (fly through); a chapel buried
-  to its bell; green sand cove; a hot river you can taxi to; the glowing crack at night; a freighter driven ashore by the
-  last eruption; the observatory's notes; a steam vent that throws you up 200 m: **clue to Longsorrow** in the notes.
-- **On foot:** the observatory, and the rim walk from it.
+A steep dark cone, its crater wall broken on the south side, two side cones, black beaches and old lava running into the sea in capes.
+
+- **Mood:** ash and orange. At night the underside of the smoke glows, a landmark from 20 km and more.
+- **The ground by height:** jungle at the foot, scrub and dead burnt trees, then ash, black rock and rust-red cinder; sulphur by the vents.
+- **The fire:** a lake of lava in the crater at 1,085 m and the Red Road, a river of it, from the breach down to the sea.
+- **The flying:** lift over the lava (4.5 m/s over the lake, 2.4 over the river) and hard lift over the vent on the western side cone,
+  which carries an aeroplane up about 200 m. The smoke costs an engine up to 40 % of its power, coming on over seven seconds and gone
+  five seconds after leaving it; it never stops one.
+- **Strips:** Cinder Beach (black sand, 520 m, soft: long roll); The Watch (gravel, 340 m at 640 m, 7 % slope: up the hill to land).
+- **Animals:** seabirds round the cliffs, the black shore lizards on the rocks.
+- **Nine hidden things:** the Hearth (the lava lake); the Ember Door (a lava tunnel open at both ends, flown through); the Drowned Chapel;
+  Olive Cove (green sand under walls of basalt columns); the Warm Water (a hot river out of a round spring with rings of colour); the Seam
+  (a crack that glows at night); the Ostrevanne (a freighter ashore); the Observatory's Notes; the Lift (the steam vent). The notes
+  hold a clue to Longsorrow.
+- **On foot:** from The Watch a path goes to a safe view over the lava. Nobody can walk into it: the heat stops them.
 
 ### 4. Rainshelf: the table in the clouds
 
@@ -315,4 +322,5 @@ Each has six finds.
 1. Veilcrown (built): the data model, tools, inland water, finds, atlas.
 2. The Stone Choir (built, after The Blank): rows of gates, things that are there at an hour, stones that hum, scanned rock.
 3. The Blank (built, before the Stone Choir): the herds, the sound of the forest, an island on no chart.
-4. Emberhorn (needs smoke, glow, ash), Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).
+4. Emberhorn (built in the headset version; the browser game needs its lava, smoke and ash).
+5. Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).
