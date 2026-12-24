@@ -827,14 +827,14 @@ export function validateContent(C = CONTENT) {
                 str(`${k}.name`, f.name); str(`${k}.hint`, f.hint); str(`${k}.text`, f.text); pt(k, f.at); int(`${k}.coins`, f.coins, 0, 1000);
                 if (f.how === "gate") { num(`${k}.hdg`, f.hdg, 0, 360); num(`${k}.w`, f.w, 8, 300); num(`${k}.y[1]`, f.y[1], f.y[0] + 15, 2500); }
                 else if (f.how === "near") { num(`${k}.r`, f.r, 25, 3000); if (f.agl === undefined && f.below === undefined) bad(k, "needs a height: agl or below"); }
-                else if (f.how === "land") { if (!I.places.some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
+                else if (f.how === "land") { if (![...I.places, ...(I.cave ? I.cave.under.places : [])].some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
                 else if (f.how === "see") { if (!I.herds || !I.herds.some(h => h.species === f.species)) bad(`${k}.species`, `no ${f.species} lives here`); }
                 else if (f.how === "run") { num(`${k}.within`, f.within, 5, 600); if (!Array.isArray(f.gates) || f.gates.length < 2) bad(`${k}.gates`, "a row of two gates or more"); else f.gates.forEach((g, i) => { pt(`${k}.gates[${i}]`, g.at); num(`${k}.gates[${i}].hdg`, g.hdg, 0, 360); num(`${k}.gates[${i}].w`, g.w, 8, 300); num(`${k}.gates[${i}].y[1]`, g.y[1], g.y[0] + 15, 2500); }); }
                 else bad(`${k}.how`, "gate, run, near, land or see");
                 if (f.hours) { num(`${k}.hours[0]`, f.hours[0], 0, 24); num(`${k}.hours[1]`, f.hours[1], f.hours[0] + 0.5, 24); }
             }
             if (I.finds.length) { int(`${w}.complete.coins`, I.complete.coins, 0, 5000); str(`${w}.complete.text`, I.complete.text); }
-            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "leap", "still"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if (L.move === "circle" && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); }
+            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "leap", "stream", "still"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if ((L.move === "circle" || L.move === "stream") && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); if (L.move === "stream" && !(Array.isArray(L.to) && L.to.length === 3)) bad(k, "needs to: where the flock goes, [x, y, z]"); }
             if (I.word && !ISLES.some(o => o.key === I.word && o !== I && o.finds.length)) bad(`${w}.word`, `${I.word} has nothing to find`);
             if (I.look && !C.surfaces.LANDS[I.look]) bad(`${w}.look`, `${I.look} is not a land`);
             if (I.held !== undefined && typeof I.held !== "boolean") bad(`${w}.held`, "true or false");
@@ -845,6 +845,18 @@ export function validateContent(C = CONTENT) {
                 num(`${k}.lava.up`, F.lava.up, 0, 8); num(`${k}.lava.lake`, F.lava.lake, 0, 10); num(`${k}.lava.out`, F.lava.out, 20, 500); num(`${k}.lava.top`, F.lava.top, 50, 1500);
                 pt(`${k}.plume.from`, [F.plume.from[0], F.plume.from[2]]); num(`${k}.plume.from[1]`, F.plume.from[1], 0, 2500); num(`${k}.plume.rise`, F.plume.rise, 300, 6000); num(`${k}.plume.lean`, F.plume.lean, 0, 4); num(`${k}.plume.r[0]`, F.plume.r[0], 20, 800); num(`${k}.plume.r[1]`, F.plume.r[1], F.plume.r[0], 3000);
                 num(`${k}.ash.cost`, F.ash.cost, 0, 0.6); num(`${k}.ash.in`, F.ash.in, 1, 60); num(`${k}.ash.out`, F.ash.out, 1, 60);
+            }
+            // a cave under it (world/cave.js): the hall, the shafts, what hangs in it, and its floor
+            if (I.cave) {
+                const Q = I.cave, U = Q.under, k = `${w}.cave`; path(`${k}.hall`, Q.hall, 4); Q.hall.forEach((p, i) => { num(`${k}.hall[${i}][2]`, p[2], 20, 1000); num(`${k}.hall[${i}][3]`, p[3], 20, 400); });
+                if (!Array.isArray(Q.gate) || Q.gate.length !== 4) bad(`${k}.gate`, "needs 4 numbers"); else { pt(`${k}.gate`, Q.gate.slice(0, 2)); num(`${k}.gate's half width`, Q.gate[2], 20, 400); num(`${k}.gate's top`, Q.gate[3], 10, 1000); }
+                if (!Q.wells.length) bad(`${k}.wells`, "a cave needs a way to the sky"); unique(`${k}.wells`, Q.wells.map(q => q.id));
+                for (const q of Q.wells) { const m = `${k}.wells.${q.id}`; pt(m, [q.x, q.z]); num(`${m}.turn`, q.turn, 0, 360); num(`${m}.long`, q.long, 20, 600); num(`${m}.wide`, q.wide, 20, 600); num(`${m}.bell`, q.bell, 0, 2); num(`${m}.foot`, q.foot, 0, 2000); num(`${m}.rim`, q.rim, q.foot + 10, 2500); }
+                Q.stones.forEach((q, i) => { pt(`${k}.stones[${i}]`, q.slice(0, 2)); num(`${k}.stones[${i}]'s length`, q[2], 5, 200); num(`${k}.stones[${i}]'s radius`, q[3], 2, 60); });
+                if (!U || !U.relief || U.relief[0].op !== "cavefloor") bad(`${k}.under.relief`, "starts with cavefloor");
+                else { path(`${k}.under.path`, U.relief[0].path, 4); U.relief[0].heaps.forEach((q, i) => { pt(`${k}.under.heaps[${i}]`, q.slice(0, 2)); num(`${k}.under.heaps[${i}]'s height`, q[2], 1, 200); num(`${k}.under.heaps[${i}]'s radius`, q[3], 10, 500); }); }
+                for (const r of U.rivers) { path(`${k}.under.rivers.${r.id}`, r.path, 4); r.path.forEach((p, i) => { if (i && p[2] > r.path[i - 1][2]) bad(`${k}.under.rivers.${r.id}[${i}]`, "water runs downhill"); }); }
+                unique(`${w}.places and its cave's`, [...I.places, ...U.places].map(p => p.key)); for (const p of U.places) { const m = `${k}.under.places.${p.key}`; str(`${m}.name`, p.name); pt(m, [p.x, p.z]); num(`${m}.hdg`, p.hdg, 0, 360); num(`${m}.len`, p.len, 200, 1500); num(`${m}.elev`, p.elev, 1, 2000); if (p.main) bad(m, "the island's own strip is in the open"); if (!C.islands.SURFACES[p.surf]) bad(`${m}.surf`, `${p.surf} is not a surface`); }
             }
             if (I.whole !== undefined && typeof I.whole !== "boolean") bad(`${w}.whole`, "true or false");
             for (const [k, v] of Object.entries({ ...C.epic.LAND, ...I.land })) if (k === "green") v.forEach((p, i) => { pt(`${w}.land.green[${i}]`, p, 4); num(`${w}.land.green[${i}]'s r`, p[2], 1, I.R); num(`${w}.land.green[${i}]'s amount`, p[3], 0, 2); }); else if (k !== "sun") num(`${w}.land.${k}`, v, 0, 5000); else if (!Array.isArray(v) || v.length !== 2) bad(`${w}.land.sun`, "is not [x, z]");

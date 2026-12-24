@@ -53,6 +53,8 @@
 //                because of the ground at the far end, and taken off from the other way
 //   solids       rock that no height field can hold (arches, roofs, overhangs): each becomes chains of balls (world/epic.js
 //                partsOf: chain, vault, ledge, islet; melt: how far (m) the chains run into each other), and the mesh and the collision are both made from those
+//   cave         a cave under the ground, open to the sky and the sea (world/cave.js says what its fields are); `under`: what is on its
+//                floor, in an island's own words (relief beginning with cavefloor, rivers, lakes, falls, places, woods, props, life ...)
 //   woods        what grows: slope [full, none]: the ground's normal (its up part) at which the forest is whole and gone;
 //                line [full, none]: the same by height (m); glades [x, z, r]: open ground; giants: the share of trees that
 //                stand out over the canopy; palms: how far inland (m) the shore's palms go; groves [x, z, r, giants];
@@ -62,6 +64,7 @@
 //   life         the animals: see world/wildlife.js
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
 import emberhorn from "./isles/emberhorn.js";
+import lanternwell from "./isles/lanternwell.js";
 import stillwater from "./isles/stillwater.js";
 import palesand from "./isles/palesand.js";
 import skyglass from "./isles/skyglass.js";
@@ -542,6 +545,7 @@ export const ISLES = [
         ],
     },
     emberhorn,
+    lanternwell,
     stillwater,
     palesand,
     skyglass,

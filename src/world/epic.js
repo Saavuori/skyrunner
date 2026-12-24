@@ -8,6 +8,7 @@ import { PI, TAU, clamp, datan2, dcos, dpow, dsin, gnoise, hash2, hypot, smooth,
 import { ISLES } from "../data/epic.js";
 import { epicPlaceId, epicStripId } from "./ids.js";
 import { makeLand } from "./land.js";
+import { caveFloor, makeCave } from "./cave.js";
 
 const RAD = PI / 180, abs = v => v < 0 ? -v : v;
 // ---------- rings: a value round the compass ----------
@@ -354,10 +355,11 @@ export const OPS = {
             const B = P.box;
             if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
             pathAt(P, c.x, c.z, pt);
-            const s = pt.d - pt.w, lim = pt.level + Math.max(0, s) * o.wall;
+            const s = Math.max(0, pt.d - pt.w), b = o.bank ? Math.min(s, o.bank[0]) : 0, lim = pt.level + b * (o.bank ? o.bank[1] : 0) + (s - b) * o.wall;   // (bank: [how wide, how steep], a slope before the wall)
             return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
         };
     },
+    cavefloor: (o, isl) => caveFloor(o, isl),   // (world/cave.js)
     // a ring of reef and sandbanks round a lagoon, with one deep round hole in it. ring: [bearing, the reef's outer edge, how high its
     // banks stand]: `bank` [how far in from the edge they lie, half their width]; hole [x, z, r]; deep: the lagoon's depth; lane
     // [x, z, bearing, length, half width]: water kept clear of coral, to land on. shore is counted from the reef's outer edge
@@ -510,6 +512,8 @@ export function smoothPath(path, rounds = 2) {
 // what stands in the sea as well as on land
 const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1, gorge: 1 };
 
+// the ground under a cave's roof as an island's data: what `cave.under` gives, the rest from the island over it
+const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: {}, ...D.cave.under, key: D.key, at: D.at, seed: D.seed + 41, whole: true, hollows: cave });
 // ---------- an island, ready to ask ----------
 // compile(data) → { data, ground(x, z), lakes, rivers, ... }, x and z from the island's middle
 export function compile(D) {
@@ -517,6 +521,8 @@ export function compile(D) {
     const rivers = D.rivers.map(r => ({ ...r, P: smoothPath(r.path) }));
     const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0, rmin = 1e9; for (const v of T) { if (v > rmax) rmax = v; if (v < rmin) rmin = v; } return { ...l, T, rmax, rmin }; });
     const islets = D.isletsInLake || [];
+    // a cave (world/cave.js): the hollow, and its floor as a ground of its own (under), in the same metres from the same middle
+    const cave = D.cave ? makeCave(D) : null, under = cave ? compile(underOf(D, cave)) : null;
     const strips = D.places.map(p => ({ ...p, dx: dsin(p.hdg * RAD), dz: -dcos(p.hdg * RAD), hw: 12 }));
     const S0 = D.seed;
     // the ground before water and strips
@@ -531,7 +537,9 @@ export function compile(D) {
         for (let i = 0; i < ops.length; i++) { if (i && c.shore < -5 && !AT_SEA[D.relief[i].op]) continue; h = ops[i](h, c); }
         return h;
     }
-    function ground(x, z) {
+    // the ground, and (a cave) where the cave comes out into the open its floor; over: the ground as if it did not
+    const ground = cave ? (x, z) => { const h = over(x, z); return cave.open(x, z, h) ? under.ground(x, z) : h; } : over;
+    function over(x, z) {
         if (x > D.R || x < -D.R || z > D.R || z < -D.R) return -26;
         let h = relief(x, z), inLake = false, shoreK = 1;
         // the lakes: a bowl under the level, a shore that stands just clear of it
@@ -600,7 +608,7 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, cave, under, over, ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------
@@ -675,8 +683,11 @@ function make(D) {
     // solids: each its parts, and a box round it (x0, y0, z0, x1, y1, z1)
     for (const s of solids) { const B = s.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const p of s.parts) for (const q of p.chain) for (let k = 0; k < 3; k++) { B[k] = Math.min(B[k], q[k] - q[3]); B[k + 3] = Math.max(B[k + 3], q[k] + q[3]); } }
     const isle = { D, C, key: D.key, X, Z, main: null, places: [], solids };
-    D.places.forEach((p, i) => {
-        const s = C.strips[i], pl = {
+    if (C.under) isle.under = { D: C.under.D, C: C.under, key: D.key + "_under", X, Z, places: [], solids: [] };   // (a cave's floor: epicIsle knows it by that name)
+    // (a cave's strips are places of the island too)
+    const all = D.places.map((p, i) => [p, C.strips[i]]); if (C.under) C.under.D.places.forEach((p, i) => all.push([p, C.under.strips[i]]));
+    all.forEach(([p, s], i) => {
+        const pl = {
             epic: isle, sub: !p.main, hidden: !!p.hidden, n: D.n + i, id: epicPlaceId(D.key, p.main ? null : p.key), name: p.name, type: D.type, islets: [], seed: D.seed + i, hill: 0, top: p.main ? D.top : 0,
             x: X + (p.main ? 0 : p.x), z: Z + (p.main ? 0 : p.z), R: p.main ? D.R * 0.86 : p.R || 300, wind, wind0: wind,
             unmarked: !!p.unmarked, clue: D.clue || null, word: D.word || null,
@@ -695,7 +706,7 @@ export const epicById = id => made.get(id) || null;
 // how loud one of an island's `tones` is d metres off (0 to its `loud`)
 export const toneAt = (q, d) => { const k = Math.max(0, 1 - d / q.hear); return q.loud * k * k; };
 export const epicPlaces = () => epicIsles.flatMap(e => e.places);
-export const epicIsle = key => epicIsles.find(e => e.key === key) || waiting.find(e => e.key === key) || null;
+export const epicIsle = key => epicIsles.find(e => e.key === key) || waiting.find(e => e.key === key) || [...epicIsles, ...waiting].find(e => e.under && e.under.key === key)?.under || null;
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null
 export function epicAt(x, z, m = 0) { for (const e of epicIsles) if (abs(x - e.X) < e.D.R + m && abs(z - e.Z) < e.D.R + m) return e; return null; }
 // the ground's height at (x, z) of the home frame for a place on an authored island
@@ -725,6 +736,7 @@ export function greenAt(C, x, z) {
 export function woodsAt(C, x, z, h, ny) {
     const W = C.D.woods, S = C.D.seed + 601;
     if (h < 1.4) return 0;
+    if (C.cave && C.cave.inBox(x, z) && C.cave.hollow(x, h + 25, z) < 0) return 0;   // (at the foot of a well: the cave's own woods stand there)
     let d = smooth(W.slope[1], W.slope[0], ny) * smooth(W.line[1], W.line[0], h + 60 * gnoise(x / 300, z / 300, S)) * smooth(1.4, 4, h);
     if (W.green) d *= greenAt(C, x, z);
     if (d <= 0) return 0;
@@ -733,6 +745,8 @@ export function woodsAt(C, x, z, h, ny) {
     // glades (a fourth number: how thick the clumps of trees left standing in one are)
     d *= smooth(-0.46, -0.2, gnoise(x / 210, z / 210, S + 1) + 0.35 * gnoise(x / 70, z / 70, S + 2));
     for (const g of W.glades) { let q = hypot(x - g[0], z - g[1]) / g[2]; if (q > 2) continue; if (C.D.look) q -= 0.75 * smooth(0.6, 1, q) * clamp(0.12 + gnoise(x / 118, z / 118, S + 6) + 0.45 * gnoise(x / 43, z / 43, S + 7), 0, 0.8); if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
+    // under a cave's roof trees stand only where light comes down: [x, z, r]
+    if (W.lit) { let k = 0; for (const g of W.lit) k = Math.max(k, smooth(1.15, 0.75, hypot(x - g[0], z - g[1]) / g[2] + 0.3 * gnoise(x / 37, z / 37, S + 8))); d *= k; }
     if (d <= 0 || onStrip(C, x, z)) return 0;
     if (!C.D.look) return d;
     // an island drawn from its land map: no tree on a rock face or on loose stones, and some hills are open grass (world/land.js); the flats keep their forest
