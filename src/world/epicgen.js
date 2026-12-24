@@ -28,19 +28,24 @@ export function buildTile(key, x0, z0, size, n) {
         const w = wetness(C, x, z, h);
         mix[k * 4] = 255 * woodsAt(C, x, z, h, l) * (1 - w); mix[k * 4 + 1] = 255 * w; mix[k * 4 + 2] = 255 * worn(C, x, z); mix[k * 4 + 3] = 255 * (1 - trodden(C, x, z));
     }
+    // the cells a cave goes through are left out of the finer tiles, and the skirts under them (world/cave.js: its own rock is there)
+    const gone = C.cave && s <= 18 ? new Uint8Array(n * n) : null;
+    if (gone) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = (j + 1) * m + i + 1; gone[j * n + i] = C.cave.pierced(x0 + i * s, z0 + j * s, s, H[q], H[q + 1], H[q + m], H[q + m + 1]) ? 1 : 0; }
     // the skirts: each edge's vertices again, lower
     const drop = 3 + s * 1.2, idx = [];
     let v = e * e;
     const edges = [i => i, i => i * e + n, i => n * e + (n - i), i => (n - i) * e];
-    for (const f of edges) {
+    const cells = [i => i, i => i * n + n - 1, i => (n - 1) * n + (n - 1 - i), i => (n - 1 - i) * n];
+    for (let g = 0; g < 4; g++) {
+        const f = edges[g];
         for (let i = 0; i < e; i++) { const k = f(i); for (let c = 0; c < 3; c++) { pos[(v + i) * 3 + c] = pos[k * 3 + c] - (c === 1 ? drop : 0); nrm[(v + i) * 3 + c] = nrm[k * 3 + c]; } for (let c = 0; c < 4; c++) mix[(v + i) * 4 + c] = mix[k * 4 + c]; }
-        for (let i = 0; i < n; i++) { const a = f(i), b = f(i + 1), c = v + i, d = v + i + 1; idx.push(a, b, c, b, d, c); }
+        for (let i = 0; i < n; i++) { const a = f(i), b = f(i + 1), c = v + i, d = v + i + 1; if (gone && gone[cells[g](i)]) idx.push(a, a, a, a, a, a); else idx.push(a, b, c, b, d, c); }
         v += e;
     }
     const below = k => pos[k * 3 + 1] < -24.9;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const a = j * e + i, b = a + 1, c = a + e, d = c + 1;
-        if (below(a) && below(b) && below(c) && below(d)) continue;
+        if ((below(a) && below(b) && below(c) && below(d)) || (gone && gone[j * n + i])) continue;
         // the shorter diagonal, so ridges and gullies aren't sawn through
         if (Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1])) idx.push(a, c, d, a, d, b); else idx.push(a, c, b, b, c, d);
     }
