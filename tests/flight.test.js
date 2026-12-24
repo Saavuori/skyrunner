@@ -1411,15 +1411,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const vt=plane==="bush"?23:26,vq=(across()-q0),rate=st.vel.x*-dn[1]+st.vel.z*dn[0];
             if(st.wheels<1&&!td){const h1=g(st.pos.x+st.vel.x,st.pos.z+st.vel.z),grade=(h1-g(st.pos.x,st.pos.z));const wantV=a>470?clampN((g(wx(430,q0),wz(430,q0))+7-(st.pos.y-rideHeight()))*0.6,1.2):Math.max(0,grade)-clampN(agl*0.35,2.6)-0.35;if(a<450&&agl<2.5)cut=true;
             s.stick.y=clampN((agl<8?0.22:0.12)*(wantV-st.vel.y)-1.2*st.w.x+0.1,1);st.thr=cut?0.05:clampN(0.42+0.12*(vt-sp)+0.03*(wantV-st.vel.y),1);if(st.thr<0)st.thr=0;}
-            else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;s.keys.Space=true;}
+            else{if(!td)td={a:a,sink:0,v:sp};st.thr=0;s.stick.y=0.15;braking(true);}
             s.stick.x=clampN((st.wheels?0:0.05*vq+0.12*rate)-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);
             s.tick(dt);if(td&&st.vel.length()<0.3){break;}}
             const stop={a:along(),state:s.state,v:st.vel.length()};why=s.state!=="fly"?document.querySelector("#crashWhy").textContent:"";
             let off=null,low=99;const drift0=st.pos.clone();
-            if(s.state==="fly"){for(let i=0;i<300;i++)s.tick(dt);const creep=st.pos.distanceTo(drift0);
+            if(s.state==="fly"){for(let i=0;i<300;i++)s.tick(dt);const creep=st.pos.distanceTo(drift0);braking(false);
             for(const k in s.keys)delete s.keys[k];const y=st.pos.y;face(1,-0.17);st.vel.set(0,0,0);st.w.set(0,0,0);st.thr=1;const a0=along();for(let t=0;t<30&&s.state==="fly";t+=dt){const sp=st.vel.length();s.stick.y=sp>24?0.35:0.1;r.set(1,0,0).applyQuaternion(st.q);{const o=across()-q0,vo=st.vel.x*-dn[1]+st.vel.z*dn[0];s.stick.x=clampN(st.wheels?-0.08*o-0.35*vo:-3*Math.asin(clampN(-r.y,1))+0.8*st.w.z,1);}s.tick(dt);const agl=st.pos.y-g(st.pos.x,st.pos.z);if(!off&&st.wheels===0&&agl>rideHeight()+2)off={run:+(along()-a0).toFixed(0),v:+sp.toFixed(1)};if(off)low=Math.min(low,agl);if(along()>1200)break;}
             off=Object.assign(off||{},{creep:+creep.toFixed(2),end:s.state+(s.state==="fly"?"":" "+(document.querySelector("#crashWhy")||{}).textContent+" at "+along().toFixed(0)+"/"+across().toFixed(0)),low:+low.toFixed(1)});}
-            out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});delete s.keys.Space;}
+            out.push({plane,q0,touch:td&&{a:+td.a.toFixed(0),v:+td.v.toFixed(1)},roll:td&&+(td.a-stop.a).toFixed(0),stop:stop.state,why,off});braking(false);}
             s.save.at=keep;s.save.plane=kp;s.spec();refreshLand();s.respawn();return out;});
         const good = q => q.touch && q.stop === "fly" && q.roll < 90 && q.off.creep < 1.5 && q.off.end === "fly" && q.off.run < 200;
         check("the Blank's high meadow can be landed on and left again", r.length === 6 && r.every(good), r.map(q => `${q.plane} ${q.touch ? `${q.roll} m to a stop` : "never down"}${q.off && q.off.run ? `, off in ${q.off.run} m` : `, ${q.why || (q.off && q.off.end)}`}`).join("; "));
