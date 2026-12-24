@@ -7,7 +7,7 @@ import { whenAsset } from "../assets.js";
 // A thin broken line of foam and a darker patch in the water round the hull, and a wet edge up its sides, so that it
 // is seen to lie in the water and not on it. The foam and the patch are drawn by the water itself (the sea's material
 // and the lakes' call hullWater), so they ride its waves and cost no draw. How far a point is from the hull is read
-// from a small picture made from the model (its outline at two depths: red the deeper, green the shallower).
+// from a small picture made from the model (signed, from its outline at three depths: red the usual one, green deeper in the water, blue higher out of it).
 // uAt: the hull's x and z, and the way its right side points (x, z); uLevel: the water's height there and how it slopes
 // to the right and aft; uK: how much of it there is, how much wider the foam is (m), how far its gaps
 // have closed; uUp: the hull's own up, and where its origin lies along it
@@ -31,14 +31,17 @@ export const hullWater = (noise, dist) => Fn(() => {
     If(uK.x.greaterThan(0.001).and(abs(L.x).lessThan(D.map.size[0] / 2)).and(abs(L.y).lessThan(D.map.size[1] / 2)), () => {
         const q = map.sample(L.div(vec2(D.map.size[0], D.map.size[1])).add(0.5)).level(0);
         // how high the water stands on the hull right here, as it rocks: between the two outlines, and under them nothing
-        const y = dot(positionWorld, uUp.xyz).sub(uUp.w), d = mix(q.r, q.g, clamp(y.sub(D.map.y[0]).div(D.map.y[1] - D.map.y[0]), 0, 1)).mul(D.map.far), wets = ss(D.under[1], D.under[0], y);
+        const y = dot(positionWorld, uUp.xyz).sub(uUp.w), at = (a, b) => clamp(y.sub(a).div(b - a), 0, 1), [low, mid, high] = D.map.y, d = mix(mix(q.b, q.r, at(low, mid)), q.g, at(mid, high)).sub(128 / 255).mul(D.map.far * 255 / 127), wets = ss(D.under[1], D.under[0], y);
         // its width and its gaps wander along the hull and slowly change; from afar both even out, before they shimmer
         const n = texture(noise, L.div(3.1).add(vec2(uT.mul(0.006), uT.mul(-0.004)))).level(0), near = ss(60, 15, dist), px = dist.mul(0.0011);
-        const w = mix(float(D.foam.w), mix(float(D.foam.min), float(D.foam.max), ss(0.3, 0.7, n.g)), near).add(uK.y);
-        const gaps = mix(uK.z.add(0.5), ss(float(0.42).sub(uK.z), float(0.58).sub(uK.z), n.r), near), edge = max(px, 0.012);
-        const line = ss(w.add(edge), max(w.sub(edge), 0), d).mul(min(w.div(px), 1)).mul(gaps);
-        const by = clamp(d.div(D.patch.r).oneMinus(), 0, 1);
-        out.assign(vec2(line.mul(D.foam.k), by.mul(by).mul(uDark)).mul(uK.x).mul(wets));
+        const w = mix(float(D.foam.w), mix(float(D.foam.min), float(D.foam.max), ss(0.3, 0.7, n.g)), near).add(uK.y.mul(mix(float(0.25), float(1.5), ss(0.35, 0.65, n.g))));
+        const gaps = mix(uK.z.add(D.foam.even), ss(float(D.foam.gaps[0]).sub(uK.z), float(D.foam.gaps[1]).sub(uK.z), n.r), near), edge = max(px, 0.012);
+        const line = ss(w.add(edge), max(w.sub(edge), 0), d).mul(ss(-0.1, -0.04, d)).mul(min(w.div(px), 1)).mul(gaps);
+        // under way its outer side thins into lace
+        const out01 = clamp(d.div(w), 0, 1), fine = texture(noise, L.div(1.1).add(uT.mul(0.01))).level(0).r;
+        const lace = ss(0.15, 0.6, fine.mul(0.7).add(0.75).sub(out01)).mul(out01.mul(-0.7).add(1)), way = clamp(uK.z.div(D.foam.close), 0, 1);
+        const by = clamp(d.max(0).div(D.patch.r).oneMinus(), 0, 1);
+        out.assign(vec2(line.mul(mix(float(1), lace, way)).mul(D.foam.k), by.mul(by).mul(uDark)).mul(uK.x).mul(wets));
     });
     return out;
 })();
@@ -48,6 +51,9 @@ export function wetHull(m, noise) {
     const n = texture(noise, vec2(L.y.div(4.1).add(uT.mul(0.003)), L.x.div(4.1))).level(0).g, top = mix(float(D.wet.min), float(D.wet.max), ss(0.3, 0.7, n));
     const wet = ss(top.add(D.wet.soft / 2), top.sub(D.wet.soft / 2), up).mul(step(OFF / 2, uLevel.x));
     m.colorNode = materialColor.mul(mix(float(1), float(D.wet.color), wet)); m.roughnessNode = materialRoughness.mul(mix(float(1), float(D.wet.rough), wet));
+    // (a loaded material's nodes are not in the key three.js finds its shader by: without its own it was given another
+    // aircraft's, and stayed dry)
+    m.customProgramCacheKey = () => "wetHull"; m.needsUpdate = true;
     return m;
 }
 // each frame while it floats: h(x, z) the water's height, right and up the way its right side and its top point, v its speed over the

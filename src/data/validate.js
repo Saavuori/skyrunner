@@ -133,9 +133,9 @@ export function validateContent(C = CONTENT) {
     // the flying boats' hulls (flight/hull.js)
     if (C.hull && C.hull.WATERLINE) {
         const L = C.hull.WATERLINE, F = L.foam;
-        for (const [k, v] of Object.entries({ ...F, ...L.patch, ...L.wet })) num(`hull.waterline.${k}`, v, 0, 1);
+        for (const [k, v] of Object.entries({ ...F, gaps: 0, ...L.patch, ...L.wet })) num(`hull.waterline.${k}`, v, 0, 1);
         if (!(F.min <= F.w && F.w <= F.max)) bad("hull.waterline.foam", "its usual width lies between its least and its most");
-        if (!(L.map.y[0] < L.map.y[1])) bad("hull.waterline.map.y", "the deeper cut comes first");
+        if (!(L.map.y[0] < L.map.y[1] && L.map.y[1] < L.map.y[2])) bad("hull.waterline.map.y", "from the lowest cut to the highest");
         if (!(L.patch.r <= L.map.far)) bad("hull.waterline.patch.r", "the picture does not reach that far from the hull");
     }
     if (C.hull) for (const [id, H] of Object.entries(C.hull.HULLS)) {
