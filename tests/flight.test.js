@@ -1211,11 +1211,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     {
         const E = await import(url.pathToFileURL(path.join(ROOT, "src/world/epic.js")).href), FI = await import(url.pathToFileURL(path.join(ROOT, "src/finds.js")).href), I = await import(url.pathToFileURL(path.join(ROOT, "src/world/islands.js")).href);
         {
-            // the numbers (900 to 1099, held islands too) give each place its own seed, name and ID, none of them the home chain's (0 to 199)
+            // the numbers (900 to 1099, held islands too) give each place its own name and ID (what grows and stands on it is drawn from the number; two islands may be shaped with the same seed), none of them the home chain's (0 to 199)
             const all = [...E.epicIsles, ...E.heldIsles()].flatMap(i => i.places), home = Array.from({ length: 200 }, (_, k) => I.island(k)), wrong = [];
-            for (const k of ["n", "seed", "id", "name"]) { const had = new Set(home.map(h => h[k])); for (const p of all) { if (had.has(p[k])) wrong.push(`${p.id}: ${k} ${p[k]} twice`); had.add(p[k]); } }
+            for (const k of ["n", "id", "name"]) { const had = new Set(home.map(h => h[k])); for (const p of all) { if (had.has(p[k])) wrong.push(`${p.id}: ${k} ${p[k]} twice`); had.add(p[k]); } }
             for (const p of all) if (p.n < 900 || p.n > 1099) wrong.push(`${p.id}: ${p.n}`);
-            check("every authored island has its own numbers, names and seeds, 1000 and over too", !wrong.length && all.some(p => p.n === 1000), wrong.slice(0, 6).join("; ") || `${all.length} places`);
+            check("every authored island has its own numbers, names and IDs, 1000 and over too", !wrong.length && all.some(p => p.n === 1000), wrong.slice(0, 6).join("; ") || `${all.length} places`);
         }
         const bad = [], RAD = Math.PI / 180; let gates = 0, strips = 0, wet = 0;
         for (const isle of E.epicIsles) {
