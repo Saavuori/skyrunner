@@ -15,6 +15,8 @@ import { st } from "../flight/physics.js";
 //   A motor glider with its engine off (aircraft.js sail) is on the way down only in line with a runway (or a few metres up):
 //   else it is sailing, along a hillside perhaps, and stays clean. Its long wings hardly come down, so the air brakes stand out,
 //   as much as it is too high or too fast for the runway; open the throttle and they fold.
+//   Every other aircraft in the air with the throttle closed: the air brakes stand out, so that it slows as soon as it is asked
+//   to, and fold as it comes near its landing speed, close over the ground, in a hard pull or on its back, and with power.
 // The flight tests set the flaps and the brakes themselves: auto.on = false leaves both alone.
 export const auto = { on: true };
 const RATE = 0.3, SETTLE = 0.3, HOLD = 0.6;
@@ -25,6 +27,7 @@ const NEAR = 1600, SIDE = 220, LINE = 0.85;      // in line with a runway: how f
 const FAR = 0.06, STEEP = 0.11;                 // how steep the way down to it is (height by distance): the flaps come out and the air brakes start to, are all out
 const IN = 110;                                 // how far past the near end the way down leads (m)
 const KEEP = 0.055, FAST = 1.45;                // on a flatter way than this the flaps go in again; faster than this (by the stall speed) it is slowed down
+const SLOWED = [1.2, 1.4], CLEAR = [8, 25], PULL = [0.15, 0.2], LEAST = 0.15;   // the air brakes in the air: all in and all out by speed (by the stall speed) and by height (m); in again by the wing's angle (rad); the throttle they start to come out at
 // how steep the way down to the runway ahead is, for a glider in line with one; 0 when there is none
 function wayDown() {
     const { pos, vel } = st, v = Math.hypot(vel.x, vel.z) || 1; let best = 0;
@@ -66,6 +69,8 @@ export function autoStep(h) {
         else if (landing) landing = thr < 0.7 && agl < LOW * 1.3 && r < 2.1;
         else landing = thr < 0.5 && agl < (dead ? GLIDE : LOW) && st.vel.y < -0.7 && r < 1.9;
         if (sailing && landing) st.spoil = Math.max(smooth(FAR, STEEP, steep), steep > 0 ? smooth(FAST - 0.05, FAST + 0.25, r) : 0);
+        // (not with a dead engine, when every metre of the glide counts)
+        else if (!SP.sail && !dead) st.spoil = smooth(LEAST, CLOSED, thr) * smooth(...SLOWED, r) * smooth(...CLEAR, agl) * smooth(PULL[1], PULL[0], Math.abs(st.alpha));
         want = Math.max(sailing ? 0 : smooth(1.55, 1.25, r), landing ? 2 * smooth(1.9, 1.45, r) : 0);
     }
     st.flaps += clamp(want - st.flaps, -RATE * h, RATE * h);

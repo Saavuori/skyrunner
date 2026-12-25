@@ -93,6 +93,13 @@ function fly() {
     // low and level with less than full power, no landing in mind: the flaps stay in
     { strip(); st.pos.set(rw.x, rw.elev + 180, rw.z); st.vel.set(0, 0, -95 / KT); st.q.set(0, 0, 0, 1); st.wheels = 0; st.airT = 10; st.parked = false; s.autoReset(true); st.flapPos = 0; st.thr = st.rpm = 0.45; const y = st.pos.y; let m = 0;
       for (let i = 0; i < 60 * 40; i++) { tick(-0.15 * st.vel.y + 0.01 * (y - st.pos.y) - 1.2 * st.w.x, -3 * roll()); m = Math.max(m, st.flapPos); } out.cruise = { flap: m, kt: st.ias * KT, why: why() }; }
+    // held level from its cruise with the throttle at thr: how long until it has slowed to `to` kt, and how far the air brakes came out and stood at the end
+    const slow = (p, from, to, thr, fuel) => {
+        strip(p); st.pos.set(rw.x + 9000, 600, rw.z + 9000); st.vel.set(0, 0, -from / KT); st.q.set(0, 0, 0, 1); st.w.set(0, 0, 0); st.wheels = 0; st.airT = 10; st.parked = false; s.autoReset(true); st.flapPos = st.spoilPos = 0; st.ias = from / KT; st.thr = st.rpm = thr; if (fuel === 0) st.fuel = 0; s.meas.kind = "air"; let t = 0, most = 0;
+        for (; t < 60 && st.ias * KT > to && !why(); t += H) { tick(-0.15 * st.vel.y + 0.01 * (600 - st.pos.y) - 1.2 * st.w.x, -3 * roll()); most = Math.max(most, st.spoilPos); }
+        return { p, t, most, end: st.spoilPos, dy: st.pos.y - 600, why: why() };
+    };
+    out.slow = { closed: [["runner", 110, 60], ["twin", 110, 65], ["swift", 160, 70], ["jet", 200, 70], ["haul", 110, 65]].map(q => slow(...q, 0)), power: slow("runner", 110, 80, 0.3), dead: slow("runner", 110, 80, 0, 0) };
     // the same flight at three frame rates: off with full power, down with little (in Pilot: Arcade's helping hands on the
     // rudder look once a frame)
     out.same = [30, 60, 144].map(fps => {
@@ -114,6 +121,8 @@ function judge(o, check) {
     check("parked at idle it stays put on any slope, and taxies on a little power", o.hold.every(q => !q.why && q.moved < 0.3 && q.v > 1.5 && q.taxi <= 1 && q.stop < 8), o.hold.map(q => `${f(q.grade * 100)}%: ${f(q.moved, 2)} m in a minute, ${f(q.v)} m/s, stopped in ${f(q.stop)} s${q.why ? ", " + q.why : ""}`).join("; "));
     check("no brakes on the water, no flaps in the cruise", !o.water.why && o.water.afloat > 0 && o.water.brakes === 0 && !o.cruise.why && o.cruise.flap === 0, `${o.water.why || o.cruise.why || ""}afloat ${o.water.afloat}, ${f(o.water.v)} m/s, braked ${o.water.brakes} frames; ${f(o.cruise.kt, 0)} kt at 180 m: flap ${f(o.cruise.flap, 2)}`);
     check("the glider sails clean, and its air brakes bring it down on the runway", !o.sail.why && o.sail.most < 0.05 && o.sail.sink < 1.5 && o.glide.every((q, i) => !q.why && q.air > (i ? 0.5 : 0.03) && q.td > 20 && q.end < q.len - 40), `${o.sail.why || `most flap or brake ${f(o.sail.most, 2)}, sinking ${f(o.sail.sink)} m/s`}; ${o.glide.map(q => q.why || `air brakes at most ${f(q.air, 2)}, down ${f(q.td, 0)} m past the threshold, stopped at ${f(q.end, 0)} of ${f(q.len, 0)}`).join("; ")}`);
+    { const q = o.slow; check("with the throttle closed in the air it slows soon, and the air brakes fold before landing speed", q.closed.every((v, i) => !v.why && v.t < [16, 15, 26, 30, 17][i] && v.most > 0.9 && v.end < 0.6 && Math.abs(v.dy) < 20) && !q.power.why && q.power.most === 0 && !q.dead.why && q.dead.most === 0,
+        `${q.closed.map(v => v.why || `${v.p} ${f(v.t)} s, air brakes ${f(v.most)} then ${f(v.end)}, height ${f(v.dy, 0)} m`).join("; ")}; with some power ${f(q.power.most)}, out of fuel ${f(q.dead.most)}`); }
     const [a, b, c] = o.same, d = (p, q) => Math.max(...p.p.map((v, i) => Math.abs(v - q.p[i])), Math.abs(p.flap - q.flap), Math.abs(p.set - q.set));
     check("the automatic flaps and brakes are the same at 30, 60 and 144 fps", !o.same.some(q => q.why) && d(a, b) < 1e-6 && d(a, c) < 1e-6, o.same.some(q => q.why) ? o.same.map(q => q.why).join() : `${f(d(a, b), 9)} and ${f(d(a, c), 9)} apart, flap ${f(a.flap, 2)} at ${f(a.kt, 0)} kt`);
 }

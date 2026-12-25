@@ -21,6 +21,10 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Slowing down in the air (25 December 2026)
+
+With the throttle closed the aeroplanes took long to slow: held level, the Island Runner 20 s from 110 to 65 knots, the Swift Runner 42 s from 160 to 70, the Jet Runner 74 s from 200 to 70. Now their air brakes stand out by themselves (`src/ui/auto.js`) and it takes 11, 20 and 24 s. They fold near landing speed, under 25 m, in a hard pull, with power, and stay in with a dead engine; approach and landing are as they were. The Wind Runner, a glider, is as it was. The flight model itself (`src/flight/`) is unchanged, so the VR game's port has nothing to follow.
+
 ## The dinosaur island in the menu (25 December 2026)
 
 Free flying offers The Blank from the start: first in the *Start from* list as "Dinosaur island: The Blank", and charted on the map (`OPEN_ISLES` in `src/data/mode.js`). Records already begun get it too. The full game keeps it hidden behind its clue, and the other hidden islands are still left to be found. While the ground of an authored island one starts on is being made, a cover says so and the flight waits, for 45 seconds at most (`groundWait` in `src/main.js`); that island is made before any other.

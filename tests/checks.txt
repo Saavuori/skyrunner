@@ -9,6 +9,7 @@ a touch-and-go rolls on: power lets the brakes go
 parked at idle it stays put on any slope, and taxies on a little power
 no brakes on the water, no flaps in the cruise
 the glider sails clean, and its air brakes bring it down on the runway
+with the throttle closed in the air it slows soon, and the air brakes fold before landing speed
 the automatic flaps and brakes are the same at 30, 60 and 144 fps
 the automatic trim winds the same at 30, 60 and 144 fps
 a sideslip takes the wing's lift away
