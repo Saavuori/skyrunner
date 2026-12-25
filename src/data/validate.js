@@ -954,6 +954,7 @@ export function validateContent(C = CONTENT) {
 
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");
+    for (const k of Object.keys(C.mode.OPEN_ISLES)) { str(`mode.OPEN_ISLES.${k}`, C.mode.OPEN_ISLES[k]); if (!C.epic.ISLES.some(e => e.key === k && !e.held)) bad(`mode.OPEN_ISLES.${k}`, "is not an island of this game"); }
     for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
     for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
 

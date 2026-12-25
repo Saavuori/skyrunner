@@ -504,9 +504,12 @@ export function dropView(V) {
 }
 let tick = 0;
 // once a frame (main.js): cam, the camera's place in the home frame; t: seconds; dt: since the last frame
+const LEFT_OUT = () => /[?&](noenv|noepic)\b/.test(location.search);
+// whether an island's ground is there to see: its tiles, or the one mesh that stands for them, lit and with its surfaces on (nothing to wait for where they are left out)
+export function epicDrawn(isle) { const V = EL.views.get(isle.key); return LEFT_OUT() || (!!V && (V.drawn.size > 0 || !!(V.far && V.far.visible)) && !!V.light.sun && (!V.land || !!V.look)); }
 export function epicFrame(cam, t, dt) {
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
-    if (!atHome() || /[?&](noenv|noepic)\b/.test(location.search)) return;
+    if (!atHome() || LEFT_OUT()) return;
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== save.gfx) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = save.gfx; }
