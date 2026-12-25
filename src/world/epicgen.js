@@ -154,7 +154,7 @@ export function buildWoods(key, x0, z0, size, under) {
     // the places to come upon (world/sights.js) keep their ground clear
     const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => (seen.length > 0 && inSight(key, x, z, m, seen) !== null) || (C.rockAt !== null && C.rockAt(x, z, m));
     const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
-    for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
+    if (!D.ice) for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
         if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
         const h = at(x, z), up = ny(x, z), d = woodsAt(C, x, z, h, up), r = u01(hash2(I, J, S + 2)), a = u01(hash2(I, J, S + 3)), b = u01(hash2(I, J, S + 4)), yaw = u01(hash2(I, J, S + 5)) * TAU, keep = u01(hash2(I, J, S + 6)); let tint = u01(hash2(I, J, S + 7));
@@ -226,7 +226,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const x = (I + u01(hash2(I, J, S + 60))) * HILL_STEP, z = (J + u01(hash2(I, J, S + 61))) * HILL_STEP, r = u01(hash2(I, J, S + 62));
         if (r > 0.5 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
         const up = ny(x, z); if (up > 0.975 || up < 0.6) continue;
-        const h = at(x, z), l = C.land.at(x, z, LA); if (h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
+        const h = at(x, z), l = C.land.at(x, z, LA); if (D.ice || h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
         if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
         const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
@@ -242,7 +242,7 @@ export function buildWoods(key, x0, z0, size, under) {
     const out = { n: N, kind: col(0, Uint8Array), x: col(1, Float32Array), y: col(2, Float32Array), z: col(3, Float32Array), s: col(4, Float32Array), yaw: col(5, Float32Array), keep: col(6, Float32Array), tint: col(7, Float32Array), lx: col(8, Float32Array), lz: col(9, Float32Array) };
     if (under) {
         const U = [], pick = [["bush_berry", 0.42], ["log_fallen", 0.62], ["stump", 0.72], ["bush_rose", 0.84], ["stones_scatter", 1]].map(([k, v]) => [UI(k), v, KINDS[UI(k)].scale]);
-        for (let J = Math.floor(z0 / UNDER_STEP); J * UNDER_STEP < z0 + size; J++) for (let I = Math.floor(x0 / UNDER_STEP); I * UNDER_STEP < x0 + size; I++) {
+        if (!D.ice) for (let J = Math.floor(z0 / UNDER_STEP); J * UNDER_STEP < z0 + size; J++) for (let I = Math.floor(x0 / UNDER_STEP); I * UNDER_STEP < x0 + size; I++) {
             const x = (I + u01(hash2(I, J, S + 20))) * UNDER_STEP, z = (J + u01(hash2(I, J, S + 21))) * UNDER_STEP;
             if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
             const h = at(x, z), up = ny(x, z);
@@ -258,7 +258,7 @@ export function buildWoods(key, x0, z0, size, under) {
             const x = (I + u01(hash2(I, J, S + 70))) * ROCK_STEP, z = (J + u01(hash2(I, J, S + 71))) * ROCK_STEP, r = u01(hash2(I, J, S + 72));
             if (r > 0.6 || x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
             const h = at(x, z), up = ny(x, z); if (h < 2 || up < 0.62 || held(x, z, 1.6)) continue;
-            const l = C.land.at(x, z, LA), here = l.scree, bare = l.rock, stone = l.stone; if (bare > 0.7) continue;
+            const l = C.land.at(x, z, LA), here = l.scree, bare = l.rock, stone = l.stone; if (bare > 0.7 || (D.ice && stone > 0.02)) continue;
             // (up the slope: what may have rolled down to here)
             const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10, g = hypot(gx, gz); let above = 0;
             if (g > 0.03) for (let q = 1; q < 4; q++) { const o = C.land.at(x + gx / g * 22 * q, z + gz / g * 22 * q, LA); above = Math.max(above, o.scree * (1 - 0.25 * q)); }

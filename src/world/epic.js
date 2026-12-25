@@ -74,6 +74,18 @@ function crag(o, isl) {
     };
 }
 
+// how high a glacier's ice stands at (x, z), far under the ground where it has none
+function iceTop(o, isl) {
+    const P = smoothPath(o.path), pt = {}, S = isl.seed + 1459; let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const m = W * 1.5;
+    return (x, z) => {
+        const B = P.box, back = o.front - z; if (back < 0 || x < B[0] - m || x > B[2] + m || z < B[1] - m) return -1e3;
+        pathMean(P, x, z, pt); const q = pt.d / pt.w; if (q > 1.5) return -1e3;
+        // (crevasses across the way it goes, bent by its sides holding it back; most of them where it falls steeply, and towards the front)
+        const n = gnoise(x / 310, z / 310, S), t = (pt.t + 0.25 * pt.d * q) / 62 + 1.7 * n, a = abs(gnoise(t, pt.d / 260 + 3.7, S + 1)), k = smooth(60, 260, back);
+        const y = pt.level + o.bulge * (1 - q * q) + k * (5 * n - o.deep * smooth(0.13, 0.02, a) * smooth(-0.25, 0.25, gnoise(x / 420, z / 420, S + 2)) * smooth(1, 0.8, q));
+        return q > 1 ? y - (pt.d - pt.w) * 0.7 : y;
+    };
+}
 // ---------- the ground's building blocks ----------
 // make(op, island) → f(h, c): the height so far to the height with this one, at the point c = { x, z: the point;
 // wx, wz: the point pushed about a little, so that no ridge or shore runs true }
@@ -363,6 +375,29 @@ export const OPS = {
     // a ring of reef and sandbanks round a lagoon, with one deep round hole in it. ring: [bearing, the reef's outer edge, how high its
     // banks stand]: `bank` [how far in from the edge they lie, half their width]; hole [x, z, r]; deep: the lagoon's depth; lane
     // [x, z, bearing, length, half width]: water kept clear of coral, to land on. shore is counted from the reef's outer edge
+    // a gorge through beds of hard and soft rock: path [x, z, floor, half width], its walls rising `wall` m a metre over all, in steps of `step` m,
+    // here wider and there narrower
+    gorge(o, isl) {
+        const P = smoothPath(o.path), pt = {}, m = 420, S = isl.seed + 1453;
+        return (h, c) => {
+            const B = P.box;
+            if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x, c.z, pt);
+            const s = pt.d - pt.w * (1 + 0.45 * gnoise(c.x / 260, c.z / 260, S)) + 34 * gnoise(c.x / 105, c.z / 105, S + 1) + c.jx, r = Math.max(0, s) * o.wall / o.step, q = r + 0.8 * gnoise(c.x / 340, c.z / 340, S + 2) * smooth(0, 1, r), f = q - Math.floor(q);
+            const lim = pt.level + o.step * (q + 0.85 * (smooth(0.36, 0.7, f) - f) * smooth(0, 0.6, r));
+            return h > lim ? lim + (h - lim) * smooth(260, 400, pt.d) : h;
+        };
+    },
+    // dry valleys that eat into a table from its edge, some `size` m apart: down to `floor`, w m wide at the bottom, their walls rising `wall` m a
+    // metre; at `far` m from the shore they have come up to the top
+    wadis(o, isl) {
+        const S = isl.seed + 1481;
+        return (h, c) => {
+            if (h <= o.floor || c.shore > o.far) return h;
+            const a = abs(gnoise(c.wx / o.size, c.wz / o.size, S) + 0.25 * gnoise(c.wx / o.size * 2.6, c.wz / o.size * 2.6, S + 1)) * o.size * 0.6, lim = o.floor + (h - o.floor) * smooth(o.near, o.far, c.shore) + Math.max(0, a - o.w) * o.wall;
+            return h > lim ? lim : h;
+        };
+    },
     atoll(o, isl) {
         const R = ringTable(o.ring, 1), B = ringTable(o.ring, 2), S = isl.seed + 1303, [hx, hz, hr] = o.hole, [at, half] = o.bank, [lx, lz, lb, ll, lw] = o.lane, dx = dsin(lb * RAD), dz = -dcos(lb * RAD);
         return (h, c) => {
@@ -436,6 +471,35 @@ export const OPS = {
             return h + k * (o.high * (0.3 + 0.7 * a) * (0.35 + 0.65 * b) * (t < 0.8 ? y * e : y) + fine + less);
         };
     },
+    // a trough the ice has cut, wide and round at the foot: path [x, z, floor, half width]; a floor under the sea shelves up to a beach over `shelf` m.
+    // Its walls rise `wall` m a metre at last, over `foot` m of easing, and `out` m beyond the floor the ground is as it was
+    trough(o) {
+        const P = smoothPath(o.path); let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const pt = {}, m = W + o.out + 160;
+        return (h, c) => {
+            const B = P.box; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x + 0.7 * (c.wx - c.x), c.z + 0.7 * (c.wz - c.z), pt); const s = pt.d - pt.w; if (s >= o.out) return h;
+            const lim = s <= 0 ? (pt.level < 0 ? pt.level * smooth(0, o.shelf, -s) : pt.level) : Math.max(pt.level, 0) + Math.min(s, 30) * 0.05 + o.wall * s * s / (s + o.foot);
+            return h > lim ? lim + (h - lim) * smooth(o.out * 0.5, o.out, s) : h;
+        };
+    },
+    // gullies down the walls of a trough (path: the same as its), `deep` m, on the ground between `from` and `to` m and within `out` m of its floor, one every `scale` m
+    // or so on either side; at the foot of each a fan of what has come down it, `fan` m high, out into the water. clear: [x, z, r] where there are none
+    gully(o, isl) {
+        const S = isl.seed + 1613, clear = o.clear || [], P = smoothPath(o.path), pt = {}; let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const m = W + o.out;
+        return (h, c) => {
+            const B = P.box; if (h < -40 || h > o.to + 150 || c.shore < 0 || c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) return h;
+            pathMean(P, c.x, c.z, pt); const s = pt.d - pt.w; if (s > o.out) return h;
+            let k = smooth(0, 80, c.shore) * smooth(o.out, o.out * 0.6, s); for (const q of clear) k *= smooth(q[2], q[2] + 160, hypot(c.x - q[0], c.z - q[1])); if (k <= 0) return h;
+            const n = gnoise(c.x / 130, c.z / 130, S + 1), a = abs(gnoise((pt.t + 26 * n) / o.scale, c.x / 1700, S)), d = smooth(0.15, 0, a);
+            return h - o.deep * d * k * smooth(o.from, o.from + 70, h) * smooth(o.to + 150, o.to, h) + o.fan * k * smooth(0.3, 0.02, a) * smooth(75, 8, h) * smooth(-40, -5, h);
+        };
+    },
+    // a glacier: ice along a path [x, z, its height, half width], `bulge` m higher along its middle, right out to the wall, with its crevasses `deep` m deep. It ends in a straight
+    // wall at z = `front` (its face is a row of models: `ice`), level there, and lies on the ground: what stands higher stands out of it
+    glacier(o, isl) {
+        const top = iceTop(o, isl);
+        return (h, c) => Math.max(h, top(c.x, c.z));
+    },
     plate(o) {
         return (h, c) => {
             const d = hypot(c.x - o.x, c.z - o.z);
@@ -487,7 +551,7 @@ export function smoothPath(path, rounds = 2) {
 }
 
 // what stands in the sea as well as on land
-const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1 };
+const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1, trough: 1, gorge: 1 };
 
 // the ground under a cave's roof as an island's data: what `cave.under` gives, the rest from the island over it
 const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: {}, ...D.cave.under, key: D.key, at: D.at, seed: D.seed + 41, whole: true, hollows: cave });
@@ -588,13 +652,16 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 300; if (!r.lava || x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); b = Math.max(b, smooth(170, 110, pt.d - pt.w + 70 * gnoise(x / 74, z / 74, S0 + 14))); }
         return b;
     }
+    // on an island with a glacier, how much of the ground at (x, z), h m up, is its ice
+    const ices = D.ice ? D.relief.filter(o => o.op === "glacier").map(o => iceTop(o, D)) : [];
+    function frozen(x, z, h) { let b = 0; for (const f of ices) b = Math.max(b, smooth(-5, -0.5, f(x, z) - h)); return b; }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
     function water(x, z) {
         for (const l of lakes) { const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, cave, under, over, rockAt: rockFinder(D), ground, burnt, land: makeLand(D, ground, burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, cave, under, over, rockAt: rockFinder(D), ground, burnt, frozen, land: makeLand(D, ground, D.ice ? frozen : burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------

@@ -30,6 +30,7 @@ or game is referred to.
 | 5 | **Longsorrow** | 56 km NE | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
 | 6 | **The Blank** (built) | 60 km E | 12 km | 1,290 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
 | 7 | **Lanternwell** | 38 km SW | 8 km | 430 m | a green table with a round dark hole in it, breathing mist in the morning | down the hole, along a hall under the island, out of a gate over the sea |
+| 8 | **Winterhark** | 72 km N | 10 km | 1,420 m | dark peaks, and a white wall across the end of the water between them | a low flight up a fjord, through a gate of ice, to a glacier that answers |
 
 Distances are from Home Key's runway. All are inside the empty home sea (the generated world starts 200 km out), all but Lanternwell east of
 the archipelago's chain, which runs north-west; nothing that exists moves. Reach: a stock Sky Runner's full tank reaches
@@ -197,6 +198,24 @@ A table of limestone, sheer to the sea in the east, wooded slopes on the other s
   one, the floor, and the rock between them is a field in space (`src/world/cave.js`: the hall along a path, the shafts, the hanging
   stones). The cells of drawn ground that the hollow goes through are left out, and the rock is a mesh worked out beforehand.
 
+### 8. Winterhark: the fjord that is listened to
+
+*Built in the headset version (December 2026); the browser game holds it back (`held` in `src/data/isles/winterhark.js`) until it can draw
+the ice.*
+
+A fjord some seven kilometres long and one and a quarter wide, in a slow S between dark mountains with snow on them. At its head stands a
+glacier's front, a wall of blue ice from shore to shore, 80 m high in its middle, that now and then lets a piece of itself fall. Bergs stand aground in the fjord, one
+of them worn right through; floes lie between them. Three streams fall from hanging valleys, 300 m at a time. On the only flat
+ground, a shelf of dark gravel, there is a strip and a red hut with a horn on its wall: somebody has sat here for years writing down
+what the ice says. Seven finds.
+
+- **trough**: a valley cut by ice, round at the foot, its bed under the sea; the walls ease into the old ground.
+- **gully**: lines a wall of the trough is worn into, straight down it, and at the foot of each a fan of what has come down.
+- **glacier**: ice along a path, higher in its middle, with crevasses, down to a straight wall at `front`. The land map's fourth channel is how much
+  of the ground is its ice.
+- **ice**: the front's pieces, the bergs and the floes, all standing still, and the lanes no floe may lie in. The front calves every few minutes, never
+  within 550 m of the aircraft.
+
 ## Veilcrown's twelve
 
 Each is a record in `src/data/epic.js` (`finds`) with a place, a way of finding it, a hint for the atlas, a line of story
@@ -347,5 +366,6 @@ Each has six finds.
 2. The Stone Choir (built, after The Blank): rows of gates, things that are there at an hour, stones that hum, scanned rock.
 3. The Blank (built, before the Stone Choir): the herds, the sound of the forest, an island on no chart.
 4. Emberhorn (built in the headset version; the browser game needs its lava, smoke and ash).
-5. Lanternwell (built in the headset version; the browser game needs a mesh for the cave, its light, and a ground that knows who is under the roof).
-6. Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).
+5. Winterhark (built in the headset version; the browser game needs its bergs, its floes and its snow).
+6. Lanternwell (built in the headset version; the browser game needs a mesh for the cave, its light, and a ground that knows who is under the roof).
+7. Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).

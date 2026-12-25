@@ -32,6 +32,16 @@ A raised table of grey limestone cut by eleven winding gorges and two right acro
 - **`near`** of a relief's `cut`: how far beside its floor a canyon still shapes the ground. The other islands' stay at 420 m, bit for bit.
 - The numbers may now go to 1099; a test holds that no two islands share a number, a seed, a name or an ID.
 
+## Winterhark: an ice fjord in the far north (25 December 2026)
+
+Another island for the headset version, `held` here like Lanternwell: on no chart in the browser game, which has no ice to draw yet.
+
+- **The island** (`src/data/isles/winterhark.js`, 990 in the numbering): a fjord seven kilometres long between dark mountains, a glacier's front across its
+  head, bergs (one with a gate through it), floes, three high falls, a strip of dark gravel, a red hut with a horn on it. Seven finds.
+- **Two new building blocks of relief**: `trough` (a valley the ice has cut, its bed under the sea) and `glacier` (ice down to a straight wall, with crevasses).
+- **Lanternwell**: more small lights along its river, a thinner thread of water, shallows that slope into the channel at its gate, a wider notch in the
+  table's edge.
+
 ## Lanternwell: an island with a cave through it (24 December 2026)
 
 The world's data knows a third kind of place: a cave. Not in the browser game yet, which draws none: the island is `held`, on no chart here.
