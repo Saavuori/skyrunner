@@ -255,12 +255,14 @@ function frame(now) {
     if (PERF.log) { const r = renderer.info.render; PERF.log.push(now, cpu, PERF.draw, r.drawCalls, r.triangles, renderer.getPixelRatio()); }
 }
 // A flight that starts on an authored island (free flying, with one just picked) waits for its ground, which takes some
-// seconds to make: a cover says so meanwhile, for 15 s at most
+// seconds to make: a cover says so meanwhile, for 45 s at most (a slow phone), and that
+// island's work goes before the others'
 let groundT = 0;
 function groundWait(now) {
     const isle = FREE && (state === "menu" || state === "fly") && st.vel.lengthSq() < 1 && atHome() && islandOf(save.at).epic;
     if (!isle || epicDrawn(isle)) groundT = 0; else if (!groundT) groundT = now;
-    const on = groundT > 0 && now - groundT < 15000;
+    const on = groundT > 0 && now - groundT < 45000;
+    EPIC.first = on ? isle.D.key : null;
     if ($("veil").classList.toggle("wait", on)) $("veilTxt").textContent = `Getting ${isle.D.name} ready…`;
     return on;
 }
