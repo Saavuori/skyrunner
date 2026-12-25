@@ -23,7 +23,7 @@ Much of the "next level" list is already in the game:
 
 ## The dinosaur island in the menu (25 December 2026)
 
-Free flying offers The Blank from the start: first in the *Start from* list as "Dinosaur island: The Blank", and charted on the map (`OPEN_ISLES` in `src/data/mode.js`). Records already begun get it too. The full game keeps it hidden behind its clue, and the other hidden islands are still left to be found. While the ground of an authored island one starts on is being made, a cover says so and the flight waits, for 15 seconds at most (`groundWait` in `src/main.js`).
+Free flying offers The Blank from the start: first in the *Start from* list as "Dinosaur island: The Blank", and charted on the map (`OPEN_ISLES` in `src/data/mode.js`). Records already begun get it too. The full game keeps it hidden behind its clue, and the other hidden islands are still left to be found. While the ground of an authored island one starts on is being made, a cover says so and the flight waits, for 45 seconds at most (`groundWait` in `src/main.js`); that island is made before any other.
 
 ## Hacklestone: an island of standing stones to fly between (25 December 2026)
 

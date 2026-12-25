@@ -35,7 +35,7 @@ import { LN } from "./land.js";
 // impostors, near the camera as models with every other island's (world/flora.js).
 // Everything is made in Web Workers (world/epicgen.js) and put into the scene a piece or a few a frame.
 // The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
-export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "" };
+export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null };
 // a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
 const TOP = 2816, CHUNK = 1056;
 export const tierOf = () => TIERS[save.gfx] || TIERS.balanced;
@@ -60,7 +60,8 @@ function workers() {
 // jobs that lean on what it keeps
 const mainState = {};
 export function job(m, pri, at = -1) { return new Promise(done => { J.queue.push({ m, pri, done, at }); }); }
-const priOf = q => typeof q.pri === "function" ? q.pri() : q.pri;
+// (EL.first: the island someone waits for, its work before the others')
+const priOf = q => (typeof q.pri === "function" ? q.pri() : q.pri) + (EL.first && q.m.key !== EL.first ? 1e8 : 0);
 function pump() {
     const W = workers();
     if (!J.queue.length) return;
@@ -505,8 +506,8 @@ export function dropView(V) {
 let tick = 0;
 // once a frame (main.js): cam, the camera's place in the home frame; t: seconds; dt: since the last frame
 const LEFT_OUT = () => /[?&](noenv|noepic)\b/.test(location.search);
-// whether an island's ground is there to see: its tiles, or the one mesh that stands for them, lit and with its surfaces on (nothing to wait for where they are left out)
-export function epicDrawn(isle) { const V = EL.views.get(isle.key); return LEFT_OUT() || (!!V && (V.drawn.size > 0 || !!(V.far && V.far.visible)) && !!V.light.sun && (!V.land || !!V.look)); }
+// whether an island's ground is there to stand on: its tiles (the one mesh seen from afar is too coarse), lit and with its surfaces on (nothing to wait for where they are left out)
+export function epicDrawn(isle) { const V = EL.views.get(isle.key); return LEFT_OUT() || (!!V && V.drawn.size > 0 && !!V.light.sun && (!V.land || !!V.look)); }
 export function epicFrame(cam, t, dt) {
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) return;
