@@ -3,7 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -152,7 +152,7 @@ export function buildWoods(key, x0, z0, size, under) {
     const at = (x, z) => { const a = clamp((x - x0) / s, 0, n - 0.001), b = clamp((z - z0) / s, 0, n - 0.001), i = a | 0, j = b | 0, f = a - i, g = b - j, q = j * m + i; return (H[q] * (1 - f) + H[q + 1] * f) * (1 - g) + (H[q + m] * (1 - f) + H[q + m + 1] * f) * g; };
     const ny = (x, z) => { const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10; return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
     // the places to come upon (world/sights.js) keep their ground clear
-    const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => seen.length > 0 && inSight(key, x, z, m, seen) !== null;
+    const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => (seen.length > 0 && inSight(key, x, z, m, seen) !== null) || (C.rockAt !== null && C.rockAt(x, z, m));
     const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
     if (!D.ice) for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
@@ -192,6 +192,11 @@ export function buildWoods(key, x0, z0, size, under) {
                 }
             }
         } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && (!W.green || greenAt(C, x, z) > 0.4) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
+        // (on an island of standing rocks a tree that would grow into one, or reach into a canyon's open air, is a bush there, or nothing)
+        if (kind >= 0) {
+            const high = PLANTS[PLANT_NAMES[kind]].top * sc;
+            if ((C.rockAt !== null && C.rockAt(x, z, Math.min(ROCK_ROOM, 0.5 * high))) || !clearOfLanes(C, x, z, h, high)) { kind = SR; sc = 1.1 + b * 1.5; if (!clearOfLanes(C, x, z, h, PLANTS[PLANT_NAMES[kind]].top * sc)) continue; }
+        }
         if (kind < 0 || held(x, z, 1.6) || (C.D.trails && (C.D.trails.length || C.D.fire) && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         // on a slope the trunk's downhill side must reach the ground
@@ -225,7 +230,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
         if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
         const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
-        if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc) || !clearOfLanes(C, x, z, h, PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 67)) * TAU, u01(hash2(I, J, S + 68)), u01(hash2(I, J, S + 69)), 0, 0]);
     }
     // the elders: trees by themselves, never thinned out

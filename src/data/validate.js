@@ -794,12 +794,13 @@ export function validateContent(C = CONTENT) {
         for (const I of ISLES) {
             const w = `epic.${I.key}`, pt = (k, a, n = 2) => { if (!Array.isArray(a) || a.length < n) return bad(k, `needs ${n} numbers`); a.forEach((v, i) => num(`${k}[${i}]`, v, i < 2 || a.length > 3 ? -I.R : -1e4, 1e4)); };
             // (the open plains' thickets, src/world/epicgen.js)
+            if (I.tunnel) { num(`${w}.tunnel[0]`, I.tunnel[0], 5, 200); num(`${w}.tunnel[1]`, I.tunnel[1], 5, 200); if (!I.relief.some(o => o.op === "cut")) bad(`${w}.tunnel`, "no canyon to keep open"); }
             if (I.woods && I.woods.stand !== undefined && I.woods.stand !== "umbrella") bad(`${w}.woods.stand`, "is no kind of wood");
             for (const [k, g] of ((I.woods || {}).plains || []).entries()) { pt(`${w}.woods.plains[${k}]`, g, 3); num(`${w}.woods.plains[${k}].r`, g[2], 20, 2000); }
             const ring = (k, r, cols, lo, hi) => { if (!Array.isArray(r) || r.length < 3) return bad(k, "a ring needs three points or more"); r.forEach((p, i) => { num(`${k}[${i}].bearing`, p[0], i ? r[i - 1][0] + 1 : 0, 359); for (let c = 1; c <= cols; c++) num(`${k}[${i}][${c}]`, p[c], c === 1 ? lo : -50, c === 1 ? hi : 2500); }); };
             const path = (k, P, n) => { if (!Array.isArray(P) || P.length < 2) return bad(k, "a path needs two points or more"); P.forEach((p, i) => { if (p.length !== n) bad(`${k}[${i}]`, `needs ${n} numbers`); p.forEach((v, c) => num(`${k}[${i}][${c}]`, v, c < 2 ? -I.R : -60, c < 2 ? I.R : 3000)); }); };
             if (!/^[a-z][a-z0-9]*$/.test(I.key)) bad(w, "keys are lower-case letters and digits (saves store them)");
-            str(`${w}.name`, I.name); str(`${w}.blurb`, I.blurb); int(`${w}.n`, I.n, 900, 999); int(`${w}.seed`, I.seed, 1, 1e6); num(`${w}.R`, I.R, 1000, 9000); num(`${w}.top`, I.top, 50, 2000); num(`${w}.at[0]`, I.at[0], -9e4, 9e4); num(`${w}.at[1]`, I.at[1], -9e4, 9e4);
+            str(`${w}.name`, I.name); str(`${w}.blurb`, I.blurb); int(`${w}.n`, I.n, 900, 1099); int(`${w}.seed`, I.seed, 1, 1e6); num(`${w}.R`, I.R, 1000, 9000); num(`${w}.top`, I.top, 50, 2000); num(`${w}.at[0]`, I.at[0], -9e4, 9e4); num(`${w}.at[1]`, I.at[1], -9e4, 9e4);
             if (!C.islands.TYPES[I.type]) bad(`${w}.type`, `${I.type} is not an island type`);
             // the shapes with parts of their own: every number they need is there, heights and lengths within reason
             const NEEDS = { crack: ["x", "z", "r", "gully", "size", "above"], tilt: ["x", "z", "back", "face", "wide", "side"], dome: ["x", "z", "h", "r"], edge: ["x", "z", "out", "half", "block", "drop", "ease"], bench: ["ease"], cone: ["x", "z", "floor", "inner"], cinder: ["x", "z", "top", "mouth", "deep", "slope"], flow: [], atoll: ["deep"], dunes: ["from", "len", "high", "in"], flat: ["level"], trough: ["wall", "foot", "out", "shelf"], glacier: ["bulge", "deep"], gully: ["out", "scale", "deep", "from", "to", "fan"] };

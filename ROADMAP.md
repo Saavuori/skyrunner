@@ -21,6 +21,17 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Hacklestone: an island of standing stones to fly between (25 December 2026)
+
+A raised table of grey limestone cut by eleven winding gorges and two right across them, with ranks of stone blades 40 to 120 m high left standing between them. Not in the browser game yet, which has no such rocks: the island is `held`, on no chart here.
+
+- **The island** (`src/data/isles/hacklestone.js`, 1000 in the numbering, the first of four figures): narrow lanes for the small aircraft, one of 108 m under a fallen blade, a wide one with a strip in it, two that sink
+  into the sea, a stream down to the shore, a pool in a ring of blades, fallen blades to fly under, a camp on a ledge with two rope bridges. Seven finds.
+- **`rocks`**, a new list an island may have: standing rocks that are models (kind, place, turn, size, tilt), laid out by `art/scripts/epic/needles.mjs` into `hacklestone-rocks.js`, some 950 of them. No tree grows in one (`feet`: how much ground each kind takes).
+- **`tunnel`**: the lanes are to be flown low, so along the middle of every canyon a passage 60 m wide, from 20 m over the floor up, has no crown in it; lower trees and bushes grow under it. The five lanes the finds and the landings send one down are 60 m or more from rock to rock as well; the narrow ones between, from 34 m (and one gap of 14 m by the rope bridge), are for the small aircraft and the helicopters.
+- **`near`** of a relief's `cut`: how far beside its floor a canyon still shapes the ground. The other islands' stay at 420 m, bit for bit.
+- The numbers may now go to 1099; a test holds that no two islands share a number, a name or an ID.
+
 ## Winterhark: an ice fjord in the far north (25 December 2026)
 
 Another island for the headset version, `held` here like Lanternwell: on no chart in the browser game, which has no ice to draw yet.

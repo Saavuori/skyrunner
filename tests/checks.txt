@@ -84,6 +84,7 @@ the destination panel hides what isn't known
 a destination picked on the map becomes the next leg
 flight tracks are thinned, bounded and saved
 a version-5 save migrates with all its progress, and its discoveries earned
+every authored island has its own numbers, names and IDs, 1000 and over too
 the authored islands hold together: strips level with a clear way in, gates open, water in its bed
 hidden things are found by flying through, near or at night, and pay once
 the Stone Choir's rows, hours and notes

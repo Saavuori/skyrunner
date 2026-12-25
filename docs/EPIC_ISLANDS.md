@@ -356,6 +356,7 @@ Each has six finds.
 - **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line
   beyond which plants grow, here a narrow belt on the west shore.
 - **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
+- **Hacklestone** (`hacklestone.js`, `held`): a `table` with canyons (`cut`, `near: 190`) and some 950 standing rocks (`rocks`, models of the headset game). Lay it out again with `node art/scripts/epic/needles.mjs`, which writes `hacklestone-rocks.js`; `needlemap.mjs` draws a map of it.
 
 `life` entries that move `still` are fixed things (cactuses, fence posts, heaps of salt); `line` puts each one so far from the last.
 

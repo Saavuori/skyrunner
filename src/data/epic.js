@@ -48,6 +48,7 @@
 //     bench      path [x, z, height, half width]: a ledge, eased out over `ease` m (even: smooth enough to land on). The base
 //                noise comes on top of these heights
 //   rivers       path [x, z, water level, half width]: the bed `depth` deep, the banks rising `wall` m a metre
+//                (white: how readily it breaks to foam as it steepens, 11 unless given; the headset game's)
 //   falls        a sheet of water from `lip` [x, y, z] to the pool at `foot`, `width` m wide
 //   lakes        a water level inside a ring [bearing, radius] round (x, z), `depth` m deep in the middle
 //   places       the strips: `main` is the island's own (its place on the map and the one deliveries go to); others
@@ -64,12 +65,17 @@
 //   finds        the hidden things: see src/finds.js; props: what stands about; glow: plants that shine at night (trees: true: up in the crowns; water: true: what swims in a lake)
 //   mists, bare  mist cards; ground trodden bare
 //   life         the animals: see world/wildlife.js
+//   rocks, feet  standing rocks that are models (Hacklestone's blades): [kind, x, z, y, turn, size, tilt] and a kind's half length and
+//                half depth; drawn and met by the headset game (BladesView), kept clear of plants here
+//   tunnel       [half its width, how high over the floor it starts]: the air kept open along the middle of every `cut`, so that it can be
+//                flown low: no tree's crown reaches into it (epic.js clearOfLanes); lower trees and bushes stay
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
 import emberhorn from "./isles/emberhorn.js";
 import lanternwell from "./isles/lanternwell.js";
 import stillwater from "./isles/stillwater.js";
 import palesand from "./isles/palesand.js";
 import skyglass from "./isles/skyglass.js";
+import hacklestone from "./isles/hacklestone.js";
 import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
@@ -552,6 +558,7 @@ export const ISLES = [
     stillwater,
     palesand,
     skyglass,
+    hacklestone,
     winterhark,
     highshade,
 ];
