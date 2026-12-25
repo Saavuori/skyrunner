@@ -68,6 +68,7 @@ import lanternwell from "./isles/lanternwell.js";
 import stillwater from "./isles/stillwater.js";
 import palesand from "./isles/palesand.js";
 import skyglass from "./isles/skyglass.js";
+import highshade from "./isles/highshade.js";
 
 export const VERSION = 4;
 
@@ -548,6 +549,7 @@ export const ISLES = [
     stillwater,
     palesand,
     skyglass,
+    highshade,
 ];
 
 // What each graphics tier may spend on an authored island (world/epicland.js; distances in metres):
