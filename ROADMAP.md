@@ -21,6 +21,10 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The dinosaur island in the menu (25 December 2026)
+
+Free flying offers The Blank from the start: first in the *Start from* list as "Dinosaur island: The Blank", and charted on the map (`OPEN_ISLES` in `src/data/mode.js`). Records already begun get it too. The full game keeps it hidden behind its clue, and the other hidden islands are still left to be found. While the ground of an authored island one starts on is being made, a cover says so and the flight waits, for 15 seconds at most (`groundWait` in `src/main.js`).
+
 ## Hacklestone: an island of standing stones to fly between (25 December 2026)
 
 A raised table of grey limestone cut by eleven winding gorges and two right across them, with ranks of stone blades 40 to 120 m high left standing between them. Not in the browser game yet, which has no such rocks: the island is `held`, on no chart here.

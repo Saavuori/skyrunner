@@ -1,8 +1,9 @@
 import { $ } from "../util.js";
 import { AC, persist, save, spec } from "../progress.js";
-import { FLY_WORDS } from "../data/mode.js";
+import { FLY_WORDS, OPEN_ISLES } from "../data/mode.js";
 import { byId, islandOf } from "../world/islands.js";
 import { SURF, stripSuits } from "../world/jobs.js";
+import { epicPlaceId } from "../world/ids.js";
 import { FD, onGateway, wantGateway } from "../world/fields.js";
 import { isNight, applySky, setClock } from "../world/daytime.js";
 import { CHARTED, level, visit } from "../discovery.js";
@@ -17,32 +18,34 @@ import { FREE } from "../mode.js";
 // ---------- free flying's chooser ----------
 // One control, the aircraft and the place to start from, in two places: the main menu (picks show at once behind it),
 // and the card (#pFly) after a landing, from the pause menu and after a crash, where they wait for Fly. Every aircraft
-// is there; the places are the ordinary islands and practice strips, whatever else has been found, and the mainland's
+// is there; the places are the dinosaur island, the ordinary islands and practice strips, whatever else has been found, and the mainland's
 // first strip. What hasn't been found isn't listed. (src/mode.js; the full game has ui/hub.js instead)
 const pick = { plane: null, at: null };
 let why = "change", back = null;
 const now = () => ({ plane: pick.plane || save.plane, at: pick.at || save.at });
 
+// what the list calls an island that is offered from the start (data/mode.js OPEN_ISLES), or nothing for any other
+const openName = is => Object.keys(OPEN_ISLES).filter(k => is.id === epicPlaceId(k)).map(k => OPEN_ISLES[k])[0];
 // the strips to start from, in groups, nearest home first
 export function starts() {
-    const G = { islands: [], practice: [], found: [], mainland: [] }, seen = new Set();
+    const G = { open: [], islands: [], practice: [], found: [], mainland: [] }, seen = new Set();
     const add = is => {
         if (!is || !is.rw || seen.has(is.id)) return;
         seen.add(is.id);
-        (is.gen ? G.mainland : is.epic ? G.found : is.easy ? G.practice : G.islands).push(is);
+        (is.gen ? G.mainland : openName(is) ? G.open : is.epic ? G.found : is.easy ? G.practice : G.islands).push(is);
     };
     for (const id of Object.keys(save.places)) if (level(save, id) >= CHARTED) add(byId(id));
     add(islandOf(save.at));
     if (FD.gateway) add(FD.gateway);
     G.islands.sort((a, b) => a.n - b.n); G.practice.sort((a, b) => a.n - b.n);
-    return [["Islands", G.islands], ["Practice strips, easy to land on", G.practice], ["Found by you", G.found], ["The mainland", G.mainland]].filter(([, l]) => l.length);
+    return [["Dinosaurs", G.open], ["Islands", G.islands], ["Practice strips, easy to land on", G.practice], ["Found by you", G.found], ["The mainland", G.mainland]].filter(([, l]) => l.length);
 }
 const surface = rw => (SURF[rw.surf] || SURF.paved).name.replace(/ (runway|strip)$/, "");
 const suits = (rw, id) => { const w = stripSuits(rw, AC[id].jet); return w && `, ${w} for this jet`; };
 function pickerHtml() {
     const P = now();
     return `<div class="crafts" role="radiogroup" aria-label="Aircraft">${Object.entries(AC).map(([id, a]) => `<button class="craft${id === P.plane ? " sel" : ""}" role="radio" aria-checked="${id === P.plane}" data-plane="${id}" style="--paint:${a.paint}"><b>${a.name}</b><span>${FLY_WORDS[id] || ""}</span></button>`).join("")}</div>
-        <div class="from"><label><span>Start from</span><select data-from>${starts().map(([g, l]) => `<optgroup label="${g}">${l.map(is => `<option value="${is.rw.id}"${is.rw.id === P.at ? " selected" : ""}>${is.name} (${Math.round(is.rw.len)} m, ${surface(is.rw)}${suits(is.rw, P.plane)})</option>`).join("")}</optgroup>`).join("")}</select></label><button class="alt" data-map>Map</button></div>`;
+        <div class="from"><label><span>Start from</span><select data-from>${starts().map(([g, l]) => `<optgroup label="${g}">${l.map(is => `<option value="${is.rw.id}"${is.rw.id === P.at ? " selected" : ""}>${openName(is) ? `${openName(is)}: ` : ""}${is.name} (${Math.round(is.rw.len)} m, ${surface(is.rw)}${suits(is.rw, P.plane)})</option>`).join("")}</optgroup>`).join("")}</select></label><button class="alt" data-map>Map</button></div>`;
 }
 // the chooser wherever it is showing
 export function syncPicker() { if (FREE) for (const el of document.querySelectorAll(".picker")) el.innerHTML = pickerHtml(); }

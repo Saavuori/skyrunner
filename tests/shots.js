@@ -945,6 +945,7 @@ const SCENES = [
     // a flight, a crash; each at the size of a desktop and of a phone, both ways up
     ...[["", null], ["-phone", { width: 390, height: 844 }], ["-phone-wide", { width: 844, height: 390 }]].flatMap(([s, vp]) => [
         { name: "free-menu" + s, free: true, vp, run: () => { SH.free("menu"); } },
+        { name: "free-dino-menu" + s, free: true, vp, run: () => { SH.free("menu"); const e = document.querySelector("#pMenu select"); e.value = e.options[0].value; e.dispatchEvent(new Event("change", { bubbles: true })); SH.frames(60); } },
         { name: "free-menu-tide" + s, free: true, vp, run: () => { SH.free("menu"); SH.click('#pMenu [data-plane="tide"]'); SH.frames(3); } },
         { name: "free-landed" + s, free: true, vp, run: () => { SH.free("landed"); } },
         { name: "free-change" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.click("#bChange"); SH.frames(2); } },

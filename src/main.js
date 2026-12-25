@@ -67,7 +67,7 @@ import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
 import { A as atlas, LAYERS as mapLayers, atlasOn, closeAtlas, openAtlas, select as mapSelect, selectTrack as mapTrack, pick as mapTap, sheetHtml, zoomBy as mapZoom } from "./ui/atlas.js";
 import "./world/terrain.js";
-import { EL as EPIC, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
+import { EL as EPIC, epicDrawn, epicFrame, epicInfo, epicReady } from "./world/epicland.js";
 import * as epic from "./world/epic.js";
 import * as finds from "./finds.js";
 import * as sights from "./world/sights.js";
@@ -254,13 +254,23 @@ function frame(now) {
     statsFrame(now, cpu);
     if (PERF.log) { const r = renderer.info.render; PERF.log.push(now, cpu, PERF.draw, r.drawCalls, r.triangles, renderer.getPixelRatio()); }
 }
+// A flight that starts on an authored island (free flying, with one just picked) waits for its ground, which takes some
+// seconds to make: a cover says so meanwhile, for 15 s at most
+let groundT = 0;
+function groundWait(now) {
+    const isle = FREE && (state === "menu" || state === "fly") && st.vel.lengthSq() < 1 && atHome() && islandOf(save.at).epic;
+    if (!isle || epicDrawn(isle)) groundT = 0; else if (!groundT) groundT = now;
+    const on = groundT > 0 && now - groundT < 15000;
+    if ($("veil").classList.toggle("wait", on)) $("veilTxt").textContent = `Getting ${isle.D.name} ready…`;
+    return on;
+}
 function frame0(now) {
     fitView();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     pollInput(dt);
     // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
     if (atlasOn()) return;
-    if (state === "fly") { gameTick(dt); recTick(dt); }
+    if (!groundWait(now) && state === "fly") { gameTick(dt); recTick(dt); }
     if (state !== "hangar") followOrigin();
     if (state === "fly" && (devMode() || FREE)) devmode.landFrame(toHome(st.pos.x, st.pos.z), dt);
     if (state === "fly" || state === "replay") adaptQuality(dt);

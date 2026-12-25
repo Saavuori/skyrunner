@@ -360,7 +360,7 @@ the places are drawn: fine only near, and the crabs are out
 an aircraft that flies into an old house crashes
 without their file the places are neither seen nor solid
 free flying is the game as it opens, with every aircraft to pick on a new save
-every ordinary island is a place to start, and no hidden one is named
+every ordinary island and the dinosaur island are places to start, and no hidden one is named
 aircraft take off and land in free flying
 running dry never ends the flight
 after a crash one tap starts again, or another aircraft and place
@@ -368,6 +368,7 @@ the aircraft can be changed in the middle of a flight
 the map guides you to a place, or starts you from it
 the landing can be watched again from the card
 the mainland can be flown from, by the list and by the map, and left again
+the dinosaur island can be chosen in the menu and flown from
 an island found becomes a place to start
 no word of money, freight or ownership anywhere in free flying
 free flying on an empty slot leaves it empty
