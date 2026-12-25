@@ -787,7 +787,7 @@ export function validateContent(C = CONTENT) {
     }
     // the authored islands
     {
-        const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate", "crack", "tilt", "dome", "crest", "edge", "bench", "cone", "cinder", "flow", "atoll", "isles", "dunes", "flat", "gorge", "wadis"];
+        const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate", "crack", "tilt", "dome", "crest", "edge", "bench", "cone", "cinder", "flow", "atoll", "isles", "dunes", "flat", "trough", "glacier", "gully", "gorge", "wadis"];
         num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000);
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const [k, L] of Object.entries(C.surfaces.LANDS)) for (const s of [...L.rocks, L.scree, L.earth, L.floor, L.grass]) if (!C.surfaces.SURFACES[s.scan]) bad(`surfaces.LANDS.${k}`, `${s.scan} is not a surface`);
@@ -802,7 +802,7 @@ export function validateContent(C = CONTENT) {
             str(`${w}.name`, I.name); str(`${w}.blurb`, I.blurb); int(`${w}.n`, I.n, 900, 999); int(`${w}.seed`, I.seed, 1, 1e6); num(`${w}.R`, I.R, 1000, 9000); num(`${w}.top`, I.top, 50, 2000); num(`${w}.at[0]`, I.at[0], -9e4, 9e4); num(`${w}.at[1]`, I.at[1], -9e4, 9e4);
             if (!C.islands.TYPES[I.type]) bad(`${w}.type`, `${I.type} is not an island type`);
             // the shapes with parts of their own: every number they need is there, heights and lengths within reason
-            const NEEDS = { crack: ["x", "z", "r", "gully", "size", "above"], tilt: ["x", "z", "back", "face", "wide", "side"], dome: ["x", "z", "h", "r"], edge: ["x", "z", "out", "half", "block", "drop", "ease"], bench: ["ease"], cone: ["x", "z", "floor", "inner"], cinder: ["x", "z", "top", "mouth", "deep", "slope"], flow: [], atoll: ["deep"], dunes: ["from", "len", "high", "in"], flat: ["level"] };
+            const NEEDS = { crack: ["x", "z", "r", "gully", "size", "above"], tilt: ["x", "z", "back", "face", "wide", "side"], dome: ["x", "z", "h", "r"], edge: ["x", "z", "out", "half", "block", "drop", "ease"], bench: ["ease"], cone: ["x", "z", "floor", "inner"], cinder: ["x", "z", "top", "mouth", "deep", "slope"], flow: [], atoll: ["deep"], dunes: ["from", "len", "high", "in"], flat: ["level"], trough: ["wall", "foot", "out", "shelf"], glacier: ["bulge", "deep"], gully: ["out", "scale", "deep", "from", "to", "fan"] };
             I.relief.forEach((o, i) => {
                 const k = `${w}.relief[${i}]`, list = (n, a, least, most) => { if (!Array.isArray(a) || !a.length) return bad(`${k}.${n}`, "missing"); a.forEach((p, j) => { if (!Array.isArray(p) || p.length !== least) bad(`${k}.${n}[${j}]`, `needs ${least} numbers`); else p.forEach((v, q) => num(`${k}.${n}[${j}][${q}]`, v, -I.R, most)); }); };
                 for (const n of NEEDS[o.op] || []) num(`${k}.${n}`, o[n], n === "x" || n === "z" ? -I.R : 0, I.R);
@@ -845,6 +845,15 @@ export function validateContent(C = CONTENT) {
                 num(`${k}.lava.up`, F.lava.up, 0, 8); num(`${k}.lava.lake`, F.lava.lake, 0, 10); num(`${k}.lava.out`, F.lava.out, 20, 500); num(`${k}.lava.top`, F.lava.top, 50, 1500);
                 pt(`${k}.plume.from`, [F.plume.from[0], F.plume.from[2]]); num(`${k}.plume.from[1]`, F.plume.from[1], 0, 2500); num(`${k}.plume.rise`, F.plume.rise, 300, 6000); num(`${k}.plume.lean`, F.plume.lean, 0, 4); num(`${k}.plume.r[0]`, F.plume.r[0], 20, 800); num(`${k}.plume.r[1]`, F.plume.r[1], F.plume.r[0], 3000);
                 num(`${k}.ash.cost`, F.ash.cost, 0, 0.6); num(`${k}.ash.in`, F.ash.in, 1, 60); num(`${k}.ash.out`, F.ash.out, 1, 60);
+            }
+            // the ice in its water: the glacier's front, the bergs, the floes, the lanes kept clear of them, and how it calves
+            if (I.ice) {
+                const Q = I.ice, k = `${w}.ice`, KINDS = ["arch", "table", "spire", "rolled"]; if (!I.relief.some(o => o.op === "glacier")) bad(k, "needs a glacier");
+                pt(`${k}.front.at`, Q.front.at); num(`${k}.front.step`, Q.front.step, 40, 200); if (!/^[abc]{1,40}$/.test(Q.front.kinds)) bad(`${k}.front.kinds`, "a, b or c for each piece"); num(`${k}.front.mid`, Q.front.mid, 1, 2.5); num(`${k}.front.towers`, Q.front.towers, 0, 200);
+                pt(`${k}.calm`, Q.calm.slice(0, 2)); num(`${k}.calm's r`, Q.calm[2], 500, I.R);
+                Q.bergs.forEach((b, i) => { if (!KINDS.includes(b[0])) bad(`${k}.bergs[${i}]`, `${b[0]} is not a berg`); pt(`${k}.bergs[${i}]`, b.slice(1, 3)); num(`${k}.bergs[${i}]'s turn`, b[3], 0, 360); num(`${k}.bergs[${i}]'s scale`, b[4], 0.3, 1.8); });
+                Q.floes.forEach((f, i) => { pt(`${k}.floes[${i}].at`, f.at); num(`${k}.floes[${i}].r`, f.r, 20, I.R); int(`${k}.floes[${i}].n`, f.n, 1, f.brash ? 900 : 400); }); Q.lanes.forEach((l, i) => { if (l.length !== 5) bad(`${k}.lanes[${i}]`, "needs 5 numbers"); pt(`${k}.lanes[${i}]`, l.slice(0, 2)); });
+                pt(`${k}.hut`, Q.hut.slice(0, 2)); num(`${k}.hut's turn`, Q.hut[2], 0, 360); num(`${k}.calve.every[0]`, Q.calve.every[0], 10, 3600); num(`${k}.calve.every[1]`, Q.calve.every[1], Q.calve.every[0], 7200); num(`${k}.calve.clear`, Q.calve.clear, 200, 3000);
             }
             // a cave under it (world/cave.js): the hall, the shafts, what hangs in it, and its floor
             if (I.cave) {

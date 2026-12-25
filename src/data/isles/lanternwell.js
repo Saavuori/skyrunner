@@ -21,12 +21,12 @@ export default {
         { op: "rough", scale: 110, amp: 9 },
         // the dip in the table round the second opening, and the Stair, the valley that leads down into the well: a notch in the table's edge, seen from the sea
         { op: "hollow", x: 455, z: 155, r: 60, floor: 262, wall: 0.55 },
-        { op: "cut", path: [[-3050, -1960, 205, 230], [-2620, -1690, 236, 165], [-2250, -1430, 264, 108], [-1700, -1040, 280, 78], [-1290, -900, 262, 84], [-980, -660, 228, 74], [-760, -495, 214, 70]], wall: 1.15 },
+        { op: "cut", path: [[-3050, -1960, 130, 380], [-2620, -1690, 178, 290], [-2250, -1430, 240, 170], [-1700, -1040, 280, 78], [-1290, -900, 262, 84], [-980, -660, 228, 74], [-760, -495, 214, 70]], wall: 1.15 },
         // (its walls stand in steps, not in one slope)
         { op: "rough", scale: 74, amp: 15 },
         { op: "bands", step: 23, k: 0.6, above: 205 },
         // the way in from the sea: the scree cleared from before the gate
-        { op: "cut", path: [[1624, 40, -11, 58], [1700, 37, -11, 74], [1900, 20, -13, 112], [2500, -40, -16, 190]], wall: 9, bank: [22, 0.52] },
+        { op: "cut", path: [[1624, 40, -11, 58], [1700, 37, -11, 74], [1900, 20, -13, 112], [2500, -40, -16, 190]], wall: 0.8, bank: [22, 0.52] },
         // towers standing in the bay and off the north-west
         { op: "stack", x: 2050, z: -430, r: 52, h: 128 }, { op: "stack", x: 2260, z: -300, r: 34, h: 82 }, { op: "stack", x: 2150, z: 560, r: 60, h: 146 }, { op: "stack", x: 1890, z: 690, r: 32, h: 70 },
         { op: "stack", x: -2750, z: -2850, r: 56, h: 110 }, { op: "stack", x: -2950, z: -2640, r: 30, h: 60 },
@@ -64,7 +64,7 @@ export default {
             rivers: [
                 { id: "under", name: "the Quiet", depth: 1.7, wall: 0.5, bank: 9, path: [[-770, -338, 13.6, 13], [-600, -275, 12.4, 13], [-405, -178, 10.4, 14], [-170, -18, 7.8, 14], [70, 118, 5.4, 15], [290, 192, 3.8, 16], [500, 212, 2.7, 16], [770, 178, 1.5, 17], [1040, 138, 0.7, 20], [1150, 118, 0.3, 26]] },
             ],
-            falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 9 }],
+            falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 6 }],
             lakes: [],
             places: [{ key: "bar", name: "The Gravel Bar", x: 850, z: 70, hdg: 87.8, len: 460, surf: "gravel", slope: 0, elev: 3.2, hidden: true, unmarked: true, R: 200 }],
             // where the thread comes down
@@ -80,6 +80,10 @@ export default {
             glow: [
                 { x: -205, z: -75, r: 62, n: 130 }, { x: 20, z: 75, r: 66, n: 140 }, { x: -120, z: -20, r: 150, n: 420, trees: true, up: [70, 175] }, { x: 730, z: 150, r: 36, n: 60 }, { x: 960, z: 110, r: 40, n: 50 },
                 { x: 652, z: 124, r: 4, n: 9 }, { x: 624, z: 127, r: 4, n: 9 }, { x: 596, z: 128, r: 4, n: 9 }, { x: 572, z: 130, r: 4, n: 8 }, { x: 542, z: 131, r: 4, n: 9 }, { x: 516, z: 129, r: 3, n: 8 }, { x: 492, z: 121, r: 3, n: 8 },
+                // and a line of them along the Quiet, now on one bank and now on the other, to fly by
+                { x: -569, z: -235, r: 5, n: 9 }, { x: -454, z: -228, r: 5, n: 9 }, { x: -382, z: -135, r: 5, n: 9 }, { x: -262, z: -108, r: 5, n: 9 }, { x: -192, z: -5, r: 5, n: 9 }, { x: -73, z: 9, r: 5, n: 9 },
+                { x: -1, z: 104, r: 5, n: 9 }, { x: 112, z: 106, r: 5, n: 9 }, { x: 192, z: 185, r: 5, n: 9 }, { x: 297, z: 167, r: 5, n: 9 }, { x: 387, z: 226, r: 5, n: 9 }, { x: 487, z: 185, r: 5, n: 9 },
+                { x: 583, z: 227, r: 5, n: 9 }, { x: 671, z: 164, r: 5, n: 9 }, { x: 773, z: 203, r: 5, n: 9 }, { x: 861, z: 137, r: 5, n: 9 },
             ],
             life: [
                 { model: "songbird", n: 70, at: [-690, -440], r: 50, y: [90, 270], abs: true, move: "circle", ring: [14, 52], speed: 15, stir: 150, size: 2.6, tint: "#2c2a2e", hours: [5.5, 17.7] },

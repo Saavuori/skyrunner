@@ -33,6 +33,8 @@
 //     atoll      ring [bearing, the reef's outer edge, how high its banks stand]: reef and sandbanks round a lagoon `deep` m deep, bank [how far in
 //                from the edge, half width], hole [x, z, radius]: a deep round one, lane [x, z, bearing, length, half width]: no coral in it
 //     isles      steep green isles in shallow water, at: [x, z, radius, height] each
+//     trough     path [x, z, floor, half width]: a valley or fjord the ice has cut, round at the foot: `wall`, `foot`, `out` (metres), `shelf`
+//     glacier    path [x, z, height, half width]: ice down to a straight wall at z = `front`, `bulge` m higher in its middle, crevasses `deep` m
 //     plate      the ground brought to `h` within r m, eased out over `ease` m
 //     horn with crag   the same, weathered: arms [bearing, how far that side reaches], gully and fine: how deep the great and the small
 //                gullies are, ledge [how far apart in height, how much where bare, how much where soft], cap: the height its slopes
@@ -68,6 +70,7 @@ import lanternwell from "./isles/lanternwell.js";
 import stillwater from "./isles/stillwater.js";
 import palesand from "./isles/palesand.js";
 import skyglass from "./isles/skyglass.js";
+import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
 export const VERSION = 4;
@@ -549,6 +552,7 @@ export const ISLES = [
     stillwater,
     palesand,
     skyglass,
+    winterhark,
     highshade,
 ];
 
