@@ -8,7 +8,7 @@ const RAD = Math.PI / 180, SEED = 7019, T = 175, sm = (a, b, x) => { const t = M
 const rnd = (i, j, k) => u01(hash2(i * 131 + k, j, SEED)), R1 = v => Math.round(v * 10) / 10;
 // ---------- lanes ----------
 // how far apart the two ranks stand, what it is, half its floor's width, its walls' steepness
-const LANES = [[80, "small", 13, 2.6], [124, "stream", 17, 2.8], [84, "small", 14, 2.6], [200, "west", 34, 3.4], [78, "small", 13, 2.6], [172, "avenue", 44, 2.6], [76, "small", 13, 2.6], [118, "pool", 18, 2.8], [82, "small", 13, 2.6], [200, "east", 34, 3.4], [80, "small", 13, 2.6]];
+const LANES = [[80, "small", 13, 2.6], [124, "stream", 17, 2.8], [84, "small", 14, 2.6], [200, "west", 34, 3.4], [78, "small", 13, 2.6], [172, "avenue", 44, 2.6], [76, "small", 13, 2.6], [118, "pool", 18, 2.8], [108, "thread", 24, 2.6], [190, "east", 34, 3.4], [80, "small", 13, 2.6]];
 const RANK = [-660]; for (const l of LANES) RANK.push(RANK.at(-1) + l[0]);
 const U0 = 120, B = 6, POOL_U = 330, END = 1230;                 // the rope bridge's place, the rank it hangs from, the pool
 // straight in the middle, where the strip is; winding on both sides of it
@@ -26,17 +26,21 @@ function level(i, u) {
     if (i === B) return mix(mix(140 + 9 * n, 157, Math.exp(-(((u - U0) / 100) ** 2))), 62, out);
     return mix(140 + 16 * n, 58, out);
 }
-const wide = (i, u) => { const k = LANES[i][1], w = LANES[i][2] * (1 + 0.22 * gnoise(u / 120, i * 5.7, SEED + 2)); return k === "pool" ? w + 9 * Math.exp(-(((u - POOL_U) / 70) ** 2)) : i === B ? w - 6 * Math.exp(-(((u - U0) / 95) ** 2)) : k === "avenue" ? 44 : w; };
+// (the lanes a find sends one down, MARKED, are 60 m wide or more from 20 m over the floor up, rock to rock: half at the floor, half to the second row)
+const MARKED = ["stream", "west", "avenue", "thread", "east"], CLEAR = 38;
+const wide = (i, u) => { const k = LANES[i][1], w = Math.max(MARKED.includes(k) ? 24.5 : 0, LANES[i][2] * (1 + 0.22 * gnoise(u / 120, i * 5.7, SEED + 2))); return k === "pool" ? w + 9 * Math.exp(-(((u - POOL_U) / 70) ** 2)) : i === B ? w - 6 * Math.exp(-(((u - U0) / 95) ** 2)) : k === "avenue" ? 44 : w; };
 const CUTS = LANES.map((l, i) => { const p = []; for (let u = -END - 220; u <= (l[1] === "east" ? 2300 : END + 220); u += 70) p.push([u, mid(i, u), level(i, u), wide(i, u)].map(R1)); return { op: "cut", near: 190, wall: l[3], path: p }; });
 // two gorges right across the ranks: the comb's great gaps, seen from north and south
 const CROSS = [[-700, 84, 44, 9], [790, 80, 40, -9]]; for (const [u, f, w, sway] of CROSS) { const p = []; for (let v = -980; v <= 900; v += 94) p.push([u + sway * Math.sin(v / 210), v, mix(f, 30, sm(460, 760, Math.abs(v + 20))), w * (1 + 0.2 * gnoise(v / 130, u, SEED + 9))].map(R1)); CUTS.push({ op: "cut", near: 190, wall: 2.8, path: p }); }
-const STREAM = []; for (let u = -560; u <= 1130; u += 65) STREAM.push([u, mid(1, u) + 6 * Math.sin(u / 70), Math.max(0.35, level(1, u) + 0.4), u > 900 ? 6 : 4].map(R1));
+// (a stream that wanders over its floor, now wide and now narrow: no straight bank)
+const STREAM = []; for (let u = -560; u <= 1130; u += 26) STREAM.push([u, mid(1, u) + 7 * Math.sin(u / 47) + 4 * gnoise(u / 31, 5.3, SEED + 11), Math.max(0.35, level(1, u) + 0.4), (u > 900 ? 6 : 4) * (1 + 0.45 * gnoise(u / 38, 9.1, SEED + 12))].map(R1));
 for (let i = 1; i < STREAM.length; i++) STREAM[i][2] = Math.min(STREAM[i][2], STREAM[i - 1][2]);
 // the way up: from the end of the avenue through a break in the rank, along the rank's back to the ledge the rope starts from
 const vB = vOf(B, U0), STEPS = [[U0 + 262, vB - 58, 142, 4], [U0 + 226, vB - 34, 152, 3], [U0 + 184, vB - 8, 172, 3], [U0 + 150, vB + 2, 184, 3], [U0 + 100, vB + 8, 201, 3], [U0 + 66, vB + 9.5, 209, 4], [U0 + 45, vB + 10, 209, 4]].map(p => p.map(R1));
 const PLATE = { op: "plate", x: U0 + 10, z: R1(vB + 22), h: T, r: 62, ease: 90 }, POOL = [POOL_U, R1(mid(7, POOL_U)), R1(level(7, POOL_U))];
 // ---------- blades ----------
 const HALF = { wall_long: 21, wall_low: 13.5, twin: 12.5, spire: 9.5 }, HIGH = { wall_long: 61, wall_low: 26, twin: 50, spire: 79 }, FOOT = { wall_long: [22, 7], wall_low: [14, 4], twin: [14, 9], spire: [8, 8] };
+const DEEP = { wall_long: 12, twin: 13.5, spire: 13 };
 const rocks = [], put = (kind, x, z, turn, s = 1, y = null, tilt = 0) => rocks.push({ kind, x, z, turn: ((turn % 360) + 360) % 360, s, y, tilt });
 const file = new URL("../../../src/data/isles/hacklestone-rocks.js", import.meta.url), J = v => JSON.stringify(v);
 let STAIR = [[0, 0, 0], [1, 0, 1]];
@@ -71,7 +75,7 @@ LANES.forEach((l, i) => {
     for (const side of [-1, 1]) for (let u = -END, j = 0; u < END; j++) {
         const w = wide(i, u) + 4, v = mid(i, u) + side * w, top = G(u, mid(i, u) + side * (l[0] / 2)), low = level(i, u), deep = top - low, k = 500 + i * 2 + (side > 0 ? 1 : 0), a = rnd(k, j, 0), s = Math.max(0.9, Math.min(1.7, deep / 66 * (0.8 + 0.3 * rnd(k, j, 1)))), kind = a < 0.66 ? "wall_long" : a < 0.86 ? "spire" : "twin", h = HALF[kind] * s;
         if (l[0] < 110 || deep < 66 || top < 110 || rnd(k, j, 2) < 0.14 || l[1] === "pool" && Math.abs(u - POOL_U) < 90) { u += 40; continue; }
-        const uu = u + h, t = Math.atan2(mid(i, uu + 8) - mid(i, uu - 8), 16) / RAD; put(kind, uu, mid(i, uu) + side * (wide(i, uu) + 5 * s), -t + (side < 0 ? 0 : 180), s); u += h * 2 + 4;
+        const uu = u + h, t = Math.atan2(mid(i, uu + 8) - mid(i, uu - 8), 16) / RAD; put(kind, uu, mid(i, uu) + side * Math.max(wide(i, uu) + 5 * s, MARKED.includes(l[1]) ? CLEAR + DEEP[kind] * s : 0), -t + (side < 0 ? 0 : 180), s); u += h * 2 + 4;
     }
 });
 // cliffs of blades over the shore, north, south and west: from the sea in, a tier at the water and one half way up
@@ -91,7 +95,7 @@ for (const [s, k] of [[-1, 0], [1, 1]]) { const u = POOL_U + s * 62, v = mid(7, 
 // the bridge's pair, exactly as they were made to stand (art/needle/README.md)
 put("wall_long", U0, vB, 0, 1, T); put("spire", U0 + 1.7, vB + 44.9, 180, 1, T); put("rope_bridge", U0 + 2.2, vB + 20.5, 90, 1, T + 34); put("camp", U0 + 8.9, vB + 7, 0, 1, T + 34); put("rope_bridge", U0 + 24.4, vB + 8.2, -7, 1, T + 34);
 // fallen blades across lanes, gates to fly under: the foot by one rank, the head against the next
-for (const [i, u, dir] of [[0, -420, 1], [2, 520, -1], [4, -470, 1], [6, 640, 1], [8, -330, -1], [10, -430, 1]]) { const w = LANES[i][0], c = mid(i, u), foot = G(u, c - dir * w / 2), tilt = 24; put("fallen", u, c, -90 * dir + 7 * (rnd(950, i, 0) - 0.5) * 2, 1, foot + 4 + (w / 2) * Math.tan(tilt * RAD), tilt);
+for (const [i, u, dir] of [[0, -420, 1], [2, 520, -1], [4, -470, 1], [6, 640, 1], [8, -330, -1], [10, -430, 1]]) { const w = LANES[i][0], c = mid(i, u), foot = G(u, c - dir * w / 2), tilt = 24; put("fallen", u, c, -90 * dir + 7 * (rnd(950, i, 0) - 0.5) * 2, Math.max(1, w / 82), foot + 4 + (w / 2) * Math.tan(tilt * RAD), tilt);
     // (what its head leans on)
     const q = dir > 0 ? i + 1 : i, v = vOf(q, u); for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (o.y === null && Math.abs(o.z - v) < 14 && Math.abs(o.x - u) < 24 + HALF[o.kind] * o.s * 0.6) rocks.splice(k, 1); } put("wall_long", u, v, -slope(q, u), 1.5);
 }

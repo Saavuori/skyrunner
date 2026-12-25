@@ -65,6 +65,8 @@
 //   life         the animals: see world/wildlife.js
 //   rocks, feet  standing rocks that are models (Hacklestone's blades): [kind, x, z, y, turn, size, tilt] and a kind's half length and
 //                half depth; drawn and met by the headset game (BladesView), kept clear of plants here
+//   tunnel       [half its width, how high over the floor it starts]: the air kept open along the middle of every `cut`, so that it can be
+//                flown low: no tree's crown reaches into it (epic.js clearOfLanes); lower trees and bushes stay
 // An island may have a file of its own in isles/ (all new ones do) and is named in the list below.
 import emberhorn from "./isles/emberhorn.js";
 import lanternwell from "./isles/lanternwell.js";

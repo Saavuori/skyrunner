@@ -494,9 +494,10 @@ const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: 
 // ---------- blades ----------
 // the island's standing rocks (`rocks`: [kind, x, z, y, turn, size, tilt]; `feet`: a kind's half length and half depth), found by squares of 64 m:
 // whether (x, z) is within m metres of the foot of one. A fallen one (tilt) has none: it lies over a lane
+export const ROCK_ROOM = 18;   // (the most metres it can be asked for)
 export function rockFinder(D) {
     const G = new Map(), R = (D.rocks || []).filter(r => !r[6] && D.feet[r[0]]).map(r => ({ x: r[1], z: r[2], c: dcos(r[4] * RAD), s: dsin(r[4] * RAD), a: D.feet[r[0]][0] * r[5], b: D.feet[r[0]][1] * r[5] }));
-    for (const r of R) { const e = r.a + r.b + 6; for (let j = Math.floor((r.z - e) / 64); j <= Math.floor((r.z + e) / 64); j++) for (let i = Math.floor((r.x - e) / 64); i <= Math.floor((r.x + e) / 64); i++) { const k = i * 4096 + j; if (!G.has(k)) G.set(k, []); G.get(k).push(r); } }
+    for (const r of R) { const e = r.a + r.b + ROCK_ROOM; for (let j = Math.floor((r.z - e) / 64); j <= Math.floor((r.z + e) / 64); j++) for (let i = Math.floor((r.x - e) / 64); i <= Math.floor((r.x + e) / 64); i++) { const k = i * 4096 + j; if (!G.has(k)) G.set(k, []); G.get(k).push(r); } }
     return R.length ? (x, z, m) => { const l = G.get(Math.floor(x / 64) * 4096 + Math.floor(z / 64)); if (l) for (const r of l) { const X = x - r.x, Z = z - r.z; if (abs(X * r.c - Z * r.s) < r.a + m && abs(X * r.s + Z * r.c) < r.b + m) return true; } return false; } : null;
 }
 // ---------- an island, ready to ask ----------
@@ -745,6 +746,17 @@ export function onStrip(C, x, z) {
     return false;
 }
 // may something `top` m high stand at (x, z) without reaching into a strip's way in or out?
+// the air kept open along the island's canyons (`tunnel`: [half its width, how high over the floor it starts], along the middle of every `cut`):
+// whether a plant at (x, z) on ground h, `high` m high, keeps its crown (never wider to a side than 1.2 of its height) out of it
+export function clearOfLanes(C, x, z, h, high) {
+    const T = C.D.tunnel; if (!T) return true;
+    const L = C.lanes || (C.lanes = C.D.relief.filter(o => o.op === "cut").map(o => smoothPath(o.path))), m = T[0] + 1.2 * high, pt = {};
+    for (const P of L) {
+        const B = P.box; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue;
+        pathAt(P, x, z, pt); if (pt.d < m && h + high > Math.max(0, Math.min(pt.level, h)) + T[1]) return false;
+    }
+    return true;
+}
 export function clearOfStrips(C, x, z, top) {
     for (const p of C.strips) {
         const px = x - p.x, pz = z - p.z, a = px * p.dx + pz * p.dz, c = abs(px * p.dz - pz * p.dx), d = abs(a) - p.len / 2;

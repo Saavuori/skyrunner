@@ -14,7 +14,7 @@ export default {
         PLATE, ...CUTS,
         { op: "bench", even: 1, ease: 13, path: STEPS },
     ],
-    rivers: [{ id: "teasel", name: "the Teasel", depth: 0.9, wall: 2.4, bank: 9, white: 3, path: STREAM }], falls: [],
+    rivers: [{ id: "teasel", name: "the Teasel", depth: 0.9, wall: 2.4, bank: 9, white: 1.2, path: STREAM }], falls: [],
     lakes: [{ id: "still", name: "the Still Pool", x: POOL[0], z: POOL[1], level: POOL[2] + 0.6, depth: 3.4, soft: true, ring: [[0, 15], [45, 18], [90, 24], [135, 17], [180, 15], [225, 19], [270, 25], [315, 17]] }],
     isletsInLake: [],
     places: [
@@ -23,10 +23,11 @@ export default {
     ],
     wind: { from: 250, spd: 3.4 },
     solids: [], mists: [], rocks: ROCKS,
-    feet: { wall_long: [23, 7.5], wall_low: [15, 4.5], twin: [15, 9.5], spire: [8.5, 9] },
-    woods: { slope: [0.62, 0.42], line: [260, 320], giants: 0.03, palms: 90, stars: 0.05, glades: [[1510, 890, 170], ...[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(k => [k * 120, AVENUE, 75])], groves: [] },
+    tunnel: [30, 19],
+    feet: { wall_long: [26, 12], wall_low: [18, 8.5], twin: [18, 13.5], spire: [12.5, 13] },
+    woods: { slope: [0.62, 0.42], line: [260, 320], giants: 0, palms: 90, stars: 0.05, glades: [[1510, 890, 170], [POOL[0], POOL[1], 40], [-330, 300, 34], ...[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(k => [k * 120, AVENUE, 75])], groves: [] },
     finds: [
-        { id: "warp", name: "The First Thread", at: [-330, 287], how: "run", within: 120, gates: [{ at: [-640, 289.1], hdg: 90, w: 30, y: [146, 236] }, { at: [-330, 287], hdg: 99, w: 30, y: [150, 214] }, { at: [120, 313], hdg: 90, w: 30, y: [140, 236] }, { at: [600, 335], hdg: 88, w: 30, y: [134, 232] }], coins: 160, hint: "South of the pool a lane runs the whole length of the comb, narrow, and with one tooth fallen across it. Go in at one end and don't come up before the other.", text: "In at one side of the cloth and out at the other. Behind you the grass in the lane lay combed flat, all one way, and slowly stood up again." },
+        { id: "warp", name: "The First Thread", at: [-330, 300], how: "run", within: 120, gates: [{ at: [-640, 302.1], hdg: 90, w: 30, y: [146, 236] }, { at: [-330, 300], hdg: 99, w: 30, y: [150, 214] }, { at: [120, 326], hdg: 90, w: 30, y: [140, 236] }, { at: [600, 348], hdg: 88, w: 30, y: [134, 232] }], coins: 160, hint: "South of the pool a lane runs the whole length of the comb, narrow, and with one tooth fallen across it. Go in at one end and don't come up before the other.", text: "In at one side of the cloth and out at the other. Behind you the grass in the lane lay combed flat, all one way, and slowly stood up again." },
         { id: "camp", name: "The Comb-maker's Ledge", at: [129, 85], how: "near", r: 90, agl: 70, coins: 80, hint: "Somebody lives on a flat stone in the middle, at the end of two rope bridges.", text: "A kettle, a bed roll and forty years of small bone combs, each with one tooth missing. They hang in rows, and the wind plays them a little. The latest is not finished." },
         { id: "still", name: "The Still Pool", at: [330, 228], how: "near", r: 75, below: 175, coins: 90, hint: "Where one lane widens, four great blades stand round something dark and round.", text: "No wind comes down here. The pool holds the four blades upside down, and a strip of sky between them exactly as wide as an aeroplane." },
         { id: "west", name: "The Sea Goes In", at: [-1000, -251], how: "gate", hdg: 74, w: 42, y: [2, 90], coins: 100, hint: "On the west side the sea has found its way in between two ranks. A boat could follow it, and so could a boat with wings.", text: "The walls go up on both sides and the swell comes along with you, quieter and quieter, until the water has forgotten that it was ever the sea." },
