@@ -42,7 +42,9 @@ export default {
         // the Lintel: a bridge of stone the gorge left standing, level with the top on both sides
         { id: "lintel", cell: 4, chain: [[985, 226, 1934, 46], [1062, 236, 1846, 34], [1138, 246, 1759, 24], [1215, 250, 1671, 19], [1292, 247, 1583, 22], [1368, 237, 1496, 33], [1452, 226, 1400, 46]] },
         // the ring of stones on the flat hill
-        { id: "ring", cell: 0.6, rough: 0.16, stones: { at: [1150, -1420, 378.6], r: 15, n: 9, h: [2, 3.4], w: 0.9, door: 214, gone: [5] } },
+        { id: "ring", cell: 0.6, rough: 0.16, stones: { at: [1150, -1420, 379.1], r: 15, n: 9, h: [2.6, 3.5], w: 0.9, door: 214, gone: [5] } },
+        // and the ninth, left lying on the beach, its end towards the hill
+        { id: "ninth", cell: 0.6, rough: 0.16, chain: [[-1700.9, 18, 3561.5, 0.85], [-1700, 18.05, 3560, 0.95], [-1699.1, 17.95, 3558.5, 0.75]] },
     ],
     mists: [],
     // (stand: the umbrella trees, which only the headset build has; here nothing grows yet; elders: giants by themselves, [x, z, scale, which: 0 bent, 1 wide, 2 many-limbed])
