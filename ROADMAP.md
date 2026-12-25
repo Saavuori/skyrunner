@@ -23,11 +23,11 @@ Much of the "next level" list is already in the game:
 
 ## Hacklestone: an island of standing stones to fly between (25 December 2026)
 
-A raised table of grey limestone cut by eleven winding gorges, with ranks of stone blades 40 to 120 m high left standing between them. Not in the browser game yet, which has no such rocks: the island is `held`, on no chart here.
+A raised table of grey limestone cut by eleven winding gorges and two right across them, with ranks of stone blades 40 to 120 m high left standing between them. Not in the browser game yet, which has no such rocks: the island is `held`, on no chart here.
 
 - **The island** (`src/data/isles/hacklestone.js`, 1000 in the numbering, the first of four figures): lanes 76 to 84 m between the ranks for the small aeroplanes, a wide one with a strip in it, two that sink
   into the sea, a stream down to the shore, a pool in a ring of blades, fallen blades to fly under, a camp on a ledge with two rope bridges. Seven finds.
-- **`rocks`**, a new list an island may have: standing rocks that are models (kind, place, turn, size, tilt), laid out by `art/scripts/epic/needles.mjs` into `hacklestone-rocks.js`, 1,017 of them. No tree grows in one (`feet`: how much ground each kind takes).
+- **`rocks`**, a new list an island may have: standing rocks that are models (kind, place, turn, size, tilt), laid out by `art/scripts/epic/needles.mjs` into `hacklestone-rocks.js`, 986 of them. No tree grows in one (`feet`: how much ground each kind takes).
 - **`near`** of a relief's `cut`: how far beside its floor a canyon still shapes the ground. The other islands' stay at 420 m, bit for bit.
 - The numbers may now go to 1099; a test holds that no two islands share a number, a seed, a name or an ID.
 

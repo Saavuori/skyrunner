@@ -46,6 +46,7 @@
 //     bench      path [x, z, height, half width]: a ledge, eased out over `ease` m (even: smooth enough to land on). The base
 //                noise comes on top of these heights
 //   rivers       path [x, z, water level, half width]: the bed `depth` deep, the banks rising `wall` m a metre
+//                (white: how readily it breaks to foam as it steepens, 11 unless given; the headset game's)
 //   falls        a sheet of water from `lip` [x, y, z] to the pool at `foot`, `width` m wide
 //   lakes        a water level inside a ring [bearing, radius] round (x, z), `depth` m deep in the middle
 //   places       the strips: `main` is the island's own (its place on the map and the one deliveries go to); others
