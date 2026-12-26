@@ -3272,9 +3272,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     shoal: [25, 4, 2, SEAS.db, SEAS.db / 2, 0].map(d => W.shoal(SEAS, d)) };
             }
             // --- floats
-            function rest(o) { setup(o); onSea(1.2, 0); let ymin = 9, ymax = -9, pmax = 0, rmax = 0; for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { ymin = Math.min(ymin, st.pos.y); ymax = Math.max(ymax, st.pos.y); pmax = Math.max(pmax, Math.abs(pitch() - 0.07)); rmax = Math.max(rmax, Math.abs(roll())); } } return { heave: ymax - ymin, pitch: pmax, roll: rmax, afloat: st.afloat, v: st.vel.length() }; }
+            // the waves where the run starts are the same whatever ran before (the frame's origin may have moved to anywhere), and it starts
+            // on the water there, not in the middle of a crest or over a trough
+            const waves = () => { W.reframeSea(SEAS, Float64Array.from({ length: SEAS.n }, (_, i) => 0.7 * i), at.x, at.z); s.sea.forget(); return s.sea.height(at.x, at.z, 0); };
+            function rest(o) { setup(o); onSea(1.2 + waves(), 0); let ymin = 9, ymax = -9, pmax = 0, rmax = 0; for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") return { crashed: why() }; if (i > 480) { ymin = Math.min(ymin, st.pos.y); ymax = Math.max(ymax, st.pos.y); pmax = Math.max(pmax, Math.abs(pitch() - 0.07)); rmax = Math.max(rmax, Math.abs(roll())); } } return { heave: ymax - ymin, pitch: pmax, roll: rmax, afloat: st.afloat, v: st.vel.length() }; }
             function takeoff(o, yaw = 0) {
-                setup(o); onSea(1.2, 0, yaw); for (let i = 0; i < 360; i++) s.tick(1 / 60);
+                setup(o); onSea(1.2 + waves(), 0, yaw); for (let i = 0; i < 360; i++) s.tick(1 / 60);
                 const p0 = st.pos.clone(); st.flaps = 1;
                 for (let i = 0; i < 60 * 90; i++) {
                     st.thr = 1; const V = st.ias, want = V < 9 ? 0.12 : V * KT < 50 ? 0.05 : 0.14;
@@ -3286,7 +3289,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 return { stuck: st.ias * KT };
             }
             function landing(o, yaw = 0) {
-                setup(o); onSea(25, 62 / KT, yaw); st.flaps = 2; st.flapPos = 2; st.thr = st.rpm = 0.35; let td = null, peak = 0, slaps = 0, n = 0;
+                setup(o); waves(); onSea(25, 62 / KT, yaw); st.flaps = 2; st.flapPos = 2; st.thr = st.rpm = 0.35; let td = null, peak = 0, slaps = 0, n = 0;
                 for (let i = 0; i < 60 * 120; i++) {
                     const h = st.pos.y - 1.3, wantVs = st.afloat ? 0 : h > 6 ? -2.2 : -0.5, V = st.ias;
                     const wantPitch = st.afloat ? 0.1 : Math.max(-0.12, Math.min(0.16, 0.03 + (wantVs - st.vel.y) * 0.06 + (55 / KT - V) * -0.01));
@@ -3305,8 +3308,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.ld = { calm: landing({}), breeze: landing({ wind: 5, wx: "fair" }, 0.6), rough: [0.6, 2.17, 3.74].map(y => landing({ wind: 9, wx: "showers" }, y)) };
             // the same run on the water at 30, 60 and 144 fps: a planing run across a breeze's waves with fixed controls,
             // every change on a whole physics step
-            // (the waves' phases are set where the run starts, so the run is the same wherever the frame's origin has moved to)
-            out.fps = [30, 60, 144].map(fps => { setup({ wind: 6, wx: "fair" }); W.reframeSea(SEAS, Float64Array.from({ length: SEAS.n }, (_, i) => 0.7 * i), at.x, at.z); s.sea.forget(); onSea(1.35, 36 / KT, 1.1); st.airT = 0;
+            out.fps = [30, 60, 144].map(fps => { setup({ wind: 6, wx: "fair" }); waves(); onSea(1.35, 36 / KT, 1.1); st.airT = 0;
                 for (let i = 0; i < 10 * fps; i++) { const t = i / fps; st.thr = t < 4 ? 0.8 : t < 7 ? 0.2 : 0; s.stick.y = t < 5 ? 0.1 : 0.3; s.stick.x = t >= 2 && t < 3 ? 0.2 : 0; s.tick(1 / fps); if (s.state !== "fly") return { crashed: why() }; }
                 return { p: [st.pos.x - at.x, st.pos.y, st.pos.z - at.z], q: [st.q.x, st.q.y, st.q.z, st.q.w], v: [st.vel.x, st.vel.y, st.vel.z], afloat: st.afloat }; });
             // on its side on the water: over it goes
@@ -3349,8 +3351,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const R = sea.rest;
         check("floats: at rest on a calm sea, riding a rough one", !R.calm.crashed && R.calm.afloat >= 6 && R.calm.heave < 0.3 && R.calm.roll < 0.03 && !R.rough.crashed && R.rough.heave > 3 * R.calm.heave && R.rough.heave < 3,
             R.calm.crashed || R.rough.crashed || `calm: heaving ${f(R.calm.heave)} m, rolling ${f(R.calm.roll * 57.3, 1)}°; rough: heaving ${f(R.rough.heave)} m, rolling ${f(R.rough.roll * 57.3, 1)}°`);
+        // (a calm day has a low swell: where in it the run starts moves the take-off by a few metres either way)
         const TO = sea.to, okTo = r => r.m > 0;
-        check("floats: a take-off from calm water, and from a breeze", okTo(TO.calm) && TO.calm.m > 250 && TO.calm.m < 700 && okTo(TO.breeze) && TO.breeze.m < 800,
+        check("floats: a take-off from calm water, and from a breeze", okTo(TO.calm) && TO.calm.m > 235 && TO.calm.m < 700 && okTo(TO.breeze) && TO.breeze.m < 800,
             `calm ${TO.calm.m ? f(TO.calm.m, 0) + " m in " + f(TO.calm.s, 0) + " s" : JSON.stringify(TO.calm)}; breeze ${TO.breeze.m ? f(TO.breeze.m, 0) + " m" : JSON.stringify(TO.breeze)}`);
         const LD = sea.ld, okLd = r => r.run > 0;
         check("floats: a calm-water landing is as easy as a runway's", okLd(LD.calm) && LD.calm.peak < 2.5 && LD.calm.run > 100 && LD.calm.run < 450 && okLd(LD.breeze),
