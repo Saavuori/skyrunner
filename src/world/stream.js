@@ -193,8 +193,7 @@ function makeBatch() {
 function makeProps(shape, cap) {
     const im = new THREE.InstancedMesh(propGeo[shape], propMat, cap);
     im.count = 0; im.frustumCulled = false; im.castShadow = false; im.userData.kind = shape;
-    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
     return im;
 }
 // every slot free again (the same tier, started again)

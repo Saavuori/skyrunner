@@ -21,6 +21,10 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Less sent to the graphics card (26 December 2026)
+
+The ground cover, the animals, the spray and the streamed plants sent all their numbers to the graphics card again in every frame, changed or not: 8.3 MB a frame at the airstrip on *High*. They are now sent only when they change, and only the part in use: 0.14 MB. At the airstrip on *High* the game went from 85 to 156 frames a second on the development PC, among The Blank's herds from 100 to 160, and at the airstrip on the simulated phone from 47 to 62 (`docs/PERFORMANCE.md`). Nothing looks or behaves differently. A test keeps the buffer setting that caused it out of the code.
+
 ## Slowing down in the air (25 December 2026)
 
 With the throttle closed the aeroplanes took long to slow: held level, the Island Runner 20 s from 110 to 65 knots, the Swift Runner 42 s from 160 to 70, the Jet Runner 74 s from 200 to 70. Now their air brakes stand out by themselves (`src/ui/auto.js`) and it takes 11, 20 and 24 s. They fold near landing speed, under 25 m, in a hard pull, with power, and stay in with a dead engine; approach and landing are as they were. The Wind Runner, a glider, is as it was. The flight model itself (`src/flight/`) is unchanged, so the VR game's port has nothing to follow.
