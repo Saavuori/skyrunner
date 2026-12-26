@@ -63,6 +63,7 @@ full power with full flaps never carries the nose to the stall
 replays play back and return
 slow frames lower the resolution
 the service worker caches every module
+no buffer is sent to the graphics card in every frame
 far forests are thinned, near ones are not
 the frame-stats readout reports fps and draw calls
 developer mode makes upgrades and aircraft free
