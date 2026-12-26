@@ -148,9 +148,10 @@ function creatureMaterial(V, K, lod, deep = false) {
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
 const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.tone;
 const STRIDE = 12;
+// the first n numbers of a buffer to the graphics card, once (no DynamicDrawUsage: three.js would send all of it in every frame)
+const send = (buf, n) => { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; };
 function instanced(V, src, cap, mat, name) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
-    buf.setUsage(THREE.DynamicDrawUsage);
     for (const k of ["position", "normal", "uv", "aBone", "aWeight", "aNeck"]) if (src[k]) g.setAttribute(k, src[k]);
     g.setIndex(src.index);
     ["iA", "iB", "iC"].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
@@ -161,7 +162,7 @@ function instanced(V, src, cap, mat, name) {
 }
 // a soft dark patch on the ground under each: what sets their feet on it wherever the real shadows don't reach
 function patches(V, cap) {
-    const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * 8), 8); buf.setUsage(THREE.DynamicDrawUsage);
+    const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * 8), 8);
     g.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
     g.setAttribute("iA", new THREE.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute("iB", new THREE.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
     const A = attribute("iA", "vec4"), B = attribute("iB", "vec4"), p = attribute("position", "vec3"), c = A.w.cos(), s = A.w.sin(), l = vec2(p.x.mul(B.x), p.z.mul(B.y)), w = vec2(l.x.mul(c).add(l.y.mul(s)), l.y.mul(c).sub(l.x.mul(s)));
@@ -258,13 +259,13 @@ export function creaturesFrame(V, cam, dt) {
     }
     for (const k of L.kinds.values()) k.sets.flatMap((s, lod) => s && s.under ? [[s, lod], [s.under, 9]] : [[s, lod]]).forEach(([s, lod]) => {
         if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
-        s.buf.needsUpdate = true; s.me.castShadow = T.shadows && lod < 2; cost.draws++; cost.triangles += s.n * s.tris;
+        send(s.buf, s.n * STRIDE); s.me.castShadow = T.shadows && lod < 2; cost.draws++; cost.triangles += s.n * s.tris;
         // (the open sea's middle moves)
         if (V.wants) s.me.position.set(X, 0, Z);
     });
     // (LIFE counts the islands' animals; those of the open sea have their own count, SEALIFE.cost)
     if (!V.wants) Object.assign(LIFE, cost);
-    shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) shade.buf.needsUpdate = true;
+    shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) send(shade.buf, shade.n * 8);
 }
 // the species of an island (by its key) seen from the aircraft since last asked (src/finds.js "see")
 export const seenOn = V => { const s = V && V.creatures && V.creatures.seen; if (!s || !s.size) return null; const out = new Set(s); s.clear(); return out; };

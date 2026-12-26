@@ -878,6 +878,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
     check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
 
+    // no buffer is marked DynamicDrawUsage: three.js sends such a one whole in every frame, changed or not (docs/PERFORMANCE.md)
+    const resent = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js") && /setUsage\([^)]*(Dynamic|Stream)DrawUsage/.test(fs.readFileSync(f, "utf8"))).map(f => path.basename(f));
+    check("no buffer is sent to the graphics card in every frame", resent.length === 0, resent.join(", ") || "none");
+
     // forests thin out with distance: all trees on the island you stand on, fewer (but some) on far ones
     const veg = await page.evaluate(() => {
         const s = window.__sky; s.respawn();

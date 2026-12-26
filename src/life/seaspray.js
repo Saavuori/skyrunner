@@ -9,7 +9,7 @@ import { noiseTex } from "../render/sea.js";
 // air, falling, carried by the wind), so a leap of thirty tonnes costs the processor what a drop does. The oldest are used again.
 let S = null; const T = uniform(0), W = 16;
 function make(cap) {
-    const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * W), W); buf.setUsage(THREE.DynamicDrawUsage);
+    const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * W), W);
     g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     ["sA", "sB", "sC", "sD"].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); g.instanceCount = 0;
     // sA: from where, and when; sB: how fast, and for how long; sC: its size, how much it grows, the air's hold (1/s), its fall (m/s²);

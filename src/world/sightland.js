@@ -156,7 +156,7 @@ function instanced(src, n, kind) {
     const g = new THREE.InstancedBufferGeometry();
     if (kind === "firefly") { const q = new THREE.PlaneGeometry(2, 2); for (const k of ["position", "normal", "uv"]) g.setAttribute(k, q.attributes[k]); g.setIndex(q.index); }
     else { attr(g, "position", src.pos, 3); attr(g, "normal", src.nrm, 3); attr(g, "uv", src.uvs, 2); attr(g, "aCol", src.col, 3); attr(g, "aPart", src.part, 4); g.setIndex(src.idx); }
-    for (const k of ["aI", "aJ"]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
+    for (const k of ["aI", "aJ"]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute(k, a); }
     g.instanceCount = 0; g.userData.shared = true;
     const me = new THREE.Mesh(g, matOf(kind)); me.frustumCulled = false; me.visible = false; me.receiveShadow = kind !== "firefly"; return me;
 }

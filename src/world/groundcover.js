@@ -83,7 +83,7 @@ function clumpGeometry() {
 // larger (twice, or what is needed) when a refill needs more room
 function instanceAttrs(g, cap) {
     const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * STRIDE), STRIDE);
-    buf.setUsage(THREE.DynamicDrawUsage);
+    // (never DynamicDrawUsage: three.js sends such a buffer whole in every frame, changed or not; needsUpdate says when)
     ["aP", "aS", "aC", "aT", "aH", "aG", "aM"].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
     g.userData.buf = buf; g.userData.cap = cap;
     return buf;
@@ -354,7 +354,8 @@ function fill(cam) {
             if (total >= T.max) break;
             const r = route.get(D[o + 19]), out = r ? r[nearCell ? 0 : 1] : outs[0], g = out.me.geometry;
             if (out.n >= g.userData.cap) { const old = g.userData.buf.array; instanceAttrs(g, Math.max(out.n * 2, 1024)).array.set(old.subarray(0, out.n * STRIDE)); }
-            g.userData.buf.array.set(D.subarray(o, o + STRIDE), out.n * STRIDE);
+            // (number by number: a view for each of tens of thousands of clumps is garbage to collect in flight)
+            for (let A = g.userData.buf.array, i = o, e = o + STRIDE, w = out.n * STRIDE; i < e;) A[w++] = D[i++];
             out.n++; total++;
         }
     }

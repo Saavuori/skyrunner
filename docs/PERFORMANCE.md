@@ -994,3 +994,20 @@ PC was shared with other jobs, and one run differed from the next by up to 40%, 
 
 Where the scene is the same in both, the Tide Runner draws 12,000 to 28,000 triangles fewer, in about as many draws. None of these scenes has
 its hull on the water: the spray (one draw, 640 triangles) and the hull's step were not timed.
+
+## What is sent to the graphics card (26 December 2026)
+
+A buffer marked `DynamicDrawUsage` is sent whole by three.js in every frame, whether or not it has changed. The ground cover's (up to 3.5 MB each), the animals', the spray's, the shore life's and the streamed plants' were marked so, though each already says when it changes (`needsUpdate`). Without the mark, and with the animals' buffers sent only as far as they are filled, `tests/perf.js` (2 s a scene, WebGPU, RTX 5060 Ti, the two versions run one after the other):
+
+| Set-up | Scene | Before | After |
+| --- | --- | --- | --- |
+| High | strip | 11.8 ms (85 fps) | 6.4 ms (156 fps) |
+| High | blank-herds | 10.1 ms (100 fps) | 6.3 ms (160 fps) |
+| High | isle-canyon | 6.2 ms | 6.2 ms |
+| High | choir-bay | 6.7 ms | 7.1 ms (within what runs differ by) |
+| High, WebGL2 | strip | 11.0 ms (91 fps) | 8.4 ms (120 fps) |
+| High, WebGL2 | blank-herds | 8.8 ms (115 fps) | 7.4 ms (136 fps) |
+| Balanced, phone screen, CPU ÷4 | strip | 21.5 and 21.8 ms (47 fps) | 16.3 and 16.3 ms (62 fps) |
+| Balanced, phone screen, CPU ÷4 | blank-herds | 20.4 and 21.5 ms | 20.3 and 20.2 ms |
+
+Sent in a frame at the strip on High: 8,255 KB before, 135 KB after. What is left on the phone set-up is mostly three.js going through its objects, then the dolphins' and the ground's own arithmetic (about 1 ms each).
