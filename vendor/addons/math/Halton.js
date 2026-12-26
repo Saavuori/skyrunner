@@ -1,0 +1,1 @@
+var c=Object.defineProperty;var n=(t,r)=>c(t,"name",{value:r,configurable:!0});function u(t,r){let o=1,l=0;for(;t>0;)o/=r,l+=o*(t%r),t=Math.floor(t/r);return l}n(u,"halton");function e(t,r,o){return Array.from({length:o},(l,f)=>[u(f+1,t),u(f+1,r)])}n(e,"haltonSequence");export{u as halton,e as haltonSequence};

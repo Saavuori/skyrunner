@@ -1,6 +1,6 @@
-# three.js add-ons (r187)
+# three.js add-ons (r188)
 
-From the npm package `three@0.187.0`, `examples/jsm/`, the same release as `vendor/three.*.js`. Made by
+From the npm package `three@0.188.0`, `examples/jsm/`, the same release as `vendor/three.*.js`. Made by
 `vendor/make-addons.mjs` (its header says how to run it); don't edit these files by hand.
 
 - The folders are those of `examples/jsm/`, so the add-ons' relative imports work as they are. Their imports of

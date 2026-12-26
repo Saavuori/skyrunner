@@ -14,6 +14,9 @@ THREE.ColorManagement.enabled = false;
 // where the renderer multiplied every light by π, so they are given in those and scaled by LIGHT_UNIT. Spot and point lights use decay 0, whose falloff
 // (a smooth fade to nothing at their range) is closest to the old one.
 export const LIGHT_UNIT = Math.PI;
+// Since r188 the hemisphere light is also mirrored in shiny materials. It stands for the sky, and the baked sky (render/sky.js,
+// bakeEnv) is mirrored in them already: with both, the red paint went pink at sunset. So the lights' own share is left out.
+THREE.PhysicalLightingModel.prototype.indirectRadiance = function () {};
 export const lin = h => new THREE.Color(h).convertSRGBToLinear();
 export const std = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(hex), roughness: 0.8, metalness: 0 }, o));
 export const phys = (hex, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: lin(hex), roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }, o));

@@ -1011,3 +1011,15 @@ A buffer marked `DynamicDrawUsage` is sent whole by three.js in every frame, whe
 | Balanced, phone screen, CPU ÷4 | blank-herds | 20.4 and 21.5 ms | 20.3 and 20.2 ms |
 
 Sent in a frame at the strip on High: 8,255 KB before, 135 KB after. What is left on the phone set-up is mostly three.js going through its objects, then the dolphins' and the ground's own arithmetic (about 1 ms each).
+
+## three.js r188 (26 December 2026)
+
+Medians of three runs each, taken in turn (`--secs=4`), frames a second, r187 → r188. Before the hemisphere light's reflection was taken out again, which only leaves work out.
+
+| Set-up | strip | blank-herds | isle-canyon | choir-bay |
+| --- | --- | --- | --- | --- |
+| WebGPU, High | 155 → 162 | 163 → 172 | 163 → 168 | 144 → 147 |
+| WebGL2, High | 119 → 127 | 128 → 142 | 151 → 149 | |
+| WebGPU, Balanced, phone screen, CPU ÷4 | 61 → 63 | 53 → 53 | 55 → 57 | 54 → 54 |
+
+Draw calls are the same. No real phone was tried.

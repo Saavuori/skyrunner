@@ -21,6 +21,11 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## three.js r188 (26 December 2026)
+
+- The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 9% more frames a second (`docs/PERFORMANCE.md`).
+- r188 also mirrors the hemisphere light in shiny materials. The baked sky is mirrored in them already, so the red aeroplane went pink at sunset: that share is left out (`src/render/graphics.js`).
+
 ## Less sent to the graphics card (26 December 2026)
 
 The ground cover, the animals, the spray and the streamed plants sent all their numbers to the graphics card again in every frame, changed or not: 8.3 MB a frame at the airstrip on *High*. They are now sent only when they change, and only the part in use: 0.14 MB. At the airstrip on *High* the game went from 85 to 156 frames a second on the development PC, among The Blank's herds from 100 to 160, and at the airstrip on the simulated phone from 47 to 62 (`docs/PERFORMANCE.md`). Nothing looks or behaves differently. A test keeps the buffer setting that caused it out of the code.
