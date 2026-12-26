@@ -5,7 +5,7 @@ when either changes. The master plan (docs/MASTER_PLAN.md) says where this is go
 
 ## In one paragraph
 
-A static web page: `index.html`, `style.css` (its tokens at the top: one gold accent, red only for warnings, three type sizes, the safe-area insets), ES modules under `src/`, three.js r187 under `vendor/` (resolved by an
+A static web page: `index.html`, `style.css` (its tokens at the top: one gold accent, red only for warnings, three type sizes, the safe-area insets), ES modules under `src/`, three.js r188 under `vendor/` (resolved by an
 import map), a service worker (`sw.js`) for offline play. No build step, no runtime dependencies on other sites
 except the fonts. Rendering is three.js's `WebGPURenderer`, which draws through WebGPU where the browser has it and
 falls back to WebGL 2 otherwise; every material is a node material and every custom shader is TSL, so the same shaders
@@ -1342,7 +1342,7 @@ run has taken 20 to 30 minutes; the computers differ a lot in speed.
   measures it; `docs/PERFORMANCE.md`). Step 1b merged each airfield's static detail and the plane's
   fixed parts and culls clouds, which cut draw calls by about a third; most of the rest is instanced vegetation, the
   plane's moving parts, shadows and the strip lights.
-- `renderer.info` is reset once per animation frame (r187), so the frame-stats readout and `tests/perf.js` count the
+- `renderer.info` is reset once per animation frame (r188), so the frame-stats readout and `tests/perf.js` count the
   whole frame: the shadow pass (which draws the near scene again), the main view and, when it is redrawn, the shore
   map.
 - The tests hijack `requestAnimationFrame` and step frames by hand; the real-time loop is exercised by

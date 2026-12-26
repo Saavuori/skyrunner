@@ -1,7 +1,7 @@
-// Vendors the three.js r187 add-ons the game uses into vendor/addons/, keeping examples/jsm's folders (so their
+// Vendors the three.js r188 add-ons the game uses into vendor/addons/, keeping examples/jsm's folders (so their
 // relative imports still work), minified with esbuild like the core files (--minify --keep-names --format=esm).
 // The tools come from npm, installed outside the repo:
-//   npm i --prefix <tmp> three@0.187.0 esbuild@0.28.2
+//   npm i --prefix <tmp> three@0.188.0 esbuild@0.28.2
 //   node vendor/make-addons.mjs <tmp> .
 // Add a module to ENTRIES to vendor it; what it imports comes along. See vendor/addons/README.md.
 import fs from "fs";
@@ -14,7 +14,7 @@ const esbuild = require("esbuild");
 const JSM = path.join(npmDir, "node_modules/three/examples/jsm");
 const OUT = path.join(repo, "vendor/addons");
 const pkg = JSON.parse(fs.readFileSync(path.join(npmDir, "node_modules/three/package.json"), "utf8"));
-if (pkg.version !== "0.187.0") throw new Error("expected three 0.187.0, got " + pkg.version);
+if (pkg.version !== "0.188.0") throw new Error("expected three 0.188.0, got " + pkg.version);
 
 const ENTRIES = [
     "loaders/GLTFLoader.js", "loaders/DRACOLoader.js", "loaders/KTX2Loader.js", "loaders/LUTCubeLoader.js",

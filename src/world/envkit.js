@@ -129,7 +129,7 @@ function material(kit, m) {
                 // as one mass (and the side away from the sun isn't black: leaves let light through)
                 m.emissiveNode = leafGlow(0.55);
                 // (?surfaces=old: without it) the sun on the far side of a leaf comes through it
-                if (LOOK_NEW && /^(veg\.(Leaf|Frond)|trees\.\w+)$/.test(name)) m.emissiveNode = m.emissiveNode.add(throughLeaf(normalWorldGeometry.mul(faceDirection), LEAF_THROUGH).mul(diffuseColor.rgb));
+                if (LOOK_NEW && /^(veg\.(Leaf|LeafB|Frond)|trees\.\w+)$/.test(name)) m.emissiveNode = m.emissiveNode.add(throughLeaf(normalWorldGeometry.mul(faceDirection), LEAF_THROUGH).mul(diffuseColor.rgb));
                 if (/^flora\./.test(name)) { m.normalMap = null; m.normalNode = normalize(mix(normalViewGeometry.mul(faceDirection), cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz, 0.55)); }
             }
             else m.side = THREE.FrontSide;
