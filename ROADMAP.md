@@ -23,7 +23,7 @@ Much of the "next level" list is already in the game:
 
 ## three.js r188 (26 December 2026)
 
-- The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 9% more frames a second (`docs/PERFORMANCE.md`).
+- The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 11% more frames a second (`docs/PERFORMANCE.md`).
 - r188 also mirrors the hemisphere light in shiny materials. The baked sky is mirrored in them already, so the red aeroplane went pink at sunset: that share is left out (`src/render/graphics.js`).
 
 ## Less sent to the graphics card (26 December 2026)
