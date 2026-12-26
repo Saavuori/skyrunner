@@ -25,6 +25,7 @@ Much of the "next level" list is already in the game:
 
 - The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 11% more frames a second (`docs/PERFORMANCE.md`).
 - r188 also mirrors the hemisphere light in shiny materials. The baked sky is mirrored in them already, so the red aeroplane went pink at sunset: that share is left out (`src/render/graphics.js`).
+- The leaves of the spruces, birches, acacias and dry shrubs were never listed for the sun shining through them; r187 mixed up two materials and gave it to them all the same. r188 does not, so they are listed now and look as before (`src/world/envkit.js`).
 
 ## Less sent to the graphics card (26 December 2026)
 
