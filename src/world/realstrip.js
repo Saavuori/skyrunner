@@ -25,7 +25,7 @@ export function tarmac(l, uvm, dist, wide, digits) {
     const big = l.layer("tarmac", { P: P.add(vec3(seed.mul(7), 0, 3)), N: UP, g, dist: dist.mul(0.4), pick: n60.x }), mid = l.layer("asphalt", { P, N: UP, g, dist, pick: n21.x });
     const near = smoothstep(ASPHALT.near, ASPHALT.near * 0.25, dist).toVar(), fine = l.layer("asphalt", { P: P.add(vec3(3.1, 0, 1.7)), N: UP, g, dist, w: near, scale: ASPHALT.fine, pick: n7.x });
     const avg = V(SURFACES.asphalt.avg), rel = (s, name, k) => max(luminance(s.albedo).div(luminance(V(SURFACES[name].avg))).sub(1).mul(k).add(1), 0.1);
-    const lum = rel(big, "tarmac", 1.5).mul(rel(mid, "asphalt", 1.1)).mul(mix(float(1), rel(fine, "asphalt", 1.35), near)).toVar();
+    const lum = rel(big, "tarmac", 1.5).mul(rel(mid, "asphalt", 0.65)).mul(mix(float(1), rel(fine, "asphalt", 0.75), near)).toVar();
     const base = mix(V(PAVED.new), V(PAVED.old), clamp(n60.y.mul(0.8).add(long.x.mul(0.5)).add(n21.x.mul(0.3)).sub(0.25), 0, 1));
     const albedo = base.mul(lum).toVar(), rough = float(0.9).toVar(), height = mid.height.mul(0.4).add(fine.height.mul(near).mul(0.4)).add(0.1).toVar(), bump = mid.bump.add(fine.bump.mul(near)).add(big.bump.mul(0.35)).toVar(), hole = float(0).toVar();
     // the paver's lanes, each a shade of its own

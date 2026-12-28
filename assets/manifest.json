@@ -749,6 +749,14 @@
       "size": 1199884
     },
     {
+      "id": "env.tex.wear",
+      "path": "env/textures/wear.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 609408
+    },
+    {
       "id": "env.tex.beach_sand_color",
       "path": "env/textures/beach_sand_color.webp",
       "kind": "texture",

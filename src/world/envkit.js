@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, length, log2, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionWorld, sin, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { throughLeaf, translucency } from "../render/sky.js";
+import { worn } from "../render/wear.js";
 import { inLandLight } from "../render/landlight.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { LEAF_THROUGH } from "../data/surfaces.js";
@@ -139,7 +140,7 @@ function material(kit, m) {
             if (/^flora\./.test(name)) { m.positionNode = plantSway(); m.userData.wind = true; }
         } else if (/^K_/.test(name)) {
             m.userData.lamp = m.emissiveIntensity || 1;
-        } else { m.side = m.side === THREE.DoubleSide && !/sailing_yacht|windsock/.test(kit) ? THREE.FrontSide : m.side; inLandLight(m); }
+        } else { m.side = m.side === THREE.DoubleSide && !/sailing_yacht|windsock/.test(kit) ? THREE.FrontSide : m.side; inLandLight(m); worn(m, kit); }
         m.userData.key = key;
         SHARED.set(key, m);
     }

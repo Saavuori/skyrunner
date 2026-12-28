@@ -1,7 +1,7 @@
 import { save } from "../progress.js";
 import { ADAPT, AUTO, DRAW, FPS, FPS_DEFAULT, TIERS } from "../data/graphics.js";
 import { renderer } from "./graphics.js";
-import { PHONE, autoFixed, draw, tier } from "./tier.js";
+import { PHONE, autoFixed, draw, tier, tierOf } from "./tier.js";
 import { GPU, gpuForget } from "./gputime.js";
 import { setCascades, sun } from "./sky.js";
 import { clouds } from "../world/weather.js";
@@ -10,6 +10,8 @@ import { VC } from "./vclouds.js";
 import { setViewW } from "../main.js";
 import { applyPost } from "./post.js";
 import { setSeaDetail } from "./sea.js";
+import { wearTier } from "./wear.js";
+import { TIERS as SURFACE_TIERS } from "../data/surfaces.js";
 
 // ---------- graphics quality ----------
 // The renderer set up for the graphics tier (src/data/graphics.js DRAW): pixels, shadows, the sea, the clouds, the effects
@@ -26,6 +28,8 @@ export function applyGfx() {
     setSeaDetail(D.waves);
     clouds.forEach((c, i) => c.visible = D.puffs || i % 3 !== 0);
     SC.steps = D.walk; VC.steps = D.march; VC.div = D.cloudDiv;
+    // the wear on everything built (render/wear.js), where the ground has its real shape
+    wearTier(tierOf(SURFACE_TIERS, "surfaces").relief > 0);
     // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
     applyPost();
 }
