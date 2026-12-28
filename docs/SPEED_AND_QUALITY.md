@@ -62,14 +62,14 @@ Low over the forest a frame takes about 14 ms on the graphics card and 9 to 11 m
 
 **Total on the graphics card**, before → after: at the strip 10.3 → 9.8 ms, low over the forest 16.4 → 14.4 ms, high over the lake 12.1 → 11.2 ms.
 
-How much of the sky a crown covers, against its model near by (1.00 is right):
+How much of the sky a crown covers, against its model at 60 m (1.00 is right), measured the same way before and after:
 
 | | 150 m | 200 m | its picture at 500 m | at 1,100 m |
 | --- | --- | --- | --- | --- |
 | Palm, before | 0.75 | 0.39 | 0.63 | 0.24 |
 | Palm, now | 1.05 | 1.03 | 0.97 | 0.82 |
 
-The rainforest and giant trees now stay within 0.93 and 1.08, model and picture, out to 3,500 m.
+The rainforest and giant trees now stay between 0.91 and 1.05, model and picture, out to 3,500 m.
 
 ## Traps in three.js r188
 
@@ -95,6 +95,8 @@ Found by reading `vendor/`. Look at each again when three.js is updated.
 - *Skipping still objects will save most of three.js's 6 ms.* It saves about 0.4: looking an object up, setting it up and drawing it remain.
 - *One picture taken at once shows a change.* Shadows and materials are still being made for the first seconds after a view changes: wait until two
   pictures in a row agree.
+- *The dead tree's simple model is a third thicker than its full one.* The nearest one did not fit in the measuring picture. `tests/steady.js` now leaves
+  such distances out.
 
 ## How to measure
 
@@ -111,8 +113,8 @@ Found by reading `vendor/`. Look at each again when three.js is updated.
 - Leaves lost card by card from one model, with the rest a little wider, instead of another model at 200 m. Also fewer leaves in the far shadow maps.
 - A shadow map kept for as long as nothing in it changes, the aircraft drawn into it apart.
 - Hills hiding what is behind them, worked out on the processor.
-- Known differences: the dead tree's simple model is a third thicker than its full one; the stilt tree's picture is up to half as bright again as its
-  model; palms, the pole tree and round shrubs fade from their pictures beyond 1,600 to 2,400 m; level changes take no account of zoom; the ground's
-  tiles change detail without a blend.
+- Known differences: the dead tree's picture covers only 0.6 of its model at 800 m, where they change; the stilt tree's picture is up to half as bright
+  again as its model; the pictures of palms, the pole tree and round shrubs grow thin beyond 1,600 to 2,400 m, where they are a few pixels tall; level
+  changes take no account of zoom; the ground's tiles change detail without a blend.
 - Looked at and left: meshlets (too much for what this scene has), drawing half the pixels in a checkerboard (visible), the renderer in a worker (the
   card is the limit), smaller shadow maps (faster by 1 ms each, but softer shadows).

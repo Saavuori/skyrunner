@@ -30,7 +30,7 @@ async function measure({ only, DIST }) {
         for (const name of only.length ? only : PLANT_NAMES) {
             const k = PLANT_NAMES.indexOf(name), I = F.FL.imp, size = I.size[k], K = kit(name), row = { name, at: [] }; let ref = null;
             for (const D of DIST) {
-                const perM = 809 / D, half = W / 2 / perM; if (half < size * 0.35) { row.at.push(null); continue; }
+                const perM = 809 / D, half = W / 2 / perM; if (half < size * 0.52) { row.at.push(null); continue; }
                 cam.fov = 2 * Math.atan(half / D) * 180 / Math.PI; cam.updateProjectionMatrix();
                 const L = K.lods[D < 200 ? 0 : 1].size ? K.lods[D < 200 ? 0 : 1] : K.lods[0], g = new T.Group(); for (const [mat, geo] of L) g.add(new T.Mesh(geo, K.mats.get(mat)));
                 g.position.set(-half, 600 - size * 0.5, -D); const imp = F.impostorProbe(k, half, 600 - size * 0.5, -D, 0, I, false, [1, 1, 1, 1]);
@@ -50,7 +50,9 @@ async function measure({ only, DIST }) {
     try {
         await p.addInitScript(g => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; }, opt("gfx", "ultra"));
         await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 60000, polling: 250 });
-        await p.evaluate(async () => { await __sky.ready; await __sky.sceneryReady(60000); for (let i = 0; i < 6; i++) window.__raf(performance.now()); });
+        await p.evaluate(async () => { await __sky.ready; const { FL } = await import("/src/world/flora.js"); for (const t0 = performance.now(); !FL.on; await new Promise(r => setTimeout(r, 50))) { window.__raf(performance.now()); if (performance.now() - t0 > 60000) throw new Error("the trees never loaded"); }
+            // (a set hour and weather, and the light settled: it changed by half while the first trees were measured)
+            __sky.clock = 13; __sky.setWeather("fair", 5); for (let i = 0; i < 240; i++) { window.__raf(performance.now()); await new Promise(r => setTimeout(r, i % 4 ? 0 : 16)); } });
         const rows = await p.evaluate(measure, { only: opt("only", "").split(",").filter(Boolean), DIST });
         console.log("cover/brightness of the model, then of its picture, against the model at the first distance\n" + "".padEnd(18) + DIST.map(d => `${d} m`.padEnd(21)).join(""));
         for (const r of rows) console.log(r.name.padEnd(18) + r.at.map(v => (v ? v.map(q => q.map(x => x.toFixed(2)).join("/")).join(" ") : "-").padEnd(21)).join(""));

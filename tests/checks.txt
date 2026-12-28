@@ -157,6 +157,7 @@ gamepad controls
 vibration on touchdown
 every camera view draws
 C cycles the cameras, free-look springs back
+the throttle's keys are safe in a browser
 the replay director cuts between angles
 the plane's static parts are batched
 the merged plane keeps every moving part moving
