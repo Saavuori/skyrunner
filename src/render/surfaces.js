@@ -45,7 +45,7 @@ async function unpack(name, T) {
     ids.forEach(i => SURF.files.add(i));
     const [a, h, m, n] = await Promise.all(ids.map(wantAsset));
     if (!a || !h || (T.data && !(m && n))) throw new Error(`${name} is missing`);
-    const S = T.size, color = new Uint8Array(pixels(a.image, S, S)), H = pixels(h.image, S, S), k = S * S * 4;
+    const S = SURFACES[name].big ? T.size * 2 : T.size, color = new Uint8Array(pixels(a.image, S, S)), H = pixels(h.image, S, S), k = S * S * 4;
     for (let p = 0; p < k; p += 4) color[p + 3] = H[p];
     let data = null;
     if (T.data) {
@@ -68,6 +68,9 @@ function finish(t, srgb) {
 // the library for these surfaces, at the graphics setting in use; the same names give the same library. Resolves to
 // null (once, with a warning) if anything is missing: the caller keeps what it drew before.
 export function surfaceLibrary(names) {
+    // (the big scans, twice the size, are a library of their own)
+    const big = names.filter(n => SURFACES[n] && SURFACES[n].big);
+    if (big.length && big.length < names.length) return surfaceSet(names.filter(n => !big.includes(n)), big);
     const T = myTier(), key = names.join() + "|" + T.size + T.data;
     if (!SURF.libs.has(key)) SURF.libs.set(key, build(names, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }));
     return SURF.libs.get(key);
@@ -80,7 +83,7 @@ export async function surfaceSet(base, names) {
 }
 async function build(names, T) {
     for (const n of names) if (!SURFACES[n]) throw new Error(`no surface called ${n}`);
-    const S = T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;
+    const S = SURFACES[names[0]].big ? T.size * 2 : T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;
     for (let i = 0; i < names.length; i++) { const u = await unpack(names[i], T); col.set(u.color, i * k); if (dat) dat.set(u.data, i * k); }
     const color = finish(new THREE.DataArrayTexture(col, S, S, names.length), true), data = dat && finish(new THREE.DataArrayTexture(dat, S, S, names.length), false);
     return { names, color, data, tier: T, grads, layer: (name, o) => layer({ names, color, data, T }, name, o), dispose() { color.dispose(); if (data) data.dispose(); } };

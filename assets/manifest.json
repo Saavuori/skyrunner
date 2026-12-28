@@ -4904,6 +4904,251 @@
       "lazy": true,
       "version": 1,
       "size": 1474628
+    },
+    {
+      "id": "env.surf.bluff_a",
+      "path": "env/surfaces/bluff_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 514020
+    },
+    {
+      "id": "env.surf.bluff_h",
+      "path": "env/surfaces/bluff_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 46758
+    },
+    {
+      "id": "env.surf.bluff_m",
+      "path": "env/surfaces/bluff_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 84540
+    },
+    {
+      "id": "env.surf.bluff_n",
+      "path": "env/surfaces/bluff_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 764734
+    },
+    {
+      "id": "env.surf.crag_a",
+      "path": "env/surfaces/crag_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 527416
+    },
+    {
+      "id": "env.surf.crag_h",
+      "path": "env/surfaces/crag_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 29206
+    },
+    {
+      "id": "env.surf.crag_m",
+      "path": "env/surfaces/crag_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 129146
+    },
+    {
+      "id": "env.surf.crag_n",
+      "path": "env/surfaces/crag_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 653164
+    },
+    {
+      "id": "env.surf.hillside_a",
+      "path": "env/surfaces/hillside_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 841856
+    },
+    {
+      "id": "env.surf.hillside_h",
+      "path": "env/surfaces/hillside_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 17498
+    },
+    {
+      "id": "env.surf.hillside_m",
+      "path": "env/surfaces/hillside_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 177882
+    },
+    {
+      "id": "env.surf.hillside_n",
+      "path": "env/surfaces/hillside_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 1762566
+    },
+    {
+      "id": "env.surf.ledge_a",
+      "path": "env/surfaces/ledge_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 411426
+    },
+    {
+      "id": "env.surf.ledge_h",
+      "path": "env/surfaces/ledge_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 22998
+    },
+    {
+      "id": "env.surf.ledge_m",
+      "path": "env/surfaces/ledge_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 107814
+    },
+    {
+      "id": "env.surf.ledge_n",
+      "path": "env/surfaces/ledge_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 577938
+    },
+    {
+      "id": "env.surf.stony_turf_a",
+      "path": "env/surfaces/stony_turf_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 606148
+    },
+    {
+      "id": "env.surf.stony_turf_h",
+      "path": "env/surfaces/stony_turf_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 39452
+    },
+    {
+      "id": "env.surf.stony_turf_m",
+      "path": "env/surfaces/stony_turf_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 230068
+    },
+    {
+      "id": "env.surf.stony_turf_n",
+      "path": "env/surfaces/stony_turf_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 1557626
+    },
+    {
+      "id": "env.surf.tarmac_a",
+      "path": "env/surfaces/tarmac_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 1138164
+    },
+    {
+      "id": "env.surf.tarmac_h",
+      "path": "env/surfaces/tarmac_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 35214
+    },
+    {
+      "id": "env.surf.tarmac_m",
+      "path": "env/surfaces/tarmac_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 144204
+    },
+    {
+      "id": "env.surf.tarmac_n",
+      "path": "env/surfaces/tarmac_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 914620
+    },
+    {
+      "id": "env.surf.worn_soil_a",
+      "path": "env/surfaces/worn_soil_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 438366
+    },
+    {
+      "id": "env.surf.worn_soil_h",
+      "path": "env/surfaces/worn_soil_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 47838
+    },
+    {
+      "id": "env.surf.worn_soil_m",
+      "path": "env/surfaces/worn_soil_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 154926
+    },
+    {
+      "id": "env.surf.worn_soil_n",
+      "path": "env/surfaces/worn_soil_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 800920
     }
   ]
 }

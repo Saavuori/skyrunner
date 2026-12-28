@@ -8,13 +8,18 @@ import { EXPOSURE } from "../render/tone.js";
 import { sun } from "../render/sky.js";
 import { inCraftLight, landLightHour, landLightNone, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
 import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, surfaceSet, wetten } from "../render/surfaces.js";
-import { ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
+import { REAL, RELIEF, ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
 import { st } from "../flight/physics.js";
 import { PM } from "../plane/model.js";
 import { tier, tierOf } from "../render/tier.js";
+import { realLayers } from "./realground.js";
+import { slabs, tarmac } from "./realstrip.js";
+import { atVertices, liftAt, reliefMesh } from "./relief.js";
+import { rwBlend } from "./islands.js";
+import { manyTextures } from "../render/graphics.js";
 
 // ---------- the island chain's ground: the scanned surfaces and the land's own shade ----------
 // docs/ARCHITECTURE.md ("Scanned surfaces", "Light on the land"). The islands of the chain, each by its type (src/data/surfaces.js
@@ -32,9 +37,11 @@ export const uWet = uniform(0);
 // what the grass and flowers standing on the scanned ground are multiplied by (white elsewhere)
 export const uCover = uniform(new THREE.Color(1, 1, 1));
 // (Balanced samples the first of each slot only)
-const names = type => [...new Set(Object.values(ISLE_LAYERS[type]).flatMap(l => tierOf(TIERS, "surfaces").data ? l : l.slice(0, 1)))];
+// (and where the ground has its real shape, the big scans)
+export const hasRelief = () => manyTextures ? tierOf(TIERS, "surfaces").relief : 0;
+const names = type => [...new Set([...(hasRelief() ? [...REAL.scans, "cliff_rock"] : []), ...Object.values(ISLE_LAYERS[type]).flatMap(l => tierOf(TIERS, "surfaces").data ? l : l.slice(0, 1))])];
 // the library with these surfaces besides the base set (the tropical islands')
-export const landLibrary = more => surfaceSet(names("tropical"), more);
+export const landLibrary = more => surfaceSet(names("tropical").filter(n => !SURFACES[n].big), more);
 
 // ---------- the land's shade, for any material whose geometry carries hzA, hzB and landShade ----------
 // { sun, sky }: how much of the sun reaches the point past the hills (and, where the trees cast no shadow of their own,
@@ -49,7 +56,7 @@ export function landLightNodes(treesShadeSun) {
 
 const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
 function landMaterial(lib, type) {
-    const hq = !!lib.data, own = ISLE_TINTS[type] || {}, m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
+    const hq = !!lib.data, real = hq && hasRelief(), own = ISLE_TINTS[type] || {}, m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     const pRough = property("float", "srfRough"), pAO = property("float", "srfAO"), pN = property("vec3", "srfN");
     const shade = landLightNodes(!hq);
     m.colorNode = Fn(() => {
@@ -62,7 +69,7 @@ function landMaterial(lib, type) {
         const total = A.x.add(A.y).add(A.z).add(A.w).add(B.x).add(B.y), rag = n3.r.sub(0.5).mul(0.3).add(n2.g.sub(0.5).mul(0.2));
         const fine = texture(noiseTex, P.xz.div(13)).toVar();
         const list = [], grass = mix(vec3(...GRASS_TONES[0]), vec3(...GRASS_TONES[1]), smoothstep(0.3, 0.7, n1.g.mul(0.5).add(n2.g.mul(0.5)))).mul(hq ? vec3(1) : vec3(...GRASS_BALANCED)).toVar();
-        for (const [slot, ls] of Object.entries(ISLE_LAYERS[type])) {
+        if (!real) for (const [slot, ls] of Object.entries(ISLE_LAYERS[type])) {
             let w = slots[slot].div(max(total, 0.001));
             w = clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))), 0, 1);
             // (loose sand drifts over what grows at its edge: a thinning cover, in tongues tens of metres long, then
@@ -74,7 +81,9 @@ function landMaterial(lib, type) {
             if (hq) list.push([ls[0], w.mul(k.oneMinus()), slot], [ls[1], w.mul(k), slot]);
             else list.push([ls[0], w, slot, mix(vec3(1), vec3(...SURFACES[ls[1]].avg.map((v, i) => v / SURFACES[ls[0]].avg[i])), k)]);
         }
-        const r = blendLayers(list.map(([name, w0, slot, tint]) => { const w = w0.toVar(); const s = lib.layer(name, { P, N, g, w, dist, cliff: slot === "rock", pick: n3.g, scale: hq ? 1 : BALANCED_SCALE[slot] || BALANCED_SCALE.other });
+        const whole = k => slots[k].div(max(total, 0.001)).toVar(), dentMask = varying(attribute("landShade", "vec4").yz), edge = w => clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))), 0, 1);
+        const r = real ? blendLayers(realLayers({ lib, P, N, g, dist, dent: dentMask.x, n1, n2, n3, fine }, type, ISLE_LAYERS[type], { sand: smoothstep(0.14, 0.82, whole("sand").add(n2.r.sub(0.5).mul(0.55).add(n3.r.sub(0.5).mul(0.75)).add(fine.r.sub(0.5).mul(0.6)).mul(whole("sand").mul(whole("sand").oneMinus()).mul(2.8)))), wet: whole("wet"), grass: whole("grass"), forest: whole("forest"), rock: whole("rock"), dirt: whole("dirt") }, dentMask.y, edge, { sand: vec3(...(own.sand || [1, 1, 1])), wet: vec3(...(own.wet || [1, 1, 1])) }), mix(float(0.3), float(0.7), smoothstep(10, 200, dist)))
+            : blendLayers(list.map(([name, w0, slot, tint]) => { const w = w0.toVar(); const s = lib.layer(name, { P, N, g, w, dist, cliff: slot === "rock", pick: n3.g, scale: hq ? 1 : BALANCED_SCALE[slot] || BALANCED_SCALE.other });
             if (tint) s.albedo.mulAssign(tint);
             if (own[slot] && name === ISLE_LAYERS[type][slot][0]) s.albedo.mulAssign(vec3(...own[slot]));
             if (slot === "grass" || slot === "forest") s.albedo.mulAssign(grass);
@@ -91,7 +100,7 @@ function landMaterial(lib, type) {
             return { w, s }; }), mix(float(0.3), float(0.8), smoothstep(10, 200, dist)));
         const albedo = r.albedo.toVar();
         // tone: lighter and darker over tens and hundreds of metres; (the grass's own two: GRASS_TONES, below its edges' blending, so sand and rock keep their colour)
-        const tone = n1.r.sub(0.5).mul(0.5).add(n2.r.sub(0.5).mul(0.45)).add(n3.g.sub(0.5).mul(0.3));
+        const tone = real ? n1.r.sub(0.5).mul(0.35).add(n2.r.sub(0.5).mul(0.3)) : n1.r.sub(0.5).mul(0.5).add(n2.r.sub(0.5).mul(0.45)).add(n3.g.sub(0.5).mul(0.3));
         albedo.mulAssign(tone.add(1));
         // the sea: the last wave's reach (wet, glossy), the drift line it left higher up, and the foam (as world/ground.js)
         const hh = positionWorld.y, W = P.xz, brk = n3.r, brk2 = fine.g;
@@ -140,8 +149,9 @@ export function dressLand(is, G) {
     g.setAttribute("landShade", new THREE.BufferAttribute(new Uint8Array(G.n * G.n * 4), 4, true));
     if (is.rw || is.easy) SCAN.lands.set(is, { a: h.a, b: h.b, grid: { h: Float32Array.from(G.h), n: G.n, step: G.step, x0: G.x0, z0: G.z0 } });
     AREA_AT.look = 0;
+    shapeLand(is, G);
 }
-export function undressLand(is) { SCAN.lands.delete(is); if (AREA_AT.is === is) { AREA_AT.is = null; SCAN.grid = null; landLightNone(); } AREA_AT.look = 0; }
+export function undressLand(is) { is.skin = null; is.shaping = null; SCAN.lands.delete(is); if (AREA_AT.is === is) { AREA_AT.is = null; SCAN.grid = null; landLightNone(); } AREA_AT.look = 0; }
 // the island whose hills shade what stands on the land: the nearest by its shore (a few hundred metres nearer than the one so far, so
 // it does not change back and forth between two)
 function nearestLand() {
@@ -160,13 +170,52 @@ export function scanMaterial(is) {
     if (!SCAN.mats.has(k)) SCAN.mats.set(k, landMaterial(l, type));
     return SCAN.mats.get(k);
 }
+// ---------- the hills' real shape ----------
+// (world/relief.js) made in a worker once the island's ground is there, and drawn in its place as soon as it and the scans are:
+// is.skin, a mesh beside is.ground. is.shaping: until it is made (the scenery waits, to stand on it)
+const RW = { worker: null, failed: false, id: 0, wait: new Map() };
+function shape(q) {
+    if (!RW.worker && !RW.failed && typeof Worker !== "undefined" && !/[?&]noworkers\b/.test(location.search)) try {
+        RW.worker = new Worker(new URL("./reliefworker.js", import.meta.url), { type: "module" });
+        RW.worker.onmessage = e => { const f = RW.wait.get(e.data.id); RW.wait.delete(e.data.id); if (f) f.ok(e.data.r); };
+        RW.worker.onerror = e => { if (e.preventDefault) e.preventDefault(); RW.failed = true; RW.worker = null; for (const f of RW.wait.values()) f.ok(reliefMesh(f.q)); RW.wait.clear(); };
+    } catch { RW.failed = true; }
+    if (!RW.worker) return Promise.resolve(reliefMesh(q));
+    return new Promise(ok => { const id = ++RW.id; RW.wait.set(id, { ok, q }); RW.worker.postMessage({ id, q }); });
+}
+function shapeLand(is, G) {
+    const cut = hasRelief(); if (!cut) return;
+    const mesh = is.ground, free = new Float32Array(G.n * G.n).fill(1);
+    if (is.rw) for (let k = 0; k < free.length; k++) free[k] = smooth(0.15, 0.6, rwBlend(is.rw, G.x0 + k % G.n * G.step, G.z0 + Math.floor(k / G.n) * G.step));
+    is.shaping = shape({ n: G.n, step: G.step, h: Float32Array.from(G.h), ny: Float32Array.from(G.ny), free, shape: RELIEF[typeOf(is)], cut, seed: Math.floor((is.seed || 0) * 1000), x0: G.x0 - is.x, z0: G.z0 - is.z }).then(R => {
+        if (is.ground !== mesh || !is.mesh) return;
+        const g = new THREE.BufferGeometry(), a = mesh.geometry.attributes, half = G.size / 2;
+        for (let k = 0; k < R.pos.length; k += 3) { R.pos[k] -= half; R.pos[k + 2] -= half; }
+        g.setAttribute("position", new THREE.BufferAttribute(R.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(R.nrm, 3)); g.setIndex(new THREE.BufferAttribute(R.idx, 1));
+        for (const [k, c] of [["splatA", 4], ["splatB", 2], ["hzA", 4], ["hzB", 4]]) g.setAttribute(k, new THREE.BufferAttribute(atVertices(R.at, G.n, a[k].array, c), c, a[k].normalized));
+        g.setAttribute("landShade", new THREE.BufferAttribute(new Uint8Array(R.mask.length * 4), 4, true));
+        const s = new THREE.Mesh(g, mesh.material); s.position.copy(mesh.position); s.receiveShadow = s.castShadow = true; s.layers.mask = mesh.layers.mask; s.visible = false;
+        R.pos = R.nrm = R.idx = null; s.userData.R = R; is.skin = s; shadeSkin(is); mesh.parent.add(s);
+        if (SCAN.onReady) SCAN.onReady();
+    }).catch(e => console.warn("relief:", e)).finally(() => { if (is.ground === mesh) is.shaping = null; });
+}
+function shadeSkin(is) {
+    const s = is.skin; if (!s) return;
+    const R = s.userData.R, a = s.geometry.attributes.landShade; atVertices(R.at, Math.sqrt(is.ground.geometry.attributes.landShade.count), is.ground.geometry.attributes.landShade.array, 4, a.array);
+    for (let p = 0; p < R.mask.length; p++) { a.array[p * 4 + 1] = 255 * R.dent[p]; a.array[p * 4 + 2] = 255 * R.mask[p]; }
+    a.needsUpdate = true;
+}
+// the ground's material, and which of the two meshes is drawn
+export function wearLand(is, m) { is.ground.material = m; const s = is.skin, on = !!s && m.userData.ground === "scanned"; if (s) { s.material = m; s.visible = on; } is.ground.visible = !on; }
+// how much higher the ground is drawn at (x, z) than the smooth one
+export const landLift = (is, x, z) => is.skin ? liftAt(is.skin.userData.R, x - is.x + is.drawn.size / 2, z - is.z + is.drawn.size / 2) : 0;
 // the trees are placed: the shade under them (a crown is about a third as wide as its tree is tall)
 export function shadeTrees(is, G, L) {
     const a = scanned(is) && is.ground.geometry.attributes.landShade;
     if (!a) return;
     const c = canopy(L.x.map((x, i) => ({ x: x - G.x0, z: L.z[i] - G.z0, r: PLANTS[PLANT_NAMES[L.kind[i]]].top * L.s[i] * (PLANTS[PLANT_NAMES[L.kind[i]]].kind === "palm" ? 0.2 : 0.32) })), G.n, G.step);
     for (let i = 0; i < c.length; i++) a.array[i * 4] = c[i];
-    a.needsUpdate = true;
+    a.needsUpdate = true; shadeSkin(is);
 }
 
 // ---------- the strip and its apron ----------
@@ -174,21 +223,33 @@ export function shadeTrees(is, G, L) {
 // where the grass has eaten into the tarmac. The materials exist from the start (bake() merges by material), drawing the
 // painted pictures until the library is in.
 const STRIPS = {};
+// a strip that draws its own paint, numbers and tyre marks (its geometry then says how long it is: attribute "strip")
+export const realStrip = () => SCAN.on && hasRelief() > 0;
+// (digits: the picture of the runways' numbers)
+export const DIGITS = { map: null };
 export function stripMaterial(kind, painted) {
     if (!SCAN.on) return painted;
-    if (STRIPS[kind]) return STRIPS[kind];
-    const m = STRIPS[kind] = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, map: painted.map, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: painted.polygonOffsetFactor, polygonOffsetUnits: painted.polygonOffsetUnits });
+    const key = kind + (hasRelief() > 0 ? " real" : "");
+    if (STRIPS[key]) return STRIPS[key];
+    const m = STRIPS[key] = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, map: painted.map, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: painted.polygonOffsetFactor, polygonOffsetUnits: painted.polygonOffsetUnits });
     SCAN.pending++;
-    surfaceLibrary([STRIP_LAYERS[kind]]).then(l => { SCAN.pending--; if (l) dressStrip(m, l, kind); });
+    const real = hasRelief() > 0;
+    surfaceLibrary([STRIP_LAYERS[kind], ...(real ? ["tarmac"] : [])]).then(l => { SCAN.pending--; if (l) dressStrip(m, l, kind, real); });
     return m;
 }
-function dressStrip(m, l, kind) {
+function dressStrip(m, l, kind, real) {
     const name = STRIP_LAYERS[kind], hq = !!l.data;
     const pRough = property("float", "srfRough"), pAO = property("float", "srfAO"), pN = property("vec3", "srfN");
     m.map = null;
     m.colorNode = Fn(() => {
         // the strip's own UVs are one per 12 m: across, and along
         const q = uv().mul(12).toVar(), P = vec3(q.x, 0, q.y).toVar(), dist = length(cameraPosition.sub(positionWorld)).toVar();
+        if (real) {
+            const t = kind === "paved" ? tarmac(l, q, dist, 26, DIGITS.map) : slabs(l, q, dist), w = wetten(t, uWet);
+            pN.assign(vec3(0, 1, 0).add(t.bump.mul(mix(float(1), float(0.2), smoothstep(30, 250, dist))).mul(w.flat.oneMinus())).normalize());
+            pRough.assign(clamp(w.rough, 0.08, 1)); pAO.assign(t.ao);
+            return vec4(w.albedo, 1);
+        }
         const s = l.layer(name, { P, N: vec3(0, 1, 0), g: l.grads(P), dist }), n = texture(noiseTex, q.div(57)).toVar(), n2 = texture(noiseTex, q.div(vec2(9, 90))).toVar(), fine = texture(noiseTex, q.div(5)).toVar();
         const albedo = s.albedo.toVar();
         if (kind === "paved") {

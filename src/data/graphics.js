@@ -34,6 +34,7 @@ export const OVER = {
         scenery: { lod0: 65, mesh: 230, whole: 150, far: 6500, density: 0.8 },
         biomes: { lod0: 50, mesh: 190, rocks: 500, under: 150 },
         groundcover: { radius: 100, near: 18, max: 18000, lod0: 0 },
+        surfaces: { relief: 0 },
         creatures: { skinned: 2, far: 2600 },
         epic: { trees: { imp: 3800, full: 520, mesh: 165, density: 0.8 } },
     },
@@ -43,7 +44,7 @@ export const OVER = {
         groundcover: { radius: 200, near: 34, max: 60000, lod0: 32 },
         creatures: { skinned: 4, far: 4200 },
         epic: { trees: { full: 950, mesh: 330 } },
-        surfaces: { far: 2200 },
+        surfaces: { far: 2200, relief: 7 },
         sights: 2000,
     },
 };

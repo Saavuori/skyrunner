@@ -16,10 +16,12 @@ Web files (WebP), S = 1024 (High) or 512 (Balanced, "_512"):
   <name>_n    two grey panels, one above the other: the normal's x, then its y (+Y towards the picture's top)
   <name>_h    the height, grey, at 512 (both settings)
   <name>_m    two grey panels at 512: roughness, occlusion (High)
+A surface marked "big" (a scan many metres across) has them at twice the size, and none for Balanced.
 Data is stored as grey panels because WebP halves the resolution of colour differences: packed in R, G and B the maps
 would bleed into each other. Quest files (PNG, 1024): <name>_a.png colour + height in alpha, <name>_n.png normal x,
 normal y, roughness, occlusion."""
 import json, os, sys
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
@@ -61,7 +63,7 @@ def make(cache, name, s, quest):
     N = col.shape[0]; ao, rough = arm[..., 0], arm[..., 1]
     # de-lit
     l = np.maximum(col @ LUM, 1e-4)
-    col = col * ((l.mean() / blur(l, N / 10)) ** 0.8)[..., None]
+    col = col * ((l.mean() / blur(l, N / 10)) ** s.get("even", 0.8))[..., None]
     # (the slow changes of hue as well, by half: a blotch of colour repeats as visibly as one of light)
     for c in range(3): col[..., c] *= (col[..., c].mean() / np.maximum(blur(col[..., c], N / 8), 1e-4)) ** 0.5
     col = col / np.maximum(ao, 0.25)[..., None] ** 0.5
@@ -79,19 +81,21 @@ def make(cache, name, s, quest):
     grad = np.sqrt(((np.roll(hs, -1, 0) - np.roll(hs, 1, 0)) ** 2 + (np.roll(hs, -1, 1) - np.roll(hs, 1, 1)) ** 2).mean()) / (2 * px)
     rng = float(slope / max(grad, 1e-6))
     size, info = {}, {}
-    for S, suf, q in ((1024, "", 80), (512, "_512", 78)):
+    big = s.get("big"); top, low = (2048, 1024) if big else (1024, 512)
+    for S, suf, q in ((top, "", 78 if big else 80),) + (() if big else ((512, "_512", 78),)):
         c = srgb(shrink(col, S)); size["a" + suf] = save(u8(c), os.path.join(WEB, f"{name}_a{suf}.webp"), q)
-        if S == 1024:
+        if S == top:
             xy = shrink(nrm, S); ln = np.maximum(np.linalg.norm(xy, axis=-1, keepdims=True), 1e-4); xy = xy / ln
             size["n"] = save(u8(np.concatenate([xy[..., 0], xy[..., 1]]) * 0.5 + 0.5), os.path.join(WEB, f"{name}_n.webp"), 72)
             if quest:
                 os.makedirs(QUEST, exist_ok=True)
                 u8(np.dstack([c, shrink(h, S)])).save(os.path.join(QUEST, f"{name}_a.png"), optimize=True)
                 u8(np.dstack([xy[..., 0] * 0.5 + 0.5, xy[..., 1] * 0.5 + 0.5, shrink(rough, S), shrink(ao, S)])).save(os.path.join(QUEST, f"{name}_n.png"), optimize=True)
-    size["h"] = save(u8(shrink(h, 512)), os.path.join(WEB, f"{name}_h.webp"), 74)
-    size["m"] = save(u8(np.concatenate([shrink(rough, 512), shrink(ao, 512)])), os.path.join(WEB, f"{name}_m.webp"), 74)
+    size["h"] = save(u8(shrink(h, low)), os.path.join(WEB, f"{name}_h.webp"), 74)
+    size["m"] = save(u8(np.concatenate([shrink(rough, low), shrink(ao, low)])), os.path.join(WEB, f"{name}_m.webp"), 74)
     avg = shrink(col, 512).mean((0, 1))
     info = { "m": s["m"], "avg": [round(float(v), 4) for v in avg], "rough": round(float(rough.mean()), 3), "ao": round(float(ao.mean()), 3), "height": round(rng, 4), "heightMean": round(float(h.mean()), 3) }
+    if big: info["big"] = True
     print(f"{name:13s} avg {info['avg']} rough {info['rough']} height {rng * 100:.1f} cm seam {seam(shrink(col, 1024)):.2f} KB", {k: v // 1024 for k, v in size.items()}, flush=True)
     return info
 
@@ -102,10 +106,10 @@ if __name__ == "__main__":
     q = opt.get("quest", "none"); quest = set(spec) if q == "all" else set() if q == "none" else set(q.split(","))
     os.makedirs(WEB, exist_ok=True)
     path = os.path.join(HERE, "numbers.json"); out = json.load(open(path)) if os.path.exists(path) else {}
-    for name in only: out[name] = make(cache, name, spec[name], name in quest)
+    with ThreadPoolExecutor(4) as pool: out.update(zip(only, pool.map(lambda name: make(cache, name, spec[name], name in quest), only)))
     out = {k: out[k] for k in spec if k in out}
     json.dump(out, open(path, "w", newline="\n"), indent=1)
-    rows = ",\n".join(f"    {k}: {{ m: {v['m']}, avg: [{', '.join(map(str, v['avg']))}], rough: {v['rough']}, ao: {v['ao']}, height: {v['height']}, heightMean: {v['heightMean']} }}" for k, v in out.items())
+    rows = ",\n".join(f"    {k}: {{ m: {v['m']}, avg: [{', '.join(map(str, v['avg']))}], rough: {v['rough']}, ao: {v['ao']}, height: {v['height']}, heightMean: {v['heightMean']}{', big: true' if v.get('big') else ''} }}" for k, v in out.items())
     # the numbers into the game's own data
     js = os.path.join(ROOT, "src", "data", "surfaces.js"); t = open(js, encoding="utf8").read()
     a, b = t.index("    // <surfaces>\n") + len("    // <surfaces>\n"), t.index("    // </surfaces>")

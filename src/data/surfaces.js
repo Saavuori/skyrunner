@@ -36,14 +36,22 @@ export const SURFACES = {
     bark_pine: { m: 2.0, avg: [0.1563, 0.1129, 0.0835], rough: 0.707, ao: 0.858, height: 0.014, heightMean: 0.548 },
     asphalt: { m: 4.0, avg: [0.0974, 0.0947, 0.0912], rough: 0.932, ao: 0.966, height: 0.0157, heightMean: 0.475 },
     concrete: { m: 3.0, avg: [0.2949, 0.2906, 0.2694], rough: 0.541, ao: 0.957, height: 0.002, heightMean: 0.535 },
+    crag: { m: 8.1, avg: [0.1954, 0.1664, 0.1311], rough: 0.873, ao: 0.789, height: 0.2131, heightMean: 0.545, big: true },
+    bluff: { m: 20, avg: [0.1845, 0.1684, 0.1433], rough: 0.881, ao: 0.973, height: 0.2769, heightMean: 0.599, big: true },
+    ledge: { m: 5.7, avg: [0.199, 0.1658, 0.1258], rough: 0.872, ao: 0.811, height: 0.2434, heightMean: 0.615, big: true },
+    hillside: { m: 50, avg: [0.1301, 0.1093, 0.0582], rough: 0.817, ao: 0.783, height: 3.0985, heightMean: 0.539, big: true },
+    stony_turf: { m: 15, avg: [0.1031, 0.0981, 0.0408], rough: 0.809, ao: 0.535, height: 0.2633, heightMean: 0.52, big: true },
+    worn_soil: { m: 20, avg: [0.2189, 0.1369, 0.0764], rough: 0.868, ao: 0.495, height: 0.1564, heightMean: 0.561, big: true },
+    tarmac: { m: 30, avg: [0.0768, 0.0745, 0.0746], rough: 0.775, ao: 0.753, height: 0.399, heightMean: 0.627, big: true },
     // </surfaces>
 };
 
 // What each graphics setting draws: size, the pictures' size; data: the normal, roughness and occlusion maps (else
-// their averages, shaped by the height); far: beyond this many metres a surface is its average colour
+// their averages, shaped by the height); far: beyond this many metres a surface is its average colour; relief: how many times
+// finer steep ground is cut, and given its rock's shape and the big scans (0: neither)
 export const TIERS = {
-    high: { size: 1024, data: true, far: 1500 },
-    balanced: { size: 512, data: false, far: 900 },
+    high: { size: 1024, data: true, far: 1500, relief: 5 },
+    balanced: { size: 512, data: false, far: 900, relief: 0 },
 };
 
 // The island chain's ground, by the island's type (src/data/islands.js TYPES): what shows in each of the ground's slots
@@ -55,6 +63,23 @@ export const ISLE_LAYERS = {
     volcanic: { sand: ["sand_black"], wet: ["sand_black"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["basalt"], dirt: ["soil_brown"] },
     rocky: { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["meadow", "grass_dry"], forest: ["jungle_floor", "meadow"], rock: ["granite", "moss_rock"], dirt: ["scree"] },
     atoll: { sand: ["sand_dry"], wet: ["coral_rubble"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["coral_rubble"], dirt: ["soil_brown"] },
+};
+// The hills' real shape (world/relief.js), by the island's type. from, full: how steep (the normal's up) it begins and is whole;
+// butt: the buttresses' width, high: how far they and the gullies stand out and in (m); bed: how thick the beds of rock are,
+// ledge: how far the hard ones stand out, dip: their slant; block: the size of the blocks it breaks into, out: how far apart they stand
+export const RELIEF = {
+    tropical: { from: 0.93, full: 0.72, butt: 46, high: 8.5, bed: 9, ledge: 3.6, dip: [0.14, -0.08], block: 6.5, out: 2.2 },
+    volcanic: { from: 0.93, full: 0.74, butt: 30, high: 5.5, bed: 5, ledge: 1.8, dip: [0.02, 0.03], block: 3.6, out: 1.3 },
+    rocky: { from: 0.94, full: 0.74, butt: 40, high: 7, bed: 11, ledge: 4, dip: [0.05, 0.06], block: 7.5, out: 2.1 },
+    atoll: { from: 0.93, full: 0.72, butt: 30, high: 2, bed: 3, ledge: 0.8, dip: [0, 0], block: 3, out: 0.7 },
+};
+// What the ground of an island is drawn with where the tier has the relief: the big scans, and their colours. rock: the faces'
+// colour (linear, a multiplier on the scans' own), dark: its weathered, stained parts; turf: the grass, on wet and dry ground
+export const REAL = {
+    scans: ["crag", "bluff", "ledge", "hillside", "stony_turf", "worn_soil"],
+    rock: { tropical: [1.06, 1.06, 1.03], volcanic: [0.42, 0.41, 0.41], rocky: [1.45, 1.42, 1.36], atoll: [1.9, 1.85, 1.75] },
+    dark: [0.5, 0.51, 0.52], rust: [1.28, 0.98, 0.72], lichen: [0.33, 0.34, 0.27], moss: [0.085, 0.1, 0.038],
+    turf: [[0.5, 0.74, 0.4], [0.95, 0.88, 0.62]],
 };
 // what a type's slot is multiplied by (linear): the granite scan is of a clean, pale block, a sea cliff is weathered
 export const ISLE_TINTS = { rocky: { rock: [0.56, 0.56, 0.57] } };
@@ -109,6 +134,11 @@ export const SOIL_TONE = [0.8, 0.68, 0.55];   // bare soil between the grass: br
 // The runway: tint, darker than the scan; contrast, its stones against its average; grain, how strongly the same scan at
 // `fine` of its size shows over it, within `near` metres
 export const ASPHALT = { tint: [0.6, 0.6, 0.62], contrast: 2, grain: 4.2, fine: 0.22, near: 90 };
+
+// The same strip where the tier has the relief (world/realstrip.js), its colours (linear): new, old, the tarmac just laid and
+// bleached by the sun; tar, poured over its cracks; paint, clean, and worn, how much of it has gone (0 to 0.5); rubber; dust from
+// its sides; weed. patches: the share of the places (one in 6.5 by 23 m) cut out and filled again
+export const PAVED = { new: [0.052, 0.052, 0.055], old: [0.158, 0.153, 0.144], tar: [0.014, 0.014, 0.015], paint: [0.47, 0.46, 0.42], worn: 0.17, rubber: [0.022, 0.022, 0.024], dust: [0.21, 0.17, 0.115], weed: [0.07, 0.1, 0.03], patches: 0.2 };
 
 // The grass and flowers on the scanned ground, multiplied by this (linear): the models' own greens are brighter and
 // bluer than leaves are beside a calibrated ground
