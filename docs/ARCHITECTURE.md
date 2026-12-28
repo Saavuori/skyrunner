@@ -202,6 +202,8 @@ whenever a panel is up.
 `?mode=free`) or a test (`window.__skyMode`, set by `tests/mode.js` before the page's scripts) can ask for the other mode.
 With `FREE` false nothing below runs. With it true:
 
+- **The dinosaurs** are out of sight of their island's strip: `meet.js` adds a few that live in view of the start and
+  gives the HUD's arrow the nearest other herd until it is reached (`MEET` in `src/data/mode.js`).
 - **The save** is another record, `skyrunner-v2-free0` … `free2`, in the same format as a slot, plus `mode: "free"`.
   `free.js` makes it: `newFree` begins it from the slot's game (place, discoveries, flights, best runs), and `asFree` holds
   it to the mode on every load: no coins, upgrades, load or airstrips, every aircraft, the ordinary islands charted. The

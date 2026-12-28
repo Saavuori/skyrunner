@@ -197,10 +197,20 @@ async function freeTest(browser, base, check, openGame) {
         const s = __sky, out = {};
         F.click("#pause"); F.click("#bMenu"); F.click('#pMenu [data-plane="runner"]');
         const o = document.querySelector('#pMenu optgroup[label="Dinosaurs"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); F.click("#bPlay"); s.setWeather("calm"); s.setWind(0); F.frames(3);
-        out.at = s.save.at; out.state = s.state; out.wheels = s.st.wheels; out.run = F.takeOff(); out.land = F.land(o.value).panel;
+        out.at = s.save.at; out.state = s.state; out.wheels = s.st.wheels;
+        // a few live in view of the start, on dry level ground clear of the strip; the arrow leads to the other herds, and
+        // once there it points to the next island again
+        const I = s.epic.epicIsle("blank"), P = s.st.pos, q = s.st.q, h = s.meet.withHosts(I.D).haunts.hosts, tx = I.X + h.at[0] - P.x, tz = I.Z + h.at[1] - P.z, name = () => document.getElementById("tname").textContent;
+        out.off = Math.hypot(tx, tz); out.facing = (-2 * (q.x * q.z + q.w * q.y) * tx - (1 - 2 * (q.x * q.x + q.y * q.y)) * tz) / out.off;
+        out.wet = 0; for (let a = 0; a < 6.28; a += 0.4) if (I.C.water(h.at[0] + Math.cos(a) * h.r, h.at[1] + Math.sin(a) * h.r) !== null) out.wet++;
+        // (clear of the strip too)
+        const rw = s.islandOf(s.save.at).rw; out.side = Math.abs((I.X + h.at[0] - rw.x) * -rw.dz + (I.Z + h.at[1] - rw.z) * rw.dx);
+        F.frames(12); out.led = name(); s.meet.meetAt({ x: I.X + 1420, z: I.Z - 190 }, null); F.frames(12); out.after = name();
+        out.run = F.takeOff(); out.land = F.land(o.value).panel;
         F.click("#flyMenu"); return out;
     });
     check("the dinosaur island can be chosen in the menu and flown from", /^epic\.blank/.test(dino.at) && dino.state === "fly" && dino.wheels >= 2 && dino.run > 60 && dino.land === "pFly", `at ${dino.at} on ${dino.wheels} wheels, off in ${dino.run} m, landed again (${dino.land})`);
+    check("a flight from the dinosaur island starts with dinosaurs in view", dino.facing > 0.75 && dino.off > 90 && dino.off < 300 && dino.wet === 0 && dino.side > 40 && dino.led === "Dinosaurs" && dino.after && dino.after !== "Dinosaurs", `${Math.round(dino.off)} m off, ${Math.round(Math.acos(dino.facing) * 57.3)}° from the nose, ${dino.wet} wet edges, ${Math.round(dino.side)} m beside the strip; led to ${dino.led}, then to ${dino.after}`);
 
     // the hidden islands are still found: a secret says its line, and nothing of a reward
     const secret = await p.evaluate(() => {
