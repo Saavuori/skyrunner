@@ -102,6 +102,10 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/fade.js` | One version of a plant dissolving into the next ("From near to far" below). |
+| | `render/cutout.js` | Cut-out pictures (leaves, far trees) that cover as much at every distance: alpha scales measured for each level (`keepCover`), and the far pictures' own levels (`cutoutMips`). |
+| | `render/culled.js` | Of a batch of plants, only those each camera sees, by 64 m patches. |
+| | `render/uniforms.js`, `render/precise.js`, `render/still.js`, `render/engine.js` | Less work for each object drawn: shared values sent once a pass; exact places in two parts, sent only when a thing moves; what stands still straight to its draw; other changes to three.js r188. `docs/SPEED_AND_QUALITY.md`. |
+| | `world/coverworker.js`, `world/splat.js` | The ground cover's cells made in a Web Worker; which kind of ground lies where, apart from the drawing so that the worker can use it. |
 | | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
@@ -751,7 +755,7 @@ buffers, and what the projection needs per tile (its centre against the frame's 
 is row s of a 3-texel-wide float texture, which the shader reads by `vertexIndex / V`. A new tile sends only its own
 slot to the GPU (its index was written when the slot was first made); a tile is shown or hidden by the batch's own
 per-instance visibility after a frustum test on the CPU, and the batch draws the visible slots as merged ranges. The plants and rocks of every tile within reach are refilled when that set of tiles changes (below, "Biomes"). The tiles to draw are chosen every other frame (at once after a jump or a move of
-the frame), and culled every frame. The renderer runs in high precision (`renderer.highPrecision`: the model-view matrix in doubles on the CPU),
+the frame), and culled every frame. Each object's place against the camera is exact (`render/precise.js`: whole cells of 1,024 m and the rest, taken apart in the shader; not `renderer.highPrecision`, which sends every object again in every pass),
 so nothing jitters even 500 km from the frame's centre. `?tiles` (or `__sky.world.debug(true)`) colours each level.
 
 **Floating origin** (`world/origin.js`, `reanchor` in `main.js`). The game runs in a flat frame: the home frame
@@ -1100,8 +1104,9 @@ the tier's `shadowFar` (`src/data/graphics.js`: 2.5 km on Medium, 3.5 on High, 5
 the last faded out at its far end; `cascadeFrame` refits them when the field of view or the window's shape changes.
 The streamed ground casts on High (`src/data/terrain.js` `shadows`), into all four cascades
 (`SHADOWS.terrainIn`, on its own layer, `LAYER.terrain`, `render/graphics.js`): in the two nearest only, a hill's shadow came out of
-nowhere at 250 m. Pushed down where it is under the sea so the shallows over it stay lit. The two far cascades are drawn
-by turns, one each frame. On Balanced, one map in a 110 m box that
+nowhere at 250 m. Pushed down where it is under the sea so the shallows over it stay lit. The nearest is drawn every
+frame, and below 260 m over the ground the second too (the aircraft's own shadow falls there); the others by turns, or at once when one no
+longer covers its slice of the view (`holds`). One that is kept keeps the matrix it was drawn with. On Balanced, one map in a 110 m box that
 follows the aircraft, snapped to whole texels in the light's frame (`placeSunShadow`), 1024². What casts is as before:
 the aircraft, buildings and props out to the cascades' end (220 m on Low; the smallest, under 0.6 m, not at all), and plants as far as they are models (`src/data/biomes.js`,
 `src/data/scenery.js`); beyond the models, the plants cast through cards of their impostors turned to the sun,

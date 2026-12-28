@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4, luminance } from "three/tsl";
+import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uv, varying, vec2, vec3, vec4, luminance } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { canvas, canvasTex } from "./graphics.js";
 import { asLight, skyColor, skyUniforms } from "./sky.js";
 import { draw } from "./tier.js";

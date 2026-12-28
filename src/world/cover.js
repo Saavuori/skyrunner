@@ -14,7 +14,7 @@ import { biomeAt } from "./biome.js";
 import { landH, rwLocal } from "./islands.js";
 import { land, genRw } from "./jobs.js";
 import { atHome, frame } from "./origin.js";
-import { splatWeights } from "./ground.js";
+import { splatWeights } from "./splat.js";
 import { inSight, sightsNear } from "./sights.js";
 import { FAMILIES, PALETTE } from "../data/biomes.js";
 import { BIOME_SETS, HEADS, ISLAND_SETS, KINDS, RULES, SETS } from "../data/groundcover.js";

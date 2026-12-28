@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
+import { layerMips, skipHidden } from "./engine.js";
+import { precise } from "./precise.js";
+import { skipStill } from "./still.js";
 import { PAINT } from "../data/light.js";
 
 // ---------- graphics ----------
@@ -70,10 +73,10 @@ export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPrefer
 renderer._getFallback = null;
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";
-// each object's model-view matrix is worked out on the CPU in double precision, not on the GPU in single: far from
-// the frame's origin (up to hundreds of km in the home frame) the meshes then sit still instead of jittering by
-// centimetres (the streamed terrain, docs/ARCHITECTURE.md)
-renderer.highPrecision = true;
+// where each object is against the camera, exact far from the frame's origin (up to hundreds of km in the home frame) too, or
+// the meshes would jitter by centimetres (the streamed terrain, docs/ARCHITECTURE.md). Never renderer.highPrecision = true:
+// that sends every object's matrices again in every pass
+precise(renderer);
 // The post chain tone maps and converts to sRGB itself (render/post.js, render/tone.js), so the renderer must not:
 // with a linear output and no tone mapping it writes what the chain gives it. toneMappingExposure is still read: the
 // weather and the night set it (world/daytime.js).
@@ -86,6 +89,7 @@ document.body.prepend(renderer.domElement);
 // (an adapter that then gives no device: index.html shows the same page)
 try { await renderer.init(); } catch (e) { throw Object.assign(new Error("WebGPU didn't start: " + (e && e.message || e)), { code: "webgpu" }); }
 export const scene = new THREE.Scene();
+skipHidden(scene); layerMips(renderer); skipStill(renderer);
 scene.background = SKY.horizon.clone();
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
 // layers beyond the default: the streamed terrain is on its own (the camera sees it; the sun's far shadow cascades

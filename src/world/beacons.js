@@ -3,7 +3,8 @@ import { landH, rwElevAt } from "./islands.js";
 import { SURF } from "./jobs.js";
 import { lightSprites, lin, scene } from "../render/graphics.js";
 import { srgbOut } from "../render/sky.js";
-import { attribute, float, fract, length, max, mix, modelViewMatrix, positionView, screenDPR, select, smoothstep, step, uniform, uv, vec3, vec4 } from "three/tsl";
+import { attribute, float, fract, length, max, mix, modelViewMatrix, positionView, screenDPR, select, smoothstep, step, uv, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 
 // ---------- finding the next airstrip and its direction from far away ----------
 // the end to land on: into the wind; in calm air, the end that faces the island you came from

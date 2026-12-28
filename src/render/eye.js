@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, clamp, exp, float, log, luminance, max, mix, passTexture, pow, screenUV, texture, uniform, vec2, vec4 } from "three/tsl";
+import { Fn, clamp, exp, float, log, luminance, max, mix, passTexture, pow, screenUV, texture, vec2, vec4 } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { exposure } from "./tone.js";
 import { EYE } from "../data/light.js";
 

@@ -64,6 +64,7 @@ replays play back and return
 slow frames lower the resolution
 the service worker caches every module
 no buffer is sent to the graphics card in every frame
+the shaders' shared values are sent once a pass
 far forests are thinned, near ones are not
 the frame-stats readout reports fps and draw calls
 developer mode makes upgrades and aircraft free
@@ -156,6 +157,7 @@ gamepad controls
 vibration on touchdown
 every camera view draws
 C cycles the cameras, free-look springs back
+the throttle's keys are safe in a browser
 the replay director cuts between angles
 the plane's static parts are batched
 the merged plane keeps every moving part moving
@@ -329,10 +331,15 @@ the bushes and saplings sway by their wind channel
 every trunk has its bark
 the scenery is the same every time
 the scenery draws in a fixed number of batches
+our changes to three.js are in place
+what stands still goes straight to its draw, and nothing is missed by it
+a shadow map kept a while is read where it was drawn
+drawing only what is seen changes nothing in the picture
 the impostors look like their models
 a tree far away is as bright as it is near
 the ground cover keeps to its rules
 the ground cover is the same every time
+the grass made in a worker is the same as made here
 the meadow's flowers stand in drifts of one kind, the reeds by the water
 the flowers' heads have their shapes, and the boreal ferns keep under the trees
 the lagoons lie round their islands
@@ -359,6 +366,7 @@ the Graphics settings set a tier, a part, a frame rate and the beams
 the touch controls hide while a mouse is used
 the game renders on WebGPU
 the world's maths is the same in the WebGPU page
+an island keeps as many trees as models as it does as pictures
 a start island's lizards stand on its ground as it is drawn
 the cover over an island waits for its trees
 The Blank's herds are fetched only when near, and drawn

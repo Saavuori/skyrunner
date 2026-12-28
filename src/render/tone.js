@@ -1,4 +1,5 @@
-import { Fn, If, clamp, float, max, min, mix, select, sqrt, uniform, vec3, sRGBTransferEOTF, sRGBTransferOETF } from "three/tsl";
+import { Fn, If, clamp, float, max, min, mix, select, sqrt, vec3, sRGBTransferEOTF, sRGBTransferOETF } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { renderer } from "./graphics.js";
 
 // ---------- tone mapping: from the light the scene makes to the colours the screen shows ----------

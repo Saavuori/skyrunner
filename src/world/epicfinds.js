@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, dot, float, length, max, mix, modelViewMatrix, normalize, positionWorld, sin, smoothstep, uniform, varying, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cameraViewMatrix, dot, float, length, max, mix, modelViewMatrix, normalize, positionWorld, sin, smoothstep, varying, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { UP } from "../render/graphics.js";
 import { srgbOut } from "../render/sky.js";
 import { rng } from "../util.js";

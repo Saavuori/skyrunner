@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { attribute, cameraWorldMatrix, dot, exp, float, fract, min, mix, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraWorldMatrix, dot, exp, float, fract, min, mix, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
 import { skyUniforms } from "../render/sky.js";
 import { noiseTex } from "../render/sea.js";

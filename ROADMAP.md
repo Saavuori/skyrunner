@@ -1572,6 +1572,13 @@ the trees of a kind go to the graphics card in one command, so the processor doe
 now reaches 260 m on *Ultra* (180 m on *High*, 120 m on *Medium*), thinner and wider with distance, and where there is too much of it all of it thins alike.
 Over the dinosaur island's forest a frame takes the graphics card 12.6 ms (RTX 5060 Ti, 1080p), before 11.3.
 
+**Faster, and nothing changing in view** (29 December 2026). Three.js's own code was read and timed, and what it did too much of is changed in
+our own modules: only the trees each view sees are drawn, far shadow maps take turns, things that stand still are not sent again, and grass is
+placed in a worker. Low over the dinosaur island's forest a frame takes the graphics card 14.4 ms, before 16.4 (RTX 5060 Ti, 1080p). A palm used
+to lose half its leaves by 200 m and its far picture vanished by 1,600 m; trees now keep their size and colour. One tree in seven used to
+vanish where models become pictures; now as many are pictures as were models. Grass near by no longer changes in whole squares. Far shadows
+that fell in the wrong place, a fault from before, are put right. `docs/SPEED_AND_QUALITY.md` has the findings and the rules to keep.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

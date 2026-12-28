@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { uniform } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
@@ -7,10 +7,11 @@ import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery
 import { conform, kit, wantKit } from "./envkit.js";
 import { hasRelief } from "./scanground.js";
 import { PLAIN } from "../data/surfaces.js";
-import { FADE, ROW, fadeColor, fades, grouped, setFade } from "../render/fade.js";
+import { FADE, ROW, fadeColor, fades, setFade } from "../render/fade.js";
 import { BITS, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
+import { Patches, culled } from "../render/culled.js";
 import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ---------- the streamed ground's plants and rocks, drawn as the Blender models (world step 5a-4) ----------
@@ -82,14 +83,14 @@ function warmFrame() {
 // instance's matrix is a texel row of a texture sent whole when one changes, so they are kept small
 const CAP = { near: 2400, mid: 9000 };
 function pool(band, L) {
-    const meshes = new Map(), geo = new Map(), per = new Map();
+    const meshes = new Map(), geo = new Map(), per = new Map(), patches = new Patches();
     KINDS.forEach((k, i) => { const K = kit(k.model); const lod = (!NO_LOD1[i] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([i, g.clone()]); } });
     for (const [mk, list] of per) {
         conform(list.map(([, g]) => g));
         const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
         const bm = new THREE.BatchedMesh(CAP[band], v, ix, kit(KINDS[list[0][0]].model).mats.get(mk));
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); grouped(bm); bm.visible = false;
+        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); culled(bm, patches); bm.visible = false;
         const ids = new Map();
         for (const [i, g] of list) ids.set(i, bm.addGeometry(g));
         meshes.set(mk, bm); geo.set(mk, ids);

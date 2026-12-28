@@ -11,7 +11,8 @@
 // edge of the cover never shows. Nothing is drawn when the camera is higher above the ground than the tier's ceiling.
 // Drawing code: Math is fine here.
 import * as THREE from "three";
-import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
+import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
 import { seaU } from "../render/sea.js";
 import { wantAsset } from "../assets.js";
@@ -20,9 +21,12 @@ import { LOOK_NEW } from "../render/surfaces.js";
 import { uCover } from "./scanground.js";
 import { BLADES, KINDS, TIERS } from "../data/groundcover.js";
 import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from "./cover.js";
-import { WIND, keepCover, leafGlow, windAt } from "./envkit.js";
-import { groundAt } from "./jobs.js";
-import { frameNo } from "./origin.js";
+import { WIND, leafGlow, windAt } from "./envkit.js";
+import { keepCover } from "../render/cutout.js";
+import { FADE, fadeOut, shownOut } from "../render/fade.js";
+import { genRw, groundAt, land } from "./jobs.js";
+import { atHome, frameNo } from "./origin.js";
+import { HEIGHT } from "../data/terrain.js";
 import { clumpOf } from "./blades.js";
 import { tier as tierNow, tierOf } from "../render/tier.js";
 
@@ -32,7 +36,7 @@ const Q = typeof location !== "undefined" ? location.search : "";
 export const GC = { tier: "", T: null, cells: new Map(), frameNo: -1, dirty: false, on: !/[?&](noenv|nocover)\b/.test(Q), mesh: null, models: [], stats: { cells: 0, clumps: 0, made: 0, ms: 0, hidden: false, reach: 0, byMesh: {} }, at: { x: 1e9, y: 0, z: 1e9 }, seen: { x: 1e9, y: 0, z: 1e9 }, pending: true };
 const uR = uniform(95), uInner = uniform(50), uNear = uniform(20), uShare = uniform(0.3);
 // how much of all that is drawn (under 1 where there is more than the tier's max: startFill), and how much wider the ones left may be
-const uAll = uniform(1), uWiden = uniform(1.4);
+const uAll = uniform(1), uWiden = uniform(1.4), uLod0 = uniform(0);
 const MODEL_OF = KIND_NAMES.map(k => KINDS[k].model || null);
 // the models the tier draws
 const tierModels = T => [...new Set(MODEL_OF.filter(m => m && (T.models === true || (Array.isArray(T.models) && T.models.includes(m)))))];
@@ -40,6 +44,7 @@ const tierModels = T => [...new Set(MODEL_OF.filter(m => m && (T.models === true
 // the share of the clumps drawn at a distance d (m): all of them to `near`, down to `share` at (1 − fade) of the
 // radius, none at the radius; and the part of that before the last fade (the clumps left there are drawn wider by
 // 1 / √ of it). The same numbers on the CPU (which clumps go to the GPU) and in the shader (which of those show).
+const clampN = (v, m) => Math.max(-m, Math.min(m, v));
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function shareAt(T, d) {
     const inner = T.radius * (1 - T.fade), thin = 1 + (T.share - 1) * sstep(T.near, inner, d);
@@ -92,12 +97,15 @@ function instanceAttrs(g, cap) {
 
 // where a clump shows: its share by the camera's distance (thinning by its rank, then shrinking), how much wider the
 // ones left are drawn, and the wind
-function common() {
+// lod: 0 for a kind's full model, 1 for its decimated one, null where there is one alone. Near the tier's lod0 both are drawn, clump by
+// clump: the decimated one is there, hidden in the full one, which then dissolves (render/fade.js). Whole cells changed there at once
+const lodFade = (m, d, lod) => { if (lod === 0) m.maskNode = shownOut(varying(fadeOut(d, uLod0))); };
+function common(lod = null) {
     const P = attribute("aP", "vec4"), S = attribute("aS", "vec4"), C = attribute("aC", "vec4"), Tt = attribute("aT", "vec4");
     const d = length(cameraPosition.sub(P.xyz));
     const thin = mix(float(1), uShare, smoothstep(uNear, uInner, d)).mul(uAll);
     const keep = thin.mul(smoothstep(uR, uInner, d));
-    const show = clamp(keep.sub(C.w).mul(14), 0, 1);
+    let show = clamp(keep.sub(C.w).mul(14), 0, 1); if (lod === 0) show = show.mul(step(d, uLod0)); else if (lod === 1) show = show.mul(step(uLod0.mul(1 - FADE), d));
     const widen = clamp(float(1).div(sqrt(max(thin, 0.05))), 1, uWiden);
     const cy = P.w.cos(), sy = P.w.sin();
     const rot = v => vec3(v.x.mul(cy).sub(v.z.mul(sy)), v.y, v.x.mul(sy).add(v.z.mul(cy)));
@@ -160,8 +168,8 @@ function bladeMaterial() {
 // a kind drawn as its Blender model: scaled to the clump's height (its spread by the clump's width and how much wider
 // the thinned-out clumps are drawn), swaying by the weight and phase in its second UV set, coloured by its pictures
 // and vertex colours, the clump's tint and, by its kind's `ground`, the colour of the ground under it
-function modelMaterial(src, modelH) {
-    const { P, S, show, widen, rot, windAt } = common();
+function modelMaterial(src, modelH, lod) {
+    const { P, S, show, widen, rot, windAt, d } = common(lod);
     const G = attribute("aG", "vec4"), M = attribute("aM", "vec4");
     const base = attribute("position", "vec3"), k = S.x.div(modelH), spread = S.y.mul(widen);
     const w1 = src.uv1 ? attribute("uv1", "vec2") : null;
@@ -170,7 +178,7 @@ function modelMaterial(src, modelH) {
     const local = vec3(base.x.mul(k).mul(spread), base.y.mul(k), base.z.mul(k).mul(spread));
     const pos = P.xyz.add(rot(local).add(windAt(sw.mul(S.x), ph)).mul(show));
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
-    m.positionNode = pos;
+    m.positionNode = pos; lodFade(m, d, lod);
     const tex = src.map ? texture(src.map, uv()) : vec4(1);
     const vc = src.color ? attribute("color", src.color === 4 ? "vec4" : "vec3").xyz : vec3(1);
     // the model's own mean colour (assets/env/impostors/impostors.json mean_srgb, linear): the ground's colour over it
@@ -190,13 +198,13 @@ function modelMaterial(src, modelH) {
 
 // a grass of single blades (world/blades.js): each as thick as it is, but never thinner than a pixel; lit half as the ground
 // and half as itself, so a field shimmers as it bends; the sun comes through it
-function bladesMaterial(mean) {
-    const { P, S, show, widen, rot, windAt, d } = common(), G = attribute("aG", "vec4"), M = attribute("aM", "vec4");
+function bladesMaterial(mean, lod) {
+    const { P, S, show, widen, rot, windAt, d } = common(lod), G = attribute("aG", "vec4"), M = attribute("aM", "vec4");
     const root = attribute("aRoot", "vec4"), off = attribute("position", "vec3"), side = attribute("aAcross", "vec2"), sway = attribute("aSway", "float");
     const h = S.x, wide = S.y.mul(widen).mul(0.36), half = max(root.w, d.mul(0.00048)).mul(widen);
     const local = vec3(root.x.mul(wide).add(off.x.mul(h)).add(side.x.mul(half)), off.y.mul(h), root.y.mul(wide).add(off.z.mul(h)).add(side.y.mul(half)));
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, metalness: 0, side: THREE.DoubleSide });
-    m.positionNode = P.xyz.add(rot(local).add(windAt(sway.mul(h), attribute("aT", "vec4").w.add(root.z.mul(0.35)))).mul(show));
+    m.positionNode = P.xyz.add(rot(local).add(windAt(sway.mul(h), attribute("aT", "vec4").w.add(root.z.mul(0.35)))).mul(show)); lodFade(m, d, lod);
     const ground = mix(vec3(1), clamp(G.xyz.div(vec3(...mean)), 0.4, 1.8), G.w.mul(0.6)), deep = smoothstep(0, 0.6, off.y).mul(0.62).add(0.38);
     m.colorNode = vec4(varying(attribute("aColor", "vec3").mul(M.xyz).mul(ground).mul(deep)).mul(uCover), 1);
     m.emissiveNode = leafGlow(0.75).mul(varying(deep)).mul(inLandLight(m, P.xyz, false, !GC.T.shadows));
@@ -214,7 +222,7 @@ function addBlades(name) {
     const T = GC.T, lods = [];
     for (const L of T.lod0 > 0 ? [0, 1] : [1]) {
         const c = clumpOf(name, L === 1), g = bladesGeometry(c); instanceAttrs(g, 512);
-        lods.push({ L, slot: makeSlot(g, bladesMaterial(c.mean), `ground cover ${name} LOD${L}`, T.shadows) });
+        lods.push({ L, slot: makeSlot(g, bladesMaterial(c.mean, T.lod0 > 0 ? L : null), `ground cover ${name} LOD${L}`, T.shadows) });
     }
     GC.models.push({ name, kinds: new Set(MODEL_OF.map((m, i) => m === name ? i : -1).filter(i => i >= 0)), lods });
     GC.dirty = true;
@@ -244,7 +252,7 @@ function setTier() {
     dropAll();
     GC.tier = tier; GC.T = tierOf(TIERS, "groundcover", "grass");
     const T = GC.T;
-    uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share; uWiden.value = T.widen; uAll.value = 1;
+    uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share; uWiden.value = T.widen; uAll.value = 1; uLod0.value = T.lod0 || 0;
     const g = clumpGeometry(); instanceAttrs(g, 2048);
     GC.mesh = makeSlot(g, bladeMaterial(), "ground cover", T.shadows);
     GC.models = [];
@@ -297,7 +305,7 @@ function addModel(name, gl, mean) {
         const modelH = Math.max(0.1, l.g.boundingBox.max.y);
         if (mean) l.mean = mean.map(lin);
         instanceAttrs(l.g, 512);
-        lods.push({ L, slot: makeSlot(l.g, modelMaterial(l, modelH), `ground cover ${name} LOD${L}`, T.shadows) });
+        lods.push({ L, slot: makeSlot(l.g, modelMaterial(l, modelH, T.lod0 > 0 ? L : null), `ground cover ${name} LOD${L}`, T.shadows) });
     }
     if (!lods.length) return;
     const kinds = new Set(MODEL_OF.map((m, i) => m === name ? i : -1).filter(i => i >= 0));
@@ -307,6 +315,38 @@ function addModel(name, gl, mean) {
 function dropAll() {
     for (const me of allMeshes()) { scene.remove(me); me.geometry.dispose(); me.material.dispose(); }
     GC.mesh = null; GC.models = []; GC.cells.clear(); GC.dirty = true; GC.stats.clumps = 0; job = null;
+}
+
+// ---------- the cells ahead, made in a worker ----------
+// In flight the cells on the way are asked of a Web Worker (world/coverworker.js), some at a time, nearest first, and are there before they
+// come within the radius; one still missing within half of it (and every one where there is no worker, or out of the home sea, where the streamed
+// ground's settlements are known on this side alone) is made here, within the frame's budget. The same clumps either way.
+const CW = { w: null, off: typeof Worker === "undefined" || /[?&]nocoverworker\b/.test(Q), asked: new Map(), id: 0, land: null, gen: null, made: 0 }, ASK = 16;
+export const COVER_WORKER = CW;
+function coverWorker() {
+    if (CW.off) return null;
+    if (!CW.w) try {
+        CW.w = new Worker(new URL("./coverworker.js", import.meta.url), { type: "module" });
+        const fail = why => { console.warn("ground cover: the worker failed, making it here:", why); CW.off = true; CW.w.terminate(); CW.w = null; CW.asked.clear(); };
+        CW.w.onerror = e => { e.preventDefault && e.preventDefault(); fail(e.message || "worker error"); };
+        CW.w.onmessage = ({ data: m }) => {
+            const q = [...CW.asked.values()].find(q => q.id === m.id); if (!q) return;
+            CW.asked.delete(q.key);
+            if (m.error) return fail(m.error);
+            // (not wanted any more, or made here meanwhile)
+            if (q.tier !== GC.tier || q.frameNo !== frameNo || GC.cells.has(q.key) || !LIST.keep.has(q.key)) return;
+            keepCell(q.key, m.data, q); CW.made++; GC.stats.made++; GC.dirty = true;
+        };
+    } catch (e) { CW.off = true; return null; }
+    if (CW.land !== land || CW.gen !== genRw) {
+        CW.land = land; CW.gen = genRw; CW.asked.clear();
+        CW.w.postMessage({ land: land.filter(is => !is.gen).map(is => is.id), gen: genRw.map(r => ({ x: r.x, z: r.z, dx: r.dx, dz: r.dz, len: r.len, hw: r.hw })) });
+    }
+    return CW.w;
+}
+function keepCell(key, data, at) {
+    let lo = Infinity, hi = -Infinity; for (let o = 1; o < data.length; o += STRIDE) { lo = Math.min(lo, data[o]); hi = Math.max(hi, data[o]); }
+    GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
 }
 
 // ---------- each frame ----------
@@ -328,7 +368,7 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     setTier();
     const T = GC.T, t0 = performance.now();
     // the floating origin moved: every clump is somewhere else in the new frame
-    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; GC.stats.clumps = 0; job = null; }
+    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; GC.stats.clumps = 0; job = null; CW.asked.clear(); }
     const agl = cam.y - Math.max(0, groundAt(cam.x, cam.z));
     const hidden = agl > T.ceiling;
     GC.stats.hidden = hidden;
@@ -358,15 +398,24 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
         Object.assign(LIST, { id, want, keep });
     }
     let made = 0, pending = false;
+    // (only in flight, once something shows: at a start all of it is made here at once)
+    const home = HEIGHT.home.clearKm * 740, W = lead && budgetMs < 100 && GC.stats.clumps && atHome() && Math.hypot(cam.x, cam.z) < home ? coverWorker() : null;
     for (const [, f, X, Y, key] of want) {
         if (GC.cells.has(key)) continue;
         // (not where it is out of reach by its height: the ground's in the middle, give or take a steep half cell)
         const at = topOf(key, f, X, Y), offAt = p => offOf(p, at.x, at.z, at.h - size * 0.5, at.h + size * 0.5, size * 0.8), off = offAt(cam);
         if (off >= T.radius && (!lead || offAt(eye) >= T.radius)) continue;
+        // (asked for, nearest first; made here only where one is missing close by)
+        if (W && off >= T.radius * 0.5) {
+            pending = true;
+            if (CW.asked.has(key)) continue;
+            if (CW.asked.size >= ASK) continue;
+            const q = { id: ++CW.id, key, x: at.x, z: at.z, tier: GC.tier, frameNo };
+            CW.asked.set(key, q); W.postMessage({ id: q.id, face: f, X, Y, n });
+            continue;
+        }
         if (performance.now() - t0 > budgetMs && made > 0) { pending = true; break; }
-        const data = cellCover(f, X, Y, n);
-        let lo = Infinity, hi = -Infinity; for (let o = 1; o < data.length; o += STRIDE) { lo = Math.min(lo, data[o]); hi = Math.max(hi, data[o]); }
-        GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
+        keepCell(key, cellCover(f, X, Y, n), at);
         made++; if (off < T.radius) GC.dirty = true;
     }
     // out of the radius of the whole way ahead, not only of its two ends: a cell off to the side leaves the far end's radius
@@ -384,6 +433,7 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     const v = vel ? Math.hypot(vel.x, vel.y, vel.z) : 0, STEP = v > 20 ? Math.max(6, GC.T.radius * 0.06) : 6, due = moved > STEP || (GC.dirty && v <= 20);
     if (whole && (GC.dirty || moved > 6)) job = null;
     if (!job && (due || (whole && GC.dirty))) startFill(cam, whole || !vel ? 0 : Math.min(45, v * 0.35 + STEP));
+    uAll.value += clampN(allTo - uAll.value, 0.006);
     if (job) stepFill(whole ? Infinity : Math.max(SLICE, GC.T.max / 18));
     GC.pending = pending;
     GC.stats.made += made; GC.stats.cells = GC.cells.size; GC.stats.ms = performance.now() - t0;
@@ -396,7 +446,8 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
 // slice a frame, each slice sent as it is made (a mesh with no copies draws nothing, but three.js still sends its buffers),
 // and when the last is in they change places. `slack` (m): how far the camera may get meanwhile.
 const SLICE = 2200, MARGIN = 0.03;
-let job = null;
+let job = null, allTo = 1;
+const CELL_ACROSS = 34;   // from a cell's nearest point to its furthest, at most (a cell and its clumps' overhang)
 function startFill(cam, slack) {
     const T = GC.T, outs = [{ slot: GC.mesh, n: 0, sent: 0 }], route = new Map(), order = [];
     // kind → [near out, far out]
@@ -409,25 +460,31 @@ function startFill(cam, slack) {
     // more than the tier's max asks for: all of it a little thinner (and wider), never full near by and then nothing (which
     // drew a line across the open meadows of the great islands, sixty metres off). MARGIN: what the fill takes over the share
     let want = 0; for (const [d, cell] of order) want += cell.data.length / STRIDE * Math.min(1, shareAt(T, Math.max(0, d - slack)) + MARGIN);
-    job = { outs, route, order, slack, i: 0, o: 0, total: 0, all: Math.min(1, T.max * 0.97 / Math.max(1, want)) };
+    job = { outs, route, order, slack, i: 0, o: 0, total: 0, all: 1, put: 1 };
+    // (the share changes by a little every frame, below, never at once; so what is on its way out is still put in, up to a quarter over)
+    job.all = Math.min(1, T.max * 0.97 / Math.max(1, want)); job.put = slack ? Math.min(1, job.all * 1.25, Math.max(job.all, uAll.value)) : job.all;
     GC.at = { x: cam.x, y: cam.y, z: cam.z }; GC.dirty = false;
+}
+function put(out, D, i) {
+    const g = out.slot.back.geometry;
+    if (out.n >= g.userData.cap) { const old = g.userData.buf.array; instanceAttrs(g, Math.max(out.n * 2, 1024)).array.set(old.subarray(0, out.n * STRIDE)); }
+    // (number by number: a view for each of tens of thousands of clumps is garbage to collect in flight)
+    for (let A = g.userData.buf.array, e = i + STRIDE, w = out.n * STRIDE; i < e;) A[w++] = D[i++];
+    out.n++;
 }
 // a slice of it: up to `most` clumps; true when it is done and shown
 function stepFill(most) {
-    const T = GC.T, J = job, stop = J.total + most;
-    for (; J.i < J.order.length && J.total < T.max; J.i++, J.o = 0) {
-        const [d, cell] = J.order[J.i], D = cell.data, lim = Math.min(1, shareAt(T, Math.max(0, d - J.slack)) + MARGIN) * J.all, near = d < T.lod0 ? 0 : 1;
-        for (; J.o < D.length && J.total < stop && J.total < T.max; J.o += STRIDE) {
+    const T = GC.T, J = job, stop = J.total + most, MAX = T.max * 1.25;
+    for (; J.i < J.order.length && J.total < MAX; J.i++, J.o = 0) {
+        const [d, cell] = J.order[J.i], D = cell.data, lim = Math.min(1, shareAt(T, Math.max(0, d - J.slack)) + MARGIN) * J.put, full = d - J.slack < T.lod0, low = d + CELL_ACROSS + J.slack > T.lod0 * (1 - FADE);
+        for (; J.o < D.length && J.total < stop && J.total < MAX; J.o += STRIDE) {
             if (D[J.o + 11] > lim) continue;
-            const r = J.route.get(D[J.o + 19]), out = r ? r[near] : J.outs[0], g = out.slot.back.geometry;
-            if (out.n >= g.userData.cap) { const old = g.userData.buf.array; instanceAttrs(g, Math.max(out.n * 2, 1024)).array.set(old.subarray(0, out.n * STRIDE)); }
-            // (number by number: a view for each of tens of thousands of clumps is garbage to collect in flight)
-            for (let A = g.userData.buf.array, i = J.o, e = J.o + STRIDE, w = out.n * STRIDE; i < e;) A[w++] = D[i++];
-            out.n++; J.total++;
+            const r = J.route.get(D[J.o + 19]); if (!r) put(J.outs[0], D, J.o); else { if (full) put(r[0], D, J.o); if (r[1] !== r[0] && (low || !full)) put(r[1], D, J.o); }
+            J.total++;
         }
         if (J.total >= stop) break;
     }
-    const done = J.i >= J.order.length || J.total >= T.max;
+    const done = J.i >= J.order.length || J.total >= MAX;
     if (done) GC.stats.byMesh = {};
     for (const o of J.outs) {
         const { front, back } = o.slot, buf = back.geometry.userData.buf;
@@ -437,7 +494,7 @@ function stepFill(most) {
         o.slot.front = back; o.slot.back = front;
         if (o.n) GC.stats.byMesh[back.name] = o.n;
     }
-    if (done) { GC.stats.clumps = J.total; GC.stats.reach = J.i >= J.order.length ? GC.T.radius : J.order[J.i][0]; uAll.value = J.all; job = null; }
+    if (done) { GC.stats.clumps = J.total; GC.stats.reach = J.i >= J.order.length ? GC.T.radius : J.order[J.i][0]; allTo = J.all; uAll.value = J.slack ? Math.min(uAll.value, J.put) : allTo; job = null; }
     return done;
 }
 export function setGroundCover(on) { GC.on = !!on; if (!on) for (const me of allMeshes()) me.visible = false; }

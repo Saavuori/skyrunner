@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, If, abs, clamp, dot, float, materialColor, materialRoughness, max, min, mix, positionWorld, step, texture, uniform, vec2 } from "three/tsl";
+import { Fn, If, abs, clamp, dot, float, materialColor, materialRoughness, max, min, mix, positionWorld, step, texture, vec2 } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { WATERLINE as D } from "../data/hull.js";
 import { whenAsset } from "../assets.js";
 

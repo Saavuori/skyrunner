@@ -355,7 +355,7 @@ function frame0(now) {
         shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z, tt); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
     placeSunShadow(_sv.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14), LIGHT);
-    cascadeFrame(camera);
+    cascadeFrame(camera, pos.y - Math.max(0, groundAt(pos.x, pos.z)) < 260);
     for (const c of clouds) {
         if (c.userData.cell) continue;
         c.position.x += dt * wx.drift.x; c.position.z += dt * wx.drift.z;

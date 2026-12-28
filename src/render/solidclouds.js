@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Break, Fn, If, Loop, attribute, cameraPosition, clamp, dot, exp, float, length, max, min, mix, modelWorldMatrix, normalize, positionGeometry, positionWorld, pow, smoothstep, texture3D, uniform, varying, vec3, vec4 } from "three/tsl";
+import { Break, Fn, If, Loop, attribute, cameraPosition, clamp, dot, exp, float, length, max, min, mix, modelWorldMatrix, normalize, positionGeometry, positionWorld, pow, smoothstep, texture3D, varying, vec3, vec4 } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { wantAsset } from "../assets.js";
 import { CL } from "./cloudfield.js";
 import { asLight, hazeColor, hazeOf } from "./sky.js";

@@ -1,6 +1,6 @@
 # Sky Runner: notes for contributors and coding agents
 
-Sky Runner is a bush-flying game in the browser: three.js r188 (`vendor/`), drawn with `WebGPURenderer` (WebGPU only: `index.html` looks for it before the game loads, and says so where it is missing), ES modules under `src/`, no build step. `docs/MASTER_PLAN.md` is the product direction, and `docs/MASTER_PLAN_ADDENDUM.md` details its ground operations, map and discovery, missions, cargo, airstrip ownership and fast travel (with the delivery order and the guardrails to keep); `docs/MASTER_PLAN_WORLD.md` is the design for the large procedural world and the optional backend (its section 0 holds the decisions that override the rest); `docs/QUEST3_PLAN.md` is the proposed plan for a native Meta Quest 3 VR version (not adopted yet); `docs/ARCHITECTURE.md` maps the code as it is (keep it current); `docs/ENGINE_DECISION.md` and `docs/PERFORMANCE.md` record the engine choice and the frame-time baseline; `README.md` describes the game as it is for players; `ROADMAP.md` records what each round of work did.
+Sky Runner is a bush-flying game in the browser: three.js r188 (`vendor/`), drawn with `WebGPURenderer` (WebGPU only: `index.html` looks for it before the game loads, and says so where it is missing), ES modules under `src/`, no build step. `docs/MASTER_PLAN.md` is the product direction, and `docs/MASTER_PLAN_ADDENDUM.md` details its ground operations, map and discovery, missions, cargo, airstrip ownership and fast travel (with the delivery order and the guardrails to keep); `docs/MASTER_PLAN_WORLD.md` is the design for the large procedural world and the optional backend (its section 0 holds the decisions that override the rest); `docs/QUEST3_PLAN.md` is the proposed plan for a native Meta Quest 3 VR version (not adopted yet); `docs/ARCHITECTURE.md` maps the code as it is (keep it current); `docs/ENGINE_DECISION.md` and `docs/PERFORMANCE.md` record the engine choice and the frame-time baseline; `docs/SPEED_AND_QUALITY.md` holds the rules that keep the game fast and nothing changing in view (read it before touching anything drawn); `README.md` describes the game as it is for players; `ROADMAP.md` records what each round of work did.
 
 ## Rules
 
@@ -24,6 +24,7 @@ export NODE_PATH="C:/Users/samps/AppData/Local/skyrunner-tools/node_modules"   #
 node tests/flight.test.js            # the flight model, game logic, saves, assets, add-ons, headless, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
 node tests/shots.js <outDir>         # screenshots of fixed scenes on the real GPU (installed Chrome, WebGPU)
 node tests/shots.js <outDir> --gfx=low # the same on another tier (low, medium, high, ultra)
+node tests/steady.js                 # each tree's size and brightness with distance, model and picture (docs/SPEED_AND_QUALITY.md)
 node tests/perf.js                   # real-time frame and GPU times, draw calls and triangles on the real GPU (docs/PERFORMANCE.md)
 ```
 

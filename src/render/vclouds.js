@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uv, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { draw } from "./tier.js";
 import { hazeColor, hazeOf } from "./sky.js";
 import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";

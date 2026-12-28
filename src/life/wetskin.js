@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { cameraPosition, cameraViewMatrix, clamp, dot, exp, float, max, mix, normalize, positionWorld, pow, smoothstep, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { cameraPosition, cameraViewMatrix, clamp, dot, exp, float, max, mix, normalize, positionWorld, pow, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { hazeOf, skyUniforms, srgbOut } from "../render/sky.js";
 import { noiseTex, seaU } from "../render/sea.js";
 

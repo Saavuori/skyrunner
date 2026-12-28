@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cos, cross, float, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cos, cross, float, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
 import { rng } from "../util.js";
