@@ -20,9 +20,10 @@ import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.
 import { choirFrame, forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
 import { LOOK_NEW, surfaceLibrary } from "../render/surfaces.js";
-import { BALANCED_SCALE, LANDS, SHADE, STONES, SURFACES } from "../data/surfaces.js";
+import { BALANCED_SCALE, LANDS, MOUNTAIN, SHADE, STONES, SURFACES } from "../data/surfaces.js";
 import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
+import { hasRelief } from "./scanground.js";
 import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the authored islands, drawn ----------
@@ -246,7 +247,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
 const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.search);
 function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
-    m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal;
+    m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
     m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
@@ -258,8 +259,9 @@ function makeView(isle) {
     // (detail: an island of slender things is drawn finer from further off: src/data/epic.js)
     const U = islandUniforms(isle), k = isle.D.detail || 1, E = epicTier(), T = k === 1 ? E : { ...E, split: E.split * k, farCells: Math.min(256, E.farCells * 2), far: E.far * k };
     const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, top: Math.max(4, Math.ceil(2 * isle.D.R / TOP)), dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
-    const land = LOOK_NEW && LANDS[isle.D.look] ? isle.D.look : null;
-    if (land) { V.land = land; V.ground = landMat(U, land, null, false); V.rock = landMat(U, land, null, true); V.withSets = true; surfaceLibrary(landScans(land)).then(lib => EL.ready.push(() => { if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
+    // (High and Ultra draw the first island from the land map too, with the mountains' big scans)
+    const land = LOOK_NEW && LANDS[isle.D.look] ? isle.D.look : LOOK_NEW && hasRelief() && !isle.D.stone ? "basin" : null;
+    if (land) { V.land = land; V.ground = landMat(U, land, null, false); V.rock = landMat(U, land, null, true); V.withSets = true; surfaceLibrary([...landScans(land), ...(hasRelief() ? MOUNTAIN.scans : [])]).then(lib => EL.ready.push(() => { if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
     else { V.ground = groundMat(U, T); V.rock = groundMat(U, T, true); V.withSets = GROUND_STATE.state === "ready"; }
     const stone = !land && LOOK_NEW && STONES[isle.D.stone];
     if (stone) surfaceLibrary([stone.rock, stone.grass, stone.floor, stone.sand]).then(lib => EL.ready.push(() => { if (V.dead) return; if (lib) { V.withSets = true; V.look = { lib, stone }; dress(V); } }));
@@ -412,12 +414,13 @@ function woodsMaterial(V) {
 // there one in new leaf, gold or copper. x, z: from the island's middle; t: the tree's own number
 const _n = [0, 0], _g = [0, 0, 0], sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function standGreen(x, z, t) {
+    const STAND = STANDS[hasRelief() ? 1 : 0];
     const n1 = noiseTex.userData.at(x / 560, z / 560, _n)[0], n2 = noiseTex.userData.at(x / 97, z / 97, _n)[1], f = sm(0.3, 0.72, n1 * 0.5 + n2 * 0.5 + (t - 0.5) * 0.3);
     const k = 0.86 + 0.3 * t, gold = sm(0.9, 0.96, t * 17.3 % 1), red = sm(0.975, 0.985, t * 31.7 % 1);
     for (let c = 0; c < 3; c++) _g[c] = k * STAND[0][c] * (1 + (STAND[1][c] / STAND[0][c] - 1) * f) * (1 + (STAND[2][c] - 1) * gold) * (1 + (STAND[3][c] - 1) * red);
     return _g;
 }
-const STAND = [[0.8, 0.93, 0.72], [1.53, 1.38, 0.74], [1.5, 1.22, 0.62], [1.55, 0.86, 0.6]];
+const STANDS = [[[0.8, 0.93, 0.72], [1.53, 1.38, 0.74], [1.5, 1.22, 0.62], [1.55, 0.86, 0.6]], [[0.52, 0.62, 0.5], [0.94, 0.87, 0.56], [1.16, 0.96, 0.5], [1.25, 0.7, 0.48]]];   // (the second: High and Ultra, a real forest's: deeper and greyer)
 const COUNT = (tr, d) => { const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return (1 + (tr.thin - 1) * s(tr.full, tr.imp * 0.6, d)) * (1 - s(tr.imp * 0.72, tr.imp, d)) * tr.density; };
 function chunksFrame(V, cam) {
     if (!FL.on || !woodsMaterial(V)) return;
@@ -491,7 +494,7 @@ function dimFrame(V, cam, dt) {
     const low = hemi.userData.low || 0, over = Math.min(1, Math.max(0, (200 - V.near) / 1000)), up = Math.min(1, 3 * (1 - V.U.night.value));
     hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 7 * dim);
     hemi.color.copy(hemi.userData.col).lerp(EVENING, 0.42 * low * over).lerp(LEAF, 0.75 * dim * (1 - 0.7 * low)); hemi.groundColor.copy(hemi.userData.gnd).lerp(EVENING, 0.35 * low * over).lerp(EARTH, 0.6 * dim * (1 - 0.5 * low));
-    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 - 0.3 * dim); sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
+    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 + (hasRelief() ? 2.2 : -0.3) * Math.max(0, dim - (hasRelief() ? 0.3 : 0))); sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
 }
 
 // ---------- frames ----------

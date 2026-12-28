@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { scene } from "../render/graphics.js";
 import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";

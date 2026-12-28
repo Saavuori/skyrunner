@@ -118,6 +118,25 @@ export const LANDS = {
         grass: { scan: "grass_green", lush: "#48602b", dry: "#767043" }, fern: "#34501f", canopy: ["#2f4c1d", "#4c6d2b"],
     },
 };
+// The streamed land on High and Ultra (world/stream.js realLand): what a country has between the grain at your feet and the horizon.
+// scans: the big ones; colours (linear): straw, bare earth, a dry stream's bed, bushes on green and on dry land, desert pavement,
+// snow and what shows between it; bush: their spacing (m) and how far they are drawn; trees: what a crown's colour is
+// multiplied by, by its number (dark, plain, young), and the kinds that are paler than they should be
+export const PLAIN = {
+    scans: ["stony_turf", "worn_soil", "hillside"],
+    straw: [0.165, 0.14, 0.08], earth: [0.125, 0.09, 0.06], bed: [0.3, 0.26, 0.2], bush: [0.032, 0.05, 0.018], dryBush: [0.088, 0.076, 0.045], pavement: [0.15, 0.108, 0.078], snow: [0.43, 0.465, 0.52], fell: [0.1, 0.09, 0.066],
+    crown: 8.5, bushes: { size: 2.6 }, canopy: [100, 420], grey: { green: 0.22, sand: 0.36 },
+    trees: [[0.5, 0.6, 0.52], [0.74, 0.77, 0.62], [0.98, 0.84, 0.5]], pale: { tree_birch: 0.62, tree_birch_clump: 0.62, tree_birch_weeping: 0.62, sapling_birch: 0.65 },
+};
+// The same islands on High and Ultra: scans, the big ones they are drawn with; sizes, the faces' at each distance: k times the
+// scan's own size up to `to` metres off, its bump `bump` times; rock (linear): the two stones; stain, rust: multipliers; turf: the
+// open slopes' (their scans are laid over the look's own greens)
+export const MOUNTAIN = {
+    scans: ["crag", "ledge", "bluff", "hillside", "stony_turf"],
+    sizes: [{ k: 1, to: 170, bump: 1.2 }, { k: 4.3, to: 900, bump: 1.7 }, { k: 17, to: 2600, bump: 2.1 }, { k: 52, to: 1e9, bump: 2.6 }],
+    rock: [[0.108, 0.098, 0.084], [0.068, 0.064, 0.06]], stain: [0.34, 0.35, 0.36], rust: [1.45, 1.0, 0.66], lichen: [0.2, 0.205, 0.16], moss: [0.043, 0.06, 0.019], fern: [0.043, 0.07, 0.02], turf: 0.92,
+    look: { grass: { scan: "grass_green", lush: "#435728", dry: "#59593a" }, fern: "#314a1f", canopy: ["#22381a", "#41592a"] },   // (over the look's own)
+};
 export const LAND_LOD = { d0: 8, step: 4, levels: 4, size: { rock: 4.5, scree: 4.6, grass: 2.6, earth: 2.4, floor: 3 } };
 export const STRIP_LAYERS = { paved: "asphalt", apron: "concrete" };
 // On Balanced one small picture a slot has to show both the ground at one's feet and the hill beyond, so each is drawn
