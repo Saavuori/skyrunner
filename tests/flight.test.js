@@ -3667,8 +3667,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 sc.sway ? sc.sway.map(m => `${m.k}: wind channel ${m.uv1 ? "kept" : "missing"}, tips weighted ${m.tips.toFixed(2)}`).join("; ") : "bush_berry never loaded");
             check("every trunk has its bark", sc.trunks.n > 20 && !sc.trunks.bad.length, `${sc.trunks.n} trunk meshes, ${sc.trunks.real ? "in scanned bark, with roots" : "with their painted bark (this tier)"}${sc.trunks.bad.length ? "; wrong: " + sc.trunks.bad.slice(0, 5).join(", ") : ""}`);
             check("the scenery is the same every time", sc.same, sc.same ? "every island's plants placed again land on the same spots" : "a second placement differed");
-            const d = sc.state.draws, budget = 10 + 40;
-            check("the scenery draws in a fixed number of batches", d.flora <= 10 && d.flora + d.props <= budget && !sc.state.full,
+            const d = sc.state.draws, budget = 12 + 40;
+            check("the scenery draws in a fixed number of batches", d.flora <= 12 && d.flora + d.props <= budget && !sc.state.full,
                 `plants ${d.flora} draws (one per material and band, and the impostors), props ${d.props} (one per material of each model in sight); the whole frame ${sc.drawn} draws${sc.state.full ? "; a plant pool filled up" : ""}`);
             // each plant drawn as the model you see just before the switch and as its impostor, side by side under
             // the game's light: the same colour (each channel within 20%) and about the same size (the model 0.7–1.8

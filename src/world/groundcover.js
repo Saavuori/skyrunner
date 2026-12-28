@@ -244,7 +244,7 @@ function setTier() {
     dropAll();
     GC.tier = tier; GC.T = tierOf(TIERS, "groundcover", "grass");
     const T = GC.T;
-    uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share; uWiden.value = T.widen || 1.4; uAll.value = 1;
+    uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share; uWiden.value = T.widen; uAll.value = 1;
     const g = clumpGeometry(); instanceAttrs(g, 2048);
     GC.mesh = makeSlot(g, bladeMaterial(), "ground cover", T.shadows);
     GC.models = [];

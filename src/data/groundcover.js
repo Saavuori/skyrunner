@@ -106,14 +106,14 @@ export const BLADES = {
 
 // What each graphics setting draws: clumps within `radius` m of the camera, one spot every `spacing` m on the lattice
 // cell's grid (so 15.6 / spacing spots along a cell); every one of them out to `near` m, then fewer, down to `share`
-// of them at (1 − fade) of the radius (each drawn wider, so the ground stays covered), and from there fewer still to
+// of them at (1 − fade) of the radius (each drawn wider, up to `widen` times, so the ground stays covered), and from there fewer still to
 // none at the radius (shrinking away, so there is no edge); none when the camera is more than `ceiling` m above the
-// ground. `max`: the most clumps drawn at once; `shadows`: whether clumps receive shadows; `models`: which kinds'
+// ground. `max`: the most clumps drawn at once (where there are more, all of them are thinned alike); `shadows`: whether clumps receive shadows; `models`: which kinds'
 // models are drawn (true: all of them; a list of model names: only those, the rest as blades; false: none);
 // `lod0`: the models' full version within this many m, the decimated one (LOD1) beyond (0: only LOD1).
 export const TIERS = {
-    high: { radius: 150, fade: 0.55, near: 26, share: 0.2, spacing: 0.55, ceiling: 165, max: 36000, shadows: true, models: true, lod0: 22, blades: true },
-    balanced: { radius: 64, fade: 0.55, near: 12, share: 0.25, spacing: 1.0, ceiling: 75, max: 7000, shadows: false, models: ["grass_meadow", "grass_dry", "fern_moss"], lod0: 0, blades: false },
+    high: { radius: 150, fade: 0.55, near: 26, share: 0.2, widen: 1.4, spacing: 0.55, ceiling: 165, max: 36000, shadows: true, models: true, lod0: 22, blades: true },
+    balanced: { radius: 64, fade: 0.55, near: 12, share: 0.25, widen: 1.4, spacing: 1.0, ceiling: 75, max: 7000, shadows: false, models: ["grass_meadow", "grass_dry", "fern_moss"], lod0: 0, blades: false },
 };
 
 // The wind's sway: the tips move up to `amount` × their height at `strength` m/s of wind, with a breath of `calm`
