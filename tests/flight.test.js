@@ -3987,7 +3987,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
-            check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
+            check("the world's maths is the same in the WebGPU page", sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || `every number the same as the stored values (${via})`);
             // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
             // __whole(frame): draws until every piece of the islands is in, for as long as the number left keeps falling (a computer

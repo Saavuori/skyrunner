@@ -354,7 +354,7 @@ the GPU's time leaves out its waits between passes
 the Graphics settings set a tier, a part, a frame rate and the beams
 the touch controls hide while a mouse is used
 the game renders on WebGPU
-the world's maths is the same in SwiftShader Vulkan
+the world's maths is the same in the WebGPU page
 a start island's lizards stand on its ground as it is drawn
 the cover over an island waits for its trees
 The Blank's herds are fetched only when near, and drawn
