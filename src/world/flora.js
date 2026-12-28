@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { uniform, uniformArray } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
 import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
@@ -8,8 +9,11 @@ import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
-import { FADE, ROW, fadeColor, fadeIn, fades, grouped, setFade, shownIn, uEye } from "../render/fade.js";
+import { FADE, ROW, fadeColor, fadeIn, fades, setFade, shownIn, uEye } from "../render/fade.js";
 import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
+import { Patches, culled } from "../render/culled.js";
+import { cutoutMips } from "../render/cutout.js";
+import { ENGINE } from "../render/engine.js";
 import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
@@ -42,7 +46,7 @@ export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
 // Plants with no LOD1 (the palms) are their full model in the middle band too, without shadows.
 const CAP = { near: 3200, mid: 13000 };
 function batchPool(band, L) {
-    const meshes = new Map(), geo = new Map(), per = new Map();
+    const meshes = new Map(), geo = new Map(), per = new Map(), patches = new Patches();
     PLANT_NAMES.forEach((p, pi) => { const K = kit(p); const lod = (!NO_LOD1[pi] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([pi, g]); } });
     for (const [mk, list] of per) {
         conform(list.map(([, g]) => g));
@@ -51,7 +55,7 @@ function batchPool(band, L) {
         // no per-plant culling: three.js would walk every plant of every batch in every pass, and the plants drawn as
         // models are only those round the camera anyway
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); grouped(bm);
+        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); culled(bm, patches);
         const ids = new Map();
         for (const [pi, g] of list) ids.set(pi, bm.addGeometry(g));
         meshes.set(mk, bm); geo.set(mk, ids);
@@ -115,7 +119,9 @@ export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, ga
     });
     const t = new THREE.DataArrayTexture(data, W, H, names.length);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    // (its levels made here, each tree as wide and as bright in all of them: render/cutout.js)
+    if (ENGINE.layerMips) { t.generateMipmaps = false; t.mipmaps = cutoutMips(data, W, H, names.length, { srgb: !!gain }); } else t.generateMipmaps = true;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box; t.userData.crown = crown; t.userData.high = high;
     return t;
 }
@@ -154,15 +160,16 @@ export function impostorShadowMaterial(arr, U) {
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     const C = aP.xyz, d = length(uEye.sub(C)), from = pictureFrom(U, attribute("aN", "float")).sub(3);
     const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(U.density);
-    const show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(aQ.w, thin));
+    // (a tree on its way out: its shadow shrinks away, for noise would flicker in a map drawn now and then)
+    const share = keptShare(thin, aQ.w), show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(1e-3, share));
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
-    const at = cardCorner(arr, aQ.x, corner, d, aP.w);
+    const at = cardCorner(arr, aQ.x, corner, d, aP.w), big = aP.w.mul(share.sqrt());
     // (standing in the plant's middle, it would cut the plant's own picture into a light half and a dark one: so it leans back
     // along the sun's rays, behind the crown. Its shadow on the ground stays where it was: never leaning so far as to go under)
-    const sL = max(length(vec2(lightU.uSunDir.x, lightU.uSunDir.z)), 0.05), lean = min(float(0.65).div(sL), float(0.5).div(max(lightU.uSunDir.y, 0.02))).mul(at.y).mul(aP.w);
-    m.positionNode = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).sub(lightU.uSunDir.mul(lean)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
+    const sL = max(length(vec2(lightU.uSunDir.x, lightU.uSunDir.z)), 0.05), lean = min(float(0.65).div(sL), float(0.5).div(max(lightU.uSunDir.y, 0.02))).mul(at.y).mul(big);
+    m.positionNode = C.add(right.mul(at.x.mul(big))).add(vec3(0, at.y.mul(big), 0)).sub(lightU.uSunDir.mul(lean)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
     const u = varying(vec2(at.x.add(0.5), at.y)), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
     m.colorNode = vec4(0, 0, 0, a);
     return m;
@@ -188,6 +195,10 @@ export function impostorGeometry() {
     g.instanceCount = 0;
     return g;
 }
+// how much of a far tree shows where the share `thin` of them stands: its own number, keep, says when it goes. Over the last KEPT
+// of the way it dissolves (render/fade.js), where it stood there whole in one frame and was gone in the next
+export const KEPT = 0.12;
+const keptShare = (thin, keep) => clamp(thin.mul(1 + KEPT).sub(keep).div(KEPT), 0, 1);
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
 // density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
 // aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
@@ -202,8 +213,8 @@ export function impostorMaterial(arr, nArr, U) {
     const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
     // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1), let in pixel by pixel
     // over the last stretch before it (render/fade.js)
-    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(fadeIn(d, from));
-    const show = step(from.mul(1 - FADE), d).mul(step(d, uFar)).mul(step(aQ.w, thin));
+    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(min(fadeIn(d, from), min(keptShare(thin, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
+    const show = step(from.mul(1 - FADE), d).mul(step(1e-3, vIn));
     const right = vec3(v.y, 0, v.x.negate());
     const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
     const pos = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));

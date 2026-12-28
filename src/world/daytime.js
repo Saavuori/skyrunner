@@ -7,7 +7,8 @@ import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../
 import { CURVE } from "../data/terrain.js";
 import { MOON, SKYLIGHT, airFrame, adaptTo, skyBounce, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
 import { transmittance } from "../render/atmosphere.js";
-import { attribute, max, positionView, screenDPR, texture, uniform, uv } from "three/tsl";
+import { attribute, max, positionView, screenDPR, texture, uv } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { seaU } from "../render/sea.js";
 import { GREY, RAIN_N, SKY0, cloudFrame, clouds, rain, rainMat, setCloudLight, shaftMat, shafts, wx } from "./weather.js";
 import { landLight } from "../plane/model.js";

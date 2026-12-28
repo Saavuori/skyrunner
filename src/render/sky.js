@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, positionView, luminance, materialEnvIntensity, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniformArray, vec2, vec3, vec4, positionView, luminance, materialEnvIntensity, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { V3 } from "../util.js";
 import { LAYER, LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
 import { SV, rowElev, skyRadiance, setTurbidity, transmittance } from "./atmosphere.js";
@@ -329,8 +330,8 @@ function tuneCascades(csm) {
         if (i < SHADOWS.terrainIn) c.layers.enable(LAYER.terrain);
         if (i) c.layers.enable(7);
         if (c.layers.mask === 1) c.layers.enable(LAYER.none);
-        // the far ones drawn every other frame, by turns (they move a texel at a time, and slowly)
-        l.shadow.autoUpdate = i < 2;
+        // only the nearest is drawn every frame (cascadeFrame)
+        l.shadow.autoUpdate = i < 1;
     });
 }
 // on (from Medium up) or off (Low), with maps of the size the sun's shadow has now: the materials that receive the sun's shadow are rebuilt for the change
@@ -352,9 +353,21 @@ export function cascadeFrame(cam) {
     if (!csm || !csm.camera) return;
     const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}|${SHADOWS.terrainIn}`;
     if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
-    // the far cascades by turns: one of them each frame (each every other frame on four)
-    const far = csm.lights.length - 2;
-    if (far > 0) { SHADOWS.turn = (SHADOWS.turn + 1) % far; csm.lights.forEach((l, i) => { if (i >= 2 && i - 2 === SHADOWS.turn) l.shadow.needsUpdate = true; }); }
+    // the others by turns, one a frame: the second every other frame, those beyond it every fourth. And at once any whose map
+    // no longer holds all of its slice of the view (a fast turn, the camera put somewhere else), so none is ever missing
+    cam.updateMatrixWorld();
+    SHADOWS.turn = (SHADOWS.turn + 1) % ORDER.length; SHADOWS.forced = 0;
+    csm.lights.forEach((l, i) => { if (i && !l.shadow.needsUpdate && (ORDER[SHADOWS.turn] === i || !holds(csm, i, cam))) { if (ORDER[SHADOWS.turn] !== i) SHADOWS.forced++; l.shadow.needsUpdate = true; } });
+}
+const ORDER = [1, 2, 1, 3], _vc = new V3();
+// does cascade i's map, as it was last drawn, cover its slice of the view now, the parts that fade into its neighbours included?
+function holds(csm, i, cam) {
+    const m = csm.lights[i].shadow.matrix, F = csm.frustums[i].vertices, near = (csm.breaks[i - 1] || 0), far = csm.breaks[i];
+    for (const [vs, k] of [[F.near, 1 - 0.125 * near], [F.far, 1 + 0.125 * far]]) for (const v of vs) {
+        _vc.copy(v).multiplyScalar(k).applyMatrix4(cam.matrixWorld).applyMatrix4(m);
+        if (_vc.x < 0.001 || _vc.x > 0.999 || _vc.y < 0.001 || _vc.y > 0.999) return false;
+    }
+    return true;
 }
 // For the plants' materials (world/flora.js, world/groundcover.js and friends): the light that comes through a leaf
 // from the sun behind it, in linear light, to add to a foliage material's emissive or colour. viewDir: from the camera

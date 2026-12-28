@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, dot, faceDirection, float, length, log2, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionWorld, sin, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { keepCover } from "../render/cutout.js";
+import { attribute, cameraPosition, cameraViewMatrix, diffuseColor, faceDirection, float, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionWorld, sin, uv, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { throughLeaf, translucency } from "../render/sky.js";
 import { worn } from "../render/wear.js";
@@ -123,7 +125,9 @@ function material(kit, m) {
             // multiplied in, and each plant's colour on top (BatchedMesh colours)
             m.vertexColors = true;
             if (m.alphaTest > 0 || m.transparent) {
-                m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; if (m.map) m.opacityNode = keepCover(m.map, m.opacity);
+                m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; if (m.map) { m.map.anisotropy = 8; m.opacityNode = keepCover(m.map, m.opacity);
+                    // (the colour without the picture's alpha: three.js multiplies the two, and with the alpha in both the leaves went at 0.7, not 0.5)
+                    m.colorNode = vec4(materialColor.rgb, 1); }
                 // matte, never metal: at roughness 0.7 (the maps') the cards facing away from the camera mirrored the
                 // bright sky at a glancing angle, white specks all over the near crowns
                 m.roughnessMap = null; m.metalnessMap = null; m.roughness = 0.95; m.metalness = 0;
@@ -147,16 +151,6 @@ function material(kit, m) {
         SHARED.set(key, m);
     }
     return SHARED.get(key);
-}
-// a cut-out's alpha, kept as thick far away as near. The mipmaps average the alpha of the leaflets with the gaps
-// between them, so a few levels down none of a frond passes the 0.5 test any more and the palms go bare: the alpha is
-// scaled up by a quarter for every level down (Ben Golus's "anti-aliased alpha test"). The renderer copies this node
-// onto the node material it makes from the plain one.
-export function keepCover(map, opacity = 1, mapNode = null) {
-    const W = (map.image && (map.image.width || map.image.videoWidth)) || 1024, H = (map.image && map.image.height) || W;
-    const t = mapNode || texture(map), p = uv(map.channel || 0).mul(vec2(W, H));
-    const dx = dFdx(p), dy = dFdy(p), level = max(float(0), log2(max(dot(dx, dx), dot(dy, dy))).mul(0.5));
-    return min(float(1), t.a.mul(opacity).mul(level.mul(0.25).add(1)));
 }
 const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4();
 // take a loaded glTF apart (moving: names of the nodes that move on their own)

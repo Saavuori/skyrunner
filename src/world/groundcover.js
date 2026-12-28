@@ -11,7 +11,8 @@
 // edge of the cover never shows. Nothing is drawn when the camera is higher above the ground than the tier's ceiling.
 // Drawing code: Math is fine here.
 import * as THREE from "three";
-import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
+import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
 import { seaU } from "../render/sea.js";
 import { wantAsset } from "../assets.js";
@@ -20,9 +21,11 @@ import { LOOK_NEW } from "../render/surfaces.js";
 import { uCover } from "./scanground.js";
 import { BLADES, KINDS, TIERS } from "../data/groundcover.js";
 import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from "./cover.js";
-import { WIND, keepCover, leafGlow, windAt } from "./envkit.js";
-import { groundAt } from "./jobs.js";
-import { frameNo } from "./origin.js";
+import { WIND, leafGlow, windAt } from "./envkit.js";
+import { keepCover } from "../render/cutout.js";
+import { genRw, groundAt, land } from "./jobs.js";
+import { atHome, frameNo } from "./origin.js";
+import { HEIGHT } from "../data/terrain.js";
 import { clumpOf } from "./blades.js";
 import { tier as tierNow, tierOf } from "../render/tier.js";
 
@@ -309,6 +312,38 @@ function dropAll() {
     GC.mesh = null; GC.models = []; GC.cells.clear(); GC.dirty = true; GC.stats.clumps = 0; job = null;
 }
 
+// ---------- the cells ahead, made in a worker ----------
+// In flight the cells on the way are asked of a Web Worker (world/coverworker.js), some at a time, nearest first, and are there before they
+// come within the radius; one still missing within half of it (and every one where there is no worker, or out of the home sea, where the streamed
+// ground's settlements are known on this side alone) is made here, within the frame's budget. The same clumps either way.
+const CW = { w: null, off: typeof Worker === "undefined" || /[?&]nocoverworker\b/.test(Q), asked: new Map(), id: 0, land: null, gen: null, made: 0 }, ASK = 16;
+export const COVER_WORKER = CW;
+function coverWorker() {
+    if (CW.off) return null;
+    if (!CW.w) try {
+        CW.w = new Worker(new URL("./coverworker.js", import.meta.url), { type: "module" });
+        const fail = why => { console.warn("ground cover: the worker failed, making it here:", why); CW.off = true; CW.w.terminate(); CW.w = null; CW.asked.clear(); };
+        CW.w.onerror = e => { e.preventDefault && e.preventDefault(); fail(e.message || "worker error"); };
+        CW.w.onmessage = ({ data: m }) => {
+            const q = [...CW.asked.values()].find(q => q.id === m.id); if (!q) return;
+            CW.asked.delete(q.key);
+            if (m.error) return fail(m.error);
+            // (not wanted any more, or made here meanwhile)
+            if (q.tier !== GC.tier || q.frameNo !== frameNo || GC.cells.has(q.key) || !LIST.keep.has(q.key)) return;
+            keepCell(q.key, m.data, q); CW.made++; GC.stats.made++; GC.dirty = true;
+        };
+    } catch (e) { CW.off = true; return null; }
+    if (CW.land !== land || CW.gen !== genRw) {
+        CW.land = land; CW.gen = genRw; CW.asked.clear();
+        CW.w.postMessage({ land: land.filter(is => !is.gen).map(is => is.id), gen: genRw.map(r => ({ x: r.x, z: r.z, dx: r.dx, dz: r.dz, len: r.len, hw: r.hw })) });
+    }
+    return CW.w;
+}
+function keepCell(key, data, at) {
+    let lo = Infinity, hi = -Infinity; for (let o = 1; o < data.length; o += STRIDE) { lo = Math.min(lo, data[o]); hi = Math.max(hi, data[o]); }
+    GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
+}
+
 // ---------- each frame ----------
 // how far the nearest of a cell's clumps may be from the camera: across to its near side, and up from its highest clump or
 // down from its lowest (what the shader fades by: from a hundred metres up there is nothing left to draw underneath)
@@ -328,7 +363,7 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     setTier();
     const T = GC.T, t0 = performance.now();
     // the floating origin moved: every clump is somewhere else in the new frame
-    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; GC.stats.clumps = 0; job = null; }
+    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; GC.stats.clumps = 0; job = null; CW.asked.clear(); }
     const agl = cam.y - Math.max(0, groundAt(cam.x, cam.z));
     const hidden = agl > T.ceiling;
     GC.stats.hidden = hidden;
@@ -358,15 +393,24 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
         Object.assign(LIST, { id, want, keep });
     }
     let made = 0, pending = false;
+    // (only in flight, once something shows: at a start all of it is made here at once)
+    const home = HEIGHT.home.clearKm * 740, W = lead && budgetMs < 100 && GC.stats.clumps && atHome() && Math.hypot(cam.x, cam.z) < home ? coverWorker() : null;
     for (const [, f, X, Y, key] of want) {
         if (GC.cells.has(key)) continue;
         // (not where it is out of reach by its height: the ground's in the middle, give or take a steep half cell)
         const at = topOf(key, f, X, Y), offAt = p => offOf(p, at.x, at.z, at.h - size * 0.5, at.h + size * 0.5, size * 0.8), off = offAt(cam);
         if (off >= T.radius && (!lead || offAt(eye) >= T.radius)) continue;
+        // (asked for, nearest first; made here only where one is missing close by)
+        if (W && off >= T.radius * 0.5) {
+            pending = true;
+            if (CW.asked.has(key)) continue;
+            if (CW.asked.size >= ASK) continue;
+            const q = { id: ++CW.id, key, x: at.x, z: at.z, tier: GC.tier, frameNo };
+            CW.asked.set(key, q); W.postMessage({ id: q.id, face: f, X, Y, n });
+            continue;
+        }
         if (performance.now() - t0 > budgetMs && made > 0) { pending = true; break; }
-        const data = cellCover(f, X, Y, n);
-        let lo = Infinity, hi = -Infinity; for (let o = 1; o < data.length; o += STRIDE) { lo = Math.min(lo, data[o]); hi = Math.max(hi, data[o]); }
-        GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
+        keepCell(key, cellCover(f, X, Y, n), at);
         made++; if (off < T.radius) GC.dirty = true;
     }
     // out of the radius of the whole way ahead, not only of its two ends: a cell off to the side leaves the far end's radius

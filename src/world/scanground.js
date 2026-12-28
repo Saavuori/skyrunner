@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { hypot, smooth } from "./dmath.js";
 import { atHome } from "./origin.js";
 import { camera } from "../render/graphics.js";

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { attribute, float, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, float, smoothstep, texture, transformNormalToView, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { V3, clamp, smooth } from "../util.js";
 import { canvas, canvasTex, scene, tileNoise } from "../render/graphics.js";
 

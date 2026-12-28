@@ -21,7 +21,8 @@
 // Its budgets per graphics tier are TIERS in src/data/terrain.js; its numbers show in the ?stats overlay and in
 // window.__sky.world. Drawing code, so it may use Math freely; what decides the ground is in height.js / tilegen.js.
 import * as THREE from "three";
-import { Fn, step, abs, If, attribute, cameraPosition, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, length, max, mix, normalize, positionWorld, pow, property, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { Fn, step, abs, If, attribute, cameraPosition, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, length, max, mix, normalize, positionWorld, pow, property, select as pick, smoothstep, texture, textureLoad, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { noiseTex, seaU, SHORE } from "../render/sea.js";
 import { LAGOON } from "../render/lagoon.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";

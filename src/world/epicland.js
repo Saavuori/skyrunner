@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, reachKind } from "./flora.js";
+import { FL, KEPT, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, reachKind } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
@@ -441,7 +442,7 @@ function chunksFrame(V, cam) {
     for (const c of V.chunks.values()) {
         if (c.used !== V.tick) { if (c.mesh) c.mesh.visible = false; if (c.flora) nearOut(c); if (c.used < V.tick - 600 && c.state === "ready") { dropChunk(V, c); V.chunks.delete(c.id); } continue; }
         if (!c.mesh) continue;
-        const k = Math.ceil(c.n * COUNT(tr, Math.max(c.d, Math.abs(cam.y - c.midY) - 260)));
+        const k = Math.min(c.n, Math.ceil(c.n * (1 + KEPT) * COUNT(tr, Math.max(c.d, Math.abs(cam.y - c.midY) - 260))));
         c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; c.shade.visible = shade && c.d < SHADOWS.far; imps += k; n++;
         const nearD = Math.hypot(c.d, Math.max(0, Math.abs(cam.y - c.midY) - c.halfY));
         if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);

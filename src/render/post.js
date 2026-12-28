@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, clamp, colorToDirection, cos, diffuseColor, directionToColor, exp, float, interleavedGradientNoise, length, luminance, max, mix, mrt, normalView, output, pass, perspectiveDepthToViewZ, pow, sample, screenCoordinate, sin, smoothstep, uniform, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
+import { Fn, clamp, colorToDirection, cos, diffuseColor, directionToColor, exp, float, interleavedGradientNoise, length, luminance, max, mix, mrt, normalView, output, pass, perspectiveDepthToViewZ, pow, sample, screenCoordinate, sin, smoothstep, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { V3 } from "../util.js";
 import { save } from "../progress.js";
 import { draw } from "./tier.js";

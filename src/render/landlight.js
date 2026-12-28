@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Fn, builtinAOContext, builtinShadowContext, clamp, dot, float, max, mix, positionWorld, smoothstep, step, texture, uniform, varying, context } from "three/tsl";
+import { Fn, builtinAOContext, builtinShadowContext, clamp, dot, float, max, mix, positionWorld, smoothstep, step, texture, varying, context } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { LOOK_NEW } from "./surfaces.js";
 import { sun } from "./sky.js";
 

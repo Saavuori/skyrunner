@@ -6,7 +6,8 @@
 // sprite and shadow alike. main.js turns it on for the main view only (curveOn / curveOff):
 // the shore map and the hangar's views stay flat. A material can opt out with material.userData.flat = true.
 import * as THREE from "three";
-import { cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, length, max, positionView, uniform, vec4 } from "three/tsl";
+import { cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, length, max, positionView, vec4 } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { CURVE } from "../data/terrain.js";
 import { RADIUS } from "../world/planet.js";
 

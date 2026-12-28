@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { clamp, fract, mix, positionWorld, smoothstep, texture, uniform, vec3, vec4, vertexColor } from "three/tsl";
+import { clamp, fract, mix, positionWorld, smoothstep, texture, vec3, vec4, vertexColor } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
 import { noise, smooth } from "../util.js";
 import { rwBlend } from "./islands.js";
 import { TYPES } from "../data/islands.js";

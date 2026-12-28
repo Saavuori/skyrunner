@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { uniform } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { SUN } from "./graphics.js";
 import { draw } from "./tier.js";
 

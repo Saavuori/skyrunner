@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { abs, clamp, dot, float, floor, length, max, min, mix, mx_noise_float, normalize, select, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { abs, clamp, dot, float, floor, length, max, min, mix, mx_noise_float, normalize, select, smoothstep, step, texture, uv, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "./uniforms.js";
 import { SEALOOK } from "../data/graphics.js";
 import { frame, frameNo } from "../world/origin.js";
 import { renderer } from "./graphics.js";
