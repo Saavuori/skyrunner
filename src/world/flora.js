@@ -24,7 +24,9 @@ import { tier, tierOf } from "../render/tier.js";
 // (off: they were wanted and can't be had, so nothing need wait for them)
 export const FL = { on: false, off: false, pools: null, imp: null, islands: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
 const CELL = 64;
-const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1), uShadowNear = uniform(95);
+const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1);
+// from where a far plant's shadow is its card's (the near models cast their own up to there)
+export const uShadowNear = uniform(95);
 export const uGain = uniform(new THREE.Vector3(1, 1, 1));
 // the impostors are hidden nearer than this (tests set it to see one up close; floraFrame sets it every frame)
 export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
@@ -143,20 +145,27 @@ function impostorMesh() {
 // and SHADOWS.far, thinned as the impostors are. On Balanced (one shadow box round the aircraft) they are off.
 export const SHADOW_LAYER = 7;
 export { uEye };
-export function impostorShadowMesh(imp, arr, U) {
+// (the material alone, for an owner of many meshes: world/epicland.js's chunks. U.thin: its own thinning, as its impostors')
+export function impostorShadowMaterial(arr, U) {
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     const C = aP.xyz, d = length(uEye.sub(C));
-    const thin = float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(U.density);
-    const show = step(U.near, d).mul(step(d, float(SHADOWS.far))).mul(step(aQ.w, thin));
+    const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(U.density);
+    const show = step(U.near, d).mul(step(d, SHADOWS.uFar)).mul(step(aQ.w, thin));
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
     const at = cardCorner(arr, aQ.x, corner, d, aP.w);
-    m.positionNode = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
+    // (standing in the plant's middle, it would cut the plant's own picture into a light half and a dark one: so it leans back
+    // along the sun's rays, behind the crown. Its shadow on the ground stays where it was: never leaning so far as to go under)
+    const sL = max(length(vec2(lightU.uSunDir.x, lightU.uSunDir.z)), 0.05), lean = min(float(0.65).div(sL), float(0.5).div(max(lightU.uSunDir.y, 0.02))).mul(at.y).mul(aP.w);
+    m.positionNode = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).sub(lightU.uSunDir.mul(lean)).mul(show).add(vec3(0, -1e4, 0).mul(show.oneMinus()));
     const u = varying(vec2(at.x.add(0.5), at.y)), a = texture(arr, vec2(u.x.mul(0.5), u.y.oneMinus())).depth(int(varying(aQ.x).add(0.5))).a;
     m.colorNode = vec4(0, 0, 0, a);
+    return m;
+}
+export function impostorShadowMesh(imp, arr, U, m = impostorShadowMaterial(arr, U)) {
     const me = new THREE.Mesh(imp.geometry, m);
-    me.name = imp.name + " shadows"; me.frustumCulled = false; me.castShadow = true; me.receiveShadow = false; me.layers.set(SHADOW_LAYER);
+    me.name = imp.name + " shadows"; me.frustumCulled = imp.frustumCulled; me.castShadow = true; me.receiveShadow = false; me.layers.set(SHADOW_LAYER);
     // a child of the impostors: hidden with them
     imp.add(me);
     return me;

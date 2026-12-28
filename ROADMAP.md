@@ -31,6 +31,12 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## Shadows that are already there, and a faster Ultra (28 December 2026)
+
+- Trees, houses and hills cast their shadows from far off: to 5 km on *Ultra*, 3.5 km on *High*. They used to appear when you came within 150 to 250 m.
+- A far tree is no longer half light and half dark at a low sun.
+- Fewer clumps of grass and fewer tree models, and the grass and the clouds' map worked out a little each frame. On a 3440 × 1440 screen *Ultra* went from 48–74 frames a second to 70–86, *High* from 74–110 to 85–119 (`docs/PERFORMANCE.md`).
+
 ## Real trunks (28 December 2026)
 
 The trees' trunks beside photographs of real ones: ours were smooth tubes with drawn bark. On *High* and *Ultra* they now have bark from scans, roots that spread at

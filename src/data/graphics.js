@@ -13,7 +13,7 @@ export const PARTS = ["shadows", "trees", "grass"];
 
 // What the renderer itself does:
 //   pixels    the most screen pixels drawn per CSS pixel, each way (a 4K screen at 200% has 2)
-//   shadow    the shadow maps' size; cascades: several maps out to 2.5 km, else one box round the aircraft
+//   shadow    the shadow maps' size; cascades: several maps out to shadowFar (m), else one box round the aircraft
 //   waves     the sea's surface moves with its waves, else they only shade it
 //   puffs     every cloud drawn, else two of three; walk: how far a pixel may walk through a solid cloud
 //   march     the most steps of a ray through a volumetric cloud
@@ -22,28 +22,29 @@ export const PARTS = ["shadows", "trees", "grass"];
 //   scale     the share of the screen's pixels drawn, each way: the temporal anti-aliasing makes up the rest
 //   aa, ao, bloom, lens, clouds   the effects after the scene is drawn (render/post.js)
 export const DRAW = {
-    low: { pixels: 1.3, shadow: 1024, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false, gi: false, giSlices: 1, scale: 1, cloudDiv: 2 },
-    medium: { pixels: 1.25, shadow: 1024, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, aa: "traa", ao: false, bloom: true, lens: true, clouds: true, gi: false, giSlices: 1, scale: 0.75, cloudDiv: 2 },
-    high: { pixels: 2, shadow: 2048, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 1, scale: 0.85, cloudDiv: 2 },
-    ultra: { pixels: 2, shadow: 4096, cascades: true, waves: true, puffs: true, walk: 40, march: 420, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 3, scale: 1, cloudDiv: 1.34 },
+    low: { pixels: 1.3, shadow: 1024, shadowFar: 2500, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false, gi: false, giSlices: 1, scale: 1, cloudDiv: 2 },
+    medium: { pixels: 1.25, shadow: 1024, shadowFar: 2500, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, aa: "traa", ao: false, bloom: true, lens: true, clouds: true, gi: false, giSlices: 1, scale: 0.75, cloudDiv: 2 },
+    high: { pixels: 2, shadow: 2048, shadowFar: 3500, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 1, scale: 0.85, cloudDiv: 2 },
+    ultra: { pixels: 2, shadow: 4096, shadowFar: 5000, cascades: true, waves: true, puffs: true, walk: 40, march: 420, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 2, scale: 0.9, cloudDiv: 1.6 },
 };
 
 export const OVER = {
-    low: {}, high: {},
+    low: {},
+    high: { groundcover: { radius: 120, near: 20, max: 18000, lod0: 14 }, biomes: { under: 140 }, epic: { trees: { density: 0.9 } } },
     medium: {
         scenery: { lod0: 65, mesh: 230, whole: 150, far: 6500, density: 0.8 },
         biomes: { lod0: 50, mesh: 190, rocks: 500, under: 150 },
-        groundcover: { radius: 100, near: 18, max: 18000, lod0: 0 },
+        groundcover: { radius: 90, near: 16, max: 11000, lod0: 0 },
         surfaces: { relief: 0 },
         creatures: { skinned: 2, far: 2600 },
         epic: { trees: { imp: 3800, full: 520, mesh: 165, density: 0.8 } },
     },
     ultra: {
-        scenery: { lod0: 150, mesh: 480, whole: 300, far: 10000, rocks: { lod0: 220, far: 3000 }, houses: { lod0: 300, far: 5000 } },
-        biomes: { lod0: 110, mesh: 380, rocks: 950, under: 300 },
-        groundcover: { radius: 200, near: 34, max: 60000, lod0: 32 },
+        scenery: { lod0: 120, mesh: 360, whole: 230, far: 10000, rocks: { lod0: 220, far: 3000 }, houses: { lod0: 300, far: 5000 } },
+        biomes: { lod0: 90, mesh: 290, rocks: 800, under: 170 },
+        groundcover: { radius: 150, near: 26, max: 26000, lod0: 20 },
         creatures: { skinned: 4, far: 4200 },
-        epic: { trees: { full: 950, mesh: 330 } },
+        epic: { trees: { full: 800, mesh: 260, density: 0.85 } },
         surfaces: { far: 2200, relief: 7 },
         sights: 2000,
     },

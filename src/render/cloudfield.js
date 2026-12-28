@@ -18,9 +18,9 @@ import { draw } from "./tier.js";
 export const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new THREE.Color(1, 1, 1)), uAmbC: uniform(new THREE.Color(0.62, 0.7, 0.82)), uL: uniform(SUN), uDark: uniform(1), uWarm: uniform(0) };
 
 const WIDE = draw().clouds, N = WIDE ? 512 : 256;
-// size: the square's side (m); at: its middle when it was drawn; shift: how far the clouds have drifted since;
+// size: the square's side (m); at: its middle when it was drawn; shift: how far the clouds have drifted since (moved: since the next one was begun);
 // base, top: the layer's lowest base and highest top (m), for the raymarch's slab; every: frames between redraws
-export const CF = { N, size: WIDE ? 32000 : 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: WIDE ? 60 : 20, fill: 0, air: [0, 0], ground: null, dirty: true,
+export const CF = { N, size: WIDE ? 32000 : 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), moved: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: WIDE ? 60 : 20, fill: 0, air: [0, 0], ground: null, dirty: true,
     cov: new Float32Array(N * N), hgt: new Float32Array(N * N), lift: new Float32Array(N * N), dark: new Float32Array(N * N) };
 const data = new Uint8Array(N * N * 4);
 export const cloudMap = new THREE.DataTexture(data, N, N);
@@ -75,17 +75,22 @@ function smallClouds(list, cx, cz, half) {
 }
 
 // draws the map from the clouds: list of { x, y, z, sy (vertical stretch), k (how far each puff spreads), dark, puffs: [[x, y, z, size], …] }
-// round (cx, cz)
-export function drawCloudField(list, cx, cz) {
-    const { cov, hgt, lift, dark } = CF, t = CF.size / N, half = CF.size / 2;
-    CF.at.set(Math.round(cx / 250) * 250, Math.round(cz / 250) * 250); CF.shift.set(0, 0);
+// round (cx, cz). In slices (a generator): it takes 5 to 8 ms, a dropped frame each time it was drawn at once in flight; so
+// it is worked out beside the one in use, over a few frames, and takes its place when it is done
+const SLICE = 45000;   // the map's texels looked at before it stops for the frame (about 0.5 ms)
+let back = { cov: new Float32Array(N * N), hgt: new Float32Array(N * N), lift: new Float32Array(N * N), dark: new Float32Array(N * N) }, job = null;
+function* drawing(list, cx, cz) {
+    const { cov, hgt, lift, dark } = back, t = CF.size / N, half = CF.size / 2;
+    // (the clouds as they are now: they drift on while it is drawn)
+    const at = [Math.round(cx / 250) * 250, Math.round(cz / 250) * 250], all = list.map(c => ({ ...c }));
+    CF.moved.set(0, 0);
     cov.fill(0); hgt.fill(0); lift.fill(0); dark.fill(0);
-    let lo = Infinity, hi = -Infinity, n = 0;
-    list = list.concat(CF.fill > 0 && list.length ? smallClouds(list, cx, cz, half) : []);
-    for (const c of list) lo = Math.min(lo, c.y);
+    if (CF.fill > 0 && list.length) { for (const c of smallClouds(list, cx, cz, half)) all.push({ ...c }); yield; }
+    let lo = Infinity, hi = -Infinity, work = 0;
+    for (const c of all) lo = Math.min(lo, c.y);
     if (!Number.isFinite(lo)) lo = 650;
-    const x0 = CF.at.x - half, z0 = CF.at.y - half;
-    for (const c of list) {
+    const x0 = at[0] - half, z0 = at[1] - half;
+    for (const c of all) {
         for (const [px, py, pz, s] of c.puffs) {
             const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * (WIDE ? 1.5 : RISE), r2 = r * r;
             const i0 = Math.max(0, Math.floor((wx - r - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + r - x0) / t));
@@ -101,25 +106,41 @@ export function drawCloudField(list, cx, cz) {
                 if (c.y + h > hi) hi = c.y + h;
                 if (c.dark > dark[k]) dark[k] = c.dark * Math.min(1, v * 3);
             }
+            work += 40 + Math.max(0, i1 - i0 + 1) * Math.max(0, j1 - j0 + 1);
+            if (work > SLICE) { work = 0; yield; }
         }
-        n++;
     }
+    // (into the picture's bytes: they are sent only when it is all there)
     for (let k = 0, q = 0; k < N * N; k++, q += 4) {
         data[q] = Math.round(Math.min(1, cov[k]) * 255); data[q + 1] = Math.round(Math.min(1, hgt[k] / TOPS) * 255);
         data[q + 2] = Math.round(Math.min(1, lift[k] / LIFT) * 255); data[q + 3] = Math.round(dark[k] * 255);
+        if ((k & 65535) === 65535) yield;
     }
     cloudMap.needsUpdate = true;
-    CF.base = lo; CF.top = n ? Math.max(hi, lo + 100) : lo + 100; CF.mid = lo + Math.min(250, (CF.top - lo) * 0.3);
+    const was = { cov: CF.cov, hgt: CF.hgt, lift: CF.lift, dark: CF.dark };
+    Object.assign(CF, back); back = was;
+    CF.at.set(at[0], at[1]); CF.shift.copy(CF.moved);
+    CF.base = lo; CF.top = all.length ? Math.max(hi, lo + 100) : lo + 100; CF.mid = lo + Math.min(250, (CF.top - lo) * 0.3);
     cfU.uBase.value = CF.base; cfU.uTop.value = CF.top; cfU.uMid.value = CF.mid;
-    cfU.uAt.value.copy(CF.at); CF.dirty = false; CF.frames = 0;
+    cfU.uAt.value.copy(CF.at).add(CF.shift);
+}
+// all of it now
+export function drawCloudField(list, cx, cz) {
+    job = null;
+    for (const _ of drawing(list, cx, cz));
+    CF.dirty = false; CF.frames = 0;
 }
 // each frame: the clouds drift (dx, dz m) and the fine shape with them; the map is drawn again every few frames, or
-// at once when asked (a cloud was placed anew, the weather or the frame changed)
+// at once when asked (the weather or the frame changed)
 export function cloudFieldFrame(list, cx, cz, dx, dz, dt) {
-    CF.shift.x += dx; CF.shift.y += dz; CF.air[0] += dx; CF.air[1] += dz; CF.frames++;
+    CF.shift.x += dx; CF.shift.y += dz; CF.moved.x += dx; CF.moved.y += dz; CF.air[0] += dx; CF.air[1] += dz; CF.frames++;
     const W = cfU.uWind.value, P = 3200;
     W.x = (W.x + dx) % P; W.z = (W.z + dz) % P; W.y = (W.y - dt * 0.6) % P;   // (and slowly churning up)
-    if (CF.dirty || CF.frames >= CF.every || Math.abs(cx - CF.at.x - CF.shift.x) > 2500 || Math.abs(cz - CF.at.y - CF.shift.y) > 2500) drawCloudField(list, cx, cz);
+    if (CF.dirty || Math.abs(cx - CF.at.x - CF.shift.x) > 2500 || Math.abs(cz - CF.at.y - CF.shift.y) > 2500) drawCloudField(list, cx, cz);
+    else if (job || CF.frames >= CF.every) {
+        if (!job) { job = drawing(list, cx, cz); CF.frames = 0; }
+        if (job.next().done) job = null;
+    }
     cfU.uAt.value.set(CF.at.x + CF.shift.x, CF.at.y + CF.shift.y);
 }
 // the map at (x, z), bilinear: { cov, top (m above the base), base (m) }

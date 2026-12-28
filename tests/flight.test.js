@@ -3760,6 +3760,19 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     }
                     out.ahead = { late, fresh, made: G.GC.stats.made - made, radius: T.radius };
                 }
+                // the clouds' cover map is worked out over several frames in flight: the same map as drawn at once
+                {
+                    const F = await import("/src/render/cloudfield.js"), CF = F.CF, fill = CF.fill;
+                    const L = [[0, 700, 0], [2600, 760, -900], [-3100, 720, 1800]].map(([x, y, z], i) => ({ x, y, z, sy: 1, k: 1, dark: i === 2 ? 1 : 0, puffs: [[0, 60, 0, 500], [220, 90, 60, 340], [-260, 40, -80, 300]] }));
+                    CF.fill = 0.4;
+                    F.drawCloudField(L, 0, 0);
+                    const whole = ["cov", "hgt", "lift", "dark"].map(k => CF[k].slice()), was = CF.cov;
+                    CF.frames = CF.every;
+                    let n = 0;
+                    while (CF.cov === was && n < 400) { F.cloudFieldFrame(L, 0, 0, 0, 0, 0); n++; }
+                    out.map = { frames: n, off: ["cov", "hgt", "lift", "dark"].reduce((s, k, i) => s + CF[k].reduce((q, v, j) => q + (v !== whole[i][j] ? 1 : 0), 0), 0), cloud: whole[0].reduce((s, v) => s + (v > 0.1 ? 1 : 0), 0) };
+                    CF.fill = fill; CF.dirty = true;
+                }
                 // high up, none is drawn
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 600, 0, 50); run(3);
                 out.hiddenHigh = s.world.cover.info().hidden;
@@ -3789,6 +3802,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `${gc.shapes.checked} clumps with heads, ${gc.shapes.wrong} with the wrong shape; in the boreal open ${gc.boreal.openFern} ferns among ${gc.boreal.open} clumps, under the boreal forest ${gc.boreal.forestFern} among ${gc.boreal.forest}`);
             check("in low flight the grass is there before the aircraft, each patch made once", gc.ahead.late === 0 && gc.ahead.fresh > 50 && gc.ahead.made === gc.ahead.fresh,
                 `200 m flown at 35 m/s: ${gc.ahead.late} places ahead without their cover within ${gc.ahead.radius} m; ${gc.ahead.fresh} new cells, ${gc.ahead.made} made`);
+            check("the clouds' map drawn a slice a frame is the one drawn at once", gc.map.off === 0 && gc.map.frames > 2 && gc.map.frames < 60 && gc.map.cloud > 50,
+                `${gc.map.frames} frames, ${gc.map.off} numbers of four maps differ; cloud over ${gc.map.cloud} texels`);
             check("the ground cover grows on the generated land and stays within its caps", gc.away > 500 && gc.under === 0 && gc.awayDrawn <= gc.max && gc.clumps <= gc.max && gc.hiddenHigh,
                 `${gc.away} clumps in the temperate heartland (${gc.awayKinds.join(", ")}), ${gc.under} of the first 400 off the drawn ground; ${gc.clumps} and ${gc.awayDrawn} drawn (at most ${gc.max}); none drawn 600 m up: ${gc.hiddenHigh}`);
         }

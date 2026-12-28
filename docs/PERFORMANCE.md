@@ -1030,6 +1030,22 @@ A buffer marked `DynamicDrawUsage` is sent whole by three.js in every frame, whe
 
 Sent in a frame at the strip on High: 8,255 KB before, 135 KB after. What is left on the phone set-up is mostly three.js going through its objects, then the dolphins' and the ground's own arithmetic (about 1 ms each).
 
+## Ultra and High on a wide screen (28 December 2026)
+
+3440 × 1440, uncapped, `tests/perf.js`'s scenes, 3 s each, one run (a run differs from the next by some 5%). Milliseconds of the graphics card, and frames a second. PC: RTX 5060 Ti, Ryzen 5 5600X.
+
+| Scene | Ultra before | Ultra after | High before | High after |
+| --- | --- | --- | --- | --- |
+| strip | 16.9 ms, 48 | 12.8 ms, 70 | 10.1 ms, 74 | 8.8 ms, 95 |
+| climbout | 13.1 ms, 74 | 10.5 ms, 86 | 7.8 ms, 110 | 7.1 ms, 114 |
+| isle-canyon | 14.6 ms, 59 | 11.0 ms, 71 | 8.9 ms, 84 | 8.9 ms, 85 |
+| blank-herds | 16.0 ms, 51 | 12.1 ms, 71 | 9.9 ms, 83 | 9.5 ms, 85 |
+| gen-field | 16.5 ms, 62 | 12.8 ms, 76 | 9.3 ms, 108 | 8.4 ms, 119 |
+
+What did it: the ground cover filled and sent a slice a frame (it was 8 to 10 ms of the processor's frame in low flight on Ultra) and fewer clumps (26,000 for 60,000); tree models to 360 m for 480; two slices of indirect light for three, 0.9 of the resolution, clouds at 1/1.6 for 1/1.34; no shadows of the runway lamps. The clouds' map, 5 to 8 ms in one frame each second, is spread over several. Shadows go further meanwhile: to 5 km on Ultra and 3.5 km on High, with the big islands' woods and the hills in them.
+
+What is left is even: about 12 ms of the processor and as much of the graphics card on Ultra. Most of the processor's is three.js going through the objects of each pass (8 to 9 ms). One frame in twenty still takes about 30 ms.
+
 ## three.js r188 (26 December 2026)
 
 Medians of three runs each, taken in turn (`--secs=4`), frames a second, r187 → r188. Before the hemisphere light's reflection was taken out again, which only leaves work out.
