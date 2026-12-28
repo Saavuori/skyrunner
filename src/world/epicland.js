@@ -508,6 +508,14 @@ let tick = 0;
 const LEFT_OUT = () => /[?&](noenv|noepic)\b/.test(location.search);
 // whether an island's ground is there to stand on: its tiles (the one mesh seen from afar is too coarse), lit and with its surfaces on (nothing to wait for where they are left out)
 export function epicDrawn(isle) { const V = EL.views.get(isle.key); return LEFT_OUT() || (!!V && V.drawn.size > 0 && !!V.light.sun && (!V.land || !!V.look)); }
+// whether its trees stand too: every stretch of forest in the nearer half of the way they are drawn (or they can't be had)
+export function epicWooded(isle) {
+    if (LEFT_OUT() || FL.off) return true;
+    const V = EL.views.get(isle.key);
+    if (!V || !FL.on || !V.chunks.size) return false;
+    for (const c of V.chunks.values()) if (c.state === "asked" && c.used === V.tick && c.d < V.T.trees.imp / 2) return false;
+    return true;
+}
 export function epicFrame(cam, t, dt) {
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) return;

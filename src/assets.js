@@ -47,7 +47,7 @@ const gltf = () => gltfLoader || (gltfLoader = Promise.all([
 ]).then(([{ GLTFLoader }, { DRACOLoader, DRACO_GLTF_CONFIG }, { MeshoptDecoder }, k]) =>
     // the WebAssembly decoder only (vendor/addons/libs/draco/gltf/): every browser that runs WebGPU or WebGL2 has WebAssembly
     new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)).setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder)));
-async function fetchOk(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r; }
+async function fetchOk(url) { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${r.status} ${r.statusText}`), { response: r }); return r; }
 async function load(a, url) {
     switch (a.kind) {
         case "gltf": return (await gltf()).loadAsync(url);
@@ -64,6 +64,20 @@ async function load(a, url) {
     }
 }
 const later = ms => new Promise(ok => setTimeout(ok, ms));
+// a line that drops for a moment costs a second and a third try, not the file (one plant missing and no tree is drawn:
+// world/flora.js); a file that isn't there, or can't be read, is not asked for again
+const AGAIN = [1000, 4000];
+async function loadPatiently(a, url) {
+    for (let k = 0; ; k++) {
+        try { return await load(a, url); }
+        catch (e) {
+            // (fetch says a dropped line with a TypeError, an <img> with an event)
+            const line = e && (e.response ? e.response.status >= 500 : e instanceof TypeError || e instanceof Event);
+            if (k >= AGAIN.length || !line) throw e;
+            await later(AGAIN[k]);
+        }
+    }
+}
 
 // read the manifest and load everything in it; onProgress(loading) after each required file. Resolves when the
 // required files are all in or given up on (or `wait` runs out), then starts on the rest.
@@ -82,7 +96,7 @@ async function loadAll(onProgress) {
     for (const a of list) if (!want.has(a.id)) want.set(a.id, new Promise(ok => begin.set(a.id, () => {
         const url = new URL(a.path, base);
         url.searchParams.set("v", a.version ?? man.version ?? 1);
-        load(a, url.href).then(v => { got.set(a.id, v); ok(v); }, e => {
+        loadPatiently(a, url.href).then(v => { got.set(a.id, v); ok(v); }, e => {
             console.warn(`assets: ${a.id} (${a.path}) failed: ${e && e.message || e}`);
             loading.failed.push(a.id); got.set(a.id, null); ok(null);
         });

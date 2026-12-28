@@ -3814,13 +3814,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const ap = await browser.newPage({ viewport: { width: 800, height: 600 } }), aerr = [];
         ap.on("pageerror", e => aerr.push(e.message));
         await ap.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        // (the first try for the file that can come later is cut off, as a line that drops for a moment would)
+        let cut = 0; await ap.route(/crate-meshopt\.glb\?v=2/, r => !cut++ ? r.abort() : r.continue());
         const t0 = Date.now(), why = await openGame(ap, `http://localhost:${srv.address().port}/index.html?assets=tests/fixtures/manifest.json`);
         if (why) { check("models load on WebGL2 (Draco, meshopt, KTX2, WebP)", false, why); check("the loading screen gives up on late and broken files", false, why); }
         else {
             const shown = await ap.evaluate(() => document.getElementById("pLoad").classList.contains("on"));
             await ap.evaluate(() => window.__sky.ready);
             const secs = (Date.now() - t0) / 1000, a = await ap.evaluate(assetCheck);
-            check("models load on WebGL2 (Draco, meshopt, KTX2, WebP)", assetsOk(a) && aerr.length === 0, sayAssets(a) + (aerr.length ? "; errors: " + aerr.join(" | ") : ""));
+            check("models load on WebGL2 (Draco, meshopt, KTX2, WebP)", assetsOk(a) && cut === 2 && aerr.length === 0, sayAssets(a) + `, the late one at its second try (${cut} asked)` + (aerr.length ? "; errors: " + aerr.join(" | ") : ""));
             check("the loading screen gives up on late and broken files", shown && a.menuWasShown && a.late.join() === "slow" && secs < 40, `loading screen first, then the menu after ${secs.toFixed(1)} s with ${a.done} of ${a.total} required files (the manifest waits 4 s)`);
         }
         await ap.close();
@@ -3946,6 +3948,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.whole = (L.kinds.get("sauropod").sets[0] || {}).n || 0; out.relics = !!V.finds.relics; s.freeCam = null; s.state = "fly";
                 return out;
             });
+            const woods = await gp.evaluate(() => {
+                const E = __sky.epic.epicIsle("blank"), V = __sky.epic.EL.views.get("blank"), c = [...V.chunks.values()].filter(c => c.used === V.tick).sort((a, b) => a.d - b.d)[0], w = () => __sky.epic.wooded(E), out = { all: w() }, was = c.state;
+                c.state = "asked"; out.waits = !w(); c.state = was; out.again = w(); return out;
+            });
+            check("the cover over an island waits for its trees", woods.all && woods.waits && woods.again, JSON.stringify(woods));
             check("The Blank's herds are fetched only when near, and drawn", bl.far === 0 && bl.state === "on" && bl.same && bl.drawn > 8 && bl.draws >= 1 && bl.draws < 24 && bl.whole >= 1 && bl.relics && gerr.length === 0, `${JSON.stringify(bl)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             // the Stone Choir: its arches (not the bridge's, which is drawn as a bridge), its scanned rock, its animals and hidden things
             // (the frames of The Blank still waiting to be drawn come first: without a graphics card they are a minute's
