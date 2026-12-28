@@ -5,6 +5,7 @@ import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
 import { inCraftLight } from "../render/landlight.js";
 import { noiseTex } from "../render/sea.js";
+import { skyUniforms } from "../render/sky.js";
 import { worn } from "../render/wear.js";
 import { wetHull } from "../render/waterline.js";
 import { foldTurn } from "./boat.js";
@@ -40,9 +41,10 @@ function glassMaterial(src) {
     m.opacityNode = select(frontFacing, mix(float(base * 0.85), float(0.96), fr), float(Math.min(base, 0.3) * 0.5));
     return m;
 }
+const LAMPS = ["navL", "navR", "strobes", "tail", "beacon"];
 function glow(color, size, parent, live = true) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: lin(color).multiplyScalar(0.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    s.scale.set(size, size, 1); s.userData.live = live; s.castShadow = false; parent.add(s); return s;
+    s.scale.set(size, size, 1); s.userData.size = size; s.userData.live = live; s.castShadow = false; parent.add(s); return s;
 }
 // once per loaded model: what every copy of it shares
 function prepare(gltf) {
@@ -240,6 +242,9 @@ export function poseRig(R, p, dt) {
     const op = 1 - p.blur * 0.88;
     for (const m of R.bladeMats) m.opacity = op;
     const G = R.glow;
+    // (by day the sun outshines them: a lamp is a small spark, and only in the dark does the air round it glow)
+    const dark = 0.16 + 0.84 * skyUniforms.uNight.value, wide = 0.45 + 0.55 * skyUniforms.uNight.value;
+    for (const k of LAMPS) for (const s of [G[k]].flat()) if (s) { s.material.opacity = dark; s.scale.setScalar(s.userData.size * wide); }
     G.strobes.forEach(s => s.visible = p.strobe);
     if (G.beacon) G.beacon.visible = p.beacon;
     for (const s of [G.land, G.taxi]) if (s) { s.visible = p.lamps > 0.01; s.material.opacity = p.lamps; }
