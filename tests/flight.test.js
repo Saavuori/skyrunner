@@ -3251,7 +3251,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("sea")) {
     // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
     {
-        const sea = await page.evaluate(() => {
+        const sea = await page.evaluate(async () => {
+            const { renderer } = await import("/src/render/graphics.js");
             const s = window.__sky, st = s.st, KT = 1.944, W = s.sea.waves, SEAS = s.sea.SEAS, V3 = st.pos.constructor, out = {};
             const why = () => document.getElementById("crashWhy").textContent;
             function setup({ wind = 0, wx = "calm", from = 0.6, floats = 1 } = {}) {
@@ -3351,7 +3352,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
                 for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
             // the wake and the ring it leaves, drawn from the same place
-            out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6; for (let i = 0; i < 120; i++) window.__raf(performance.now()); return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
+            out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6;
+                // (two seconds of whole frames; only the first two, with the shore's map, and the last three are drawn: with no graphics card a
+                // picture takes about 20 s, and the next answer from the GPU waits for them all)
+                const draw = renderer.render, none = () => {}, t0 = performance.now();
+                try { for (let i = 0; i < 120; i++) { renderer.render = i < 2 || i > 116 ? draw : none; window.__raf(t0 + i * 1000 / 60); } } finally { renderer.render = draw; }
+                return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
             s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
             return out;
         });
