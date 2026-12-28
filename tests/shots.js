@@ -1018,6 +1018,8 @@ const SCENES = [
             // (--after=js: evaluated once the scene is set, its value printed: to look into one)
             const after = (args.find(a => a.startsWith("--after=")) || "").slice(8);
             if (after) console.log(JSON.stringify(await page.evaluate(after)));
+            // (the picture is gathered from many frames, and a scene may have just jumped: let it settle, the clock all but stopped)
+            await page.evaluate(() => SH.frames(40, 1e-5));
             await page.waitForTimeout(50);
             await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);
