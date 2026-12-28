@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { SEA_LIFE } from "../data/creatures.js";
-import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { seaRing } from "../render/sea.js";
 import { surfaceIn } from "../world/height.js";
@@ -15,12 +14,13 @@ import { homesNear, inLane } from "./seahomes.js";
 import { dropSpray, puff, sprayCost, sprayFrame } from "./seaspray.js";
 import { seaHeard } from "./seavoices.js";
 import { wetU } from "./wetskin.js";
+import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ---------- the dolphins and the whales in the world ----------
 // One view (src/life/creatures.js) for all the open sea, its middle moved along with the camera so that places near it stay exact.
 // It gives the behaviour (src/life/pods.js) the bottom, the waves, the strips' water and who lives near (src/life/seahomes.js), and turns what
 // the animals do into breath, splashes, rings and sound. No pictures or models are fetched until some live near, a kind at a time.
-const MOVE = 1500, tierOf = () => SEA_LIFE.tiers[save.gfx] || SEA_LIFE.tiers.balanced;
+const MOVE = 1500, seaTier = () => tierOf(SEA_LIFE.tiers, "sealife");
 export const SEALIFE = { on: true, V: null, cost: { drawn: 0, draws: 0, triangles: 0 }, get W() { return this.V ? this.V.creatures.W : null; } };
 let tier = null, T = 0;
 // ----- the bottom: the ground, and below the −25 m where groundAt stops, the generated sea floor, every 64 m -----
@@ -45,7 +45,7 @@ function open() {
     const group = new THREE.Group(); group.name = "sea life"; group.userData.stream = true; scene.add(group);
     const isle = { key: "sea", X: 0, Z: 0, D: { herds: [1], R: 1e7, seed: 1 } }, V = { isle, group, U: null, dead: false, near: 0 };
     const C = { ground: (x, z) => bottom(x + isle.X, z + isle.Z), wave: (x, z) => wave(x + isle.X, z + isle.Z), lane: (x, z) => lane(x + isle.X, z + isle.Z), boats: (x, z) => boats(x + isle.X, z + isle.Z).map(b => ({ ...b, x: b.x - isle.X, z: b.z - isle.Z })), homes: (x, z) => homesNear(frame, x + isle.X, z + isle.Z, 5600).map(h => ({ ...h, x: h.x - isle.X, z: h.z - isle.Z })) };
-    V.make = art => makePods(art, C, { max: tierOf() });
+    V.make = art => makePods(art, C, { max: seaTier() });
     V.wants = id => { const W = V.creatures.W; return W && W.groups.some(g => g.species === id); };
     V.heard = (v, W, eye, events, dt) => { seaHeard(v, W, eye, events); wet(W, isle, eye, events, dt); };
     V.creatures = makeCreatures(V); return V;
@@ -63,7 +63,7 @@ function spot(a, W, on, out) {
 // where along it (m from its middle, as spot takes it) its line meets the water
 function waterline(a, W) { const q = W.pose(a), up = a.sea - a.y - q.mid, on = up > 0 === q.nose > q.mid, rise = (on ? q.nose : q.tail) - q.mid; return Math.abs(rise) < 0.01 ? 0 : Math.min(0.95, Math.max(0, up / rise)) * a.k.length_m * 0.5 * (on ? 1 : -1); }
 function wet(W, isle, eye, events, dt) {
-    const X = isle.X, Z = isle.Z, some = tierOf().spray / SEA_LIFE.tiers.high.spray, wind = [-Math.sin(SEAS.from) * SEAS.U * 0.5, Math.cos(SEAS.from) * SEAS.U * 0.5], num = n => Math.max(1, Math.round(n * (0.4 + 0.6 * some)));
+    const X = isle.X, Z = isle.Z, some = seaTier().spray / SEA_LIFE.tiers.high.spray, wind = [-Math.sin(SEAS.from) * SEAS.U * 0.5, Math.cos(SEAS.from) * SEAS.U * 0.5], num = n => Math.max(1, Math.round(n * (0.4 + 0.6 * some)));
     // a dolphin just under the surface now and then leaves a small swirl on it
     for (const a of W.agents) if (!a.gone && !a.k.whale && a.v > 1.5 && a.sea - a.y - W.pose(a).mid < 1.1 && Math.random() < dt / 5.4 && Math.hypot(a.x - eye.x, a.z - eye.z) < 700) seaRing(a.x + X, a.z + Z, 0.3, 0.5, 0.3, 0.5);
     for (const e of events) {
@@ -110,13 +110,13 @@ function wet(W, isle, eye, events, dt) {
 // cam: the camera's place in the frame the game is in; t: the sea's time
 export function openSeaFrame(cam, dt, t) {
     if (!SEALIFE.on || /[?&](noenv|nosealife)\b/.test(location.search)) { close(); return; }
-    if (tier !== save.gfx) { close(); tier = save.gfx; }
+    if (tier !== tierNow()) { close(); tier = tierNow(); }
     if (!SEALIFE.V) SEALIFE.V = open();
     const V = SEALIFE.V, I = V.isle; T = t; wetU.t.value = t % 1000; if ((nearT -= dt) <= 0) { nearT = 3; near.clear(); }
     if (Math.abs(cam.x - I.X) > MOVE || Math.abs(cam.z - I.Z) > MOVE) { const x = Math.round(cam.x / 100) * 100, z = Math.round(cam.z / 100) * 100, dx = I.X - x, dz = I.Z - z; I.X = x; I.Z = z; if (SEALIFE.W) SEALIFE.W.move((a, b) => ({ x: a + dx, z: b + dz })); }
     // nothing of the sea is looked for from far up
     V.near = cam.y < 3000 ? 0 : 1e6;
-    sprayFrame(dt, tierOf().spray);
+    sprayFrame(dt, seaTier().spray);
     creaturesFrame(V, cam, dt);
     const c = V.creatures.cost, s = sprayCost(); if (c) SEALIFE.cost = { drawn: c.drawn, draws: c.draws + s.draws, triangles: c.triangles + s.triangles };
 }

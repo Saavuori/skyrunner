@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { withHosts } from "../meet.js";
-import { save } from "../progress.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
@@ -11,6 +10,7 @@ import { clock } from "../world/daytime.js";
 import { makeHerds } from "./herds.js";
 import { voicesFrame, hushVoices } from "./voices.js";
 import { deepMaterial, deepSkin, wetSkin } from "./wetskin.js";
+import { tierOf } from "../render/tier.js";
 
 // ---------- the great animals, drawn ----------
 // docs/ARCHITECTURE.md ("The great animals"). src/life/herds.js says where every animal of an authored island is and what
@@ -20,7 +20,7 @@ import { deepMaterial, deepSkin, wetSkin } from "./wetskin.js";
 // full model, posed from the same texture by its four bones a vertex, so nothing moves when one takes the other's place.
 // Nothing is fetched until an island with herds is near (TIERS.wake), and the full models only as an animal comes close.
 export const LIFE = { on: true, drawn: 0, draws: 0, triangles: 0, loaded: new Set() };
-const tier = () => TIERS[save.gfx] || TIERS.balanced;
+const tier = () => tierOf(TIERS, "creatures");
 
 // ---------- what a species is made of ----------
 // a picture ready to use: decoded by the browser in the background (handing the GPU a picture not yet decoded holds the

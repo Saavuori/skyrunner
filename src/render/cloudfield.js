@@ -9,7 +9,7 @@ import { SUN } from "./graphics.js";
 // (cover), how high its top is above its base, where its base is, and whether it is a dark shower cloud. Everything
 // that needs the clouds reads it: the volumetric clouds (render/vclouds.js) raymarch it, the clouds' shadows on the
 // ground and sea (render/sky.js cloudShade) look it up along the ray to the sun, and the haze inside a cloud
-// (world/weather.js inCloud) asks fieldAt(). The puff clusters drawn where the raymarch isn't (WebGL 2, Balanced)
+// (world/weather.js inCloud) asks fieldAt(). The puff clusters drawn where the raymarch isn't (Low)
 // are the same clouds, so every tier sees the same sky. Visual only (never the world's shape), so ordinary Math.
 //
 // Also here, as they are shared: the light the clouds are lit with (set by world/daytime.js), and the 3D noise the

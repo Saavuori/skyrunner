@@ -9,7 +9,7 @@ import { cfU, cloudMap } from "./cloudfield.js";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
 
 // ---------- sky: the atmosphere's colours, shared by the sky dome, the sea's reflections, the haze and the lighting ----------
-// The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU and GLSL for WebGL.
+// The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU.
 // Uniforms hold the very objects the game changes (SUN, SKY's colours, MOON), so changing those reaches every shader.
 // The sky's colour comes from a table worked out on the CPU from a physically based atmosphere (render/atmosphere.js):
 // one texture read per pixel. bakeSky() fills it for the sun's height, the camera's height and the weather (in steps
@@ -275,14 +275,16 @@ export function placeSunShadow(at, dir) {
     _lc.copy(_lx).multiplyScalar(x).addScaledVector(_ly, y).addScaledVector(dir, z);
     sun.target.position.copy(_lc); sun.position.copy(_lc).addScaledVector(dir, 400);
 }
-// ---------- cascaded shadows (High) ----------
-// On High the sun's shadow is four cascades (three's CSMShadowNode, vendor/addons/csm/): four maps of 2048² texels,
+// ---------- cascaded shadows (from Medium up) ----------
+// From Medium up the sun's shadow is four cascades (three's CSMShadowNode, vendor/addons/csm/): four maps of 2048² texels
+// (4096² on Ultra),
 // each over a slice of the view, the nearest about 60 m deep (texels of a few centimetres: the wing's shadow on the
 // cabin), the furthest out to 2.5 km (hills', houses' and trees' long shadows at a low sun), faded out at its far end.
 // Each cascade's box is snapped to its texels (no shimmer as the view moves) and its depth range and bias are its own:
-// the bias in metres grows with the texel. On Balanced the single 110 m box (placeSunShadow) stays.
-export const SHADOWS = { csm: null, box: null, far: 2500, cascades: 4, terrainIn: 2, splits: [60, 250, 900], margin: 400, key: "", turn: 0 };
+// the bias in metres grows with the texel. On Low the single 110 m box (placeSunShadow) stays.
+export const SHADOWS = { csm: null, box: null, far: 2500, cascades: 4, terrainIn: 2, splits: [60, 250, 900], margin: 400, key: "", turn: 0, size: 0 };
 function makeCSM() {
+    SHADOWS.size = sun.shadow.mapSize.x;
     const csm = new CSMShadowNode(sun, { cascades: SHADOWS.cascades, maxFar: SHADOWS.far, mode: "custom", lightMargin: SHADOWS.margin,
         customSplitsCallback: (n, near, far, breaks) => { for (const d of SHADOWS.splits) breaks.push(d / far); breaks.push(1); } });
     csm.fade = true;
@@ -313,15 +315,16 @@ function tuneCascades(csm) {
         l.shadow.autoUpdate = i < 2;
     });
 }
-// on (High) or off (Balanced): the materials that receive the sun's shadow are rebuilt for the change
+// on (from Medium up) or off (Low), with maps of the size the sun's shadow has now: the materials that receive the sun's shadow are rebuilt for the change
 export function setCascades(on) {
-    if (on && !SHADOWS.csm) SHADOWS.csm = makeCSM();
-    // (Balanced: the sun's own shadow node made here, so the leaves' glow can share it, render/sky.js translucency)
+    const old = SHADOWS.csm;
+    if (on && (!old || SHADOWS.size !== sun.shadow.mapSize.x)) { SHADOWS.csm = makeCSM(); SHADOWS.key = ""; }
+    // (Low: the sun's own shadow node made here, so the leaves' glow can share it, render/sky.js translucency)
     if (!SHADOWS.box) SHADOWS.box = shadowNode(sun, sun.shadow);
     const want = on ? SHADOWS.csm : SHADOWS.box;
     if (sun.shadow.shadowNode === want) return;
     sun.shadow.shadowNode = want;
-    if (!on && SHADOWS.csm) { SHADOWS.csm.dispose(); SHADOWS.csm = null; }
+    if (old && old !== want) { old.dispose(); if (!on) SHADOWS.csm = null; }
     scene.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true; });
 }
 // the cascades follow the camera's field of view and shape (each frame: cheap when nothing changed)

@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { Fn, clamp, exp, float, length, luminance, max, mix, mrt, output, pass, perspectiveDepthToViewZ, pow, smoothstep, uniform, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
 import { V3 } from "../util.js";
 import { save } from "../progress.js";
-import { SUN, camera, renderer, scene, usingWebGPU } from "./graphics.js";
+import { draw } from "./tier.js";
+import { SUN, camera, renderer, scene } from "./graphics.js";
 import { exposure, fromDisplay, neutral } from "./tone.js";
 import { vclouds } from "./vclouds.js";
 import { gradeTable } from "./grade.js";
@@ -22,26 +23,19 @@ import { traa } from "three/addons/tsl/display/TRAANode.js";
 // into a texture, and this chain turns it into the picture: ambient occlusion, temporal anti-aliasing, a sun glare,
 // bloom, the tone curve (render/tone.js), a colour grade, the vignette, then the screen's sRGB, and FXAA or SMAA where
 // they are the anti-aliasing. It is three.js's RenderPipeline with its TSL display nodes (vendor/addons/tsl/display),
-// so the same chain runs on WebGPU and WebGL 2. The world and the hangar each have a pipeline of their own (the hangar
+// all TSL. The world and the hangar each have a pipeline of their own (the hangar
 // frames the plane with a view offset, which TRAA's jitter would overwrite, so it uses SMAA instead).
 //
-// Each effect has a quality tier (FX below): High has them all; Balanced (phones) only what costs no extra pass but
-// FXAA. The Graphics settings can switch each one on or off (save.fx: null follows the tier).
+// Which effects are on is the graphics tier's (src/data/graphics.js DRAW): Low (phones) has only what costs no extra pass
+// but FXAA, the others all of them. The Graphics settings can switch each one on or off (save.fx: null follows the tier).
 
-// (GTAO is on by itself on High only with WebGPU: on WebGL 2 it cost 30 to 50 ms a frame in tests/perf.js, against
-// 2 to 4 ms for the rest of the chain. The volumetric clouds, render/vclouds.js, likewise: elsewhere the cumulus are
-// the puff clusters of world/weather.js)
-export const FX = {
-    high: { aa: "traa", ao: usingWebGPU, bloom: true, lens: true, clouds: usingWebGPU },
-    balanced: { aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false },
-};
+export const FX = ["aa", "ao", "bloom", "lens", "clouds"];
 export const AA_KINDS = ["traa", "smaa", "fxaa", "off"];
 // the effects in use: the tier's, with the player's own choices on top
 export function fxNow() {
-    const t = FX[save.gfx] || FX.balanced, o = save.fx || {}, f = {};
-    for (const k in t) f[k] = o[k] === null || o[k] === undefined ? t[k] : o[k];
+    const t = draw(), o = save.fx || {}, f = {};
+    for (const k of FX) f[k] = o[k] === null || o[k] === undefined ? t[k] : o[k];
     if (!AA_KINDS.includes(f.aa)) f.aa = t.aa;
-    if (!usingWebGPU) f.clouds = false;
     return f;
 }
 // what the grade and the lens do: tuned by looking at tests/shots.js

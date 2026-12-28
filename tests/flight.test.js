@@ -1,11 +1,11 @@
 // Flight-model checks: run the real game in headless Chromium and step its simulation directly.
 //   node tests/flight.test.js
 //   node tests/flight.test.js --part 2/7 [--out part-2.json]   one part of them, on a page of its own (tests/parts.js)
-// Needs Playwright (with its Chromium). three.js is in vendor/, so no network is needed apart from the fonts.
+// Needs Playwright and a browser with WebGPU (tests/browser.js: --gpu and --cpu pick one). three.js is in vendor/, so no network is needed apart from the fonts.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { chromium } = require("playwright");
+const { gpuBrowser } = require("./browser.js");
 const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
 const { playing } = require("./mode.js");
@@ -40,6 +40,8 @@ function helpers() {
     const s = window.__sky, KT = 1.944;
     // these tests fly by hand, flaps and brakes included; tests/auto.js has the ones that work themselves (src/ui/auto.js)
     s.auto.on = false; s.autoReset();
+    // the touch controls are out, as on a screen that has been touched
+    document.body.classList.remove("mouse");
     window.braking = on => { s.st.brake = on; s.st.spoil = on ? 1 : 0; };
     const bank = () => { const r = { x: 1, y: 0, z: 0 }, q = s.st.q; const v = new s.st.pos.constructor(r.x, r.y, r.z).applyQuaternion(q); return Math.asin(Math.max(-1, Math.min(1, -v.y))); };
     function reset({ cargo = 0, assist = true } = {}) {
@@ -467,7 +469,7 @@ async function addonCheck() {
     // the game's own chain (render/post.js) in each setting, and in the hangar: it draws, and doesn't fall back
     out.chain = {};
     const keep = { gfx: s.save.gfx, fx: { ...s.save.fx } };
-    for (const [name, gfx, fx] of [["high", "high", {}], ["balanced", "balanced", {}], ["smaa+ao", "balanced", { aa: "smaa", ao: true, bloom: true }], ["off", "balanced", { aa: "off", lens: false }]]) {
+    for (const [name, gfx, fx] of [["ultra", "ultra", {}], ["high", "high", {}], ["medium", "medium", {}], ["low", "low", {}], ["smaa+ao", "low", { aa: "smaa", ao: true, bloom: true }], ["off", "low", { aa: "off", lens: false }]]) {
         s.save.gfx = gfx; Object.assign(s.save.fx, { aa: null, ao: null, bloom: null, lens: null }, fx); s.applyGfx();
         const f0 = s.POST.frames;
         for (let i = 0; i < 3; i++) window.__raf(performance.now() + 200 + i * 16);
@@ -478,7 +480,7 @@ async function addonCheck() {
     for (let i = 0; i < 3; i++) window.__raf(performance.now() + 300 + i * 16);
     out.chain.hangar = s.state === "hangar" && s.POST.on && s.POST.frames >= f1 + 3 && s.POST.hangar ? "ok" : (s.POST.failed || "not drawn in the hangar");
     s.respawn();
-    out.webgpu = g.usingWebGPU;
+    out.webgpu = !!g.renderer.backend.isWebGPUBackend;
     return out;
 }
 // runs inside a page opened with ?assets=tests/fixtures/manifest.json, once the loading screen is done: what came in,
@@ -500,7 +502,7 @@ async function assetCheck() {
     here.forEach(c => c.removeFromParent());
     const L = s.loading;
     return { draco: crate("crate.draco"), meshopt: crate("crate.meshopt"), later: !!later, failed: L.failed.slice().sort(), late: L.late, done: L.done, total: L.total,
-        menuWasShown, webgpu: (await import("/src/render/graphics.js")).usingWebGPU };
+        menuWasShown, webgpu: !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend };
 }
 const sayAssets = a => `Draco crate ${a.draco ? `${a.draco.tris} triangles, WebP texture ${a.draco.tex ? "in" : "missing"}` : "missing"}; meshopt crate ${a.meshopt ? `${a.meshopt.tris} triangles, KTX2 texture ${a.meshopt.tex ? (a.meshopt.compressed ? "in (GPU-compressed)" : "in (transcoded to RGBA)") : "missing"}` : "missing"}; failed: ${a.failed.join(", ")}; late: ${a.late.join(", ")}; background file ${a.later ? "in" : "missing"}`;
 const assetsOk = a => a.draco && a.draco.tris === 12 && a.draco.tex && a.draco.ext.includes("KHR_draco_mesh_compression") && a.meshopt && a.meshopt.tris === 12 && a.meshopt.tex && a.meshopt.ext.includes("EXT_meshopt_compression") && a.meshopt.ext.includes("KHR_texture_basisu")
@@ -544,7 +546,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
 
 (async () => {
     const srv = await serve();
-    const browser = playing("full", await chromium.launch({ args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }));
+    const { browser: launched, via } = await gpuBrowser(), browser = playing("full", launched);
+    console.log(`browser: ${via}`);
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -860,12 +863,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `${rpl.len} samples recorded, played for ${rpl.n} frames, back to "${rpl.after}"`);
     const aq = await page.evaluate(() => {
         const s = __sky; s.AQ.pr = 0; s.AQ.t = 0; s.AQ.ema = 1 / 60;
-        const top = s.adaptQuality(1 / 60); let low = top;
-        for (let i = 0; i < 600; i++) low = s.adaptQuality(1 / 20);
-        let back = low; for (let i = 0; i < 2400; i++) back = s.adaptQuality(1 / 60);
-        return { top, low, back };
+        const top = s.adaptQuality(1 / 60, null); let low = top;
+        for (let i = 0; i < 600; i++) low = s.adaptQuality(1 / 20, null);
+        let back = low; for (let i = 0; i < 2400; i++) back = s.adaptQuality(1 / 60, null);
+        // with the GPU's own times: a slow GPU lowers it, slow frames that are the processor's doing don't, and a rate of 30 leaves it time
+        const run = (dt, gpu) => { s.AQ.pr = 0; s.AQ.t = 0; s.AQ.ema = 1 / 60; let v; for (let i = 0; i < 600; i++) v = s.adaptQuality(dt, gpu); return v; }, was = s.save.fps;
+        const gpu = run(1 / 40, 25), cpu = run(1 / 20, 6); s.save.fps = 30; const at30 = run(1 / 30, 25); s.save.fps = was; s.applyGfx();
+        return { top, low, back, gpu, cpu, at30 };
     });
-    check("slow frames lower the resolution", aq.low < aq.top && aq.back === aq.top, `pixel ratio ${aq.top} → ${aq.low.toFixed(2)} at 20 fps → ${aq.back.toFixed(2)} at 60 fps`);
+    check("slow frames lower the resolution", aq.low < aq.top && aq.back === aq.top && aq.gpu < aq.top && aq.cpu === aq.top && aq.at30 === aq.top, `pixel ratio ${aq.top} → ${aq.low.toFixed(2)} at 20 fps → ${aq.back.toFixed(2)} at 60 fps; the GPU taking 25 ms: ${aq.gpu.toFixed(2)}, with 30 fps to hold ${aq.at30.toFixed(2)}; 6 ms while the frames are slow: ${aq.cpu.toFixed(2)}`);
     }
 
     if (section("scene")) {
@@ -1204,7 +1210,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 12 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 13 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
     }
 
@@ -1586,7 +1592,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
         return { lost: Object.keys(old).filter(k => k !== "version" && k !== "leads" && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, finds: JSON.stringify(sv.finds), lead: sv.leads.some(l => l.id === "epic.veilcrown"), kept: old.leads.every(l => sv.leads.some(m => m.id === l.id)), problems: S.problems(sv) };
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v11.json"), "utf8"));
-    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 12 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
+    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 13 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
     }
 
     if (section("deliveries")) {
@@ -1722,7 +1728,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.loose = variant(o => { o.contracts = []; o.job = { to: "home.strip.01", crates: 2, rate: 30, goods: "mail", kind: "cargo" }; });
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v7.json"), "utf8"));
-    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 12 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
+    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 13 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
     }
@@ -1954,8 +1960,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.on = on.profile;
         return out;
     });
-    check("assists become control profiles (save version 3)", mig.slot.profile === "pilot" && !mig.slot.assist && mig.slot.version === 3 && mig.prefs.profile === "pilot" && !mig.prefs.assist && mig.prefs.version === 4 && mig.prefs.hand === "left"
-        && mig.loaded.profile === "pilot" && mig.loaded.assist === false && mig.loaded.invert === true && mig.loaded.coins === 7 && mig.loaded.sens === 1 && mig.loaded.motion === 1 && mig.stored.version === 4 && mig.stored.profile === "pilot" && !("assist" in mig.stored) && mig.on === "arcade",
+    check("assists become control profiles (save version 3)", mig.slot.profile === "pilot" && !mig.slot.assist && mig.slot.version === 3 && mig.prefs.profile === "pilot" && !mig.prefs.assist && mig.prefs.version === 13 && mig.prefs.hand === "left"
+        && mig.loaded.profile === "pilot" && mig.loaded.assist === false && mig.loaded.invert === true && mig.loaded.coins === 7 && mig.loaded.sens === 1 && mig.loaded.motion === 1 && mig.stored.version === 13 && mig.stored.profile === "pilot" && !("assist" in mig.stored) && mig.on === "arcade",
         `assists off → ${mig.loaded.profile}, on → ${mig.on}; the settings file is rewritten as version ${mig.stored.version}; new input settings filled from the defaults`);
 
     // version 4: the graphics effects (render/post.js) are settings of the device, filled in for an older one
@@ -1965,11 +1971,20 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const store = S.memoryStore({ [S.slotKey(0)]: JSON.stringify({ version: 3, coins: 9, max: 1, at: 1, trips: 0, clock: 9, profile: "pilot" }), [S.PREFS_KEY]: JSON.stringify({ version: 3, slot: 0, gfx: "balanced" }) });
         const s3 = S.saveStore(store), g = s3.load().save;
         g.fx.bloom = true; s3.persist(g);
-        return { prefs: p, slot: S.MIGRATE[3]({ version: 3, coins: 1 }), loaded: { coins: g.coins, gfx: g.gfx, fx: g.fx }, stored: JSON.parse(store.getItem(S.PREFS_KEY)), slotHasFx: "fx" in JSON.parse(store.getItem(S.slotKey(0))) };
+        return { none: S.FX, prefs: p, slot: S.MIGRATE[3]({ version: 3, coins: 1 }), loaded: { coins: g.coins, gfx: g.gfx, fx: g.fx }, stored: JSON.parse(store.getItem(S.PREFS_KEY)), slotHasFx: "fx" in JSON.parse(store.getItem(S.slotKey(0))) };
     });
-    check("graphics effects become settings (save version 4)", fxm.prefs.version === 4 && JSON.stringify(fxm.prefs.fx) === '{"aa":null,"ao":null,"bloom":null,"lens":null,"clouds":null}' && fxm.prefs.hand === "left" && fxm.slot.version === 4 && fxm.slot.coins === 1
-        && fxm.loaded.coins === 9 && fxm.loaded.gfx === "balanced" && fxm.stored.version === 4 && fxm.stored.fx.bloom === true && fxm.stored.fx.aa === null && !fxm.slotHasFx,
+    check("graphics effects become settings (save version 4)", fxm.prefs.version === 13 && JSON.stringify(fxm.prefs.fx) === JSON.stringify(fxm.none) && fxm.prefs.hand === "left" && fxm.slot.version === 4 && fxm.slot.coins === 1
+        && fxm.loaded.coins === 9 && fxm.loaded.gfx === "low" && fxm.stored.version === 13 && fxm.stored.fx.bloom === true && fxm.stored.fx.aa === null && !fxm.slotHasFx,
         `version-3 settings gain fx ${JSON.stringify(fxm.prefs.fx)}; a version-3 slot loads (${fxm.loaded.coins} coins); a changed effect is kept with the settings (bloom ${fxm.stored.fx.bloom}), not in the slot`);
+
+    // version 13: Balanced and High become Low and Auto, the choice of renderer goes, and everything else stays
+    const gm = await page.evaluate(async () => {
+        const S = await import("/src/save.js"), P = o => S.migratePrefs({ version: 12, slot: 1, hand: "left", ...o }), slot = S.MIGRATE[12]({ version: 12, coins: 7, renderer: "webgl" });
+        const b = P({ gfx: "balanced", renderer: "webgl", fx: { ao: true } }), h = P({ gfx: "high", renderer: "auto" }), again = S.migratePrefs(JSON.parse(JSON.stringify(P({ gfx: "high" }))));
+        return { b, h, slot, again: JSON.stringify(again) === JSON.stringify(P({ gfx: "high" })) };
+    });
+    check("the old Graphics settings become the new ones (save version 13)", gm.b.gfx === "low" && gm.b.fx.ao === true && gm.b.fx.trees === null && gm.h.gfx === "auto" && gm.h.gfxAuto.tier === "high" && ![gm.b, gm.h, gm.slot].some(o => "renderer" in o) && gm.b.hand === "left" && gm.b.slot === 1 && gm.b.version === 13 && gm.slot.version === 13 && gm.slot.coins === 7 && gm.again,
+        `Balanced → ${gm.b.gfx}, its own effects kept; High → ${gm.h.gfx}, on ${gm.h.gfxAuto && gm.h.gfxAuto.tier} until this device is tested; no renderer kept`);
 
     // the stick's curve: dead zone, softer centre, sensitivity
     const cv = await page.evaluate(() => {
@@ -2640,6 +2655,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const km = W.coast(500, 900, 165) - 3;
         W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55);
         out.frames = await settle();
+        // (back where it started: how far it flew meanwhile depends on how fast the tiles came, and lower down there are tree models to draw)
+        W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55); await settle();
         const info = W.info(); out.info = { drawn: info.drawn, visible: info.visible, mode: info.mode, mb: info.mb, props: info.props, max: TIERS[info.tier].maxTiles, tier: info.tier };
         let worst = 0, pts = 0;
         const drawsPer = info.draws;
@@ -2737,7 +2754,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const S = await import("/src/save.js"), out = {}, v1 = JSON.parse(v1text);
         const m = S.memoryStore({ [S.V1_KEY]: v1text }), first = S.saveStore(m).load();
         // the places became stable IDs in version 5 (checked below); every other field is as it was
-        const PLACES = ["at", "max", "seen", "job"], g = first.save;
+        const PLACES = ["at", "max", "seen", "job", "gfx", "renderer"], g = first.save;
+        // (and the Graphics settings the new ones: Balanced is Low, and there is no renderer to choose)
+        out.gfx = g.gfx === "low" && !("renderer" in g);
         out.lost = Object.keys(v1).filter(k => !PLACES.includes(k) && JSON.stringify(k === "up" ? Object.assign({}, first.save[k], { floats: undefined }) : first.save[k]) !== JSON.stringify(v1[k]));
         out.places = { at: g.at, visited: g.visited.join(), job: g.job && g.job.to, jobKept: g.job.crates === v1.job.crates && g.job.pay > 0 && !("contracts" in g), world: g.worldId, gen: g.generatorVersion, old: ["max", "seen"].filter(k => k in g) };
         out.kept = m.getItem(S.V1_KEY) === v1text;
@@ -2771,12 +2790,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 13, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 14, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.placesAgain && sv.kept && sv.version === 12 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.gfx && sv.placesAgain && sv.kept && sv.version === 13 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -2827,7 +2846,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 12 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 13 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -3169,7 +3188,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
             return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
-        check("a version-8 save loads with the settlements' version (save version 12)", m9.lost.length === 0 && m9.version === 12 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
+        check("a version-8 save loads with the settlements' version (save version 13)", m9.lost.length === 0 && m9.version === 13 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
 
         // repositioning across the frames: from Home Key to a generated airfield you own (lit by its new lights), the
@@ -3215,16 +3234,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
             return out;
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
-        check("a version-9 save loads with Home Key owned (save version 12)", m10.lost.length === 0 && m10.version === 12 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+        check("a version-9 save loads with Home Key owned (save version 13)", m10.lost.length === 0 && m10.version === 13 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
             && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
             m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
         // a version-10 save: everything kept, and the Floats upgrade there, not fitted
         const m11 = await page.evaluate(async text => {
             const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
-            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
+            return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "fx" ? Object.fromEntries(Object.keys(old.fx).map(q => [q, sv.fx[q]])) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
                 again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
-        check("a version-10 save loads with its upgrades and no floats (save version 12)", m11.lost.length === 0 && m11.version === 12 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
+        check("a version-10 save loads with its upgrades and no floats (save version 13)", m11.lost.length === 0 && m11.version === 13 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
             m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
     }
     }
@@ -3232,7 +3251,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("sea")) {
     // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
     {
-        const sea = await page.evaluate(() => {
+        const sea = await page.evaluate(async () => {
+            const { renderer } = await import("/src/render/graphics.js");
             const s = window.__sky, st = s.st, KT = 1.944, W = s.sea.waves, SEAS = s.sea.SEAS, V3 = st.pos.constructor, out = {};
             const why = () => document.getElementById("crashWhy").textContent;
             function setup({ wind = 0, wx = "calm", from = 0.6, floats = 1 } = {}) {
@@ -3332,7 +3352,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
                 for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
             // the wake and the ring it leaves, drawn from the same place
-            out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6; for (let i = 0; i < 120; i++) window.__raf(performance.now()); return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
+            out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6;
+                // (two seconds of whole frames; only the first two, with the shore's map, and the last three are drawn: with no graphics card a
+                // picture takes about 20 s, and the next answer from the GPU waits for them all)
+                const draw = renderer.render, none = () => {}, t0 = performance.now();
+                try { for (let i = 0; i < 120; i++) { renderer.render = i < 2 || i > 116 ? draw : none; window.__raf(t0 + i * 1000 / 60); } } finally { renderer.render = draw; }
+                return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
             s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
             return out;
         });
@@ -3632,12 +3657,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             if (pm.late) bad.push("plantMatch() took over 3 minutes");
             check("the impostors look like their models", bad.length === 0 && serr.length === 0, bad.length ? bad.join("; ") : `impostor against model: ${say.join("; ")}`);
             // and against the full model, plain and in the colours of a tree in flower (which once glowed white far away): each
-            // kind's far picture within 15% of its near model's mean brightness
+            // kind's far picture within 20% of its near model's mean brightness (the bare and the needled trees are the furthest off,
+            // 15%, and which side of it they fall differs from one graphics card to another)
             const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], far = {}, off = [];
             for (const [what, tint] of [["plain", null], ["in flower", 0.999]]) {
                 const near = await sp.evaluate(t => Promise.race([window.__sky.plantMatch(null, 0, t), new Promise(ok => setTimeout(() => ok({ plants: {}, late: true }), 180000))]), tint);
                 if (near.late) off.push("plantMatch() took over 3 minutes");
-                for (const [p, [m, i]] of Object.entries(near.plants)) { const r = far[`${p}${tint ? " in flower" : ""}`] = lum(i.rgb) / lum(m.rgb); if (!(r > 0.85 && r < 1.15)) off.push(`${p} ${what}: ${r.toFixed(2)}×`); }
+                for (const [p, [m, i]] of Object.entries(near.plants)) { const r = far[`${p}${tint ? " in flower" : ""}`] = lum(i.rgb) / lum(m.rgb); if (!(r > 0.8 && r < 1.2)) off.push(`${p} ${what}: ${r.toFixed(2)}×`); }
             }
             check("a tree far away is as bright as it is near", off.length === 0 && Object.keys(far).some(p => p.includes("flower")), off.length ? off.join("; ") : Object.entries(far).map(([p, r]) => `${p} ${r.toFixed(2)}×`).join("; "));
         }
@@ -3663,7 +3689,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.clock = 10; s.respawn(); run(2);
                 const C = await import("/src/world/cover.js"), I = await import("/src/world/islands.js"), G = await import("/src/world/ground.js"), D = await import("/src/data/groundcover.js");
-                const T = D.TIERS[s.save.gfx] || D.TIERS.balanced;
+                const T = s.tierOf(D.TIERS, "groundcover", "grass");
                 for (let i = 0; i < 400 && s.world.cover.info().cells < 40; i++) run(1);
                 run(60);
                 const is = s.land.find(q => q.rw && q.rw.id === s.save.at) || s.island(0), rw = is.rw;
@@ -3760,7 +3786,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     {
         const bp = await browser.newPage({ viewport: { width: 640, height: 360 } }), berr = [];
         bp.on("pageerror", e => berr.push(e.message));
-        await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: "low" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "the generated land gets its scans too", "on Balanced too the impostors look like their models, morning and evening"].forEach(n => check(n, false, why));
         else {
@@ -3776,7 +3802,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
             const BUDGET = 80;
-            check("a phone's frame stays within its object budget", b.gfx === "balanced" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
+            check("a phone's frame stays within its object budget", b.gfx === "low" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
             const heavy = b.scans.filter(id => !/_(a_512|h)$/.test(id));
             check("Balanced draws the test area with the small scans", b.scanned === "scanned" && b.scans.length > 0 && !heavy.length, `${b.scanned}; ${b.scans.length} pictures of the library asked for${heavy.length ? ", too large: " + heavy.join(", ") : ""}`);
@@ -3849,12 +3875,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // (the first try for the file that can come later is cut off, as a line that drops for a moment would)
         let cut = 0; await ap.route(/crate-meshopt\.glb\?v=2/, r => !cut++ ? r.abort() : r.continue());
         const t0 = Date.now(), why = await openGame(ap, `http://localhost:${srv.address().port}/index.html?assets=tests/fixtures/manifest.json`);
-        if (why) { check("models load on WebGL2 (Draco, meshopt, KTX2, WebP)", false, why); check("the loading screen gives up on late and broken files", false, why); }
+        if (why) { check("models load on WebGPU (Draco, meshopt, KTX2, WebP)", false, why); check("the loading screen gives up on late and broken files", false, why); }
         else {
             const shown = await ap.evaluate(() => document.getElementById("pLoad").classList.contains("on"));
             await ap.evaluate(() => window.__sky.ready);
             const secs = (Date.now() - t0) / 1000, a = await ap.evaluate(assetCheck);
-            check("models load on WebGL2 (Draco, meshopt, KTX2, WebP)", assetsOk(a) && cut === 2 && aerr.length === 0, sayAssets(a) + `, the late one at its second try (${cut} asked)` + (aerr.length ? "; errors: " + aerr.join(" | ") : ""));
+            check("models load on WebGPU (Draco, meshopt, KTX2, WebP)", a.webgpu && assetsOk(a) && cut === 2 && aerr.length === 0, sayAssets(a) + `, the late one at its second try (${cut} asked)` + (aerr.length ? "; errors: " + aerr.join(" | ") : ""));
             check("the loading screen gives up on late and broken files", shown && a.menuWasShown && a.late.join() === "slow" && secs < 40, `loading screen first, then the menu after ${secs.toFixed(1)} s with ${a.done} of ${a.total} required files (the manifest waits 4 s)`);
         }
         await ap.close();
@@ -3892,53 +3918,76 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     }
 
     if (section("addons")) {
-    // the vendored add-ons on WebGL2
-    const addGL = await page.evaluate(addonCheck);
-    check("the add-ons load and the post effects render on WebGL2", !addGL.webgpu && addGL.bad.length === 0 && Object.values(addGL.post).every(v => v === "ok") && Object.values(addGL.chain).every(v => v === "ok"),
-        `${addGL.n - addGL.bad.length} of ${addGL.n} modules; ${Object.entries(addGL.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGL.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGL.bad.length ? "; " + addGL.bad.join(" | ") : ""}`);
+    // without WebGPU: a page that says so, before any of the game is loaded, and the way to take a saved game elsewhere
+    {
+        const np = await browser.newPage({ viewport: { width: 800, height: 600 } }), nerr = [], asked = [];
+        np.on("pageerror", e => nerr.push(e.message)); np.on("request", q => asked.push(new URL(q.url()).pathname));
+        await np.route(FONTS, q => q.abort());
+        await np.addInitScript(save => { Object.defineProperty(Navigator.prototype, "gpu", { get: () => undefined }); localStorage.setItem("skyrunner-islands-v1", save); }, v1text);
+        await np.goto(`http://localhost:${srv.address().port}/index.html`);
+        await np.waitForFunction(() => document.getElementById("noGpuExport").onclick, null, { timeout: 30000, polling: 250 }).catch(() => {});
+        const n = await np.evaluate(() => ({ on: document.getElementById("pNoGpu").classList.contains("on"), load: document.getElementById("pLoad").classList.contains("on"), why: document.getElementById("noGpuWhy").textContent, text: document.getElementById("pNoGpu").textContent }));
+        const file = np.waitForEvent("download", { timeout: 15000 }); await np.click("#noGpuExport"); const saved = JSON.parse(fs.readFileSync(await (await file).path(), "utf8"));
+        const heavy = asked.filter(q => /three|main\.js|\.glb/.test(q));
+        check("without WebGPU the game says which browser it needs", n.on && !n.load && /WebGPU/.test(n.why) && /Chrome/.test(n.text) && /Safari/.test(n.text) && !heavy.length && saved.game === "skyrunner" && saved.save.coins === 1375 && !nerr.length,
+            `"${n.why}"; ${heavy.length ? "loaded all the same: " + heavy.join(", ") : "nothing of the game loaded"}; a saved game exported with ${saved.save && saved.save.coins} coins${nerr.length ? "; errors: " + nerr.join(" | ") : ""}`);
+        await np.close();
+    }
 
-    // this browser has no WebGPU, so the renderer must have fallen back to WebGL2
-    const backend = await page.evaluate(async () => (await import("/src/render/graphics.js")).usingWebGPU);
-    check("without WebGPU the game falls back to WebGL2", backend === false, backend ? "WebGPU" : "WebGL2");
+    // the four tiers, a part set by itself, and what Auto picks from the GPU's time
+    const gt = await page.evaluate(async () => {
+        const s = window.__sky, G = await import("/src/data/graphics.js"), T = await import("/src/render/tier.js"), { renderer } = await import("/src/render/graphics.js"), { sun } = await import("/src/render/sky.js"), V = await import("/src/data/scenery.js"), was = JSON.parse(JSON.stringify({ gfx: s.save.gfx, fx: s.save.fx }));
+        const none = Object.fromEntries(Object.keys(s.save.fx).map(k => [k, null])), out = { set: {} };
+        for (const t of G.TIERS) { s.save.gfx = t; s.save.fx = { ...none }; s.applyGfx(); const D = G.DRAW[t]; out.set[t] = T.tier() === t && renderer.getPixelRatio() === Math.min(devicePixelRatio, D.pixels) && sun.shadow.mapSize.x === D.shadow && T.tierOf(V.TIERS, "scenery").lod0 === (G.OVER[t].scenery || V.TIERS[G.BASE[t]]).lod0; }
+        s.save.gfx = "low"; s.save.fx = { ...none, shadows: "ultra", trees: "high" }; s.applyGfx();
+        out.parts = T.mainTier() === "low" && T.tier("trees") === "high" && T.tier("grass") === "low" && sun.shadow.mapSize.x === G.DRAW.ultra.shadow;
+        const px = t => G.DRAW[t].pixels > 1.4 ? 1 : Math.min(1, G.DRAW[t].pixels); out.auto = [1, 7, 14, 60].map(ms => s.pickTier(ms, "high", 1, 60, px)); out.fps = s.pickTier(7, "high", 1, 144, px); out.slow = [8, 14.5, 18].map(cpu => s.pickTier(1, "high", 1, 60, px, cpu));
+        const { busy } = await import("/src/render/gputime.js"), P = (a, b) => ({ begin: BigInt(a * 1e6), finish: BigInt(b * 1e6) });
+        out.busy = [busy([P(10, 11), P(0, 2), P(1, 3), P(20, 21.5)]), busy([]), busy([{ begin: null, finish: null }, { lost: true, begin: 1n, finish: 9n }])];
+        s.save.gfx = was.gfx; s.save.fx = was.fx; s.applyGfx(); return out;
+    });
+    check("the graphics tiers draw what they say, and a part can have its own", ["low", "medium", "high", "ultra"].every(t => gt.set[t] === true) && gt.parts, `${JSON.stringify(gt.set)}; Low with Ultra's shadows and High's trees: ${gt.parts}`);
+    check("Auto picks the highest tier that fits the frame rate", gt.auto.join() === "ultra,ultra,medium,low" && gt.fps === "low" && gt.slow.join() === "ultra,medium,low",
+        `High taking 1, 7, 14 and 60 ms → ${gt.auto.join(", ")}; 7 ms with 144 fps to hold → ${gt.fps}; a fast GPU with the game itself taking 8, 14.5 and 18 ms → ${gt.slow.join(", ")}`);
+    check("the GPU's time leaves out its waits between passes", Math.abs(gt.busy[0] - 5.5) < 1e-6 && gt.busy[1] === 0 && gt.busy[2] === 0, `passes at 0–2, 1–3, 10–11 and 20–21.5 ms → ${gt.busy[0]} ms`);
+
+    // the settings: a tier, a part, the beams; the touch controls hidden until the screen is touched
+    const gs = await page.evaluate(() => {
+        const s = window.__sky, $ = id => document.getElementById(id), was = JSON.parse(JSON.stringify({ gfx: s.save.gfx, fx: s.save.fx, fps: s.save.fps, beams: s.save.beams })), out = {}, tap = q => document.querySelector(q).click(), head = () => document.querySelector("#setCard h3").textContent;
+        s.openSettings("pPause"); s.settingsTab("gfx"); for (const k in s.save.fx) s.save.fx[k] = null;
+        tap("[data-tier=medium]"); out.tier = s.save.gfx === "medium" && s.tier() === "medium" && head() === "Quality"; tap("[data-fps='30']"); out.fps = s.save.fps === 30;
+        tap("#sPart_trees"); out.custom = /custom, based on Medium/.test(head()); tap("#sFxReset"); out.follows = head() === "Quality"; tap("#sBeams"); out.beams = s.save.beams === false; out.webgl = /webgl|renderer/i.test($("setCard").textContent); tap("#sBack");
+        document.body.classList.add("mouse"); out.hid = getComputedStyle($("ring")).opacity === "0" && getComputedStyle($("rud")).visibility === "hidden"; out.kept = getComputedStyle($("thr")).display !== "none"; document.body.classList.remove("mouse"); out.back = getComputedStyle($("rud")).visibility !== "hidden";
+        Object.assign(s.save, was); s.applyGfx(); return out;
+    });
+    check("the Graphics settings set a tier, a part, a frame rate and the beams", gs.tier && gs.fps && gs.custom && gs.follows && gs.beams && !gs.webgl, JSON.stringify(gs));
+    check("the touch controls hide while a mouse is used", gs.hid && gs.kept && gs.back, "the stick's ring and the yaw bar go, the throttle stays");
     }
 
     if (section("webgpu")) {
-    // the real WebGPU backend: SwiftShader's Vulkan driver gives Playwright's Chromium a working adapter where it can
-    // (Linux); otherwise the installed Chrome on the real GPU, as tests/shots.js uses.
-    // On Linux the first needs a Vulkan driver installed (Mesa's, see .github/workflows/tests.yml): without one Chromium
-    // can't make the canvas's shared image, and the WebGPU device is lost after a few frames
+    // the whole game, islands and all, on a page of its own
     {
-        const gerr = [];
-        let gpuBrowser = null, gp = null, via = "";
-        for (const [name, opts] of [["SwiftShader Vulkan", { args: ["--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"] }],
-            ["installed Chrome", { channel: "chrome", headless: true, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] }]]) {
-            let b;
-            try { b = playing("full", await chromium.launch(opts)); } catch (e) { continue; }
-            const p = await b.newPage({ viewport: { width: 480, height: 270 } });
-            p.on("pageerror", e => gerr.push(e.message));
-            p.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
-            await p.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-            await p.route(FONTS, r => r.abort());
-            await p.goto(`http://localhost:${srv.address().port}/index.html`, { waitUntil: "commit", timeout: 120000 }).catch(() => {});
-            if (await p.evaluate(async () => !!(navigator.gpu && await navigator.gpu.requestAdapter()))) { gpuBrowser = b; gp = p; via = name; break; }
-            await b.close();
-        }
-        if (!gp) console.log("SKIP  the game renders on WebGPU: no browser here offers a WebGPU adapter");
+        const gerr = [], gp = await browser.newPage({ viewport: { width: 480, height: 270 } });
+        gp.on("pageerror", e => gerr.push(e.message));
+        gp.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
+        await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await gp.route(FONTS, r => r.abort());
+        await gp.goto(`http://localhost:${srv.address().port}/index.html`, { waitUntil: "commit", timeout: 120000 }).catch(() => {});
         // a game that never starts is a failure to report, not a reason to stop the tests
-        else if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
+        if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
             check("the game renders on WebGPU", false, `the game didn't start in 2 minutes (${via})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
         else {
             const on = await gp.evaluate(async () => {
                 const s = window.__sky; s.respawn(); s.setWeather("fair", 5); s.clock = 10;
                 for (let i = 0; i < 5; i++) window.__raf(performance.now() + i * 16);
-                return (await import("/src/render/graphics.js")).usingWebGPU;
+                return !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend;
             });
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
-            check(`the world's maths is the same in ${via}`, sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || "every number the same as the stored values");
+            check("the world's maths is the same in the WebGPU page", sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || `every number the same as the stored values (${via})`);
             // Veilcrown drawn, on the GPU: from Home Key one mesh, as the Stone Choir behind it is; over its lake the tiles, the relief and light maps, the
             // forest, the water, the rock and the animals, and all of it let go of again
             // __whole(frame): draws until every piece of the islands is in, for as long as the number left keeps falling (a computer
@@ -4005,18 +4054,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
-            const ap = await gpuBrowser.newPage({ viewport: { width: 480, height: 270 } }), aerr = [];
-            ap.on("pageerror", e => aerr.push(e.message));
-            await ap.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
-            const why = await openGame(ap, `http://localhost:${srv.address().port}/index.html?assets=tests/fixtures/manifest.json`);
-            if (why) check("models load on WebGPU (Draco, meshopt, KTX2, WebP)", false, why);
-            else {
-                await ap.evaluate(() => window.__sky.ready);
-                const a = await ap.evaluate(assetCheck);
-                check("models load on WebGPU (Draco, meshopt, KTX2, WebP)", a.webgpu && assetsOk(a) && aerr.length === 0, sayAssets(a) + (aerr.length ? "; errors: " + aerr.join(" | ") : ""));
-            }
         }
-        if (gpuBrowser) await gpuBrowser.close();
+        await gp.close();
     }
     }
 

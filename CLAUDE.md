@@ -1,16 +1,16 @@
 # Sky Runner: notes for contributors and coding agents
 
-Sky Runner is a bush-flying game in the browser: three.js r188 (`vendor/`), drawn with `WebGPURenderer` (WebGPU, falling back to WebGL2), ES modules under `src/`, no build step. `docs/MASTER_PLAN.md` is the product direction, and `docs/MASTER_PLAN_ADDENDUM.md` details its ground operations, map and discovery, missions, cargo, airstrip ownership and fast travel (with the delivery order and the guardrails to keep); `docs/MASTER_PLAN_WORLD.md` is the design for the large procedural world and the optional backend (its section 0 holds the decisions that override the rest); `docs/QUEST3_PLAN.md` is the proposed plan for a native Meta Quest 3 VR version (not adopted yet); `docs/ARCHITECTURE.md` maps the code as it is (keep it current); `docs/ENGINE_DECISION.md` and `docs/PERFORMANCE.md` record the engine choice and the frame-time baseline; `README.md` describes the game as it is for players; `ROADMAP.md` records what each round of work did.
+Sky Runner is a bush-flying game in the browser: three.js r188 (`vendor/`), drawn with `WebGPURenderer` (WebGPU only: `index.html` looks for it before the game loads, and says so where it is missing), ES modules under `src/`, no build step. `docs/MASTER_PLAN.md` is the product direction, and `docs/MASTER_PLAN_ADDENDUM.md` details its ground operations, map and discovery, missions, cargo, airstrip ownership and fast travel (with the delivery order and the guardrails to keep); `docs/MASTER_PLAN_WORLD.md` is the design for the large procedural world and the optional backend (its section 0 holds the decisions that override the rest); `docs/QUEST3_PLAN.md` is the proposed plan for a native Meta Quest 3 VR version (not adopted yet); `docs/ARCHITECTURE.md` maps the code as it is (keep it current); `docs/ENGINE_DECISION.md` and `docs/PERFORMANCE.md` record the engine choice and the frame-time baseline; `README.md` describes the game as it is for players; `ROADMAP.md` records what each round of work did.
 
 ## Rules
 
 - Keep the game playable at every step, and keep old saves working (migrate them, never drop them). A change to the save's fields bumps `VERSION` in `src/save.js` and adds a step to `MIGRATE`, with a test.
 - Content (aircraft, upgrades, missions, islands, weather) is plain data in `src/data/`, each module with a `VERSION`. Change numbers there, not in the code, and keep `src/data/validate.js` checking whatever you add.
 - Physics gives the same result at any frame rate. Every change to the flight model comes with a flight test.
-- Shaders are written in TSL (three.js's node language), so the same code runs on WebGPU and WebGL2. Check both.
+- Shaders are written in TSL (three.js's node language), for WebGPU. There is no WebGL fallback.
 - No runtime dependencies on other sites (the fonts are the one exception). A future backend is opt-in: the game must work fully offline without it.
 - World generation is deterministic across browsers: anything that affects geography, IDs, placement or physics uses integer hashing and the project's own maths, not `Math.sin`/`exp`/`pow`, and never GPU-computed heights. Libraries are vendored from npm into `vendor/` (three.js add-ons in `vendor/addons/`, imported as `three/addons/…`; see `vendor/addons/README.md`). Assets live in `assets/` and are made here (Blender, scripts), not downloaded; list each in `assets/manifest.json` with a version, and keep the procedural model as the fallback when it fails to load.
-- Graphics scale from *Balanced* (phones) to *High* (desktops). Measure (Frame stats, `?stats`) before adding an expensive effect, and give it a quality tier.
+- Graphics have four tiers, *Low* (phones) to *Ultra*, in `src/data/graphics.js`, asked for through `src/render/tier.js` only (`tier`, `draw`, `tierOf`), never from `save.gfx`. The other tables in `src/data/` keep two entries, `high` and `balanced` (Low): the headset game copies them. Measure (Frame stats, `?stats`, which shows the GPU's time) before adding an expensive effect, and give it a tier.
 - When you add a module or an asset the game needs offline, add it to `sw.js` (CORE for modules; assets may be cached at runtime) and bump `CACHE`. The tests check that every module is listed.
 - Write the README for players (what the game does and how to play it), and the ROADMAP for what changed.
 - Other modules can read a module's `export let` variables but not assign them: give them setters.
@@ -21,15 +21,15 @@ Playwright is not in the repo. Point Node at an installed copy whose browsers ar
 
 ```
 export NODE_PATH="C:/Users/samps/AppData/Local/skyrunner-tools/node_modules"   # Playwright 1.66 (browsers: npx playwright install chromium chromium-headless-shell)
-node tests/flight.test.js            # the flight model, game logic, saves, assets, add-ons, headless (SwiftShader), ~5 minutes; all must pass
+node tests/flight.test.js            # the flight model, game logic, saves, assets, add-ons, headless, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
 node tests/shots.js <outDir>         # screenshots of fixed scenes on the real GPU (installed Chrome, WebGPU)
-node tests/shots.js <outDir> --webgl # the same on the WebGL2 fallback
-node tests/perf.js [--webgl]         # real-time frame times, draw calls and triangles on the real GPU (docs/PERFORMANCE.md)
+node tests/shots.js <outDir> --gfx=low # the same on another tier (low, medium, high, ultra)
+node tests/perf.js                   # real-time frame and GPU times, draw calls and triangles on the real GPU (docs/PERFORMANCE.md)
 ```
 
 The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose header lists the npm tools it needs (install them outside the repo).
 
-`tests/shots.js` holds the render loop and steps it with fixed frames, so its shots are repeatable. Open the PNGs and look at them: a change to how the game looks is not done until the shots show it working on both backends with no page errors. Add a scene there when you add something worth seeing. `window.__sky` exposes the game's state and functions to the tests; extend it rather than reaching into modules some other way. `window.__sky.ready` resolves once the loading screen is done (required assets in, failed or late). The tests hold `requestAnimationFrame`, so give every `waitForFunction` on a game page `polling: <ms>`: Playwright's default re-checks on animation frames and never re-checks there.
+`tests/shots.js` holds the render loop and steps it with fixed frames, so its shots are repeatable. Open the PNGs and look at them: a change to how the game looks is not done until the shots show it working on the tiers it touches with no page errors. Add a scene there when you add something worth seeing. `window.__sky` exposes the game's state and functions to the tests; extend it rather than reaching into modules some other way. `window.__sky.ready` resolves once the loading screen is done (required assets in, failed or late). The tests hold `requestAnimationFrame`, so give every `waitForFunction` on a game page `polling: <ms>`: Playwright's default re-checks on animation frames and never re-checks there.
 
 ## Layout
 

@@ -3,7 +3,7 @@
 // sees the curve; the drawing adds it. Every node material's vertices drop d²/2R below the flat frame, d metres
 // (beyond CURVE.start) from the camera across the ground, along the frame's up: the sea and the far terrain fall
 // away to a horizon. Done in view space after the model-view transform, so it applies to every mesh, instance,
-// sprite and shadow alike, on WebGPU and WebGL2. main.js turns it on for the main view only (curveOn / curveOff):
+// sprite and shadow alike. main.js turns it on for the main view only (curveOn / curveOff):
 // the shore map and the hangar's views stay flat. A material can opt out with material.userData.flat = true.
 import * as THREE from "three";
 import { cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, length, max, positionView, uniform, vec4 } from "three/tsl";

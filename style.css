@@ -73,6 +73,8 @@ body.hudmore #more{display:flex}
 .lab{display:none;position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font:700 11px/1 Barlow,sans-serif;white-space:nowrap;text-shadow:var(--sh);pointer-events:none;color:#fff}
 body.learn .lab{display:block}
 body.editing .lab{display:none!important}
+/* a mouse and keyboard, until the screen is touched (ui/input.js): the stick's ring shows only while dragged, the yaw bar not at all */
+body.mouse:not(.editing) #ring:not(.live){opacity:0}body.mouse:not(.editing) #rud{visibility:hidden}body.mouse:not(.editing) .lab{display:none}
 #pad{position:fixed;right:0;bottom:0;width:50%;height:48%;pointer-events:auto;touch-action:none}
 body.swap #pad{right:auto;left:0}
 #ring{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:radial-gradient(rgba(9,27,44,.18),rgba(9,27,44,0) 70%);opacity:.55;transition:opacity .25s;pointer-events:none}
@@ -237,6 +239,8 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 #harea{margin-top:10px}}
 .flight{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}
 .best{color:var(--gold);font-weight:700}
+/* one choice out of a few, side by side (the Graphics settings) */
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;padding:8px 12px;background:rgba(255,255,255,.1);font-size:15px}.seg button.sel{background:var(--gold);color:var(--navy)}
 .sec{margin:14px 0 6px;font:17px "Russo One",sans-serif}
 .jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
 .job{background:rgba(255,255,255,.08);border:2px solid transparent;padding:7px 10px;text-align:left;font:14px/1.3 Barlow,sans-serif;display:flex;flex-direction:column;justify-content:center}

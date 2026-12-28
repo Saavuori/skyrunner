@@ -26,15 +26,15 @@ import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
 import { cleanBases, newBases } from "./bases.js";
 
-export const VERSION = 12, SLOTS = 3;
+export const VERSION = 13, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`, freeKey = n => `skyrunner-v2-free${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
 export const INPUT = { sens: 1, expo: 0.6, dead: 0, padDead: 0.12, tilt: false, tiltCal: null, tiltSens: 1, haptics: true, layout: {} };
 // The graphics effects (render/post.js): each null to follow the Graphics setting's tier, or the player's own choice
-// (aa: "traa", "smaa", "fxaa" or "off"; the others true or false)
-export const FX = { aa: null, ao: null, bloom: null, lens: null, clouds: null };
-// a new game; invert, profile, hand, input, camera, fx (and gfx, renderer, stats and dev, which the game adds when it
+// (aa: "traa", "smaa", "fxaa" or "off"; ao, bloom, lens and clouds true or false; shadows, trees and grass a tier)
+export const FX = { aa: null, ao: null, bloom: null, lens: null, clouds: null, shadows: null, trees: null, grass: null };
+// a new game; invert, profile, hand, input, camera, fx (and gfx, gfxAuto, fps, beams, stats and dev, which the game adds when it
 // first needs them: missing means the default) are settings. `assist` (versions 1 and 2) is now the control profile:
 // see withAssist()
 // Places are stable IDs (world/ids.js): at is the strip the plane stands on, visited every strip landed on (in the
@@ -49,7 +49,7 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null, clouds: null };
 // Airstrips (src/bases.js, version 10): bases, the strips owned by their strip IDs, each with its upgrades' IDs (Home
 // Key from the start); home, the home base's strip ID; moves, the repositions made (fast travel between owned strips).
 export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], finds: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, ...newBases(), best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
-export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "renderer", "stats", "fx", "dev"];
+export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "gfxAuto", "fps", "beams", "stats", "fx", "dev"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
 const profileOf = assist => assist === false ? "pilot" : "arcade";
@@ -60,13 +60,23 @@ export function withAssist(s) {
     Object.defineProperty(s, "assist", { configurable: true, enumerable: false, get() { return s.profile === "arcade"; }, set(v) { s.profile = v ? "arcade" : s.profile === "arcade" || !PROFILES[s.profile] ? "pilot" : s.profile; } });
     return s;
 }
-// the settings stored beside the slots (versions before 3 had assist instead of profile; before 4, no fx)
+// version 13's Graphics settings: gfx is "auto" or a tier (src/data/graphics.js). Balanced is now Low; High is now Auto,
+// which starts from High (gfxAuto.tier) until its test has run. The WebGL renderer is gone, and its setting with it.
+function newGraphics(p) {
+    if (p.gfx === "balanced") p.gfx = "low";
+    else if (p.gfx === "high") { p.gfx = "auto"; p.gfxAuto = { tier: "high" }; }
+    delete p.renderer;
+    return p;
+}
+// the settings stored beside the slots (versions before 3 had assist instead of profile; before 4, no fx; before 13,
+// other graphics settings)
 export function migratePrefs(p) {
     if (!(p.version >= 3)) {
         if ("assist" in p) { if (!p.profile) p.profile = profileOf(p.assist); delete p.assist; }
         p.version = 3;
     }
     if (p.version === 3) { p.fx = Object.assign({}, FX, p.fx && typeof p.fx === "object" ? p.fx : {}); p.version = 4; }
+    if (p.version < 13) { newGraphics(p); p.fx = Object.assign({}, FX, p.fx); p.version = 13; }
     return p;
 }
 // settings filled in from the defaults (a newer field missing from an older device's settings)
@@ -173,6 +183,9 @@ export const MIGRATE = {
     // 11 → 12: the authored islands' hidden things (src/finds.js): none found yet. (Word of the islands themselves comes
     // as a lead when the save is read: src/discovery.js settle.) Nothing else changes.
     11: s => Object.assign(s, { finds: [], version: 12 }),
+    // 12 → 13: the Graphics settings change (migratePrefs() gives them); a slot's game is unchanged, but for the renderer
+    // that a version-1 save still carries
+    12: s => { delete s.renderer; s.version = 13; return s; },
 };
 // (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
 const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
@@ -264,7 +277,7 @@ export function saveStore(store, { key = slotKey, seed = null } = {}) {
         // the first start with slots: move a version-1 save, if there is one, into slot 1, and its settings out of it
         prefs = { version: VERSION, slot: 0 };
         const v1 = get(V1_KEY), old = parse(v1);
-        if (old) { Object.assign(prefs, settings(old)); set(slotKey(0), JSON.stringify(game(old))); }
+        if (old) { newGraphics(Object.assign(prefs, settings(old))); set(slotKey(0), JSON.stringify(game(old))); }
         else if (v1 != null) set(slotKey(0) + ".bad", v1);
         set(PREFS_KEY, JSON.stringify(prefs));
     }

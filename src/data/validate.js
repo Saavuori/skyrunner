@@ -29,8 +29,9 @@ import * as creatures from "./creatures.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
 import * as sightshapes from "./sightshapes.js";
+import * as graphics from "./graphics.js";
 
-export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode };
+export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -957,6 +958,31 @@ export function validateContent(C = CONTENT) {
             for (const k of ["where", "deep"]) if (L[k] && !(L[k][0] < L[k][1])) bad(`${w}.${k}`, "must rise");
         }
         if (!(G.DRAW.lod[0] < G.DRAW.lod[1] && G.DRAW.lod[1] < G.DRAW.far.balanced && G.DRAW.far.balanced <= G.DRAW.far.high)) bad("sights.DRAW", "distances must rise");
+    }
+
+    // the graphics tiers: each complete, none lighter than the one below it, and what a tier changes is in the table it changes
+    {
+        const G = C.graphics, D = G.DRAW, tables = { scenery: C.scenery.TIERS, biomes: C.biomes.TIERS, groundcover: C.groundcover.TIERS, creatures: C.creatures.TIERS, epic: C.epic.TIERS, surfaces: C.surfaces.TIERS, terrain: C.terrain.TIERS, sights: C.sights.DRAW.far };
+        let below = null;
+        for (const t of G.TIERS) {
+            const w = `graphics.DRAW.${t}`, d = D[t]; str(`graphics.NAMES.${t}`, G.NAMES[t]); num(`graphics.AUTO.cost.${t}`, G.AUTO.cost[t], 0.05, 10); num(`graphics.AUTO.work.${t}`, G.AUTO.work[t], 0.05, 10);
+            if (!["high", "balanced"].includes(G.BASE[t])) bad(`graphics.BASE.${t}`, "must be high or balanced");
+            if (!d || !G.OVER[t]) { bad(w, "missing"); continue; }
+            num(`${w}.pixels`, d.pixels, 1, 3); int(`${w}.walk`, d.walk, 8, 80); int(`${w}.march`, d.march, 40, 400); num(`${w}.rain`, d.rain, 0.1, 1);
+            if (![1024, 2048, 4096].includes(d.shadow)) bad(`${w}.shadow`, "must be 1024, 2048 or 4096");
+            if (!["traa", "smaa", "fxaa", "off"].includes(d.aa)) bad(`${w}.aa`, "is not a kind of smoothing");
+            for (const k of ["cascades", "waves", "puffs", "sister", "ao", "bloom", "lens", "clouds"]) if (typeof d[k] !== "boolean") bad(`${w}.${k}`, "must be true or false");
+            if (below && (d.shadow < D[below].shadow || G.AUTO.cost[t] <= G.AUTO.cost[below])) bad(w, `must not be lighter than ${below}`);
+            for (const [k, v] of Object.entries(G.OVER[t])) {
+                const base = tables[k] && tables[k][G.BASE[t]], o = `graphics.OVER.${t}.${k}`;
+                if (base === undefined) { bad(o, "is not a table of tiers"); continue; }
+                if (typeof v === "object") for (const q in v) { if (typeof v[q] !== typeof base[q]) bad(`${o}.${q}`, "is not in the table"); } else num(o, v, base, 4 * base);
+            }
+            below = t;
+        }
+        if (!G.FPS.includes(G.FPS_DEFAULT)) bad("graphics.FPS_DEFAULT", "must be one of FPS");
+        if (!(G.ADAPT.free < G.ADAPT.full)) bad("graphics.ADAPT", "free must be under full, or the resolution would swing");
+        num("graphics.AUTO.share", G.AUTO.share, 0.1, 1); num("graphics.AUTO.cpu", G.AUTO.cpu, 0.1, 1); num("graphics.AUTO.pixels", G.AUTO.pixels, 0, 1);
     }
 
     // which game this is, and a line for each aircraft in free flying's chooser

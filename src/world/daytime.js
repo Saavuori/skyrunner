@@ -16,6 +16,7 @@ import { ac, rainGain } from "../audio.js";
 import { st, wind, windV } from "../flight/physics.js";
 import { cloudLift, slopeLift } from "../flight/lift.js";
 import { state } from "../game.js";
+import { draw } from "../render/tier.js";
 
 // ---------- time of day ----------
 // The clock runs twelve times faster than real time in the air (an hour every five minutes) and moves on while you
@@ -170,7 +171,7 @@ export function weatherFrame(dt, tt) {
     if (rain.visible) {
         rainMat.uniforms.uCam.value.copy(camera.position); rainMat.uniforms.uTime.value = tt;
         rainMat.uniforms.uRel.value.set(windV.x - st.vel.x, -9 - st.vel.y, windV.z - st.vel.z);
-        rain.geometry.setDrawRange(0, save.gfx === "high" ? RAIN_N * 2 : RAIN_N);
+        rain.geometry.setDrawRange(0, RAIN_N * 2 * draw().rain);
     }
     if (rainGain) rainGain.gain.setTargetAtTime(state === "fly" ? 0.09 * k : 0, ac.currentTime, 0.3);
 }

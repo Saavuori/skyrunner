@@ -1,13 +1,16 @@
 import { $ } from "../util.js";
 import { save } from "../progress.js";
-import { renderer, usingWebGPU } from "../render/graphics.js";
+import { renderer } from "../render/graphics.js";
+import { GPU } from "../render/gputime.js";
+import { tier } from "../render/tier.js";
+import { NAMES } from "../data/graphics.js";
 import { streamInfo } from "../world/stream.js";
 import { atHome, frameNo } from "../world/origin.js";
 
 // ---------- frame stats: a small readout for measuring the game on real phones ----------
 // Each second it shows the frame rate, the average and worst time between frames, how long the game's own
-// code took per frame (simulation plus handing the frame to the GPU), draw calls and triangles in the last
-// frame, the render scale and size, and which renderer is in use; then the streamed terrain (world/stream.js): tiles
+// code took per frame (simulation plus handing the frame to the GPU), how long the GPU took to draw it, draw calls and triangles in the last
+// frame, the render scale and size, and the graphics tier; then the streamed terrain (world/stream.js): tiles
 // drawn (in view), queued and being made, made and kept, cache hits, tiles dropped unmade or thrown away made, the
 // tiles' memory, how they are made, the average and worst time to make a tile at each level, and the frame in use.
 // Turned on in the menus or with ?stats.
@@ -25,8 +28,8 @@ export function statsFrame(now, cpuMs) {
     if (W.t < 1000 || !W.n) return;
     const r = renderer.info.render, c = renderer.domElement;
     el.textContent = `${Math.round(W.n * 1000 / W.t)} fps · ${(W.sum / W.n).toFixed(1)} ms avg · ${W.worst.toFixed(0)} ms worst\n`
-        + `game ${(W.cpu / W.n).toFixed(1)} ms · ${r.drawCalls} draws · ${Math.round(r.triangles / 1000)}k tris\n`
-        + `${usingWebGPU ? "WebGPU" : "WebGL2"} · ${c.width}×${c.height} · scale ${renderer.getPixelRatio().toFixed(2)} · ${save.gfx === "high" ? "high" : "balanced"}`
+        + `game ${(W.cpu / W.n).toFixed(1)} ms · GPU ${GPU.ms === null ? "?" : GPU.ms.toFixed(1)} ms · ${r.drawCalls} draws · ${Math.round(r.triangles / 1000)}k tris\n`
+        + `${c.width}×${c.height} · scale ${renderer.getPixelRatio().toFixed(2)} · ${NAMES[tier()]}${save.gfx === "auto" ? " (auto)" : ""}`
         + streamText();
     W.n = W.sum = W.worst = W.cpu = W.t = 0;
 }

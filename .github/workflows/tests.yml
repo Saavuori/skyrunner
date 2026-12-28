@@ -33,8 +33,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm install --no-save --no-audit --no-fund playwright@1.66
           npx playwright install --with-deps chromium chromium-headless-shell
-      - name: A Vulkan driver, without which the WebGPU page has no canvas on a computer with no graphics card
-        if: ${{ matrix.part == 7 }}
+      - name: A Vulkan driver, without which WebGPU has no canvas on a computer with no graphics card
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers
       - name: The flight model, the game's rules, saves and assets
         run: node tests/flight.test.js --part ${{ matrix.part }}/7 --out "$RUNNER_TEMP/part-${{ matrix.part }}.json"

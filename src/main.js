@@ -59,7 +59,9 @@ import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
 import { STEP, drawnPose, gameTick, remapPose, snapPose, stepAcc } from "./tick.js";
 import { hud } from "./ui/hud.js";
 import { REC, endReplay, recTick, replayFrame, rp, shiftRec, startReplay } from "./replay.js";
-import { AQ, adaptQuality, applyGfx } from "./render/quality.js";
+import { AQ, AT, adaptQuality, applyGfx, autoFrame, autoWanted, pickTier } from "./render/quality.js";
+import { GPU, gpuBegin, gpuEnd } from "./render/gputime.js";
+import { changeTier } from "./ui/settings.js";
 import { statsFrame } from "./ui/stats.js";
 import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
 import * as meet from "./meet.js";
@@ -99,6 +101,7 @@ import { FAMILIES } from "./data/biomes.js";
 import { noiseBurst, seaSound, useContext } from "./audio.js";
 import "./ui/map.js";
 import { flyNow, openFly, starts, syncPicker } from "./ui/freefly.js";
+import { tier, tierOf } from "./render/tier.js";
 
 // ---------- render loop ----------
 export { camF };
@@ -157,7 +160,7 @@ const showAuthored = hid => { if (hid) for (const o of hid) o.visible = true; };
 // how far the view reaches: to where the haze hides all, at least 30 km, at most the tier's streamed view; the haze
 // is never so thin that the end of that view shows (1 − e^−(2.15)² ≈ 99% haze there)
 function farView() {
-    const T = STREAM_TIERS[save.gfx] || STREAM_TIERS.balanced, reach = STREAM.on ? T.view : 30000;
+    const T = tierOf(STREAM_TIERS, "terrain"), reach = STREAM.on ? T.view : 30000;
     fogDensity.value = Math.max(fogDensity.value, 2.15 / reach);
     const far = clamp(2.3 / fogDensity.value, 30000, reach);
     if (Math.abs(far - camera.far) > camera.far * 0.02) { camera.far = far; camera.updateProjectionMatrix(); }
@@ -250,8 +253,11 @@ function waterFrame(dt) {
 }
 function frame(now) {
     const t0 = performance.now();
+    gpuBegin();
     frame0(now);
+    gpuEnd();
     const cpu = performance.now() - t0;
+    autoTest(cpu);
     statsFrame(now, cpu);
     if (PERF.log) { const r = renderer.info.render; PERF.log.push(now, cpu, PERF.draw, r.drawCalls, r.triangles, renderer.getPixelRatio()); }
 }
@@ -269,9 +275,17 @@ function groundWait(now) {
     if ($("veil").classList.toggle("wait", on)) $("veilTxt").textContent = ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
     return on;
 }
+// Auto's test (render/quality.js), behind the menu or the pause card, once the view is all there
+function autoTest(cpu) {
+    if ((state !== "menu" && state !== "paused") || !autoWanted() || $("pLoad").classList.contains("on") || sceneryState().pending) return;
+    const r = autoFrame(Math.min(0.25, (performance.now() - autoT) / 1000), cpu); autoT = performance.now();
+    if (r) changeTier(() => { save.gfxAuto = r; });
+}
+let autoT = 0;
 function frame0(now) {
     fitView();
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // (never backwards: the tests' clock can be ahead of the browser's)
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     pollInput(dt);
     // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
     if (atlasOn()) return;
@@ -351,7 +365,7 @@ function frame0(now) {
         beams[0].position.set(rw.x - Lx * h, 700, rw.z - Lz * h); beams[1].position.set(rw.x + Lx * h, 700, rw.z + Lz * h);
         // the beams mark a strip the pilot has seen: none over a place known only by rumour (src/discovery.js)
         const seen = level(save, t.id) >= SIGHTED;
-        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen; });
+        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen && save.beams !== false; });
         placeGuide(t, appr.s);
         guideMat.uniforms.uTime.value = tt;
         guideMat.uniforms.uScale.value = rwGlowMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];
@@ -449,7 +463,7 @@ window.__sky = {
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, line: lineNow, lineStep: () => waterFrame(0), frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
     // free flying (src/mode.js): whether it is on, and its chooser
     FREE, free: { starts, flyNow, open: openFly, sync: syncPicker },
-    AQ, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+    AQ, AT, GPU, tier, tierOf, pickTier, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),
@@ -485,7 +499,7 @@ window.__sky.world = {
     // the home islands' undergrowth (world/scatter.js scatterUnder, drawn by world/biomeflora.js) and the streamed plants' state
     under: biomeFloraHomeItems, flora: BF,
     sights: { ...sights, SL, info: sightsInfo, ready: sightsReady },
-    follow: followOrigin, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
+    follow: followOrigin, home: atHome, sea, floor, info: streamInfo, idle: streamIdle, tiles: drawnTiles, tileArrays, reset: resetStream, debug: setStreamDebug, on: setStreamOn, workers: setStreamWorkers, ST: STREAM, curveU, dropAt, CURVE,
     // the point km along the great circle from Home Key leaving on a bearing of deg degrees (0 north, 90 east)
     along(km, deg) {
         const F = homeFrame, t = km * 1000 / RADIUS, b = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);

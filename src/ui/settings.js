@@ -1,9 +1,11 @@
 import { $, clamp } from "../util.js";
 import { FREE, devMode, persist, save } from "../progress.js";
 import { PROFILES } from "../data/profiles.js";
-import { WANT_WEBGL, usingWebGPU } from "../render/graphics.js";
-import { applyGfx } from "../render/quality.js";
-import { AA_KINDS, applyPost, fxNow } from "../render/post.js";
+import { FPS, FPS_DEFAULT, NAMES, PARTS, TIERS } from "../data/graphics.js";
+import { mainTier, tier } from "../render/tier.js";
+import { GPU } from "../render/gputime.js";
+import { applyGfx, askAuto, autoWanted, wantedFps } from "../render/quality.js";
+import { AA_KINDS, FX, applyPost, fxNow } from "../render/post.js";
 import { statsOn } from "./stats.js";
 import { land } from "../world/jobs.js";
 import { refreshLand } from "../world/airfield.js";
@@ -62,16 +64,46 @@ function render() {
             <div class="padmap">${map.map(([b, w]) => `<div><b>${b}</b><span>${w}</span></div>`).join("")}</div>
             <p class="note">The gamepad uses the same curve and sensitivity as the stick, with its own dead zone (Controls).</p>`;
     } else {
-        body = `<div class="row">${btn("sGfx", `Graphics: ${save.gfx === "high" ? "High" : "Balanced"}`)}${btn("sStat", `Frame stats: ${onOff(statsOn())}`)}${btn("sRen", `Renderer: ${usingWebGPU ? "WebGPU" : WANT_WEBGL ? "WebGL" : "WebGL (no WebGPU here)"}`, "alt", !usingWebGPU && !WANT_WEBGL ? "disabled" : "")}</div>
-            <p class="note">High draws more trees, sharper shadows and more clouds. Balanced suits phones. Switching the renderer restarts the game.</p>
+        const own = [...FX, ...PARTS].some(k => save.fx[k] != null), T = NAMES[mainTier()], fps = FPS.includes(save.fps) ? save.fps : FPS_DEFAULT;
+        body = `<h3 class="sec">Quality${own ? `: custom, based on ${T}` : ""}</h3>
+            ${seg("tier", ["auto", ...TIERS].map(t => [t, NAMES[t]]), save.gfx)}
+            <p class="note">${save.gfx === "auto" ? autoText() : TIER_TEXT[save.gfx]}</p>
+            <h3 class="sec">Frame rate to hold</h3>
+            ${seg("fps", FPS.map(f => [f, f ? String(f) : "Screen’s own"]), fps)}
+            <p class="note">When the graphics card can't keep this up, the picture is drawn with fewer pixels until it can. <span id="sCost">${costText()}</span></p>
+            <div class="row">${btn("sBeams", `Island light beams: ${onOff(save.beams !== false)}`)}${btn("sStat", `Frame stats: ${onOff(statsOn())}`)}</div>
+            <details class="how" id="sAdv"${advanced ? " open" : ""}><summary>Change single effects</summary>
+            <div class="row">${partBtn("shadows", "Shadows")}${partBtn("trees", "Trees")}${partBtn("grass", "Grass")}</div>
             <div class="row">${fxBtn("aa", "Smoothing")}${fxBtn("ao", "Contact shadows")}${fxBtn("bloom", "Glow")}${fxBtn("lens", "Lens")}${fxBtn("clouds", "3D clouds")}</div>
-            <p class="note">Each effect follows the Graphics setting until you change it (tap through to "auto" to follow it again). Smoothing: TAA is the sharpest in motion, SMAA and FXAA are cheaper. Contact shadows darken creases and the ground under the plane (slow on the WebGL renderer, so off there unless you switch them on), Glow makes lights and the sun bloom, Lens adds a vignette and the sun's glare. 3D clouds draws the cumulus as volumes, lit through (WebGPU only: on the WebGL renderer the clouds stay as they are on Balanced).</p>`;
+            ${own ? `<div class="row">${btn("sFxReset", `Follow ${save.gfx === "auto" ? "Auto" : T} again`, "alt small")}</div>` : ""}
+            <p class="note">Each one follows the quality above until you change it; tap through to "auto" to follow it again. Smoothing: TAA is the smoothest in motion, SMAA and FXAA are cheaper. Contact shadows darken creases and the ground under the plane. Glow makes lights and the sun bloom. Lens adds darker corners and the sun's glare. 3D clouds draws the clouds as volumes the light passes through.</p></details>`;
     }
     $("setCard").innerHTML = `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button data-stab="${id}" role="tab" class="${tab === id ? "sel" : ""}">${l}</button>`).join("")}</div>
         <div id="sbody">${body}${note ? `<p class="note warn">${note}</p>` : ""}</div>
         <div id="sfoot"><button class="main" id="sBack">Done</button></div>`;
     if (tab === "controls") drawCurve();
 }
+// ---------- the Graphics tab ----------
+let advanced = false;
+const seg = (id, opts, now) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-${id}="${v}" aria-pressed="${v === now}" class="${v === now ? "sel" : ""}">${l}</button>`).join("")}</div>`;
+const TIER_TEXT = {
+    low: "For phones and built-in graphics: fewer trees, one shadow map, simple clouds and a flat sea.",
+    medium: "What High draws, with fewer trees and less grass, softer shadows and coarser clouds. For older graphics cards.",
+    high: "Trees, grass, moving waves, 3D clouds and shadows out to 2.5 km.",
+    ultra: "Full tree models and grass half as far again, and the sharpest shadows. For fast graphics cards.",
+};
+function autoText() {
+    const A = save.gfxAuto, test = ` <button class="alt small" id="sTest"${autoWanted() ? " disabled" : ""}>${autoWanted() ? "Testing…" : "Test again"}</button>`;
+    return `Drawing on ${NAMES[mainTier()]}, ${A && "ms" in A ? "picked by a test of this device" : "until this device has been tested"}.${test}`;
+}
+const costText = () => GPU.ms === null ? "" : `This view takes it ${GPU.ms.toFixed(1)} ms of the ${(1000 / wantedFps()).toFixed(1)} ms there are for a frame.`;
+setInterval(() => { const el = $("sCost"); if (el && $("pSettings").classList.contains("on")) el.textContent = costText(); }, 1000);
+// the graphics have changed in a way that the land is built for: fn makes the change
+export function changeTier(fn) {
+    fn(); persist(); applyGfx(); if (land.length) refreshLand(true); syncToggles();
+    if (tab === "gfx" && $("pSettings").classList.contains("on")) render();
+}
+const partBtn = (k, label) => `<button id="sPart_${k}" class="alt">${label}: ${NAMES[tier(k)]}${save.fx[k] == null ? " (auto)" : ""}</button>`;
 // a graphics effect's button: its value now, and "(auto)" while it follows the Graphics setting
 const AA_NAMES = { traa: "TAA", smaa: "SMAA", fxaa: "FXAA", off: "off" };
 function fxBtn(k, label) {
@@ -97,6 +129,8 @@ $("setCard").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
     const ds = b.dataset, I = save.input;
     if (ds.stab) { tab = ds.stab; note = ""; return render(); }
+    if (ds.tier) return changeTier(() => { save.gfx = ds.tier; });
+    if (ds.fps) return set(() => { save.fps = +ds.fps; });
     if (ds.profile) return set(() => { save.profile = ds.profile; });
     switch (b.id) {
         case "sBack": return close();
@@ -113,14 +147,17 @@ $("setCard").addEventListener("click", async e => {
         }
         case "sCal": { const c = calibrateTilt(); note = c ? "Calibrated: the way you hold it now is level flight." : "No tilt readings yet: move the device a little and try again."; return set(() => { if (c) I.tiltCal = c; }); }
         case "sHap": return set(() => { I.haptics = !I.haptics; if (I.haptics && hapticsOn()) navigator.vibrate(30); });
-        case "sGfx": return set(() => { save.gfx = save.gfx === "high" ? "balanced" : "high"; applyGfx(); if (land.length) refreshLand(true); });
+        case "sTest": askAuto(); return render();
+        case "sBeams": return set(() => { save.beams = save.beams === false; });
+        case "sFxReset": return changeTier(() => { for (const k in save.fx) save.fx[k] = null; });
+        case "sPart_shadows": case "sPart_trees": case "sPart_grass": { const k = b.id.slice(6); return changeTier(() => { save.fx[k] = cycle(TIERS, save.fx[k]); }); }
         case "sStat": return set(() => { save.stats = !statsOn(); });
         case "sDev": return set(() => { save.dev = !devMode(); });
         case "sFx_aa": return set(() => { save.fx.aa = cycle(AA_KINDS, save.fx.aa); applyPost(); });
         case "sFx_ao": case "sFx_bloom": case "sFx_lens": case "sFx_clouds": { const k = b.id.slice(4); return set(() => { save.fx[k] = cycle([true, false], save.fx[k]); applyPost(); }); }
-        case "sRen": save.renderer = usingWebGPU ? "webgl" : "webgpu"; persist(); return location.replace(location.pathname);
     }
 });
+$("setCard").addEventListener("toggle", e => { if (e.target.id === "sAdv") advanced = e.target.open; }, true);
 const SLIDERS = { sSens: "sens", sExpo: "expo", sDead: "dead", sPadDead: "padDead", sTiltSens: "tiltSens" };
 $("setCard").addEventListener("input", e => {
     const k = SLIDERS[e.target.id]; if (!k) return;

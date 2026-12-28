@@ -5,7 +5,7 @@ The direction: somewhere between a polished arcade game and a light bush-flying 
 Rules for every step:
 
 - Keep a playable game at every stage, and keep old saves working.
-- Graphics scale from *Balanced* on phones to *High* on desktops; measure before adding an expensive effect.
+- Graphics scale from *Low* on phones to *Ultra* on fast desktops; measure before adding an expensive effect.
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
@@ -20,6 +20,16 @@ Much of the "next level" list is already in the game:
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
+
+## WebGPU only, and new graphics settings (28 December 2026)
+
+Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as it can. The look itself starts to change in step 2.
+
+- The game draws with WebGPU only. The renderer setting and `?webgl` are gone. A browser without WebGPU gets a page that says which ones have it, with a button to export a saved game.
+- Graphics: *Low* (the old Balanced), *Medium* (fewer trees, less grass, coarser clouds), *High* (as before), *Ultra* (trees and grass further, sharper shadows, finer clouds), and *Auto*, which times the graphics card and the game behind the menu and picks. A frame rate to hold (30, 60, 120, the screen's own): the resolution moves to hold it, by the graphics card's own time. Shadows, trees and grass can each have their own tier.
+- Island light beams can be turned off. With a mouse the touch controls hide until the screen is touched.
+- Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
+- Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
 ## Scanned ground everywhere (28 December 2026)
 

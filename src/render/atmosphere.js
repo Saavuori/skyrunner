@@ -2,7 +2,7 @@
 // A physically based sky in the manner of Hillaire's ("A Scalable and Production Ready Sky and Atmosphere Rendering
 // Technique", 2020): Rayleigh scattering by the air (blue), Mie scattering by haze (white, bright round the sun) and
 // ozone absorption (which keeps the twilight sky blue), over a planet of the real size. Two look-up tables are worked
-// out here in plain JavaScript, so they are the same on WebGPU and WebGL 2 and cost the GPU one texture read:
+// out here in plain JavaScript, so they are the same on every computer and cost the GPU one texture read:
 //   - the transmittance: how much sunlight is left after crossing the air from a height at an angle (it colours the
 //     sun, its light and the clouds: white at noon, gold, then red at sunset);
 //   - the sky view: the sky's colour in every direction seen from the camera's height, by the angle from the sun's

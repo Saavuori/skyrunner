@@ -1,0 +1,62 @@
+// The graphics tiers: what each setting draws. The player picks Low, Medium, High or Ultra, or Auto, which tests the
+// computer and picks one (render/quality.js). render/tier.js reads all this; nothing else asks which tier is on.
+//
+// Every table of numbers elsewhere in src/data/ has two entries, "high" (a desktop) and "balanced" (a phone): the
+// headset game copies those tables, so their names stay. BASE says which of the two each tier starts from, and OVER
+// what a tier changes in them, by table: the numbers given replace the table's own.
+export const VERSION = 1;
+export const TIERS = ["low", "medium", "high", "ultra"];
+export const NAMES = { auto: "Auto", low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
+export const BASE = { low: "balanced", medium: "high", high: "high", ultra: "high" };
+// what the player can set by itself, whatever the tier (save.fx: null follows the tier)
+export const PARTS = ["shadows", "trees", "grass"];
+
+// What the renderer itself does:
+//   pixels    the most screen pixels drawn per CSS pixel, each way (a 4K screen at 200% has 2)
+//   shadow    the shadow maps' size; cascades: several maps out to 2.5 km, else one box round the aircraft
+//   waves     the sea's surface moves with its waves, else they only shade it
+//   puffs     every cloud drawn, else two of three; walk: how far a pixel may walk through a solid cloud
+//   march     the most steps of a ray through a volumetric cloud
+//   sister    the parked aircraft beside the strip; rain: the share of the drops
+//   aa, ao, bloom, lens, clouds   the effects after the scene is drawn (render/post.js)
+export const DRAW = {
+    low: { pixels: 1.3, shadow: 1024, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false },
+    medium: { pixels: 1.25, shadow: 1024, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, aa: "traa", ao: false, bloom: true, lens: true, clouds: true },
+    high: { pixels: 2, shadow: 2048, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true },
+    ultra: { pixels: 2, shadow: 4096, cascades: true, waves: true, puffs: true, walk: 40, march: 260, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true },
+};
+
+export const OVER = {
+    low: {}, high: {},
+    medium: {
+        scenery: { lod0: 65, mesh: 230, whole: 150, far: 6500, density: 0.8 },
+        biomes: { lod0: 50, mesh: 190, rocks: 500, under: 150 },
+        groundcover: { radius: 100, near: 18, max: 18000, lod0: 0 },
+        creatures: { skinned: 2, far: 2600 },
+        epic: { trees: { imp: 3800, full: 520, mesh: 165, density: 0.8 } },
+    },
+    ultra: {
+        scenery: { lod0: 150, mesh: 480, whole: 300, far: 10000, rocks: { lod0: 220, far: 3000 }, houses: { lod0: 300, far: 5000 } },
+        biomes: { lod0: 110, mesh: 380, rocks: 950, under: 300 },
+        groundcover: { radius: 200, near: 34, max: 60000, lod0: 32 },
+        creatures: { skinned: 4, far: 4200 },
+        epic: { trees: { full: 950, mesh: 330 } },
+        surfaces: { far: 2200 },
+        sights: 2000,
+    },
+};
+
+// The frame rates the player can aim for (0: the screen's own), and the one a new game has
+export const FPS = [30, 60, 120, 0], FPS_DEFAULT = 60;
+
+// The adaptive resolution (render/quality.js): the GPU may take `full` of a frame's time before the picture is drawn
+// smaller, and it is drawn larger again only if that would take less than `free` of it; never below `least` pixels
+// per CSS pixel; looked at every `every` seconds.
+export const ADAPT = { full: 0.95, free: 0.8, least: 0.7, down: 0.15, up: 0.1, every: 2 };
+
+// Auto's test, in the menu's view of the first start. frames: how many are timed, for at most `secs` seconds (at
+// least `few`), after `settle` seconds. cost: the GPU's time on each tier against High, and pixels: how much of it goes
+// with the number of pixels; work: the game's own time (the processor's) likewise (docs/PERFORMANCE.md). A tier fits if the
+// GPU would take less than `share` of a frame at the player's frame rate, and the game less than `cpu` of it: the rest is
+// for forests, rain and clouds the menu does not show.
+export const AUTO = { settle: 1.5, frames: 60, few: 8, secs: 5, share: 0.7, cpu: 0.8, pixels: 0.7, cost: { low: 0.35, medium: 0.8, high: 1, ultra: 1.4 }, work: { low: 0.55, medium: 0.85, high: 1, ultra: 1.2 } };

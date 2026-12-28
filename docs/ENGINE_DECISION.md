@@ -1,5 +1,7 @@
 # Engine decision
 
+(Since 28 December 2026 the game draws with WebGPU only; the WebGL 2 numbers and fallback below are history.)
+
 **Decision (Sky Runner 2.0, step 1a):** keep three.js r187 with `WebGPURenderer` (WebGPU, falling back to WebGL 2),
 as the game is built today. Don't start a Unity URP port now. Revisit when one of the conditions at the end is met.
 

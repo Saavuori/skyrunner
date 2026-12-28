@@ -148,7 +148,7 @@ function material(kit, m) {
 // a cut-out's alpha, kept as thick far away as near. The mipmaps average the alpha of the leaflets with the gaps
 // between them, so a few levels down none of a frond passes the 0.5 test any more and the palms go bare: the alpha is
 // scaled up by a quarter for every level down (Ben Golus's "anti-aliased alpha test"). The renderer copies this node
-// onto the node material it makes from the plain one, on WebGPU and WebGL2 alike.
+// onto the node material it makes from the plain one.
 export function keepCover(map, opacity = 1, mapNode = null) {
     const W = (map.image && (map.image.width || map.image.videoWidth)) || 1024, H = (map.image && map.image.height) || W;
     const t = mapNode || texture(map), p = uv(map.channel || 0).mul(vec2(W, H));

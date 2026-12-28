@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { attribute, cameraPosition, cameraViewMatrix, clamp, float, fract, int, length, luminance, max, mix, normalize, normalWorld, positionLocal, positionWorld, smoothstep, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { noise, smooth } from "../util.js";
-import { save } from "../progress.js";
 import { rwBlend } from "./islands.js";
 import { woodsAt } from "./epic.js";
 import { GROUND, GROUND_RULES, GROUND_SETS, SLOTS, STRIP_SETS, TIERS } from "../data/scenery.js";
 import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
 import { getAsset, listedAsset, wantAsset } from "../assets.js";
+import { tierOf } from "../render/tier.js";
 
 // ---------- the ground: the Blender texture sets (assets/env/textures) splatted by height, slope and moisture ----------
 // Each island's mesh carries, per vertex, how much of each of six slots (data/scenery.js SLOTS: sand, wet sand,
@@ -70,7 +70,7 @@ const CHOSEN = new Map();
 export async function groundTexId(set, map) {
     const id = texId(set, map);
     if (CHOSEN.has(id)) return CHOSEN.get(id);
-    const T = TIERS[save.gfx] || TIERS.balanced, small = T.ground.size <= 512 && await listedAsset(id + "_512");
+    const T = tierOf(TIERS, "scenery"), small = T.ground.size <= 512 && await listedAsset(id + "_512");
     if (!CHOSEN.has(id)) CHOSEN.set(id, small ? id + "_512" : id);
     return CHOSEN.get(id);
 }
@@ -88,7 +88,7 @@ export function wantGround() {
     return building = (async () => {
         try {
             ARR.state = "loading";
-            const sets = groundSets(), tier = TIERS[save.gfx] || TIERS.balanced, S = tier.ground.size, NS = Math.min(512, S);
+            const sets = groundSets(), tier = tierOf(TIERS, "scenery"), S = tier.ground.size, NS = Math.min(512, S);
             // the normal maps only where the tier draws them (not on Balanced: a phone needn't fetch them)
             const maps = await Promise.all(sets.map(s => Promise.all(["color", "orm", "normal"].map(m => m !== "normal" || tier.ground.normals ? wantTex(s, m) : null))));
             const macro = await wantAsset("env.tex.ground_macro");
@@ -129,7 +129,7 @@ const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
 // the splat material for an island type, at the graphics setting in use (one per type and setting, shared by islands)
 export function groundMaterial(type) {
     if (ARR.state !== "ready") return null;
-    const tier = TIERS[save.gfx] || TIERS.balanced, normals = tier.ground.normals && !!ARR.normal, two = tier.ground.twoScale;
+    const tier = tierOf(TIERS, "scenery"), normals = tier.ground.normals && !!ARR.normal, two = tier.ground.twoScale;
     const key = `${type}|${normals}|${two}`;
     if (ARR.mats.has(key)) return ARR.mats.get(key);
     const T = GROUND[type] || GROUND.tropical, tint = T.tint || {};

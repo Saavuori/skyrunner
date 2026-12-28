@@ -22,6 +22,7 @@ import { stripMaps } from "./ground.js";
 import { scanned, stripMaterial } from "./scanground.js";
 import { inLandLight } from "../render/landlight.js";
 import { epicIsles } from "./epic.js";
+import { draw } from "../render/tier.js";
 
 // the authored islands near enough to be built (world/epicland.js says which): refreshLand puts their strips up
 export const epicNear = new Set();
@@ -318,7 +319,7 @@ export function buildRunway(is, opts = {}) {
     }
     // a sister ship parked on the apron
     // a stock sister ship, so your upgraded plane stands out next to it
-    if (save.gfx === "high" && opts.sister !== false) {
+    if (draw().sister && opts.sister !== false) {
         // the aircraft's far model (plane/aircraft.js) once it has loaded, else a copy of the procedural one
         const id = AC[save.plane] ? save.plane : "runner";
         let pp = parkedCopy(id);

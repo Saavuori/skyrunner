@@ -12,7 +12,6 @@
 // Drawing code: Math is fine here.
 import * as THREE from "three";
 import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { seaU } from "../render/sea.js";
 import { wantAsset } from "../assets.js";
@@ -24,13 +23,13 @@ import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from ".
 import { WIND, keepCover, leafGlow, windAt } from "./envkit.js";
 import { groundAt } from "./jobs.js";
 import { frameNo } from "./origin.js";
+import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ?noenv (the tests' pages for other things) leaves the cover out, as it does the island scenery (world/scenery.js);
 // ?nocover only the cover
 const Q = typeof location !== "undefined" ? location.search : "";
 export const GC = { tier: "", T: null, cells: new Map(), frameNo: -1, dirty: false, on: !/[?&](noenv|nocover)\b/.test(Q), mesh: null, models: [], stats: { cells: 0, clumps: 0, made: 0, ms: 0, hidden: false, byMesh: {} }, at: { x: 1e9, y: 0, z: 1e9 }, seen: { x: 1e9, y: 0, z: 1e9 }, pending: true };
 const uR = uniform(95), uInner = uniform(50), uNear = uniform(20), uShare = uniform(0.3);
-const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
 const MODEL_OF = KIND_NAMES.map(k => KINDS[k].model || null);
 // the models the tier draws
 const tierModels = T => [...new Set(MODEL_OF.filter(m => m && (T.models === true || (Array.isArray(T.models) && T.models.includes(m)))))];
@@ -198,10 +197,10 @@ function makeMesh(g, mat, name, shadows) {
 // every mesh: the blades, then each model's full and decimated meshes
 const allMeshes = () => [GC.mesh, ...GC.models.flatMap(m => m.lods.map(l => l.mesh))].filter(Boolean);
 function setTier() {
-    const tier = tierOf();
+    const tier = tierNow("grass");
     if (GC.tier === tier) return;
     dropAll();
-    GC.tier = tier; GC.T = TIERS[tier];
+    GC.tier = tier; GC.T = tierOf(TIERS, "groundcover", "grass");
     const T = GC.T;
     uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share;
     const g = clumpGeometry(); instanceAttrs(g, 2048);
@@ -323,7 +322,13 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
         GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
         made++; if (off < T.radius) GC.dirty = true;
     }
-    for (const key of GC.cells.keys()) if (!keep.has(key)) GC.cells.delete(key);   // (out of the radius: nothing of it was showing)
+    // out of the radius of the whole way ahead, not only of its two ends: a cell off to the side leaves the far end's radius
+    // before it comes within the camera's, and would be made twice. (Nothing of those dropped was showing)
+    const wx = eye.x - cam.x, wz = eye.z - cam.z, w2 = wx * wx + wz * wz;
+    for (const [key, e] of GC.cells) if (!keep.has(key)) {
+        const t = w2 ? Math.max(0, Math.min(1, ((e.x - cam.x) * wx + (e.z - cam.z) * wz) / w2)) : 0;
+        if (Math.hypot(e.x - cam.x - wx * t, e.z - cam.z - wz * t) > reach + size) GC.cells.delete(key);
+    }
     if (tops.size > want.length * 2) for (const key of tops.keys()) if (!keep.has(key)) tops.delete(key);
     // refill the instances when the cells changed, or the camera moved on (the clumps nearer the edge are thinner)
     if (GC.dirty || Math.hypot(cam.x - GC.at.x, cam.y - GC.at.y, cam.z - GC.at.z) > 6) fill(cam);

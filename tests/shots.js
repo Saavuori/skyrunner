@@ -1,5 +1,5 @@
 // Screenshots of fixed scenes, rendered on the machine's real GPU, for checking how the game looks.
-//   node tests/shots.js [outDir] [--webgl] [--gfx=balanced] [--query=surfaces=old] [--size=1280x720] [--only=name,name]
+//   node tests/shots.js [outDir] [--gfx=low|medium|high|ultra] [--query=surfaces=old] [--size=1280x720] [--only=name,name]
 // Needs Playwright (with its full Chromium, which uses the GPU in headless mode). Writes one PNG per scene
 // and prints the renderer, adapter and any page errors. The render loop is held, as in flight.test.js, and
 // stepped by hand with fixed frame times, so every run renders the same frames.
@@ -13,7 +13,6 @@ const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
     ".jpg": "image/jpeg", ".webp": "image/webp", ".ktx2": "image/ktx2", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".wasm": "application/wasm", ".hdr": "application/octet-stream" };
 const args = process.argv.slice(2);
 const OUT = path.resolve(args.find(a => !a.startsWith("--")) || path.join(ROOT, "tests", "shots"));
-const WEBGL = args.includes("--webgl");
 const [W, H] = (args.find(a => a.startsWith("--size=")) || "--size=1280x720").slice(7).split("x").map(Number);
 const ONLY = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 
@@ -904,12 +903,12 @@ const SCENES = [
             const t = bank ? st.pos.clone().set(r, 0.7, 0.5).applyQuaternion(st.q) : st.pos.clone().set(0, 0, 0); st.pos.set(0, s.sea.height(t.x, z + t.z) + over - t.y, z); SH.frames(1);
         }
         SH.quiet(); } })),
-    { name: "137-sea-breeze-balanced", run: () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); SH.afloat({ wind: 6, wx: "fair", kt: 10, thr: 0.3, yaw: 2.2, secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.07, dist: 16 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.3; SH.frames(1); } SH.quiet(); s.save.gfx = "high"; s.applyGfx(); } },
+    { name: "137-sea-breeze-balanced", run: () => { const s = __sky; s.save.gfx = "low"; s.applyGfx(); SH.afloat({ wind: 6, wx: "fair", kt: 10, thr: 0.3, yaw: 2.2, secs: 6 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.6, pitch: 0.07, dist: 16 }); for (let i = 0; i < 40; i++) { s.st.thr = 0.3; SH.frames(1); } SH.quiet(); s.save.gfx = "high"; s.applyGfx(); } },
     // the meadow of 105 on Balanced (the phone setting): three kinds as models, the rest as blades, nearer. Last: it
-    // leaves the game on Balanced
-    { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    // (Low)
+    { name: "108-meadow-eye-balanced", run: async () => { const s = __sky; s.save.gfx = "low"; s.applyGfx(); s.world.debug(false); s.clock = 8.6; s.respawn(); s.setWeather("fair"); s.setWind(3, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.9, pitch: -0.02, dist: 9 }); SH.frames(30); SH.cover(); SH.quiet(); } },
     // the flowers drawn as blades on Balanced, close: their heads cut to shape (rays, cups, spikes), not squares
-    { name: "124-flowers-balanced-close", run: async () => { const s = __sky; s.save.gfx = "balanced"; s.applyGfx(); s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(2, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.2, dist: 4.5 }); SH.frames(30); SH.cover(); SH.quiet(); } },
+    { name: "124-flowers-balanced-close", run: async () => { const s = __sky; s.save.gfx = "low"; s.applyGfx(); s.world.debug(false); s.clock = 10; s.respawn(); s.setWeather("fair"); s.setWind(2, 1); const p = SH.spot("temperate", "open"); await SH.away(p.km, p.deg, 1.4, p.deg + 70, 50); await SH.plants(); SH.cover(); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.2, dist: 4.5 }); SH.frames(30); SH.cover(); SH.quiet(); } },
     // the scanned surfaces' test area (Home Key), from fixed spots: beach, forest edge and airfield at eye height, 100 ft
     // and 1,500 ft, at noon, with a low sun and under cloud. In pairs: --query=surfaces=old, then --query=surfaces=new
     { name: "area-beach-eye-noon", area: true, run: () => SH.area("beach", 1.7, 12, "fair") },
@@ -977,12 +976,12 @@ const SCENES = [
     await page.addInitScript(m => { window.__skyMode = m; }, mode);
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); else if (m.text().startsWith("sight ")) console.log(m.text()); });
-    // --gfx=balanced: the phone setting from the start (it fetches its own, smaller files)
-    const GFX = (args.find(a => a.startsWith("--gfx=")) || "").slice(6);
-    if (GFX) await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx: g })), GFX);
+    // --gfx=low, medium, high or ultra: that tier from the start (Low fetches its own, smaller files); High without it, never Auto
+    const GFX = (args.find(a => a.startsWith("--gfx=")) || "--gfx=high").slice(6);
+    await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })), GFX);
     await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
     // (--query=a&b: more of the game's switches on the page's address, to compare a scene with something off)
-    const QUERY = [WEBGL ? "webgl" : "", (args.find(a => a.startsWith("--query=")) || "").slice(8)].filter(Boolean).join("&");
+    const QUERY = (args.find(a => a.startsWith("--query=")) || "").slice(8);
     await page.goto(`http://localhost:${srv.address().port}/index.html${QUERY ? "?" + QUERY : ""}`);
     await page.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 60000, polling: 250 });
     // let any asset loading finish: the game may expose a promise for it
@@ -1005,8 +1004,10 @@ const SCENES = [
         // (--only=area runs the whole test area, --only=area-beach* part of it, --only=free free flying's scenes)
         const t0 = Date.now();
         try {
-            // every scene starts from the chase camera, outside any replay
+            // every scene starts from the chase camera, outside any replay, on the tier asked for, and at home: a scene
+            // before it may have flown to the other side of the planet, where the islands' places mean open sea
             if (sc.vp) await page.setViewportSize(sc.vp);
+            await page.evaluate(g => { const s = window.__sky; if (s.save.gfx !== g) { s.save.gfx = g; s.applyGfx(); } if (!s.world.home()) { if (s.freeCam) { s.freeCam = null; s.state = "fly"; } s.world.reset(); s.respawn(); SH.frames(2); } }, GFX);
             await page.evaluate(() => { const s = window.__sky, g = document.getElementById("geomap"); s.SCAN.wetTo = null; if (s.freeCam) { s.freeCam = null; s.state = "fly"; } document.body.classList.remove("noui"); if (g) g.style.display = "none"; if (s.atlas.open) s.map.close(); if (s.state === "replay") s.endReplay(); if (document.body.classList.contains("editing")) s.stopEdit(); s.setCam("chase", true); if (s.save.up.floats) { s.save.up.floats = 0; s.spec(); s.dress(); } });
             // (and in the Island Runner, after the flying boat's)
             if (!/tide|jet|loop|swift|wind-|haul/.test(sc.name)) await page.evaluate(() => { const s = window.__sky; if (s.save.plane === "tide" || s.save.plane === "jet" || s.save.plane === "loop" || s.save.plane === "swift" || s.save.plane === "wind" || s.save.plane === "haul") { s.save.plane = "runner"; s.spec(); s.dress(); } });

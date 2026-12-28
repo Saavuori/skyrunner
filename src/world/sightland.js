@@ -2,12 +2,12 @@ import * as THREE from "three";
 import { abs, attribute, cameraPosition, cameraViewMatrix, cos, float, length, max, mx_noise_float, normalize, positionWorld, sin, smoothstep, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { SUN, lin } from "../render/graphics.js";
-import { save } from "../progress.js";
 import { atHome } from "./origin.js";
 import { EL, lightAt } from "./epicland.js";
 import { makeShore, shoreStep } from "../life/shore.js";
 import { SIGHTS_OFF, sightIsle, sightPlaces } from "./sights.js";
 import { BUDGET, DRAW, SHORE } from "../data/sights.js";
+import { tierOf } from "../render/tier.js";
 
 // ---------- the things to come upon, drawn ----------
 // world/sights.js says where everything stands; this fetches the models (assets/sights/sights.glb with the picture the other
@@ -107,12 +107,12 @@ function matsFor(I, V) {
     K.path.colorNode = vec4(vec3(...lin("#7c6a4c").toArray()).mul(n.mul(0.25).add(1)).mul(lit), a.mul(0.62));
     return K;
 }
-function placeFrame(T, cam, tier) {
+function placeFrame(T, cam, far) {
     const owner = ownerOf(T.I); let S = SL.places.get(T.P.id);
     if (S && S.owner !== owner) { if (S.group.parent) S.group.parent.remove(S.group); for (const m of S.lods) if (m) m.geometry.dispose(); if (S.path) S.path.geometry.dispose(); SL.places.delete(T.P.id); S = null; }
     if (!owner) return;
     const x = cam.x - T.I.X, z = cam.z - T.I.Z; let d = 1e9; for (const q of T.pieces) d = Math.min(d, Math.hypot(x - q.x, cam.y - q.y - 1.5, z - q.z));
-    if (d > DRAW.far[tier]) { if (S) S.group.visible = false; return; }
+    if (d > far) { if (S) S.group.visible = false; return; }
     if (!pack) return want();
     if (!S) { S = { owner, group: new THREE.Group(), lods: [], lod: -1, ground: drawnGround(T.I), mats: matsFor(T.I, T.I.epic && EL.views.get(T.I.key)) }; S.group.name = "sight " + T.P.id; S.group.position.set(T.I.X, 0, T.I.Z); owner.add(S.group); SL.places.set(T.P.id, S); }
     // (a little further out before it is let go than it is taken up)
@@ -200,8 +200,8 @@ function shoreFrame(L, cam, craft, dt) {
 export function sightsFrame(cam, craft, dt) {
     const st = SL.stats; for (const k in st) st[k] = 0;
     if (OFF || !atHome() || SL.failed) return;
-    const tier = save.gfx === "high" ? "high" : "balanced";
-    for (const T of sightPlaces()) placeFrame(T, cam, tier);
+    const reach = tierOf(DRAW.far, "sights");
+    for (const T of sightPlaces()) placeFrame(T, cam, reach);
     for (const L of SHORE) shoreFrame(L, cam, craft, dt);
 }
 // for the tests: resolves once the models are in (or known not to come)

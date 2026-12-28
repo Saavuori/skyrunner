@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
 import { hypot, smooth } from "./dmath.js";
 import { atHome } from "./origin.js";
 import { camera } from "../render/graphics.js";
@@ -14,6 +13,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
 import { st } from "../flight/physics.js";
 import { PM } from "../plane/model.js";
+import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the island chain's ground: the scanned surfaces and the land's own shade ----------
 // docs/ARCHITECTURE.md ("Scanned surfaces", "Light on the land"). The islands of the chain, each by its type (src/data/surfaces.js
@@ -31,7 +31,7 @@ export const uWet = uniform(0);
 // what the grass and flowers standing on the scanned ground are multiplied by (white elsewhere)
 export const uCover = uniform(new THREE.Color(1, 1, 1));
 // (Balanced samples the first of each slot only)
-const names = type => [...new Set(Object.values(ISLE_LAYERS[type]).flatMap(l => TIERS[save.gfx === "high" ? "high" : "balanced"].data ? l : l.slice(0, 1)))];
+const names = type => [...new Set(Object.values(ISLE_LAYERS[type]).flatMap(l => tierOf(TIERS, "surfaces").data ? l : l.slice(0, 1)))];
 // the library with these surfaces besides the base set (the tropical islands')
 export const landLibrary = more => surfaceSet(names("tropical"), more);
 
@@ -123,7 +123,7 @@ function landMaterial(lib, type) {
 // its geometry gets its shade (G: its height grid, world/scatter.js makeGrid, a value a vertex) and, once the library
 // is in, the scanned material; if that fails, it keeps what it has
 // (asked for once the island is in sight: scanNear)
-const libKey = type => `${save.gfx}|${type}`;
+const libKey = type => `${tier()}|${type}`;
 function wantLib(type) {
     const k = libKey(type);
     if (SCAN.libs.has(k)) return;

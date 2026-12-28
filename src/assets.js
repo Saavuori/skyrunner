@@ -45,7 +45,7 @@ const ktx2 = () => ktx2Loader || (ktx2Loader = import("three/addons/loaders/KTX2
 const gltf = () => gltfLoader || (gltfLoader = Promise.all([
     import("three/addons/loaders/GLTFLoader.js"), import("three/addons/loaders/DRACOLoader.js"), import("three/addons/libs/meshopt_decoder.module.js"), ktx2(),
 ]).then(([{ GLTFLoader }, { DRACOLoader, DRACO_GLTF_CONFIG }, { MeshoptDecoder }, k]) =>
-    // the WebAssembly decoder only (vendor/addons/libs/draco/gltf/): every browser that runs WebGPU or WebGL2 has WebAssembly
+    // the WebAssembly decoder only (vendor/addons/libs/draco/gltf/): every browser with WebGPU has WebAssembly
     new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)).setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder)));
 async function fetchOk(url) { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${r.status} ${r.statusText}`), { response: r }); return r; }
 async function load(a, url) {

@@ -149,6 +149,7 @@ Simulation runs its systems, Pilot doesn't
 save.assist maps onto the profiles
 assists become control profiles (save version 3)
 graphics effects become settings (save version 4)
+the old Graphics settings become the new ones (save version 13)
 input curves
 input settings and the touch layout persist
 gamepad controls
@@ -250,10 +251,10 @@ the ferry carries the aircraft to the mainland and back
 the aircraft stands and lands on a generated strip
 discovery's four states work at generated places
 a delivery to a generated airfield pays by distance and difficulty
-a version-8 save loads with the settlements' version (save version 12)
+a version-8 save loads with the settlements' version (save version 13)
 repositioning reaches a generated airfield you own, across the frames, and back
-a version-9 save loads with Home Key owned (save version 12)
-a version-10 save loads with its upgrades and no floats (save version 12)
+a version-9 save loads with Home Key owned (save version 13)
+a version-10 save loads with its upgrades and no floats (save version 13)
 the sea state follows the wind and the weather
 physics rides the surface the shader is sent
 the sea's golden values
@@ -342,21 +343,24 @@ Balanced fetches the small ground textures
 on Balanced too the impostors look like their models, morning and evening
 without the scenery files the procedural islands stay
 a game opened on the dinosaur island asks for its trees
-models load on WebGL2 (Draco, meshopt, KTX2, WebP)
+models load on WebGPU (Draco, meshopt, KTX2, WebP)
 the loading screen gives up on late and broken files
 the game's own manifest loads
 the service worker caches assets by version
-the add-ons load and the post effects render on WebGL2
-without WebGPU the game falls back to WebGL2
+without WebGPU the game says which browser it needs
+the graphics tiers draw what they say, and a part can have its own
+Auto picks the highest tier that fits the frame rate
+the GPU's time leaves out its waits between passes
+the Graphics settings set a tier, a part, a frame rate and the beams
+the touch controls hide while a mouse is used
 the game renders on WebGPU
-the world's maths is the same in SwiftShader Vulkan
+the world's maths is the same in the WebGPU page
 a start island's lizards stand on its ground as it is drawn
 the cover over an island waits for its trees
 The Blank's herds are fetched only when near, and drawn
 The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things
 Veilcrown is drawn: a silhouette from home, the whole island close by
 the add-ons load and the post effects render on WebGPU
-models load on WebGPU (Draco, meshopt, KTX2, WebP)
 the places to come upon stand on their ground, clear of the strips, the ways in and the herds
 nobody is shut in or out of an old house
 the plants make way for the places, and nothing else on the islands moves

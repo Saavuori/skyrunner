@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { normalViewGeometry } from "three/tsl";
 import { V3, noise, rng, smooth } from "../util.js";
-import { save } from "../progress.js";
 import { landH, rwBlend } from "./islands.js";
 import { TYPES } from "../data/islands.js";
 import { canvas, canvasTex, lin, scene, std } from "../render/graphics.js";
@@ -12,6 +11,7 @@ import { splatWeights } from "./ground.js";
 import { makeGrid } from "./scatter.js";
 import { sceneryAdd } from "./scenery.js";
 import { FL } from "./flora.js";
+import { full, tierOf } from "../render/tier.js";
 
 // ---------- vegetation ----------
 function frondTexture() {
@@ -89,7 +89,7 @@ export function buildLand(is) {
     // a strip on an authored island: its ground and forest are drawn by world/epicland.js
     // (nothing at all marks one that nobody made)
     if (is.epic) { const grp = new THREE.Group(); if (!is.unmarked) grp.add(buildRunway(is, { groundColour: [86, 108, 58], sister: false, models: is.sub ? ["windsock"] : ["windsock", "fuel_tank"], lights: !is.sub })); scene.add(grp); is.mesh = grp; SHORE.dirty = true; return; }
-    const hq = save.gfx === "high", size = is.R * 2.7, seg = Math.min(hq ? 200 : 140, Math.round(size / (hq ? 8.5 : 12)));
+    const hq = full(), size = is.R * 2.7, seg = Math.min(hq ? 200 : 140, Math.round(size / (hq ? 8.5 : 12)));
     const g = new THREE.PlaneGeometry(size, size, seg, seg);
     g.rotateX(-Math.PI / 2);
     const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
@@ -147,7 +147,7 @@ export function buildLand(is) {
 // a hangar is a speck in the haze; its runway surface and lights stay.
 export const FAR_DETAIL = { high: 7000, balanced: 5000 };
 export function vegFrame(islands, cx, cz) {
-    const far = FAR_DETAIL[save.gfx] || FAR_DETAIL.balanced;
+    const far = tierOf(FAR_DETAIL, "airfields");
     for (const is of islands) {
         if (is.veg) {
             const d = Math.hypot(cx - is.x, cz - is.z) - is.R * 1.2, f = 1 - 0.6 * smooth(1000, 4000, d);

@@ -73,7 +73,7 @@ Settings has three control profiles. The flaps and brakes work themselves in all
 - *Controls:* stick sensitivity, the curve (how soft the centre is), the dead zone of the touch stick and of a gamepad, with a live graph of the curve; invert pitch; stick on the left or right hand.
 - *Touch:* *Edit touch layout* lets you drag the throttle, the yaw bar, the stick's zone and the trim buttons to where your thumbs want them, and resize them by their corner handle. Landscape and portrait, and each stick side, keep their own layout. *Tilt steering* banks the plane as you turn the device like a steering wheel and pitches it as you tip it (iPhones ask for permission first); hold the device as you like and tap *Calibrate*. *Vibration* buzzes as the wheels touch down, while the stall warning sounds and when the gear takes damage (on phones that can; iPhones can't).
 - *Gamepad:* shows the pad that is connected and what each control does.
-- *Graphics:* High or Balanced, the frame-stats readout, and the renderer. Each effect can also be set on its own (or left on *auto* to follow High or Balanced): *Smoothing* of jagged edges (TAA, SMAA, FXAA or off), *Contact shadows* (on by themselves on High only with WebGPU: on the WebGL renderer they are slow), *Glow* around lights and the sun, *Lens* (a vignette and the sun's glare), and *3D clouds* (cumulus drawn as volumes; on by itself on High with WebGPU, not available on the WebGL renderer).
+- *Graphics:* *Low*, *Medium*, *High*, *Ultra*, or *Auto*, which times your computer behind the menu at the first start and picks the highest that fits (*Test again* repeats it). *Frame rate to hold* (30, 60, 120 or the screen's own): when the graphics card can't keep it up, the picture is drawn with fewer pixels until it can. *Island light beams* can be turned off, and *Frame stats* shows a readout. Under *Change single effects* each part can be set on its own, or left on *auto* to follow the quality: *Shadows*, *Trees*, *Grass*, *Smoothing* of jagged edges (TAA, SMAA, FXAA or off), *Contact shadows*, *Glow* around lights and the sun, *Lens* (a vignette and the sun's glare), and *3D clouds* (cumulus drawn as volumes).
 
 Settings belong to the device and are shared by all three save slots.
 
@@ -112,15 +112,15 @@ On Android and computers the app shares its saved progress with the browser. On 
 
 There is no build step: serve the folder with any static server (for example `python3 -m http.server`) and open it. It needs a server rather than opening `index.html` as a file, because browsers load ES modules only over http. three.js (r188) is in `vendor/`, minified with esbuild (`--minify --keep-names`) from the npm package, which ships no minified build of the WebGPU files; only the fonts come from a CDN.
 
-The game draws with WebGPU where the browser has it, and otherwise falls back to WebGL2 on its own. The pause menu's Renderer button switches between the two (it reloads the game), and adding `?webgl` to the address forces WebGL2 once.
+The game draws with WebGPU, so it needs a browser that has it: Chrome, Edge or Firefox on Windows, Chrome, Edge or Safari 26 on a Mac, Safari from iOS 26 on an iPhone or iPad, Chrome on Android 12 or newer. In any other browser a page says so, and lets you export a game saved there. Adding `?gfx=low` (or `medium`, `high`, `ultra`) to the address picks a quality for one visit.
 
-To measure the game on a phone, turn on **Frame stats** in the menu (or add `?stats`). A line at the bottom of the screen then shows, each second, the frame rate, the average and worst time between frames, how long the game's own code takes per frame, the draw calls and triangles, the render size and scale (which drops by itself when frames are slow), and the renderer in use. The shaders are written in three.js's node language (TSL), so the same code runs on both.
+To measure the game on a phone, turn on **Frame stats** in the menu (or add `?stats`). A line at the bottom of the screen then shows, each second, the frame rate, the average and worst time between frames, how long the game's own code takes per frame, how long the graphics card takes, the draw calls and triangles, the render size and scale (which drops by itself when the graphics card can't keep up), and the graphics quality in use. The shaders are written in three.js's node language (TSL), so the same code runs on both.
 
 The code is in ES modules under `src/`, loaded by `src/main.js`:
 
 - `util.js` (maths, noise, random numbers) and `progress.js` (the save and the aircraft).
 - `world/`: the islands and their strips, terrain, vegetation, airfields, the beacons that lead you to the next strip, clouds and weather, and the time of day.
-- `render/`: the renderer (WebGPU with a WebGL2 fallback), sky, sea, effects and the graphics quality settings.
+- `render/`: the renderer (WebGPU), sky, sea, effects and the graphics quality settings.
 - `plane/`: the aeroplane model.
 - `flight/physics.js`: the flight model.
 - `ui/`: the aircraft and place chooser, the hangar, the cockpit panel, input, the approach map, the HUD and the frame-stats readout.

@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { KINDS as FLORA_KINDS } from "../data/biomes.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { save } from "../progress.js";
 import { SUN, scene } from "../render/graphics.js";
 import { attribute, float, int, normalMap, texture, uv, vec3, vec4 } from "three/tsl";
 import { MODELS, TIERS } from "../data/scenery.js";
 import { conform, kit } from "./envkit.js";
 import { inLandLight } from "../render/landlight.js";
 import { atHome } from "./origin.js";
+import { tier, tierOf } from "../render/tier.js";
 
 // ---------- props: the Blender buildings, rocks, boats and landmarks, batched ----------
 // Everything else the islands are dressed with (world/scenery.js places it) is a prop: one copy of a model (a kit,
@@ -80,7 +80,7 @@ const PROP_MODELS = Object.entries(MODELS).filter(([k]) => k !== "vegetation" &&
 const FLORA_MODELS = new Set(FLORA_KINDS.map(k => k.model));
 const AT = { size: 0, cap: 0, layers: new Map(), a: null, b: null, ctx: null, mats: new Map(), shared: new Map() };
 function atlasLayer(K, mat) {
-    const T = TIERS[save.gfx] || TIERS.balanced, S = T.props.atlas || 0;
+    const T = tierOf(TIERS, "scenery"), S = T.props.atlas || 0;
     if (!S || mat.userData.lamp || mat.transparent || mat.alphaTest > 0 || /^veg\./.test(mat.userData.key || "")) return -1;
     if (!mat.map || !mat.normalMap || !mat.roughnessMap || !mat.map.image || !mat.normalMap.image || !mat.roughnessMap.image) return -1;
     const key = mat.userData.key;
@@ -284,7 +284,7 @@ function show(it, L) {
 }
 // once a frame
 export function propsFrame(cam) {
-    const tierKey = save.gfx, T = TIERS[tierKey] || TIERS.balanced;
+    const tierKey = tier(), T = tierOf(TIERS, "scenery");
     // the moving ones every frame, those near enough to see it (a batch's matrices are sent whole when one changes)
     const near2 = T.props.animate * T.props.animate;
     for (const it of PR.moving) if (it.ids && it.parts && it.p.distanceToSquared(cam) < near2) for (const [bm, id, t] of it.ids) if (t[0] === "P") bm.setMatrixAt(id, it.parts[t.slice(1)] || it.m);

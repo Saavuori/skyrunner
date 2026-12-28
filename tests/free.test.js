@@ -320,11 +320,11 @@ async function freeTest(browser, base, check, openGame) {
 module.exports = { freeTest, WORDS };
 
 if (require.main === module) (async () => {
-    const http = require("http"), { chromium } = require("playwright"), ROOT = path.join(__dirname, "..");
+    const http = require("http"), ROOT = path.join(__dirname, "..");
     const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png" };
     const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
     await new Promise(ok => srv.listen(0, ok));
-    const gpu = process.argv.includes("--gpu"), browser = await chromium.launch(gpu ? { channel: "chrome", args: ["--mute-audio", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] } : { args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const { browser } = await require("./browser.js").gpuBrowser();
     const res = [], check = (n, ok, d) => { res.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}: ${d}`); };
     const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => "", e => e.message); };
     try { await freeTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame); } catch (e) { check("the tests ran", false, e.stack); }

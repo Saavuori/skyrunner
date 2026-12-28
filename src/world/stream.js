@@ -27,7 +27,6 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { LAYER, camera, lin, scene } from "../render/graphics.js";
 import { blendLayers, wetten } from "../render/surfaces.js";
 import { dropAt } from "../render/curve.js";
-import { save } from "../progress.js";
 import { HEIGHT, PREDICT, TIERS, TILES } from "../data/terrain.js";
 import { DETAIL, KINDS, TIERS as BIOME_TIERS } from "../data/biomes.js";
 import { TIERS as SCENERY_TIERS } from "../data/scenery.js";
@@ -41,6 +40,7 @@ import { buildTile, tileIndex, tileVertices } from "./tilegen.js";
 import { frame, frameNo } from "./origin.js";
 import { knownKey, put as putSites } from "./sites.js";
 import { forgetHeights } from "./height.js";
+import { tier as tierNow, tierOf } from "../render/tier.js";
 
 const Q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const R = RADIUS;
@@ -219,7 +219,7 @@ async function wantScans(tier) {
 async function wantDetail(tier) {
     if (DT.tier === tier) return;
     DT.tier = tier;
-    const small = (SCENERY_TIERS[tier] || SCENERY_TIERS.balanced).ground.size <= 512;
+    const small = tierOf(SCENERY_TIERS, "scenery").ground.size <= 512;
     const id = async k => { const base = `env.tex.biome_detail_${k}`; return small && await listedAsset(base + "_512") ? base + "_512" : base; };
     const [a, b] = await Promise.all([wantAsset(await id("a")), wantAsset(await id("b"))]);
     if (DT.tier !== tier) return;
@@ -569,12 +569,12 @@ function select(cam, vel) {
 // ---------- each frame ----------
 // The tier's budgets and its tile size: a change of tier starts again
 function setTier() {
-    const tier = TIERS[save.gfx] ? save.gfx : "balanced";
+    const tier = tierNow();
     if (tier === ST.tier) return;
     resetStream();
-    ST.tier = tier; ST.T = TIERS[tier]; ST.N = ST.T.cells;
+    ST.tier = tier; ST.T = tierOf(TIERS, "terrain"); ST.N = ST.T.cells;
     ST.maxLevel = TILES.lattice - (31 - Math.clz32(ST.N));
-    uFinest.value = ST.maxLevel; uTwo.value = (BIOME_TIERS[tier] || BIOME_TIERS.balanced).detailFar ? 1 : 0;
+    uFinest.value = ST.maxLevel; uTwo.value = tierOf(BIOME_TIERS, "biomes").detailFar ? 1 : 0;
     DT.lib = null;
     makeBatch();
     wantDetail(tier);

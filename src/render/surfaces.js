@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { Fn, If, abs, clamp, dFdx, dFdy, float, floor, fract, int, luminance, max, mix, pow, select, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
 import { listedAsset, wantAsset } from "../assets.js";
 import { noiseTex } from "./sea.js";
 import { DEFAULT_LOOK, SURFACES, TIERS } from "../data/surfaces.js";
+import { tierOf } from "./tier.js";
 
 // ---------- the surface library: scanned rock, soil, sand, bark, asphalt, ready for any shader ----------
 // docs/ARCHITECTURE.md ("Scanned surfaces"). The surfaces are photographs of real ground (Poly Haven, CC0:
@@ -28,7 +28,7 @@ import { DEFAULT_LOOK, SURFACES, TIERS } from "../data/surfaces.js";
 export const LOOK_NEW = typeof location === "undefined" ? DEFAULT_LOOK === "new" : (new URLSearchParams(location.search).get("surfaces") || DEFAULT_LOOK) !== "old";
 export const SURF = { libs: new Map(), files: new Set(), state: "none" };
 
-const tierOf = () => TIERS[save.gfx] || TIERS.balanced;
+const myTier = () => tierOf(TIERS, "surfaces");
 const yieldFrame = () => new Promise(ok => setTimeout(ok, 0));
 let ctx = null;
 // the pixels of picture `img` drawn at w × h
@@ -68,7 +68,7 @@ function finish(t, srgb) {
 // the library for these surfaces, at the graphics setting in use; the same names give the same library. Resolves to
 // null (once, with a warning) if anything is missing: the caller keeps what it drew before.
 export function surfaceLibrary(names) {
-    const T = tierOf(), key = names.join() + "|" + T.size + T.data;
+    const T = myTier(), key = names.join() + "|" + T.size + T.data;
     if (!SURF.libs.has(key)) SURF.libs.set(key, build(names, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }));
     return SURF.libs.get(key);
 }
@@ -88,7 +88,7 @@ async function build(names, T) {
 // one surface as plain textures, for a material with UVs of its own (bark): { map, normalMap, roughnessMap } or null
 export async function surfaceMaps(name) {
     try {
-        const T = tierOf(), u = await unpack(name, T), S = T.size, k = S * S * 4, c = new Uint8Array(u.color);
+        const T = myTier(), u = await unpack(name, T), S = T.size, k = S * S * 4, c = new Uint8Array(u.color);
         for (let p = 3; p < k; p += 4) c[p] = 255;
         const out = { map: finish(new THREE.DataTexture(c, S, S), true) };
         if (u.data) {
@@ -107,7 +107,7 @@ export async function surfaceMaps(name) {
 // ---------- the shader pieces ----------
 // how P changes from pixel to pixel: worked out once, outside any branch (a branch may not take derivatives)
 // (assigned, not just toVar(): three.js writes a variable's first value out where it is first used, which was inside the
-// branches, and there WebGL2 leaves derivatives undefined: the scans speckled)
+// branches, where derivatives are undefined: the scans speckled)
 const grads = P => { const x = vec3(0).toVar(), y = vec3(0).toVar(); x.assign(dFdx(P)); y.assign(dFdy(P)); return { x, y }; };
 // a lookup of layer i at uv with no visible repeat → sets c (colour, height) and d (normal, roughness, occlusion)
 function sampleFree(L, i, uv, gx, gy, c, d, pick) {
