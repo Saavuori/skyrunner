@@ -12,6 +12,57 @@
       "size": 1379092
     },
     {
+      "id": "cockpit.runner",
+      "path": "aircraft/cockpit_runner.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 8277284
+    },
+    {
+      "id": "cockpit.runner.light",
+      "path": "aircraft/cockpit_runner_light.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 7346,
+      "color": false
+    },
+    {
+      "id": "cockpit.bush",
+      "path": "aircraft/cockpit_bush.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 7791432
+    },
+    {
+      "id": "cockpit.bush.light",
+      "path": "aircraft/cockpit_bush_light.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 5660,
+      "color": false
+    },
+    {
+      "id": "cockpit.twin",
+      "path": "aircraft/cockpit_twin.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 9140012
+    },
+    {
+      "id": "cockpit.twin.light",
+      "path": "aircraft/cockpit_twin_light.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 7228,
+      "color": false
+    },
+    {
       "id": "aircraft.runner.lod1",
       "path": "aircraft/runner_lod1.glb",
       "kind": "gltf",

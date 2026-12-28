@@ -16,9 +16,10 @@ function ask() {
     if (asked) return; asked = true;
     wantAsset(D.map).then(t => { if (!t) return; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; map.value = t; }).catch(() => {});
 }
+export const wearMap = ask;
 // the picture from three sides, k metres across
-const around = (P, w, k) => { const q = P.div(k); return map.sample(q.zy).rgb.mul(w.x).add(map.sample(q.xz.add(0.37)).rgb.mul(w.y)).add(map.sample(q.xy.add(0.71)).rgb.mul(w.z)); };
-const sides = N => { const a = abs(N).pow(5), s = a.x.add(a.y).add(a.z).max(1e-4); return a.div(s); };
+export const around = (P, w, k) => { const q = P.div(k); return map.sample(q.zy).rgb.mul(w.x).add(map.sample(q.xz.add(0.37)).rgb.mul(w.y)).add(map.sample(q.xy.add(0.71)).rgb.mul(w.z)); };
+export const sides = N => { const a = abs(N).pow(5), s = a.x.add(a.y).add(a.z).max(1e-4); return a.div(s); };
 // how much of a thing there is where v (even over 0 to 1) is under the share k, with an edge of e
 const share = (v, k, e = 0.03) => smoothstep(float(k).add(e), float(k).sub(e), v).mul(smoothstep(0, e, k));
 // a line of half width h (m) at distance d, never thinner than a pixel (px, m) but fainter

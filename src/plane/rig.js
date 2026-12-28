@@ -10,6 +10,7 @@ import { worn } from "../render/wear.js";
 import { wetHull } from "../render/waterline.js";
 import { foldTurn } from "./boat.js";
 import { isJet } from "./jet.js";
+import { hasCockpit } from "./cockpit.js";
 import { frameOf } from "./frame.js";
 import { AC } from "../progress.js";
 
@@ -133,6 +134,8 @@ function rigOf(root, gltf, lod, id) {
     if (!n.Body) R.missing.push("Body");
     if (lod === 0) for (const name of ["Cockpit", "PanelFace", "Glass"]) if (!n[name]) R.missing.push(name);
     R.cockpit = n.Cockpit || null; R.panel = n.PanelFace || null;
+    // (the plain interior and the panes stay their own meshes where a detailed cockpit takes their place: plane/cockpit.js)
+    if (lod === 0 && hasCockpit(id)) for (const o of [n.Cockpit, n.Glass]) if (o) o.traverse(c => { c.userData.noBake = true; });
     // light glows on the anchors: red and green navigation lights, white strobes and tail light, the red beacon, the
     // landing and taxi lights (on at night); the anchors' own positions are kept to move with the wing tips
     const L = R.lights, has = (a, kind) => a && a.children.find(c => c.userData.glow === kind);
