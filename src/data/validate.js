@@ -1004,7 +1004,7 @@ export function validateContent(C = CONTENT) {
             const w = `graphics.DRAW.${t}`, d = D[t]; str(`graphics.NAMES.${t}`, G.NAMES[t]); num(`graphics.AUTO.cost.${t}`, G.AUTO.cost[t], 0.05, 10); num(`graphics.AUTO.work.${t}`, G.AUTO.work[t], 0.05, 10);
             if (!["high", "balanced"].includes(G.BASE[t])) bad(`graphics.BASE.${t}`, "must be high or balanced");
             if (!d || !G.OVER[t]) { bad(w, "missing"); continue; }
-            num(`${w}.pixels`, d.pixels, 1, 3); int(`${w}.walk`, d.walk, 8, 80); int(`${w}.march`, d.march, 40, 600); int(`${w}.giSlices`, d.giSlices, 1, 4); num(`${w}.scale`, d.scale, 0.5, 1); num(`${w}.cloudDiv`, d.cloudDiv, 1, 4); num(`${w}.rain`, d.rain, 0.1, 1);
+            num(`${w}.pixels`, d.pixels, 1, 3); num(`${w}.shadowFar`, d.shadowFar, 500, 8000); int(`${w}.walk`, d.walk, 8, 80); int(`${w}.march`, d.march, 40, 600); int(`${w}.giSlices`, d.giSlices, 1, 4); num(`${w}.scale`, d.scale, 0.5, 1); num(`${w}.cloudDiv`, d.cloudDiv, 1, 4); num(`${w}.rain`, d.rain, 0.1, 1);
             if (![1024, 2048, 4096].includes(d.shadow)) bad(`${w}.shadow`, "must be 1024, 2048 or 4096");
             if (!["traa", "smaa", "fxaa", "off"].includes(d.aa)) bad(`${w}.aa`, "is not a kind of smoothing");
             for (const k of ["cascades", "waves", "puffs", "sister", "ao", "bloom", "lens", "clouds", "gi"]) if (typeof d[k] !== "boolean") bad(`${w}.${k}`, "must be true or false");

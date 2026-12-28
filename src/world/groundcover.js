@@ -212,7 +212,7 @@ function addBlades(name) {
     const T = GC.T, lods = [];
     for (const L of T.lod0 > 0 ? [0, 1] : [1]) {
         const c = clumpOf(name, L === 1), g = bladesGeometry(c); instanceAttrs(g, 512);
-        lods.push({ L, mesh: makeMesh(g, bladesMaterial(c.mean), `ground cover ${name} LOD${L}`, T.shadows) });
+        lods.push({ L, slot: makeSlot(g, bladesMaterial(c.mean), `ground cover ${name} LOD${L}`, T.shadows) });
     }
     GC.models.push({ name, kinds: new Set(MODEL_OF.map((m, i) => m === name ? i : -1).filter(i => i >= 0)), lods });
     GC.dirty = true;
@@ -227,8 +227,15 @@ function makeMesh(g, mat, name, shadows) {
     scene.add(me);
     return me;
 }
-// every mesh: the blades, then each model's full and decimated meshes
-const allMeshes = () => [GC.mesh, ...GC.models.flatMap(m => m.lods.map(l => l.mesh))].filter(Boolean);
+// a mesh twice: the one drawn, and the one being filled (stepFill), with the same shape and material and their own copies
+function makeSlot(g, mat, name, shadows) {
+    const g2 = new THREE.InstancedBufferGeometry();
+    for (const k in g.attributes) if (!g.attributes[k].isInterleavedBufferAttribute) g2.setAttribute(k, g.attributes[k]);
+    g2.setIndex(g.index); g2.instanceCount = 0; instanceAttrs(g2, g.userData.cap);
+    return { front: makeMesh(g, mat, name, shadows), back: makeMesh(g2, mat, name, shadows) };
+}
+// every mesh: the blades, then each model's full and decimated meshes, each with its other half
+const allMeshes = () => [GC.mesh, ...GC.models.flatMap(m => m.lods.map(l => l.slot))].filter(Boolean).flatMap(s => [s.front, s.back]);
 function setTier() {
     const tier = tierNow("grass");
     if (GC.tier === tier) return;
@@ -237,7 +244,7 @@ function setTier() {
     const T = GC.T;
     uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share;
     const g = clumpGeometry(); instanceAttrs(g, 2048);
-    GC.mesh = makeMesh(g, bladeMaterial(), "ground cover", T.shadows);
+    GC.mesh = makeSlot(g, bladeMaterial(), "ground cover", T.shadows);
     GC.models = [];
     for (const name of tierModels(T)) if (T.blades && BLADES[name]) addBlades(name); else Promise.all([wantAsset("env." + name), wantAsset("env.impostors")]).then(([gl, info]) => {
         if (gl && GC.tier === tier) try { addModel(name, gl, info && info[name] && info[name].mean_srgb); } catch (e) { console.warn(`ground cover: ${name} couldn't be used: ${e.message}`); }
@@ -288,7 +295,7 @@ function addModel(name, gl, mean) {
         const modelH = Math.max(0.1, l.g.boundingBox.max.y);
         if (mean) l.mean = mean.map(lin);
         instanceAttrs(l.g, 512);
-        lods.push({ L, mesh: makeMesh(l.g, modelMaterial(l, modelH), `ground cover ${name} LOD${L}`, T.shadows) });
+        lods.push({ L, slot: makeSlot(l.g, modelMaterial(l, modelH), `ground cover ${name} LOD${L}`, T.shadows) });
     }
     if (!lods.length) return;
     const kinds = new Set(MODEL_OF.map((m, i) => m === name ? i : -1).filter(i => i >= 0));
@@ -297,7 +304,7 @@ function addModel(name, gl, mean) {
 }
 function dropAll() {
     for (const me of allMeshes()) { scene.remove(me); me.geometry.dispose(); me.material.dispose(); }
-    GC.mesh = null; GC.models = []; GC.cells.clear(); GC.dirty = true;
+    GC.mesh = null; GC.models = []; GC.cells.clear(); GC.dirty = true; GC.stats.clumps = 0; job = null;
 }
 
 // ---------- each frame ----------
@@ -310,6 +317,7 @@ const topOf = (key, f, X, Y) => { let t = tops.get(key); if (!t) { const c = cel
 const keyOf = (f, X, Y) => `${f}/${X}/${Y}`;
 // (made ahead of the camera, so that a cell is there before it comes within the radius; no more than LEAD_MAX m)
 const LEAD = 1.5, LEAD_MAX = 180;
+const LIST = { id: "", want: [], keep: new Set() };
 export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     // the wind for everything that sways (the cover and the bushes, world/envkit.js), set even with the cover off
     if (windV) WIND.dir.value.set(windV.x, windV.z);
@@ -318,31 +326,35 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     setTier();
     const T = GC.T, t0 = performance.now();
     // the floating origin moved: every clump is somewhere else in the new frame
-    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; }
+    if (GC.frameNo !== frameNo) { GC.cells.clear(); tops.clear(); GC.frameNo = frameNo; GC.dirty = true; GC.stats.clumps = 0; job = null; }
     const agl = cam.y - Math.max(0, groundAt(cam.x, cam.z));
     const hidden = agl > T.ceiling;
     GC.stats.hidden = hidden;
     for (const me of allMeshes()) me.visible = !hidden && me.geometry.instanceCount > 0;
     if (hidden) return;
-    // nothing to do while the camera has moved less than 2 m and every cell in reach is made
-    if (!GC.pending && !GC.dirty && Math.hypot(cam.x - GC.seen.x, cam.y - GC.seen.y, cam.z - GC.seen.z) < 2) { GC.stats.ms = performance.now() - t0; return; }
+    // nothing to do while the camera has moved less than 2 m, every cell in reach is made and every clump sent
+    if (!GC.pending && !GC.dirty && !job && Math.hypot(cam.x - GC.seen.x, cam.y - GC.seen.y, cam.z - GC.seen.z) < 2) { GC.stats.ms = performance.now() - t0; return; }
     GC.seen = { x: cam.x, y: cam.y, z: cam.z };
     // the cells within the radius of the camera or of its way ahead, nearest first; the ones not yet made are made within the
     // budget. (Whole: most of a cell's cost is its ground, not its spots, so a sparse one made again and again as the camera
     // came near cost four times as much, and the cover fell behind the aircraft)
     const c = cellAt(cam.x, cam.z), cc = cellCentre(c.face, c.x, c.y), size = cc.size || 15.6, n = Math.max(2, Math.round(size / T.spacing));
-    const reach = T.radius + size, k = Math.ceil(reach / size), want = [];
+    const lead = vel ? Math.min(LEAD, LEAD_MAX / Math.max(1, Math.hypot(vel.x, vel.z))) : 0, eye = lead ? { x: cam.x + vel.x * lead, y: cam.y, z: cam.z + vel.z * lead } : cam;
+    // (the list is the same for as long as both ends stay in their cells)
+    const reach = T.radius + size, k = Math.ceil(reach / size), c2 = lead ? cellAt(eye.x, eye.z) : c, id = `${keyOf(c.face, c.x, c.y)}|${keyOf(c2.face, c2.x, c2.y)}|${reach}|${frameNo}`;
+    const fresh = LIST.id !== id, want = fresh ? [] : LIST.want, keep = fresh ? new Set() : LIST.keep;
     const near = (o, back) => { for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
         if (Math.hypot(dx, dy) * size > reach || o.face !== c.face) continue;
         const X = o.x + dx - c.x, Y = o.y + dy - c.y, d = Math.hypot(X, Y) * size;
         if (!back || d > reach) want.push([d, c.face, o.x + dx, o.y + dy]);
     } };
-    near(c, false);
-    const lead = vel ? Math.min(LEAD, LEAD_MAX / Math.max(1, Math.hypot(vel.x, vel.z))) : 0, eye = lead ? { x: cam.x + vel.x * lead, y: cam.y, z: cam.z + vel.z * lead } : cam;
-    if (lead) near(cellAt(eye.x, eye.z), true);
-    want.sort((a, b) => a[0] - b[0]);
-    const keep = new Set();
-    for (const w of want) keep.add(w[4] = keyOf(w[1], w[2], w[3]));
+    if (fresh) {
+        near(c, false);
+        if (lead) near(c2, true);
+        want.sort((a, b) => a[0] - b[0]);
+        for (const w of want) keep.add(w[4] = keyOf(w[1], w[2], w[3]));
+        Object.assign(LIST, { id, want, keep });
+    }
     let made = 0, pending = false;
     for (const [, f, X, Y, key] of want) {
         if (GC.cells.has(key)) continue;
@@ -358,56 +370,68 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     // out of the radius of the whole way ahead, not only of its two ends: a cell off to the side leaves the far end's radius
     // before it comes within the camera's, and would be made twice. (Nothing of those dropped was showing)
     const wx = eye.x - cam.x, wz = eye.z - cam.z, w2 = wx * wx + wz * wz;
-    for (const [key, e] of GC.cells) if (!keep.has(key)) {
+    if (fresh) for (const [key, e] of GC.cells) if (!keep.has(key)) {
         const t = w2 ? Math.max(0, Math.min(1, ((e.x - cam.x) * wx + (e.z - cam.z) * wz) / w2)) : 0;
         if (Math.hypot(e.x - cam.x - wx * t, e.z - cam.z - wz * t) > reach + size) GC.cells.delete(key);
     }
-    if (tops.size > want.length * 2) for (const key of tops.keys()) if (!keep.has(key)) tops.delete(key);
+    if (fresh && tops.size > want.length * 2) for (const key of tops.keys()) if (!keep.has(key)) tops.delete(key);
     // refill the instances when the cells changed, or the camera moved on (the clumps nearer the edge are thinner)
-    if (GC.dirty || Math.hypot(cam.x - GC.at.x, cam.y - GC.at.y, cam.z - GC.at.z) > 6) fill(cam);
+    // (at once where there is nothing right to show meanwhile: a new frame, or the camera put somewhere else)
+    const moved = Math.hypot(cam.x - GC.at.x, cam.y - GC.at.y, cam.z - GC.at.z), whole = !GC.stats.clumps || moved > 60 || budgetMs >= 100;
+    if (whole && (GC.dirty || moved > 6)) job = null;
+    if (!job && (GC.dirty || moved > 6)) startFill(cam, whole || !vel ? 0 : Math.min(20, Math.hypot(vel.x, vel.y, vel.z) * 0.35));
+    if (job) stepFill(whole ? Infinity : SLICE);
     GC.pending = pending;
     GC.stats.made += made; GC.stats.cells = GC.cells.size; GC.stats.ms = performance.now() - t0;
 }
-// copy the cells' clumps into the meshes' buffers: each cell's clumps that its distance keeps (the share drawn there,
+// Copy the cells' clumps into the meshes' buffers: each cell's clumps that its distance keeps (the share drawn there,
 // with a margin), to their kind's model (its full version in the cells within the tier's lod0, else its decimated
-// one) or the blades; at most the tier's max in all, the nearest cells first
-const _order = [];
-function fill(cam) {
-    const T = GC.T;
-    const outs = [{ me: GC.mesh, n: 0 }];
+// one) or the blades; at most the tier's max in all, the nearest cells first.
+// Not all at once: tens of thousands of clumps are megabytes to copy and to send, and doing it in one frame, frame after
+// frame, was half of what a frame cost in flight. Every mesh is two (a slot): the front is drawn while the back is filled a
+// slice a frame, each slice sent as it is made (a mesh with no copies draws nothing, but three.js still sends its buffers),
+// and when the last is in they change places. `slack` (m): how far the camera may get meanwhile.
+const SLICE = 2200;
+let job = null;
+function startFill(cam, slack) {
+    const T = GC.T, outs = [{ slot: GC.mesh, n: 0, sent: 0 }], route = new Map(), order = [];
     // kind → [near out, far out]
-    const route = new Map();
     for (const m of GC.models) {
-        const o = m.lods.map(l => { const q = { me: l.mesh, n: 0 }; outs.push(q); return q; });
-        const near = o[0], far = o[o.length - 1];
-        for (const k of m.kinds) route.set(k, m.lods[0].L === 0 ? [near, far] : [far, far]);
+        const o = m.lods.map(l => { const q = { slot: l.slot, n: 0, sent: 0 }; outs.push(q); return q; });
+        for (const k of m.kinds) route.set(k, m.lods[0].L === 0 ? [o[0], o[o.length - 1]] : [o[o.length - 1], o[o.length - 1]]);
     }
-    _order.length = 0;
-    for (const cell of GC.cells.values()) if (cell.data.length) { const d = offOf(cam, cell.x, cell.z, cell.lo, cell.hi, 11); if (d < T.radius) _order.push([d, cell]); }
-    _order.sort((a, b) => a[0] - b[0]);
-    let total = 0;
-    for (const [d, cell] of _order) {
-        const D = cell.data, lim = Math.min(1, shareAt(T, d) + 0.08);
-        const nearCell = d < T.lod0;
-        for (let o = 0; o < D.length; o += STRIDE) {
-            if (D[o + 11] > lim) continue;
-            if (total >= T.max) break;
-            const r = route.get(D[o + 19]), out = r ? r[nearCell ? 0 : 1] : outs[0], g = out.me.geometry;
+    for (const cell of GC.cells.values()) if (cell.data.length) { const d = offOf(cam, cell.x, cell.z, cell.lo, cell.hi, 11); if (d - slack < T.radius) order.push([d, cell]); }
+    order.sort((a, b) => a[0] - b[0]);
+    job = { outs, route, order, slack, i: 0, o: 0, total: 0 };
+    GC.at = { x: cam.x, y: cam.y, z: cam.z }; GC.dirty = false;
+}
+// a slice of it: up to `most` clumps; true when it is done and shown
+function stepFill(most) {
+    const T = GC.T, J = job, stop = J.total + most;
+    for (; J.i < J.order.length && J.total < T.max; J.i++, J.o = 0) {
+        const [d, cell] = J.order[J.i], D = cell.data, lim = Math.min(1, shareAt(T, Math.max(0, d - J.slack)) + 0.08), near = d < T.lod0 ? 0 : 1;
+        for (; J.o < D.length && J.total < stop && J.total < T.max; J.o += STRIDE) {
+            if (D[J.o + 11] > lim) continue;
+            const r = J.route.get(D[J.o + 19]), out = r ? r[near] : J.outs[0], g = out.slot.back.geometry;
             if (out.n >= g.userData.cap) { const old = g.userData.buf.array; instanceAttrs(g, Math.max(out.n * 2, 1024)).array.set(old.subarray(0, out.n * STRIDE)); }
             // (number by number: a view for each of tens of thousands of clumps is garbage to collect in flight)
-            for (let A = g.userData.buf.array, i = o, e = o + STRIDE, w = out.n * STRIDE; i < e;) A[w++] = D[i++];
-            out.n++; total++;
+            for (let A = g.userData.buf.array, i = J.o, e = J.o + STRIDE, w = out.n * STRIDE; i < e;) A[w++] = D[i++];
+            out.n++; J.total++;
         }
+        if (J.total >= stop) break;
     }
-    GC.stats.byMesh = {};
-    for (const o of outs) {
-        const g = o.me.geometry, buf = g.userData.buf;
-        buf.clearUpdateRanges(); buf.addUpdateRange(0, Math.max(1, o.n) * STRIDE); buf.needsUpdate = true;
-        g.instanceCount = o.n; o.me.visible = o.n > 0;
-        if (o.n) GC.stats.byMesh[o.me.name] = o.n;
+    const done = J.i >= J.order.length || J.total >= T.max;
+    if (done) GC.stats.byMesh = {};
+    for (const o of J.outs) {
+        const { front, back } = o.slot, buf = back.geometry.userData.buf;
+        if (o.n > o.sent) { buf.addUpdateRange(o.sent * STRIDE, (o.n - o.sent) * STRIDE); buf.needsUpdate = true; o.sent = o.n; back.visible = true; }
+        if (!done) continue;
+        back.geometry.instanceCount = o.n; back.visible = o.n > 0; front.geometry.instanceCount = 0; front.visible = false;
+        o.slot.front = back; o.slot.back = front;
+        if (o.n) GC.stats.byMesh[back.name] = o.n;
     }
-    GC.stats.clumps = total;
-    GC.at = { x: cam.x, y: cam.y, z: cam.z }; GC.dirty = false;
+    if (done) { GC.stats.clumps = J.total; job = null; }
+    return done;
 }
 export function setGroundCover(on) { GC.on = !!on; if (!on) for (const me of allMeshes()) me.visible = false; }
 export const groundCoverInfo = () => ({ ...GC.stats, tier: GC.tier, models: GC.models.map(m => m.name), on: GC.on });

@@ -163,7 +163,8 @@ export function placeCloud(c, px, pz, far) {
     // (the bases nearly level, at the condensation level: a fifth of the weather's spread)
     c.position.set(px + Math.cos(a) * d, wx.base + r() * wx.spread * 0.2, pz + Math.sin(a) * d);
     c.userData.lift = c.userData.liftWant = null;
-    CF.dirty = true;
+    // (one sent round to the far side in flight: drawn anew over the next frames, not all in this one)
+    if (far) CF.frames = CF.every; else CF.dirty = true;
 }
 // The ground under the clouds (world/jobs.js groundAt, set by main.js): over high ground they rise with it
 // (data/weather.js CUMULUS), so their bases never sit in a hillside

@@ -23,8 +23,8 @@ export function applyGfx() {
     AQ.pr = 0; gpuForget();
     renderer.setPixelRatio(mostPixels(tier()));
     if (sun.shadow.mapSize.x !== S.shadow) { sun.shadow.mapSize.set(S.shadow, S.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-    // the sun's shadow: cascades out to 2.5 km, or one box round the aircraft on Low (render/sky.js)
-    setCascades(S.cascades);
+    // the sun's shadow: cascades out to the tier's shadowFar, or one box round the aircraft on Low (render/sky.js)
+    setCascades(S.cascades, S.shadowFar);
     // the sea's waves move its surface, or shade a flat one on Low (render/sea.js)
     setSeaDetail(D.waves);
     clouds.forEach((c, i) => c.visible = D.puffs || i % 3 !== 0);

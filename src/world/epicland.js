@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { SUN, lin, scene } from "../render/graphics.js";
-import { fogDensity, hemi, sun } from "../render/sky.js";
+import { SHADOWS, fogDensity, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, NO_LOD1, floraAdd, floraDrop, impostorGeometry, impostorMaterial, plantColour } from "./flora.js";
+import { FL, NO_LOD1, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, uShadowNear } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
@@ -408,6 +408,8 @@ function woodsMaterial(V) {
     m.colorNode = m.colorNode.mul(vec4(vec3(varying(lightAt(U, C.xz))), 1));
     m.hazeNode = tallHaze; dull(m, 0.12);
     V.woods = m;
+    // their shadows, far beyond where the near models' end: without them a wood had shade only once you were in it
+    V.woodShade = impostorShadowMaterial(FL.imp.arr, { near: uShadowNear, density: V.wu.density, thin: V.wu.thin });
     return m;
 }
 // No two hillsides the same green: some stands yellower and paler, some deep and blue; and crown by crown: here a dark one,
@@ -426,7 +428,7 @@ function chunksFrame(V, cam) {
     if (!FL.on || !woodsMaterial(V)) return;
     const isle = V.isle, tr = V.T.trees, cx = cam.x - isle.X, cz = cam.z - isle.Z, reach = tr.imp;
     let imps = 0, n = 0;
-    const lim = Math.ceil(isle.D.R / CHUNK), i0 = Math.max(-lim, Math.floor((cx - reach) / CHUNK)), i1 = Math.min(lim - 1, Math.floor((cx + reach) / CHUNK)), j0 = Math.max(-lim, Math.floor((cz - reach) / CHUNK)), j1 = Math.min(lim - 1, Math.floor((cz + reach) / CHUNK));
+    const shade = farShadows(), lim = Math.ceil(isle.D.R / CHUNK), i0 = Math.max(-lim, Math.floor((cx - reach) / CHUNK)), i1 = Math.min(lim - 1, Math.floor((cx + reach) / CHUNK)), j0 = Math.max(-lim, Math.floor((cz - reach) / CHUNK)), j1 = Math.min(lim - 1, Math.floor((cz + reach) / CHUNK));
     if (V.near < reach) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const x0 = i * CHUNK, z0 = j * CHUNK, d = Math.hypot(Math.max(x0 - cx, 0, cx - x0 - CHUNK), Math.max(z0 - cz, 0, cz - z0 - CHUNK));
         if (d > reach) continue;
@@ -441,7 +443,7 @@ function chunksFrame(V, cam) {
         if (c.used !== V.tick) { if (c.mesh) c.mesh.visible = false; if (c.flora) nearOut(c); if (c.used < V.tick - 600 && c.state === "ready") { dropChunk(V, c); V.chunks.delete(c.id); } continue; }
         if (!c.mesh) continue;
         const k = Math.ceil(c.n * COUNT(tr, Math.max(c.d, Math.abs(cam.y - c.midY) - 260)));
-        c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; imps += k; n++;
+        c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; c.shade.visible = shade && c.d < SHADOWS.far; imps += k; n++;
         const nearD = Math.hypot(c.d, Math.max(0, Math.abs(cam.y - c.midY) - c.halfY));
         if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
         if (nearD < 480) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 620 && c.under) { biomeFloraHome(c, null); c.under = false; }
@@ -469,7 +471,7 @@ function chunkIn(V, c, r) {
     g.instanceCount = 0;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.midY, c.z), Math.hypot(CHUNK * 0.71, c.halfY + 40));
     const me = new THREE.Mesh(g, V.woods); me.name = "epic woods"; me.frustumCulled = true; me.visible = false; me.receiveShadow = false;
-    V.group.add(me); c.mesh = me;
+    V.group.add(me); c.mesh = me; c.shade = impostorShadowMesh(me, null, null, V.woodShade);
 }
 function dropChunk(V, c) { nearOut(c); if (c.mesh) { V.group.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } }
 
@@ -503,7 +505,7 @@ export function dropView(V) {
     for (const c of V.chunks.values()) dropChunk(V, c);
     dropWaters(V); dropLife(V); dropCreatures(V); dropFinds(V);
     V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
-    for (const m of [V.ground, V.rock, V.woods]) if (m) m.dispose();
+    for (const m of [V.ground, V.rock, V.woods, V.woodShade]) if (m) m.dispose();
     V.U.relief.value.dispose(); V.U.light.value.dispose();
     scene.remove(V.group); EL.views.delete(V.isle.key);
 }

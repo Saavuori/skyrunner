@@ -287,10 +287,11 @@ export function placeSunShadow(at, dir) {
 // From Medium up the sun's shadow is four cascades (three's CSMShadowNode, vendor/addons/csm/): four maps of 2048² texels
 // (4096² on Ultra),
 // each over a slice of the view, the nearest about 60 m deep (texels of a few centimetres: the wing's shadow on the
-// cabin), the furthest out to 2.5 km (hills', houses' and trees' long shadows at a low sun), faded out at its far end.
+// cabin), the furthest out to the tier's shadowFar (hills', houses' and trees' long shadows at a low sun), faded out at its far end:
+// everything that casts does so out to there, so that no shadow appears as the aircraft comes near.
 // Each cascade's box is snapped to its texels (no shimmer as the view moves) and its depth range and bias are its own:
 // the bias in metres grows with the texel. On Low the single 110 m box (placeSunShadow) stays.
-export const SHADOWS = { csm: null, box: null, far: 2500, cascades: 4, terrainIn: 2, splits: [60, 250, 900], margin: 400, key: "", turn: 0, size: 0 };
+export const SHADOWS = { csm: null, box: null, far: 2500, uFar: uniform(2500), cascades: 4, terrainIn: 4, splits: [60, 250, 900], margin: 400, key: "", turn: 0, size: 0 };
 function makeCSM() {
     SHADOWS.size = sun.shadow.mapSize.x;
     const csm = new CSMShadowNode(sun, { cascades: SHADOWS.cascades, maxFar: SHADOWS.far, mode: "custom", lightMargin: SHADOWS.margin,
@@ -310,8 +311,8 @@ function tuneCascades(csm) {
         // (bias: about a texel and a half, in depth units of this cascade's range; and along the normal, a texel)
         l.shadow.bias = -(texel * 1.5 + 0.03) / c.far; l.shadow.normalBias = texel * (i ? 1.2 : 0.8);
         l.shadow.radius = i ? 1.5 : 2.5;
-        // what each draws: the streamed ground only into the two nearest (its draws were most of what the cascades
-        // cost, and its shadows that far out are its own hills' shading, which the light already gives); the far
+        // what each draws: the streamed ground into the first terrainIn (all of them: into the nearest two alone, a hill's
+        // shadow came out of nowhere at 250 m); the far
         // plants' shadow cards (world/flora.js SHADOW_LAYER, 7) only into the far ones (the nearest has the models'
         // own shadows); the aircraft, trees and buildings into all
         // (a shadow camera that sees only the default layer takes the view's layers instead: hence the empty one)
@@ -324,9 +325,10 @@ function tuneCascades(csm) {
     });
 }
 // on (from Medium up) or off (Low), with maps of the size the sun's shadow has now: the materials that receive the sun's shadow are rebuilt for the change
-export function setCascades(on) {
-    const old = SHADOWS.csm;
-    if (on && (!old || SHADOWS.size !== sun.shadow.mapSize.x)) { SHADOWS.csm = makeCSM(); SHADOWS.key = ""; }
+export function setCascades(on, far = 2500) {
+    const old = SHADOWS.csm, moved = SHADOWS.far !== far;
+    SHADOWS.far = SHADOWS.uFar.value = far;
+    if (on && (!old || moved || SHADOWS.size !== sun.shadow.mapSize.x)) { SHADOWS.csm = makeCSM(); SHADOWS.key = ""; }
     // (Low: the sun's own shadow node made here, so the leaves' glow can share it, render/sky.js translucency)
     if (!SHADOWS.box) SHADOWS.box = shadowNode(sun, sun.shadow);
     const want = on ? SHADOWS.csm : SHADOWS.box;

@@ -846,7 +846,9 @@ shaped like streamed tiles' props and draws them in the same pools as the genera
 **The far plants' shadows** (High): the models cast shadows only within the tier's lod0; beyond it every plant, island
 or streamed, casts through a card (`world/flora.js impostorShadowMesh`): a second mesh over the impostors' own instance
 buffers, its impostor's front picture alpha-tested, upright and turned square to the sun, shown from lod0 to the
-cascades' 2.5 km (by the main camera's distance, `uEye`), thinned as the impostors are. It is on layer 7
+tier's `shadowFar` (by the main camera's distance, `uEye`), thinned as the impostors are; the big islands' tree chunks
+(`world/epicland.js`) have theirs too, one material for all. The card leans back along the sun's rays, behind the crown: upright in
+the plant's middle it cut the plant's own picture into a light half and a dark one; its shadow on the ground is the same. It is on layer 7
 (`SHADOW_LAYER`), which no camera sees and only the far three cascades' shadow cameras enable (`render/sky.js
 tuneCascades`), so it costs two draws in each of those passes and nothing in the main view; on Balanced it is hidden.
 `?nofarshadows` leaves it out, to compare.
@@ -886,7 +888,9 @@ count only in the home frame (`land` keeps their home-frame numbers far from hom
 
 **Drawn.** Each clump is 28 floats (`cover.js STRIDE`: place and turn, height, width, lean, head size, the blades' foot,
 tip and head colours, a rank and a phase, the ground's colour under it and how much the clump takes of it, a tint) in
-one interleaved instanced buffer per mesh, refilled when the cells change or the camera moves 6 m. A kind that names a
+one interleaved instanced buffer per mesh, refilled when the cells change or the camera moves 6 m. Each mesh is two (a slot): the one in
+front is drawn while the one behind is filled, 2,200 clumps a frame, each slice sent as it is made, and they change places when it is
+all there (`startFill`, `stepFill`); all at once only in a new frame of the origin or after a jump. A kind that names a
 model (`grass_meadow`, `grass_tall`, `grass_dry`, `reeds_cattail`, the flowers, `clover_patch`, `flower_heather`,
 `fern_moss`: assets/env/vegetation/) is drawn as that model once it has loaded, one instanced mesh for its full version
 (LOD0) in the cells within the tier's `lod0` and one for its decimated one beyond; the clumps share each material's
@@ -1035,8 +1039,9 @@ turns, through `groundAt`, which `main.js` hands over with `setCloudGround`; eas
 onto hills; the rain shafts reach up to theirs), each a cluster of puffs whose footprint the weather's `cover` widens and whose
 height `tops` raises (`src/data/weather.js`); over showers the clouds are stretched 2.6 times upwards and darker
 (towering cumulus). Every frame `cloudFrame` hands the visible clouds to `render/cloudfield.js`, which rasterises
-their puffs into the **cover map** (`cloudMap`, 256² texels over 16 km round the camera, redrawn every 20 frames, on
-a change, or when the camera is 2.5 km off its middle, and slid with the wind between): R how much cloud stands over
+their puffs into the **cover map** (`cloudMap`, 256² texels over 16 km round the camera, redrawn every 20 frames (60 with the
+wide map), on a change, or when the camera is 2.5 km off its middle, and slid with the wind between; the regular redraw is made beside
+the one in use, a slice a frame, and takes its place when done): R how much cloud stands over
 a place, G how high its top is above its base, B how far its base is above the layer's, A whether it is a dark shower
 cloud. Three things read it: the clouds' shadows (`cloudShade` in the output stage: the map where the ray to the sun
 meets the clouds' lower part, its edge broken up by a noise), `inCloud` (the map on the CPU, `fieldAt`), and the
@@ -1084,15 +1089,14 @@ a cumulus or the stratus (`inCloud`) the haze closes in to about 100 m and takes
 
 **Shadows.** On High, four cascades (three's `CSMShadowNode`, vendored in `vendor/addons/csm/`; `setCascades` in
 `render/sky.js`, switched by `render/quality.js`): 2048² maps over slices of the view ending at 60 m, 250 m, 900 m and
-2.5 km, each box snapped to its texels, its depth range and bias its own (the bias in metres a texel and a half),
+the tier's `shadowFar` (`src/data/graphics.js`: 2.5 km on Medium, 3.5 on High, 5 on Ultra), each box snapped to its texels, its depth range and bias its own (the bias in metres a texel and a half),
 the last faded out at its far end; `cascadeFrame` refits them when the field of view or the window's shape changes.
-The streamed ground casts on High (`src/data/terrain.js` `shadows`), into the two nearest cascades only
-(`SHADOWS.terrainIn`): it is on its own layer (`LAYER.terrain`, `render/graphics.js`), which the view sees and the far
-cascades' cameras don't; its draws in all four were most of what the cascades cost, and its shading further out is
-the light's. Pushed down where it is under the sea so the shallows over it stay lit. The two far cascades are drawn
+The streamed ground casts on High (`src/data/terrain.js` `shadows`), into all four cascades
+(`SHADOWS.terrainIn`, on its own layer, `LAYER.terrain`, `render/graphics.js`): in the two nearest only, a hill's shadow came out of
+nowhere at 250 m. Pushed down where it is under the sea so the shallows over it stay lit. The two far cascades are drawn
 by turns, one each frame. On Balanced, one map in a 110 m box that
 follows the aircraft, snapped to whole texels in the light's frame (`placeSunShadow`), 1024². What casts is as before:
-the aircraft, buildings within 220 m, and plants as models within the tier's `lod0` (`src/data/biomes.js`,
+the aircraft, buildings and props out to the cascades' end (220 m on Low; the smallest, under 0.6 m, not at all), and plants as models within the tier's `lod0` (`src/data/biomes.js`,
 `src/data/scenery.js`); beyond the models, the plants cast through cards of their impostors turned to the sun,
 into the three far cascades only (layer 7, `world/flora.js`).
 

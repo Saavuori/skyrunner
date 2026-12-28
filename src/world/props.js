@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { KINDS as FLORA_KINDS } from "../data/biomes.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SUN, scene } from "../render/graphics.js";
+import { SHADOWS } from "../render/sky.js";
 import { attribute, float, int, normalMap, texture, uv, vec3, vec4 } from "three/tsl";
 import { MODELS, TIERS } from "../data/scenery.js";
 import { conform, kit } from "./envkit.js";
@@ -328,12 +329,14 @@ export function propsFrame(cam) {
         b.box.getBoundingSphere(bm.boundingSphere);
         // boats bob and roll a little: a metre spare
         bm.boundingSphere.radius += bm.userData.r * b.s + 1;
-        bm.castShadow = bm.userData.cast && b.near < SHADOW_NEAR * SHADOW_NEAR;
+        bm.castShadow = bm.userData.cast && bm.userData.r * b.s > SHADOW_SIZE && b.near < shadowNear() ** 2;
     }
 }
-// copies further than this (m) from the camera cast no shadow: the shadow box round the plane is 110 m across, and a
-// low sun throws a tower's shadow a hundred metres
-const SHADOW_NEAR = 220;
+// copies further than this (m) from the camera cast no shadow: where the shadows end, so that none appears as the aircraft
+// comes near; on Low the one shadow box is 110 m across, and a low sun throws a tower's shadow a hundred metres
+// (nor do the smallest things, the runway's lamps: a hundred draws in each cascade for a shadow the size of a hand)
+const SHADOW_SIZE = 0.6;
+const shadowNear = () => SHADOWS.csm ? SHADOWS.far : 220;
 // a kit just arrived: its copies can be drawn now
 export const propsKitArrived = () => { PR.dirty = true; };
 export function propsDraws() { let n = 0; for (const bm of PR.batches.values()) if (bm.visible) n++; return n; }
