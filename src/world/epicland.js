@@ -403,13 +403,13 @@ function woodsMaterial(V) {
     if (V.woods || !FL.on) return V.woods;
     const T = V.T, tr = T.trees, U = V.U;
     V.wu = { mesh: uniform(tr.mesh), whole: uniform(Math.min(tr.mesh, tierOf(PLANT_TIERS, "scenery", "trees").whole)), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1, 1, 1)), own: true };
-    V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)).mul(smoothstep(tr.imp, tr.imp * 0.72, d)).mul(V.wu.density);
+    V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)); V.wu.rest = tr.thin; V.wu.end = d => smoothstep(tr.imp, tr.imp * 0.72, d);
     const m = impostorMaterial(FL.imp.arr, FL.imp.nArr, V.wu), C = attribute("aP", "vec4");
     m.colorNode = m.colorNode.mul(vec4(vec3(varying(lightAt(U, C.xz))), 1));
     m.hazeNode = tallHaze; dull(m, 0.12);
     V.woods = m;
     // their shadows, far beyond where the near models' end: without them a wood had shade only once you were in it
-    V.woodShade = impostorShadowMaterial(FL.imp.arr, { mesh: V.wu.mesh, whole: V.wu.whole, density: V.wu.density, thin: V.wu.thin });
+    V.woodShade = impostorShadowMaterial(FL.imp.arr, { mesh: V.wu.mesh, whole: V.wu.whole, density: V.wu.density, thin: V.wu.thin, rest: V.wu.rest, end: V.wu.end });
     return m;
 }
 // No two hillsides the same green: some stands yellower and paler, some deep and blue; and crown by crown: here a dark one,
@@ -445,7 +445,7 @@ function chunksFrame(V, cam) {
         const k = Math.min(c.n, Math.ceil(c.n * (1 + KEPT) * COUNT(tr, Math.max(c.d, Math.abs(cam.y - c.midY) - 260))));
         c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; c.shade.visible = shade && c.d < SHADOWS.far; imps += k; n++;
         const nearD = Math.hypot(c.d, Math.max(0, Math.abs(cam.y - c.midY) - c.halfY));
-        if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
+        if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; c.flora.density = tr.density; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
         if (nearD < 480) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 620 && c.under) { biomeFloraHome(c, null); c.under = false; }
     }
     EL.stats.chunks += n; EL.stats.impostors += imps;

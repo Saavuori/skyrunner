@@ -18,9 +18,9 @@ export function fadeFrame(temporal) { tick = temporal ? (tick + 1) % 32 : 0; uJi
 // how much of what starts, or ends, at m metres shows at d metres (0 to 1), and which pixels that is
 const span = m => max(float(m).mul(FADE * 0.7), 1e-3);
 export const fadeIn = (d, m) => clamp(d.sub(float(m).mul(1 - FADE)).div(span(m)), 0, 1);
-const fadeOut = (d, m) => clamp(float(m).sub(d).div(span(m)), 0, 1);
+export const fadeOut = (d, m) => clamp(float(m).sub(d).div(span(m)), 0, 1);
 export const shownIn = k => noise.lessThan(k);
-const shownOut = k => noise.greaterThanEqual(k.oneMinus());
+export const shownOut = k => noise.greaterThanEqual(k.oneMinus());
 
 // The models are drawn in batches that share their materials, so each instance says between which distances it shows by the
 // alpha of its colour: 1 + its row here / 256 (three.js's own instances have 1: always whole). rows: [from, to] in metres

@@ -159,9 +159,8 @@ export { uEye };
 export function impostorShadowMaterial(arr, U) {
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     const C = aP.xyz, d = length(uEye.sub(C)), from = pictureFrom(U, attribute("aN", "float")).sub(3);
-    const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(U.density);
     // (a tree on its way out: its shadow shrinks away, for noise would flicker in a map drawn now and then)
-    const share = keptShare(thin, aQ.w), show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(1e-3, share));
+    const share = keptShare(U, d, aQ.w), show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(1e-3, share));
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
@@ -195,25 +194,30 @@ export function impostorGeometry() {
     g.instanceCount = 0;
     return g;
 }
-// how much of a far tree shows where the share `thin` of them stands: its own number, keep, says when it goes. Over the last KEPT
-// of the way it dissolves (render/fade.js), where it stood there whole in one frame and was gone in the next
+// How much of a far tree shows (0 to 1). With distance they thin out from all of them to the share U.rest, and at the end of an owner's
+// reach (U.end) to none; a tree's own number, keep, says when it goes, and over KEPT of that way it dissolves (render/fade.js), where
+// it stood there whole in one frame and was gone in the next. Where the thinning rests every tree is all there or all gone: none
+// stands half dissolved for good. U.density: the share there is at all, near or far (the same for the models: floraFrame)
+// Without U.thin, U.rest: all of them within 1 km of the camera, 40% from 4 km
 export const KEPT = 0.12;
-const keptShare = (thin, keep) => clamp(thin.mul(1 + KEPT).sub(keep).div(KEPT), 0, 1);
+const going = (left, rank) => clamp(left.mul(1 + KEPT).sub(rank).div(KEPT), 0, 1);
+function keptShare(U, d, keep) {
+    const rest = U.thin ? U.rest : 0.4, thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)), k = keep.div(U.density);
+    const goes = going(thin.sub(rest).div(1 - rest), k.sub(rest).div(1 - rest)), stays = U.end ? going(U.end(d), k.div(rest)) : float(1);
+    return k.lessThan(rest).select(stays, goes).mul(step(k, 1));
+}
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
 // density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
 // aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
 // and its wood are multiplied by, the same as its model's)
 export function impostorMaterial(arr, nArr, U) {
-    const { far: uFar, density: uDensity, gain: uGain } = U;
+    const { far: uFar, gain: uGain } = U;
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     // aP: x, y, z, quad size; aQ: picture (plant), yaw, tint, keep
     const C = aP.xyz, toCam = cameraPosition.sub(C), d = length(toCam), v = normalize(vec2(toCam.x, toCam.z));
-    // thinned with distance as the procedural forests were: all of them within 1 km of the camera, 40% from 4 km
-    // (U.thin: another owner's own thinning: world/epicland.js)
-    const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
     // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1), let in pixel by pixel
     // over the last stretch before it (render/fade.js)
-    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(min(fadeIn(d, from), min(keptShare(thin, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
+    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(min(fadeIn(d, from), min(keptShare(U, d, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
     const show = step(from.mul(1 - FADE), d).mul(step(1e-3, vIn));
     const right = vec3(v.y, 0, v.x.negate());
     const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
@@ -389,12 +393,12 @@ export function floraFrame(cam) {
         return d >= end ? 2 : d < near * (1 - FADE) - SLACK && !cast ? 0 : d < near + SLACK ? 3 : 1;
     };
     for (const is of FL.islands) {
-        const F = is.flora;
+        const F = is.flora, density = F.density || T.density;   // (F.density: an owner's own pictures', or a tree would be a model and no picture)
         if (F.reach) { setFade(ROW.isleMid, near, Math.min(F.reach, T.mesh)); setFade(ROW.isleWhole, 0, Math.min(F.reach, T.whole)); setFade(ROW.isleLow, near, Math.min(F.reach, T.mesh) * LOW_REACH); }
         // those that are models now: keep, move or drop them
         for (const i of [...F.active]) {
             const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
-            setBand(F, i, F.keep[i] > T.density ? 2 : bandAt(F.kind[i], d, F));
+            setBand(F, i, F.keep[i] > density ? 2 : bandAt(F.kind[i], d, F));
         }
         // and the ones in the cells round the camera
         const c0 = Math.max(0, Math.floor((cam.x - R - F.x0) / CELL)), c1 = Math.min(F.cx - 1, Math.floor((cam.x + R - F.x0) / CELL));
@@ -404,7 +408,7 @@ export function floraFrame(cam) {
             const cell = rz * F.cx + cx;
             for (let o = F.start[cell]; o < F.start[cell + 1]; o++) {
                 const i = F.order[o];
-                if (F.band[i] < 2 || F.keep[i] > T.density) continue;
+                if (F.band[i] < 2 || F.keep[i] > density) continue;
                 const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
                 if (d < R) setBand(F, i, bandAt(F.kind[i], d, F));
             }
