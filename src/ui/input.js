@@ -38,6 +38,8 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+// closing or reloading the page in the middle of a flight asks first (the browser's own question)
+addEventListener("beforeunload", e => { if (state !== "fly" || st.parked) return; for (const k in keys) keys[k] = false; e.preventDefault(); e.returnValue = true; });
 // a computer with a mouse: the touch controls hide (style.css body.mouse) until the screen is touched
 if (matchMedia("(pointer: fine)").matches) {
     document.body.classList.add("mouse");
@@ -156,8 +158,9 @@ export function readControls(dt) {
         }
     }
     aim.e = te; aim.a = ta; aim.r = clamp(tr, -1, 1);
-    if (k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
-    if (k.ControlLeft || k.ControlRight || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
+    // (no Ctrl: with W, S or D it is the browser's own shortcut, and Ctrl+W closes the page; a page cannot stop that)
+    if (k.KeyR || k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
+    if (k.KeyF || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
     // the gamepad's triggers: throttle up and down, faster the harder they are pressed
     if (pad.thrUp > 0.05) st.thr = Math.min(1, st.thr + dt * 0.8 * pad.thrUp);
     if (pad.thrDown > 0.05) st.thr = Math.max(0, st.thr - dt * 0.8 * pad.thrDown);

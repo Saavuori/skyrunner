@@ -2089,6 +2089,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         `${allCams.join(", ")}; the cockpit shows only in the cockpit view; the landing camera falls back to the chase camera far out and takes over on final`);
     check("C cycles the cameras, free-look springs back", cams.cycle.join() === "cockpit,wing,tail,nose,orbit,landing,chase" && cams.looked > 0.5 && Math.abs(cams.back) < 0.02,
         `C: ${cams.cycle.join(" → ")}; dragged the head round ${(cams.looked * 57.3).toFixed(0)}°, ${(cams.back * 57.3).toFixed(1)}° 1.5 s after letting go`);
+    // the throttle's keys keep clear of the browser's shortcuts (Ctrl+W closes the page), and leaving in mid-flight asks first
+    const thr = await page.evaluate(() => {
+        const s = window.__sky, t0 = performance.now(), out = {}; let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+        const hold = code => { s.st.thr = 0.5; dispatchEvent(new KeyboardEvent("keydown", { code })); run(20); dispatchEvent(new KeyboardEvent("keyup", { code })); return s.st.thr - 0.5; };
+        const leave = () => !dispatchEvent(new Event("beforeunload", { cancelable: true }));
+        s.respawn(); out.parked = leave();
+        s.st.pos.y += 200; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
+        out.up = hold("KeyR"); out.down = hold("KeyF"); out.ctrl = hold("ControlLeft"); out.flying = leave();
+        s.respawn(); return out;
+    });
+    check("the throttle's keys are safe in a browser", thr.up > 0.1 && thr.down < -0.1 && Math.abs(thr.ctrl) < 0.001 && thr.flying && !thr.parked,
+        `R ${thr.up.toFixed(2)}, F ${thr.down.toFixed(2)}, Ctrl ${thr.ctrl.toFixed(2)}; leaving asks first in the air (${thr.flying}), not when parked (${!thr.parked})`);
     }
 
     if (section("director")) {
