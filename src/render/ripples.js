@@ -30,8 +30,8 @@ function choose(from, U) {
         const r = rng(7100 + j), side = 4096 / t.per; waves.length = 0;
         let sum = 0;
         for (let i = 0; i < t.n; i++) {
-            const len = t.len[0] * Math.pow(t.len[1] / t.len[0], (i + r()) / t.n), off = (r() + r() + r() - 1.5) / 1.5 * t.fan, a = down + off, n = side / len;
-            const kx = Math.round(Math.cos(a) * n), kz = Math.round(Math.sin(a) * n) || (kx ? 0 : 1), k = Math.hypot(kx, kz) * TAU / side, w = 0.35 + 0.65 * Math.cos(off) ** 2;
+            const len = t.len[0] * Math.pow(t.len[1] / t.len[0], (i + r()) / t.n), off = (r() * 2 - 1) * t.fan, a = down + off, n = side / len;
+            const kx = Math.round(Math.cos(a) * n), kz = Math.round(Math.sin(a) * n) || (kx ? 0 : 1), k = Math.hypot(kx, kz) * TAU / side, w = 0.62 + 0.38 * Math.cos(off) ** 2;
             waves.push({ om: Math.sqrt(9.81 * k + 7.4e-5 * k * k * k), ph: r() * TAU, w }); sum += w * w / 2;
             list[i].set(kx * TAU, kz * TAU, 0, w);
         }

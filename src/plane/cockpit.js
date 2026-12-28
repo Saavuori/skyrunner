@@ -22,9 +22,9 @@ const allowed = () => tierOf(TIERS, "surfaces").relief > 0;
 // how each kind of surface has aged: fade (sun on plastic and cloth), dust on what faces up, scratches, grime where
 // hands go, and polish (matt plastic rubbed smooth)
 const AGE = {
-    Shell: { fade: 0.35, dust: 0.3, scratch: 0.25, grime: 0.75, polish: 0.1 },
+    Shell: { fade: 0.3, dust: 0.16, scratch: 0.25, grime: 0.36, polish: 0.1 },
     Seats: { fade: 0.45, dust: 0.25, scratch: 0.15, grime: 0.7, polish: 0.2 },
-    Panel: { fade: 0.34, dust: 0.34, scratch: 0.6, grime: 0.35, polish: 0.3 },
+    Panel: { fade: 0.3, dust: 0.13, scratch: 0.6, lift: 0.034, grime: 0.35, polish: 0.3 },
     Controls: { fade: 0.12, dust: 0.2, scratch: 0.9, grime: 0.55, polish: 0.5 },
     Instruments: { fade: 0.06, dust: 0.1, scratch: 0, grime: 0.12, polish: 0 },
 };
@@ -36,7 +36,8 @@ function surface(src, kind, light) {
     const orm = src.roughnessMap ? texture(src.roughnessMap, uv()) : vec3(1, 0.55, 0), base0 = texture(src.map, uv()).rgb, L = luminance(base0);
     const fade = up.mul(0.6).add(0.4).mul(c.b.mul(0.8).add(0.3)).mul(K.fade), grime = smoothstep(0.42, 0.95, a.b.mul(0.55).add(c.b.mul(0.45))).mul(K.grime);
     const scr = max(a.r, b.r).mul(smoothstep(0.3, 0.75, c.g)).mul(K.scratch), dust = up.mul(smoothstep(0.25, 0.95, a.b.mul(0.6).add(b.b.mul(0.4))).mul(0.8).add(0.2)).mul(K.dust);
-    let col = mix(base0, vec3(L.mul(1.15).add(0.035)), fade);
+    // (black crackle paint is a dark grey by day)
+    let col = mix(max(base0, vec3(K.lift || 0)), vec3(L.mul(1.15).add(0.035)), fade);
     col = mix(col, col.mul(0.42).mul(vec3(1.05, 0.98, 0.86)), grime);
     col = mix(col, col.mul(1.5).add(0.09), scr).mul(vec3(1.07, 1, 0.88));   // (the light in here has come off the seats and the lining: warmer than the sky's)
     m.colorNode = mix(col, vec3(...WEAR.colours.dust), dust.mul(0.55));

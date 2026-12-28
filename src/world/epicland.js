@@ -492,9 +492,9 @@ function dimFrame(V, cam, dt) {
     // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
     if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
     const low = hemi.userData.low || 0, over = Math.min(1, Math.max(0, (200 - V.near) / 1000)), up = Math.min(1, 3 * (1 - V.U.night.value));
-    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 7 * dim);
+    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + (hasRelief() ? 12 : 7) * dim);
     hemi.color.copy(hemi.userData.col).lerp(EVENING, 0.42 * low * over).lerp(LEAF, 0.75 * dim * (1 - 0.7 * low)); hemi.groundColor.copy(hemi.userData.gnd).lerp(EVENING, 0.35 * low * over).lerp(EARTH, 0.6 * dim * (1 - 0.5 * low));
-    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 + (hasRelief() ? 2.2 : -0.3) * Math.max(0, dim - (hasRelief() ? 0.3 : 0))); sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
+    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 + (hasRelief() ? 7 : -0.3) * Math.max(0, dim - (hasRelief() ? 0.3 : 0))); sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
 }
 
 // ---------- frames ----------

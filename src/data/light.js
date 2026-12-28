@@ -22,4 +22,4 @@ export const PAINT = { coat: 0.4, rough: 0.22, mirror: 0.7 };
 // The eye getting used to what it looks at (render/eye.js): darker towards the sun and over snow, brighter in a forest.
 //   key: the picture's middle brightness it aims for; share: how much of the way it goes; least, most: its limits (times);
 //   up, down: how fast it opens and closes (a share a second)
-export const EYE = { key: 0.36, share: 0.35, least: 0.72, most: 1.55, up: 0.7, down: 1.8 };
+export const EYE = { key: 0.36, share: 0.35, least: 0.72, most: 2.3, up: 0.7, down: 1.8 };

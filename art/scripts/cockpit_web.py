@@ -15,6 +15,14 @@ OPEN_SKY = 25.0     # the light on a surface that sees the whole sky, in the bak
 def webp(im, q):
     b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6); return b.getvalue()
 
+# The dark board behind the dials' openings is as wide as the cabin, and its top corners stand above the hood: drawn in.
+def tuck(b):
+    for s in (-1, 1):
+        a = np.float32((s * 0.6, 0.438, -2.028)); P = np.frombuffer(bytes(b[:len(b) // 4 * 4]), '<f4'); at = np.flatnonzero((np.abs(P[:-2] - a[0]) < 6e-4) & (np.abs(P[1:-1] - a[1]) < 6e-4) & (np.abs(P[2:] - a[2]) < 6e-4))
+        if len(at) == 0: raise SystemExit('no board corner found')
+        for i in at: b[i * 4:i * 4 + 12] = np.float32((s * 0.36, 0.4, -2.0234)).tobytes()
+    return b
+
 for ac in ('runner', 'bush', 'twin'):
     d = f'{SRC}/{ac}/'
     raw = open(d + f'cockpit_{ac}.glb', 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]
@@ -30,7 +38,7 @@ for ac in ('runner', 'bush', 'twin'):
         w = {k: x for k, x in v.items() if k not in ('byteOffset', 'byteLength', 'buffer')}
         views.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': len(data), **w}); out += data
     while len(out) % 4: out.append(0)
-    j['bufferViews'] = views; j['buffers'] = [{'byteLength': len(out)}]
+    out = tuck(out); j['bufferViews'] = views; j['buffers'] = [{'byteLength': len(out)}]
     for t in j['textures']: t['extensions'] = {'EXT_texture_webp': {'source': t.pop('source')}}
     for k in ('extensionsUsed', 'extensionsRequired'): j[k] = sorted(set(j.get(k, []) + ['EXT_texture_webp']))
     ch = {p['node']: p['channels'] for q in side['instruments'].values() for p in q['parts']} | {p['node']: p['channels'] for p in side['controls']}

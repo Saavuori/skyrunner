@@ -116,7 +116,8 @@ function landMaterial(lib, type) {
             // the bump: whole near, a quarter of it by 400 m (before it can shimmer), gone under standing water and foam
         const kb = mix(float(1), float(0.25), smoothstep(40, 400, dist)).mul(q.flat.oneMinus()).mul(foam.oneMinus());
         pN.assign(normalize(N.add(r.bump.mul(kb))));
-        pRough.assign(clamp(mix(q.rough, float(0.8), foam), 0.08, 1));
+        // (what lies under the sea has no shine of its own: the water over it has)
+        pRough.assign(clamp(mix(mix(q.rough, float(0.95), smoothstep(0.12, -0.06, hh)), float(0.8), foam), 0.22, 1));
         pAO.assign(shade.sky.mul(r.ao));
         return vec4(mix(q.albedo, vec3(0.8, 0.84, 0.84), foam), 1);
     })();

@@ -25,16 +25,16 @@ export function tarmac(l, uvm, dist, wide, digits) {
     const big = l.layer("tarmac", { P: P.add(vec3(seed.mul(7), 0, 3)), N: UP, g, dist: dist.mul(0.4), pick: n60.x }), mid = l.layer("asphalt", { P, N: UP, g, dist, pick: n21.x });
     const near = smoothstep(ASPHALT.near, ASPHALT.near * 0.25, dist).toVar(), fine = l.layer("asphalt", { P: P.add(vec3(3.1, 0, 1.7)), N: UP, g, dist, w: near, scale: ASPHALT.fine, pick: n7.x });
     const avg = V(SURFACES.asphalt.avg), rel = (s, name, k) => max(luminance(s.albedo).div(luminance(V(SURFACES[name].avg))).sub(1).mul(k).add(1), 0.1);
-    const lum = rel(big, "tarmac", 1.5).mul(rel(mid, "asphalt", 0.65)).mul(mix(float(1), rel(fine, "asphalt", 0.75), near)).toVar();
+    const lum = rel(big, "tarmac", 1.05).mul(rel(mid, "asphalt", 0.34)).mul(mix(float(1), rel(fine, "asphalt", 0.42), near)).toVar();
     const base = mix(V(PAVED.new), V(PAVED.old), clamp(n60.y.mul(0.8).add(long.x.mul(0.5)).add(n21.x.mul(0.3)).sub(0.25), 0, 1));
-    const albedo = base.mul(lum).toVar(), rough = float(0.9).toVar(), height = mid.height.mul(0.4).add(fine.height.mul(near).mul(0.4)).add(0.1).toVar(), bump = mid.bump.add(fine.bump.mul(near)).add(big.bump.mul(0.35)).toVar(), hole = float(0).toVar();
+    const albedo = base.mul(lum).toVar(), rough = float(0.9).toVar(), height = mid.height.mul(0.4).add(fine.height.mul(near).mul(0.4)).add(0.1).toVar(), bump = mid.bump.mul(0.45).add(fine.bump.mul(near).mul(0.4)).add(big.bump.mul(0.3)).toVar(), hole = float(0).toVar();
     // the paver's lanes, each a shade of its own
     const lane = floor(x.add(15.05).div(4.3)); albedo.mulAssign(hash(lane.add(seed).add(11)).sub(0.5).mul(0.2).add(1));
     // ----- squares cut out and filled again
     const cell = vec2(floor(x.add(13).div(6.5)), floor(z.add(1000).div(23))), h = k => hash(cell.x.mul(17).add(cell.y.mul(131)).add(seed.mul(7)).add(k)), cx = cell.x.add(0.5).mul(6.5).sub(13).add(h(1).sub(0.5).mul(2.4)), cz = cell.y.add(0.5).mul(23).sub(1000).add(h(2).sub(0.5).mul(11));
     const hx = h(3).mul(1.5).add(0.6), hz = h(4).mul(h(5)).mul(6).add(0.7), wob = n2.sub(0.5).mul(0.09), inX = abs(x.add(wob.x).sub(cx)).sub(hx), inZ = abs(z.add(wob.y).sub(cz)).sub(hz), box = max(inX, inZ).toVar(), has = step(h(6), PAVED.patches);
     const patch = smoothstep(px, px.negate(), box).mul(has).toVar();
-    albedo.assign(mix(albedo, V(PAVED.new).mul(mix(float(0.62), float(1.25), h(7))).mul(rel(fine, "asphalt", 2).mul(near).add(near.oneMinus())).mul(rel(big, "tarmac", 0.8)), patch.mul(0.88)));
+    albedo.assign(mix(albedo, V(PAVED.new).mul(mix(float(0.62), float(1.25), h(7))).mul(rel(fine, "asphalt", 1.1).mul(near).add(near.oneMinus())).mul(rel(big, "tarmac", 0.8)), patch.mul(0.88)));
     // ----- joints and cracks: every lane's joint, a crack across every score of metres, and crazed areas; tar poured over some
     const wander = n7.x.sub(0.5).mul(0.5).add(n2.x.sub(0.5).mul(0.12)).add(n05.x.sub(0.5).mul(0.03));
     const jd = abs(fract(x.add(2.15).add(n2.y.sub(0.5).mul(0.07)).add(n05.y.sub(0.5).mul(0.03)).div(4.3)).sub(0.5)).mul(4.3), open = smoothstep(0.35, 0.7, long.y.mul(0.6).add(n7.y.mul(0.5)));

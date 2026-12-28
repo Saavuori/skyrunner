@@ -127,7 +127,7 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             if (real) { const s = mountainSlope(big); a.assign(mix(vec3(luminance(a)).mul(V([1.05, 1.02, 0.74])), a, 0.8).mul(MOUNTAIN.turf).mul(mix(vec3(luminance(s.rel)), s.rel, 0.45))); b.addAssign(vec2(s.bump.x, s.bump.z.negate())); h.assign(h.mul(0.5).add(s.h.mul(0.5))); }
             // (the clumps' own roundness, where a blade is less than a pixel)
             const under = wood.mul(far.oneMinus()).toVar();
-            If(under.greaterThan(0.03), () => { const f = scan(K.floor.scan, LAND_LOD.size.floor, top); a.assign(mix(a, C3(K.floor.color).mul(f.c.rgb), smoothstep(0.25, 0.6, under.add(f.c.a.sub(0.5).mul(0.3))))); });
+            If(under.greaterThan(0.03), () => { const f = scan(K.floor.scan, LAND_LOD.size.floor, top); a.assign(mix(a, C3(K.floor.color).mul(real ? 1.8 : 1).mul(f.c.rgb), smoothstep(0.25, 0.6, under.add(f.c.a.sub(0.5).mul(0.3))))); });
             const loose = lm.g.sub(0.502).mul(2).add(rag.mul(0.8).mul(smoothstep(0.02, 0.2, lm.g.sub(0.502).abs()))).toVar(), trod = mixA.w.oneMinus();
             If(max(loose.negate(), trod).greaterThan(0.18), () => { const e = scan(K.earth.scan, LAND_LOD.size.earth, top), k = max(smoothstep(0.3, 0.62, loose.negate().add(e.c.a.sub(0.5).mul(0.4)).sub(h.sub(0.5).mul(0.3))), smoothstep(0.2, 0.7, trod)).toVar(); a.assign(mix(a, C3(K.earth.color).mul(mix(vec3(luminance(e.c.rgb)), e.c.rgb, 0.5)), k)); b.assign(mix(b, vec2(e.d.x.mul(2).sub(1), e.d.y.mul(2).sub(1).negate()), k)); });
             // scree: a bed of small stones and grit, and bigger ones lying in it: few and small at the top under the face, more and

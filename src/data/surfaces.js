@@ -124,7 +124,7 @@ export const LANDS = {
 // multiplied by, by its number (dark, plain, young), and the kinds that are paler than they should be
 export const PLAIN = {
     scans: ["stony_turf", "worn_soil", "hillside"],
-    straw: [0.165, 0.14, 0.08], earth: [0.125, 0.09, 0.06], bed: [0.3, 0.26, 0.2], bush: [0.032, 0.05, 0.018], dryBush: [0.088, 0.076, 0.045], pavement: [0.15, 0.108, 0.078], snow: [0.43, 0.465, 0.52], fell: [0.1, 0.09, 0.066],
+    straw: [0.165, 0.14, 0.08], earth: [0.125, 0.09, 0.06], bed: [0.3, 0.26, 0.2], bush: [0.032, 0.05, 0.018], dryBush: [0.088, 0.076, 0.045], pavement: [0.15, 0.108, 0.078], snow: [0.35, 0.385, 0.44], fell: [0.1, 0.09, 0.066],
     crown: 8.5, bushes: { size: 2.6 }, canopy: [100, 420], grey: { green: 0.22, sand: 0.36 },
     trees: [[0.5, 0.6, 0.52], [0.74, 0.77, 0.62], [0.98, 0.84, 0.5]], pale: { tree_birch: 0.62, tree_birch_clump: 0.62, tree_birch_weeping: 0.62, sapling_birch: 0.65 },
 };

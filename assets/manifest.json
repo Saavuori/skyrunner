@@ -16,7 +16,7 @@
       "path": "aircraft/cockpit_runner.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
+      "version": 2,
       "size": 8277284
     },
     {
@@ -33,7 +33,7 @@
       "path": "aircraft/cockpit_bush.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
+      "version": 2,
       "size": 7791432
     },
     {
@@ -50,7 +50,7 @@
       "path": "aircraft/cockpit_twin.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
+      "version": 2,
       "size": 9140012
     },
     {
