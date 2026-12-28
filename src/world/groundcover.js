@@ -322,7 +322,13 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
         GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
         made++; if (off < T.radius) GC.dirty = true;
     }
-    for (const key of GC.cells.keys()) if (!keep.has(key)) GC.cells.delete(key);   // (out of the radius: nothing of it was showing)
+    // out of the radius of the whole way ahead, not only of its two ends: a cell off to the side leaves the far end's radius
+    // before it comes within the camera's, and would be made twice. (Nothing of those dropped was showing)
+    const wx = eye.x - cam.x, wz = eye.z - cam.z, w2 = wx * wx + wz * wz;
+    for (const [key, e] of GC.cells) if (!keep.has(key)) {
+        const t = w2 ? Math.max(0, Math.min(1, ((e.x - cam.x) * wx + (e.z - cam.z) * wz) / w2)) : 0;
+        if (Math.hypot(e.x - cam.x - wx * t, e.z - cam.z - wz * t) > reach + size) GC.cells.delete(key);
+    }
     if (tops.size > want.length * 2) for (const key of tops.keys()) if (!keep.has(key)) tops.delete(key);
     // refill the instances when the cells changed, or the camera moved on (the clumps nearer the edge are thinner)
     if (GC.dirty || Math.hypot(cam.x - GC.at.x, cam.y - GC.at.y, cam.z - GC.at.z) > 6) fill(cam);
