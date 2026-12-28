@@ -5,9 +5,9 @@ import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, floraAdd, floraDrop, impostorGeometry, impostorMaterial, plantColour } from "./flora.js";
+import { FL, NO_LOD1, floraAdd, floraDrop, impostorGeometry, impostorMaterial, plantColour } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
-import { PLANTS } from "../data/scenery.js";
+import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
@@ -397,7 +397,7 @@ function tilesFrame(V, cam) {
 function woodsMaterial(V) {
     if (V.woods || !FL.on) return V.woods;
     const T = V.T, tr = T.trees, U = V.U;
-    V.wu = { mesh: uniform(tr.mesh), whole: uniform(tr.mesh), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1, 1, 1)), own: true };
+    V.wu = { mesh: uniform(tr.mesh), whole: uniform(Math.min(tr.mesh, (PLANT_TIERS[save.gfx] || PLANT_TIERS.balanced).whole)), far: uniform(tr.imp), density: uniform(tr.density), gain: uniform(new THREE.Vector3(1, 1, 1)), own: true };
     V.wu.thin = d => mix(float(1), float(tr.thin), smoothstep(tr.full, tr.imp * 0.6, d)).mul(smoothstep(tr.imp, tr.imp * 0.72, d)).mul(V.wu.density);
     const m = impostorMaterial(FL.imp.arr, FL.imp.nArr, V.wu), C = attribute("aP", "vec4");
     m.colorNode = m.colorNode.mul(vec4(vec3(varying(lightAt(U, C.xz))), 1));
@@ -453,7 +453,7 @@ function chunkIn(V, c, r) {
         plantColour(r.kind[i], r.tint[i], L, i * 4, standGreen(r.x[i], r.z[i], r.tint[i]));
         r.x[i] += X; r.z[i] += Z;
         P[i * 4] = r.x[i]; P[i * 4 + 1] = r.y[i]; P[i * 4 + 2] = r.z[i]; P[i * 4 + 3] = size[r.kind[i]] * r.s[i];
-        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i];
+        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i]; K[i] = NO_LOD1[r.kind[i]] ? 1 : 0;
         if (r.y[i] < lo) lo = r.y[i]; if (r.y[i] > hi) hi = r.y[i];
     }
     if (r.under) for (let i = 0; i < r.under.x.length; i++) { r.under.x[i] += X; r.under.z[i] += Z; }

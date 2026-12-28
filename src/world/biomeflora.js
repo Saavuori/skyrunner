@@ -6,7 +6,8 @@ import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
 import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery.js";
 import { conform, kit, wantKit } from "./envkit.js";
-import { farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
+import { FADE, ROW, fadeColor, fades, setFade } from "../render/fade.js";
+import { BITS, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 
@@ -78,7 +79,7 @@ function warmFrame() {
 // ---------- pools: one BatchedMesh per material for the near models (LOD0) and one for the middle ones (LOD1) ----------
 // The most of each band at once (the tiers' lod0 and mesh distances hold a few hundred at most in a forest): each
 // instance's matrix is a texel row of a texture sent whole when one changes, so they are kept small
-const CAP = { near: 600, mid: 2500 };
+const CAP = { near: 900, mid: 3200 };
 function pool(band, L) {
     const meshes = new Map(), geo = new Map(), per = new Map();
     KINDS.forEach((k, i) => { const K = kit(k.model); const lod = (!NO_LOD1[i] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([i, g.clone()]); } });
@@ -87,7 +88,7 @@ function pool(band, L) {
         const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
         const bm = new THREE.BatchedMesh(CAP[band], v, ix, kit(KINDS[list[0][0]].model).mats.get(mk));
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; bm.visible = false;
+        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); bm.visible = false;
         const ids = new Map();
         for (const [i, g] of list) ids.set(i, bm.addGeometry(g));
         meshes.set(mk, bm); geo.set(mk, ids);
@@ -96,14 +97,14 @@ function pool(band, L) {
     }
     return {
         meshes: [...meshes.values()],
-        add(kind, m, c) {
+        add(kind, m, c, row = 0) {
             const h = [];
             for (const [mk, bm] of meshes) {
                 const gid = geo.get(mk).get(kind);
                 if (gid === undefined) continue;
                 if (bm.userData.live >= bm.maxInstanceCount) { BF.full = true; continue; }
                 const id = bm.addInstance(gid);
-                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, c);
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, fadeColor(c, row));
                 h.push([bm, id]);
             }
             return h;
@@ -126,20 +127,26 @@ function start() {
     BF.imp = { mesh, geo: g, shadow, size: IMP_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10) };
 }
 
-// ---------- each plant's band: 0 near (LOD0), 1 middle (LOD1), 2 not a model ----------
+// ---------- each plant's band: 0 near (LOD0), 1 middle (LOD1), 2 not a model, 3 near fading into middle ----------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+// (put in its next band this much (m) before it shows there, as world/flora.js does)
+const SLACK = 14;
 function setBand(r, i, b) {
     const P = r.data.props, old = r.band[i];
     if (old === b) return;
-    if (old < 2) { BF.pools[old ? "mid" : "near"].drop(r.ids[i]); r.ids[i] = null; BF.stats[old ? "mid" : "near"]--; }
+    const was = BITS[old], is = BITS[b], H = r.ids[i] || (r.ids[i] = [null, null]);
+    if (was & ~is & 1) { BF.pools.near.drop(H[0]); H[0] = null; BF.stats.near--; }
+    if (was & ~is & 2) { BF.pools.mid.drop(H[1]); H[1] = null; BF.stats.mid--; }
     r.band[i] = b;
-    if (b === 2) { r.active.delete(i); return; }
+    if (!is) { r.active.delete(i); r.ids[i] = null; return; }
+    r.active.add(i);
+    if (!(is & ~was)) return;
     const k = P.kind[i], s = P.s[i], sink = (KINDS[k].sink || 0) * s;
     _q.setFromAxisAngle(Y, P.yaw[i]);
     _m.compose(_p.set(r.pp[i * 3], r.pp[i * 3 + 1] - sink, r.pp[i * 3 + 2]), _q, _s.setScalar(s));
     const t = P.tint[i] / 255; _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
-    r.ids[i] = BF.pools[b ? "mid" : "near"].add(k, _m, _c);
-    r.active.add(i); BF.stats[b ? "mid" : "near"]++;
+    if (is & ~was & 1) { H[0] = BF.pools.near.add(k, _m, _c, NO_LOD1[k] ? ROW.none : ROW.bioNear); BF.stats.near++; }
+    if (is & ~was & 2) { H[1] = BF.pools.mid.add(k, _m, _c, UNDER_K[k] ? ROW.bioUnder : ROCK[k] ? ROW.bioRock : NO_LOD1[k] ? ROW.bioWhole : ROW.bioMid); BF.stats.mid++; }
 }
 function dropTile(r) { if (r.active) for (const i of [...r.active]) setBand(r, i, 2); }
 
@@ -222,14 +229,16 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
     BF.imp.mesh.visible = on;
     if (BF.tier === tier && BF.at.distanceToSquared(cam) < 64) { BF.pools.near.frame(!!T.shadows, on); BF.pools.mid.frame(false, on); return; }
     BF.at.copy(cam); BF.tier = tier;
-    const R = Math.max(T.mesh, T.rocks, T.under || 0) + 10;
+    const R = Math.max(T.mesh, T.rocks, T.under || 0) + SLACK + 10;
+    setFade(ROW.bioNear, 0, T.lod0); setFade(ROW.bioMid, T.lod0, T.mesh); setFade(ROW.bioWhole, 0, T.mesh); setFade(ROW.bioRock, T.lod0, T.rocks); setFade(ROW.bioUnder, T.lod0, T.under);
     for (const r of list) {
         const P = r.data.props, near = Math.hypot(r.o[0] - cam.x, r.o[1] - cam.z) < R + r.size;
         if (!near && !r.active.size) continue;
         for (let i = 0; i < P.n; i++) {
             if (!near && r.band[i] === 2) continue;
             const d = Math.hypot(r.pp[i * 3] - cam.x, r.pp[i * 3 + 1] - cam.y, r.pp[i * 3 + 2] - cam.z), K = P.kind[i];
-            setBand(r, i, d < T.lod0 ? 0 : d < (UNDER_K[K] ? T.under : ROCK[K] ? T.rocks : T.mesh) ? 1 : 2);
+            const end = (UNDER_K[K] ? T.under : ROCK[K] ? T.rocks : T.mesh) + SLACK;
+            setBand(r, i, d >= end ? 2 : NO_LOD1[K] ? (d < T.lod0 ? 0 : 1) : d < T.lod0 * (1 - FADE) - SLACK ? 0 : d < T.lod0 + SLACK ? 3 : 1);
         }
     }
     BF.pools.near.frame(!!T.shadows, on); BF.pools.mid.frame(false, on);

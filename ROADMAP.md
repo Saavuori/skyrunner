@@ -21,6 +21,12 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Grass ahead of you, and trees that keep their look (28 December 2026)
+
+- **Grass and flowers no longer appear under the aircraft.** Each patch was made again about four times as you came near, and in flight they fell behind. Each is now made once, before you reach it, and they reach further: 150 m on High (was 90), 64 m on Balanced (was 42). Measured along Home Key at 35 and 60 m/s: at the worst moment the grass ahead was filled for 0 m before, and for the whole 150 m now.
+- **Trees, bushes and rocks dissolve from one version into the next** as you come near, where they swapped at a line (`src/render/fade.js`).
+- On the authored islands the palms were missing between 200 and 216 m, between their model and their picture.
+
 ## three.js r188 (26 December 2026)
 
 - The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 11% more frames a second (`docs/PERFORMANCE.md`).

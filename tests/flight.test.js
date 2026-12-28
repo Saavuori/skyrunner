@@ -3654,7 +3654,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         gp.on("pageerror", e => gerr.push(e.message));
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
+        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "in low flight the grass is there before the aircraft, each patch made once", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
         const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
         else {
@@ -3704,6 +3704,21 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.drift = { flowers: fl.length, same: fl.length ? sameNb / fl.length : 0, even: Object.values(cnt).reduce((a, n) => a + (n / fl.length) ** 2, 0) };
                 out.reedsHigh = away.filter(c => c.kind === "reeds" && c.y > D.RULES.shore[1] + 0.1).length;
                 out.models = s.world.cover.info().models;
+                // flown low over it at 35 m/s, the cover is there before the camera is, each cell made once (the frame's own
+                // time doesn't count here: the budget is wide)
+                {
+                    const G = await import("/src/world/groundcover.js"), T = G.GC.T, X0 = G.GC.at.x, Z0 = G.GC.at.z, y = Math.max(0, s.groundAt(X0, Z0)) + 12, v = { x: 35, y: 0, z: 0 }, cam = { x: X0, y, z: Z0 };
+                    G.groundCoverFrame(cam, null, 1e4, v);
+                    const ids = new Set(G.GC.cells.keys()), made = G.GC.stats.made; let fresh = 0, late = 0;
+                    for (let k = 0; k < 40; k++) {
+                        // (before this step's cells are made: is what has come within the radius ahead already there?)
+                        cam.x += 5; cam.y = Math.max(0, s.groundAt(cam.x, Z0)) + 12;
+                        for (let d = 0; d < T.radius - 25; d += 8) { const c = C.cellAt(cam.x + d, Z0); if (!G.GC.cells.has(`${c.face}/${c.x}/${c.y}`)) late++; }
+                        G.groundCoverFrame(cam, null, 1e4, v);
+                        for (const id of G.GC.cells.keys()) if (!ids.has(id)) { ids.add(id); fresh++; }
+                    }
+                    out.ahead = { late, fresh, made: G.GC.stats.made - made, radius: T.radius };
+                }
                 // high up, none is drawn
                 W.teleport(p, Math.max(0, W.streamedAt(p)) + 600, 0, 50); run(3);
                 out.hiddenHigh = s.world.cover.info().hidden;
@@ -3731,6 +3746,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `${gc.drift.flowers} flowers in the temperate meadow: ${(gc.drift.same * 100).toFixed(0)}% have a nearest flower of their own kind (an even mix: ${(gc.drift.even * 100).toFixed(0)}%); ${gc.reedsHigh} reeds above ${D_SHORE} m; the models drawn: ${(gc.models || []).join(", ")}`);
             check("the flowers' heads have their shapes, and the boreal ferns keep under the trees", gc.shapes.checked > 50 && gc.shapes.wrong === 0 && gc.boreal.open > 200 && gc.boreal.openFern === 0,
                 `${gc.shapes.checked} clumps with heads, ${gc.shapes.wrong} with the wrong shape; in the boreal open ${gc.boreal.openFern} ferns among ${gc.boreal.open} clumps, under the boreal forest ${gc.boreal.forestFern} among ${gc.boreal.forest}`);
+            check("in low flight the grass is there before the aircraft, each patch made once", gc.ahead.late === 0 && gc.ahead.fresh > 50 && gc.ahead.made === gc.ahead.fresh,
+                `200 m flown at 35 m/s: ${gc.ahead.late} places ahead without their cover within ${gc.ahead.radius} m; ${gc.ahead.fresh} new cells, ${gc.ahead.made} made`);
             check("the ground cover grows on the generated land and stays within its caps", gc.away > 500 && gc.under === 0 && gc.awayDrawn <= gc.max && gc.clumps <= gc.max && gc.hiddenHigh,
                 `${gc.away} clumps in the temperate heartland (${gc.awayKinds.join(", ")}), ${gc.under} of the first 400 off the drawn ground; ${gc.clumps} and ${gc.awayDrawn} drawn (at most ${gc.max}); none drawn 600 m up: ${gc.hiddenHigh}`);
         }

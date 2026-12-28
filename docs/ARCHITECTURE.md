@@ -97,6 +97,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/solidclouds.js` | The solid clouds (Balanced, and WebGL 2): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
+| | `render/fade.js` | One version of a plant dissolving into the next ("From near to far" below). |
 | | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
@@ -805,7 +806,7 @@ kind by that family's table (forest, open, coast, rocks on steep ground). The ki
 made for 5a-4 (oak, pine, spruce, birch, hedge, acacia, saguaro, dry shrub, sandstone rock: `assets/env/biome/`, from
 `art/scripts/env_biome.py`). `world/biomeflora.js` draws them as `world/flora.js` draws the islands' plants: full
 models within `lod0` (70 m High, 30 m Balanced), decimated models within `mesh` (260 m, 130 m), impostors beyond to
-the tier's prop distance; rocks as models within `rocks`. The pools hold at most 600 near and 2,500 middle instances;
+the tier's prop distance; rocks as models within `rocks`. The pools hold at most 900 near and 3,200 middle instances;
 once loaded, each pool is drawn for three frames with one instance of each model shrunk to nothing, so its shaders are
 built before the first forest is met. Until the models and pictures are in (or if they fail), simple coloured shapes
 stand in (cones, rounds, columns, rocks): the procedural fallback, hidden when empty (an empty instanced mesh drawn
@@ -846,6 +847,13 @@ tuneCascades`), so it costs two draws in each of those passes and nothing in the
 `biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
 lands) for the weather to read later; nothing reads it yet.
 
+**From near to far** (`render/fade.js`): a plant's full model, its decimated one and its picture do not swap at a line. Over
+the last quarter (`FADE`) of each distance both are drawn, the coming one let in and the going one out pixel by pixel in a
+fine noise (it changes every frame under TRAA, which smooths it), overlapping so there is never a hole. The batches share
+their materials, so each instance carries the row of its distances in the alpha of its colour (`ROW`, `fadeColor`). A plant
+in such a stretch is in both pools (band 3), and is put in a pool `SLACK` m before it shows there. The palms' two bands are
+the same model and swap unseen. Only the near models cast shadows, whole.
+
 ## Ground cover
 
 Grass, wildflowers, ferns and reeds round the camera, on the home islands and the generated land alike (numbers in
@@ -882,9 +890,10 @@ average the colour of the ground, so where the cover ends the ground beyond carr
 
 **Near and far.** Every spot is drawn out to the tier's `near` distance; beyond it fewer (by rank, the flowers first),
 down to `share` of them at (1 − `fade`) of the radius, each left drawn up to 1.4× wider so the ground stays covered,
-and from there they shrink away to none at the radius, so there is no edge. A far cell makes only the spots it will
-draw (those under its share, with a margin) and is made again with more as the camera comes near: the same spots, so
-nothing moves. Lit with the normal straight up, as the ground is. Above `ceiling` m over the ground nothing is drawn or
+and from there they shrink away to none at the radius (150 m High, 64 m Balanced), so there is no edge. A cell is made
+once, whole, and before it is needed: those within the radius of where the camera will be 1.5 s on are made too, nearest
+first. (Most of a cell's cost is its ground, not its spots. They were once made sparse and remade as the camera came near,
+which cost four times as much, and in flight the cover fell behind until it appeared under the aircraft.) Lit with the normal straight up, as the ground is. Above `ceiling` m over the ground nothing is drawn or
 made. `?noenv` and `?nocover` leave it out. The streamed ground under it also has variety (`world/stream.js`): drier
 and lusher stretches and a mottle a hundred metres across on open ground, crowns and gaps a few metres across in the
 forest's canopy, and wet sand with the swash running up its beaches.
