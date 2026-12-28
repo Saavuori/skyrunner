@@ -97,6 +97,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
 | | `render/vclouds.js` | The volumetric clouds (Medium and up): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
 | | `render/solidclouds.js` | The solid clouds (Low): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
+| | `render/bark.js` | The trees' trunks on High and Ultra (the section "Bark"). |
 | | `render/wear.js`, `render/crowns.js`, `render/ripples.js`, `render/motion.js` | The wear on what is built and flown; forests from above; the sea's small waves; where each point was a frame ago (the sections of those names). |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
@@ -1218,6 +1219,15 @@ What *High* and *Ultra* add to the scanned ground, wherever the tier's `surfaces
 `render/wear.js` (`src/data/wear.js`, one picture made by `art/scripts/env_wear.py`): `worn(material, kit)` lays over a model's own pictures what use and weather do to it,
 by cause: an aircraft (kit null) in its own frame, what stands still in the world's, so no two houses are alike. `wearTier(on)` puts it on and takes it off with the
 tier. The cockpits have their own (`AGE` in `src/plane/cockpit.js`).
+
+## Bark
+
+`render/bark.js` (`TRUNKS` in `src/data/surfaces.js`), where the tier has the relief. `barkGeometry` works on each bark mesh once, as its model is taken apart
+(`world/envkit.js`): it finds the separate trunks, limbs and buttresses, gives each its place in the bark in metres, its kind of bark and its thickness (`aBark`), and
+draws the full model's trunks and limbs again along a smooth curve: rounder, lumpy, with roots at the foot that go on into the ground. `barked(material)` then shows the
+scanned barks in place of the small painted pictures: every tree its own shade, dark damp feet, moss on the shaded side, lichen, rain stains, orange upper pines, black marks on birches.
+`barkTier()` puts the material on and takes it off with the tier; the shapes are those of the tier the game loaded on. The far cards still show the painted trunks.
+`node tests/shots.js <dir>` scenes `286-trunks-0` to `-4` line up all the trunks without leaves.
 
 ## The cockpits
 

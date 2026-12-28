@@ -3571,7 +3571,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         sp.on("pageerror", e => serr.push(e.message));
         await sp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(sp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the home islands have undergrowth by their ground, clear of strips, beaches and water", "the bushes and saplings sway by their wind channel", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
+        if (why) ["the scenery loads and replaces the procedural plants", "the plants keep to their rules", "the home islands have undergrowth by their ground, clear of strips, beaches and water", "the bushes and saplings sway by their wind channel", "every trunk has its bark", "the scenery is the same every time", "the scenery draws in a fixed number of batches", "the impostors look like their models"].forEach(n => check(n, false, why));
         else {
             const sc = await sp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -3628,6 +3628,17 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let i = 0; i < 1200 && !["ready", "failed"].includes(s.world.flora.state); i++) { run(1); await new Promise(ok => setTimeout(ok, 50)); }
                 const E = await import("/src/world/envkit.js"), K = E.kit("bush_berry");
                 out.sway = K ? [...K.mats.entries()].filter(([, m]) => m.userData.wind).map(([k]) => ({ k, uv1: !!(K.lods[0].get(k) && K.lods[0].get(k).attributes.uv1), tips: K.lods[0].get(k) ? Math.max(...K.lods[0].get(k).attributes.uv1.array.filter((_, i) => i % 2 === 0)) : 0 })) : null;
+                {
+                    const Q = await import("/src/render/tier.js"), SF = await import("/src/data/surfaces.js"), t0 = Q.tierOf(SF.TIERS, "surfaces").relief > 0, bad = [], seen = [];
+                    for (const n of [...new Set([...E.KITS.keys()])].filter(n => /^(tree_|palm_|mangrove)/.test(n))) for (const L of [0, 1]) for (const [k, g] of E.kit(n).lods[L] || []) {
+                        if (!SF.TRUNKS.of[k]) continue;
+                        const a = g.attributes.aBark, at = `${n} ${L} ${k}`; seen.push(at);
+                        if (!!a !== t0) { bad.push(`${at}: ${a ? "drawn again" : "as in its file"}`); continue; }
+                        if (Object.values(g.attributes).some(b => b.array.some(v => !Number.isFinite(v))) || g.index.array.some(i => i >= g.attributes.position.count)) bad.push(`${at}: broken`);
+                        else if (a && a.array.some((v, i) => i % 4 === 2 && !SF.TRUNKS.kinds[v])) bad.push(`${at}: no such bark`);
+                    }
+                    out.trunks = { real: t0, n: seen.length, bad };
+                }
                 const r = (await import("/src/render/graphics.js")).renderer;
                 run(1); out.drawn = r.info.render.drawCalls; out.state = s.sceneryState();
                 return out;
@@ -3642,6 +3653,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `${un.n} bushes, logs, stumps, stones and saplings on ${un.islands} islands (${Object.entries(un.models).map(([k, v]) => `${v} ${k}`).join(", ")}): ${un.strip} by a strip or on an apron, ${un.wet} in the water, ${un.bare} on sand, ${un.appr} in an approach; placed again: ${un.same ? "the same" : "different"}`);
             check("the bushes and saplings sway by their wind channel", !!sc.sway && sc.sway.length > 0 && sc.sway.every(m => m.uv1) && sc.sway.some(m => m.tips > 0.5),
                 sc.sway ? sc.sway.map(m => `${m.k}: wind channel ${m.uv1 ? "kept" : "missing"}, tips weighted ${m.tips.toFixed(2)}`).join("; ") : "bush_berry never loaded");
+            check("every trunk has its bark", sc.trunks.n > 20 && !sc.trunks.bad.length, `${sc.trunks.n} trunk meshes, ${sc.trunks.real ? "in scanned bark, with roots" : "with their painted bark (this tier)"}${sc.trunks.bad.length ? "; wrong: " + sc.trunks.bad.slice(0, 5).join(", ") : ""}`);
             check("the scenery is the same every time", sc.same, sc.same ? "every island's plants placed again land on the same spots" : "a second placement differed");
             const d = sc.state.draws, budget = 10 + 40;
             check("the scenery draws in a fixed number of batches", d.flora <= 10 && d.flora + d.props <= budget && !sc.state.full,

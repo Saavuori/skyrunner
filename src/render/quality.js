@@ -11,6 +11,7 @@ import { setViewW } from "../main.js";
 import { applyPost } from "./post.js";
 import { setSeaDetail } from "./sea.js";
 import { wearTier } from "./wear.js";
+import { barkTier } from "./bark.js";
 import { TIERS as SURFACE_TIERS } from "../data/surfaces.js";
 
 // ---------- graphics quality ----------
@@ -30,6 +31,7 @@ export function applyGfx() {
     SC.steps = D.walk; VC.steps = D.march; VC.div = D.cloudDiv;
     // the wear on everything built (render/wear.js), where the ground has its real shape
     wearTier(tierOf(SURFACE_TIERS, "surfaces").relief > 0);
+    barkTier();
     // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
     applyPost();
 }

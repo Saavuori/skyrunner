@@ -31,6 +31,12 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## Real trunks (28 December 2026)
+
+The trees' trunks beside photographs of real ones: ours were smooth tubes with drawn bark. On *High* and *Ultra* they now have bark from scans, roots that spread at
+the foot and go into the slope, lumps and bends, moss and damp low down on the shaded side, lichen and rain stains higher up; pines turn orange towards the top, birches
+have their black marks, and no two trees have the same shade.
+
 ## A real place, not a clean one (28 December 2026)
 
 Steps 3 to 8 of `docs/PC_REALISM_PLAN.md`. On *High* and *Ultra* unless it says otherwise; the numbers behind it are plain data, and nothing the wheels, the floats or the saves meet has changed.
