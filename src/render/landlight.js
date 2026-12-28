@@ -6,7 +6,7 @@ import { sun } from "./sky.js";
 // ---------- the land's shade for what stands on it ----------
 // docs/ARCHITECTURE.md ("Light on the land"). The ground carries its horizons (world/landshade.js) per vertex; the grass,
 // bushes and trees on it look theirs up, per clump or vertex, in a small picture of the same bytes, so a valley's grass
-// goes into the hill's shadow with the valley. One area at a time: the scanned island the game is at.
+// goes into the hill's shadow with the valley. One area at a time: the island of the chain nearest the camera.
 const N = 256;
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
 const A = blank(), B = blank();
@@ -28,6 +28,7 @@ export function setLandLight(H, n, step, x0, z0) {
     for (const [t, src] of [[A, H.a], [B, H.b]]) { const d = t.image.data; d.fill(0); for (let z = 0; z < n; z++) d.set(src.subarray(z * n * 4, (z + 1) * n * 4), z * N * 4); t.needsUpdate = true; }
     uAt.value.set(x0, z0, step, n);
 }
+export function landLightNone() { uAt.value.set(0, 0, 1, 0); }
 // is the area in the frame the game is in (it is in the home frame only)
 export function landLightOn(on) { uAt.value.w = Math.abs(uAt.value.w) * (on ? 1 : -1); }
 // how much of the sun gets past the hills to P (world), 0 to 1: for a vertex shader

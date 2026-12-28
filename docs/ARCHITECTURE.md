@@ -1160,8 +1160,8 @@ multiplied by the sun's shadow as the light uses it (`SunShadowNode`: the cascad
 
 ## Scanned surfaces
 
-Home Key (`src/data/surfaces.js` `AREA`) is the test area for ground made from photographs of real ground. `?surfaces=old`
-draws it, the trees and the grade as before; `?surfaces=new` as now; `DEFAULT_LOOK` is what the game does without either.
+The island chain (`src/data/surfaces.js` `ISLE_LAYERS`, by island type) and the generated land (`LAND_LAYERS`) are drawn with
+photographs of real ground. `?surfaces=old` draws them, the trees and the grade as before; `?surfaces=new` as now; `DEFAULT_LOOK` is what the game does without either.
 
 - **The library** (`render/surfaces.js`, data in `src/data/surfaces.js`, pictures in `assets/env/surfaces/`): 25 surfaces
   from Poly Haven's CC0 scans (`assets/CREDITS.md`), made by `art/scripts/surfaces/` (`fetch.py` → `process.py` →
@@ -1181,6 +1181,13 @@ draws it, the trees and the grade as before; `?surfaces=new` as now; `DEFAULT_LO
   fourteen times its size), sand wet as far as the last wave and a line of drift above it, the rain's wetness, foam. The
   strip and apron (`stripMaterial`) have paving joints and a broken edge. Sand thins out over the grass in tongues and patches, but
   stays whole on the beach (below 3 m). `GRASS_TONES`, `GRASS_BALANCED`, `SOIL_TONE` and `ASPHALT` set the scans' colours and the runway's grain.
+
+- **The base set and the rest.** `surfaceSet(base, names)` makes one library of two: the tropical islands' surfaces, shared by all
+  the ground, and the few an island type or the generated land needs besides. A type's are fetched when such an island is in sight (`scanNear`).
+- **The generated land** (`scanLand` in `world/stream.js`): one scan for each of the biomes' detail layers, as shares of its average
+  over the land's own colours (`LAND_LOOK`), so the far view keeps them. It works in the lattice's axes, whose coordinates start again every
+  256 cells: whatever is laid over them must repeat a whole number of times in that (`every`, `fit`), or there is a seam. High adds each scan
+  again nine times larger from 25 m on. The detail textures stay until the scans are in, or if they fail.
 
 ## Light on the land
 

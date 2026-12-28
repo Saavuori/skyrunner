@@ -3493,7 +3493,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const D = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "surfaces.js")).href), credits = fs.readFileSync(path.join(ROOT, "assets", "CREDITS.md"), "utf8");
         const names = Object.keys(D.SURFACES), lost = names.flatMap(n => ["a", "a_512", "n", "h", "m"].map(m => `env.surf.${n}_${m}`)).filter(id => !at.has(id) || at.get(id).size !== fs.statSync(path.join(ROOT, "assets", at.get(id).path)).size);
         const uncredited = names.filter(n => !credits.includes("`" + n + "`"));
-        const used = [...new Set([...Object.values(D.AREA_LAYERS).map(l => l[0]), ...Object.values(D.STRIP_LAYERS), ...Object.values(D.BARKS)])], phone = used.reduce((s, n) => s + at.get(`env.surf.${n}_a_512`).size + at.get(`env.surf.${n}_h`).size, 0);
+        const used = [...new Set([...Object.values(D.ISLE_LAYERS).flatMap(t => Object.values(t).map(l => l[0])), ...D.LAND_LAYERS.map(l => l.scan).filter(Boolean), ...Object.values(D.STRIP_LAYERS), ...Object.values(D.BARKS)])], phone = used.reduce((s, n) => s + at.get(`env.surf.${n}_a_512`).size + at.get(`env.surf.${n}_h`).size, 0);
         check("the scanned surfaces are listed, credited and light on a phone", !lost.length && !uncredited.length && phone < 1.5e6, `${names.length} surfaces; the ${used.length} in use are ${(phone / 1e6).toFixed(2)} MB on Balanced${lost.length ? "; missing or changed: " + lost.join(", ") : ""}${uncredited.length ? "; not in assets/CREDITS.md: " + uncredited.join(", ") : ""}`);
     }
     // the land's own shade (world/landshade.js): the horizons against a search of the whole line, the sun's weights, and
@@ -3762,7 +3762,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 4, slot: 0, gfx: "balanced" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "on Balanced too the impostors look like their models, morning and evening"].forEach(n => check(n, false, why));
+        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "the generated land gets its scans too", "on Balanced too the impostors look like their models, morning and evening"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -3771,13 +3771,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const o = s.objectsIn(() => run(1));
                 const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
                 const loaded = files.map(id => { const t = s.getAsset(id); return t && t.image ? t.image.width : 0; });
-                return { gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
+                // the generated land's scans, on its way or in
+                for (let i = 0; i < 600 && s.world.info().scans === "loading"; i++) await new Promise(ok => setTimeout(ok, 100));
+                return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
             const BUDGET = 80;
             check("a phone's frame stays within its object budget", b.gfx === "balanced" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
             const heavy = b.scans.filter(id => !/_(a_512|h)$/.test(id));
             check("Balanced draws the test area with the small scans", b.scanned === "scanned" && b.scans.length > 0 && !heavy.length, `${b.scanned}; ${b.scans.length} pictures of the library asked for${heavy.length ? ", too large: " + heavy.join(", ") : ""}`);
+            check("the generated land gets its scans too", b.land === "ready", `they are ${b.land}`);
             const big = b.files.filter(id => !/_512$/.test(id));
             check("Balanced fetches the small ground textures", b.files.length > 0 && b.want > 0 && big.length === 0 && b.loaded.every(w => w === 512),
                 `${b.files.length} ground and strip maps asked for, ${b.files.length - big.length} of them the _512 files${big.length ? " (full-size: " + big.join(", ") + ")" : ""}, loaded at ${[...new Set(b.loaded)].join("/")} px`);

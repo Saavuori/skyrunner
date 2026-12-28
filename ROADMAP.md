@@ -21,6 +21,13 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Scanned ground everywhere (28 December 2026)
+
+- **Every island of the chain and the whole generated world are drawn with the photo-scanned surfaces**, where only Home Key was: black sand and basalt on the volcanoes, granite and scree on the rocky islands, coral on the atolls (`ISLE_LAYERS` in `src/data/surfaces.js`), and a scan for each of the generated land's detail layers but snow (`LAND_LAYERS`), laid over the colours it had. `?surfaces=old` still draws the old ground.
+- The hills shade the grass and trees on whichever island of the chain is nearest, not on Home Key alone.
+- The generated ground's textures no longer have a seam every four kilometres.
+- Still to do: measure it on a real graphics card (`tests/perf.js`; in software rendering at 640 x 360 a High frame over the meadows went from about 0.3 s to 1.6 to 2 s, measured before layers of under 8% were left out), and faint straight rows in the generated meadows seen low along the ground.
+
 ## Grass ahead of you, and trees that keep their look (28 December 2026)
 
 - **Grass and flowers no longer appear under the aircraft.** Each patch was made again about four times as you came near, and in flight they fell behind. Each is now made once, before you reach it, and they reach further: 150 m on High (was 90), 64 m on Balanced (was 42). Measured along Home Key at 35 and 60 m/s: at the worst moment the grass ahead was filled for 0 m before, and for the whole 150 m now.

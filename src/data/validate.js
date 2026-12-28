@@ -764,7 +764,7 @@ export function validateContent(C = CONTENT) {
 
     // the scanned surfaces (render/surfaces.js) and where they are used
     {
-        const { SURFACES: SF, TIERS: ST, AREA, AREA_LAYERS, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
+        const { SURFACES: SF, TIERS: ST, ISLE_LAYERS, ISLE_TINTS, CLIFFS, LAND_LAYERS, LAND_LOOK, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
         for (const [n, s] of Object.entries(SF)) {
             const w = `surfaces.SURFACES.${n}`;
             num(`${w}.m`, s.m, 0.3, 40); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, 1); num(`${w}.heightMean`, s.heightMean, 0, 1);
@@ -772,10 +772,17 @@ export function validateContent(C = CONTENT) {
             if (!Array.isArray(s.avg) || s.avg.length !== 3) bad(`${w}.avg`, "needs red, green and blue"); else s.avg.forEach((v, i) => num(`${w}.avg[${i}]`, v, 0.02, 0.9));
         }
         const known = (w, n) => { if (!SF[n]) bad(w, `${n} is not a surface`); };
-        for (const slot of C.scenery.SLOTS) { const l = AREA_LAYERS[slot]; if (!Array.isArray(l) || !l.length || l.length > 2) bad(`surfaces.AREA_LAYERS.${slot}`, "one or two surfaces"); else l.forEach(n => known(`surfaces.AREA_LAYERS.${slot}`, n)); }
+        for (const type of Object.keys(C.islands.TYPES)) for (const slot of C.scenery.SLOTS) { const l = (ISLE_LAYERS[type] || {})[slot], at = `surfaces.ISLE_LAYERS.${type}.${slot}`; if (!Array.isArray(l) || !l.length || l.length > 2) bad(at, "one or two surfaces"); else l.forEach(n => known(at, n)); }
+        for (const [type, t] of Object.entries(ISLE_TINTS)) for (const [slot, c] of Object.entries(t)) { const at = `surfaces.ISLE_TINTS.${type}.${slot}`; if (!(ISLE_LAYERS[type] || {})[slot] || !Array.isArray(c) || c.length !== 3) bad(at, "three multipliers for a slot of that type"); else c.forEach(v => num(at, v, 0, 2)); }
+        CLIFFS.forEach((n, i) => known(`surfaces.CLIFFS[${i}]`, n));
+        if (LAND_LAYERS.length !== C.biomes.LAYERS.length) bad("surfaces.LAND_LAYERS", "one for each of biomes.LAYERS");
+        LAND_LAYERS.forEach((l, i) => { if (l.scan !== null) known(`surfaces.LAND_LAYERS[${i}].scan`, l.scan); if (!/^#[0-9a-f]{6}$/.test(l.colour)) bad(`surfaces.LAND_LAYERS[${i}].colour`, "a colour, #rrggbb"); });
+        for (const k of ["pull", "near"]) num(`surfaces.LAND_LOOK.${k}`, LAND_LOOK[k], 0, 1);
+        if (!(LAND_LOOK.from >= 0 && LAND_LOOK.to > LAND_LOOK.from)) bad("surfaces.LAND_LOOK", "from, then to, in metres");
+        for (const k of ["wideFrom", "fine"]) (LAND_LOOK[k] || []).length === 2 ? LAND_LOOK[k].forEach(v => num(`surfaces.LAND_LOOK.${k}`, v, 1, 5000)) : bad(`surfaces.LAND_LOOK.${k}`, "two distances in metres");
+        for (const k of ["big", "wide"]) num(`surfaces.LAND_LOOK.${k}`, LAND_LOOK[k], 1, 100);
         for (const [k, n] of Object.entries(STRIP_LAYERS)) known(`surfaces.STRIP_LAYERS.${k}`, n);
         for (const [k, n] of Object.entries(BARKS)) known(`surfaces.BARKS.${k}`, n);
-        AREA.forEach((id, i) => str(`surfaces.AREA[${i}]`, id));
         for (const t of ["high", "balanced"]) { int(`surfaces.TIERS.${t}.size`, ST[t].size, 128, 2048); num(`surfaces.TIERS.${t}.far`, ST[t].far, 50, 10000); }
         if (ST.balanced.size > 512 || ST.balanced.data) bad("surfaces.TIERS.balanced", "a phone fetches the 512² colour and height only");
         int("surfaces.GRADE.size", GRADE.size, 8, 64); num("surfaces.GRADE.shoulder", GRADE.shoulder, 0.4, 0.95); num("surfaces.GRADE.top", GRADE.top, 0.9, 1); num("surfaces.GRADE.toe", GRADE.toe, 0, 0.1);

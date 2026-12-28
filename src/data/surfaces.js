@@ -1,8 +1,8 @@
 // ---------- content: the scanned surfaces, and where they are used ----------
-// Plain data, no logic. render/surfaces.js draws the surfaces; world/scanground.js is the test area's ground made with
+// Plain data, no logic. render/surfaces.js draws the surfaces; world/scanground.js is the island chain's ground made with
 // them. The pictures are assets/env/surfaces/ ("env.surf.<name>_…" in assets/manifest.json), made by
 // art/scripts/surfaces/ from Poly Haven's scans (CC0; assets/CREDITS.md lists them).
-export const VERSION = 2;
+export const VERSION = 3;
 // which look the game has without ?surfaces=old or ?surfaces=new: the painted textures, or the scans
 export const DEFAULT_LOOK = "new";
 
@@ -46,11 +46,35 @@ export const TIERS = {
     balanced: { size: 512, data: false, far: 900 },
 };
 
-// The islands whose ground is drawn with the scans: Home Key's beach, forest edge and airfield, to compare
-export const AREA = ["home.island.00"];
-// What shows in each of the ground's slots (src/data/scenery.js SLOTS). Two names: the first gives way to the second in
-// patches (grass, forest), or where the rock is gentle and damp (rock).
-export const AREA_LAYERS = { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["cliff_rock", "moss_rock"], dirt: ["soil_brown"] };
+// The island chain's ground, by the island's type (src/data/islands.js TYPES): what shows in each of the ground's slots
+// (src/data/scenery.js SLOTS). Two names: the first gives way to the second in patches (grass, forest), or where the rock
+// is gentle and damp (rock). The tropical ones are the base set, which every type and the generated land share; what the
+// others name besides is loaded only when such an island is in sight.
+export const ISLE_LAYERS = {
+    tropical: { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["cliff_rock", "moss_rock"], dirt: ["soil_brown"] },
+    volcanic: { sand: ["sand_black"], wet: ["sand_black"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["basalt"], dirt: ["soil_brown"] },
+    rocky: { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["meadow", "grass_dry"], forest: ["jungle_floor", "meadow"], rock: ["granite", "moss_rock"], dirt: ["scree"] },
+    atoll: { sand: ["sand_dry"], wet: ["coral_rubble"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["coral_rubble"], dirt: ["soil_brown"] },
+};
+// what a type's slot is multiplied by (linear): the granite scan is of a clean, pale block, a sea cliff is weathered
+export const ISLE_TINTS = { rocky: { rock: [0.56, 0.56, 0.57] } };
+// The rocks that make cliffs: over them lies the same scan at fourteen times its size
+export const CLIFFS = ["cliff_rock", "basalt", "granite"];
+// The generated land (world/stream.js): the scan each of the biomes' detail layers (src/data/biomes.js LAYERS, in that
+// order) is drawn with, and the colour (sRGB) that layer has in the land's own colours (PALETTE there). The land keeps its colours: a
+// scan is laid over them as shares of its average, and `colour` says which way each layer pulls where several meet.
+// near: the scan's own colour comes through close by (under trees the land's colour is the crowns', seen from above).
+// snow has no scan: its old picture stays.
+export const LAND_LAYERS = [
+    { scan: "grass_green", colour: "#46541f" }, { scan: "meadow", colour: "#4f622c" },
+    { scan: "jungle_floor", colour: "#2b4322", near: true }, { scan: "forest_soil", colour: "#474c34" },
+    { scan: "grass_dry", colour: "#7d7348" }, { scan: "sand_dry", colour: "#b9a47c" },
+    { scan: "cliff_rock", colour: "#7f776d" }, { scan: null, colour: "#cbd2db" },
+];
+// pull: how strongly the layers' colours part where they meet; near: how much of a scan's own colour comes through, within
+// how many metres (from, to); big, wide: the larger copy laid over the rock and (High) over the rest, times their size;
+// wideFrom: the metres over which the wide one comes in; fine: where a scan at its own size has melted into its average (High, Balanced)
+export const LAND_LOOK = { pull: 0.7, near: 0.45, from: 15, to: 90, big: 14, wide: 9, wideFrom: [25, 70], fine: [450, 600] };
 // The authored islands drawn with the scans (src/data/epic.js stone), by their stone: each slot's surface; tint: what the scans' own
 // colours, as shares of their average, are laid over (the island's own colours); far: the rock's second, larger copy
 export const STONES = {
