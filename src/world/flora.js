@@ -8,7 +8,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
-import { FADE, ROW, fadeColor, fadeIn, fades, setFade, shownIn, uEye } from "../render/fade.js";
+import { FADE, ROW, fadeColor, fadeIn, fades, grouped, setFade, shownIn, uEye } from "../render/fade.js";
 import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 import { tier, tierOf } from "../render/tier.js";
 
@@ -25,8 +25,12 @@ import { tier, tierOf } from "../render/tier.js";
 export const FL = { on: false, off: false, pools: null, imp: null, islands: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
 const CELL = 64;
 const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1);
-// from where a far plant's shadow is its card's (the near models cast their own up to there)
-export const uShadowNear = uniform(95);
+// The low plants (bushes, saplings, ferns) are models for a shorter way: LOW_REACH of the trees'. A bush is as few pixels high
+// there as a tree is at the end of its own, and they are half of what grows
+const LOW_REACH = 0.45, LOW = PLANT_NAMES.map(p => PLANTS[p].top < 7);
+// what an instance's aN says of its kind (render: from where its picture shows): 1 no LOD1, 2 low, else 0
+export const reachKind = k => NO_LOD1[k] ? 1 : LOW[k] ? 2 : 0;
+const pictureFrom = (U, aN) => aN.lessThan(0.5).select(U.mesh, aN.lessThan(1.5).select(U.whole, U.mesh.mul(LOW_REACH)));
 export const uGain = uniform(new THREE.Vector3(1, 1, 1));
 // the impostors are hidden nearer than this (tests set it to see one up close; floraFrame sets it every frame)
 export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
@@ -47,7 +51,7 @@ function batchPool(band, L) {
         // no per-plant culling: three.js would walk every plant of every batch in every pass, and the plants drawn as
         // models are only those round the camera anyway
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material);
+        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); grouped(bm);
         const ids = new Map();
         for (const [pi, g] of list) ids.set(pi, bm.addGeometry(g));
         meshes.set(mk, bm); geo.set(mk, ids);
@@ -133,7 +137,7 @@ function impostorMesh() {
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "flora impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW;
     scene.add(mesh);
-    const shadow = impostorShadowMesh(mesh, arr, { near: uShadowNear, density: uDensity });
+    const shadow = impostorShadowMesh(mesh, arr, { mesh: uMesh, whole: uWhole, density: uDensity });
     return { mesh, geo: g, size, shadow, arr, nArr };
 }
 // ---------- the far plants' shadows (High) ----------
@@ -148,9 +152,9 @@ export { uEye };
 // (the material alone, for an owner of many meshes: world/epicland.js's chunks. U.thin: its own thinning, as its impostors')
 export function impostorShadowMaterial(arr, U) {
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
-    const C = aP.xyz, d = length(uEye.sub(C));
+    const C = aP.xyz, d = length(uEye.sub(C)), from = pictureFrom(U, attribute("aN", "float")).sub(3);
     const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(U.density);
-    const show = step(U.near, d).mul(step(d, SHADOWS.uFar)).mul(step(aQ.w, thin));
+    const show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(aQ.w, thin));
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
@@ -189,7 +193,7 @@ export function impostorGeometry() {
 // aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
 // and its wood are multiplied by, the same as its model's)
 export function impostorMaterial(arr, nArr, U) {
-    const { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain } = U;
+    const { far: uFar, density: uDensity, gain: uGain } = U;
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     // aP: x, y, z, quad size; aQ: picture (plant), yaw, tint, keep
     const C = aP.xyz, toCam = cameraPosition.sub(C), d = length(toCam), v = normalize(vec2(toCam.x, toCam.z));
@@ -198,7 +202,7 @@ export function impostorMaterial(arr, nArr, U) {
     const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
     // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1), let in pixel by pixel
     // over the last stretch before it (render/fade.js)
-    const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN), vIn = varying(fadeIn(d, from));
+    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(fadeIn(d, from));
     const show = step(from.mul(1 - FADE), d).mul(step(d, uFar)).mul(step(aQ.w, thin));
     const right = vec3(v.y, 0, v.x.negate());
     const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
@@ -274,7 +278,7 @@ function rebuildImpostors() {
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
     I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4)); I.geo.setAttribute("aL", new THREE.InstancedBufferAttribute(La, 4));
     const N = new Float32Array(Math.max(1, n)); let j = 0;
-    for (const is of own) for (let i = 0; i < is.flora.n; i++) N[j++] = NO_LOD1[is.flora.kind[i]] ? 1 : 0;
+    for (const is of own) for (let i = 0; i < is.flora.n; i++) N[j++] = reachKind(is.flora.kind[i]);
     I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(N, 1));
     I.geo.instanceCount = n;
     FL.stats.imp = n;
@@ -344,34 +348,38 @@ function setBand(F, i, b) {
     _w.setScalar(F.col[i * 4 + 3]);
     const whole = NO_LOD1[kind];
     if (is & ~was & 1) { H[0] = P.near.add(kind, _m, _c, _w, whole ? ROW.none : ROW.near); FL.stats.near++; }
-    if (is & ~was & 2) { H[1] = P.mid.add(kind, _m, _c, _w, F.reach ? (whole ? ROW.isleWhole : ROW.isleMid) : whole ? ROW.whole : ROW.mid); FL.stats.mid++; }
+    if (is & ~was & 2) { H[1] = P.mid.add(kind, _m, _c, _w, F.reach ? (whole ? ROW.isleWhole : LOW[kind] ? ROW.isleLow : ROW.isleMid) : whole ? ROW.whole : LOW[kind] ? ROW.low : ROW.mid); FL.stats.mid++; }
 }
 // palms have no LOD1 worth drawing (decimated, their fronds go thin and half of them vanish): they are the full model
 // out to the tier's `whole` (shadows only within lod0, like the rest) and impostors beyond
 export const NO_LOD1 = PLANT_NAMES.map(p => PLANTS[p].lod1 === false);
 // a plant is put in its next band this much (m) before it shows there: its crown is wider than its root, and the bands are
 // worked out only every 8 m
-const SLACK = 14;
-// once a frame: which plants are models, at the camera's place (only once it has moved 8 m, or the tier changed)
+const SLACK = 22;
+// once a frame: which plants are models, at the camera's place (only once it has moved 16 m, or the tier changed)
 export function floraFrame(cam) {
     if (!FL.on) return;
     const T = tierOf(TIERS, "scenery", "trees"), tierKey = tier("trees");
     uMesh.value = T.mesh; uWhole.value = T.whole; uFar.value = T.far; uDensity.value = T.density;
     // the far plants' shadows from where the near models' end
-    uEye.value.copy(cam); uShadowNear.value = T.shadows ? T.lod0 - 3 : 0; FL.imp.shadow.visible = farShadows();
-    if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 64) return;
+    uEye.value.copy(cam); FL.imp.shadow.visible = farShadows();
+    if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 256) return;
     FL.at.copy(cam); FL.tier = tierKey;
     const near = T.lod0, R = Math.max(T.mesh, T.whole) + SLACK + 10;
-    setFade(ROW.near, 0, near); setFade(ROW.mid, near, T.mesh); setFade(ROW.whole, 0, T.whole);
+    setFade(ROW.near, 0, near); setFade(ROW.mid, near, T.mesh); setFade(ROW.whole, 0, T.whole); setFade(ROW.low, near, T.mesh * LOW_REACH);
     // (the palms are the same model in both bands: nothing to fade)
+    // Where the plants cast shadows it is the middle model that does, for the near ones too (there it is in the shadow alone:
+    // render/fade.js hides it from the eye), out to where the cards' take over: so a tree's shadow, and how dark its own crown
+    // is, stays the same all the way in, and costs a tenth of the full model's
+    const cast = !!T.shadows;
     const bandAt = (k, d, F) => {
-        const end = Math.min(F.reach || 1e9, NO_LOD1[k] ? T.whole : T.mesh) + SLACK;
-        if (NO_LOD1[k]) return d < near ? 0 : d < end ? 1 : 2;
-        return d >= end ? 2 : d < near * (1 - FADE) - SLACK ? 0 : d < near + SLACK ? 3 : 1;
+        const end = Math.min(F.reach || 1e9, NO_LOD1[k] ? T.whole : T.mesh) * (LOW[k] ? LOW_REACH : 1) + SLACK;
+        if (NO_LOD1[k]) return d < near && !cast ? 0 : d < end ? 1 : 2;
+        return d >= end ? 2 : d < near * (1 - FADE) - SLACK && !cast ? 0 : d < near + SLACK ? 3 : 1;
     };
     for (const is of FL.islands) {
         const F = is.flora;
-        if (F.reach) { setFade(ROW.isleMid, near, Math.min(F.reach, T.mesh)); setFade(ROW.isleWhole, 0, Math.min(F.reach, T.whole)); }
+        if (F.reach) { setFade(ROW.isleMid, near, Math.min(F.reach, T.mesh)); setFade(ROW.isleWhole, 0, Math.min(F.reach, T.whole)); setFade(ROW.isleLow, near, Math.min(F.reach, T.mesh) * LOW_REACH); }
         // those that are models now: keep, move or drop them
         for (const i of [...F.active]) {
             const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);
@@ -393,7 +401,7 @@ export function floraFrame(cam) {
     }
     // a pool with nothing in it isn't drawn at all; the near plants cast shadows on High only (on Balanced the shadow
     // pass would draw them all again)
-    FL.pools.near.frame(!!T.shadows); FL.pools.mid.frame(false);
+    FL.pools.near.frame(false); FL.pools.mid.frame(cast);
 }
 // the kits and the impostors have arrived: start drawing
 export function floraStart() {
