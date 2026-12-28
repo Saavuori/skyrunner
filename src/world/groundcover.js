@@ -1,8 +1,7 @@
 // ---------- the ground cover, drawn: grass, wildflowers, ferns and reeds round the camera ----------
 // docs/ARCHITECTURE.md ("Ground cover"). world/cover.js says which clumps stand in each lattice cell; this keeps the
-// cells within the tier's radius of the camera (a few new ones a frame, nearest first; all dropped when the floating
-// origin moves; a far cell makes only the share of its spots the tier draws there, and is made again in full as the
-// camera comes near), and draws them: each kind that names a Blender model (assets/env/vegetation/) as that model,
+// cells within the tier's radius of the camera, and of where it will be LEAD seconds on (a few new ones a frame, nearest
+// first, each made once and whole; all dropped when the floating origin moves), and draws them: each kind that names a Blender model (assets/env/vegetation/) as that model,
 // one instanced mesh for its full version near the camera and one for its decimated one beyond, once it has loaded;
 // every other clump (and every model kind until then, or where the tier doesn't draw its model) with one instanced
 // mesh of a shared clump of ten tapered blades, three of them with flower or seed heads, shaped per clump. In the
@@ -276,7 +275,9 @@ const offOf = (cam, x, z, lo, hi, m) => Math.hypot(Math.max(0, Math.hypot(x - ca
 const tops = new Map();
 const topOf = (key, f, X, Y) => { let t = tops.get(key); if (!t) { const c = cellCentre(f, X, Y); tops.set(key, t = { x: c.x, z: c.z, h: groundAt(c.x, c.z) }); } return t; };
 const keyOf = (f, X, Y) => `${f}/${X}/${Y}`;
-export function groundCoverFrame(cam, windV, budgetMs = 2) {
+// (made ahead of the camera, so that a cell is there before it comes within the radius; no more than LEAD_MAX m)
+const LEAD = 1.5, LEAD_MAX = 180;
+export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     // the wind for everything that sways (the cover and the bushes, world/envkit.js), set even with the cover off
     if (windV) WIND.dir.value.set(windV.x, windV.z);
     WIND.time.value = seaU.uTime.value;
@@ -293,34 +294,35 @@ export function groundCoverFrame(cam, windV, budgetMs = 2) {
     // nothing to do while the camera has moved less than 2 m and every cell in reach is made
     if (!GC.pending && !GC.dirty && Math.hypot(cam.x - GC.seen.x, cam.y - GC.seen.y, cam.z - GC.seen.z) < 2) { GC.stats.ms = performance.now() - t0; return; }
     GC.seen = { x: cam.x, y: cam.y, z: cam.z };
-    // the cells within the radius, nearest first; the ones not yet made (or made with fewer spots than they now
-    // need) are made within the budget
+    // the cells within the radius of the camera or of its way ahead, nearest first; the ones not yet made are made within the
+    // budget. (Whole: most of a cell's cost is its ground, not its spots, so a sparse one made again and again as the camera
+    // came near cost four times as much, and the cover fell behind the aircraft)
     const c = cellAt(cam.x, cam.z), cc = cellCentre(c.face, c.x, c.y), size = cc.size || 15.6, n = Math.max(2, Math.round(size / T.spacing));
     const reach = T.radius + size, k = Math.ceil(reach / size), want = [];
-    for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
-        const d = Math.hypot(dx, dy) * size;
-        if (d > reach) continue;
-        want.push([d, c.face, c.x + dx, c.y + dy]);
-    }
+    const near = (o, back) => { for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
+        if (Math.hypot(dx, dy) * size > reach || o.face !== c.face) continue;
+        const X = o.x + dx - c.x, Y = o.y + dy - c.y, d = Math.hypot(X, Y) * size;
+        if (!back || d > reach) want.push([d, c.face, o.x + dx, o.y + dy]);
+    } };
+    near(c, false);
+    const lead = vel ? Math.min(LEAD, LEAD_MAX / Math.max(1, Math.hypot(vel.x, vel.z))) : 0, eye = lead ? { x: cam.x + vel.x * lead, y: cam.y, z: cam.z + vel.z * lead } : cam;
+    if (lead) near(cellAt(eye.x, eye.z), true);
     want.sort((a, b) => a[0] - b[0]);
     const keep = new Set();
+    for (const w of want) keep.add(w[4] = keyOf(w[1], w[2], w[3]));
     let made = 0, pending = false;
-    for (const [d, f, X, Y] of want) {
-        const key = keyOf(f, X, Y);
-        keep.add(key);
-        // the spots this cell needs: those under the share drawn at its nearest point, and a margin
-        // (none, where it is out of reach by its height: the ground's in the middle, give or take a steep half cell)
-        const have = GC.cells.get(key), at = have || topOf(key, f, X, Y), off = offOf(cam, at.x, at.z, have ? have.lo : at.h - size * 0.5, have ? have.hi : at.h + size * 0.5, size * 0.8);
-        if (off >= T.radius) continue;
-        const lim = Math.min(1, shareAt(T, off) + 0.12);
-        if (have && have.lim >= lim - 0.02) continue;
-        if (performance.now() - t0 > budgetMs && made > 0) { pending = true; continue; }
-        const L = Math.min(1, lim + 0.1), data = cellCover(f, X, Y, n, L);
+    for (const [, f, X, Y, key] of want) {
+        if (GC.cells.has(key)) continue;
+        // (not where it is out of reach by its height: the ground's in the middle, give or take a steep half cell)
+        const at = topOf(key, f, X, Y), offAt = p => offOf(p, at.x, at.z, at.h - size * 0.5, at.h + size * 0.5, size * 0.8), off = offAt(cam);
+        if (off >= T.radius && (!lead || offAt(eye) >= T.radius)) continue;
+        if (performance.now() - t0 > budgetMs && made > 0) { pending = true; break; }
+        const data = cellCover(f, X, Y, n);
         let lo = Infinity, hi = -Infinity; for (let o = 1; o < data.length; o += STRIDE) { lo = Math.min(lo, data[o]); hi = Math.max(hi, data[o]); }
-        GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi, lim: L });
-        made++; GC.dirty = true;
+        GC.cells.set(key, { data, x: at.x, z: at.z, lo, hi });
+        made++; if (off < T.radius) GC.dirty = true;
     }
-    for (const key of GC.cells.keys()) if (!keep.has(key)) { GC.cells.delete(key); GC.dirty = true; }
+    for (const key of GC.cells.keys()) if (!keep.has(key)) GC.cells.delete(key);   // (out of the radius: nothing of it was showing)
     if (tops.size > want.length * 2) for (const key of tops.keys()) if (!keep.has(key)) tops.delete(key);
     // refill the instances when the cells changed, or the camera moved on (the clumps nearer the edge are thinner)
     if (GC.dirty || Math.hypot(cam.x - GC.at.x, cam.y - GC.at.y, cam.z - GC.at.z) > 6) fill(cam);

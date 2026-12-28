@@ -31,6 +31,19 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## Scanned ground everywhere (28 December 2026)
+
+- **Every island of the chain and the whole generated world are drawn with the photo-scanned surfaces**, where only Home Key was: black sand and basalt on the volcanoes, granite and scree on the rocky islands, coral on the atolls (`ISLE_LAYERS` in `src/data/surfaces.js`), and a scan for each of the generated land's detail layers but snow (`LAND_LAYERS`), laid over the colours it had. `?surfaces=old` still draws the old ground.
+- The hills shade the grass and trees on whichever island of the chain is nearest, not on Home Key alone.
+- The generated ground's textures no longer have a seam every four kilometres.
+- Still to do: measure it on a real graphics card (`tests/perf.js`; in software rendering at 640 x 360 a High frame over the meadows went from about 0.3 s to 1.6 to 2 s, measured before layers of under 8% were left out), and faint straight rows in the generated meadows seen low along the ground.
+
+## Grass ahead of you, and trees that keep their look (28 December 2026)
+
+- **Grass and flowers no longer appear under the aircraft.** Each patch was made again about four times as you came near, and in flight they fell behind. Each is now made once, before you reach it, and they reach further: 150 m on High (was 90), 64 m on Balanced (was 42). Measured along Home Key at 35 and 60 m/s: at the worst moment the grass ahead was filled for 0 m before, and for the whole 150 m now.
+- **Trees, bushes and rocks dissolve from one version into the next** as you come near, where they swapped at a line (`src/render/fade.js`).
+- On the authored islands the palms were missing between 200 and 216 m, between their model and their picture.
+
 ## Meeting the dinosaurs (28 December 2026)
 
 The herds are a kilometre and more from the dinosaur island's strip, and the flight began facing away from them, with the arrow at the top pointing to another island: straight ahead there was only the sea. Free flying now has a few long-necks living beside the strip, in view of the start, and the arrow leads to the nearest of the other herds until it is reached. (Taking off towards the herds was tried: the ground climbs too steeply that way for the Island Runner.) (`src/meet.js`, `MEET` in `src/data/mode.js`).

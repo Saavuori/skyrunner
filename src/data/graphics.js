@@ -31,14 +31,14 @@ export const OVER = {
     medium: {
         scenery: { lod0: 65, mesh: 230, whole: 150, far: 6500, density: 0.8 },
         biomes: { lod0: 50, mesh: 190, rocks: 500, under: 150 },
-        groundcover: { radius: 62, near: 18, max: 16000, lod0: 0 },
+        groundcover: { radius: 100, near: 18, max: 18000, lod0: 0 },
         creatures: { skinned: 2, far: 2600 },
         epic: { trees: { imp: 3800, full: 520, mesh: 165, density: 0.8 } },
     },
     ultra: {
         scenery: { lod0: 150, mesh: 480, whole: 300, far: 10000, rocks: { lod0: 220, far: 3000 }, houses: { lod0: 300, far: 5000 } },
         biomes: { lod0: 110, mesh: 380, rocks: 950, under: 300 },
-        groundcover: { radius: 130, near: 34, max: 60000, lod0: 32 },
+        groundcover: { radius: 200, near: 34, max: 60000, lod0: 32 },
         creatures: { skinned: 4, far: 4200 },
         epic: { trees: { full: 950, mesh: 330 } },
         surfaces: { far: 2200 },

@@ -334,9 +334,11 @@ the ground cover keeps to its rules
 the ground cover is the same every time
 the meadow's flowers stand in drifts of one kind, the reeds by the water
 the flowers' heads have their shapes, and the boreal ferns keep under the trees
+in low flight the grass is there before the aircraft, each patch made once
 the ground cover grows on the generated land and stays within its caps
 a phone's frame stays within its object budget
 Balanced draws the test area with the small scans
+the generated land gets its scans too
 Balanced fetches the small ground textures
 on Balanced too the impostors look like their models, morning and evening
 without the scenery files the procedural islands stay

@@ -404,7 +404,7 @@ function frame0(now) {
     camera.updateMatrixWorld();
     streamFrame(camera.position, st.vel);
     // the grass and flowers round the camera (world/groundcover.js)
-    groundCoverFrame(camera.position, windV, state === "fly" ? 1.5 : 3);
+    groundCoverFrame(camera.position, windV, state === "fly" ? 1.5 : 3, state === "fly" ? st.vel : null);
     const hid = hideAuthored();
     curveOn(camera.position);
     const r0 = performance.now();

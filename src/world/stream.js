@@ -14,20 +14,24 @@
 //     frame the game is in (world/origin.js), so the same tile serves every frame and neighbours meet to the
 //     millimetre. Their edges hang skirts to hide the steps between levels. All the tiles are one batched mesh, each
 //     in a slot of its buffers (one draw, its ranges merged; a new tile sends only its own slot to the GPU, a few a
-//     frame, the most urgent first). The near ground is drawn with detail textures by its biome (world/biome.js), and
+//     frame, the most urgent first). The near ground is drawn with the scanned surfaces of its biome (world/biome.js; until
+//     they are in, or if they fail, with detail textures), and
 //     plants and rocks stand on the finer tiles: drawn by world/biomeflora.js as the Blender models, near, and their
 //     impostors further off, a few draws for all of them; procedural shapes until those have loaded (or if they fail).
 // Its budgets per graphics tier are TIERS in src/data/terrain.js; its numbers show in the ?stats overlay and in
 // window.__sky.world. Drawing code, so it may use Math freely; what decides the ground is in height.js / tilegen.js.
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, max, mix, normalize, pow, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { Fn, attribute, cameraPosition, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, length, max, mix, normalize, positionWorld, pow, property, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
 import { noiseTex, seaU, SHORE } from "../render/sea.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { LAYER, camera, scene } from "../render/graphics.js";
+import { LAYER, camera, lin, scene } from "../render/graphics.js";
+import { blendLayers, wetten } from "../render/surfaces.js";
 import { dropAt } from "../render/curve.js";
 import { HEIGHT, PREDICT, TIERS, TILES } from "../data/terrain.js";
 import { DETAIL, KINDS, TIERS as BIOME_TIERS } from "../data/biomes.js";
 import { TIERS as SCENERY_TIERS } from "../data/scenery.js";
+import { BALANCED_SCALE, CLIFFS, LAND_LAYERS, LAND_LOOK, SURFACES } from "../data/surfaces.js";
+import { SCAN, landLibrary, uWet } from "./scanground.js";
 import { wantAsset, listedAsset } from "../assets.js";
 import { BF, biomeFloraClear, biomeFloraDraws, biomeFloraHide, biomeFloraDrop, biomeFloraFrame, biomeFloraReady, wantBiomeFlora } from "./biomeflora.js";
 import { RADIUS, childTiles, neighbours, tileKey, tileToUnit, unitToTile } from "./planet.js";
@@ -67,8 +71,15 @@ export const uDebug = uniform(ST.debug ? 1 : 0);
 // (High), uDetail turns them off
 const flatTex = (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })();
 const uFinest = uniform(13), uTwo = uniform(0), uDetail = uniform(DETAIL.strength), uVariety = uniform(1);
-const DT = { nodes: { a: [], b: [] }, state: "idle", tier: "" };
-function tileMaterial(tex, V, N) {
+const DT = { nodes: { a: [], b: [] }, state: "idle", tier: "", scan: "off", lib: null };
+// the lattice's coordinates start again every LAP cells (tilegen.js org), so whatever is laid over them has to repeat a
+// whole number of times in that, or the ground has a seam there: every(d) is the size nearest d that does, in the units of
+// the detail textures' coordinates
+const LAP = 256, every = d => LAP * DETAIL.repeat / Math.max(1, Math.round(LAP * DETAIL.repeat / d));
+// a lap in metres (a cell at the middle of a cube's face is a quarter larger, at its corners smaller)
+const LAPM = LAP * R * Math.PI / 2 / 2 ** TILES.lattice;
+// lib: the scanned surfaces (world/scanground.js landLibrary), or null: the detail textures alone
+function tileMaterial(tex, V, N, lib = null) {
     const d = attribute("position", "vec3"), h = attribute("aH", "float"), g = attribute("aG", "vec2"), col = attribute("aC", "vec4");
     const slot = int(vertexIndex).div(int(V));
     const uC = textureLoad(tex, ivec2(0, slot)), uM = textureLoad(tex, ivec2(1, slot)), uO = textureLoad(tex, ivec2(2, slot));
@@ -90,7 +101,7 @@ function tileMaterial(tex, V, N) {
     const I = pick(inGrid, loc.mod(int(W)), si), J = pick(inGrid, loc.div(int(W)), sj), step = exp2(uFinest.sub(lv));
     const vUV = varying(vec2(uO.z.add(float(I).mul(step)), uO.w.add(float(J).mul(step))).mul(DETAIL.repeat));
     const w0 = attribute("aL0", "vec4"), w1 = attribute("aL1", "vec4");
-    const tA = texture(flatTex, vUV), tB = texture(flatTex, vUV), fA = texture(flatTex, vUV.div(DETAIL.far)), fB = texture(flatTex, vUV.div(DETAIL.far));
+    const tA = texture(flatTex, vUV), tB = texture(flatTex, vUV), fA = texture(flatTex, vUV.div(every(DETAIL.far))), fB = texture(flatTex, vUV.div(every(DETAIL.far)));
     DT.nodes.a.push(tA, fA); DT.nodes.b.push(tB, fB);
     // each picture is brightness about its mean, 0.5 = the mean: × 2 gives a factor that averages 1
     const near = dot(tA, w0).add(dot(tB, w1)).mul(2), far = dot(fA, w0).add(dot(fB, w1)).mul(2);
@@ -108,14 +119,14 @@ function tileMaterial(tex, V, N) {
     // detail weight, and in the boreal family (whose open ground and forest share the needle moss) its darker colour.
     const base = pow(col.rgb, vec3(2.2)), lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
     const canopy = clamp(w0.z.add(w0.w.mul(smoothstep(0.05, 0.025, lum))), 0, 1).mul(uVariety);
-    const nM = texture(noiseTex, vUV.div(2048).add(vec2(0.37, 0.11))), nC = texture(noiseTex, vUV.div(240));
+    const nM = texture(noiseTex, vUV.div(every(2048)).add(vec2(0.37, 0.11))), nC = texture(noiseTex, vUV.div(every(240)));
     const open = canopy.oneMinus().mul(w1.z.add(w1.w).oneMinus()).mul(uVariety);
     const dryK = smoothstep(0.5, 0.8, nM.r).mul(0.5).mul(open), lushK = smoothstep(0.45, 0.18, nM.r).mul(0.45).mul(open);
     let tint = mix(base, base.mul(vec3(1.18, 1.0, 0.78)), dryK);
     tint = mix(tint, tint.mul(vec3(0.7, 0.86, 0.72)), lushK).mul(mix(float(1), mix(float(0.8), float(1.16), nM.g), uVariety));
     // the beach at the water's edge: sand darker and wetter in the last half metre above the sea, and the swash's
     // foam running up it and draining back (as the islands' ground does, world/ground.js)
-    const brk = texture(noiseTex, vUV.div(10.5)).r, brk2 = texture(noiseTex, vUV.div(3.3)).g;
+    const brk = texture(noiseTex, vUV.div(every(10.5))).r, brk2 = texture(noiseTex, vUV.div(every(3.3))).g;
     const ph = fract(h.mul(-0.45).add(seaU.uTime.mul(0.13)).add(brk.mul(0.8)));
     const wash = smoothstep(-0.3, 0, h).mul(smoothstep(0.05, 0.35, h).oneMinus()).mul(smoothstep(0.5, 0.95, ph).mul(0.7).add(0.3)).mul(smoothstep(0.25, 0.55, brk2.add(brk.mul(0.3))));
     const damp = smoothstep(0.7, -0.1, h).mul(smoothstep(-1.5, -0.2, h)).mul(0.38);
@@ -128,12 +139,81 @@ function tileMaterial(tex, V, N) {
     // the crowns: bright tops and dark gaps, and a slower patchiness of younger and older stands
     const crown = mix(float(0.5), float(1.42), smoothstep(0.32, 0.72, nC.r)).mul(mix(float(0.85), float(1.12), nC.g));
     tint = tint.mul(mix(float(1), crown, canopy.mul(0.9)));
-    m.colorNode = mix(tint.mul(detail), dbg, uDebug.mul(0.65));
+    if (lib) scanLand(m, lib, { h, g, uM: varying(uM), vUV, w0, w1, tint, snow: tB, wash: clamp(wash.mul(0.6), 0, 0.75), dbg });
+    else m.colorNode = mix(tint.mul(detail), dbg, uDebug.mul(0.65));
     // the sea's shore map (render/sea.js) sees the tiles' heights through this one: same projection, height as red
     const sm = new THREE.MeshBasicNodeMaterial({ fog: false, toneMapped: false, side: THREE.DoubleSide });
     sm.positionNode = m.positionNode; sm.colorNode = vec3(clamp(h.add(8).div(12), 0, 1), 0, 0);
     m.userData.shore = sm;
     return m;
+}
+// the scanned surfaces over the land's colours (src/data/surfaces.js LAND_LAYERS): each a layer by its weight, blended by
+// height, as shares of their averages, so that seen from afar the land has the colours it had. It is worked out in the
+// lattice's own axes (x and z along it, y up, in metres), where the pictures stay put whatever the frame, and only the
+// normal is turned into the frame, as the slopes are.
+function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg }) {
+    const hq = !!lib.data, W8 = [w0.x, w0.y, w0.z, w0.w, w1.x, w1.y, w1.z, w1.w], K = LAND_LOOK;
+    const pRough = property("float", "srfRough"), pAO = property("float", "srfAO"), pN = property("vec3", "srfN");
+    // a scan's size, a little changed so that it fits the lap
+    const fit = (name, k) => { const s = SURFACES[name].m; return LAPM / Math.round(LAPM / (s * k)) / s; };
+    m.colorNode = Fn(() => {
+        const P = vec3(vUV.x, 0, vUV.y).mul(LAPM / LAP / DETAIL.repeat).add(vec3(0, h, 0)).toVar(), N = normalize(vec3(g.x.negate(), 1, g.y.negate())).toVar();
+        const G = lib.grads(P), dist = length(cameraPosition.sub(positionWorld)).toVar(), noise = d => texture(noiseTex, P.xz.div(LAPM / Math.round(LAPM / d))).toVar();
+        const n2 = noise(150), n3 = noise(37);
+        // the weights' own edges broken up, or the vertices' triangles would show between them
+        const rag = n3.r.sub(0.5).mul(0.7).add(n2.g.sub(0.5).mul(0.5)), ws = W8.map(w => clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))).sub(0.08).div(0.92), 0, 1).toVar());   // (a trace of a layer is not worth its lookups)
+        // what the layers' colours are together: each one's share of it is how it differs from the land's colour here
+        const col = LAND_LAYERS.map(l => { const c = lin(l.colour); return vec3(c.r, c.g, c.b); });
+        const mean = ws.map((w, i) => col[i].mul(w)).reduce((a, b) => a.add(b)).div(max(ws.reduce((a, b) => a.add(b)), 0.001)).toVar();
+        // (a scan's own size only as far as it can be seen, and the larger copy only from where it can: no pixel reads both
+        // but in between)
+        const fine = lib.tier.far / K.fine[hq ? 0 : 1], wide = smoothstep(K.wideFrom[0], K.wideFrom[1], dist).toVar();
+        const close = smoothstep(K.to, K.from, dist).mul(K.near).toVar(), ground = tint.toVar();
+        const r = blendLayers(LAND_LAYERS.map((l, i) => {
+            const w = ws[i], own = ground.mul(mix(vec3(1), col[i].div(max(mean, 0.005)), K.pull));
+            if (!l.scan) {
+                // snow: its picture's light and dark, smooth, a little glossy
+                const k = float(1).toVar(); k.assign(snow.w.mul(2));
+                return { w, s: { albedo: own.mul(mix(float(1), k, 0.5)), height: clamp(k.mul(0.5), 0, 1), rough: float(0.6), ao: float(1), bump: vec3(0) } };
+            }
+            const rock = CLIFFS.includes(l.scan), avg = vec3(...SURFACES[l.scan].avg), s = lib.layer(l.scan, { P, N, g: G, w, dist: rock ? dist : dist.mul(fine), cliff: rock, pick: n3.g, scale: fit(l.scan, hq ? 1 : BALANCED_SCALE[rock ? "rock" : i === 5 ? "sand" : "other"]) });
+            const rel = clamp(s.albedo.div(avg), 0, 2.5).toVar();
+            // the same scan larger, a quarter turned: what the air still sees, where its own grain has melted together
+            if (hq && !rock) {
+                const turn = v => vec3(v.z, v.y, v.x.negate()), b = lib.layer(l.scan, { P: turn(P), N, g: { x: turn(G.x), y: turn(G.y) }, w: w.mul(wide), dist, pick: n2.r, scale: fit(l.scan, K.wide) });
+                const far = clamp(b.albedo.div(avg), 0.4, 2);
+                rel.mulAssign(mix(vec3(1), mix(vec3(dot(far, vec3(0.2126, 0.7152, 0.0722))), far, 0.25), wide));
+                s.bump.addAssign(vec3(b.bump.z.negate(), 0, b.bump.x).mul(wide.mul(0.6)));
+            }
+            if (hq && rock) {
+                const b = lib.layer(l.scan, { P: P.add(vec3(7, 3, 11)), N, g: G, w, dist: dist.mul(0.35), cliff: true, scale: fit(l.scan, K.big) });
+                rel.mulAssign(clamp(b.albedo.div(avg), 0.55, 1.6).sub(1).mul(0.85).add(1));
+                s.bump.mulAssign(0.7); s.bump.addAssign(b.bump.mul(0.8)); s.ao.mulAssign(smoothstep(0, 0.45, b.height).mul(0.3).add(0.7));
+            }
+            return { w, s: { albedo: (l.near ? mix(own, avg, close) : own).mul(rel), height: s.height, rough: s.rough, ao: s.ao, bump: s.bump } };
+        }), mix(float(0.3), float(0.8), smoothstep(10, 200, dist)));
+        // lighter and darker over ten to a hundred and fifty metres (as the islands' ground)
+        r.albedo.mulAssign(n2.r.sub(0.5).mul(0.45).add(n3.g.sub(0.5).mul(0.35)).add(noise(11).r.sub(0.5).mul(0.35)).add(1));
+        // rain, which runs off steep ground
+        const wet = uWet.mul(smoothstep(0.75, 0.98, N.y).mul(0.4).add(0.35)), q = wetten({ albedo: r.albedo, rough: r.rough, height: r.height }, wet, float(0.6));
+        const kb = mix(float(1), float(0.25), smoothstep(40, 400, dist)).mul(q.flat.oneMinus()).mul(wash.oneMinus());
+        const n = N.add(r.bump.mul(kb)).toVar();
+        pN.assign(normalize(vec3(uM.x.mul(n.x).add(uM.y.mul(n.z)), n.y, uM.z.mul(n.x).add(uM.w.mul(n.z)))));
+        pRough.assign(clamp(q.rough, 0.08, 1)); pAO.assign(r.ao);
+        return vec4(mix(q.albedo, dbg, uDebug.mul(0.65)), 1);
+    })();
+    m.roughnessNode = pRough; m.aoNode = pAO;
+    if (hq) m.normalNode = normalize(cameraViewMatrix.mul(vec4(pN, 0)).xyz);
+    m.userData.lib = lib;
+}
+// the scans for this tier: asked for with the first tiles, and the tiles' material made again once they are in
+async function wantScans(tier) {
+    DT.lib = null; DT.scan = SCAN.on ? "loading" : "off";
+    if (!SCAN.on) return;
+    const lib = await landLibrary(LAND_LAYERS.map(l => l.scan).filter(Boolean));
+    if (ST.tier !== tier) return;
+    DT.lib = lib; DT.scan = lib ? "ready" : "failed";
+    if (lib && B && B.mesh.material.userData.lib !== lib) { const old = B.mesh.material; B.mesh.material = tileMaterial(B.tex, B.V, ST.N, lib); wearDetail(); old.dispose(); }
 }
 // the detail pictures for this tier (the 512² ones where the scenery's ground is 512² or less: Balanced)
 async function wantDetail(tier) {
@@ -145,10 +225,11 @@ async function wantDetail(tier) {
     if (DT.tier !== tier) return;
     if (!a || !b) { DT.state = "failed"; console.warn("streamed terrain: the detail textures are missing; the ground is drawn without them"); return; }
     for (const t of [a, b]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; }
-    for (const nd of DT.nodes.a) nd.value = a;
-    for (const nd of DT.nodes.b) nd.value = b;
+    DT.maps = [a, b];
+    wearDetail();
     DT.state = "ready";
 }
+function wearDetail() { if (DT.maps) { for (const nd of DT.nodes.a) nd.value = DT.maps[0]; for (const nd of DT.nodes.b) nd.value = DT.maps[1]; } }
 
 // ---------- props while the models load: one instanced draw per shape for all the tiles near enough ----------
 // src/data/biomes.js gives each kind a shape (a cone, a round crown, a column, a rock) and a colour: the procedural
@@ -181,7 +262,8 @@ function makeBatch() {
     dropBatch();
     const data = new Float32Array(K * SLOT), tex = new THREE.DataTexture(data, 3, K, THREE.RGBAFormat, THREE.FloatType);
     tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-    const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V, N));
+    const mesh = new THREE.BatchedMesh(K, K * V, K * I, tileMaterial(tex, V, N, DT.lib));
+    wearDetail();
     Object.assign(mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, receiveShadow: true, castShadow: !!ST.T.shadows });
     // (on its own layer: the ground casts into the sun's two nearest shadow cascades only, render/sky.js)
     mesh.layers.set(LAYER.terrain);
@@ -493,8 +575,10 @@ function setTier() {
     ST.tier = tier; ST.T = tierOf(TIERS, "terrain"); ST.N = ST.T.cells;
     ST.maxLevel = TILES.lattice - (31 - Math.clz32(ST.N));
     uFinest.value = ST.maxLevel; uTwo.value = tierOf(BIOME_TIERS, "biomes").detailFar ? 1 : 0;
+    DT.lib = null;
     makeBatch();
     wantDetail(tier);
+    wantScans(tier);
     startWorkers(ST.T.workers);
 }
 // forget every tile (a new tier, or a test); the batch's buffers stay for the next tiles
@@ -630,7 +714,7 @@ export function setStreamWorkers(on) { ST.wantWorkers = !!on; const t = ST.tier;
 // the stream's state for the tests and the stats overlay
 export function streamInfo() {
     const S = ST.stats, gen = Object.fromEntries(Object.entries(S.gen).map(([l, g]) => [l, { n: g.n, avg: +(g.ms / g.n).toFixed(2), max: +g.max.toFixed(2) }]));
-    return { ...S, gen, tier: ST.tier, cells: ST.N, maxLevel: ST.maxLevel, failed: ST.failed, mb: +(S.bytes / 1048576).toFixed(1), capacity: B ? B.K : 0, draws: B ? 1 + B.props.filter(im => im.count).length + biomeFloraDraws() : 0, detail: DT.state, flora: { ...BF.stats, state: BF.state, full: BF.full } };
+    return { ...S, gen, tier: ST.tier, cells: ST.N, maxLevel: ST.maxLevel, failed: ST.failed, mb: +(S.bytes / 1048576).toFixed(1), capacity: B ? B.K : 0, draws: B ? 1 + B.props.filter(im => im.count).length + biomeFloraDraws() : 0, detail: DT.state, scans: DT.scan, flora: { ...BF.stats, state: BF.state, full: BF.full } };
 }
 // how long until nothing is queued or being made, and every made tile has its mesh (for the tests and shots)
 export const streamIdle = () => !ST.on || (ST.T && ![...ST.cache.values()].some(r => r.state === "queued" || r.state === "active" || r.state === "upload"));

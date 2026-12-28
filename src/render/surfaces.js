@@ -72,6 +72,12 @@ export function surfaceLibrary(names) {
     if (!SURF.libs.has(key)) SURF.libs.set(key, build(names, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }));
     return SURF.libs.get(key);
 }
+// one library out of two: the base set, which its users share, and what only this one needs besides
+export async function surfaceSet(base, names) {
+    const rest = [...new Set(names)].filter(n => !base.includes(n)).sort(), [a, b] = await Promise.all([surfaceLibrary(base), rest.length ? surfaceLibrary(rest) : null]);
+    if (!a || (rest.length && !b)) return null;
+    return b ? { ...a, names: [...base, ...rest], layer: (name, o) => (base.includes(name) ? a : b).layer(name, o) } : a;
+}
 async function build(names, T) {
     for (const n of names) if (!SURFACES[n]) throw new Error(`no surface called ${n}`);
     const S = T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;

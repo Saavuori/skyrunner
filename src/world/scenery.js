@@ -6,7 +6,7 @@ import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArriv
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
 import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomeflora.js";
 import { AIRFIELD, AIRFIELD_LIGHTS, BLOOM, BOATS, PLANTS, TIERS } from "../data/scenery.js";
-import { SCAN, dressLand, scanBark, scanMaterial, shadeTrees } from "./scanground.js";
+import { SCAN, dressLand, scanBark, scanMaterial, scanNear, shadeTrees, undressLand } from "./scanground.js";
 import { camera, renderer, scene } from "../render/graphics.js";
 import { wantAsset } from "../assets.js";
 import { growth, inSight, placesOf } from "./sights.js";
@@ -61,7 +61,7 @@ function start() {
         if (airfieldReady() && SC.onAirfield) { SC.applied.airfield = true; SC.onAirfield(); }
     });
 }
-// an island's ground material: the scanned surfaces in their test area (world/scanground.js), else the painted sets
+// an island's ground material: the scanned surfaces (world/scanground.js), else, and until they are in, the painted sets
 function wear(is) { const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
 SCAN.onReady = () => { for (const is of SC.islands) if (is.ground) wear(is); };
 // the splat material on every island built so far (and on those built later, in sceneryAdd)
@@ -92,6 +92,7 @@ function wake(cam) {
     for (const is of [...SC.waiting]) {
         if (Math.hypot(is.x - cam.x, is.z - cam.z) - (is.R || 300) * 1.2 > T.far) continue;
         SC.waiting.delete(is);
+        scanNear(is);
         SC.queue.push(is);
     }
     pump();
@@ -100,6 +101,7 @@ export function sceneryDrop(is) {
     SC.islands.delete(is);
     SC.waiting.delete(is);
     SC.queue = SC.queue.filter(q => q !== is);
+    undressLand(is);
     floraDrop(is);
     biomeFloraHome(is, null);
     dropProps(is);
@@ -185,7 +187,7 @@ export function sceneryState() {
 // scenery now, however far
 export async function sceneryReady(ms = 60000, all = false) {
     const t0 = performance.now();
-    if (all) { for (const is of SC.waiting) SC.queue.push(is); SC.waiting.clear(); pump(); }
+    if (all) { for (const is of SC.waiting) { scanNear(is); SC.queue.push(is); } SC.waiting.clear(); pump(); }
     // the islands in sight of the camera now are woken here too (the tests hold the frames that would)
     const look = () => { if (started) { SC.lastLook.set(1e9, 0, 0); wake(camera.position); } };
     look();

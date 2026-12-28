@@ -109,7 +109,7 @@ export function cellCover(face, X, Y, n, lim = 1) {
     const home = atHome();
     let isl = null, cellSet = null, cellMul = 1, cellOpen = null, cellForest = 0, slope = 0;
     const gcol = [GROUND_REF[0], GROUND_REF[1], GROUND_REF[2]];
-    const hs = [latticeHeight(face, X, Y), latticeHeight(face, X + 1, Y), latticeHeight(face, X, Y + 1), latticeHeight(face, X + 1, Y + 1)];
+    let hs = null;   // the streamed ground's heights at the corners (dear to work out, and not read on an island)
     const isC = home ? islandAt(cx, cz) : { is: null, h: -25 };
     const onIsland = !!isC.is && isC.h > -2;
     if (onIsland) {
@@ -118,6 +118,7 @@ export function cellCover(face, X, Y, n, lim = 1) {
         slope = Math.max(Math.abs(e[1] - e[0]), Math.abs(e[2] - e[0]), Math.abs(e[3] - e[1]), Math.abs(e[3] - e[2])) / size;
     } else {
         // the streamed ground, by the biome at the cell's middle
+        hs = [latticeHeight(face, X, Y), latticeHeight(face, X + 1, Y), latticeHeight(face, X, Y + 1), latticeHeight(face, X + 1, Y + 1)];
         slope = Math.max(Math.abs(hs[1] - hs[0]), Math.abs(hs[2] - hs[0]), Math.abs(hs[3] - hs[1]), Math.abs(hs[3] - hs[2])) / size;
         const hc = (hs[0] + hs[1] + hs[2] + hs[3]) / 4;
         if (hc < RULES.above) return new Float32Array(0);

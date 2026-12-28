@@ -11,6 +11,7 @@ import { LOOK_NEW } from "./surfaces.js";
 import { GRADE } from "../data/surfaces.js";
 import { CF } from "./cloudfield.js";
 import { OUT } from "./sky.js";
+import { fadeFrame } from "./fade.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
@@ -117,8 +118,9 @@ export function applyPost() { drop(POST.world); drop(POST.hangar); POST.world = 
 const _v = new V3();
 // draws a frame of scn (the world or the hangar) through its chain; without one (it failed), straight to the screen
 export function drawFrame(scn, cam = camera) {
-    if (!POST.on) { renderer.render(scn, cam); return; }
+    if (!POST.on) { fadeFrame(false); renderer.render(scn, cam); return; }
     const f = fxNow(), key = fxKey(f), hangar = scn !== scene;
+    fadeFrame(f.aa === "traa" && !hangar);
     // the volumetric clouds are drawn in this chain: world/weather.js hides the puff clusters then
     if (!hangar) CF.vol = !!f.clouds;
     if (key !== POST.key) { applyPost(); POST.key = key; }

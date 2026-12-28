@@ -218,7 +218,7 @@ export function buildRunway(is, opts = {}) {
         if (m.vertexColors) { geo.userData.w = w; geo.userData.segs = segs; lookColours(geo, lookCol, look); }
         const me = new THREE.Mesh(geo, m); me.position.set(x, 0.02, z); me.receiveShadow = true; g.add(me); return me;
     };
-    const scan = paved && !opts.ground && scanned(is);   // the scanned surfaces' test area
+    const scan = paved && !opts.ground && scanned(is);   // the scanned surfaces (world/scanground.js)
     const SM = scan ? stripMaterial("paved", AF.asphalt) : paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
     flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
     const AM = scan ? stripMaterial("apron", AF.apron) : paved ? AF.apron : SM;

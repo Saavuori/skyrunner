@@ -1,14 +1,13 @@
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { hypot, smooth } from "./dmath.js";
-import { byId } from "./islands.js";
 import { atHome } from "./origin.js";
 import { camera } from "../render/graphics.js";
 import { floor, noiseTex, seaU } from "../render/sea.js";
 import { sun } from "../render/sky.js";
-import { inCraftLight, landLightHour, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
-import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, wetten } from "../render/surfaces.js";
-import { AREA, AREA_LAYERS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
+import { inCraftLight, landLightHour, landLightNone, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
+import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, surfaceSet, wetten } from "../render/surfaces.js";
+import { ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
@@ -16,21 +15,25 @@ import { st } from "../flight/physics.js";
 import { PM } from "../plane/model.js";
 import { tier, tierOf } from "../render/tier.js";
 
-// ---------- the test area's ground: the scanned surfaces and the land's own shade ----------
-// docs/ARCHITECTURE.md ("Scanned surfaces", "Light on the land"). The islands in src/data/surfaces.js AREA (Home Key)
-// are drawn with the surface library (render/surfaces.js) instead of the painted sets (world/ground.js), by the same
+// ---------- the island chain's ground: the scanned surfaces and the land's own shade ----------
+// docs/ARCHITECTURE.md ("Scanned surfaces", "Light on the land"). The islands of the chain, each by its type (src/data/surfaces.js
+// ISLE_LAYERS), are drawn with the surface library (render/surfaces.js) instead of the painted sets (world/ground.js), by the same
 // weights per vertex, so what grows and stands where is the same; ?surfaces=old draws them as before. On top of the
 // surfaces: slow changes of tone over tens of metres, sand wet where the last wave reached and a line of drift above
 // it, everything wet in the rain, foam as elsewhere, and per vertex (world/landshade.js) the hills' shadows, the share
 // of open sky and the shade under the trees.
-export const SCAN = { on: LOOK_NEW, mats: new Map(), libs: new Map(), pending: 0, wet: 0, wetTo: null, ms: 0 };
-export const scanned = is => SCAN.on && AREA.includes(is.id);
+export const SCAN = { on: LOOK_NEW, mats: new Map(), libs: new Map(), lands: new Map(), near: new Set(), pending: 0, wet: 0, wetTo: null, ms: 0 };
+export const scanned = is => SCAN.on && !is.epic;
+// (an islet is of no type)
+const typeOf = is => (is.rw || is.easy) && ISLE_LAYERS[is.type] ? is.type : "tropical";
 // how wet the rain has left things
-const uWet = uniform(0);
+export const uWet = uniform(0);
 // what the grass and flowers standing on the scanned ground are multiplied by (white elsewhere)
 export const uCover = uniform(new THREE.Color(1, 1, 1));
 // (Balanced samples the first of each slot only)
-const names = () => [...new Set(Object.values(AREA_LAYERS).flatMap(l => tierOf(TIERS, "surfaces").data ? l : l.slice(0, 1)))];
+const names = type => [...new Set(Object.values(ISLE_LAYERS[type]).flatMap(l => tierOf(TIERS, "surfaces").data ? l : l.slice(0, 1)))];
+// the library with these surfaces besides the base set (the tropical islands')
+export const landLibrary = more => surfaceSet(names("tropical"), more);
 
 // ---------- the land's shade, for any material whose geometry carries hzA, hzB and landShade ----------
 // { sun, sky }: how much of the sun reaches the point past the hills (and, where the trees cast no shadow of their own,
@@ -44,8 +47,8 @@ export function landLightNodes(treesShadeSun) {
 }
 
 const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
-function landMaterial(lib) {
-    const hq = !!lib.data, m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
+function landMaterial(lib, type) {
+    const hq = !!lib.data, own = ISLE_TINTS[type] || {}, m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
     const pRough = property("float", "srfRough"), pAO = property("float", "srfAO"), pN = property("vec3", "srfN");
     const shade = landLightNodes(!hq);
     m.colorNode = Fn(() => {
@@ -58,7 +61,7 @@ function landMaterial(lib) {
         const total = A.x.add(A.y).add(A.z).add(A.w).add(B.x).add(B.y), rag = n3.r.sub(0.5).mul(0.3).add(n2.g.sub(0.5).mul(0.2));
         const fine = texture(noiseTex, P.xz.div(13)).toVar();
         const list = [], grass = mix(vec3(...GRASS_TONES[0]), vec3(...GRASS_TONES[1]), smoothstep(0.3, 0.7, n1.g.mul(0.5).add(n2.g.mul(0.5)))).mul(hq ? vec3(1) : vec3(...GRASS_BALANCED)).toVar();
-        for (const [slot, ls] of Object.entries(AREA_LAYERS)) {
+        for (const [slot, ls] of Object.entries(ISLE_LAYERS[type])) {
             let w = slots[slot].div(max(total, 0.001));
             w = clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))), 0, 1);
             // (loose sand drifts over what grows at its edge: a thinning cover, in tongues tens of metres long, then
@@ -70,13 +73,14 @@ function landMaterial(lib) {
             if (hq) list.push([ls[0], w.mul(k.oneMinus()), slot], [ls[1], w.mul(k), slot]);
             else list.push([ls[0], w, slot, mix(vec3(1), vec3(...SURFACES[ls[1]].avg.map((v, i) => v / SURFACES[ls[0]].avg[i])), k)]);
         }
-        const r = blendLayers(list.map(([name, w0, slot, tint]) => { const w = w0.toVar(); const s = lib.layer(name, { P, N, g, w, dist, cliff: slot === "rock", pick: n2.g, scale: hq ? 1 : BALANCED_SCALE[slot] || BALANCED_SCALE.other });
+        const r = blendLayers(list.map(([name, w0, slot, tint]) => { const w = w0.toVar(); const s = lib.layer(name, { P, N, g, w, dist, cliff: slot === "rock", pick: n3.g, scale: hq ? 1 : BALANCED_SCALE[slot] || BALANCED_SCALE.other });
             if (tint) s.albedo.mulAssign(tint);
+            if (own[slot] && name === ISLE_LAYERS[type][slot][0]) s.albedo.mulAssign(vec3(...own[slot]));
             if (slot === "grass" || slot === "forest") s.albedo.mulAssign(grass);
             if (slot === "dirt") s.albedo.mulAssign(vec3(...SOIL_TONE));
             // the rock face's own large shapes: the same scan fourteen times its size (38 m) over itself, its light and dark
             // and its bump, so a cliff has ledges and clefts from afar; and dark streaks where water runs down it
-            if (hq && name === "cliff_rock") {
+            if (hq && slot === "rock" && CLIFFS.includes(name)) {
                 const b = lib.layer(name, { P: P.add(vec3(7, 3, 11)), N, g, w, dist: dist.mul(0.35), cliff: true, scale: 14 });
                 const streak = q => texture(noiseTex, vec2(q.div(47), P.y.div(400))).r.mul(0.6).add(texture(noiseTex, vec2(q.div(173), P.y.div(900))).g.mul(0.4));
                 const nx = N.x.mul(N.x), run = mix(streak(P.x), streak(P.z.add(71)), nx.div(nx.add(N.z.mul(N.z)).add(0.001)));
@@ -118,23 +122,42 @@ function landMaterial(lib) {
 // ---------- an island of the area ----------
 // its geometry gets its shade (G: its height grid, world/scatter.js makeGrid, a value a vertex) and, once the library
 // is in, the scanned material; if that fails, it keeps what it has
-const lib = () => { const k = tier(); if (!SCAN.libs.has(k)) { SCAN.libs.set(k, null); SCAN.pending++; surfaceLibrary(names()).then(l => { SCAN.pending--; SCAN.libs.set(k, l); if (l && SCAN.onReady) SCAN.onReady(); }); } return SCAN.libs.get(k); };
+// (asked for once the island is in sight: scanNear)
+const libKey = type => `${tier()}|${type}`;
+function wantLib(type) {
+    const k = libKey(type);
+    if (SCAN.libs.has(k)) return;
+    SCAN.libs.set(k, null); SCAN.pending++;
+    landLibrary(names(type)).then(l => { SCAN.pending--; SCAN.libs.set(k, l); if (l && SCAN.onReady) SCAN.onReady(); });
+}
+export function scanNear(is) { if (scanned(is)) { SCAN.near.add(typeOf(is)); wantLib(typeOf(is)); } }
 export function dressLand(is, G) {
     if (!scanned(is)) return;
     const t0 = performance.now(), h = horizons(G.h, G.n, G.step), g = is.ground.geometry;
     SCAN.ms = performance.now() - t0;
     g.setAttribute("hzA", new THREE.BufferAttribute(h.a, 4, true)); g.setAttribute("hzB", new THREE.BufferAttribute(h.b, 4, true));
     g.setAttribute("landShade", new THREE.BufferAttribute(new Uint8Array(G.n * G.n * 4), 4, true));
-    setLandLight(h, G.n, G.step, G.x0, G.z0);
-    SCAN.grid = { h: Float32Array.from(G.h), n: G.n, step: G.step, x0: G.x0, z0: G.z0 };
-    lib();
+    if (is.rw || is.easy) SCAN.lands.set(is, { a: h.a, b: h.b, grid: { h: Float32Array.from(G.h), n: G.n, step: G.step, x0: G.x0, z0: G.z0 } });
+    AREA_AT.look = 0;
+}
+export function undressLand(is) { SCAN.lands.delete(is); if (AREA_AT.is === is) { AREA_AT.is = null; SCAN.grid = null; landLightNone(); } AREA_AT.look = 0; }
+// the island whose hills shade what stands on the land: the nearest by its shore (a few hundred metres nearer than the one so far, so
+// it does not change back and forth between two)
+function nearestLand() {
+    const far = is => hypot(camera.position.x - is.x, camera.position.z - is.z) - is.R;
+    let best = AREA_AT.is, d = best ? far(best) - 200 : Infinity;
+    for (const is of SCAN.lands.keys()) { const k = far(is); if (k < d) { d = k; best = is; } }
+    if (best === AREA_AT.is) return;
+    AREA_AT.is = best;
+    const L = SCAN.lands.get(best), G = L.grid;
+    setLandLight(L, G.n, G.step, G.x0, G.z0); SCAN.grid = G;
 }
 export function scanMaterial(is) {
     if (!scanned(is) || !is.ground.geometry.attributes.hzA) return null;
-    const l = lib();
-    if (!l) return null;
-    if (!SCAN.mats.has(l)) SCAN.mats.set(l, landMaterial(l));
-    return SCAN.mats.get(l);
+    const type = typeOf(is), k = libKey(type), l = SCAN.libs.get(k);
+    if (!l) { if (SCAN.near.has(type)) wantLib(type); return null; }
+    if (!SCAN.mats.has(k)) SCAN.mats.set(k, landMaterial(l, type));
+    return SCAN.mats.get(k);
 }
 // the trees are placed: the shade under them (a crown is about a third as wide as its tree is tall)
 export function shadeTrees(is, G, L) {
@@ -234,14 +257,15 @@ export function sunPast(p, d, G = SCAN.grid) {
 for (const m of Object.values(PM)) inCraftLight(m);
 
 // ---------- each frame ----------
-const AREA_AT = { is: null, t: 1, craft: 1 }, _d = new THREE.Vector3(), _w = new Float32Array(8);
+const AREA_AT = { is: null, t: 1, craft: 1, look: 0 }, _d = new THREE.Vector3(), _w = new Float32Array(8);
 // dt: seconds; rain: how hard it rains at the camera (0 to 1); damp: how wet the weather leaves things anyway
 export function scanFrame(dt, rain = 0, damp = 0) {
     if (!SCAN.on) return;
     _d.copy(sun.position).sub(sun.target.position).normalize();
     // (the uniforms only as often as it shows: render/landlight.js says why)
     if ((AREA_AT.t += dt) > 0.5 || Math.abs(_d.y - uSunSin.value) > 0.002) { AREA_AT.t = 0; sunWeights(_d.x, _d.z, _w); uSunA.value.fromArray(_w, 0); uSunB.value.fromArray(_w, 4); uSunSin.value = _d.y; landLightHour(_d.y); }
-    const is = AREA_AT.is || (AREA_AT.is = byId(AREA[0])), k = is && atHome() ? 1 - smooth(is.R * 1.3, is.R * 1.5, hypot(camera.position.x - is.x, camera.position.z - is.z)) : 0;
+    if (atHome() && --AREA_AT.look < 0) { AREA_AT.look = 30; nearestLand(); }
+    const is = AREA_AT.is, k = is && atHome() ? 1 - smooth(is.R * 1.3, is.R * 1.5, hypot(camera.position.x - is.x, camera.position.z - is.z)) : 0;
     landLightOn(atHome());
     const c = atHome() ? 0.12 + 0.88 * sunPast(st.pos, _d) : 1; AREA_AT.craft += (c - AREA_AT.craft) * Math.min(1, dt * 6 + (dt ? 0 : 1)); uCraftSun.value = Math.round(AREA_AT.craft * 50) / 50;
     uCover.value.setRGB(...COVER_TINT.map(v => 1 + (v - 1) * k));
