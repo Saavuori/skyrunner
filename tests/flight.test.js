@@ -3695,10 +3695,37 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         gp.on("pageerror", e => gerr.push(e.message));
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "in low flight the grass is there before the aircraft, each patch made once", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
+        const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the lagoons lie round their islands", "in low flight the grass is there before the aircraft, each patch made once", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
         const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
         else {
+            // the lagoons' map (render/lagoon.js), read back: at each home island's middle it says land, and land and
+            // water agree with the ground all over its middle; the same picture turned over would not
+            const lg = await gp.evaluate(async () => {
+                const s = window.__sky; await s.ready;
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                run(2); s.clock = 10; s.respawn(); run(150);   // (the first frame builds the world; the map follows it within 2 s)
+                const G = await import("/src/render/lagoon.js"), R = (await import("/src/render/graphics.js")).renderer, D = (await import("/src/data/graphics.js")).SEALOOK.lagoon, { LAGOON } = G;
+                if (!LAGOON.drawn) return { drawn: 0 };
+                const N = D.map, px = await R.readRenderTargetPixelsAsync(LAGOON.map, 0, 0, N, N);
+                const half = v => { const e = v >> 10 & 31, m = v & 1023; return e ? 2 ** (e - 15) * (1 + m / 1024) : m * 2 ** -24; };
+                const at = (x, z) => { const i = Math.floor(((x - LAGOON.at.x) / D.size + 0.5) * N), j = Math.floor(((z - LAGOON.at.y) / D.size + 0.5) * N); return i < 0 || j < 0 || i >= N || j >= N ? null : half(px[(j * N + i) * 4]); };
+                const out = { drawn: LAGOON.drawn, isles: 0, dry: 0, water: 0, right: 0 };
+                const { groundAt } = await import("/src/world/jobs.js");
+                for (const is of s.land) {   // (those built so far)
+                    if (is.sub || is.epic) continue; const c = at(is.x, is.z); if (c === null) continue;
+                    out.isles++; if (c < 0.05) out.dry++;
+                }
+                // every texel's word for land against the ground's own height, over the middle of the map
+                for (let k = 0; k < 4000; k++) {
+                    const x = LAGOON.at.x + (k * 0.618034 % 1 - 0.5) * 9000, z = LAGOON.at.y + (k * 0.754878 % 1 - 0.5) * 9000, h = groundAt(x, z);
+                    if (Math.abs(h - D.land) < 1.5) continue;
+                    out.water++; if ((at(x, z) < 0.02) === (h > D.land)) out.right++;
+                }
+                return out;
+            });
+            check("the lagoons lie round their islands", lg.drawn > 0 && lg.isles > 2 && lg.dry === lg.isles && lg.right > lg.water * 0.985,
+                `drawn ${lg.drawn} times; ${lg.dry} of ${lg.isles} islands' middles are land on it; land and water right at ${lg.right} of ${lg.water} places`);
             const gc = await gp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };

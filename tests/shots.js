@@ -455,6 +455,9 @@ const SCENES = [
     // the cockpit view in flight
     { name: "05-cockpit", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 160, kt: 80, yaw: 0.6 }); s.setCam("cockpit", true); SH.fly(2); } },
     // low over the water off the coast
+    // the lagoons round the home islands (render/lagoon.js): over one, and the group from 1,500 m
+    { name: "286-lagoon-700ft", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); const is = s.island(1); SH.over(is.x + -1000, is.z + 700, 300, 0, 60); SH.fly(0.3); s.freeCam = { pos: s.st.pos.clone().set(is.x + -1000, 220, is.z + 100), at: s.st.pos.clone().set(is.x + -1500, 0, is.z + -800), fov: 60 }; SH.frames(50); SH.quiet(); } },
+    { name: "287-lagoons-high", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); const is = s.island(1); SH.over(is.x + -2600, is.z + 4800, 300, 0, 60); SH.fly(0.3); s.freeCam = { pos: s.st.pos.clone().set(is.x + -2600, 1500, is.z + 4200), at: s.st.pos.clone().set(is.x + 400, 0, is.z + -600), fov: 60 }; SH.frames(50); SH.quiet(); } },
     { name: "06-low-sea", run: () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 1800, alt: 25, kt: 85, yaw: 3.0 }); SH.fly(2); } },
     // night on the strip, landing light on
     { name: "07-night", run: () => { const s = __sky; s.clock = 22; s.respawn(); s.setWeather("fair"); SH.fly(2, {}); } },

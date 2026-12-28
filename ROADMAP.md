@@ -31,6 +31,12 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## Lagoons, reefs and a darker sea (28 December 2026)
+
+- Warm islands stand in a lagoon: pale sand by the beach, turquoise water with dark heads of coral, a reef with passes through it, and white surf where the swell breaks on the side it comes from. Beyond the reef the sea is deep at once. Some coasts have only a narrow shelf, and cold seas have none. On *Medium* and up.
+- The open sea is darker and less blue, its small waves run every way (they lined up into a fan seen from the air), and the rows of the larger waves fade far off.
+- Only the picture changed: floats, waves, heights and places are as before. It costs 0.2 to 0.4 ms of the graphics card's frame on *Ultra*.
+
 ## Shadows that are already there, and a faster Ultra (28 December 2026)
 
 - Trees, houses and hills cast their shadows from far off: to 5 km on *Ultra*, 3.5 km on *High*. They used to appear when you came within 150 to 250 m.

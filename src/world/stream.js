@@ -23,6 +23,7 @@
 import * as THREE from "three";
 import { Fn, step, abs, If, attribute, cameraPosition, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, length, max, mix, normalize, positionWorld, pow, property, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
 import { noiseTex, seaU, SHORE } from "../render/sea.js";
+import { LAGOON } from "../render/lagoon.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { LAYER, camera, lin, scene } from "../render/graphics.js";
 import { blendLayers, wetten } from "../render/surfaces.js";
@@ -400,6 +401,8 @@ function place(r) {
     // redraws it soon
     const reach = SHORE.size / 2 + r.size;
     if (r.minH < 6 && r.maxH > -12 && Math.abs(o.x - SHORE.at.x) < reach && Math.abs(o.z - SHORE.at.y) < reach) ST.shoreDirty = true;
+    // (the lagoons' map reaches further: render/lagoon.js)
+    if (r.minH < 6 && r.maxH > -12 && Math.abs(o.x - LAGOON.at.x) < reach + (LAGOON.size - SHORE.size) / 2 && Math.abs(o.z - LAGOON.at.y) < reach + (LAGOON.size - SHORE.size) / 2) LAGOON.dirty = true;
     const A = F.anchor, E = F.east, Nn = F.north, d = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
     D[i] = d(c, A); D[i + 1] = d(c, E); D[i + 2] = d(c, Nn); D[i + 3] = r.level + ((r.t.x + r.t.y) & 1) * 0.5;
     // the slopes, along the tile's own directions, into the frame's x and z: J⁻ᵀ, with J the frame's metres per metre

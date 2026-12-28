@@ -107,6 +107,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
 | | `world/waves.js` | The wave model, pure and deterministic (`dmath.js`): `setSea` (wind and weather to twelve trochoidal waves), `waveAt` (height, slope, the water's velocity at a point), `localSea` (shoaling and lee at a point), `surfAt` (the breakers), `reframeSea` (the phases carried through a move of the floating origin). "The sea" below. |
 | | `world/seastate.js` | The live sea (`SEAS`), kept to the wind and weather by `syncSea` (from `tick.js` before the physics steps, and `main.js`), and `nearSea`, the cached local factors the flight model reads. |
+| | `render/lagoon.js` | The lagoons and reefs round warm coasts, a map round the camera (the section "The sea"). |
 | | `render/sea.js` | The sea drawn from the wave model (`seaFrame` sends it to the shader; the moved polar grid on High, the flat grid on Balanced, `setSeaDetail`; whitecaps, streaks, the wake, rings and rain rings, `seaTrail`/`seaRing`/`seaFxFrame`), over the ripple map (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
 | | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
@@ -1241,8 +1242,13 @@ scanned barks in place of the small painted pictures: every tree its own shade, 
 
 ## The sea's small waves
 
-`render/ripples.js` (`SEA.small`): three pictures, each the sum of 56 waves at their own speeds, worked out on the GPU every frame, holding the slope, its square and how the crests crowd.
+`render/ripples.js` (`SEALOOK.tiles` in `data/graphics.js`; `SEA.small` keeps how steep they are together): three pictures, each the sum of 56 waves at their own speeds, worked out on the GPU every frame, holding the slope, its square and how the crests crowd.
 Their mipmaps tell a far pixel how rough its water is, which sets the sun's glitter and the sky's reflection. Drawn only: the floats ride `world/waves.js`. *Medium* and up.
+
+**Lagoons** (`render/lagoon.js`, `SEALOOK.lagoon`; *Medium* and up; drawn only, nothing reads them back). A map 28 km across round the camera, made from the land seen from above (`render/sea.js` `heightsInto`,
+the shore map's own way, so the streamed coasts are in it): a jump flood gives each texel its nearest land, and the last pass stores how far across the lagoon it lies (0 the shore, 1 the reef's edge), how open it is to
+wind and swell, how whole the reef is, and the lagoon's width. Width, bare coasts and passes come from noise on the planet, so they stay put when the frame moves. `drawShore` redraws it after 2.5 km, in a new frame,
+or, when land has streamed in, at most every 2 s. `seaMaterial` colours the water by it (`lagoonAt`) and calms the small waves inside.
 
 ## Motion
 

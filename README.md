@@ -1,6 +1,6 @@
 # Farwing: Lost Islands
 
-A flying game in the browser, built with [three.js](https://threejs.org/). Pick an aircraft, pick an island, and fly wherever you like over a warm sea.
+A flying game in the browser, built with [three.js](https://threejs.org/). Pick an aircraft, pick an island, and fly wherever you like over a warm sea with reefs and turquoise lagoons.
 
 **Play:** https://skyrunner-green.vercel.app
 
