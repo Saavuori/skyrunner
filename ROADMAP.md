@@ -1475,6 +1475,8 @@ pilot uses the rudder (the bar, Q/E or a gamepad's shoulder buttons); before, it
 the ground was there, so on a first visit the hills stood bare until the trees' files had come. It now waits for the
 nearer trees too, for 45 s at most (or 20 s after the ground, if later), and says what it waits for. And a download cut off is tried twice more: before,
 one plant missing left every tree out until the game was opened again.
+The worst of it was found last: a game opened on the dinosaur island, where it had been left, never asked for the trees at all,
+as only an ordinary island near did. Any island does now.
 
 ## Next
 
