@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Break, Fn, If, Loop, attribute, cameraPosition, clamp, dot, exp, float, length, max, min, mix, modelWorldMatrix, normalize, positionGeometry, positionWorld, pow, smoothstep, texture3D, uniform, varying, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { CL } from "./cloudfield.js";
-import { asLight, fogDensity, hazeColor } from "./sky.js";
+import { asLight, hazeColor, hazeOf } from "./sky.js";
 import { VC } from "./vclouds.js";
 
 // ---------- solid clouds: the cumulus where the volumetric clouds (render/vclouds.js) don't run ----------
@@ -87,7 +87,7 @@ function material(dark) {
             const c1 = shade(A, A.z.mul(-0.7).add(1)), c = c1.toVar();
             If(B.z.greaterThan(0.02), () => { c.assign(c1.mul(A.z).add(shade(B, B.z.mul(-0.7).add(1)).mul(B.z)).div(cover)); });
             if (dark) c.mulAssign(CL.uDark.mul(0.42).mul(clamp(ro.y.add(rd.y.mul(A.x.add(B.x).div(cover))).div(H), 0, 1).mul(0.5).add(0.6)));
-            const far = A.x.add(B.x).div(cover).mul(mPer), f = exp(fogDensity.mul(fogDensity).mul(far).mul(far).negate()).oneMinus();
+            const far = A.x.add(B.x).div(cover).mul(mPer), f = hazeOf(far);
             out.assign(vec4(mix(c.mul(VC.gain), hazeColor(V), f), clamp(cover.mul(full), 0, 1)));
         });
         return out;

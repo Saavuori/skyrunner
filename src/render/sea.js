@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
-import { asLight, cloudShade, fogDensity, hazeColor, lightU, skyColor, skyUniforms } from "./sky.js";
+import { asLight, cloudShade, fogDensity, hazeColor, hazeOf, lightU, skyColor, skyUniforms } from "./sky.js";
 import { paintedLight } from "./tone.js";
 import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, luminance, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { SEA } from "../data/sea.js";
@@ -373,7 +373,7 @@ const seaMaterial = ({ displace, waves }) => {
     const col2 = mix(colD, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     // round a floating hull: darker water, and a broken line of foam
     const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));
-    const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
+    const f = hazeOf(dist);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(col3, hazeColor(V.negate()), f), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
     return m;

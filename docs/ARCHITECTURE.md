@@ -387,8 +387,9 @@ Every island plant's own colour comes from `flora.js plantColour()` (four number
 wood's; an authored island gives its stands' greens, `epicland.js standGreen()`), kept in the list's `col` and given to
 the batches (`setColorAt`) and to the impostors (attribute `aL`) alike, so a tree keeps its colour from near to far; `tests/shots.js`
 scenes 283 to 285 show each kind near, middle and far side by side. A card is cut to what its pictures fill (`cardCorner()`).
-`tallHaze` thins the haze by how much of the line of sight is above it, which is why the peaks float over the
-horizon from Home Key.
+`tallHaze` thins the haze by how much of the line of sight is above it (half gone 1,100 m over the lowest air), so a peak stands
+clearer than its foot. On the tiers with the big scans a face too steep for turf is bare rock whatever the land map's
+texel says (`MOUNTAIN.bare`), dark and grey; green holds on the ledges, in the gullies and on the gentler slopes.
 
 **Finds** (`finds.js`): `look(save, p, q, cond)` tests the path flown between two looks (every `CADENCE`, in the physics
 steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `run` (a row of `gates` crossed one after
@@ -1290,6 +1291,9 @@ their ratio is the atmosphere model's (about 9 to 1 on level ground at noon, 1 t
 - **Shade** is the baked sky (`bakeEnv`): without the sun's disc, most of its blue taken out (as the eye does), and with the light that
   comes back off the ground below the horizon. The hemisphere light is only a little fill.
 - **A cloud's shadow** is in the sun's own colour (`sun.colorNode`), so the sky still lights what lies in it.
+- **How much haze** lies in front of a thing is `hazeOf(distance)` (`render/sky.js`), one function for the land, the sea, the clouds and
+  the mist: `AIR` in `src/data/graphics.js`, `1 - exp(-(near·d + far·d²))`, so the air is already seen a few kilometres off; the plain fog's
+  square alone on *Low* (`draw().air`). Red goes a little slower than blue (`AIR.tint`), which turns a far dark slope blue.
 - **Haze** is mixed in light by every material's output stage. A material that writes light itself is marked with `asLight()`; one that
   is neither marked nor tone mapped writes the colour it should show (lamps, instruments, spray) and is turned back into light.
   `paintedLight(c)` is a colour picked by eye as the light daylight makes of it; `lightU.uFlat` and `uShade` are what a white level

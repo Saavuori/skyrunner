@@ -813,6 +813,7 @@ export function validateContent(C = CONTENT) {
             num("surfaces.PLAIN.crown", PLAIN.crown, 1, 50); num("surfaces.PLAIN.bushes.size", PLAIN.bushes.size, 0.5, 20); if (!(PLAIN.canopy[1] > PLAIN.canopy[0])) bad("surfaces.PLAIN.canopy", "from, then to, in metres");
             for (const [k, v] of Object.entries(PLAIN.pale)) num(`surfaces.PLAIN.pale.${k}`, v, 0.1, 1);
             MOUNTAIN.rock.forEach((c, i) => rgb(`surfaces.MOUNTAIN.rock[${i}]`, c)); for (const k of ["stain", "rust", "lichen", "moss", "fern"]) rgb(`surfaces.MOUNTAIN.${k}`, MOUNTAIN[k]);
+            if (!(MOUNTAIN.bare.length === 2 && MOUNTAIN.bare[0] > MOUNTAIN.bare[1] && MOUNTAIN.bare[1] > 0 && MOUNTAIN.bare[0] < 1)) bad("surfaces.MOUNTAIN.bare", "from, then steeper: the normal's up, 1 to 0");
             MOUNTAIN.sizes.forEach((s, i, l) => { if (i && !(s.k > l[i - 1].k && s.to > l[i - 1].to)) bad(`surfaces.MOUNTAIN.sizes[${i}]`, "each larger, and further, than the last"); });
             for (const k of ["new", "old", "tar", "paint", "rubber", "dust", "weed"]) rgb(`surfaces.PAVED.${k}`, PAVED[k], 1); num("surfaces.PAVED.worn", PAVED.worn, 0, 0.5); num("surfaces.PAVED.patches", PAVED.patches, 0, 1);
         }
@@ -1007,7 +1008,7 @@ export function validateContent(C = CONTENT) {
             num(`${w}.pixels`, d.pixels, 1, 3); num(`${w}.shadowFar`, d.shadowFar, 500, 8000); int(`${w}.walk`, d.walk, 8, 80); int(`${w}.march`, d.march, 40, 600); int(`${w}.giSlices`, d.giSlices, 1, 4); num(`${w}.scale`, d.scale, 0.5, 1); num(`${w}.cloudDiv`, d.cloudDiv, 1, 4); num(`${w}.rain`, d.rain, 0.1, 1);
             if (![1024, 2048, 4096].includes(d.shadow)) bad(`${w}.shadow`, "must be 1024, 2048 or 4096");
             if (!["traa", "smaa", "fxaa", "off"].includes(d.aa)) bad(`${w}.aa`, "is not a kind of smoothing");
-            for (const k of ["cascades", "waves", "puffs", "sister", "ao", "bloom", "lens", "clouds", "gi"]) if (typeof d[k] !== "boolean") bad(`${w}.${k}`, "must be true or false");
+            for (const k of ["cascades", "waves", "puffs", "sister", "air", "ao", "bloom", "lens", "clouds", "gi"]) if (typeof d[k] !== "boolean") bad(`${w}.${k}`, "must be true or false");
             if (below && (d.shadow < D[below].shadow || G.AUTO.cost[t] <= G.AUTO.cost[below])) bad(w, `must not be lighter than ${below}`);
             for (const [k, v] of Object.entries(G.OVER[t])) {
                 const base = tables[k] && tables[k][G.BASE[t]], o = `graphics.OVER.${t}.${k}`;
@@ -1016,6 +1017,9 @@ export function validateContent(C = CONTENT) {
             }
             below = t;
         }
+        // the haze of real air: nothing it does may leave the land's far edge in sight (2.15 lengths of the haze, src/main.js)
+        num("graphics.AIR.near", G.AIR.near, 0, 2); num("graphics.AIR.far", G.AIR.far, 0.1, 2); G.AIR.tint.forEach((v, i) => num(`graphics.AIR.tint[${i}]`, v, 0.5, 2));
+        if (G.AIR.near * 2.15 + G.AIR.far * 2.15 ** 2 < 3.5) bad("graphics.AIR", "must hide the land's edge");
         // the sea on the desktop tiers
         const Q = G.SEALOOK, L = Q.lagoon, lw = "graphics.SEALOOK";
         Q.tiles.forEach((t, i) => { const at = `${lw}.tiles[${i}]`; int(`${at}.per`, t.per, 1, 4096); int(`${at}.n`, t.n, 1, 128); num(`${at}.fan`, t.fan, 0.1, 3.2); num(`${at}.share`, t.share, 0, 1); if (!(t.len[1] > t.len[0] && t.len[0] > 0)) bad(`${at}.len`, "from, then to, in metres"); });

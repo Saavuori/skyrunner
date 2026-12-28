@@ -38,7 +38,7 @@ function mountainRock(c, dry, which) {
     const b1 = read("bluff", smoothstep(2200, 900, dist), 2.1, 11), b2 = read("bluff", float(1), 11, 23);
     rel.mulAssign(mix(vec3(1), share(b1, "bluff", 0.8), smoothstep(2200, 900, dist))).mulAssign(share(b2, "bluff", 1.1));
     bump.addAssign(b1.bump.mul(1.1)).addAssign(b2.bump.mul(2.6));
-    const col = mix(V(MOUNTAIN.rock[0]), V(MOUNTAIN.rock[1]), which).mul(mix(vec3(luminance(rel)), rel, 0.6)).toVar();
+    const col = mix(V(MOUNTAIN.rock[0]), V(MOUNTAIN.rock[1]), which).mul(mix(vec3(luminance(rel)), rel, 0.4)).toVar();
     // the clefts' own shade
     const cleft = smoothstep(0.5, 0.2, h).toVar(), face = smoothstep(0.8, 0.4, N.y), wet = smoothstep(0.62, 0.2, dry.add(n410.g.sub(0.5).mul(0.7))).toVar();
     col.mulAssign(cleft.mul(0.6).oneMinus());
@@ -46,13 +46,13 @@ function mountainRock(c, dry, which) {
     const side = smoothstep(0.35, 0.65, N.x.abs().div(N.x.abs().add(N.z.abs()).add(0.001))), along = p => mix(p.x, p.z, side);
     const run = nz(p => vec2(along(p).div(41), p.y.div(420))).r.mul(0.5).add(nz(p => vec2(along(p).div(12.7), p.y.div(150)), 0.4).g.mul(0.5)), stain = smoothstep(0.47, 0.7, run.add(n83.g.sub(0.5).mul(0.6))).mul(face).toVar();
     col.mulAssign(mix(vec3(1), V(MOUNTAIN.stain), stain.mul(0.8)));
-    col.assign(mix(col, col.mul(V(MOUNTAIN.rust)), smoothstep(0.52, 0.74, n83.r.add(n23.r.sub(0.5).mul(0.4))).mul(0.7)));
+    col.assign(mix(col, col.mul(V(MOUNTAIN.rust)), smoothstep(0.52, 0.74, n83.r.add(n23.r.sub(0.5).mul(0.4))).mul(0.5)));
     col.assign(mix(col, V(MOUNTAIN.lichen).mul(n23.g.mul(0.6).add(0.7)), smoothstep(0.56, 0.7, n7.r.add(h.sub(0.5).mul(0.5))).mul(dry).mul(stain.oneMinus()).mul(0.42)));
     const grown = smoothstep(0.56, 0.34, h.add(n23.r.sub(0.5).mul(0.5)).add(n83.g.sub(0.5).mul(0.2)).sub(N.y.max(0).mul(0.42))).mul(wet.mul(0.8).add(0.18)).toVar();
-    col.assign(mix(col, V(MOUNTAIN.moss).mul(n7.g.mul(0.9).add(0.5)), grown.mul(0.85)));
+    col.assign(mix(col, V(MOUNTAIN.moss).mul(n7.g.mul(0.9).add(0.5)), grown.mul(smoothstep(0.3, 0.7, N.y).mul(0.55).add(0.3))));
     col.mulAssign(n410.r.sub(0.5).mul(1.25).add(n83.g.sub(0.5).mul(0.5)).add(1));
     // and wherever a root can hold, on ledges, in gullies and down every slope short of a wall: ferns, creepers and low scrub
-    const hold = N.y.mul(1.15).add(n83.r.sub(0.5).mul(0.95)).add(n410.g.sub(0.5).mul(0.7)).add(n23.g.sub(0.5).mul(0.5)).add(float(0.5).sub(h).mul(0.75)).add(wet.mul(0.22)).sub(stain.mul(0.1)), green = smoothstep(0.47, 0.76, hold).toVar();
+    const hold = N.y.mul(1.15).add(n83.r.sub(0.5).mul(0.95)).add(n410.g.sub(0.5).mul(0.7)).add(n23.g.sub(0.5).mul(0.5)).add(float(0.5).sub(h).mul(0.75)).add(wet.mul(0.22)).sub(stain.mul(0.1)).sub(smoothstep(0.66, 0.36, N.y).mul(0.42)), green = smoothstep(0.47, 0.76, hold).toVar();
     const leaf = V(MOUNTAIN.fern).mul(mix(vec3(0.7, 0.82, 0.8), vec3(1.5, 1.25, 1), smoothstep(0.35, 0.68, n23.r.mul(0.5).add(n83.g.mul(0.5))))).mul(n7.r.mul(1.1).add(0.45)).mul(h.mul(0.7).add(0.65));
     col.assign(mix(col, leaf, green.mul(0.94)));
     return { col, bump: bump.mul(max(grown.mul(0.5), green.mul(0.35)).oneMinus()), h, ao: ao.mul(b2.ao), rough: clamp(rough.sub(stain.mul(0.2)), 0.45, 1) };
@@ -103,6 +103,8 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
         const big = real ? { lib, P, N, G: { x: gx, y: gy }, dist } : null, shut = float(1).toVar();
         const rock = float(solid ? 1 : 0).toVar(), albedo = vec3(0).toVar(), bump = vec3(0).toVar(), rough = float(0.95).toVar();
         const wood = (solid ? float(0) : mix(mixA.x, hm.a, smoothstep(300, 700, dist).mul(U.has))).toVar(), far = smoothstep(90, 380, dist).toVar(), dry = clamp(lm.b.add(mid.sub(0.5).mul(0.35)), 0, 1).toVar();
+        // (on the big faces no turf holds, whatever the map's texel of twelve metres says)
+        if (real && !solid) rockF.addAssign(smoothstep(MOUNTAIN.bare[0], MOUNTAIN.bare[1], N.y).mul(0.45).mul(wood.oneMinus()));
         const wx = pow(max(N.xz.abs(), 0.001), vec2(4)), onX = wx.x.div(wx.x.add(wx.y)).toVar();
         // ----- turf, the forest's floor, earth, scree
         const flat = vec3(0.09, 0.2, 0.03).toVar(), farK = smoothstep(500, 2800, dist).toVar();

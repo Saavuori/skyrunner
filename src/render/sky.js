@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, densityFogFactor, luminance, materialEnvIntensity, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4, positionView, luminance, materialEnvIntensity, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
 import { V3 } from "../util.js";
 import { LAYER, LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
 import { SV, rowElev, skyRadiance, setTurbidity, transmittance } from "./atmosphere.js";
@@ -7,6 +7,8 @@ import { ATMOSPHERE as ATM } from "../data/weather.js";
 import { DAYLIGHT as DL } from "../data/light.js";
 import { EXPOSURE, fromDisplay, shownJS, toDisplay } from "./tone.js";
 import { cfU, cloudMap } from "./cloudfield.js";
+import { AIR } from "../data/graphics.js";
+import { draw } from "./tier.js";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
 
 // ---------- sky: the atmosphere's colours, shared by the sky dome, the sea's reflections, the haze and the lighting ----------
@@ -129,6 +131,13 @@ export const skyColor = Fn(([d]) => {
 export const hazeColor = Fn(([d]) => mix(skyColor(normalize(vec3(d.x, max(d.y, 0), d.z))), U.uFogTint.xyz, U.uFogTint.w));
 // the haze's density: set by the weather and the rain
 export const fogDensity = uniform(0.0001);
+// how much of a thing `d` metres away is haze: real air's (AIR in src/data/graphics.js), or on Low the plain fog's square alone
+const uAir = uniform(new THREE.Vector2(0, 1)), uAirTint = uniform(new THREE.Vector3(1, 1, 1));
+export const hazeOf = d => { const q = d.mul(fogDensity); return exp(q.mul(q.mul(uAir.y).add(uAir.x)).negate()).oneMinus(); };
+// the same share for red, green and blue
+const airTint = f => pow(vec3(max(float(1).sub(f), 1e-5)), uAirTint).oneMinus();
+export function airFrame() { const on = draw().air; uAir.value.set(on ? AIR.near : 0, on ? AIR.far : 1); uAirTint.value.set(...(on ? AIR.tint : [1, 1, 1])); }
+airFrame();
 // The clouds' shadows: the cover map (render/cloudfield.js) looked up where the ray from P towards the sun meets the
 // clouds' lower part, its edge broken up by a little noise, so the shadows are the clouds' own shapes and drift with them
 const cloudHash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
@@ -155,7 +164,7 @@ export const cloudShade = Fn(([P]) => {
 // twelve times a white wall, which is what makes lamps bloom.
 // Drawn straight to the screen (if the post chain fails) the stage does it all itself, as it did before the chain.
 // Other render targets (the shore map, the baked sky, the effects' own passes) get the plain linear colour.
-const hazeHere = hazeColor(normalize(positionWorld.sub(cameraPosition))), hazeFactor = densityFogFactor(fogDensity);
+const hazeHere = hazeColor(normalize(positionWorld.sub(cameraPosition))), hazeFactor = hazeOf(positionView.z.negate());
 scene.fogNode = vec4(0);   // only a marker that this scene is hazy (the hangar's isn't): the haze is mixed in below
 // how the stage was built: "post" into the chain, "direct" to the screen. Part of every material's program cache key,
 // so switching rebuilds them (OUT.direct()).
@@ -170,7 +179,7 @@ THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
         let c = out.rgb;
         if (!this.toneMapped && !this.light) c = fromDisplay(sRGBTransferOETF(max(c, 0)));
         if (this.afterLight) c = this.afterLight(c);
-        if (this.fog && builder.fogNode) c = mix(c, hazeHere, this.hazeNode || hazeFactor);
+        if (this.fog && builder.fogNode) c = mix(c, hazeHere, airTint(this.hazeNode || hazeFactor));
         o = vec4(rt === null ? toDisplay(c) : c, out.a);
     }
     return this.premultipliedAlpha ? premultiplyAlpha(o) : o;

@@ -129,12 +129,12 @@ export const PLAIN = {
     trees: [[0.5, 0.6, 0.52], [0.74, 0.77, 0.62], [0.98, 0.84, 0.5]], pale: { tree_birch: 0.62, tree_birch_clump: 0.62, tree_birch_weeping: 0.62, sapling_birch: 0.65 },
 };
 // The same islands on High and Ultra: scans, the big ones they are drawn with; sizes, the faces' at each distance: k times the
-// scan's own size up to `to` metres off, its bump `bump` times; rock (linear): the two stones; stain, rust: multipliers; turf: the
+// scan's own size up to `to` metres off, its bump `bump` times; rock (linear): the two stones; stain, rust: multipliers; bare: how steep (the normal's up, from .. to) a slope loses its turf; turf: the
 // open slopes' (their scans are laid over the look's own greens)
 export const MOUNTAIN = {
     scans: ["crag", "ledge", "bluff", "hillside", "stony_turf"],
     sizes: [{ k: 1, to: 170, bump: 1.2 }, { k: 4.3, to: 900, bump: 1.7 }, { k: 17, to: 2600, bump: 2.1 }, { k: 52, to: 1e9, bump: 2.6 }],
-    rock: [[0.108, 0.098, 0.084], [0.068, 0.064, 0.06]], stain: [0.34, 0.35, 0.36], rust: [1.45, 1.0, 0.66], lichen: [0.2, 0.205, 0.16], moss: [0.043, 0.06, 0.019], fern: [0.043, 0.07, 0.02], turf: 0.92,
+    rock: [[0.068, 0.067, 0.064], [0.045, 0.046, 0.047]], stain: [0.36, 0.38, 0.41], rust: [1.28, 1.0, 0.76], bare: [0.68, 0.42], lichen: [0.2, 0.205, 0.16], moss: [0.043, 0.06, 0.019], fern: [0.043, 0.07, 0.02], turf: 0.92,
     look: { grass: { scan: "grass_green", lush: "#435728", dry: "#59593a" }, fern: "#314a1f", canopy: ["#22381a", "#41592a"] },   // (over the look's own)
 };
 export const LAND_LOD = { d0: 8, step: 4, levels: 4, size: { rock: 4.5, scree: 4.6, grass: 2.6, earth: 2.4, floor: 3 } };

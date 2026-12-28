@@ -31,6 +31,13 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## Mountains of bare rock, and air in front of them (28 December 2026)
+
+- The mountains of the big islands are bare, dark, grey rock where they are steep; the green keeps to ledges, gullies and gentler slopes. Before, moss and ferns covered nearly every wall and the rock was brown. *Medium* and up.
+- Real air: a hill a few kilometres off is already paler and a little bluer, and each ridge behind it more so. The haze used to start so late that far mountains were as sharp and dark as near ones. *Medium* and up; *Low* keeps the plain fog, a little thicker round the tall peaks.
+- The cloud and mist round the peaks are white. They were turquoise. Every tier.
+- Lakes mirror the walls as they are now drawn.
+
 ## Lagoons, reefs and a darker sea (28 December 2026)
 
 - Warm islands stand in a lagoon: pale sand by the beach, turquoise water with dark heads of coral, a reef with passes through it, and white surf where the swell breaks on the side it comes from. Beyond the reef the sea is deep at once. Some coasts have only a narrow shelf, and cold seas have none. On *Medium* and up.
