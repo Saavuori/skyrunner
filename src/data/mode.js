@@ -5,13 +5,21 @@
 //                    record of its own (src/free.js); the full game's saves are not touched.
 //   MODE.free false  the full game
 // To try the other one without changing this: ?mode=full or ?mode=free in the address. Bump VERSION when it changes.
-export const VERSION = 6;
+export const VERSION = 7;
 
 export const MODE = { free: true };
 
 // Authored islands (data/epic.js, by key) that free flying offers from the start, first in the list and on the map, and
 // what the list calls each. The others are left to be found.
 export const OPEN_ISLES = { blank: "Dinosaur island" };
+
+// Where the herds are out of sight of such an island's strip (src/meet.js): what the HUD calls them, the animals it leads
+// to (data/epic.js herds), where the first of them graze (m from the island's middle; led to until the animals are in),
+// how near is there (m); and hosts: a few that live in view of the start, on the bank between the strip and the river, and stay there
+export const MEET = { blank: {
+    name: "Dinosaurs", species: ["sauropod", "duckbill", "horned"], x: 1420, z: -190, near: 350,
+    hosts: { say: "Long-necks graze beside the strip, ahead on your left.", haunt: { at: [2571, 212], r: 20, do: "graze" }, herd: { species: "sauropod", n: 3, least: 3, young: 1 } },
+} };
 
 // What the aircraft chooser says of each aircraft (data/aircraft.js) in free flying: what it is like to fly, in a line
 export const FLY_WORDS = {

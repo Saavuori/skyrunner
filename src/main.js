@@ -62,6 +62,7 @@ import { REC, endReplay, recTick, replayFrame, rp, shiftRec, startReplay } from 
 import { AQ, adaptQuality, applyGfx } from "./render/quality.js";
 import { statsFrame } from "./ui/stats.js";
 import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
+import * as meet from "./meet.js";
 import * as discovery from "./discovery.js";
 import { SIGHTED, level } from "./discovery.js";
 import * as tracks from "./tracks.js";
@@ -472,7 +473,7 @@ window.__sky = {
     // the scanned surfaces and the land's shade (render/surfaces.js, world/scanground.js)
     SCAN, SCANS, sunPast,
     // the exploration map (Release 2): the discovery rules, the flight log, and the map itself
-    discovery, tracks, legText, teleportAir, teleportStrip, devmode, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, tap: mapTap, sheetHtml, zoom: mapZoom, layers: mapLayers },
+    meet, discovery, tracks, legText, teleportAir, teleportStrip, devmode, atlas, map: { open: openAtlas, close: closeAtlas, hub: (tab = {}) => openHubMap(islandOf(save.at), tab), flight: openFlightMap, select: mapSelect, track: mapTrack, tap: mapTap, sheetHtml, zoom: mapZoom, layers: mapLayers },
     // the developer's world map (step 5a-2): geoMap(opts) resolves when it is drawn
     geoMap: opts => import("./ui/geomap.js").then(m => m.openGeoMap(opts)), geoPick: (x, y) => import("./ui/geomap.js").then(m => m.pickSpot(x, y)), closeGeoMap: () => import("./ui/geomap.js").then(m => m.closeGeoMap()) };
 // the streamed terrain and the floating origin (step 5a-3)

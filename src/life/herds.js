@@ -469,9 +469,10 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
             if (a.fade < 1) { a.fade = Math.min(1, a.fade + dt / a.fadeS); if (a.last) { a.last.frame += dt * a.last.clip.fps * a.last.rate; if (a.last.clip.loop) a.last.frame %= a.last.clip.frames; else a.last.frame = Math.min(a.last.frame, a.last.clip.frames - 1.001); } if (a.fade >= 1) a.last = null; }
         }
     }
+    // (those that live beside a strip, src/meet.js, are no find)
     // the kinds an aircraft at p has now seen: near enough, and for the wings only once one flies beside you, for the
     // marine reptile only while it is up
-    W.seen = p => { const out = new Set(); for (const a of W.agents) { if (out.has(a.id)) continue; if (a.herd.state === "air" ? a.formed > 2.5 : a.herd.state === "water" ? a.up && !a.phase && Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see : Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see) out.add(a.id); } return out; };
+    W.seen = p => { const out = new Set(); for (const a of W.agents) { if (out.has(a.id) || a.herd.q.host) continue; if (a.herd.state === "air" ? a.formed > 2.5 : a.herd.state === "water" ? a.up && !a.phase && Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see : Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see) out.add(a.id); } return out; };
     W.scare = bolt; W.haunt = hx; W.way = way; W.depart = depart; W.standable = standable;
     return W;
 }

@@ -21,6 +21,10 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Meeting the dinosaurs (28 December 2026)
+
+The herds are a kilometre and more from the dinosaur island's strip, and the flight began facing away from them, with the arrow at the top pointing to another island: straight ahead there was only the sea. Free flying now has a few long-necks living beside the strip, in view of the start, and the arrow leads to the nearest of the other herds until it is reached. (Taking off towards the herds was tried: the ground climbs too steeply that way for the Island Runner.) (`src/meet.js`, `MEET` in `src/data/mode.js`).
+
 ## three.js r188 (26 December 2026)
 
 - The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 11% more frames a second (`docs/PERFORMANCE.md`).

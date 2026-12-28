@@ -955,6 +955,13 @@ export function validateContent(C = CONTENT) {
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");
     for (const k of Object.keys(C.mode.OPEN_ISLES)) { str(`mode.OPEN_ISLES.${k}`, C.mode.OPEN_ISLES[k]); if (!C.epic.ISLES.some(e => e.key === k && !e.held)) bad(`mode.OPEN_ISLES.${k}`, "is not an island of this game"); }
+    for (const [k, M] of Object.entries(C.mode.MEET)) {
+        const w = `mode.MEET.${k}`, D = C.epic.ISLES.find(e => e.key === k); str(`${w}.name`, M.name);
+        if (!C.mode.OPEN_ISLES[k] || !D) bad(w, "is not an island free flying starts from");
+        else if (!M.species.length || M.species.some(s => !(D.herds || []).some(h => h.species === s))) bad(`${w}.species`, "has an animal that isn't on the island");
+        if (![M.x, M.z].every(Number.isFinite) || !(M.near > 0)) bad(w, "needs a place and a distance");
+        const o = M.hosts; str(`${w}.hosts.say`, o.say); if (!C.creatures.SPECIES[o.herd.species] || !(o.herd.n > 0) || o.haunt.at.length !== 2 || !(o.haunt.r >= 20)) bad(`${w}.hosts`, "needs a kind, a number and a place");
+    }
     for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
     for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
 
