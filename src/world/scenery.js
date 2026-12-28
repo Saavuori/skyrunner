@@ -51,7 +51,7 @@ function start() {
     // the plants and their impostors
     Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p)), ...impNormalIds().map(askAsset)]).then(() => {
         for (const p of PLANT_NAMES) { const k = kit(p); if (k) for (const m of k.mats.values()) scanBark(m); }
-        if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); }
+        if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); } else FL.off = true;
     });
     // the airfields
     Promise.all(AIRFIELD_MODELS.map(m => ask(m, m === "windsock" ? ["Sock"] : []))).then(() => {

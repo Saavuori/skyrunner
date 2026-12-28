@@ -1471,6 +1471,11 @@ The touch controls had a rudder bar only in *Pilot* and *Simulation*, so a new p
 all. The bar, now called *Yaw*, is under the throttle in *Arcade* too. Arcade's turn coordinator gives way as far as the
 pilot uses the rudder (the bar, Q/E or a gamepad's shoulder buttons); before, it held the nose against them.
 
+**The dinosaur island waits for its trees** (28 December 2026). The cover over an island a flight starts on went as soon as
+the ground was there, so on a first visit the hills stood bare until the trees' files had come. It now waits for the
+nearer trees too, for 45 s at most (or 20 s after the ground, if later), and says what it waits for. And a download cut off is tried twice more: before,
+one plant missing left every tree out until the game was opened again.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

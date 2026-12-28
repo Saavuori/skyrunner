@@ -20,7 +20,8 @@ import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 // a grid of 64 m cells round the camera. Beyond the mesh distance each plant is an impostor: one camera-facing quad
 // showing a picture of the plant from the front or the side (blended by the angle you see it from), all of them one
 // instanced mesh whose vertex shader drops those nearer than the mesh distance, too far, or thinned out with distance.
-export const FL = { on: false, pools: null, imp: null, islands: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
+// (off: they were wanted and can't be had, so nothing need wait for them)
+export const FL = { on: false, off: false, pools: null, imp: null, islands: new Set(), at: new THREE.Vector3(1e9, 0, 0), tier: "", full: false, stats: { near: 0, mid: 0, imp: 0 } };
 const CELL = 64;
 const uMesh = uniform(300), uWhole = uniform(200), uFar = uniform(8000), uDensity = uniform(1), uShadowNear = uniform(95);
 export const uGain = uniform(new THREE.Vector3(1, 1, 1));
