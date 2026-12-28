@@ -8,10 +8,10 @@ import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomefl
 import { AIRFIELD, AIRFIELD_LIGHTS, BLOOM, BOATS, PLANTS, TIERS } from "../data/scenery.js";
 import { SCAN, dressLand, scanBark, scanMaterial, shadeTrees } from "./scanground.js";
 import { camera, renderer, scene } from "../render/graphics.js";
-import { save } from "../progress.js";
 import { wantAsset } from "../assets.js";
 import { growth, inSight, placesOf } from "./sights.js";
 import { KINDS as UNDER_KINDS } from "../data/biomes.js";
+import { tierOf } from "../render/tier.js";
 
 // ---------- the island scenery from assets/env/: what to load, when, and putting it in the world ----------
 // world/vegetation.js builds each island's terrain (and its procedural palms and bushes) at once, then hands the island
@@ -88,7 +88,7 @@ export function sceneryAdd(is, G) {
 function wake(cam) {
     if (!SC.waiting.size || SC.lastLook.distanceToSquared(cam) < 200 * 200) return;
     SC.lastLook.copy(cam);
-    const T = TIERS[save.gfx] || TIERS.balanced;
+    const T = tierOf(TIERS, "scenery");
     for (const is of [...SC.waiting]) {
         if (Math.hypot(is.x - cam.x, is.z - cam.z) - (is.R || 300) * 1.2 > T.far) continue;
         SC.waiting.delete(is);
@@ -205,7 +205,7 @@ export function onStripTextures(fn) { SC.onStrips = fn; }
 // that flower when it is one in flower.
 export async function plantMatch(dist = null, level = null, tint = null) {
     if (!FL.on) return null;
-    const T = TIERS[save.gfx] || TIERS.balanced, W = 256, H = 256;
+    const T = tierOf(TIERS, "scenery"), W = 256, H = 256;
     const rt = new THREE.RenderTarget(W * 2, H);
     const cam = new THREE.PerspectiveCamera(5, 2, 10, 20000), base = new THREE.Vector3(0, 400, 0);
     cam.position.copy(base); cam.lookAt(base.x, base.y, base.z - 1); cam.updateMatrixWorld();

@@ -1,14 +1,13 @@
 // Frame-time baseline: runs the real game in real time on this machine's GPU, through fixed scenes, and reports
 // frame times, the game's own time per frame, draw calls and triangles. docs/PERFORMANCE.md records the results.
 //   node tests/perf.js            WebGPU (the installed Chrome, as tests/shots.js)
-//   node tests/perf.js --webgl    the WebGL2 backend
 //   node tests/perf.js --secs=8   longer samples (default 5 s per scene, after 1.5 s to settle, 4 s for the first)
 //   node tests/perf.js --json=f   also write the numbers to f (runs vary: compare the medians of three)
 //   node tests/perf.js --plane=bush   flown in another aircraft (default: the Sky Runner)
 //   node tests/perf.js --shots=d  also a screenshot of each scene, live, into d
 // The frame rate is uncapped (no vsync), so a frame time is what a frame costs, not the display's 16.7 ms; the
-// adaptive resolution is held still so runs compare. Three set-ups: Graphics High and Balanced at 1280×720, and
-// Balanced on a phone-sized screen (844×390 at 3× pixels) with the CPU slowed 4× (Chrome's CPU throttling): a rough
+// adaptive resolution is held still so runs compare; the GPU's own time for a frame (render/gputime.js) is beside it.
+// The set-ups: the four Graphics tiers at 1920×1080, and Low on a phone-sized screen (844×390 at 3× pixels) with the CPU slowed 4× (Chrome's CPU throttling): a rough
 // stand-in for a mid-range phone's CPU, though not its GPU.
 const http = require("http");
 const fs = require("fs");
@@ -18,7 +17,6 @@ const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".wasm": "application/wasm", ".glb": "model/gltf-binary", ".webp": "image/webp", ".jpg": "image/jpeg", ".ktx2": "image/ktx2" };
 const args = process.argv.slice(2);
-const WEBGL = args.includes("--webgl");
 // --noenv: without the island scenery (assets/env/), to see what it costs
 const NOENV = args.includes("--noenv");
 // --nocover: without the grass and flowers round the camera (world/groundcover.js), to see what they cost
@@ -26,7 +24,7 @@ const NOCOVER = args.includes("--nocover");
 // --query=a&b: more page switches, e.g. --query=nofarshadows (the far trees' shadows off, world/flora.js)
 const QUERY = (args.find(a => a.startsWith("--query=")) || "").slice(8);
 const SECS = +((args.find(a => a.startsWith("--secs=")) || "--secs=5").slice(7));
-// --fx={"ao":false,...}: the post effects set by hand (render/post.js), as in Settings, Graphics; --setups=High,Balanced,Phone
+// --fx={"ao":false,...}: the post effects set by hand (render/post.js), as in Settings, Graphics; --setups=Ultra,High,Medium,Low,Phone
 const FXSET = JSON.parse((args.find(a => a.startsWith("--fx=")) || "--fx={}").slice(5));
 const ONLY = (args.find(a => a.startsWith("--setups=")) || "").slice(9).split(",").filter(Boolean);
 // --shots=dir: a screenshot at the end of each scene, as it runs live (the temporal effects at their real frame rate)
@@ -49,9 +47,8 @@ function serve() {
 }
 
 const SETUPS = [
-    { name: "High", gfx: "high", viewport: { width: 1280, height: 720 }, dpr: 1 },
-    { name: "Balanced", gfx: "balanced", viewport: { width: 1280, height: 720 }, dpr: 1 },
-    { name: "Balanced, phone screen, CPU ÷4", gfx: "balanced", viewport: { width: 844, height: 390 }, dpr: 3, throttle: 4 },
+    ...["Ultra", "High", "Medium", "Low"].map(n => ({ name: n, gfx: n.toLowerCase(), viewport: { width: 1920, height: 1080 }, dpr: 1 })),
+    { name: "Low, phone screen, CPU ÷4", gfx: "low", viewport: { width: 844, height: 390 }, dpr: 3, throttle: 4 },
 ];
 // each scene puts the plane somewhere fixed, at a fixed time of day and weather; the game then runs on by itself
 const SCENES = {
@@ -133,8 +130,8 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         // (a pipeline that failed is only said on the console, and what is not drawn costs nothing: such a run measures nothing)
         page.on("console", m => { if (m.type() === "error") errors.push(`${S.name}: console: ${m.text().split("\n")[0]}`); });
         // the graphics setting as the player would have picked it, before the game starts
-        await page.addInitScript(([gfx, fx]) => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx, fx })), [S.gfx, FXSET]);
-        await page.goto(`http://localhost:${srv.address().port}/index.html?${[WEBGL && "webgl", NOENV && "noenv", NOCOVER && "nocover", QUERY].filter(Boolean).join("&")}`, { waitUntil: "domcontentloaded" });
+        await page.addInitScript(([gfx, fx]) => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx, fx: { aa: null, ao: null, bloom: null, lens: null, clouds: null, shadows: null, trees: null, grass: null, ...fx } })), [S.gfx, FXSET]);
+        await page.goto(`http://localhost:${srv.address().port}/index.html?${[NOENV && "noenv", NOCOVER && "nocover", QUERY].filter(Boolean).join("&")}`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 });
         await page.evaluate(() => window.__sky.ready);
         await page.evaluate(placeFn);
@@ -144,8 +141,8 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         await page.waitForTimeout(500);
         await page.evaluate(() => window.__sky.sceneryReady && window.__sky.sceneryReady(120000));
         const info = await page.evaluate(async () => {
-            const g = await import("/src/render/graphics.js"), a = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
-            return { webgpu: g.usingWebGPU, adapter: a && a.info ? `${a.info.vendor} ${a.info.architecture}`.trim() : "", gfx: window.__sky.save.gfx };
+            const a = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
+            return { adapter: a && a.info ? `${a.info.vendor} ${a.info.architecture}`.trim() : "", gfx: window.__sky.save.gfx };
         });
         if (S.throttle) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: S.throttle }); }
         for (const [scene, run] of Object.entries(SCENES).filter(([k]) => !SCN.length || SCN.includes(k))) {
@@ -155,16 +152,16 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
             // held where it is
             await page.evaluate(async () => { (await import("/src/render/quality.js")).applyGfx(); window.__sky.AQ.t = -1e9; });
             await page.waitForTimeout(scene === "strip" || scene === "coast-low" || scene === "gen-field" ? 4000 : 1500);
-            await page.evaluate(() => { window.__sky.PERF.log = []; });
+            await page.evaluate(() => { window.__sky.PERF.log = []; window.__sky.GPU.log = []; });
             await page.waitForTimeout(SECS * 1000);
-            const r = await page.evaluate(() => { const l = window.__sky.PERF.log, I = window.__sky.world.info(); window.__sky.PERF.log = null; return { l, state: window.__sky.state, tiles: I.drawn, mb: I.mb, queued: I.queued + I.active, made: I.made, sms: I.ms }; });
+            const r = await page.evaluate(() => { const l = window.__sky.PERF.log, I = window.__sky.world.info(), gpu = window.__sky.GPU.log; window.__sky.PERF.log = window.__sky.GPU.log = null; return { l, gpu, state: window.__sky.state, tiles: I.drawn, mb: I.mb, queued: I.queued + I.active, made: I.made, sms: I.ms }; });
             // six numbers a frame: when, the frame's own time, the part of that in renderer.render(), draws, triangles, pixel ratio
             const N = 6, gaps = [], cpu = [], draw = [], draws = [], tris = [];
             for (let i = N; i < r.l.length; i += N) { gaps.push(r.l[i] - r.l[i - N]); cpu.push(r.l[i + 1]); draw.push(r.l[i + 2]); draws.push(r.l[i + 3]); tris.push(r.l[i + 4]); }
-            const row = { setup: S.name, scene, backend: info.webgpu ? "WebGPU" : "WebGL2", frames: gaps.length, fps: gaps.length / (SECS), avg: avg(gaps), p95: pct(gaps, 0.95), cpu: avg(cpu), cpu95: pct(cpu, 0.95), render: avg(draw), draws: Math.round(avg(draws)), tris: Math.round(avg(tris)), max: Math.max(...gaps), stream: r.sms, tiles: r.tiles, mb: r.mb, queued: r.queued, px: `${Math.round(S.viewport.width * r.l[5])}×${Math.round(S.viewport.height * r.l[5])}`, state: r.state };
+            const row = { setup: S.name, scene, gpu: r.gpu.length ? pct(r.gpu, 0.5) : null, gpu95: r.gpu.length ? pct(r.gpu, 0.95) : null, frames: gaps.length, fps: gaps.length / (SECS), avg: avg(gaps), p95: pct(gaps, 0.95), cpu: avg(cpu), cpu95: pct(cpu, 0.95), render: avg(draw), draws: Math.round(avg(draws)), tris: Math.round(avg(tris)), max: Math.max(...gaps), stream: r.sms, tiles: r.tiles, mb: r.mb, queued: r.queued, px: `${Math.round(S.viewport.width * r.l[5])}×${Math.round(S.viewport.height * r.l[5])}`, state: r.state };
             rows.push(row);
             if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${S.name.split(",")[0]}-${scene}.png`) }); }
-            console.log(`${row.backend.padEnd(6)}  ${S.name.padEnd(31)} ${scene.padEnd(9)} ${row.avg.toFixed(2).padStart(6)} ms avg  ${row.p95.toFixed(2).padStart(6)} ms p95  ${row.fps.toFixed(0).padStart(4)} fps  game ${row.cpu.toFixed(2).padStart(5)} ms (p95 ${row.cpu95.toFixed(2).padStart(5)}, render() ${row.render.toFixed(2).padStart(5)})  ${String(row.draws).padStart(4)} draws  ${(row.tris / 1000).toFixed(0).padStart(5)}k tris  ${row.px}  worst ${row.max.toFixed(1)} ms  tiles ${row.tiles} (${row.mb} MB, ${row.queued} to come, ${row.stream.toFixed(2)} ms a frame)${row.state !== "fly" ? "  (" + row.state + ")" : ""}`);
+            console.log(`${S.name.padEnd(31)} ${scene.padEnd(9)} ${row.avg.toFixed(2).padStart(6)} ms avg  ${row.p95.toFixed(2).padStart(6)} ms p95  GPU ${row.gpu === null ? "?" : row.gpu.toFixed(2).padStart(5)} ms (p95 ${row.gpu95 === null ? "?" : row.gpu95.toFixed(2)})  ${row.fps.toFixed(0).padStart(4)} fps  game ${row.cpu.toFixed(2).padStart(5)} ms (p95 ${row.cpu95.toFixed(2).padStart(5)}, render() ${row.render.toFixed(2).padStart(5)})  ${String(row.draws).padStart(4)} draws  ${(row.tris / 1000).toFixed(0).padStart(5)}k tris  ${row.px}  worst ${row.max.toFixed(1)} ms  tiles ${row.tiles} (${row.mb} MB, ${row.queued} to come, ${row.stream.toFixed(2)} ms a frame)${row.state !== "fly" ? "  (" + row.state + ")" : ""}`);
         }
         if (!rows.length || info.adapter) console.log(`        adapter: ${info.adapter}`);
         await ctx.close();

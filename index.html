@@ -61,6 +61,17 @@
   <p class="note" id="loadTxt">Loading…</p>
 </div></div>
 
+<div class="panel" id="pNoGpu"><div class="card">
+  <h1>Farwing<span>Lost Islands</span></h1>
+  <h2>Farwing needs WebGPU</h2>
+  <p id="noGpuWhy"></p>
+  <p>These browsers have it, when they are up to date:</p>
+  <ul><li>Windows: Chrome, Edge or Firefox</li><li>Mac: Chrome, Edge or Safari 26</li><li>iPhone and iPad: Safari, from iOS 26</li><li>Android 12 or newer: Chrome</li></ul>
+  <p>If you already use one of them, update it and your graphics driver, and check that "Use graphics acceleration when available" is on in its settings.</p>
+  <p class="note" id="noGpuSave">Your saved games are safe: they stay in this browser. To play on in another one, save your game as a file here and import it there.</p>
+  <div class="row"><button class="main" onclick="location.reload()">Try again</button><button class="alt" id="noGpuExport">Export my game</button></div>
+</div></div>
+
 <div class="panel" id="pMenu"><div class="card">
   <h1>Farwing<span>Lost Islands</span></h1>
   <p class="free-only">Pick an aircraft, pick a place, and fly.</p>
@@ -125,10 +136,32 @@
 <div class="panel" id="pSettings"><div class="card" id="setCard"></div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>
 <script>
-// if the game can't start at all (no WebGL, a script that fails to load), say so instead of loading for ever;
+// if the game can't start at all (a script that fails to load), say so instead of loading for ever;
 // other files failing (the fonts, offline) don't stop it
 addEventListener("error", e => { const t = document.getElementById("loadTxt"); if (e.target !== window && e.target.tagName !== "SCRIPT") return; if (t && document.getElementById("pLoad").classList.contains("on")) t.textContent = "Farwing couldn't start here: " + (e.message || "a file failed to load") + ". Try reloading, or another browser."; }, true);
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module">
+// The game draws with WebGPU only. Looked for here, before any of the game loads: without it this page says what to do.
+const show = why => {
+    document.getElementById("pLoad").classList.remove("on"); document.getElementById("pNoGpu").classList.add("on");
+    document.getElementById("noGpuWhy").textContent = why;
+    // (the saves are read without the rest of the game)
+    const none = () => { document.getElementById("noGpuExport").hidden = document.getElementById("noGpuSave").hidden = true; };
+    import("./src/progress.js").then(P => {
+        const n = P.saves.slot, had = P.saves.summary(n); if (!had) return none();
+        document.getElementById("noGpuExport").onclick = () => {
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([P.saves.exportText(P.save)], { type: "application/json" }));
+            a.download = `farwing-slot${n + 1}-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+        };
+    }).catch(none);
+};
+if (!navigator.gpu) show(window.isSecureContext ? "This browser doesn't have WebGPU, which Farwing draws with." : "This address isn't secure (https), and browsers give WebGPU only to secure pages.");
+// (asked for as three.js asks: the older kind of graphics chip counts too)
+else if (!await navigator.gpu.requestAdapter({ featureLevel: "compatibility" }).catch(() => null)) show("This browser has WebGPU, but it can't use the graphics card here.");
+else import("./src/main.js").catch(e => {
+    if (e && e.code === "webgpu") show("This browser has WebGPU, but it couldn't start on the graphics card here.");
+    setTimeout(() => { throw e; });
+});
+</script>
 </body>
 </html>

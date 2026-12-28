@@ -1,6 +1,6 @@
 // The world at speed: flies the same low tracks at a bush plane's pace and at a jet's, in real time on this machine's
 // GPU, and reports the frames and how far ahead of the aircraft the world is in place (docs/PERFORMANCE.md).
-//   node tests/speed.js [--webgl] [--gfx=high,balanced] [--v=45,150] [--agl=45] [--tracks=start,blank,...] [--secs=40]
+//   node tests/speed.js [--gfx=high,low] [--v=45,150] [--agl=45] [--tracks=start,blank,...] [--secs=40]
 //                       [--shots=dir] [--json=file]
 // The aircraft is carried along each track (no pilot, so every run is the same), `agl` metres over the highest ground
 // just ahead. The display's frame rate is kept (vsync), so a gap over 25 ms is a frame the player would miss.
@@ -9,7 +9,7 @@ const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".wasm": "application/wasm", ".glb": "model/gltf-binary", ".webp": "image/webp" };
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).slice(k.length + 3);
-const WEBGL = args.includes("--webgl"), GFX = opt("gfx", "high,balanced").split(","), VS = opt("v", "45,150").split(",").map(Number), AGL = +opt("agl", 45), SECS = +opt("secs", 40), SHOTS = opt("shots", ""), OUT = opt("json", ""), ONLY = opt("tracks", "").split(",").filter(Boolean);
+const GFX = opt("gfx", "high,low").split(","), VS = opt("v", "45,150").split(",").map(Number), AGL = +opt("agl", 45), SECS = +opt("secs", 40), SHOTS = opt("shots", ""), OUT = opt("json", ""), ONLY = opt("tracks", "").split(",").filter(Boolean);
 function serve() {
     const srv = http.createServer((req, res) => {
         const file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -90,16 +90,15 @@ function flyFn() {
     for (const gfx of GFX) {
         const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
         page.on("pageerror", e => errors.push(`${gfx}: ${e.message}`)); page.on("console", m => { if (m.type() === "error") errors.push(`${gfx}: console: ${m.text().split("\n")[0]}`); });
-        await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 2, slot: 0, gfx: g })), gfx);
-        await page.goto(`http://localhost:${srv.address().port}/index.html${WEBGL ? "?webgl" : ""}`, { waitUntil: "domcontentloaded" });
+        await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })), gfx);
+        await page.goto(`http://localhost:${srv.address().port}/index.html`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 }); await page.evaluate(() => window.__sky.ready);
         await page.evaluate(() => window.__sky.sceneryReady && window.__sky.sceneryReady(120000)); await page.evaluate(flyFn);
-        const back = await page.evaluate(async () => (await import("/src/render/graphics.js")).usingWebGPU ? "WebGPU" : "WebGL2");
         for (const [name, T] of Object.entries(TRACKS).filter(([k]) => !ONLY.length || ONLY.includes(k))) for (const v of VS) {
             let shots = null; if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); }
             const run = page.evaluate(([T, v, a, s]) => flyTrack(T, v, a, s), [T, v, AGL, SECS]);
-            const r = await run; if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${back}-${gfx}-${name}-${v}.png`) });
-            const row = { back, gfx, track: name, v, ...r }; rows.push(row); console.log(JSON.stringify(row));
+            const r = await run; if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${gfx}-${name}-${v}.png`) });
+            const row = { gfx, track: name, v, ...r }; rows.push(row); console.log(JSON.stringify(row));
         }
         await page.context().close();
     }

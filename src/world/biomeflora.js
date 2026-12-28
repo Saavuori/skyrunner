@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { uniform } from "three/tsl";
-import { save } from "../progress.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
@@ -9,6 +8,7 @@ import { conform, kit, wantKit } from "./envkit.js";
 import { farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
+import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ---------- the streamed ground's plants and rocks, drawn as the Blender models (world step 5a-4) ----------
 // docs/ARCHITECTURE.md ("Biomes"). world/tilegen.js scatters them by biome; world/stream.js hands over the tiles near
@@ -32,8 +32,7 @@ const ROCK = KINDS.map(k => k.kind === "rock" || k.kind === "under"), UNDER_K = 
 // kinds whose decimated model isn't drawn (the palms: world/flora.js) are their full model in the middle band too
 const NO_LOD1 = KINDS.map(k => !!(ISLAND_PLANTS[k.model] && ISLAND_PLANTS[k.model].lod1 === false));
 const uMesh = uniform(260), uWhole = uniform(260), uFar = uniform(5000), uDensity = uniform(1), uShadowNear = uniform(70);
-const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
-const normalsWanted = () => !!(SCENERY_TIERS[tierOf()] || SCENERY_TIERS.balanced).impostorNormals;
+const normalsWanted = () => !!tierOf(SCENERY_TIERS, "scenery", "trees").impostorNormals;
 
 // the impostors' colour gains: the islands' own for the plants they share, the biome data's for the rest
 const gainOf = (p, k) => { const I = ISLAND_PLANTS[p], K = KINDS.find(q => q.model === p); return lookGain((I && (I[k] || I.imp)) || (K && (K[k] || K.imp)) || null, p, k); };
@@ -208,7 +207,7 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
     const home = atHome() && HOME.size > 0;
     if (home !== wasHome || (home && homeVer !== homeSeen)) { changed = changed || true; wasHome = home; homeSeen = homeVer; homeList = home ? [...HOME.values()].flat() : []; }
     if (home) list = list.concat(homeList);
-    const T = TIERS[tierOf()], tier = tierOf();
+    const T = tierOf(TIERS, "biomes", "trees"), tier = tierNow("trees");
     uMesh.value = T.mesh; uWhole.value = T.mesh; uFar.value = far; uDensity.value = 1;
     uEye.value.copy(cam); uShadowNear.value = T.shadows ? T.lod0 - 3 : 0; BF.imp.shadow.visible = farShadows();
     if (changed || tier !== BF.tier) {

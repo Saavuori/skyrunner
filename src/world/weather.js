@@ -36,7 +36,7 @@ function puffTexture() {
 export const puffTex = puffTexture();
 // the light on the clouds (display colours, as the shaders mix them): the sun's, the sky's, and the light from the
 // direction it comes from (the sun by day, the moon by night: world/daytime.js LIGHT): CL, in render/cloudfield.js
-// The puffs' own volume, baked (where the volumetric clouds of render/vclouds.js don't run: Balanced, and WebGL): an
+// The puffs' own volume, baked (where the volumetric clouds of render/vclouds.js don't run: Low): an
 // atlas of four puffs, each a heap of overlapping balls whose edges a noise breaks into cauliflower, stored as how
 // thick the puff is through each texel (R), the normal of its front face (G, B: x and y) and how opaque it is (A).
 // The shader lights each puff by that normal, lets the sun through where it is thin (the silver lining looking

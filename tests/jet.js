@@ -76,11 +76,11 @@ function judge(o, check) {
 }
 // one aircraft's checks alone, in the game's page: node tests/jet.js [--gpu] (the whole suite runs them too)
 const alone = async (id, fly, judge) => {
-    const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright"), ROOT = path.join(__dirname, "..");
+    const http = require("http"), fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..");
     const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm", ".glb": "model/gltf-binary" };
     const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
     await new Promise(ok => srv.listen(0, ok));
-    const gpu = process.argv.includes("--gpu"), b = await chromium.launch(gpu ? { channel: "chrome", headless: true, args: ["--mute-audio"] } : { args: ["--mute-audio", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const { browser: b } = await require("./browser.js").gpuBrowser();
     const p = await b.newPage({ viewport: { width: 800, height: 600 } }), errors = []; let bad = 0; p.on("pageerror", e => errors.push(e.message));
     await p.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; }); await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     try {

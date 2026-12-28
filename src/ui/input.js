@@ -9,7 +9,7 @@ import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
 import { tilt } from "./tilt.js";
-import { edit } from "./layout.js";
+import { applyLayout, edit } from "./layout.js";
 import { autoStep } from "./auto.js";
 import { atlasOn } from "./atlas.js";
 
@@ -38,6 +38,11 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+// a computer with a mouse: the touch controls hide (style.css body.mouse) until the screen is touched
+if (matchMedia("(pointer: fine)").matches) {
+    document.body.classList.add("mouse");
+    addEventListener("pointerdown", function touched(e) { if (e.pointerType !== "touch") return; document.body.classList.remove("mouse"); removeEventListener("pointerdown", touched, true); restRing(); applyLayout(); }, true);
+}
 // steering: a floating stick anywhere in the steering zone; the touch point becomes the centre
 const padEl = $("pad"), ring = $("ring"), knob = $("knob"), STICK_R = 52;
 let stickO = { x: 0, y: 0 };

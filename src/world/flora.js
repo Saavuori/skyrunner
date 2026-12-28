@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
@@ -10,6 +9,7 @@ import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
 import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
+import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
 // Every plant of every island built is in one list per island (world/scatter.js placed them). Near the camera they are
@@ -111,7 +111,7 @@ const cardCorner = (arr, layer, corner, d, size) => {
     return vec2(corner.x.mul(2).mul(min(b.x.add(pad), 0.5)), corner.y.mul(min(b.y.add(pad), 1)));
 };
 // the normal pictures are drawn where the tier asks for them and every one has arrived
-const impNormalsWanted = () => !!(TIERS[save.gfx] || TIERS.balanced).impostorNormals;
+const impNormalsWanted = () => !!tierOf(TIERS, "scenery", "trees").impostorNormals;
 export const impNormalIds = () => impNormalsWanted() ? PLANT_NAMES.map(p => "env.imp." + p + ".normal") : [];
 function impostorMesh() {
     const info = getAsset("env.impostors"), lit = impNormalsWanted() && PLANT_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
@@ -326,7 +326,7 @@ const NO_LOD1 = PLANT_NAMES.map(p => PLANTS[p].lod1 === false);
 // once a frame: which plants are models, at the camera's place (only once it has moved 8 m, or the tier changed)
 export function floraFrame(cam) {
     if (!FL.on) return;
-    const T = TIERS[save.gfx] || TIERS.balanced, tierKey = save.gfx;
+    const T = tierOf(TIERS, "scenery", "trees"), tierKey = tier("trees");
     uMesh.value = T.mesh; uWhole.value = T.whole; uFar.value = T.far; uDensity.value = T.density;
     // the far plants' shadows from where the near models' end
     uEye.value.copy(cam); uShadowNear.value = T.shadows ? T.lod0 - 3 : 0; FL.imp.shadow.visible = farShadows();

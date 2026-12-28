@@ -1,12 +1,11 @@
 import * as THREE from "three";
 import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
-import { usingWebGPU } from "./graphics.js";
+import { draw } from "./tier.js";
 import { fogDensity, hazeColor } from "./sky.js";
 import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 
 // ---------- volumetric clouds: the cumulus raymarched through their cover map and a 3D noise ----------
-// On High with WebGPU the cumulus are not puff sprites but a volume, raymarched at half the screen's resolution each
+// From Medium up the cumulus are not puff sprites but a volume, raymarched at half the screen's resolution each
 // frame (in the manner of Schneider's Horizon Zero Dawn clouds and Hillaire's Frostbite ones): the cover map
 // (render/cloudfield.js) says how much cloud stands over a place and how high its top is; between the flat base (all
 // the clouds share a condensation level) and the domed top, a Perlin-Worley noise gives the heaps their shape and
@@ -23,7 +22,7 @@ export const VC = { steps: 180, light: 6, sigma: 0.06, scale: 950, detail: 110, 
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
-if (usingWebGPU && save.gfx === "high") cloudNoise();
+if (draw().clouds) cloudNoise();
 
 class CloudsNode extends THREE.Node {
     static get type() { return "CloudsNode"; }

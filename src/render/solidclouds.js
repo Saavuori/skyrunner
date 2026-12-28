@@ -5,7 +5,7 @@ import { CL } from "./cloudfield.js";
 import { fogDensity, hazeColor, srgbOut } from "./sky.js";
 
 // ---------- solid clouds: the cumulus where the volumetric clouds (render/vclouds.js) don't run ----------
-// Balanced, and WebGL 2. Four cloud shapes made beforehand (art/scripts/clouds/make_clouds.py, assets/env/clouds.bin, 1 MB): the
+// Low. Four cloud shapes made beforehand (art/scripts/clouds/make_clouds.py, assets/env/clouds.bin, 1 MB): the
 // distance to each one's skin, and how much light reaches inside it from six sides, as small 3D textures. Each cloud is a box
 // round one shape; every pixel of its far sides walks along the line of sight by that distance, gathers how much the soft skin
 // hides, and is lit once or twice (the first layer, and what shows behind it). So a cloud is the same thing from every side, flat

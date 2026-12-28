@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
 import { hypot, smooth } from "./dmath.js";
 import { byId } from "./islands.js";
 import { atHome } from "./origin.js";
@@ -15,6 +14,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
 import { st } from "../flight/physics.js";
 import { PM } from "../plane/model.js";
+import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the test area's ground: the scanned surfaces and the land's own shade ----------
 // docs/ARCHITECTURE.md ("Scanned surfaces", "Light on the land"). The islands in src/data/surfaces.js AREA (Home Key)
@@ -30,7 +30,7 @@ const uWet = uniform(0);
 // what the grass and flowers standing on the scanned ground are multiplied by (white elsewhere)
 export const uCover = uniform(new THREE.Color(1, 1, 1));
 // (Balanced samples the first of each slot only)
-const names = () => [...new Set(Object.values(AREA_LAYERS).flatMap(l => TIERS[save.gfx === "high" ? "high" : "balanced"].data ? l : l.slice(0, 1)))];
+const names = () => [...new Set(Object.values(AREA_LAYERS).flatMap(l => tierOf(TIERS, "surfaces").data ? l : l.slice(0, 1)))];
 
 // ---------- the land's shade, for any material whose geometry carries hzA, hzB and landShade ----------
 // { sun, sky }: how much of the sun reaches the point past the hills (and, where the trees cast no shadow of their own,
@@ -118,7 +118,7 @@ function landMaterial(lib) {
 // ---------- an island of the area ----------
 // its geometry gets its shade (G: its height grid, world/scatter.js makeGrid, a value a vertex) and, once the library
 // is in, the scanned material; if that fails, it keeps what it has
-const lib = () => { const k = save.gfx; if (!SCAN.libs.has(k)) { SCAN.libs.set(k, null); SCAN.pending++; surfaceLibrary(names()).then(l => { SCAN.pending--; SCAN.libs.set(k, l); if (l && SCAN.onReady) SCAN.onReady(); }); } return SCAN.libs.get(k); };
+const lib = () => { const k = tier(); if (!SCAN.libs.has(k)) { SCAN.libs.set(k, null); SCAN.pending++; surfaceLibrary(names()).then(l => { SCAN.pending--; SCAN.libs.set(k, l); if (l && SCAN.onReady) SCAN.onReady(); }); } return SCAN.libs.get(k); };
 export function dressLand(is, G) {
     if (!scanned(is)) return;
     const t0 = performance.now(), h = horizons(G.h, G.n, G.step), g = is.ground.geometry;

@@ -1,10 +1,7 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
-import { save } from "../progress.js";
 
 // ---------- graphics ----------
-// High on desktops, Balanced on touch devices, until changed in the menu
-if (save.gfx !== "high" && save.gfx !== "balanced") save.gfx = matchMedia("(pointer: coarse)").matches ? "balanced" : "high";
 export const UP = new V3(0, 1, 0);
 // Colours are written as sRGB hex throughout. Those that light or tint lit materials are converted to linear
 // with lin(); the sky, sea and cloud shaders take theirs in sRGB on purpose and mix them as they are. So three.js
@@ -61,13 +58,12 @@ export function tileNoise(size, octaves, seed) {
     return out;
 }
 
-// three.js's WebGPU renderer: it draws through WebGPU where the browser has it, and falls back to WebGL 2 where it
-// does not (or when the player picks WebGL under the graphics settings, or the page is opened with ?webgl).
-// Every material is a node material, so the same shaders run on both.
-export const WANT_WEBGL = save.renderer === "webgl" || /[?&]webgl\b/.test(location.search);
+// three.js's WebGPU renderer. The game draws with WebGPU only: index.html looks for it before any of this loads, and says
+// which browser to use when there is none. three.js would fall back to WebGL by itself, so that is taken away from it.
 // No multisampling on the screen: the post chain (render/post.js) draws one full-screen quad there, and does its own
 // anti-aliasing (TRAA, SMAA or FXAA) on the scene.
-export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance", forceWebGL: WANT_WEBGL });
+export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance" });
+renderer._getFallback = null;
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";
 // each object's model-view matrix is worked out on the CPU in double precision, not on the GPU in single: far from
@@ -83,8 +79,8 @@ renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;   // soft PCF is gone since r180; plain PCF filters as well now
 document.body.prepend(renderer.domElement);
-await renderer.init();
-export const usingWebGPU = !!renderer.backend.isWebGPUBackend;
+// (an adapter that then gives no device: index.html shows the same page)
+try { await renderer.init(); } catch (e) { throw Object.assign(new Error("WebGPU didn't start: " + (e && e.message || e)), { code: "webgpu" }); }
 export const scene = new THREE.Scene();
 scene.background = SKY.horizon.clone();
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);

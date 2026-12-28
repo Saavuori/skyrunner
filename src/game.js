@@ -7,7 +7,7 @@ import { homeFrame, localFrame } from "./world/planet.js";
 import { aimHere, fieldsAt, live, nearPlaces, rebuildField } from "./world/fields.js";
 import { island, islandOf, rwElevAt, rwLocal } from "./world/islands.js";
 import { CRATE, land, rotateKt } from "./world/jobs.js";
-import { UP, WANT_WEBGL, usingWebGPU } from "./render/graphics.js";
+import { UP } from "./render/graphics.js";
 import { statsOn } from "./ui/stats.js";
 import { refreshLand } from "./world/airfield.js";
 import { homeOf, landNear, safeHeight } from "./devmode.js";
@@ -169,10 +169,10 @@ export function play() {
     state = "fly"; show(null);
     const L = legText(target(), st.pos.x, st.pos.z);
     if (novice(1)) flash("Take off", `Push the throttle all the way up. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
-    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
+    else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known && save.beams !== false ? " Follow the gold beams." : ""}`, 5);
     else if (FREE && meeting()) flash(islandOf(save.at).name, `${meeting().hosts.say} The arrow points to the other herds: fly low to see them.`, 8);
     else if (FREE) flash(islandOf(save.at).name, `Go where you like. The arrow points to ${L.text}.`, 5);
-    else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known ? " Follow the gold beams." : ""}`, 5);
+    else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known && save.beams !== false ? " Follow the gold beams." : ""}`, 5);
 }
 export const dist2 = is => { const rw = live(is).rw; return Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z); };
 export function crash(why, txt) {
@@ -318,7 +318,7 @@ export function departHub(is) {
     spawnOn(is); state = "fly"; show(null);
     const tt = target();
     const L = legText(tt, st.pos.x, st.pos.z);
-    flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of cargo for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}. Follow the gold beams.` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
+    flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of cargo for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}.${save.beams !== false ? " Follow the gold beams." : ""}` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
 }
 // back to the plane where it stopped, held by its brakes, without taking off; the hub opens again from the pause menu
 export function parkFromHub(is) {

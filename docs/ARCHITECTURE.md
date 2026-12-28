@@ -7,9 +7,10 @@ when either changes. The master plan (docs/MASTER_PLAN.md) says where this is go
 
 A static web page: `index.html`, `style.css` (its tokens at the top: one gold accent, red only for warnings, three type sizes, the safe-area insets), ES modules under `src/`, three.js r188 under `vendor/` (resolved by an
 import map), a service worker (`sw.js`) for offline play. No build step, no runtime dependencies on other sites
-except the fonts. Rendering is three.js's `WebGPURenderer`, which draws through WebGPU where the browser has it and
-falls back to WebGL 2 otherwise; every material is a node material and every custom shader is TSL, so the same shaders
-run on both. The flight model is a rigid body stepped at a fixed 240 Hz. The world is a chain of procedurally
+except the fonts. Rendering is three.js's `WebGPURenderer`, on WebGPU only: `index.html` looks for an
+adapter before any of the game loads, and shows a page of its own (`#pNoGpu`) where there is none; `graphics.js` takes
+three.js's silent WebGL fallback away. Every material is a node material and every custom shader is TSL. Where this
+file says *Balanced*, it means the graphics tier Low, which reads the tables' `balanced` entries. The flight model is a rigid body stepped at a fixed 240 Hz. The world is a chain of procedurally
 generated islands built from seeded random numbers and the game's own deterministic maths (`world/dmath.js`), so it
 is the same for everyone, in every browser, and nothing about it is stored. The islands are the authored starting
 region of a planet-sized world of cube-sphere tiles (`world/planet.js`; "World foundation" below), and every island
@@ -93,8 +94,8 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | Rendering | `render/graphics.js` (89) | The renderer (`await renderer.init()` at import), scene, camera, colour helpers, light units. |
 | | `render/sky.js` (107) | Sky dome (the atmosphere's table, the sun's disc, cirrus, moon, stars and the Milky Way), the shared sky and haze functions (`skyColor`, `hazeColor`, with `uFogTint` for the inside of a cloud), the sky's table baked in steps over frames (`bakeSky`, `skyFrame`) and what it gives the lights (`SKYLIGHT`), the shadow box snapped to texels (`placeSunShadow`) and the cascades on High (`setCascades`, `cascadeFrame`), `translucency` for foliage materials, the material output stage (haze and cloud shadows in display colours, then back to linear light for the post chain; the whole tone mapping only when drawing straight to the screen), the sun and fill light. |
 | | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
-| | `render/vclouds.js` | The volumetric clouds (High with WebGPU): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
-| | `render/solidclouds.js` | The solid clouds (Balanced, and WebGL 2): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
+| | `render/vclouds.js` | The volumetric clouds (Medium and up): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
+| | `render/solidclouds.js` | The solid clouds (Low): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
@@ -105,7 +106,10 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/sea.js` | The sea drawn from the wave model (`seaFrame` sends it to the shader; the moved polar grid on High, the flat grid on Balanced, `setSeaDetail`; whitecaps, streaks, the wake, rings and rain rings, `seaTrail`/`seaRing`/`seaFxFrame`), over the ripple map (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
 | | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
 | | `render/effects.js` (34) | Smoke, fire, spray particles. |
-| | `render/quality.js` (32) | The High and Balanced settings and the adaptive resolution. |
+| | `data/graphics.js` | The four graphics tiers: what each draws (`DRAW`), which entry of the other tables it starts from (`BASE`: `balanced` for Low, `high` for the rest) and what it changes in them (`OVER`); the frame rates to choose from; the adaptive resolution's and Auto's numbers. |
+| | `render/tier.js` | The tier in use, and the only reader of `save.gfx`: `tier(part)` (a part, *shadows*, *trees* or *grass*, can have its own: `save.fx`), `draw(part)`, `tierOf(table, name, part)`. |
+| | `render/quality.js` | `applyGfx` sets the renderer up for the tier; `adaptQuality` moves the resolution to hold the player's frame rate, by the GPU's time where the browser gives it; Auto's test (`autoFrame`, `pickTier`) behind the menu. |
+| | `render/gputime.js` | The GPU's time for a frame (`GPU`): each pass timed by itself (three.js's timestamp pool) and the time some pass was being drawn added up, so waiting for a slow processor does not count; one frame in four, the middle of the last nine. |
 | | `render/cameras.js` (289) | Every view: chase, cockpit, wing, tail, nose, orbit, landing (a long lens beside the destination strip within 4 km); free-look by drag or the gamepad's right stick, springing back; sway under g, shake in turbulence, the stall buffet and rough strips, the touchdown jolt (scaled by *Camera motion*); the menu circle; the replay director (`directorStart/Frame/Next`), which plans seeded cuts between angles and ends on the long lens. |
 | | `render/batch.js` (146) | Static batching: `bake(root)` merges every visible, non-moving mesh under root per material and shadow setting and hides the originals; `bakeSkinned(root)` merges every mesh, moving or not, per material into one `SkinnedMesh` whose bones are the parts that move (each vertex bound to its nearest moving ancestor, so the GPU moves the controls, propeller and gear), taking the originals off every layer so their children still draw; `unbake`, `cloneBaked`. `bakeSkinned` draws the plane (about 8 objects instead of 25), `bake` the replay ghost and each airfield's detail. |
 | Aircraft | `plane/model.js` (218) | The procedural aircraft under `proc` (the fallback): lofted fuselage, aerofoil wings, control surfaces, gear, props, cockpit. |
@@ -733,15 +737,14 @@ are made for that many once per tier (about 30 MB on High and 17 MB on Balanced,
 recently drawn go first (a few more than needed at once) and their slots go to the next tiles. The tests fly a long way with a small cache and
 check it holds.
 
-**Drawing.** A tile's vertices are projected into the frame on the GPU (TSL, so WebGPU and WebGL2 alike): x and z from
+**Drawing.** A tile's vertices are projected into the frame on the GPU (TSL): x and z from
 the direction's gnomonic projection, worked out so that only small numbers are added in float32, plus the tile's offset
 from the batch (which sits at the camera, moved in 2 km steps), so a tile made once serves every frame, and its normals
 come from the slopes turned into the frame. All the tiles are one `BatchedMesh`: tile s's vertices are slot s of its
 buffers, and what the projection needs per tile (its centre against the frame's axes, the slopes' matrix, its offset)
 is row s of a 3-texel-wide float texture, which the shader reads by `vertexIndex / V`. A new tile sends only its own
 slot to the GPU (its index was written when the slot was first made); a tile is shown or hidden by the batch's own
-per-instance visibility after a frustum test on the CPU, and the batch draws the visible slots as one draw (WebGL2's
-multi-draw, or merged ranges on WebGPU). The plants and rocks of every tile within reach are refilled when that set of tiles changes (below, "Biomes"). The tiles to draw are chosen every other frame (at once after a jump or a move of
+per-instance visibility after a frustum test on the CPU, and the batch draws the visible slots as merged ranges. The plants and rocks of every tile within reach are refilled when that set of tiles changes (below, "Biomes"). The tiles to draw are chosen every other frame (at once after a jump or a move of
 the frame), and culled every frame. The renderer runs in high precision (`renderer.highPrecision`: the model-view matrix in doubles on the CPU),
 so nothing jitters even 500 km from the frame's centre. `?tiles` (or `__sky.world.debug(true)`) colours each level.
 
@@ -1048,7 +1051,7 @@ weighs the four half-resolution texels by how close their depth is to the pixel'
 hill), and the post chain composites it over the scene; a cloud in front of the sun hides its glare. The puff
 clusters are hidden while it runs (`CF.vol`).
 
-*Balanced, and WebGL: solid clouds* (`render/solidclouds.js`). Each cumulus is a box round one of four shapes made
+*Low: solid clouds* (`render/solidclouds.js`). Each cumulus is a box round one of four shapes made
 beforehand: the distance to its skin and the light reaching inside it from six sides, as small 3D textures. A pixel walks
 its line of sight by that distance (30 steps at most, 22 on Balanced), gathers how much the soft skin hides, and is lit
 from the sun's and the sky's directions in the cloud's own frame. Nothing turns to face the camera, so a cloud keeps its
@@ -1290,7 +1293,7 @@ run has taken 20 to 30 minutes; the computers differ a lot in speed.
   Any change needs a flight test.
 - The fixed 240 Hz step and the drawn pose between steps.
 - Seeded world generation and the rule that new randomness gets its own seed.
-- The TSL shading (sky, sea, terrain, clouds, output stage) and the WebGPU-with-WebGL-fallback renderer.
+- The TSL shading (sky, sea, terrain, clouds, output stage) and the WebGPU renderer.
 - The post chain and its tone curve with an exact inverse: materials that set their own display colour (sky, sea,
   clouds, lights) go back to light through the inverse, so the curve gives them their colour again.
 - The test harness: the real game in a real browser through `window.__sky`, plus GPU screenshots.

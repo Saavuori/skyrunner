@@ -7,7 +7,6 @@
 // step at a loop's join against the steps round it, and how much a looped bed repeats itself (its likeness to itself one
 // loop later: 0 none, 1 the same again).
 const http = require("http"), fs = require("fs"), path = require("path");
-const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, ".."), args = process.argv.slice(2), OUT = path.resolve(args.find(a => !a.startsWith("--")) || path.join(ROOT, "tests", "sounds")), ONLY = (args.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webp": "image/webp", ".png": "image/png", ".glb": "model/gltf-binary" };
 const RATE = 48000;
@@ -87,9 +86,9 @@ function wav(ch) { const n = ch[0].length, b = Buffer.alloc(44 + n * 4); b.write
 
 (async () => {
     fs.mkdirSync(OUT, { recursive: true });
-    const srv = await serve(), browser = require("./mode.js").playing("full", await chromium.launch({ headless: true, args: ["--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] })), page = await browser.newPage(), errors = [];
+    const srv = await serve(), browser = require("./mode.js").playing("full", (await require("./browser.js").gpuBrowser()).browser), page = await browser.newPage(), errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(`http://localhost:${srv.address().port}/index.html?webgl&noenv`); await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 }); await page.evaluate(() => window.__sky.ready);
+    await page.goto(`http://localhost:${srv.address().port}/index.html?noenv`); await page.waitForFunction(() => window.__sky && window.__sky.ready, null, { timeout: 120000, polling: 250 }); await page.evaluate(() => window.__sky.ready);
     // (the game itself stands still: only its sounds are wanted)
     await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
     const rows = [["file", "s", "peak dBFS", "LUFS", "full-scale", "loudest step", "loop, s", "join", "repeats"]];

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
-import { save } from "../progress.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
@@ -23,6 +22,7 @@ import { LOOK_NEW, surfaceLibrary } from "../render/surfaces.js";
 import { BALANCED_SCALE, LANDS, SHADE, STONES, SURFACES } from "../data/surfaces.js";
 import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
+import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the authored islands, drawn ----------
 // docs/ARCHITECTURE.md ("The Sleeping Isles"). An island (world/epic.js) is far bigger than the chain's, so it has its own
@@ -38,7 +38,9 @@ import { LN } from "./land.js";
 export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null };
 // a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
 const TOP = 2816, CHUNK = 1056;
-export const tierOf = () => TIERS[save.gfx] || TIERS.balanced;
+// (the trees can have a tier of their own: Settings, Graphics)
+export const epicTier = () => { const T = tierOf(TIERS, "epic"), P = tierOf(TIERS, "epic", "trees"); return T === P ? T : { ...T, trees: P.trees }; };
+const tierKey = () => tier() + tier("trees");
 
 // ---------- jobs ----------
 const J = EL.jobs;
@@ -46,7 +48,7 @@ function workers() {
     if (J.workers || J.failed) return J.workers;
     if (typeof Worker === "undefined" || /[?&]noworkers\b/.test(location.search)) { J.failed = true; return null; }
     try {
-        J.workers = Array.from({ length: tierOf().workers }, () => {
+        J.workers = Array.from({ length: epicTier().workers }, () => {
             const w = new Worker(new URL("./epicworker.js", import.meta.url), { type: "module" });
             w.busy = false;
             w.onmessage = e => { w.busy = false; const p = J.wait.get(e.data.id); J.wait.delete(e.data.id); if (p) { if (e.data.error) console.warn("epic island worker:", e.data.error); p.done(e.data.r || null); } pump(); };
@@ -253,7 +255,7 @@ function landMat(U, look, lib, solid) {
 function makeView(isle) {
     const group = new THREE.Group(); group.name = "epic " + isle.key;
     // (detail: an island of slender things is drawn finer from further off: src/data/epic.js)
-    const U = islandUniforms(isle), k = isle.D.detail || 1, T = k === 1 ? tierOf() : { ...tierOf(), split: tierOf().split * k, farCells: Math.min(256, tierOf().farCells * 2), far: tierOf().far * k };
+    const U = islandUniforms(isle), k = isle.D.detail || 1, E = epicTier(), T = k === 1 ? E : { ...E, split: E.split * k, farCells: Math.min(256, E.farCells * 2), far: E.far * k };
     const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, top: Math.max(4, Math.ceil(2 * isle.D.R / TOP)), dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
     const land = LOOK_NEW && LANDS[isle.D.look] ? isle.D.look : null;
     if (land) { V.land = land; V.ground = landMat(U, land, null, false); V.rock = landMat(U, land, null, true); V.withSets = true; surfaceLibrary(landScans(land)).then(lib => EL.ready.push(() => { if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
@@ -521,7 +523,7 @@ export function epicFrame(cam, t, dt) {
     if (!atHome() || LEFT_OUT()) return;
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
-    if (EL.tier !== save.gfx) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = save.gfx; }
+    if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
         if (!V && d < BUILD.near) V = makeView(isle);
@@ -541,7 +543,7 @@ export function epicFrame(cam, t, dt) {
         EL.stats.tiles += V.drawn.size;
     }
     pumpHere(); pump();
-    for (let k = tierOf().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
+    for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
 }
 // for the tests and screenshots: resolves once everything asked for is in; step() draws a frame
 export async function epicReady(step, ms = 60000) {

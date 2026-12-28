@@ -21,6 +21,7 @@ import { airfieldReady } from "./scenery.js";
 import { setGenRunways } from "./jobs.js";
 import { papis, socks } from "./vegetation.js";
 import { datan2, dcos, dsin, hash3, hypot, u01 } from "./dmath.js";
+import { tierOf } from "../render/tier.js";
 const dist3 = (a, b) => Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
 
 // ---------- the generated world's settlements and airfields, in the game ----------
@@ -347,14 +348,14 @@ export function fieldsFrame(pos, cam) {
         if (moved) for (const F of FD.near.values()) relocate(F);
         scan(pos);
     }
-    const far = DETAIL[save.gfx] || DETAIL.balanced;
+    const far = tierOf(DETAIL, "settlements");
     for (const F of FD.near.values()) {
         // (distances through the air: seen from high above, a settlement is as far as its height)
         const up = cam.y - F.root.position.y, d = hypot(hypot(cam.x - F.root.position.x, cam.z - F.root.position.z), up);
         if (F.isL.detail) F.isL.detail.visible = d < far;
         // the airfield's buildings as far as the houses are drawn (on Balanced the props' own reach is 4.5 km: a
         // settlement seen from afar is its strip), the full models within the props' near distance
-        const PT = PTIERS[save.gfx] || PTIERS.balanced, dp = d - F.s.rw.len / 2 - 60, aL = dp < PT.props.lod0 ? 0 : dp < Math.min(PT.props.far, PT.houses.far) ? 1 : -1;
+        const PT = tierOf(PTIERS, "scenery"), dp = d - F.s.rw.len / 2 - 60, aL = dp < PT.props.lod0 ? 0 : dp < Math.min(PT.props.far, PT.houses.far) ? 1 : -1;
         if (!F.afLods && aL >= 0 && F.merge && F.merge.length) {
             F.afLods = [0, 1].map(L => { const g = new THREE.Group(); g.name = `airfield LOD${L}`; for (const m of mergedProps(F.merge, L)) g.add(m); g.visible = false; F.root.add(g); return g; });
         }
@@ -365,12 +366,12 @@ export function fieldsFrame(pos, cam) {
             if (d - F.s.rw.len / 2 - 300 < PT.houses.far) dressHouses(F);
         }
         // by day the bulbs, their glow and the worn patches only near (too small to see further, and a draw each)
-        const small = SUN.y < 0.15 || d < (DETAIL.smallByDay[save.gfx] || DETAIL.smallByDay.balanced);
+        const small = SUN.y < 0.15 || d < tierOf(DETAIL.smallByDay, "small");
         if (F.isL.glow) F.isL.glow.visible = small;
         if (F.isL.detail && F.small !== small) { F.small = small; for (const o of F.isL.detail.children) if (o.userData.small) o.visible = small; }
         if (F.lods) {
             // the full models near, the decimated ones further, none beyond the tier's distances for houses
-            const H = (PTIERS[save.gfx] || PTIERS.balanced).houses, w = _w.copy(F.mid).applyMatrix4(F.root.matrixWorld);
+            const H = tierOf(PTIERS, "scenery").houses, w = _w.copy(F.mid).applyMatrix4(F.root.matrixWorld);
             const dh = hypot(hypot(cam.x - w.x, cam.z - w.z), cam.y - w.y) - F.reach, L = dh < H.lod0 ? 0 : dh < H.far ? 1 : -1;
             F.lods[0].visible = L === 0; F.lods[1].visible = L === 1;
         }

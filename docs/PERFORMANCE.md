@@ -1,5 +1,23 @@
 # Performance: targets and baseline
 
+Since 28 December 2026 there are four graphics tiers and WebGPU only. What was *Balanced* is now *Low*; *High* is as it was; the WebGL 2
+rows below are history. `tests/perf.js` measures the four tiers at 1920×1080, with the GPU's own time.
+
+The home strip at 1920×1080, 28 December 2026 (this desktop; another program was using about half of its GPU, so compare the
+tiers with each other, not with the tables below):
+
+| Tier | GPU | The game's own time | Draw calls | Triangles |
+| --- | --- | --- | --- | --- |
+| Low | 1.1 ms | 5.7 ms | 210 | 0.8 M |
+| Medium | 2.8 ms | 8.9 ms | 440 | 1.9 M |
+| High | 3.4 ms | 11.1 ms | 770 | 2.2 M |
+| Ultra | 4.7 ms | 13.0 ms | 1560 | 3.4 M |
+
+- The processor, not the GPU, sets the frame rate on this desktop. Auto weighs both (`AUTO.cost` and `AUTO.work` in `src/data/graphics.js`).
+- What High spends the GPU on: the volumetric clouds 0.8 ms, the trees 0.3, the grass 0.25, GTAO 0.2, bloom 0.1.
+- three.js's `GPUTimer` gives the time from a frame's first pass to its last, the waits for the processor in between included:
+  8 to 20 ms here for 3 to 4 ms of drawing. `src/render/gputime.js` adds up the passes instead.
+
 What the game should reach on which devices (master plan §9.3), the budgets that follow from that, how frame times
 are measured, and the numbers measured at Sky Runner 2.0 step 1a. Re-run `tests/perf.js` after any change that could
 cost frame time and add the results here with the date and what changed.
@@ -18,11 +36,11 @@ examples are the kind of device in each tier, to be replaced by the actual test 
 | Desktop, integrated graphics | Laptops with Intel Iris Xe or AMD Radeon 680M, Apple M1 | High | A steady 60 fps at 1080p |
 | Desktop, discrete graphics | GeForce GTX 1060 and newer | High | The monitor's refresh rate, up to 144 fps |
 
-Touch devices start on Balanced and desktops on High (`src/render/graphics.js`); the adaptive resolution
-(`src/render/quality.js`) renders fewer pixels when frames come slower than about 40 a second, down to 0.7 of the
-CSS pixel size.
+Touch devices start on Low; elsewhere Auto times the GPU and the game behind the first start's menu and picks a tier. The adaptive resolution
+(`src/render/quality.js`) renders fewer pixels when the GPU takes more than 95% of a frame at the frame rate the player
+chose, down to 0.7 of the CSS pixel size.
 
-Older than the bottom phone tier (WebGL 2 is the minimum; phones with 3 GB of memory or less, GPUs older than about
+Older than the bottom phone tier (WebGPU is the minimum; phones with 3 GB of memory or less, GPUs older than about
 Mali-G52 or Adreno 610) the game should still start and be flyable, but there is no frame-rate promise.
 
 ## Budgets
@@ -43,7 +61,7 @@ once there are measurements from real phones.
 
 ## How it is measured
 
-`node tests/perf.js` (and `--webgl` for the WebGL 2 backend) starts the real game in the installed Chrome on this
+`node tests/perf.js` starts the real game in the installed Chrome on this
 machine's GPU, in real time, with the frame rate uncapped (`--disable-gpu-vsync --disable-frame-rate-limit`) so a
 frame time is what a frame costs rather than the display's 16.7 ms. The adaptive resolution is held still so runs
 compare. Three set-ups:

@@ -13,7 +13,6 @@
 // Drawing code: Math is fine here.
 import * as THREE from "three";
 import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4 } from "three/tsl";
-import { save } from "../progress.js";
 import { scene } from "../render/graphics.js";
 import { seaU } from "../render/sea.js";
 import { wantAsset } from "../assets.js";
@@ -25,13 +24,13 @@ import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from ".
 import { WIND, keepCover, leafGlow, windAt } from "./envkit.js";
 import { groundAt } from "./jobs.js";
 import { frameNo } from "./origin.js";
+import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ?noenv (the tests' pages for other things) leaves the cover out, as it does the island scenery (world/scenery.js);
 // ?nocover only the cover
 const Q = typeof location !== "undefined" ? location.search : "";
 export const GC = { tier: "", T: null, cells: new Map(), frameNo: -1, dirty: false, on: !/[?&](noenv|nocover)\b/.test(Q), mesh: null, models: [], stats: { cells: 0, clumps: 0, made: 0, ms: 0, hidden: false, byMesh: {} }, at: { x: 1e9, y: 0, z: 1e9 }, seen: { x: 1e9, y: 0, z: 1e9 }, pending: true };
 const uR = uniform(95), uInner = uniform(50), uNear = uniform(20), uShare = uniform(0.3);
-const tierOf = () => TIERS[save.gfx] ? save.gfx : "balanced";
 const MODEL_OF = KIND_NAMES.map(k => KINDS[k].model || null);
 // the models the tier draws
 const tierModels = T => [...new Set(MODEL_OF.filter(m => m && (T.models === true || (Array.isArray(T.models) && T.models.includes(m)))))];
@@ -199,10 +198,10 @@ function makeMesh(g, mat, name, shadows) {
 // every mesh: the blades, then each model's full and decimated meshes
 const allMeshes = () => [GC.mesh, ...GC.models.flatMap(m => m.lods.map(l => l.mesh))].filter(Boolean);
 function setTier() {
-    const tier = tierOf();
+    const tier = tierNow("grass");
     if (GC.tier === tier) return;
     dropAll();
-    GC.tier = tier; GC.T = TIERS[tier];
+    GC.tier = tier; GC.T = tierOf(TIERS, "groundcover", "grass");
     const T = GC.T;
     uR.value = T.radius; uInner.value = T.radius * (1 - T.fade); uNear.value = T.near; uShare.value = T.share;
     const g = clumpGeometry(); instanceAttrs(g, 2048);
