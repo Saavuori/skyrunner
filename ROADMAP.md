@@ -1564,6 +1564,14 @@ one plant missing left every tree out until the game was opened again.
 The worst of it was found last: a game opened on the dinosaur island, where it had been left, never asked for the trees at all,
 as only an ordinary island near did. Any island does now.
 
+**Trees that stay the same, grass that goes on** (28 December 2026). Flying over a wood, every tree changed twice below the
+aircraft: at 100 m to a model with a tenth of the leaves, and at 230 m to a flat picture standing upright, which from above is a cut-out;
+its shadow changed too. On *Ultra* trees are now real models to 800 m (*High* 550 m), with one shadow all the way, and all
+the trees of a kind go to the graphics card in one command, so the processor does no more than before. The grass had a limit of
+26,000 tufts, which the open meadows of the dinosaur island used up 60 m from the camera: a line, and bare ground beyond. It
+now reaches 260 m on *Ultra* (180 m on *High*, 120 m on *Medium*), thinner and wider with distance, and where there is too much of it all of it thins alike.
+Over the dinosaur island's forest a frame takes the graphics card 12.6 ms (RTX 5060 Ti, 1080p), before 11.3.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

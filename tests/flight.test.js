@@ -3784,6 +3784,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.drift = { flowers: fl.length, same: fl.length ? sameNb / fl.length : 0, even: Object.values(cnt).reduce((a, n) => a + (n / fl.length) ** 2, 0) };
                 out.reedsHigh = away.filter(c => c.kind === "reeds" && c.y > D.RULES.shore[1] + 0.1).length;
                 out.models = s.world.cover.info().models;
+                // where there is more grass than the tier draws at once, all of it is thinner: it never stops short in a line
+                {
+                    const G = await import("/src/world/groundcover.js"), T = G.GC.T, max = T.max, cam = { x: G.GC.at.x, y: G.GC.at.y, z: G.GC.at.z };
+                    G.groundCoverFrame(cam, null, 1e4); const own = { ...G.GC.stats };
+                    T.max = Math.round(own.clumps / 4); G.GC.dirty = true; G.groundCoverFrame(cam, null, 1e4); const few = { ...G.GC.stats };
+                    T.max = max; G.GC.dirty = true; G.groundCoverFrame(cam, null, 1e4);
+                    out.edge = { own: own.reach, few: few.reach, radius: T.radius, clumps: few.clumps, max: Math.round(own.clumps / 4) };
+                }
                 // flown low over it at 35 m/s, the cover is there before the camera is, each cell made once (the frame's own
                 // time doesn't count here: the budget is wide)
                 {
@@ -3839,6 +3847,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `${gc.drift.flowers} flowers in the temperate meadow: ${(gc.drift.same * 100).toFixed(0)}% have a nearest flower of their own kind (an even mix: ${(gc.drift.even * 100).toFixed(0)}%); ${gc.reedsHigh} reeds above ${D_SHORE} m; the models drawn: ${(gc.models || []).join(", ")}`);
             check("the flowers' heads have their shapes, and the boreal ferns keep under the trees", gc.shapes.checked > 50 && gc.shapes.wrong === 0 && gc.boreal.open > 200 && gc.boreal.openFern === 0,
                 `${gc.shapes.checked} clumps with heads, ${gc.shapes.wrong} with the wrong shape; in the boreal open ${gc.boreal.openFern} ferns among ${gc.boreal.open} clumps, under the boreal forest ${gc.boreal.forestFern} among ${gc.boreal.forest}`);
+            check("the grass thins out to its edge, never stopping short in a line", gc.edge.own >= gc.edge.radius * 0.9 && gc.edge.few >= gc.edge.radius * 0.9 && gc.edge.clumps <= gc.edge.max,
+                `reaches ${gc.edge.own.toFixed(0)} of ${gc.edge.radius} m; with room for a quarter of it (${gc.edge.max} clumps) ${gc.edge.few.toFixed(0)} m, ${gc.edge.clumps} drawn`);
             check("in low flight the grass is there before the aircraft, each patch made once", gc.ahead.late === 0 && gc.ahead.fresh > 50 && gc.ahead.made === gc.ahead.fresh,
                 `200 m flown at 35 m/s: ${gc.ahead.late} places ahead without their cover within ${gc.ahead.radius} m; ${gc.ahead.fresh} new cells, ${gc.ahead.made} made`);
             check("the clouds' map drawn a slice a frame is the one drawn at once", gc.map.off === 0 && gc.map.frames > 2 && gc.map.frames < 60 && gc.map.cloud > 50,

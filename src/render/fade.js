@@ -23,11 +23,36 @@ const shownOut = k => noise.greaterThanEqual(k.oneMinus());
 
 // The models are drawn in batches that share their materials, so each instance says between which distances it shows by the
 // alpha of its colour: 1 + its row here / 256 (three.js's own instances have 1: always whole). rows: [from, to] in metres
-export const ROW = { none: 0, near: 1, mid: 2, whole: 3, isleMid: 4, isleWhole: 5, bioNear: 6, bioMid: 7, bioWhole: 8, bioRock: 9, bioUnder: 10 };
-const ROWS = Array.from({ length: 11 }, () => new THREE.Vector2(0, 1e6)), uRows = uniformArray(ROWS, "vec2");
+export const ROW = { none: 0, near: 1, mid: 2, whole: 3, isleMid: 4, isleWhole: 5, bioNear: 6, bioMid: 7, bioWhole: 8, bioRock: 9, bioUnder: 10, low: 11, isleLow: 12 };
+const ROWS = Array.from({ length: 13 }, () => new THREE.Vector2(0, 1e6)), uRows = uniformArray(ROWS, "vec2");
 export const setFade = (row, from, to) => { ROWS[row].set(from, to); };
 const _v = new THREE.Vector4();
 export const fadeColor = (c, row) => _v.set(c.r, c.g, c.b, 1 + row / 256);
+// A batch draws neighbours of one shape with one command, but its own order is the order they came in, so a wood of twenty
+// kinds was a command for nearly every tree, again in every pass of the shadows. Here they are put in order of shape first
+// (counted, not sorted), when one comes or goes: a command for each shape, however many trees. (three.js r188's own fields,
+// BatchedMesh._updateDrawParameters: look again when vendor/ is updated)
+export function grouped(bm) {
+    const own = bm._updateDrawParameters;
+    let at = [];
+    bm._updateDrawParameters = function (camera, geometry, material, mode = "multiDraw", indirect = this._indirectTexture) {
+        if (mode !== "merged" || material.wireframe || !geometry.index) return own.call(this, camera, geometry, material, mode, indirect);
+        if (!this._visibilityChanged) return;
+        const I = this._instanceInfo, G = this._geometryInfo, out = indirect.image.data, bytes = geometry.index.array.BYTES_PER_ELEMENT;
+        at = new Array(G.length).fill(0);
+        for (const q of I) if (q.visible && q.active) at[q.geometryIndex]++;
+        let n = 0, m = 0;
+        for (let g = 0; g < at.length; g++) {
+            const k = at[g]; at[g] = n;
+            if (!k) continue;
+            this._mergedDrawStarts[m] = G[g].start * bytes; this._mergedDrawCounts[m] = G[g].count; this._mergedDrawInstanceCounts[m++] = k; n += k;
+        }
+        for (let i = 0; i < I.length; i++) { const q = I[i]; if (q.visible && q.active) out[at[q.geometryIndex]++] = i; }
+        indirect.needsUpdate = true;
+        this._multiDrawCount = n; this._mergedDrawCount = m; this._multiDrawBytesPerElement = bytes; this._visibilityChanged = false;
+    };
+    return bm;
+}
 // a batch's material that fades (its shadow doesn't: only the near models cast one, the far ones' cards take over)
 export function fades(m) {
     if (m.maskNode) return;

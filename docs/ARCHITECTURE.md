@@ -815,8 +815,8 @@ with a chance from the cover (forest or open) and the tier's density, then picks
 kind by that family's table (forest, open, coast, rocks on steep ground). The kinds are the islands' models and nine
 made for 5a-4 (oak, pine, spruce, birch, hedge, acacia, saguaro, dry shrub, sandstone rock: `assets/env/biome/`, from
 `art/scripts/env_biome.py`). `world/biomeflora.js` draws them as `world/flora.js` draws the islands' plants: full
-models within `lod0` (70 m High, 30 m Balanced), decimated models within `mesh` (260 m, 130 m), impostors beyond to
-the tier's prop distance; rocks as models within `rocks`. The pools hold at most 900 near and 3,200 middle instances;
+models within `lod0`, decimated models within `mesh` (170 m and 650 m on Ultra; `OVER` in `src/data/graphics.js`), impostors beyond to
+the tier's prop distance; rocks as models within `rocks`. The pools hold at most 2,400 near and 9,000 middle instances;
 once loaded, each pool is drawn for three frames with one instance of each model shrunk to nothing, so its shaders are
 built before the first forest is met. Until the models and pictures are in (or if they fail), simple coloured shapes
 stand in (cones, rounds, columns, rocks): the procedural fallback, hidden when empty (an empty instanced mesh drawn
@@ -845,9 +845,9 @@ near the waterline, steep, by a strip, past its ends, on its apron (`underClear`
 shaped like streamed tiles' props and draws them in the same pools as the generated land's, in the home frame only.
 (Asking for them loads the streamed plants' models at home too.)
 
-**The far plants' shadows** (High): the models cast shadows only within the tier's lod0; beyond it every plant, island
+**The far plants' shadows** (High): the models cast shadows as far as they are drawn, the decimated one for the near plants too; beyond them every plant, island
 or streamed, casts through a card (`world/flora.js impostorShadowMesh`): a second mesh over the impostors' own instance
-buffers, its impostor's front picture alpha-tested, upright and turned square to the sun, shown from lod0 to the
+buffers, its impostor's front picture alpha-tested, upright and turned square to the sun, shown from the last model to the
 tier's `shadowFar` (by the main camera's distance, `uEye`), thinned as the impostors are; the big islands' tree chunks
 (`world/epicland.js`) have theirs too, one material for all. The card leans back along the sun's rays, behind the crown: upright in
 the plant's middle it cut the plant's own picture into a light half and a dark one; its shadow on the ground is the same. It is on layer 7
@@ -864,7 +864,11 @@ the last quarter (`FADE`) of each distance both are drawn, the coming one let in
 fine noise (it changes every frame under TRAA, which smooths it), overlapping so there is never a hole. The batches share
 their materials, so each instance carries the row of its distances in the alpha of its colour (`ROW`, `fadeColor`). A plant
 in such a stretch is in both pools (band 3), and is put in a pool `SLACK` m before it shows there. The palms' two bands are
-the same model and swap unseen. Only the near models cast shadows, whole.
+the same model and swap unseen. The shadow is the decimated model's from the camera out to the last model, so a crown's own
+shade does not change as it comes near; the near plants are in both pools for it, the decimated one hidden from the eye.
+On Ultra the trees are models to 800 m: seen from above, a picture that stands upright is a flat cut-out, and it used to
+start 260 m off, under the aircraft. The low plants (`LOW`: bushes, ferns) end at `LOW_REACH` of that. `grouped` puts a batch's
+instances in order of shape, so three.js draws all of one kind with one command instead of one for nearly every tree.
 
 ## Ground cover
 
@@ -890,9 +894,10 @@ count only in the home frame (`land` keeps their home-frame numbers far from hom
 
 **Drawn.** Each clump is 28 floats (`cover.js STRIDE`: place and turn, height, width, lean, head size, the blades' foot,
 tip and head colours, a rank and a phase, the ground's colour under it and how much the clump takes of it, a tint) in
-one interleaved instanced buffer per mesh, refilled when the cells change or the camera moves 6 m. Each mesh is two (a slot): the one in
-front is drawn while the one behind is filled, 2,200 clumps a frame, each slice sent as it is made, and they change places when it is
-all there (`startFill`, `stepFill`); all at once only in a new frame of the origin or after a jump. A kind that names a
+one interleaved instanced buffer per mesh, refilled when the cells change or the camera moves 6 m (in flight, 6% of the radius). Each mesh is two (a slot): the one in
+front is drawn while the one behind is filled, an eighteenth of the tier's `max` a frame, each slice sent as it is made, and they change places when it is
+all there (`startFill`, `stepFill`). Where more clumps are asked for than `max`, all of them are thinned alike and drawn wider
+(`uAll`), so the grass never stops in a line; all at once only in a new frame of the origin or after a jump. A kind that names a
 model (`grass_meadow`, `grass_tall`, `grass_dry`, `reeds_cattail`, the flowers, `clover_patch`, `flower_heather`,
 `fern_moss`: assets/env/vegetation/) is drawn as that model once it has loaded, one instanced mesh for its full version
 (LOD0) in the cells within the tier's `lod0` and one for its decimated one beyond; the clumps share each material's
@@ -1098,7 +1103,7 @@ The streamed ground casts on High (`src/data/terrain.js` `shadows`), into all fo
 nowhere at 250 m. Pushed down where it is under the sea so the shallows over it stay lit. The two far cascades are drawn
 by turns, one each frame. On Balanced, one map in a 110 m box that
 follows the aircraft, snapped to whole texels in the light's frame (`placeSunShadow`), 1024². What casts is as before:
-the aircraft, buildings and props out to the cascades' end (220 m on Low; the smallest, under 0.6 m, not at all), and plants as models within the tier's `lod0` (`src/data/biomes.js`,
+the aircraft, buildings and props out to the cascades' end (220 m on Low; the smallest, under 0.6 m, not at all), and plants as far as they are models (`src/data/biomes.js`,
 `src/data/scenery.js`); beyond the models, the plants cast through cards of their impostors turned to the sun,
 into the three far cascades only (layer 7, `world/flora.js`).
 

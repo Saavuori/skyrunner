@@ -5,7 +5,7 @@ import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
-import { FL, NO_LOD1, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, uShadowNear } from "./flora.js";
+import { FL, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, reachKind } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
 import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
@@ -408,7 +408,7 @@ function woodsMaterial(V) {
     m.hazeNode = tallHaze; dull(m, 0.12);
     V.woods = m;
     // their shadows, far beyond where the near models' end: without them a wood had shade only once you were in it
-    V.woodShade = impostorShadowMaterial(FL.imp.arr, { near: uShadowNear, density: V.wu.density, thin: V.wu.thin });
+    V.woodShade = impostorShadowMaterial(FL.imp.arr, { mesh: V.wu.mesh, whole: V.wu.whole, density: V.wu.density, thin: V.wu.thin });
     return m;
 }
 // No two hillsides the same green: some stands yellower and paler, some deep and blue; and crown by crown: here a dark one,
@@ -460,7 +460,7 @@ function chunkIn(V, c, r) {
         plantColour(r.kind[i], r.tint[i], L, i * 4, standGreen(r.x[i], r.z[i], r.tint[i]));
         r.x[i] += X; r.z[i] += Z;
         P[i * 4] = r.x[i]; P[i * 4 + 1] = r.y[i]; P[i * 4 + 2] = r.z[i]; P[i * 4 + 3] = size[r.kind[i]] * r.s[i];
-        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i]; K[i] = NO_LOD1[r.kind[i]] ? 1 : 0;
+        Q[i * 4] = r.kind[i]; Q[i * 4 + 1] = r.yaw[i]; Q[i * 4 + 2] = r.tint[i]; Q[i * 4 + 3] = r.keep[i]; K[i] = reachKind(r.kind[i]);
         if (r.y[i] < lo) lo = r.y[i]; if (r.y[i] > hi) hi = r.y[i];
     }
     if (r.under) for (let i = 0; i < r.under.x.length; i++) { r.under.x[i] += X; r.under.z[i] += Z; }
