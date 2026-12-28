@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { cameraPosition, cameraViewMatrix, clamp, dot, exp, float, max, mix, normalize, positionWorld, pow, smoothstep, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
-import { fogDensity, skyUniforms, srgbOut } from "../render/sky.js";
+import { hazeOf, skyUniforms, srgbOut } from "../render/sky.js";
 import { noiseTex, seaU } from "../render/sea.js";
 
 // ---------- the skin of what lives in the sea ----------
@@ -37,7 +37,7 @@ export function deepSkin(m, own, Nv, sea) {
     const to = dot(Nv, normalize(cameraViewMatrix.mul(vec4(V, 0)).xyz)).clamp(0, 1).toVar(), air = smoothstep(8, 22, dist).toVar(), skin = mix(own, own.mul(0.5).add(vec3(0.07, 0.088, 0.104)), air);
     const pale = air.mul(exp(way.mul(-0.2))).mul(5).add(1.2).mul(mix(float(0.42), float(1), smoothstep(0.15, 0.65, to)));
     const seen = skin.mul(through(way.add(d))).mul(light).mul(pale), c = mix(water.mul(0.7), seen.add(water.mul(0.25)), exp(way.mul(-0.16)));
-    const low = pow(max(V.y, 0).oneMinus(), 4), fog = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate());
+    const low = pow(max(V.y, 0).oneMinus(), 4), fog = hazeOf(dist).oneMinus();
     // its outline softens the more water is over it
     const soft = mix(float(1), smoothstep(0, 0.6, to), way.div(7).add(0.1).clamp(0, 1));
     m.colorNode = c;

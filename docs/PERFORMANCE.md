@@ -1046,6 +1046,10 @@ What did it: the ground cover filled and sent a slice a frame (it was 8 to 10 ms
 
 What is left is even: about 12 ms of the processor and as much of the graphics card on Ultra. Most of the processor's is three.js going through the objects of each pass (8 to 9 ms). One frame in twenty still takes about 30 ms.
 
+## Bare mountains and real air (28 December 2026)
+
+1920 × 1080, *Ultra*, one run each, before → after (milliseconds of the graphics card): climbout 5.25 → 5.26, low-sea 5.6 → 5.9, isle-sea 3.85 → 3.83, blank-mouth 6.16 → 6.23, isle-canyon 5.72 → 5.74. The haze is a few sums more in every material; within what runs differ by.
+
 ## Lagoons and the darker sea (28 December 2026)
 
 3440 × 1440, *Ultra*, one run each, before → after (milliseconds of the graphics card): climbout 10.5 → 10.9, low-sea 11.3 → 11.5, isle-sea 7.8 → 8.0. Frames a second in low-sea 83 → 82, isle-sea 111 → 107 (within what runs differ by).

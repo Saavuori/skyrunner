@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import { draw } from "./tier.js";
-import { fogDensity, hazeColor } from "./sky.js";
+import { hazeColor, hazeOf } from "./sky.js";
 import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 
 // ---------- volumetric clouds: the cumulus raymarched through their cover map and a 3D noise ----------
@@ -214,7 +214,7 @@ class CloudsNode extends THREE.Node {
                             const Lc = sunL.add(amb);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
-                            const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).mul(VC.air * VC.air).negate()).oneMinus();
+                            const f = hazeOf(t.mul(VC.air));
                             const shown = mix(Lc.mul(VC.gain), haze, f);
                             const a = exp(sig.mul(dt).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));

@@ -20,12 +20,13 @@ export const PARTS = ["shadows", "trees", "grass"];
 //   sister    the parked aircraft beside the strip; rain: the share of the drops
 //   gi        light that bounces off the surfaces round it, and thin contact shadows; giSlices: how finely looked for
 //   scale     the share of the screen's pixels drawn, each way: the temporal anti-aliasing makes up the rest
+//   air       the haze of real air (AIR), else the plain fog
 //   aa, ao, bloom, lens, clouds   the effects after the scene is drawn (render/post.js)
 export const DRAW = {
-    low: { pixels: 1.3, shadow: 1024, shadowFar: 2500, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false, gi: false, giSlices: 1, scale: 1, cloudDiv: 2 },
-    medium: { pixels: 1.25, shadow: 1024, shadowFar: 2500, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, aa: "traa", ao: false, bloom: true, lens: true, clouds: true, gi: false, giSlices: 1, scale: 0.75, cloudDiv: 2 },
-    high: { pixels: 2, shadow: 2048, shadowFar: 3500, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 1, scale: 0.85, cloudDiv: 2 },
-    ultra: { pixels: 2, shadow: 4096, shadowFar: 5000, cascades: true, waves: true, puffs: true, walk: 40, march: 420, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 2, scale: 0.9, cloudDiv: 1.6 },
+    low: { pixels: 1.3, shadow: 1024, shadowFar: 2500, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, air: false, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false, gi: false, giSlices: 1, scale: 1, cloudDiv: 2 },
+    medium: { pixels: 1.25, shadow: 1024, shadowFar: 2500, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, air: true, aa: "traa", ao: false, bloom: true, lens: true, clouds: true, gi: false, giSlices: 1, scale: 0.75, cloudDiv: 2 },
+    high: { pixels: 2, shadow: 2048, shadowFar: 3500, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, air: true, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 1, scale: 0.85, cloudDiv: 2 },
+    ultra: { pixels: 2, shadow: 4096, shadowFar: 5000, cascades: true, waves: true, puffs: true, walk: 40, march: 420, sister: true, rain: 1, air: true, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 2, scale: 0.9, cloudDiv: 1.6 },
 };
 
 export const OVER = {
@@ -72,6 +73,11 @@ export const SEALOOK = {
     deep: [1.1, 0.56, 0.47], sky: [0.55, 0.84], swell: [0.3, 250, 2200],
     lagoon: { size: 28000, map: 1024, move: 2500, every: 2, land: 0.2, width: [130, 640], vary: 2600, bare: -0.22, shelf: 0.4, passes: 1100, pass: 0.14, warm: [0.5, 0.62], lee: [150, 400, 900, 1800, 3500] },
 };
+
+// The haze as real air has it (render/sky.js hazeOf): what a thing d away loses is 1 - exp(-(near × d + far × d²)), d in lengths of the
+// weather's haze (10 km in fair weather). The first part takes the contrast from a hill three kilometres off, the second hides
+// the land's edge as the plain fog does. tint: how fast the red, green and blue go: a far dark slope turns blue first
+export const AIR = { near: 0.5, far: 0.6, tint: [0.95, 1, 1.12] };
 
 // The frame rates the player can aim for (0: the screen's own), and the one a new game has
 export const FPS = [30, 60, 120, 0], FPS_DEFAULT = 60;

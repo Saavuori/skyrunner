@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, dot, exp, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, uniform, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { SUN, lin, scene } from "../render/graphics.js";
-import { SHADOWS, fogDensity, hemi, sun } from "../render/sky.js";
+import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
@@ -92,15 +92,14 @@ function pumpHere() {
 // ---------- the haze over something tall ----------
 // The haze lies low, so a mountain's top stands out of it: the haze between the eye and a point is thinned by how much of
 // the way is above it (the mean, up the line of sight, of the thinning the weather gives a camera that high)
-const HZ0 = 120, HZ = 420;
+const HZ0 = 120, HZ = 1100;
 export const tallHaze = (() => {
     const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
     const lo = min(yc, yp), hi = max(yc, yp), here = float(1).div(max(yc.sub(300), 0).div(700).add(1));
     // (level with the eye the mean is the thinning at that height: 1 there drew a bright line across the mountains, 8 m tall)
     const level = float(1).div(max(hi.add(lo).mul(0.5).sub(HZ0), 0).div(HZ).add(1));
     const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), level).div(here).min(1);
-    const d = positionView.z.mul(fogDensity).mul(m);
-    return exp(d.mul(d).negate()).oneMinus();
+    return hazeOf(positionView.z.negate().mul(m));
 })();
 
 // A rough surface seen against the light: three.js has any material mirror all of the light at a grazing angle, which put a

@@ -3,7 +3,7 @@ import { clamp, rng } from "../util.js";
 import { save } from "../progress.js";
 import { islandOf } from "./islands.js";
 import { SKY, SUN, camera, canvas, canvasTex, scene } from "../render/graphics.js";
-import { asLight, cloudNoiseTex, fogDensity, hazeColor, lightU, skyUniforms } from "../render/sky.js";
+import { asLight, cloudNoiseTex, hazeColor, hazeOf, lightU, skyUniforms } from "../render/sky.js";
 import { paintedLight } from "../render/tone.js";
 import { abs, attribute, cameraPosition, float, max, min, sqrt, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { noiseTex } from "../render/sea.js";
@@ -92,7 +92,7 @@ function cloudMaterial(dark) {
     const vUv = varying(vec2(cr.mul(aCorner.x).sub(sr.mul(aCorner.y)), sr.mul(aCorner.x).add(cr.mul(aCorner.y))).add(0.5)), vTile = varying(tileO);
     const vCS = varying(vec2(cr, sr));
     const vQ = varying(aCorner.mul(2)), vShade = varying(attribute("aShade", "float")), vY = varying(positionGeometry.y.add(aCorner.y.mul(aSize)));
-    const vFog = varying(exp(fogDensity.mul(fogDensity).mul(d).mul(d).negate()).oneMinus());
+    const vFog = varying(hazeOf(d));
     const vDir = varying(cameraWorldMatrix.mul(vec4(mv.xyz, 0)).xyz), vFade = varying(smoothstep(aSize.mul(0.3), aSize.mul(1.3), d));
     // (the turned quad's corners reach past the puff's own tile: held to its edge, which is empty)
     const t = texture(puffAtlasTex, vUv.clamp(0.01, 0.99).mul(0.5).add(vTile));
@@ -204,7 +204,7 @@ export const deck = (() => {
     const under = CL.uAmbC.mul(mix(1.0, 0.55, dens)).mul(0.9), over = CL.uTop.mul(0.8).add(CL.uAmbC.mul(0.3)).mul(mix(0.82, 1, dens));
     const fwd = pow(max(dot(V, CL.uL), 0), 6).mul(dens.oneMinus()).mul(0.5);
     // (the haze over the sheet is thinner from above it: the air between is the thin air up high)
-    const dist = length(P.xz.sub(cameraPosition.xz)), fog = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).mul(below.select(float(0.5), float(0.12))).negate()).oneMinus();
+    const dist = length(P.xz.sub(cameraPosition.xz)), fog = hazeOf(dist.mul(below.select(float(0.71), float(0.35))));
     const col = mix(over, under.add(CL.uSunC.mul(fwd)), below.select(float(1), float(0)));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
     asLight(m).colorNode = mix(paintedLight(min(col, 1.1)).mul(1.3), hazeColor(V), fog.mul(0.85));
@@ -274,7 +274,7 @@ const CELL_CLOUDS = [1, 2, 4, 5, 7, 8, 10, 11];
 export const shaftMat = (() => {
     const uTime = uniform(0), uLight = uniform(1), U = uv();
     const vN = varying(normalize(modelWorldMatrix.mul(vec4(positionGeometry.x, 0, positionGeometry.z, 0)).xyz));
-    const d = positionView.z.negate(), vFog = varying(exp(fogDensity.mul(fogDensity).mul(d).mul(d).negate()).oneMinus());
+    const d = positionView.z.negate(), vFog = varying(hazeOf(d));
     const V = normalize(cameraPosition.sub(positionWorld));
     const face = abs(dot(vN, V)), streak = texture(noiseTex, vec2(U.x.mul(9), U.y.mul(0.35).add(uTime.mul(0.6)))).r;
     const a = pow(face, 0.7).mul(0.6).mul(smoothstep(1, 0.5, U.y)).mul(streak.mul(0.5).add(0.5));

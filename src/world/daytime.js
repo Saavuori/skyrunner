@@ -5,7 +5,7 @@ import { groundAt } from "./jobs.js";
 import { DAYLIGHT } from "../data/light.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
 import { CURVE } from "../data/terrain.js";
-import { MOON, SKYLIGHT, adaptTo, skyBounce, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
+import { MOON, SKYLIGHT, airFrame, adaptTo, skyBounce, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
 import { transmittance } from "../render/atmosphere.js";
 import { attribute, max, positionView, screenDPR, texture, uniform, uv } from "three/tsl";
 import { seaU } from "../render/sea.js";
@@ -163,7 +163,7 @@ export function weatherFrame(dt, tt) {
     // inside a cloud (or the stratus layer) the haze closes in to a hundred metres or so, in the cloud's own colour
     fogDensity.value = Math.max(d * DAYLIGHT.haze, cloudFrame(dt, tt, wvx, wvz) * 0.014);
     // the sky being worked out over a few frames (render/sky.js)
-    skyFrame();
+    skyFrame(); airFrame();
     rain.visible = k > 0.02; rainMat.uniforms.uK.value = k;
     if (rain.visible) {
         rainMat.uniforms.uCam.value.copy(camera.position); rainMat.uniforms.uTime.value = tt;
