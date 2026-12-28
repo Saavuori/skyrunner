@@ -332,6 +332,9 @@ function tuneCascades(csm) {
         if (c.layers.mask === 1) c.layers.enable(LAYER.none);
         // only the nearest is drawn every frame (cascadeFrame)
         l.shadow.autoUpdate = i < 1;
+        // (a map that is kept keeps its place: three.js moves the matrix it is read through every frame, drawn or not
+        // (lightShadowMatrix), and the shadows of a kept map then lay beside what cast them, and flickered)
+        if (!l.shadow.stays) { l.shadow.stays = true; const own = l.shadow.updateMatrices; l.shadow.updateMatrices = function (light) { if (this.autoUpdate || this.needsUpdate) own.call(this, light); }; }
     });
 }
 // on (from Medium up) or off (Low), with maps of the size the sun's shadow has now: the materials that receive the sun's shadow are rebuilt for the change
@@ -348,18 +351,20 @@ export function setCascades(on, far = 2500) {
     scene.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true; });
 }
 // the cascades follow the camera's field of view and shape (each frame: cheap when nothing changed)
-export function cascadeFrame(cam) {
+export function cascadeFrame(cam, low = false) {
     const csm = SHADOWS.csm;
     if (!csm || !csm.camera) return;
     const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}|${SHADOWS.terrainIn}`;
     if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
-    // the others by turns, one a frame: the second every other frame, those beyond it every fourth. And at once any whose map
-    // no longer holds all of its slice of the view (a fast turn, the camera put somewhere else), so none is ever missing
+    // The others by turns. low: the aircraft's own shadow falls in the second's slice, so that one is drawn every frame too (at
+    // every other its shadow went in jerks), and the two beyond every other. Higher up: the third every other frame, the second and
+    // the last every fourth. And at once any whose map no longer holds all of its slice of the view (a fast turn, the camera put somewhere else), so none is ever missing
     cam.updateMatrixWorld();
-    SHADOWS.turn = (SHADOWS.turn + 1) % ORDER.length; SHADOWS.forced = 0;
-    csm.lights.forEach((l, i) => { if (i && !l.shadow.needsUpdate && (ORDER[SHADOWS.turn] === i || !holds(csm, i, cam))) { if (ORDER[SHADOWS.turn] !== i) SHADOWS.forced++; l.shadow.needsUpdate = true; } });
+    SHADOWS.turn = (SHADOWS.turn + 1) % 4; SHADOWS.forced = 0;
+    const turn = (low ? LOW_TURNS : TURNS)[SHADOWS.turn];
+    csm.lights.forEach((l, i) => { if (!i || l.shadow.needsUpdate) return; const due = i === turn || (low && i === 1); if (due || !holds(csm, i, cam)) { if (!due) SHADOWS.forced++; l.shadow.needsUpdate = true; } });
 }
-const ORDER = [1, 2, 1, 3], _vc = new V3();
+const LOW_TURNS = [2, 3, 2, 3], TURNS = [2, 1, 2, 3], _vc = new V3();
 // does cascade i's map, as it was last drawn, cover its slice of the view now, the parts that fade into its neighbours included?
 function holds(csm, i, cam) {
     const m = csm.lights[i].shadow.matrix, F = csm.frustums[i].vertices, near = (csm.breaks[i - 1] || 0), far = csm.breaks[i];
