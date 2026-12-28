@@ -339,6 +339,7 @@ Balanced draws the test area with the small scans
 Balanced fetches the small ground textures
 on Balanced too the impostors look like their models, morning and evening
 without the scenery files the procedural islands stay
+a game opened on the dinosaur island asks for its trees
 models load on WebGL2 (Draco, meshopt, KTX2, WebP)
 the loading screen gives up on late and broken files
 the game's own manifest loads
