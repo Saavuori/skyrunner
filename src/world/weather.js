@@ -168,7 +168,7 @@ export function placeCloud(c, px, pz, far) {
 // The ground under the clouds (world/jobs.js groundAt, set by main.js): over high ground they rise with it
 // (data/weather.js CUMULUS), so their bases never sit in a hillside
 let cloudGround = null;
-export function setCloudGround(f) { cloudGround = f; }
+export function setCloudGround(f) { cloudGround = f; CF.ground = f; }
 const LIFT = { next: 0 };
 // how far a cloud must rise (m) to clear the highest ground under its middle and its edges
 function liftFor(c, y0) {
@@ -246,6 +246,7 @@ export function cloudFrame(dt, tt, wvx, wvz) {
         FL.length++;
     }
     FL.list.length = 0; for (let i = 0; i < FL.length; i++) FL.list.push(FL.pool[i]);
+    CF.fill = CF.vol ? Math.min(1, 0.52 * (wx.cover || 1)) : 0;
     cloudFieldFrame(FL.list, camera.position.x, camera.position.z, wx.drift.x * dt, wx.drift.z * dt, dt);
     cloudMat.visible = cloudMatDark.visible = !solidCloudFrame(clouds, CF.vol, cloudMatDark) && !CF.vol;
     const k = inCloud(camera.position);

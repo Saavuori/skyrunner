@@ -18,7 +18,7 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
 // (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
-export const VC = { steps: 180, light: 6, div: 2, eat: 0.42, sigma: 0.085, scale: 950, detail: 110, blend: 0.85, maxDist: 9000, gain: 1.05 };
+export const VC = { steps: 180, light: 6, div: 2, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -117,7 +117,7 @@ class CloudsNode extends THREE.Node {
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
             // (thin at first and denser inwards; the cover's ragged rim makes no scraps of its own)
-            let d = clamp(n.sub(shape.oneMinus()).div(max(shape, 0.05)), 0, 1).mul(smoothstep(0.1, 0.38, shape)).mul(1.6).min(1);
+            let d = clamp(n.sub(shape.oneMinus()).div(max(shape, 0.05)), 0, 1).mul(smoothstep(0.08, 0.5, shape)).mul(1.35).min(1);
             if (!cheap) {
                 const fine = fb(texture3D(noise, qd.div(VC.detail)));
                 // (a cell of the fine noise is detail / 64 m: it shows while a pixel spans less than two of them)
@@ -183,7 +183,7 @@ class CloudsNode extends THREE.Node {
                     // two paces: long strides through clear air (longer still where the map has no cloud), and where
                     // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
                     // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
-                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 14), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 45), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
                     const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
                     If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
                     If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
@@ -213,7 +213,8 @@ class CloudsNode extends THREE.Node {
                             const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
                             const Lc = sunL.add(amb);
                             // this sample's light: hazed by the air in front of it, as the world is
-                            const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).negate()).oneMinus();
+                            // (thinner than the haze low down: most of the way is through the clearer air up there)
+                            const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).mul(VC.air * VC.air).negate()).oneMinus();
                             const shown = mix(Lc.mul(VC.gain), haze, f);
                             const a = exp(sig.mul(dt).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));

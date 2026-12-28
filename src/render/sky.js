@@ -142,7 +142,7 @@ export const cloudShade = Fn(([P]) => {
     const m = texture(cloudMap, d.div(cfU.uSize).add(0.5));
     const wob = cloudNoise(q.div(70)).mul(0.5).add(cloudNoise(q.div(23).add(9)).mul(0.25)).add(0.25);
     const c = smoothstep(0.1, 0.5, m.r.mul(wob.mul(0.7).add(0.55))).mul(smoothstep(0.01, 0.04, m.g));
-    return c.mul(smoothstep(-30, 0, P.y)).mul(smoothstep(0.03, 0.09, U.uSun.y)).mul(smoothstep(7800, 6800, max(abs(d.x), abs(d.y))));
+    return c.mul(smoothstep(-30, 0, P.y)).mul(smoothstep(0.03, 0.09, U.uSun.y)).mul(smoothstep(cfU.uSize.mul(0.487), cfU.uSize.mul(0.425), max(abs(d.x), abs(d.y))));
 });
 // ---------- the output stage ----------
 // What every material ends with. The scene is drawn into the post chain's texture (render/post.js) in linear light,
@@ -190,6 +190,12 @@ export const cloudNoiseTex = (() => {
     const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
 })();
+const cirrusTex = (() => {
+    const N = 512, v = tileNoise(N, [[4, 1], [8, 0.6], [16, 0.4], [32, 0.26], [64, 0.16]], 977), d = new Uint8Array(N * N * 4);
+    for (let i = 0; i < N * N; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = Math.round(v[i] * 255); d[i * 4 + 3] = 255; }
+    const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+    return t;
+})();
 const hash3 = p => fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
 // env: the sky as the surfaces' light and mirror: without the sun (the sun's own light shines on everything already),
 // and below the horizon the light that comes back off the ground and the sea (uBounce)
@@ -201,10 +207,15 @@ function skyMaterial(env) {
     const s = dot(d, U.uSun);
     // cirrus, lit by the sun (brighter looking towards it) and the sky's own light from below
     If(U.uCirrus.greaterThan(0.001).and(d.y.greaterThan(0.005)), () => {
-        const p = d.xz.div(d.y.add(0.04)).mul(0.22).add(U.uCirrusOff);
-        const n1 = texture(cloudNoiseTex, p.mul(vec2(0.18, 0.9))).r, n2 = texture(cloudNoiseTex, p.mul(vec2(0.7, 2.6)).add(0.37)).r;
-        const n = n1.mul(0.75).add(n2.mul(0.25));
-        const k = smoothstep(float(0.98).sub(U.uCirrus.mul(0.38)), 1.05, n).mul(smoothstep(0.005, 0.12, d.y)).mul(0.85);
+        const p = d.xz.div(d.y.add(0.07)).mul(0.22).add(U.uCirrusOff).toVar();
+        // (ice falling through the wind: threads drawn out along it, hooked and combed by slow swirls, in sheets with clear
+        // sky between; and finer than any one thread, a veil)
+        const at = (q, s, o) => texture(cirrusTex, q.mul(s).add(o)).r;
+        const w = vec2(at(p, 0.21, 0.1), at(p, 0.21, 0.6)).sub(0.5).toVar(), q = p.add(w.mul(0.42)).toVar(), a = float(0.5).add(w.x.mul(0.5)), run = vec2(q.x.mul(a.cos()).add(q.y.mul(a.sin())), q.y.mul(a.cos()).sub(q.x.mul(a.sin()))).toVar();
+        const sheet = at(p.add(w), 0.13, 0.3).mul(0.6).add(at(run, vec2(0.12, 0.4), 0.8).mul(0.4)), n1 = at(run, vec2(0.22, 1.5), 0), n2 = at(run, vec2(0.6, 4.1), 0.37).toVar(), n3 = at(run, vec2(1.7, 11), 0.71);
+        const n = n1.mul(0.5).add(n2.mul(0.32)).add(n3.mul(0.18));
+        const there = smoothstep(float(0.6).sub(U.uCirrus.mul(0.32)), float(0.88).sub(U.uCirrus.mul(0.26)), sheet);
+        const k = there.mul(smoothstep(0.3, 0.8, n).mul(0.72).add(0.1)).mul(smoothstep(0.01, 0.16, d.y)).mul(0.8);
         const lit = mix(U.uCirrusShade, U.uCirrusLit, smoothstep(0.35, 0.85, n2)).add(U.uCirrusLit.mul(pow(max(s, 0), 12).mul(0.8)));
         c.assign(mix(c, lit, k));
     });

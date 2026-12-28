@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { uniform } from "three/tsl";
 import { SUN } from "./graphics.js";
+import { draw } from "./tier.js";
 
 // ---------- the cloud field: where the cumulus are, shared by every way of drawing them ----------
 // The cumulus are placed as they always were (world/weather.js: thirty clouds from a seeded stream, drifting with the
@@ -16,10 +17,10 @@ import { SUN } from "./graphics.js";
 // volumetric clouds are carved from.
 export const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new THREE.Color(1, 1, 1)), uAmbC: uniform(new THREE.Color(0.62, 0.7, 0.82)), uL: uniform(SUN), uDark: uniform(1), uWarm: uniform(0) };
 
-const N = 256;
+const WIDE = draw().clouds, N = WIDE ? 512 : 256;
 // size: the square's side (m); at: its middle when it was drawn; shift: how far the clouds have drifted since;
 // base, top: the layer's lowest base and highest top (m), for the raymarch's slab; every: frames between redraws
-export const CF = { N, size: 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: 20, dirty: true,
+export const CF = { N, size: WIDE ? 32000 : 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: WIDE ? 60 : 20, fill: 0, air: [0, 0], ground: null, dirty: true,
     cov: new Float32Array(N * N), hgt: new Float32Array(N * N), lift: new Float32Array(N * N), dark: new Float32Array(N * N) };
 const data = new Uint8Array(N * N * 4);
 export const cloudMap = new THREE.DataTexture(data, N, N);
@@ -36,6 +37,43 @@ const RISE = 1.8;
 // uWind: how far the air aloft has carried the clouds' fine shape (m, wrapped), for the noise
 export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size), uBase: uniform(650), uTop: uniform(1200), uMid: uniform(800), uWind: uniform(new THREE.Vector3()) };
 
+// The sky between the thirty clouds, and out to the horizon: small fair-weather cumulus, a few to every two kilometres of
+// air, from a hash of their place in it, so they drift with the rest and are the same when they come back into view. They
+// are only drawn (and cast shadows): the rising air is under the thirty. CF.fill: how many there are (0 to 1)
+const CELL = 1900, SMALL = new Map();
+function smallClouds(list, cx, cz, half) {
+    const out = [], base = list.reduce((s, c) => s + c.y, 0) / list.length, [ax, az] = CF.air;
+    const i0 = Math.floor((cx - ax - half) / CELL), i1 = Math.ceil((cx - ax + half) / CELL), j0 = Math.floor((cz - az - half) / CELL), j1 = Math.ceil((cz - az + half) / CELL);
+    if (SMALL.size > 4000) SMALL.clear();
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const key = i * 100003 + j;
+        let cell = SMALL.get(key);
+        if (!cell) {
+            const r = rngF(Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x5eed), n = 3;
+            cell = [];
+            // (they come in streets and gatherings, with clear air between)
+            const thick = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3 * Math.sin(j * 0.6)) * Math.cos(j * 0.7 + i * 0.25);
+            for (let k = 0; k < n; k++) {
+                const big = r() ** 3, W = 130 + 620 * big, puffs = [], m = 4 + Math.floor(5 * r() + 9 * big), turn = r() * 6.283, at = [r() * CELL, r() * CELL], want = r() / (0.25 + 1.15 * thick), low = (r() - 0.5) * 90;
+                for (let q = 0; q < m; q++) {
+                    const a = (r() - 0.5) * W, b = (r() - 0.5) * W * 0.55, edge = Math.max(0, 1 - Math.hypot(a, b * 1.6) / W * 1.7), s = (50 + W * 0.3 * (0.5 + r())) * (0.5 + 0.7 * edge);
+                    puffs.push([a * Math.cos(turn) - b * Math.sin(turn), s * 0.2 + r() * W * 0.36 * edge, a * Math.sin(turn) + b * Math.cos(turn), s]);
+                }
+                cell.push({ at, want, low, c: { x: 0, y: 0, z: 0, sy: 1, k: 1, dark: 0, puffs } });
+            }
+            SMALL.set(key, cell);
+        }
+        for (const { at, want, low, c } of cell) {
+            if (want > CF.fill) continue;
+            c.x = i * CELL + at[0] + ax; c.z = j * CELL + at[1] + az; c.y = base + low;
+            // (clear of the hills, as the others are)
+            if (CF.ground) { const g = CF.ground(c.x, c.z); if (g > 60) c.y = Math.max(c.y, g + 450); }
+            out.push(c);
+        }
+    }
+    return out;
+}
+
 // draws the map from the clouds: list of { x, y, z, sy (vertical stretch), k (how far each puff spreads), dark, puffs: [[x, y, z, size], …] }
 // round (cx, cz)
 export function drawCloudField(list, cx, cz) {
@@ -43,12 +81,13 @@ export function drawCloudField(list, cx, cz) {
     CF.at.set(Math.round(cx / 250) * 250, Math.round(cz / 250) * 250); CF.shift.set(0, 0);
     cov.fill(0); hgt.fill(0); lift.fill(0); dark.fill(0);
     let lo = Infinity, hi = -Infinity, n = 0;
+    list = list.concat(CF.fill > 0 && list.length ? smallClouds(list, cx, cz, half) : []);
     for (const c of list) lo = Math.min(lo, c.y);
     if (!Number.isFinite(lo)) lo = 650;
     const x0 = CF.at.x - half, z0 = CF.at.y - half;
     for (const c of list) {
         for (const [px, py, pz, s] of c.puffs) {
-            const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * RISE, r2 = r * r;
+            const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * (WIDE ? 1.5 : RISE), r2 = r * r;
             const i0 = Math.max(0, Math.floor((wx - r - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + r - x0) / t));
             const j0 = Math.max(0, Math.floor((wz - r - z0) / t)), j1 = Math.min(N - 1, Math.ceil((wz + r - z0) / t));
             for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -57,7 +96,7 @@ export function drawCloudField(list, cx, cz) {
                 const f = 1 - d2, k = j * N + i, v = f * f * (3 - 2 * f);
                 // puffs add up (two overlapping are more cloud than one), their tops domed
                 cov[k] = 1 - (1 - cov[k]) * (1 - v * 0.85);
-                const h = top * Math.sqrt(f);
+                const h = top * (WIDE ? Math.pow(f, 0.75) : Math.sqrt(f));
                 if (h > hgt[k]) { hgt[k] = h; lift[k] = c.y - lo; }
                 if (c.y + h > hi) hi = c.y + h;
                 if (c.dark > dark[k]) dark[k] = c.dark * Math.min(1, v * 3);
@@ -77,7 +116,7 @@ export function drawCloudField(list, cx, cz) {
 // each frame: the clouds drift (dx, dz m) and the fine shape with them; the map is drawn again every few frames, or
 // at once when asked (a cloud was placed anew, the weather or the frame changed)
 export function cloudFieldFrame(list, cx, cz, dx, dz, dt) {
-    CF.shift.x += dx; CF.shift.y += dz; CF.frames++;
+    CF.shift.x += dx; CF.shift.y += dz; CF.air[0] += dx; CF.air[1] += dz; CF.frames++;
     const W = cfU.uWind.value, P = 3200;
     W.x = (W.x + dx) % P; W.z = (W.z + dz) % P; W.y = (W.y - dt * 0.6) % P;   // (and slowly churning up)
     if (CF.dirty || CF.frames >= CF.every || Math.abs(cx - CF.at.x - CF.shift.x) > 2500 || Math.abs(cz - CF.at.y - CF.shift.y) > 2500) drawCloudField(list, cx, cz);
