@@ -29,10 +29,11 @@ import * as creatures from "./creatures.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
 import * as sightshapes from "./sightshapes.js";
+import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
 import * as light from "./light.js";
 
-export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics };
+export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -769,7 +770,7 @@ export function validateContent(C = CONTENT) {
         const { SURFACES: SF, TIERS: ST, ISLE_LAYERS, ISLE_TINTS, CLIFFS, LAND_LAYERS, LAND_LOOK, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
         for (const [n, s] of Object.entries(SF)) {
             const w = `surfaces.SURFACES.${n}`;
-            num(`${w}.m`, s.m, 0.3, 40); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, 1); num(`${w}.heightMean`, s.heightMean, 0, 1);
+            num(`${w}.m`, s.m, 0.3, 60); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, (s.big ? 6 : 1)); num(`${w}.heightMean`, s.heightMean, 0, 1);
             // no ground on Earth is darker than charcoal or brighter than fresh snow
             if (!Array.isArray(s.avg) || s.avg.length !== 3) bad(`${w}.avg`, "needs red, green and blue"); else s.avg.forEach((v, i) => num(`${w}.avg[${i}]`, v, 0.02, 0.9));
         }
@@ -792,6 +793,37 @@ export function validateContent(C = CONTENT) {
         num("surfaces.ASPHALT.contrast", ASPHALT.contrast, 0, 5); num("surfaces.ASPHALT.grain", ASPHALT.grain, 0, 8); num("surfaces.ASPHALT.fine", ASPHALT.fine, 0.05, 1); num("surfaces.ASPHALT.near", ASPHALT.near, 5, 500);
         for (const [k, hi] of [["ground", 1], ["least", 1], ["dusk", 20], ["lessBlue", 1], ["goldSun", 2]]) num(`surfaces.SHADE.${k}`, SHADE[k], 0, hi);
         num("surfaces.GRADE.sat", GRADE.sat, 0, 2);
+        // the real look (High and Ultra): the hills' shape, and the big scans with their colours on the islands, the mainland,
+        // the mountain islands and the strips
+        {
+            const { RELIEF, REAL, PLAIN, MOUNTAIN, PAVED } = C.surfaces, rgb = (at, c, top = 2.5) => { if (!Array.isArray(c) || c.length !== 3 || !c.every(v => typeof v === "number" && v >= 0 && v <= top)) bad(at, "a linear colour, three numbers"); };
+            const big = (at, l) => (Array.isArray(l) && l.length ? l : [null]).forEach((n, i) => { if (!SF[n] || !SF[n].big) bad(`${at}.scans[${i}]`, `${n} is not a big scan`); });
+            for (const t of ["high", "balanced"]) num(`surfaces.TIERS.${t}.relief`, ST[t].relief, 0, 20);
+            for (const type of Object.keys(C.islands.TYPES)) {
+                const R = RELIEF[type], at = `surfaces.RELIEF.${type}`; rgb(`surfaces.REAL.rock.${type}`, REAL.rock[type]);
+                if (!R) { bad(at, "missing"); continue; }
+                num(`${at}.full`, R.full, 0, 1); num(`${at}.from`, R.from, R.full, 1); for (const k of ["butt", "high", "bed", "ledge", "block", "out"]) num(`${at}.${k}`, R[k], 0.1, 200);
+            }
+            big("surfaces.REAL", REAL.scans); big("surfaces.PLAIN", PLAIN.scans); big("surfaces.MOUNTAIN", MOUNTAIN.scans);
+            for (const k of ["dark", "rust", "lichen", "moss"]) rgb(`surfaces.REAL.${k}`, REAL[k]); REAL.turf.forEach((c, i) => rgb(`surfaces.REAL.turf[${i}]`, c));
+            for (const k of ["straw", "earth", "bed", "bush", "dryBush", "pavement", "snow", "fell"]) rgb(`surfaces.PLAIN.${k}`, PLAIN[k], 1); PLAIN.trees.forEach((c, i) => rgb(`surfaces.PLAIN.trees[${i}]`, c));
+            num("surfaces.PLAIN.crown", PLAIN.crown, 1, 50); num("surfaces.PLAIN.bushes.size", PLAIN.bushes.size, 0.5, 20); if (!(PLAIN.canopy[1] > PLAIN.canopy[0])) bad("surfaces.PLAIN.canopy", "from, then to, in metres");
+            for (const [k, v] of Object.entries(PLAIN.pale)) num(`surfaces.PLAIN.pale.${k}`, v, 0.1, 1);
+            MOUNTAIN.rock.forEach((c, i) => rgb(`surfaces.MOUNTAIN.rock[${i}]`, c)); for (const k of ["stain", "rust", "lichen", "moss", "fern"]) rgb(`surfaces.MOUNTAIN.${k}`, MOUNTAIN[k]);
+            MOUNTAIN.sizes.forEach((s, i, l) => { if (i && !(s.k > l[i - 1].k && s.to > l[i - 1].to)) bad(`surfaces.MOUNTAIN.sizes[${i}]`, "each larger, and further, than the last"); });
+            for (const k of ["new", "old", "tar", "paint", "rubber", "dust", "weed"]) rgb(`surfaces.PAVED.${k}`, PAVED[k], 1); num("surfaces.PAVED.worn", PAVED.worn, 0, 0.5); num("surfaces.PAVED.patches", PAVED.patches, 0, 1);
+        }
+        // the wear on what is built and flown
+        {
+            const W = C.wear.WEAR; for (const [k, c] of Object.entries(W.colours)) if (c.length !== 3 || !c.every(v => v >= 0 && v <= 1)) bad(`wear.colours.${k}`, "a linear colour, three numbers");
+            for (const [k, v] of Object.entries(W.craft)) num(`wear.craft.${k}`, v, 0, 1);
+            for (const [k, kind] of Object.entries(W.kinds)) if (!W.built[kind]) bad(`wear.kinds.${k}`, `${kind} is not a kind of surface`);
+        }
+        // the sea's small waves
+        C.sea.SEA.small.tiles.forEach((t, i) => { const at = `sea.small.tiles[${i}]`; int(`${at}.per`, t.per, 1, 4096); int(`${at}.n`, t.n, 1, 128); num(`${at}.fan`, t.fan, 0.1, 3.2); num(`${at}.share`, t.share, 0, 1); if (!(t.len[1] > t.len[0] && t.len[0] > 0)) bad(`${at}.len`, "from, then to, in metres"); });
+        // the blades of grass
+        for (const [k, b] of Object.entries(C.groundcover.BLADES)) { const at = `groundcover.BLADES.${k}`; if (!C.groundcover.KINDS[k] && !Object.values(C.groundcover.KINDS).some(q => [q.model, ...(q.models || [])].includes(k))) bad(at, "is not a kind of ground cover, or a model of one"); int(`${at}.near`, b.near, 1, 400); int(`${at}.far`, b.far, 1, b.near); num(`${at}.width`, b.width, 0.0005, 0.05); num(`${at}.tight`, b.tight, 0, 2); num(`${at}.old`, b.old, 0, 1); }
+        for (const t of ["high", "balanced"]) if (typeof C.groundcover.TIERS[t].blades !== "boolean") bad(`groundcover.TIERS.${t}.blades`, "must be true or false");
         for (const [w, l] of [["GRADE.warm", GRADE.warm], ["GRADE.cool", GRADE.cool], ["COVER_TINT", COVER_TINT], ["GRASS_BALANCED", GRASS_BALANCED], ["SOIL_TONE", SOIL_TONE], ["ASPHALT.tint", ASPHALT.tint], ["SHADE.tint", SHADE.tint], ...GRASS_TONES.map((l, i) => [`GRASS_TONES[${i}]`, l]), ...TREE_TINTS.map((l, i) => [`TREE_TINTS[${i}]`, l])]) l.forEach((v, i) => num(`surfaces.${w}[${i}]`, v, 0.2, 2));
     }
     // the authored islands
@@ -969,10 +1001,10 @@ export function validateContent(C = CONTENT) {
             const w = `graphics.DRAW.${t}`, d = D[t]; str(`graphics.NAMES.${t}`, G.NAMES[t]); num(`graphics.AUTO.cost.${t}`, G.AUTO.cost[t], 0.05, 10); num(`graphics.AUTO.work.${t}`, G.AUTO.work[t], 0.05, 10);
             if (!["high", "balanced"].includes(G.BASE[t])) bad(`graphics.BASE.${t}`, "must be high or balanced");
             if (!d || !G.OVER[t]) { bad(w, "missing"); continue; }
-            num(`${w}.pixels`, d.pixels, 1, 3); int(`${w}.walk`, d.walk, 8, 80); int(`${w}.march`, d.march, 40, 400); num(`${w}.rain`, d.rain, 0.1, 1);
+            num(`${w}.pixels`, d.pixels, 1, 3); int(`${w}.walk`, d.walk, 8, 80); int(`${w}.march`, d.march, 40, 600); int(`${w}.giSlices`, d.giSlices, 1, 4); num(`${w}.scale`, d.scale, 0.5, 1); num(`${w}.cloudDiv`, d.cloudDiv, 1, 4); num(`${w}.rain`, d.rain, 0.1, 1);
             if (![1024, 2048, 4096].includes(d.shadow)) bad(`${w}.shadow`, "must be 1024, 2048 or 4096");
             if (!["traa", "smaa", "fxaa", "off"].includes(d.aa)) bad(`${w}.aa`, "is not a kind of smoothing");
-            for (const k of ["cascades", "waves", "puffs", "sister", "ao", "bloom", "lens", "clouds"]) if (typeof d[k] !== "boolean") bad(`${w}.${k}`, "must be true or false");
+            for (const k of ["cascades", "waves", "puffs", "sister", "ao", "bloom", "lens", "clouds", "gi"]) if (typeof d[k] !== "boolean") bad(`${w}.${k}`, "must be true or false");
             if (below && (d.shadow < D[below].shadow || G.AUTO.cost[t] <= G.AUTO.cost[below])) bad(w, `must not be lighter than ${below}`);
             for (const [k, v] of Object.entries(G.OVER[t])) {
                 const base = tables[k] && tables[k][G.BASE[t]], o = `graphics.OVER.${t}.${k}`;

@@ -1810,7 +1810,7 @@
       "kind": "json",
       "lazy": true,
       "version": 7,
-      "size": 54612
+      "size": 54609
     },
     {
       "id": "env.imp.palm_a",
@@ -3915,7 +3915,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 2,
-      "size": 415540
+      "size": 415544
     },
     {
       "id": "env.imp.tree_giant",
@@ -4090,7 +4090,7 @@
       "kind": "gltf",
       "lazy": true,
       "version": 2,
-      "size": 182412
+      "size": 182416
     },
     {
       "id": "env.imp.tree_vines",

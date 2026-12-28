@@ -1264,10 +1264,10 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 47.398,
-  "quad_height_m": 47.398,
+  "quad_width_m": 46.137,
+  "quad_height_m": 46.137,
   "origin": "bottom centre of each half",
-  "plant_top_m": 46.02,
+  "plant_top_m": 44.8,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
    70.5,
@@ -1283,7 +1283,7 @@
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 47.398,
+  "top_quad_m": 46.137,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_umbrella": {
@@ -1330,10 +1330,10 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 26.266,
-  "quad_height_m": 26.266,
+  "quad_width_m": 26.056,
+  "quad_height_m": 26.056,
   "origin": "bottom centre of each half",
-  "plant_top_m": 25.5,
+  "plant_top_m": 25.3,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
    69.2,
@@ -1349,7 +1349,7 @@
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 26.266,
+  "top_quad_m": 26.056,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_spreading": {
@@ -1462,10 +1462,10 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 28.731,
-  "quad_height_m": 28.731,
+  "quad_width_m": 28.314,
+  "quad_height_m": 28.314,
   "origin": "bottom centre of each half",
-  "plant_top_m": 22.32,
+  "plant_top_m": 22.0,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
    61.5,
@@ -1481,7 +1481,7 @@
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 28.731,
+  "top_quad_m": 28.314,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_vines": {
@@ -1495,10 +1495,10 @@
    "front (left half)",
    "side (right half)"
   ],
-  "quad_width_m": 31.079,
-  "quad_height_m": 31.079,
+  "quad_width_m": 31.003,
+  "quad_height_m": 31.003,
   "origin": "bottom centre of each half",
-  "plant_top_m": 30.17,
+  "plant_top_m": 30.1,
   "colour": "albedo: base colour only, no lighting or occlusion",
   "mean_srgb": [
    59.5,
@@ -1514,7 +1514,7 @@
    "albedo (left half)",
    "normal (right half)"
   ],
-  "top_quad_m": 31.079,
+  "top_quad_m": 31.003,
   "top_origin": "centre of each half = the plant origin; image right +X, image up -Z"
  },
  "tree_stilt": {

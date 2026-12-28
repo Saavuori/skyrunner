@@ -449,7 +449,7 @@ function helpers() {
 // render a frame of the game on this backend
 async function addonCheck() {
     const mods = ["loaders/GLTFLoader.js", "loaders/DRACOLoader.js", "loaders/KTX2Loader.js", "loaders/LUTCubeLoader.js", "libs/meshopt_decoder.module.js", "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js",
-        "tsl/display/GTAONode.js", "tsl/display/BloomNode.js", "tsl/display/TRAANode.js", "tsl/display/FXAANode.js", "tsl/display/SMAANode.js", "tsl/display/OutlineNode.js", "tsl/display/Lut3DNode.js", "tsl/display/DepthOfFieldNode.js", "tsl/display/SSRNode.js"];
+        "tsl/display/GTAONode.js", "tsl/display/BloomNode.js", "tsl/display/TRAANode.js", "tsl/display/FXAANode.js", "tsl/display/SMAANode.js", "tsl/display/OutlineNode.js", "tsl/display/Lut3DNode.js", "tsl/display/DepthOfFieldNode.js", "tsl/display/SSRNode.js", "tsl/display/TAAUNode.js", "tsl/display/SharpenNode.js", "tsl/display/SSGINode.js", "tsl/display/SSSNode.js"];
     const out = { bad: [], n: mods.length, post: {} }, M = {};
     for (const m of mods) { try { M[m] = await import("three/addons/" + m); if (!Object.keys(M[m]).length) out.bad.push(m + ": no exports"); } catch (e) { out.bad.push(m + ": " + e.message); } }
     const THREE = await import("three"), TSL = await import("three/tsl"), g = await import("/src/render/graphics.js");
@@ -2340,6 +2340,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
             "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
+            "blades.js": "the shapes of the blades of grass, drawn only (cover.js, which is checked, places the clumps)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
@@ -2655,6 +2656,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const km = W.coast(500, 900, 165) - 3;
         W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55);
         out.frames = await settle();
+        // (the tree models can come in after the tiles: until then stand-ins are drawn, one draw a shape)
+        for (let i = 0; i < 1200 && !["ready", "failed"].includes(W.info().flora.state); i++) { await step(); await wait(50); }
         // (back where it started: how far it flew meanwhile depends on how fast the tiles came, and lower down there are tree models to draw)
         W.teleport(W.along(km, 165), 600, 165 * Math.PI / 180, 55); await settle();
         const info = W.info(); out.info = { drawn: info.drawn, visible: info.visible, mode: info.mode, mb: info.mb, props: info.props, max: TIERS[info.tier].maxTiles, tier: info.tier };
@@ -3516,7 +3519,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     {
         const man = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "manifest.json"), "utf8")), at = new Map(man.assets.map(a => [a.id, a]));
         const D = await import(url.pathToFileURL(path.join(ROOT, "src", "data", "surfaces.js")).href), credits = fs.readFileSync(path.join(ROOT, "assets", "CREDITS.md"), "utf8");
-        const names = Object.keys(D.SURFACES), lost = names.flatMap(n => ["a", "a_512", "n", "h", "m"].map(m => `env.surf.${n}_${m}`)).filter(id => !at.has(id) || at.get(id).size !== fs.statSync(path.join(ROOT, "assets", at.get(id).path)).size);
+        const names = Object.keys(D.SURFACES), lost = names.flatMap(n => (D.SURFACES[n].big ? ["a", "n", "h", "m"] : ["a", "a_512", "n", "h", "m"]).map(m => `env.surf.${n}_${m}`)).filter(id => !at.has(id) || at.get(id).size !== fs.statSync(path.join(ROOT, "assets", at.get(id).path)).size);
         const uncredited = names.filter(n => !credits.includes("`" + n + "`"));
         const used = [...new Set([...Object.values(D.ISLE_LAYERS).flatMap(t => Object.values(t).map(l => l[0])), ...D.LAND_LAYERS.map(l => l.scan).filter(Boolean), ...Object.values(D.STRIP_LAYERS), ...Object.values(D.BARKS)])], phone = used.reduce((s, n) => s + at.get(`env.surf.${n}_a_512`).size + at.get(`env.surf.${n}_h`).size, 0);
         check("the scanned surfaces are listed, credited and light on a phone", !lost.length && !uncredited.length && phone < 1.5e6, `${names.length} surfaces; the ${used.length} in use are ${(phone / 1e6).toFixed(2)} MB on Balanced${lost.length ? "; missing or changed: " + lost.join(", ") : ""}${uncredited.length ? "; not in assets/CREDITS.md: " + uncredited.join(", ") : ""}`);

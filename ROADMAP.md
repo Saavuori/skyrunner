@@ -31,6 +31,23 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## A real place, not a clean one (28 December 2026)
+
+Steps 3 to 8 of `docs/PC_REALISM_PLAN.md`. On *High* and *Ultra* unless it says otherwise; the numbers behind it are plain data, and nothing the wheels, the floats or the saves meet has changed.
+
+- **Light that bounces**: colour comes off the ground and the walls into the shade, and wheels, grass and leaves have thin shadows where they touch. The picture is put together over several frames and sharpened, so it is crisp at any size (*Medium* too).
+- **Hills with a real shape**: buttresses, gullies, ledges and cracked blocks on steep ground, drawn only, with cliffs, hillsides, turf and soil from scans many metres across. Nothing repeats, near or far.
+- **Wear on everything**: faded and chipped paint, seams and rivets, soot and mud on the aircraft; rain streaks, flaking plaster, rust and algae on buildings and boats. The airstrip has cracks, tar, patches, rubber and driven-off paint.
+- **Grass made of single blades**, and trees with leaves modelled as twigs (every tier).
+- **The mountain islands**: rock faces from scans with stains, rust, lichen and moss, stony river banks, torn white water, forests seen from above as crowns.
+- **The mainland**: dry, lush and bare ground, stream courses, bushes, woods as crowns, snow in drifts with stones and heath between.
+- **The sea**: hundreds of small waves, each at its own speed, spread round the wind as measured at sea, with real glitter and reflection; foam that breaks into lace; thin surf (*Medium* and up).
+- **The clouds** reach the horizon, with small fair-weather cumulus and combed cirrus.
+- **The headset game's detailed cockpits**: working dials, yokes and levers, worn and dusty.
+- `node tests/shots.js <dir> --clean` takes the pictures without the readouts.
+
+Still to do: make it faster (*Ultra* now asks for a strong graphics card), reflections of islands in the sea, haze in the valleys, photo mode.
+
 ## Real light (28 December 2026)
 
 Step 2 of `docs/PC_REALISM_PLAN.md`. On every tier.

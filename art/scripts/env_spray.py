@@ -4,7 +4,7 @@
 # Each picture is 2 x 2 cells with the same kinds in the same places as leaf_trees, leaf_north, leaf_biome and
 # leaf_clusters, so the models' cards need no change. A cell is 2 units wide (the card: about 2.5 m); it is drawn twice,
 # straight from the front: the plain colour, a little darker where leaves lie close (no sun or sky in it: the game lights
-# it), and the way each leaf faces. Written: art/textures/env/<set>_color/_normal/_orm.png; env_spray_pack.py makes the WebPs.
+# it), and the way each leaf faces. Written: art/textures/env/<set>_color/_normal/_orm.png; the trees' materials use those PNGs when the kit is exported (env_trees_run.py).
 import bpy, os, sys, math
 import numpy as np
 from mathutils import Vector, Matrix

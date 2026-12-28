@@ -5,6 +5,7 @@ import { FL, bloomOf, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame,
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
 import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomeflora.js";
+import { cfU } from "../render/cloudfield.js";
 import { AIRFIELD, AIRFIELD_LIGHTS, BLOOM, BOATS, PLANTS, TIERS } from "../data/scenery.js";
 import { SCAN, dressLand, landLift, wearLand, scanBark, scanMaterial, scanNear, shadeTrees, undressLand } from "./scanground.js";
 import { camera, renderer, scene } from "../render/graphics.js";
@@ -223,6 +224,8 @@ export async function plantMatch(dist = null, level = null, tint = null) {
     // only the plant on show and the lights: the rest of the world hidden while it draws (and the sky behind)
     for (const o of scene.children) if (!o.isLight) { hidden.push([o, o.visible]); o.visible = false; }
     setImpostorNear(0); setBiomeImpostorNear(0);
+    // (and no cloud's shadow, which could fall on the one and not on the other)
+    const clouds = cfU.uSize.value; cfU.uSize.value = 1e-3;
     // the WebGL2 backend waits for the pixels by polling on animation frames; the tests hold those, so poll on timers
     const raf = window.requestAnimationFrame;
     window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 4);
@@ -257,7 +260,7 @@ export async function plantMatch(dist = null, level = null, tint = null) {
             out[name] = [...m.map(a => ({ rgb: a.slice(0, 3).map(v => +(v / Math.max(1, a[3]) / 255).toFixed(4)), cover: +(a[3] / (W * H)).toFixed(4) })), D];
         }
     } finally {
-        window.requestAnimationFrame = raf;
+        window.requestAnimationFrame = raf; cfU.uSize.value = clouds;
         for (const [o, v] of hidden) o.visible = v;
     }
     FL.tier = "";
