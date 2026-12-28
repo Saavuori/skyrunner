@@ -31,6 +31,13 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## The throttle off Ctrl (28 December 2026)
+
+Ctrl closed the throttle and W put the nose down: together they are the browser's own shortcut for closing the page, which no page can stop.
+
+- **R opens the throttle and F closes it.** Shift still opens it, and Page Up / Page Down and + / − work as before. Ctrl does nothing in the game now.
+- **Leaving in mid-flight asks first:** closing or reloading the page in the air brings up the browser's own question. Parked, or in a menu, it closes at once.
+
 ## Mountains of bare rock, and air in front of them (28 December 2026)
 
 - The mountains of the big islands are bare, dark, grey rock where they are steep; the green keeps to ledges, gullies and gentler slopes. Before, moss and ferns covered nearly every wall and the rock was brown. *Medium* and up.

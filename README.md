@@ -86,7 +86,7 @@ Settings belong to the device and are shared by all three save slots.
 | W/S or ↑/↓ | Pitch (↓ pulls back) |
 | A/D or ←/→ | Bank |
 | Q/E | Rudder |
-| Shift/Ctrl | Throttle up/down |
+| R/F | Throttle up/down (Shift also opens it) |
 | G | Wheels of the Tide Runner: automatic, down, up |
 | [ / ] | Trim nose down / up |
 | C / Shift+C | Next / previous camera (the cockpit panel adds angle of attack, flap position, trim and cylinder-head temperature); in a replay, the next angle |
