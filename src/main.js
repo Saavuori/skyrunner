@@ -25,10 +25,12 @@ import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./worl
 import { WEATHER, clouds, deck, forecast, placeCloud, rain, setCloudGround, setWeather, shafts, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, risingAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { cockpit, discMat, landLight, plane } from "./plane/model.js";
+import { cockpitFrame, readings } from "./plane/cockpit.js";
 import { dressPlane } from "./plane/upgrades.js";
 import { AIR, REST, lodFor, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
 import { dressRig } from "./plane/rig.js";
 import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
+import { EYE_T } from "./render/eye.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { emit, shiftFx, tickFx } from "./render/effects.js";
@@ -333,7 +335,10 @@ function frame0(now) {
     const free = window.__sky.freeCam;
     if (free) { camera.position.copy(free.pos); camera.up.set(0, 1, 0); camera.lookAt(free.at); if (free.fov && camera.fov !== free.fov) { camera.fov = free.fov; camera.updateProjectionMatrix(); } camera.getWorldDirection(camF); }
     plane.visible = state !== "crashed";
-    showCockpit(cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay");
+    const seated = cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay";
+    showCockpit(seated);
+    if (seated) _r.set(1, 0, 0).applyQuaternion(q);
+    cockpitFrame(AIR.rig, seated, seated ? readings(st, ctl, SP.cap, st.ias * 1.944, st.pos.y * 3.28, st.vel.y * 196.85, Math.asin(clamp(_f.y, -1, 1)), Math.atan2(-_r.y, _u.y), Math.atan2(_f.x, -_f.z), dt) : null);
 
     sky.position.copy(camera.position);
     sea.position.x = floor.position.x = camera.position.x; sea.position.z = floor.position.z = camera.position.z;
@@ -408,6 +413,7 @@ function frame0(now) {
     const hid = hideAuthored();
     curveOn(camera.position);
     const r0 = performance.now();
+    EYE_T.dt = dt;
     drawFrame(scene, camera);
     PERF.draw = performance.now() - r0;
     curveOff();

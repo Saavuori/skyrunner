@@ -5,9 +5,9 @@ import { renderer } from "./graphics.js";
 // Khronos PBR Neutral (the glTF group's tone mapper): below about 0.76 it leaves colours alone (bar a small offset in
 // the darks), so the painted liveries, the sea and the sky keep the hues they were made with, and only highlights
 // are rolled off, towards white. Chosen over AgX by looking at the shots: AgX greyed the tropical blues and the red
-// paint. The post chain (render/post.js) tone maps the whole frame once; the output stage (render/sky.js) needs the
-// same curve both ways, because the sky, sea, clouds and lights are written as the colours they should show
-// (display colours) and the haze is mixed in display colours, as the game always did.
+// paint. The post chain (render/post.js) tone maps the whole frame once. Everything before it is light: the sky, the
+// haze, the sea, the clouds and the clouds' shadows too. The curve's inverse is only for the few things that are still
+// given as the colour they should show (lamps, the instruments' faces, spray): render/sky.js turns those into light.
 //
 // EXPOSURE scales the light before the curve: the world's lights were tuned for three.js's ACES, which brightens the
 // mid-tones (it divides by 0.6); Neutral doesn't, so the base exposure makes up for it. renderer.toneMappingExposure
@@ -38,6 +38,19 @@ export const unneutral = Fn(([d0]) => {
     c.addAssign(select(y.greaterThanEqual(0.04), float(0.04), sqrt(max(y, 0).div(6.25)).sub(y)));
     return c;
 });
+// a colour picked by eye (sRGB) for something that daylight falls on, as the light it gives off at noon
+export const paintedLight = c => sRGBTransferEOTF(max(c, 0)).div(EXPOSURE.base);
+// the same curve on the processor: light → the sRGB colour shown at the base exposure (the colours the rest of the game
+// reads from the sky)
+export function shownJS(c, out = [0, 0, 0]) {
+    let r = Math.max(0, c[0] * EXPOSURE.base), g = Math.max(0, c[1] * EXPOSURE.base), b = Math.max(0, c[2] * EXPOSURE.base);
+    const x = Math.min(r, g, b), o = x < 0.08 ? x - 6.25 * x * x : 0.04; r -= o; g -= o; b -= o;
+    const p = Math.max(r, g, b);
+    if (p >= START) { const n = 1 - D * D / (p + D - START), k = n / p, w = 1 - 1 / (DESAT * (p - n) + 1); r = r * k + (n - r * k) * w; g = g * k + (n - g * k) * w; b = b * k + (n - b * k) * w; }
+    out[0] = r; out[1] = g; out[2] = b;
+    for (let i = 0; i < 3; i++) out[i] = out[i] <= 0.0031308 ? out[i] * 12.92 : 1.055 * Math.pow(out[i], 1 / 2.4) - 0.055;
+    return out;
+}
 // light → the sRGB colour on screen, and back (the exposure included both ways)
 export const toDisplay = c => sRGBTransferOETF(neutral(c.mul(exposure)));
 export const fromDisplay = d => unneutral(sRGBTransferEOTF(max(d, 0))).div(exposure);

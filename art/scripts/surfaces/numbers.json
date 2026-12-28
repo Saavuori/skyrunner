@@ -298,5 +298,96 @@
   "ao": 0.957,
   "height": 0.002,
   "heightMean": 0.535
+ },
+ "crag": {
+  "m": 8.1,
+  "avg": [
+   0.1954,
+   0.1664,
+   0.1311
+  ],
+  "rough": 0.873,
+  "ao": 0.789,
+  "height": 0.2131,
+  "heightMean": 0.545,
+  "big": true
+ },
+ "bluff": {
+  "m": 20,
+  "avg": [
+   0.1845,
+   0.1684,
+   0.1433
+  ],
+  "rough": 0.881,
+  "ao": 0.973,
+  "height": 0.2769,
+  "heightMean": 0.599,
+  "big": true
+ },
+ "ledge": {
+  "m": 5.7,
+  "avg": [
+   0.199,
+   0.1658,
+   0.1258
+  ],
+  "rough": 0.872,
+  "ao": 0.811,
+  "height": 0.2434,
+  "heightMean": 0.615,
+  "big": true
+ },
+ "hillside": {
+  "m": 50,
+  "avg": [
+   0.1301,
+   0.1093,
+   0.0582
+  ],
+  "rough": 0.817,
+  "ao": 0.783,
+  "height": 3.0985,
+  "heightMean": 0.539,
+  "big": true
+ },
+ "stony_turf": {
+  "m": 15,
+  "avg": [
+   0.1031,
+   0.0981,
+   0.0408
+  ],
+  "rough": 0.809,
+  "ao": 0.535,
+  "height": 0.2633,
+  "heightMean": 0.52,
+  "big": true
+ },
+ "worn_soil": {
+  "m": 20,
+  "avg": [
+   0.2189,
+   0.1369,
+   0.0764
+  ],
+  "rough": 0.868,
+  "ao": 0.495,
+  "height": 0.1564,
+  "heightMean": 0.561,
+  "big": true
+ },
+ "tarmac": {
+  "m": 30,
+  "avg": [
+   0.0768,
+   0.0745,
+   0.0746
+  ],
+  "rough": 0.775,
+  "ao": 0.753,
+  "height": 0.399,
+  "heightMean": 0.627,
+  "big": true
  }
 }

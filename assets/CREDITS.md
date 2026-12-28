@@ -41,6 +41,13 @@ skies. Aircraft, animals, props and islands are our own.
 | `bark_pine` | [pine_bark](https://polyhaven.com/a/pine_bark) | 2.0 m |
 | `asphalt` | [asphalt_04](https://polyhaven.com/a/asphalt_04) | 4.0 m |
 | `concrete` | [concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | 3.0 m |
+| `crag` | [marble_cliff_06](https://polyhaven.com/a/marble_cliff_06) | 8.1 m |
+| `bluff` | [marble_cliff_05](https://polyhaven.com/a/marble_cliff_05) | 20 m |
+| `ledge` | [marble_cliff_03](https://polyhaven.com/a/marble_cliff_03) | 5.7 m |
+| `hillside` | [aerial_rocks_02](https://polyhaven.com/a/aerial_rocks_02) | 50 m |
+| `stony_turf` | [aerial_grass_rock](https://polyhaven.com/a/aerial_grass_rock) | 15 m |
+| `worn_soil` | [dirt_aerial_02](https://polyhaven.com/a/dirt_aerial_02) | 20 m |
+| `tarmac` | [aerial_asphalt_01](https://polyhaven.com/a/aerial_asphalt_01) | 30 m |
 <!-- /table -->
 
 The fallen granite boulders (`env/rocks/boulder_granite_a` and `_b`) are our own shapes, their pictures baked from the

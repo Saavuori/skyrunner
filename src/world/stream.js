@@ -21,7 +21,7 @@
 // Its budgets per graphics tier are TIERS in src/data/terrain.js; its numbers show in the ?stats overlay and in
 // window.__sky.world. Drawing code, so it may use Math freely; what decides the ground is in height.js / tilegen.js.
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, length, max, mix, normalize, positionWorld, pow, property, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
+import { Fn, step, abs, If, attribute, cameraPosition, cameraViewMatrix, clamp, dot, exp2, float, fract, int, ivec2, length, max, mix, normalize, positionWorld, pow, property, select as pick, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4, vertexIndex } from "three/tsl";
 import { noiseTex, seaU, SHORE } from "../render/sea.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { LAYER, camera, lin, scene } from "../render/graphics.js";
@@ -30,8 +30,9 @@ import { dropAt } from "../render/curve.js";
 import { HEIGHT, PREDICT, TIERS, TILES } from "../data/terrain.js";
 import { DETAIL, KINDS, TIERS as BIOME_TIERS } from "../data/biomes.js";
 import { TIERS as SCENERY_TIERS } from "../data/scenery.js";
-import { BALANCED_SCALE, CLIFFS, LAND_LAYERS, LAND_LOOK, SURFACES } from "../data/surfaces.js";
-import { SCAN, landLibrary, uWet } from "./scanground.js";
+import { BALANCED_SCALE, CLIFFS, LAND_LAYERS, LAND_LOOK, PLAIN, SURFACES } from "../data/surfaces.js";
+import { SCAN, hasRelief, landLibrary, uWet } from "./scanground.js";
+import { crowns } from "../render/crowns.js";
 import { wantAsset, listedAsset } from "../assets.js";
 import { BF, biomeFloraClear, biomeFloraDraws, biomeFloraHide, biomeFloraDrop, biomeFloraFrame, biomeFloraReady, wantBiomeFlora } from "./biomeflora.js";
 import { RADIUS, childTiles, neighbours, tileKey, tileToUnit, unitToTile } from "./planet.js";
@@ -133,13 +134,13 @@ function tileMaterial(tex, V, N, lib = null) {
     tint = mix(tint.mul(float(1).sub(damp)), vec3(0.78, 0.82, 0.82), clamp(wash.mul(0.6), 0, 0.75));
     // open ground mottled at a hundred metres or so (lusher hollows, drier rises), and a little less saturated than the
     // palette (grass seen from the air is greyed by its seed heads, the soil and the shade between its blades)
-    const mot = smoothstep(0.25, 0.75, nC.g);
+    const mot = lib && lib.names.includes("hillside") ? float(0.5) : smoothstep(0.25, 0.75, nC.g);
     tint = mix(tint, tint.mul(mix(vec3(0.78, 0.86, 0.76), vec3(1.14, 1.06, 0.92), mot)), open);
     tint = mix(tint, vec3(dot(tint, vec3(0.2126, 0.7152, 0.0722))), open.mul(0.22));
     // the crowns: bright tops and dark gaps, and a slower patchiness of younger and older stands
     const crown = mix(float(0.5), float(1.42), smoothstep(0.32, 0.72, nC.r)).mul(mix(float(0.85), float(1.12), nC.g));
-    tint = tint.mul(mix(float(1), crown, canopy.mul(0.9)));
-    if (lib) scanLand(m, lib, { h, g, uM: varying(uM), vUV, w0, w1, tint, snow: tB, wash: clamp(wash.mul(0.6), 0, 0.75), dbg });
+    if (!(lib && lib.names.includes("hillside"))) tint = tint.mul(mix(float(1), crown, canopy.mul(0.9)));   // (realLand draws its own crowns)
+    if (lib) scanLand(m, lib, { h, g, uM: varying(uM), vUV, w0, w1, tint, snow: tB, canopy, wash: clamp(wash.mul(0.6), 0, 0.75), dbg });
     else m.colorNode = mix(tint.mul(detail), dbg, uDebug.mul(0.65));
     // the sea's shore map (render/sea.js) sees the tiles' heights through this one: same projection, height as red
     const sm = new THREE.MeshBasicNodeMaterial({ fog: false, toneMapped: false, side: THREE.DoubleSide });
@@ -151,14 +152,17 @@ function tileMaterial(tex, V, N, lib = null) {
 // height, as shares of their averages, so that seen from afar the land has the colours it had. It is worked out in the
 // lattice's own axes (x and z along it, y up, in metres), where the pictures stay put whatever the frame, and only the
 // normal is turned into the frame, as the slopes are.
-function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg }) {
+function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg, canopy }) {
     const hq = !!lib.data, W8 = [w0.x, w0.y, w0.z, w0.w, w1.x, w1.y, w1.z, w1.w], K = LAND_LOOK;
     const pRough = property("float", "srfRough"), pAO = property("float", "srfAO"), pN = property("vec3", "srfN");
     // a scan's size, a little changed so that it fits the lap
     const fit = (name, k) => { const s = SURFACES[name].m; return LAPM / Math.round(LAPM / (s * k)) / s; };
     m.colorNode = Fn(() => {
         const P = vec3(vUV.x, 0, vUV.y).mul(LAPM / LAP / DETAIL.repeat).add(vec3(0, h, 0)).toVar(), N = normalize(vec3(g.x.negate(), 1, g.y.negate())).toVar();
-        const G = lib.grads(P), dist = length(cameraPosition.sub(positionWorld)).toVar(), noise = d => texture(noiseTex, P.xz.div(LAPM / Math.round(LAPM / d))).toVar();
+        const G = lib.grads(P), dist = length(cameraPosition.sub(positionWorld)).toVar(), real = lib.names.includes("hillside"), px = max(length(G.x.xz), length(G.y.xz)).toVar();
+        // (real: two reads turned by whole steps of the lattice, which never line up: one alone shows its rows from the air)
+        const turned = (d, turn) => { const a = Math.round(LAPM / d * Math.cos(turn)), b = Math.round(LAPM / d * Math.sin(turn)), w = q => vec2(q.x.mul(a).add(q.z.mul(b)), q.z.mul(a).sub(q.x.mul(b))).div(LAPM); return mix(texture(noiseTex, w(P)).grad(w(G.x), w(G.y)), vec4(0.5), smoothstep(d / 40, d / 13, px)); };
+        const noise = d => real ? turned(d, 0.6).add(turned(d * 1.63, 2.2)).sub(1).mul(0.85).add(0.5).toVar() : texture(noiseTex, P.xz.div(LAPM / Math.round(LAPM / d))).toVar();
         const n2 = noise(150), n3 = noise(37);
         // the weights' own edges broken up, or the vertices' triangles would show between them
         const rag = n3.r.sub(0.5).mul(0.7).add(n2.g.sub(0.5).mul(0.5)), ws = W8.map(w => clamp(w.add(rag.mul(w.mul(w.oneMinus()).mul(3))).sub(0.08).div(0.92), 0, 1).toVar());   // (a trace of a layer is not worth its lookups)
@@ -168,6 +172,8 @@ function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg }) {
         // (a scan's own size only as far as it can be seen, and the larger copy only from where it can: no pixel reads both
         // but in between)
         const fine = lib.tier.far / K.fine[hq ? 0 : 1], wide = smoothstep(K.wideFrom[0], K.wideFrom[1], dist).toVar();
+        // (and once a scan's features are smaller than a pixel only its repeat is left, a grid: gone before that)
+        const told = real ? smoothstep(2.4, 0.8, px).toVar() : float(1);
         const close = smoothstep(K.to, K.from, dist).mul(K.near).toVar(), ground = tint.toVar();
         const r = blendLayers(LAND_LAYERS.map((l, i) => {
             const w = ws[i], own = ground.mul(mix(vec3(1), col[i].div(max(mean, 0.005)), K.pull));
@@ -182,8 +188,8 @@ function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg }) {
             if (hq && !rock) {
                 const turn = v => vec3(v.z, v.y, v.x.negate()), b = lib.layer(l.scan, { P: turn(P), N, g: { x: turn(G.x), y: turn(G.y) }, w: w.mul(wide), dist, pick: n2.r, scale: fit(l.scan, K.wide) });
                 const far = clamp(b.albedo.div(avg), 0.4, 2);
-                rel.mulAssign(mix(vec3(1), mix(vec3(dot(far, vec3(0.2126, 0.7152, 0.0722))), far, 0.25), wide));
-                s.bump.addAssign(vec3(b.bump.z.negate(), 0, b.bump.x).mul(wide.mul(0.6)));
+                rel.mulAssign(mix(vec3(1), mix(vec3(dot(far, vec3(0.2126, 0.7152, 0.0722))), far, 0.25), wide.mul(told)));
+                s.bump.addAssign(vec3(b.bump.z.negate(), 0, b.bump.x).mul(wide.mul(0.6).mul(told)));
             }
             if (hq && rock) {
                 const b = lib.layer(l.scan, { P: P.add(vec3(7, 3, 11)), N, g: G, w, dist: dist.mul(0.35), cliff: true, scale: fit(l.scan, K.big) });
@@ -192,11 +198,12 @@ function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg }) {
             }
             return { w, s: { albedo: (l.near ? mix(own, avg, close) : own).mul(rel), height: s.height, rough: s.rough, ao: s.ao, bump: s.bump } };
         }), mix(float(0.3), float(0.8), smoothstep(10, 200, dist)));
+        if (lib.names.includes("hillside")) realLand(r, { lib, P, N, G, dist, ws, canopy, fit, white: w1.w });
         // lighter and darker over ten to a hundred and fifty metres (as the islands' ground)
         r.albedo.mulAssign(n2.r.sub(0.5).mul(0.45).add(n3.g.sub(0.5).mul(0.35)).add(noise(11).r.sub(0.5).mul(0.35)).add(1));
         // rain, which runs off steep ground
         const wet = uWet.mul(smoothstep(0.75, 0.98, N.y).mul(0.4).add(0.35)), q = wetten({ albedo: r.albedo, rough: r.rough, height: r.height }, wet, float(0.6));
-        const kb = mix(float(1), float(0.25), smoothstep(40, 400, dist)).mul(q.flat.oneMinus()).mul(wash.oneMinus());
+        const kb = mix(float(1), float(lib.names.includes("hillside") ? 0.75 : 0.25), smoothstep(40, 400, dist)).mul(q.flat.oneMinus()).mul(wash.oneMinus());
         const n = N.add(r.bump.mul(kb)).toVar();
         pN.assign(normalize(vec3(uM.x.mul(n.x).add(uM.y.mul(n.z)), n.y, uM.z.mul(n.x).add(uM.w.mul(n.z)))));
         pRough.assign(clamp(q.rough, 0.08, 1)); pAO.assign(r.ao);
@@ -206,11 +213,75 @@ function scanLand(m, lib, { h, g, uM, vUV, w0, w1, tint, snow, wash, dbg }) {
     if (hq) m.normalNode = normalize(cameraViewMatrix.mul(vec4(pN, 0)).xyz);
     m.userData.lib = lib;
 }
+// ---------- the country between the grain at your feet and the horizon (High and Ultra: src/data/surfaces.js PLAIN) ----------
+// No plain is one colour: straw where it is dry, lush where the wet lies, bare earth and stones where it is thin, bushes in
+// their thousands, streams' green ribbons (dry beds in a desert), woods that are crowns, snow that lies in the hollows. All of
+// it only drawn: nothing here is a height, a place or a plant of the world's.
+function realLand(r, { lib, P, N, G, dist, ws, canopy, fit, white }) {
+    const V = a => vec3(...a), Q = P.xz, px = max(length(G.x.xz), length(G.y.xz)).toVar();
+    // the noise d metres wide, turned by about `turn` (whole steps along the lattice, so that it still fits the lap)
+    const fitTo = d => LAPM / Math.round(LAPM / d), nz = (d, turn, o = 0) => { const a = Math.round(LAPM / d * Math.cos(turn)), b = Math.round(LAPM / d * Math.sin(turn)), w = q => vec2(q.x.mul(a).add(q.y.mul(b)), q.y.mul(a).sub(q.x.mul(b))).div(LAPM); return mix(texture(noiseTex, w(Q).add(o)).grad(w(G.x.xz), w(G.y.xz)), vec4(0.5), smoothstep(d / 40, d / 13, px)).toVar(); };   // (gone before a pixel is as wide as its features: what is left of a picture after that is its own repeat, a grid)
+    const two = (a, b) => a.add(b).sub(1).mul(0.95).add(0.5).toVar(), a1 = two(nz(1900, 0.5), nz(2870, 2.2, 0.15)), a0 = nz(4700, 1.9, 0.7), high = smoothstep(1.2, 5, px).toVar(), a2 = two(nz(610, 1.2, 0.3), nz(970, 2.75, 0.85)), a3 = two(nz(190, 2.1, 0.6), nz(287, 0.65, 0.22)), a4 = two(nz(57, 0.9, 0.1), nz(93, 2.5, 0.45)), a5 = two(nz(19, 1.7, 0.8), nz(33, 0.2, 0.35));   // (two that never line up, or from afar the picture's own rows show)
+    const sandy = ws[5], woody = clamp(canopy, 0, 1).toVar(), snowy = white.toVar(), grassy = clamp(ws[0].add(ws[1]).add(ws[4]).add(ws[2].add(ws[3]).mul(woody.oneMinus())), 0, 1).toVar(), land = max(grassy, sandy).toVar();
+    // ----- the big scans, near and far, as shares of their means
+    const far = smoothstep(260, 900, dist).toVar(), share = (s, n, lo, hi) => clamp(s.albedo.div(V(SURFACES[n].avg)), lo, hi);
+    const put = (name, w, k, off = 0) => { const s = lib.layer(name, { P: P.add(vec3(off, 0, off * 1.7)), N, g: G, w, scale: fit(name, k), pick: a3.g }); return { ...s, rel: mix(vec3(1), mix(vec3(dot(share(s, name, 0.3, 2.2), vec3(0.2126, 0.7152, 0.0722))), share(s, name, 0.3, 2.2), 0.45), w) }; };
+    const mid = smoothstep(25, 90, dist).mul(far.mul(0.7).oneMinus()).toVar();
+    const t1 = put("stony_turf", grassy.mul(mid).toVar(), 1.3), t2 = put("hillside", grassy.mul(far).toVar(), 5, 31), s1 = put("worn_soil", sandy.mul(mid).toVar(), 1.4), s2 = put("worn_soil", sandy.mul(far).toVar(), 9, 57);
+    const col = r.albedo.toVar(), lum = c => dot(c, vec3(0.2126, 0.7152, 0.0722));
+    col.assign(mix(col, vec3(lum(col)), grassy.mul(PLAIN.grey.green).add(sandy.mul(PLAIN.grey.sand))));
+    // ----- what grows and what is bare
+    const dry = smoothstep(0.44, 0.62, a1.r.mul(0.3).add(a2.g.mul(0.34)).add(a3.r.mul(0.22)).add(a4.g.mul(0.14))).toVar(), lush = smoothstep(0.47, 0.32, a1.g.mul(0.3).add(a2.r.mul(0.36)).add(a3.g.mul(0.2)).add(a4.r.mul(0.14))).toVar();
+    // a stream's course: where the slow noise crosses its middle, winding; broader where another says so
+    const run = abs(a2.r.sub(0.5).add(a3.g.sub(0.5).mul(0.22)).add(a4.r.sub(0.5).mul(0.06))), course = smoothstep(0.032, 0.008, run).mul(smoothstep(0.42, 0.56, a1.g.add(a3.r.sub(0.5).mul(0.3)))).toVar();
+    const bare = smoothstep(0.6, 0.7, a3.g.mul(0.42).add(a4.r.mul(0.33)).add(a5.g.mul(0.25)).add(dry.sub(0.5).mul(0.09)).add(t1.height.sub(0.5).mul(mid).mul(0.12))).mul(course.oneMinus()).toVar();
+    const g1 = mix(col, V(PLAIN.straw), dry.mul(0.62)).toVar();
+    g1.assign(mix(g1, g1.mul(vec3(0.55, 0.72, 0.55)), max(lush.mul(0.75), course))); g1.assign(mix(g1, V(PLAIN.earth), bare.mul(0.8)));
+    const d1 = mix(col, V(PLAIN.pavement).mul(a4.g.mul(0.5).add(0.75)), smoothstep(0.42, 0.6, a2.g.mul(0.5).add(a3.r.mul(0.3)).add(a4.r.mul(0.2))).mul(0.72)).toVar();
+    d1.assign(mix(d1, V(PLAIN.bed), course.mul(0.75)));
+    // (from high up, where bushes and stones are less than a pixel, what is left of them is the country's own patchwork: parishes
+    // of greener and of drier land, scrub that darkens whole slopes)
+    g1.mulAssign(mix(vec3(1), mix(vec3(0.5, 0.62, 0.52), vec3(1.16, 1.08, 1), smoothstep(0.42, 0.57, a0.r.mul(0.3).add(a1.r.mul(0.3)).add(a2.g.mul(0.25)).add(a3.g.mul(0.15)))), high.mul(0.7).add(0.3)));
+    g1.mulAssign(mix(vec3(1), vec3(0.72, 0.8, 0.8), high));
+    g1.assign(mix(g1, V(PLAIN.bush).mul(1.5), smoothstep(0.5, 0.58, a4.g.mul(0.36).add(a3.r.mul(0.34)).add(a2.r.mul(0.3)).add(lush.mul(0.08)).add(course.mul(0.2))).mul(high).mul(0.75)));
+    col.assign(mix(col, g1, grassy)); col.assign(mix(col, d1, sandy));
+    // (from high up the scans' own repeats would show as a weave: only their mean is left)
+    col.mulAssign(mix(t1.rel.mul(t2.rel).mul(s1.rel).mul(s2.rel), vec3(1), smoothstep(0.9, 3, px).mul(0.9))); r.bump.addAssign(t1.bump.add(s1.bump).mul(0.9).add(t2.bump.add(s2.bump).mul(1.4)).mul(smoothstep(2.4, 0.8, px)));
+    // ----- bushes: thick along the courses and in the lush, a few anywhere, each a small dome with its shadow beside it
+    If(land.greaterThan(0.1).and(px.lessThan(PLAIN.bushes.size)), () => {
+        const b = crowns(Q, px, PLAIN.bushes.size), leafs = texture(noiseTex, Q.div(fitTo(1.3))).grad(G.x.xz.div(fitTo(1.3)), G.y.xz.div(fitTo(1.3))), many = clamp(lush.mul(0.3).add(course.mul(0.7)).add(a4.g.sub(0.5).mul(0.9)).add(0.05).sub(bare.mul(0.2)).sub(sandy.mul(0.02)), 0.02, 0.8), on = step(b.own.x, many).mul(smoothstep(0.3, 0.52, b.h.add(leafs.r.sub(0.5).mul(0.9)).sub(b.own.y.mul(0.3)))).mul(land).mul(smoothstep(60, 240, dist)).mul(b.show).toVar();
+        const leaf = mix(V(PLAIN.bush), V(PLAIN.dryBush), max(sandy, dry.mul(0.6)).mul(b.own.y.mul(0.7).add(0.5)).min(1)).mul(b.own.z.mul(0.8).add(0.6)).mul(b.h.mul(1.2).add(leafs.g.sub(0.5).mul(1.3)).max(0.12).add(0.1));
+        col.mulAssign(step(b.own.x, many).mul(smoothstep(0.02, 0.2, b.h)).mul(land).mul(smoothstep(60, 240, dist)).mul(b.show).mul(0.45).oneMinus());   // (its shade on the ground round it)
+        col.assign(mix(col, leaf, on.mul(0.88))); r.bump.assign(mix(r.bump, vec3(b.lean.x, 0, b.lean.y).mul(1.3), on));
+    });
+    // ----- woods from above
+    const glade = smoothstep(0.63, 0.7, a3.r.mul(0.5).add(a2.r.mul(0.2)).add(a4.g.mul(0.3))), roof = woody.mul(smoothstep(PLAIN.canopy[0], PLAIN.canopy[1], dist)).mul(glade.mul(0.85).oneMinus()).toVar(), thick = smoothstep(0.32, 0.5, roof.add(woody.mul(woody.oneMinus()).mul(4).mul(a4.r.sub(0.5).mul(2.4).add(a3.g.sub(0.5).mul(2.6)).add(a2.g.sub(0.5).mul(1.6)).add(a5.r.sub(0.5).mul(1.5))))).toVar();
+    If(thick.greaterThan(0.02), () => {
+        const t = crowns(Q.add(97), px, PLAIN.crown), own = mix(vec3(0.5), t.own, t.show), hh = mix(float(0.62), t.h, t.show), base = mix(r.albedo, vec3(lum(r.albedo)), 0.15);
+        const leaf = base.mul(mix(vec3(0.72, 0.8, 0.74), vec3(1.55, 1.34, 0.92), clamp(own.x.mul(0.7).add(a3.r.mul(0.6)).sub(0.2), 0, 1))).mul(own.y.mul(0.6).add(0.7));
+        // (and stands of old and young trees, thirty metres across: what is left of it from high up)
+        const c = crowns(Q.add(41), px, 31), ch = mix(float(0.6), c.h, c.show), co = mix(vec3(0.5), c.own, c.show), stand = ch.mul(0.75).add(0.5).mul(co.x.mul(0.5).add(0.75));
+        // (from higher still, whole stands: old wood, young wood, wet ground, each its own shade, and the edges between them)
+        const e = crowns(Q.add(211), px, 128), eo = mix(vec3(0.5), e.own, e.show), block = eo.x.mul(0.75).add(0.62).mul(mix(float(1), e.h.mul(0.5).add(0.68), e.show)).mul(a2.g.sub(0.5).mul(1.1).add(1));
+        col.assign(mix(col, leaf.mul(smoothstep(0.05, 0.85, hh).mul(1.15).add(0.2)).mul(mix(float(1), stand.mul(0.62).mul(mix(float(1), block, smoothstep(0.8, 3, px))), smoothstep(0.4, 2, px))), thick)); r.bump.assign(mix(r.bump, vec3(t.lean.x, 0, t.lean.y).mul(t.show).mul(1.2).add(vec3(c.lean.x, 0, c.lean.y).mul(c.show).mul(0.6)), thick));
+    });
+    // ----- snow: whole on the heights, further down only where it drifts together, blown into ridges; stones and heath between
+    If(snowy.greaterThan(0.02), () => {
+        const drift = a2.g.mul(0.3).add(a3.r.mul(0.32)).add(a4.g.mul(0.24)).add(a5.r.mul(0.14)).sub(0.5).mul(1.9), lie = smoothstep(0.42, 0.56, snowy.add(drift.mul(snowy.oneMinus().mul(0.75).add(0.32))).sub(smoothstep(0.93, 0.7, N.y).mul(0.5))).toVar();
+        const h1 = lib.layer("stony_turf", { P: P.add(vec3(13, 0, 5)), N, g: G, w: snowy, scale: fit("stony_turf", 1.7), pick: a3.g }), h2 = lib.layer("hillside", { P: P.add(vec3(3, 0, 55)), N, g: G, w: snowy, scale: fit("hillside", 6), pick: a3.r });
+        const h = { rel: clamp(h1.albedo.div(V(SURFACES.stony_turf.avg)), 0.3, 2.2).mul(clamp(h2.albedo.div(V(SURFACES.hillside.avg)), 0.4, 2)), height: h1.height.mul(0.6).add(h2.height.mul(0.4)), bump: h1.bump.add(h2.bump.mul(1.3)) }, blown = nz(23, 0.35, 0.2), blown2 = nz(7.7, 0.42, 0.5);
+        const heath = mix(mix(V(PLAIN.fell), V(PLAIN.fell).mul(vec3(0.62, 0.78, 0.5)), smoothstep(0.42, 0.62, a4.g.mul(0.6).add(a3.g.mul(0.4)))), vec3(0.17, 0.163, 0.15), smoothstep(0.52, 0.66, a4.r.mul(0.5).add(a5.g.mul(0.5)))), fell = heath.mul(mix(vec3(1), h.rel, smoothstep(3, 0.8, px).mul(0.72).add(0.08))).mul(a4.r.mul(0.8).add(0.6)), sn = V(PLAIN.snow).mul(blown.r.sub(0.5).mul(0.3).add(blown2.g.sub(0.5).mul(0.14)).add(a3.g.sub(0.5).mul(0.35)).add(a2.r.sub(0.5).mul(0.4)).add(1));
+        const poke = smoothstep(0.62, 0.72, h.height.add(blown2.r.sub(0.5).mul(0.25))).mul(smoothstep(900, 200, dist)).mul(0.7), s = lie.mul(poke.oneMinus()).toVar();
+        const k = smoothstep(0.02, 0.2, snowy).toVar(); col.assign(mix(col, mix(fell, sn, s), k));
+        r.bump.assign(mix(r.bump, mix(h.bump.mul(1.3), vec3(blown.g.sub(0.5), 0, blown.r.sub(0.5)).mul(0.5).add(vec3(blown2.g.sub(0.5), 0, blown2.r.sub(0.5)).mul(0.3)), s), k)); r.rough.assign(mix(r.rough, mix(float(0.92), float(0.55), s), k));
+    });
+    r.albedo.assign(col);
+}
 // the scans for this tier: asked for with the first tiles, and the tiles' material made again once they are in
 async function wantScans(tier) {
     DT.lib = null; DT.scan = SCAN.on ? "loading" : "off";
     if (!SCAN.on) return;
-    const lib = await landLibrary(LAND_LAYERS.map(l => l.scan).filter(Boolean));
+    const lib = await landLibrary([...LAND_LAYERS.map(l => l.scan).filter(Boolean), ...(hasRelief() ? PLAIN.scans : [])]);
     if (ST.tier !== tier) return;
     DT.lib = lib; DT.scan = lib ? "ready" : "failed";
     if (lib && B && B.mesh.material.userData.lib !== lib) { const old = B.mesh.material; B.mesh.material = tileMaterial(B.tex, B.V, ST.N, lib); wearDetail(); old.dispose(); }

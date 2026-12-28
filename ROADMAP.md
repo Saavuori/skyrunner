@@ -31,12 +31,39 @@ Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as 
 - Frame stats and `tests/perf.js` show the graphics card's time: only while it is drawing, not while it waits for the processor.
 - Save version 13: Balanced becomes Low, High becomes Auto. All tests run on WebGPU, on GitHub too.
 
+## A real place, not a clean one (28 December 2026)
+
+Steps 3 to 8 of `docs/PC_REALISM_PLAN.md`. On *High* and *Ultra* unless it says otherwise; the numbers behind it are plain data, and nothing the wheels, the floats or the saves meet has changed.
+
+- **Light that bounces**: colour comes off the ground and the walls into the shade, and wheels, grass and leaves have thin shadows where they touch. The picture is put together over several frames and sharpened, so it is crisp at any size (*Medium* too).
+- **Hills with a real shape**: buttresses, gullies, ledges and cracked blocks on steep ground, drawn only, with cliffs, hillsides, turf and soil from scans many metres across. Nothing repeats, near or far.
+- **Wear on everything**: faded and chipped paint, seams and rivets, soot and mud on the aircraft; rain streaks, flaking plaster, rust and algae on buildings and boats. The airstrip has cracks, tar, patches, rubber and driven-off paint.
+- **Grass made of single blades**, and trees with leaves modelled as twigs (every tier).
+- **The mountain islands**: rock faces from scans with stains, rust, lichen and moss, stony river banks, torn white water, forests seen from above as crowns.
+- **The mainland**: dry, lush and bare ground, stream courses, bushes, woods as crowns, snow in drifts with stones and heath between.
+- **The sea**: hundreds of small waves, each at its own speed, spread round the wind as measured at sea, with real glitter and reflection; foam that breaks into lace; thin surf (*Medium* and up).
+- **The clouds** reach the horizon, with small fair-weather cumulus and combed cirrus.
+- **The headset game's detailed cockpits**: working dials, yokes and levers, worn and dusty.
+- `node tests/shots.js <dir> --clean` takes the pictures without the readouts.
+
+Still to do: make it faster (*Ultra* now asks for a strong graphics card), reflections of islands in the sea, haze in the valleys, photo mode.
+
+## Real light (28 December 2026)
+
+Step 2 of `docs/PC_REALISM_PLAN.md`. On every tier.
+
+- The sky, the haze, the sea, the clouds and their shadows are worked out in light, not in screen colours; the tone curve comes once, at the end.
+- The sun and the sky have their true ratio through the day, from the atmosphere model. The sun is no longer counted a second time in the sky's reflection.
+- Red paint is red and shadows are neutral with a trace of blue. The aircraft have a flown coat of paint, not a showroom's.
+- The eye gets used to what it looks at: darker towards the sun, brighter in a forest, slowly.
+- A cloud's shadow takes the sun away and leaves the sky's light.
+
 ## Scanned ground everywhere (28 December 2026)
 
 - **Every island of the chain and the whole generated world are drawn with the photo-scanned surfaces**, where only Home Key was: black sand and basalt on the volcanoes, granite and scree on the rocky islands, coral on the atolls (`ISLE_LAYERS` in `src/data/surfaces.js`), and a scan for each of the generated land's detail layers but snow (`LAND_LAYERS`), laid over the colours it had. `?surfaces=old` still draws the old ground.
 - The hills shade the grass and trees on whichever island of the chain is nearest, not on Home Key alone.
 - The generated ground's textures no longer have a seam every four kilometres.
-- Still to do: measure it on a real graphics card (`tests/perf.js`; in software rendering at 640 x 360 a High frame over the meadows went from about 0.3 s to 1.6 to 2 s, measured before layers of under 8% were left out), and faint straight rows in the generated meadows seen low along the ground.
+- Measured on an RTX 5060 Ti at 1920 × 1080, High: 3.6 ms against 3.5 at the home strip, 2.5 against 2.3 over the meadows. Still to do: faint straight rows in the generated meadows seen low along the ground.
 
 ## Grass ahead of you, and trees that keep their look (28 December 2026)
 

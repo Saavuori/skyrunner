@@ -36,14 +36,22 @@ export const SURFACES = {
     bark_pine: { m: 2.0, avg: [0.1563, 0.1129, 0.0835], rough: 0.707, ao: 0.858, height: 0.014, heightMean: 0.548 },
     asphalt: { m: 4.0, avg: [0.0974, 0.0947, 0.0912], rough: 0.932, ao: 0.966, height: 0.0157, heightMean: 0.475 },
     concrete: { m: 3.0, avg: [0.2949, 0.2906, 0.2694], rough: 0.541, ao: 0.957, height: 0.002, heightMean: 0.535 },
+    crag: { m: 8.1, avg: [0.1954, 0.1664, 0.1311], rough: 0.873, ao: 0.789, height: 0.2131, heightMean: 0.545, big: true },
+    bluff: { m: 20, avg: [0.1845, 0.1684, 0.1433], rough: 0.881, ao: 0.973, height: 0.2769, heightMean: 0.599, big: true },
+    ledge: { m: 5.7, avg: [0.199, 0.1658, 0.1258], rough: 0.872, ao: 0.811, height: 0.2434, heightMean: 0.615, big: true },
+    hillside: { m: 50, avg: [0.1301, 0.1093, 0.0582], rough: 0.817, ao: 0.783, height: 3.0985, heightMean: 0.539, big: true },
+    stony_turf: { m: 15, avg: [0.1031, 0.0981, 0.0408], rough: 0.809, ao: 0.535, height: 0.2633, heightMean: 0.52, big: true },
+    worn_soil: { m: 20, avg: [0.2189, 0.1369, 0.0764], rough: 0.868, ao: 0.495, height: 0.1564, heightMean: 0.561, big: true },
+    tarmac: { m: 30, avg: [0.0768, 0.0745, 0.0746], rough: 0.775, ao: 0.753, height: 0.399, heightMean: 0.627, big: true },
     // </surfaces>
 };
 
 // What each graphics setting draws: size, the pictures' size; data: the normal, roughness and occlusion maps (else
-// their averages, shaped by the height); far: beyond this many metres a surface is its average colour
+// their averages, shaped by the height); far: beyond this many metres a surface is its average colour; relief: how many times
+// finer steep ground is cut, and given its rock's shape and the big scans (0: neither)
 export const TIERS = {
-    high: { size: 1024, data: true, far: 1500 },
-    balanced: { size: 512, data: false, far: 900 },
+    high: { size: 1024, data: true, far: 1500, relief: 5 },
+    balanced: { size: 512, data: false, far: 900, relief: 0 },
 };
 
 // The island chain's ground, by the island's type (src/data/islands.js TYPES): what shows in each of the ground's slots
@@ -55,6 +63,23 @@ export const ISLE_LAYERS = {
     volcanic: { sand: ["sand_black"], wet: ["sand_black"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["basalt"], dirt: ["soil_brown"] },
     rocky: { sand: ["sand_dry"], wet: ["sand_wet"], grass: ["meadow", "grass_dry"], forest: ["jungle_floor", "meadow"], rock: ["granite", "moss_rock"], dirt: ["scree"] },
     atoll: { sand: ["sand_dry"], wet: ["coral_rubble"], grass: ["grass_green", "meadow"], forest: ["jungle_floor", "meadow"], rock: ["coral_rubble"], dirt: ["soil_brown"] },
+};
+// The hills' real shape (world/relief.js), by the island's type. from, full: how steep (the normal's up) it begins and is whole;
+// butt: the buttresses' width, high: how far they and the gullies stand out and in (m); bed: how thick the beds of rock are,
+// ledge: how far the hard ones stand out, dip: their slant; block: the size of the blocks it breaks into, out: how far apart they stand
+export const RELIEF = {
+    tropical: { from: 0.93, full: 0.72, butt: 46, high: 8.5, bed: 9, ledge: 3.6, dip: [0.14, -0.08], block: 6.5, out: 2.2 },
+    volcanic: { from: 0.93, full: 0.74, butt: 30, high: 5.5, bed: 5, ledge: 1.8, dip: [0.02, 0.03], block: 3.6, out: 1.3 },
+    rocky: { from: 0.94, full: 0.74, butt: 40, high: 7, bed: 11, ledge: 4, dip: [0.05, 0.06], block: 7.5, out: 2.1 },
+    atoll: { from: 0.93, full: 0.72, butt: 30, high: 2, bed: 3, ledge: 0.8, dip: [0, 0], block: 3, out: 0.7 },
+};
+// What the ground of an island is drawn with where the tier has the relief: the big scans, and their colours. rock: the faces'
+// colour (linear, a multiplier on the scans' own), dark: its weathered, stained parts; turf: the grass, on wet and dry ground
+export const REAL = {
+    scans: ["crag", "bluff", "ledge", "hillside", "stony_turf", "worn_soil"],
+    rock: { tropical: [1.06, 1.06, 1.03], volcanic: [0.42, 0.41, 0.41], rocky: [1.45, 1.42, 1.36], atoll: [1.9, 1.85, 1.75] },
+    dark: [0.5, 0.51, 0.52], rust: [1.28, 0.98, 0.72], lichen: [0.33, 0.34, 0.27], moss: [0.085, 0.1, 0.038],
+    turf: [[0.5, 0.74, 0.4], [0.95, 0.88, 0.62]],
 };
 // what a type's slot is multiplied by (linear): the granite scan is of a clean, pale block, a sea cliff is weathered
 export const ISLE_TINTS = { rocky: { rock: [0.56, 0.56, 0.57] } };
@@ -93,6 +118,25 @@ export const LANDS = {
         grass: { scan: "grass_green", lush: "#48602b", dry: "#767043" }, fern: "#34501f", canopy: ["#2f4c1d", "#4c6d2b"],
     },
 };
+// The streamed land on High and Ultra (world/stream.js realLand): what a country has between the grain at your feet and the horizon.
+// scans: the big ones; colours (linear): straw, bare earth, a dry stream's bed, bushes on green and on dry land, desert pavement,
+// snow and what shows between it; bush: their spacing (m) and how far they are drawn; trees: what a crown's colour is
+// multiplied by, by its number (dark, plain, young), and the kinds that are paler than they should be
+export const PLAIN = {
+    scans: ["stony_turf", "worn_soil", "hillside"],
+    straw: [0.165, 0.14, 0.08], earth: [0.125, 0.09, 0.06], bed: [0.3, 0.26, 0.2], bush: [0.032, 0.05, 0.018], dryBush: [0.088, 0.076, 0.045], pavement: [0.15, 0.108, 0.078], snow: [0.35, 0.385, 0.44], fell: [0.1, 0.09, 0.066],
+    crown: 8.5, bushes: { size: 2.6 }, canopy: [100, 420], grey: { green: 0.22, sand: 0.36 },
+    trees: [[0.5, 0.6, 0.52], [0.74, 0.77, 0.62], [0.98, 0.84, 0.5]], pale: { tree_birch: 0.62, tree_birch_clump: 0.62, tree_birch_weeping: 0.62, sapling_birch: 0.65 },
+};
+// The same islands on High and Ultra: scans, the big ones they are drawn with; sizes, the faces' at each distance: k times the
+// scan's own size up to `to` metres off, its bump `bump` times; rock (linear): the two stones; stain, rust: multipliers; turf: the
+// open slopes' (their scans are laid over the look's own greens)
+export const MOUNTAIN = {
+    scans: ["crag", "ledge", "bluff", "hillside", "stony_turf"],
+    sizes: [{ k: 1, to: 170, bump: 1.2 }, { k: 4.3, to: 900, bump: 1.7 }, { k: 17, to: 2600, bump: 2.1 }, { k: 52, to: 1e9, bump: 2.6 }],
+    rock: [[0.108, 0.098, 0.084], [0.068, 0.064, 0.06]], stain: [0.34, 0.35, 0.36], rust: [1.45, 1.0, 0.66], lichen: [0.2, 0.205, 0.16], moss: [0.043, 0.06, 0.019], fern: [0.043, 0.07, 0.02], turf: 0.92,
+    look: { grass: { scan: "grass_green", lush: "#435728", dry: "#59593a" }, fern: "#314a1f", canopy: ["#22381a", "#41592a"] },   // (over the look's own)
+};
 export const LAND_LOD = { d0: 8, step: 4, levels: 4, size: { rock: 4.5, scree: 4.6, grass: 2.6, earth: 2.4, floor: 3 } };
 export const STRIP_LAYERS = { paved: "asphalt", apron: "concrete" };
 // On Balanced one small picture a slot has to show both the ground at one's feet and the hill beyond, so each is drawn
@@ -110,6 +154,11 @@ export const SOIL_TONE = [0.8, 0.68, 0.55];   // bare soil between the grass: br
 // `fine` of its size shows over it, within `near` metres
 export const ASPHALT = { tint: [0.6, 0.6, 0.62], contrast: 2, grain: 4.2, fine: 0.22, near: 90 };
 
+// The same strip where the tier has the relief (world/realstrip.js), its colours (linear): new, old, the tarmac just laid and
+// bleached by the sun; tar, poured over its cracks; paint, clean, and worn, how much of it has gone (0 to 0.5); rubber; dust from
+// its sides; weed. patches: the share of the places (one in 6.5 by 23 m) cut out and filled again
+export const PAVED = { new: [0.052, 0.052, 0.055], old: [0.158, 0.153, 0.144], tar: [0.014, 0.014, 0.015], paint: [0.47, 0.46, 0.42], worn: 0.17, rubber: [0.022, 0.022, 0.024], dust: [0.21, 0.17, 0.115], weed: [0.07, 0.1, 0.03], patches: 0.2 };
+
 // The grass and flowers on the scanned ground, multiplied by this (linear): the models' own greens are brighter and
 // bluer than leaves are beside a calibrated ground
 export const COVER_TINT = [0.7, 0.62, 0.42];
@@ -121,12 +170,12 @@ export const LEAF_THROUGH = 0.32;
 
 // The sun through the leaves makes the plants' models brighter than their far pictures were matched to: what each picture's
 // gain (src/data/scenery.js PLANTS imp and impFlat) is multiplied by to match again (measured with __sky.plantMatch(): the
-// model's colour over the picture's). impFlat, Balanced's: the middle of five hours from 7 to 17.3, for the light its cards have in
+// model's colour over the picture's). impFlat, Low's: the middle of 7, 10 and 17.3 h, for the light its cards have in
 // world/flora.js impostorMaterial(); change that and these are to be measured again
-// (none over 2.3 in all, and blue no more than green, or the bark turns mauve)
+// (imp: 9 h, leaning to 13 and 16 h; Low's blue is kept a tenth short, or the bark turns mauve)
 export const IMPOSTOR_GAIN = {
-    imp: { palm_a: [1.72, 1.53, 1.6], palm_b: [1.62, 1.6, 1.57], palm_c: [1.6, 1.46, 1.56], palm_d: [1.95, 1.68, 1.94], tree_rainforest: [1.83, 1.37, 1.1], tree_broadleaf: [1.22, 1.22, 1.05], tree_flowering: [1.94, 1.69, 0.8], shrub_round: [1.6, 1.46, 0.99], shrub_flowering: [1.93, 1.81, 0.48], mangrove: [1.19, 1.19, 1.02], tree_giant: [1.07, 1.08, 1.05], tree_umbrella: [1.19, 1.22, 1.01], tree_pole: [1.06, 1.1, 1.07], tree_spreading: [1.13, 1.17, 1.01], tree_forked: [1.24, 1.27, 0.92], tree_leaning: [1.63, 1.58, 0.98], tree_fig: [1.08, 1.18, 0.98], tree_vines: [1.15, 1.14, 1.22], tree_stilt: [1.42, 1.41, 1.03], tree_fern: [1.27, 1.3, 0.89], tree_tiered: [1.25, 1.32, 0.92], tree_young_a: [1.18, 1.16, 0.88], tree_young_b: [1.09, 1.09, 1.02], tree_dead: [0.81, 0.89, 0.98], tree_oak: [1.39, 1.3, 0.99], shrub_hedge: [1.7, 1.56, 0.87], tree_spruce: [1.31, 1.27, 1.12], tree_birch: [1.8, 1.51, 1.1], tree_acacia: [1.51, 1.39, 1.04], cactus_saguaro: [1.38, 1.24, 1.07], shrub_dry: [1.45, 1.35, 1.07], tree_oak_old: [1.13, 1.14, 0.95], tree_oak_tall: [1.27, 1.25, 0.91], tree_spruce_broken: [1.12, 1.2, 1], tree_pine_flat: [1.27, 1.2, 1.03], tree_pine_mast: [1.33, 1.23, 1.03], tree_birch_clump: [1.34, 1.28, 0.93], tree_birch_weeping: [1.14, 1.13, 0.97], tree_acacia_low: [1.63, 1.47, 0.93], tree_acacia_tall: [1.16, 1.15, 1.02] },
-    impFlat: { palm_a: [4.24, 2.51, 4.29], palm_b: [3.6, 2.54, 3.63], palm_c: [4.5, 2.63, 4.47], palm_d: [9.27, 3.75, 8.84], tree_rainforest: [15.2, 4.1, 12.3], tree_broadleaf: [3.9, 2.37, 2.58], tree_flowering: [3.08, 3.43, 5.86], shrub_round: [5.65, 3.05, 3.63], shrub_flowering: [3.42, 3.85, 8.31], mangrove: [5.05, 2.95, 4.22], tree_giant: [7.99, 3.99, 5.88], tree_umbrella: [5.85, 3.38, 6.16], tree_pole: [5.92, 2.98, 4.24], tree_spreading: [5.89, 3.1, 5.39], tree_forked: [5.8, 3.1, 5.46], tree_leaning: [8.68, 3.59, 5.84], tree_fig: [10.3, 4.74, 6.23], tree_vines: [11, 4.12, 7.21], tree_stilt: [7.25, 4.19, 6.75], tree_fern: [4.63, 2.58, 3.48], tree_tiered: [10.9, 4.08, 7.3], tree_young_a: [5.3, 2.83, 5.01], tree_young_b: [3.96, 2.24, 3.74], tree_dead: [5.14, 3.95, 3.03], tree_oak: [5.42, 2.91, 3.97], tree_pine: [1.75, 1.46, 1.86], shrub_hedge: [8.88, 3.73, 4.85], tree_spruce: [16.4, 5.46, 6.22], tree_birch: [4.75, 2.69, 5.22], tree_acacia: [2.61, 2.17, 2.38], cactus_saguaro: [28.6, 9.21, 15.7], shrub_dry: [3.26, 2.68, 4.01], tree_oak_old: [4.82, 2.81, 5.17], tree_oak_tall: [6.84, 3.49, 6.77], tree_spruce_tall: [22.4, 7.41, 7.07], tree_spruce_broken: [25.2, 7.77, 6.76], tree_pine_flat: [6.13, 3.05, 3.96], tree_pine_mast: [9.08, 4.05, 5.65], tree_birch_clump: [4.53, 2.81, 4.8], tree_birch_weeping: [3.69, 2.45, 4.21], tree_acacia_low: [4.94, 3.18, 4.39], tree_acacia_tall: [3.96, 2.69, 4.26] },
+    imp: { palm_a: [1.65, 1.41, 1.81], palm_b: [1.57, 1.44, 1.74], palm_c: [1.59, 1.37, 1.72], palm_d: [1.84, 1.51, 2.08], tree_rainforest: [2.05, 1.34, 2.19], tree_broadleaf: [1.35, 1.2, 1.31], tree_flowering: [1.27, 1.48, 1.44], shrub_round: [2.34, 1.74, 2.02], shrub_flowering: [1.36, 1.72, 0.772], mangrove: [1.46, 1.36, 1.3], tree_giant: [1.07, 1.05, 1.01], tree_umbrella: [1.35, 1.28, 1.52], tree_pole: [1.12, 1.12, 1.08], tree_spreading: [1.41, 1.22, 1.28], tree_forked: [1.4, 1.25, 1.2], tree_leaning: [2.14, 1.71, 1.84], tree_fig: [1.57, 1.44, 1.56], tree_vines: [1.26, 1.25, 1.32], tree_stilt: [1.62, 1.49, 1.43], tree_fern: [1.44, 1.32, 1.06], tree_tiered: [1.73, 1.47, 1.55], tree_young_a: [1.46, 1.31, 1.55], tree_young_b: [0.915, 0.929, 0.951], tree_dead: [0.79, 0.874, 0.936], tree_oak: [1.53, 1.31, 1.44], shrub_hedge: [3.18, 2.03, 2.09], tree_spruce: [2.91, 2.07, 2.36], tree_birch: [1.34, 1.03, 1.15], tree_acacia: [1.15, 1.19, 0.84], cactus_saguaro: [1.05, 1.01, 0.967], shrub_dry: [1.24, 1.32, 1.26], tree_oak_old: [1.11, 1.07, 1.04], tree_oak_tall: [1.47, 1.36, 1.58], tree_spruce_broken: [2.07, 1.82, 1.62], tree_pine_flat: [1.1, 1.1, 0.944], tree_pine_mast: [1.15, 1.14, 0.933], tree_birch_clump: [1.64, 1.44, 1.4], tree_birch_weeping: [1.49, 1.36, 1.6], tree_acacia_low: [1.64, 1.43, 1.39], tree_acacia_tall: [1.08, 1.01, 0.948], tree_pine: [1.11, 1.19, 1.17], tree_spruce_tall: [1.24, 1.29, 1.31] },
+    impFlat: { palm_a: [4.53, 2.83, 6.52], palm_b: [4.2, 2.94, 5.7], palm_c: [5.04, 3.06, 6.89], palm_d: [9.5, 4.14, 11.2], tree_rainforest: [16.3, 4.5, 19.2], tree_broadleaf: [4.42, 2.68, 6], tree_flowering: [2.76, 3.79, 11], shrub_round: [7.74, 3.93, 8.33], shrub_flowering: [2.8, 3.95, 16.7], mangrove: [7.05, 3.84, 7.91], tree_giant: [9.23, 4.7, 8.21], tree_umbrella: [7.66, 4.39, 11.3], tree_pole: [7.1, 3.62, 5.94], tree_spreading: [6.02, 2.96, 8.56], tree_forked: [6.4, 3.39, 6.67], tree_leaning: [10.3, 4.57, 11.4], tree_fig: [13.7, 5.95, 10.5], tree_vines: [9.98, 4, 12.1], tree_stilt: [8.19, 4.73, 10.9], tree_fern: [5.2, 2.88, 6.61], tree_tiered: [9.94, 3.83, 8.92], tree_young_a: [5.6, 3.05, 9.77], tree_young_b: [3.65, 2.22, 6.74], tree_dead: [4.29, 3.52, 2.81], tree_oak: [5.8, 3.23, 7.65], tree_pine: [2.42, 2.08, 2.96], shrub_hedge: [12, 4.64, 11.3], tree_spruce: [23.3, 6.79, 8.03], tree_birch: [4.26, 2.26, 5.34], tree_acacia: [2.63, 2.43, 2.39], cactus_saguaro: [18.1, 6.55, 11], shrub_dry: [2.93, 2.72, 4.11], tree_oak_old: [4.41, 2.66, 6.64], tree_oak_tall: [7.36, 3.87, 11.6], tree_spruce_tall: [14.8, 6.21, 6.02], tree_spruce_broken: [17.6, 6.78, 6], tree_pine_flat: [5.81, 3.46, 4.84], tree_pine_mast: [9.63, 5.15, 7.44], tree_birch_clump: [4.74, 3, 5.24], tree_birch_weeping: [3.95, 2.6, 5.19], tree_acacia_low: [4.77, 3.2, 5.66], tree_acacia_tall: [3.7, 2.47, 4.57] },
 };
 
 // Light out of the sun (world/daytime.js): ground, how much of the sunlight on level ground comes back up off it onto

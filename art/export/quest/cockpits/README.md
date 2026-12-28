@@ -1,6 +1,6 @@
 # Sky Runner VR cockpits (Quest 3 build)
 
-Cockpit interiors and working instruments for the three aircraft, for the native Quest 3 build (`docs/QUEST3_PLAN.md`, Phase 2). Original designs: no real makes, logos or replica panels. Made by the scripts in `art/scripts/cockpit_*.py` from `art/blender/cockpits.blend` (one collection per aircraft, `cockpit_<ac>`; `ext_<ac>` is the exterior from `aircraft.blend`, there only for renders and the lightmap bake). These files are not used by the web game.
+Cockpit interiors and working instruments for the three aircraft, for the native Quest 3 build (`docs/QUEST3_PLAN.md`, Phase 2). Original designs: no real makes, logos or replica panels. Made by the scripts in `art/scripts/cockpit_*.py` from `art/blender/cockpits.blend` (one collection per aircraft, `cockpit_<ac>`; `ext_<ac>` is the exterior from `aircraft.blend`, there only for renders and the lightmap bake). The web game's *High* and *Ultra* cockpits are made from these files by `art/scripts/cockpit_web.py`.
 
 Rebuild: `python art/scripts/cockpit_dials.py` (graphics atlases), then in Blender 5.3 `import cockpit_main as P; P.run("runner")` (and `bush`, `twin`): build, tex, export, render. `python art/scripts/cockpit_sheet.py` makes the contact sheet.
 

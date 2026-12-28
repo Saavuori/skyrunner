@@ -3,7 +3,8 @@ import { clamp, rng } from "../util.js";
 import { save } from "../progress.js";
 import { islandOf } from "./islands.js";
 import { SKY, SUN, camera, canvas, canvasTex, scene } from "../render/graphics.js";
-import { cloudNoiseTex, fogDensity, hazeColor, skyUniforms, srgbOut } from "../render/sky.js";
+import { asLight, cloudNoiseTex, fogDensity, hazeColor, lightU, skyUniforms } from "../render/sky.js";
+import { paintedLight } from "../render/tone.js";
 import { abs, attribute, cameraPosition, float, max, min, sqrt, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { noiseTex } from "../render/sea.js";
 import { CF, CL, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
@@ -114,7 +115,7 @@ function cloudMaterial(dark) {
     const col = CL.uAmbC.mul(ambT).add(CL.uSunC.mul(sunT).mul(0.78)).add(CL.uSunC.mul(fwd.mul(rim).mul(1.4).add(pow(vl, 3).mul(0.1)))).mul(dark ? CL.uDark.mul(0.55) : 1);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
     m.vertexNode = cameraProjectionMatrix.mul(mv);
-    m.colorNode = srgbOut(mix(min(col, 1), hazeColor(V), vFog));
+    asLight(m).colorNode = mix(paintedLight(min(col, 1.1)).mul(1.5), hazeColor(V), vFog);
     m.opacityNode = t.a.mul(vFade).mul(base);
     return m;
 }
@@ -167,7 +168,7 @@ export function placeCloud(c, px, pz, far) {
 // The ground under the clouds (world/jobs.js groundAt, set by main.js): over high ground they rise with it
 // (data/weather.js CUMULUS), so their bases never sit in a hillside
 let cloudGround = null;
-export function setCloudGround(f) { cloudGround = f; }
+export function setCloudGround(f) { cloudGround = f; CF.ground = f; }
 const LIFT = { next: 0 };
 // how far a cloud must rise (m) to clear the highest ground under its middle and its edges
 function liftFor(c, y0) {
@@ -205,7 +206,7 @@ export const deck = (() => {
     const dist = length(P.xz.sub(cameraPosition.xz)), fog = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).mul(below.select(float(0.5), float(0.12))).negate()).oneMinus();
     const col = mix(over, under.add(CL.uSunC.mul(fwd)), below.select(float(1), float(0)));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
-    m.colorNode = srgbOut(mix(min(col, 1), hazeColor(V), fog.mul(0.85)));
+    asLight(m).colorNode = mix(paintedLight(min(col, 1.1)).mul(1.3), hazeColor(V), fog.mul(0.85));
     m.opacityNode = dens.mul(0.97).mul(smoothstep(30000, 22000, dist));
     const me = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000).rotateX(-Math.PI / 2), m);
     me.frustumCulled = false; me.visible = false; me.renderOrder = -5;
@@ -245,12 +246,13 @@ export function cloudFrame(dt, tt, wvx, wvz) {
         FL.length++;
     }
     FL.list.length = 0; for (let i = 0; i < FL.length; i++) FL.list.push(FL.pool[i]);
+    CF.fill = CF.vol ? Math.min(1, 0.52 * (wx.cover || 1)) : 0;
     cloudFieldFrame(FL.list, camera.position.x, camera.position.z, wx.drift.x * dt, wx.drift.z * dt, dt);
     cloudMat.visible = cloudMatDark.visible = !solidCloudFrame(clouds, CF.vol, cloudMatDark) && !CF.vol;
     const k = inCloud(camera.position);
     CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
     _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);
-    skyUniforms.uFogTint.value.set(_tint.r, _tint.g, _tint.b, CK.k * 0.92);
+    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * 0.92);
     return CK.k;
 }
 // ---------- weather: a forecast for each flight ----------
@@ -276,7 +278,7 @@ export const shaftMat = (() => {
     const face = abs(dot(vN, V)), streak = texture(noiseTex, vec2(U.x.mul(9), U.y.mul(0.35).add(uTime.mul(0.6)))).r;
     const a = pow(face, 0.7).mul(0.6).mul(smoothstep(1, 0.5, U.y)).mul(streak.mul(0.5).add(0.5));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
-    m.colorNode = srgbOut(mix(vec3(0.36, 0.4, 0.45).mul(uLight), hazeColor(V.negate()), vFog.mul(0.8)));
+    asLight(m).colorNode = mix(paintedLight(vec3(0.36, 0.4, 0.45).mul(uLight)), hazeColor(V.negate()), vFog.mul(0.8));
     m.opacityNode = a.mul(vFog.mul(0.5).oneMinus());
     m.uniforms = { uTime, uLight };
     return m;
@@ -291,7 +293,7 @@ export const RAIN_N = 1400, rainMat = (() => {
     const vA = varying(smoothstep(12, 34, length(p)).oneMinus());
     const m = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
     m.positionNode = p.add(uCam).add(uRel.mul(0.045).mul(attribute("aEnd", "float")));
-    m.colorNode = srgbOut(vec3(0.82, 0.86, 0.9).mul(uLight));
+    asLight(m).colorNode = paintedLight(vec3(0.82, 0.86, 0.9).mul(uLight));
     m.opacityNode = uK.mul(0.45).mul(vA);
     m.uniforms = { uCam, uTime, uRel, uK, uLight };
     return m;

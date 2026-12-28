@@ -44,6 +44,18 @@ export const SEA = {
             { len: 0.64, off: -0.19, amp: 0.3, chop: 1 },
         ],
     },
+    // The small waves, drawn only (render/ripples.js): pictures of size² that repeat `per` times in 4,096 m, each the sum of
+    // n waves len[0] to len[1] m long, spread evenly to fan radians either side of the wind (the sea is
+    // nearly as steep across the wind as along it: a narrow fan lines the crests up into streaks), with its share of the surface's steepness:
+    // the mean square of its slope is steep[0] + steep[1] × the wind (m/s), as measured at sea from the sun's glitter.
+    small: {
+        size: 512, steep: [0.004, 0.0046],
+        tiles: [
+            { per: 15, n: 56, len: [6, 55], fan: 1.25, share: 0.2 },
+            { per: 113, n: 56, len: [0.7, 6], fan: 1.5, share: 0.42 },
+            { per: 719, n: 56, len: [0.07, 0.7], fan: 1.57, share: 0.38 },
+        ],
+    },
     // the most all the waves together may pinch the surface (the sum of chop · amplitude · wavenumber): past 1 the
     // crests would loop over themselves, so every chop is scaled back to keep within it
     steep: 0.82,

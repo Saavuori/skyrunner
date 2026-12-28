@@ -70,6 +70,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/jobs.js` (71) | Speeds for a mass (`stallV`, `rotateKt`, `approachKt`), take-off estimates (with the flight model's thrust and drag from `flight/aero.js`), the crates the aircraft lifts (`liftCrates`), the range estimate, surfaces, `groundAt`, the list of built islands `land`. |
 | | `world/terrain.js` (46) | The procedural ground material (the fallback): colour by height, slope and moisture, detail texture. |
 | | `world/scanground.js`, `world/landshade.js` | The test area's ground, strip and bark made with the surface library; the horizons and canopy per point of a height grid (pure numbers, for the VR build too). |
+| | `world/relief.js`, `world/reliefworker.js`, `world/realground.js`, `world/realstrip.js`, `world/blades.js` | *High* and *Ultra*: the hills' drawn shape, their ground, the used tarmac, the blades of grass. |
 | | `world/ground.js` (199) | The splatted ground: `splatWeights` (six slots: sand, wet sand, grass, forest floor, rock, dirt, by height, slope, moisture and the strip) baked into each terrain vertex; the Blender ground sets (`assets/env/textures`) packed into two texture arrays (colour with AO and roughness, normals); `groundMaterial(type)` (TSL: island-local UVs, height-blended weights, the macro variation map, a noise grain a few metres across that keeps the near ground from going smooth; on High the sets sampled a little sharper close up, a second 7.3× scale mixed half-way in far off, crisper seams and normal maps); the strips' asphalt, concrete and gravel (`stripMaps`). Which file each map comes from is settled by `groundTexId`: on Balanced the half-size `_512` ones the manifest lists (and no normal maps), so a phone neither downloads nor shrinks the 1024² files (`groundFiles()` for the tests). |
 | | `world/scenery.js` (221) | The island scenery's conductor: when an island's terrain is built (`sceneryAdd`, from `vegetation.js`) it waits until the camera comes within the tier's plant distance of its shore (looked at every 200 m moved), then queues the island and places its scenery between frames, asks for the models it needs (lazy manifest entries), swaps the ground material when the textures are in, starts the plants when every plant model and impostor is in, rebuilds the airfields when their models are in (`onAirfieldModels`), bobs the boats, and drops it all with the island. `sceneryReady(ms, all)` (all: place every island now), `sceneryState()` and `plantMatch()` (each plant as model and impostor side by side, mean colour and cover) for the tests. |
 | | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
@@ -96,6 +97,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/cloudfield.js` | The clouds' cover map (`cloudMap`, `CF`, `cfU`) drawn from the cumulus, `fieldAt` (the map on the CPU), the clouds' light (`CL`) and the 3D noise for the volumetric clouds (`cloudNoise`). A leaf: three.js and `graphics.js` only. |
 | | `render/vclouds.js` | The volumetric clouds (Medium and up): the half-resolution raymarch, the clouds' distance, the temporal pass and the depth-aware upsampling (`vclouds(depth, camera)`, `.over(colour)`), for `render/post.js`. |
 | | `render/solidclouds.js` | The solid clouds (Low): one box a cloud round one of four shapes made beforehand (`assets/env/clouds.bin`, `art/scripts/clouds/make_clouds.py`), walked through pixel by pixel. |
+| | `render/wear.js`, `render/crowns.js`, `render/ripples.js`, `render/motion.js` | The wear on what is built and flown; forests from above; the sea's small waves; where each point was a frame ago (the sections of those names). |
 | | `render/atmosphere.js` | The physically based atmosphere, on the CPU: Rayleigh, Mie and ozone over a planet of the real size; the transmittance table and the sky's light in any direction (`skyRadiance`), for `render/sky.js` to turn into the sky view table. Its numbers are `ATMOSPHERE` in `data/weather.js`. |
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/fade.js` | One version of a plant dissolving into the next ("From near to far" below). |
@@ -861,6 +863,8 @@ the same model and swap unseen. Only the near models cast shadows, whole.
 
 ## Ground cover
 
+On *High* and *Ultra* the grass is single blades (`world/blades.js`, `BLADES` in `src/data/groundcover.js`), all of them near the camera, fewer and wider beyond; the cards below are for the lower tiers.
+
 Grass, wildflowers, ferns and reeds round the camera, on the home islands and the generated land alike (numbers in
 `src/data/groundcover.js`, version 3, checked by `validate.js`; placement `world/cover.js`, drawing
 `world/groundcover.js`). Nothing reads it but the drawing: it never changes heights, IDs or physics.
@@ -1192,6 +1196,45 @@ photographs of real ground. `?surfaces=old` draws them, the trees and the grade 
   256 cells: whatever is laid over them must repeat a whole number of times in that (`every`, `fit`), or there is a seam. High adds each scan
   again nine times larger from 25 m on. The detail textures stay until the scans are in, or if they fail.
 
+## Relief
+
+What *High* and *Ultra* add to the scanned ground, wherever the tier's `surfaces.relief` is above nothing (`hasRelief()`,
+`world/scanground.js`; *Low* and *Medium* draw as the section above says). It is drawn only: no height, placement or physics reads it.
+
+- **Shape** (`world/relief.js`, in a Web Worker: `reliefworker.js`; `RELIEF`): the steep squares of the island chain's height field are cut finer
+  and pushed out into buttresses, gullies, ledges and blocks. Level ground and everything near a strip stays exactly as it was.
+- **The big scans** (`SURFACES` with `big`, 14 to 50 m across): cliffs, hillsides, turf, soil and tarmac, in a library of their own beside
+  the small ones (`surfaceSet`).
+- **The islands' ground** (`world/realground.js`, `REAL`), **the strips** (`world/realstrip.js`, `PAVED`: cracks, tar, patches, rubber, paint, from
+  the strip's own metres), **the mountain islands** (`mountainRock` and `mountainSlope` in `world/epicground.js`, `MOUNTAIN`) and **the mainland** (`realLand`
+  in `world/stream.js`, `PLAIN`).
+- **No repeats.** The noise picture repeats too, and one read of it shows rows from the air: every large pattern reads it at least twice, turned, at sizes
+  that never line up. On the mainland all of them must fit the lattice's lap, so they are turned by whole steps of it. When a pixel is wider than a picture's features only its
+  repeat is left, a grid: the noise and the scans fade to their mean before that.
+- **Crowns** (`render/crowns.js`): a forest or bushes from above, as domes of many sizes pushed together; `show` says how much of them a pixel still tells apart.
+
+## Wear
+
+`render/wear.js` (`src/data/wear.js`, one picture made by `art/scripts/env_wear.py`): `worn(material, kit)` lays over a model's own pictures what use and weather do to it,
+by cause: an aircraft (kit null) in its own frame, what stands still in the world's, so no two houses are alike. `wearTier(on)` puts it on and takes it off with the
+tier. The cockpits have their own (`AGE` in `src/plane/cockpit.js`).
+
+## The cockpits
+
+`src/plane/cockpit.js` shows, in the cockpit view on *High* and *Ultra*, the headset game's detailed cockpits (`assets/aircraft/cockpit_*.glb`, made from
+`art/export/quest/cockpits` by `art/scripts/cockpit_web.py`), fetched the first time they are looked at. Each moving part names the readings that move it (`ch` in its extras);
+`readings()` gives them. Until they are in, or if they fail, the plain panel is drawn.
+
+## The sea's small waves
+
+`render/ripples.js` (`SEA.small`): three pictures, each the sum of 56 waves at their own speeds, worked out on the GPU every frame, holding the slope, its square and how the crests crowd.
+Their mipmaps tell a far pixel how rough its water is, which sets the sun's glitter and the sky's reflection. Drawn only: the floats ride `world/waves.js`. *Medium* and up.
+
+## Motion
+
+The temporal upscaler (`TAAUNode`, `DRAW.scale`) finds each point in the last frame by its motion. `render/motion.js` gives what is placed by its material (the streamed
+ground, the sea, the grass, the far trees) the right one: it stands still in the world.
+
 ## Light on the land
 
 `world/landshade.js` (pure numbers, no three.js; made to be ported to the VR build: `art/export/quest/surfaces/README.md`)
@@ -1213,6 +1256,26 @@ up in the horizons), `inCraftLight` for the aircraft (one number a frame, `sunPa
 sun). three.js leaves the shade out of any mesh with `receiveShadow` off, so a mesh without shadows needs it on and the
 material's `alone` option, or it glows in the shade. The uniforms behind the shade are in nearly every material and three.js writes each
 material's copy when one changes, so `scanFrame` sets them twice a second, not every frame.
+
+## Light
+
+Everything drawn is light until the post chain's tone curve, which is applied once, at the end (`render/tone.js`). One sun above
+the air lights both the ground and the sky: `render/sky.js` holds the sky's light in a table, on the same scale as the sun's, so
+their ratio is the atmosphere model's (about 9 to 1 on level ground at noon, 1 to 1 at 7° of height). Numbers: `DAYLIGHT` in
+`src/data/light.js`.
+
+- **The time of day**: `adaptTo(sun's height)` is how far the eye has opened; the sun and the sky are both multiplied by it.
+- **What it looks at**: `render/eye.js` measures the middle of the picture on the GPU into one pixel and moves the whole picture's
+  brightness slowly towards it (`EYE`).
+- **Shade** is the baked sky (`bakeEnv`): without the sun's disc, most of its blue taken out (as the eye does), and with the light that
+  comes back off the ground below the horizon. The hemisphere light is only a little fill.
+- **A cloud's shadow** is in the sun's own colour (`sun.colorNode`), so the sky still lights what lies in it.
+- **Haze** is mixed in light by every material's output stage. A material that writes light itself is marked with `asLight()`; one that
+  is neither marked nor tone mapped writes the colour it should show (lamps, instruments, spray) and is turned back into light.
+  `paintedLight(c)` is a colour picked by eye as the light daylight makes of it; `lightU.uFlat` and `uShade` are what a white level
+  ground gives off now, in the sun and in the shade (foam).
+- **`envMapIntensity`** counts on every material (three.js reads the scene's number alone; `sky.js` mends that).
+- `PAINT` is the aircraft's coat: dull enough that a red wing seen along its top stays red.
 
 ## Colour
 
@@ -1349,10 +1412,6 @@ run has taken 20 to 30 minutes; the computers differ a lot in speed.
   turquoise (the shore map covers the authored islands only).
 - Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must
   unbake first and bake again, as `dressPlane` does. A part merged by `bakeSkinned` keeps `visible` (its children, sprites and the disc, still draw) but leaves every layer: test `layers.mask`, not `visible`, to see whether it draws.
-- The haze and cloud shadows are still mixed in each material, in display colours (the inverse tone curve takes them
-  back to light). Moving them into the post chain needs the depth there, which only the High chain has. The sky's
-  table (render/sky.js) is stored in display colours for the same reason, kept below 0.93 so the inverse curve never
-  turns a near-white sky into a blooming ring.
 - The sun's shadow is one map in a box round the aircraft (55 m each way): the trees and buildings beyond it, and the
   hills, cast none. Cascades (three.js's `CSMShadowNode`, not vendored yet) are the next step for shadows.
 - The aircraft models are over the 1 MB budget (about 5 MB each with textures); they load after the menu for the

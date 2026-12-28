@@ -60,8 +60,8 @@ export const KINDS = {
 // The home islands pick a set by the ground's slot (data/scenery.js SLOTS: grass, forest, dirt; nothing grows on
 // sand, wet sand or rock) and island type; the streamed world by the biome family at the spot, open ground or forest.
 export const SETS = {
-    meadow: { density: 0.95, kinds: { grass: 5, grass_lush: 1.5, grass_tall: 1.6, clover: 0.6 }, flowers: 0.6, bloom: { daisy: 2.2, buttercup: 2.2, lupin: 1.2, poppy: 0.9, fireweed: 0.3 }, patch: 9, drift: 0.95, shore: 0.6 },
-    tropical_open: { density: 0.9, kinds: { grass_lush: 4, grass: 2, grass_tall: 1.4 }, flowers: 0.3, bloom: { poppy: 1.2, buttercup: 1.5, flower_pink: 1.2, daisy: 0.8 }, patch: 7, drift: 0.7, shore: 0.4 },
+    meadow: { density: 0.95, kinds: { grass: 5, grass_lush: 1.5, grass_tall: 1.6, clover: 0.6 }, flowers: 0.32, bloom: { daisy: 2.2, buttercup: 2.2, lupin: 1.2, poppy: 0.9, fireweed: 0.3 }, patch: 9, drift: 0.95, shore: 0.6 },
+    tropical_open: { density: 0.9, kinds: { grass_lush: 4, grass: 2, grass_tall: 1.1 }, flowers: 0.12, bloom: { poppy: 1.2, buttercup: 1.5, flower_pink: 1.2, daisy: 0.8 }, patch: 7, drift: 0.7, shore: 0.12 },
     forest_floor: { density: 0.7, kinds: { fern: 3.2, clover: 1.4, grass_lush: 1.2, sedge: 0.6 }, flowers: 0.15, bloom: { flower_white: 1.5, flower_purple: 0.5 }, patch: 7, drift: 0.8, shore: 0.3 },
     boreal_open: { density: 0.85, kinds: { grass: 3, heather: 0.9, sedge: 1, grass_dry: 0.8, grass_tall: 0.8 }, flowers: 0.25, bloom: { fireweed: 0.8, flower_white: 1, daisy: 0.6, buttercup: 0.5 }, patch: 11, drift: 0.9, shore: 0.7 },
     boreal_forest: { density: 0.6, kinds: { fern: 1.6, heather: 1.2, sedge: 1, grass: 0.8 }, flowers: 0.06, bloom: { flower_white: 1 }, patch: 7, drift: 0.85, shore: 0.4 },
@@ -94,6 +94,16 @@ export const BIOME_SETS = {
 // the reeds stand where the ground is under lo m over the sea, thinning out to none at hi m.
 export const RULES = { strip: 4, stripEnd: 12, apron: { across: [0, 80], along: [-50, 75] }, above: 1.2, slope: 0.85, bare: 0.45, shore: [2.2, 4.5] };
 
+// The grasses as single blades (world/blades.js) instead of their models, where the tier has `blades`: how many near the
+// camera and far from it, how many stalks with seed; half a blade's width (m; `wider` times that far off); its length (of
+// the clump's height); how far it bends over (radians); how many tufts the blades grow from and how `tight` those are;
+// the share that has gone to straw, and the colours (linear): green and straw between two, and the foot, in the others' shade
+export const BLADES = {
+    grass_meadow: { near: 96, far: 20, stalks: 1, width: 0.0026, wider: 2.4, length: [0.22, 1], bend: 1.35, tufts: 9, tight: 0.5, old: 0.1, green: [[0.062, 0.105, 0.02], [0.115, 0.155, 0.036]], straw: [[0.2, 0.175, 0.08], [0.29, 0.255, 0.14]], foot: [0.028, 0.036, 0.01] },
+    grass_tall: { near: 78, far: 17, stalks: 6, width: 0.0027, wider: 2.4, length: [0.3, 0.9], bend: 1.15, tufts: 5, tight: 0.34, old: 0.17, green: [[0.07, 0.105, 0.024], [0.13, 0.155, 0.045]], straw: [[0.215, 0.185, 0.09], [0.31, 0.27, 0.16]], foot: [0.034, 0.038, 0.012] },
+    grass_dry: { near: 72, far: 16, stalks: 3, width: 0.0023, wider: 2.4, length: [0.3, 1], bend: 1.5, tufts: 5, tight: 0.3, old: 0.8, green: [[0.12, 0.13, 0.04], [0.17, 0.165, 0.06]], straw: [[0.24, 0.195, 0.095], [0.34, 0.285, 0.16]], foot: [0.06, 0.05, 0.022] },
+};
+
 // What each graphics setting draws: clumps within `radius` m of the camera, one spot every `spacing` m on the lattice
 // cell's grid (so 15.6 / spacing spots along a cell); every one of them out to `near` m, then fewer, down to `share`
 // of them at (1 − fade) of the radius (each drawn wider, so the ground stays covered), and from there fewer still to
@@ -102,8 +112,8 @@ export const RULES = { strip: 4, stripEnd: 12, apron: { across: [0, 80], along: 
 // models are drawn (true: all of them; a list of model names: only those, the rest as blades; false: none);
 // `lod0`: the models' full version within this many m, the decimated one (LOD1) beyond (0: only LOD1).
 export const TIERS = {
-    high: { radius: 150, fade: 0.55, near: 26, share: 0.2, spacing: 0.55, ceiling: 165, max: 36000, shadows: true, models: true, lod0: 22 },
-    balanced: { radius: 64, fade: 0.55, near: 12, share: 0.25, spacing: 1.0, ceiling: 75, max: 7000, shadows: false, models: ["grass_meadow", "grass_dry", "fern_moss"], lod0: 0 },
+    high: { radius: 150, fade: 0.55, near: 26, share: 0.2, spacing: 0.55, ceiling: 165, max: 36000, shadows: true, models: true, lod0: 22, blades: true },
+    balanced: { radius: 64, fade: 0.55, near: 12, share: 0.25, spacing: 1.0, ceiling: 75, max: 7000, shadows: false, models: ["grass_meadow", "grass_dry", "fern_moss"], lod0: 0, blades: false },
 };
 
 // The wind's sway: the tips move up to `amount` × their height at `strength` m/s of wind, with a breath of `calm`

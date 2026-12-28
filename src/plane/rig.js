@@ -1,12 +1,16 @@
+import { PAINT } from "../data/light.js";
 import * as THREE from "three";
 import { abs, dot, float, frontFacing, mix, normalView, positionViewDirection, pow, select } from "three/tsl";
 import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
 import { inCraftLight } from "../render/landlight.js";
 import { noiseTex } from "../render/sea.js";
+import { skyUniforms } from "../render/sky.js";
+import { worn } from "../render/wear.js";
 import { wetHull } from "../render/waterline.js";
 import { foldTurn } from "./boat.js";
 import { isJet } from "./jet.js";
+import { hasCockpit } from "./cockpit.js";
 import { frameOf } from "./frame.js";
 import { AC } from "../progress.js";
 
@@ -38,9 +42,10 @@ function glassMaterial(src) {
     m.opacityNode = select(frontFacing, mix(float(base * 0.85), float(0.96), fr), float(Math.min(base, 0.3) * 0.5));
     return m;
 }
+const LAMPS = ["navL", "navR", "strobes", "tail", "beacon"];
 function glow(color, size, parent, live = true) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: lin(color).multiplyScalar(0.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    s.scale.set(size, size, 1); s.userData.live = live; s.castShadow = false; parent.add(s); return s;
+    s.scale.set(size, size, 1); s.userData.size = size; s.userData.live = live; s.castShadow = false; parent.add(s); return s;
 }
 // once per loaded model: what every copy of it shares
 function prepare(gltf) {
@@ -62,8 +67,10 @@ function prepare(gltf) {
         }
         // the exporter made every material double-sided; the meshes are closed and their normals face out
         mat.side = THREE.FrontSide; inCraftLight(mat);
+        if (mat.clearcoat > PAINT.coat) { mat.clearcoat = PAINT.coat; mat.clearcoatRoughness = PAINT.rough; mat.envMapIntensity = PAINT.mirror; }
         // a flying boat's outside is wet to just above the water it lies in
         if (/^tide(_lod1)?\.(Paint|Trim|Parts)$/.test(name) && !mat.colorNode) wetHull(mat, noiseTex);
+        if (/\.(Paint|Trim|Parts|Upgrades|Floats)$/.test(name)) worn(mat);
         o.castShadow = !/Interior|PanelScreen/.test(name); o.receiveShadow = true;
         if (/PanelScreen$/.test(name)) {
             // the game's instrument canvas on the panel face; the glTF's v runs down the image, the canvas's up
@@ -127,6 +134,8 @@ function rigOf(root, gltf, lod, id) {
     if (!n.Body) R.missing.push("Body");
     if (lod === 0) for (const name of ["Cockpit", "PanelFace", "Glass"]) if (!n[name]) R.missing.push(name);
     R.cockpit = n.Cockpit || null; R.panel = n.PanelFace || null;
+    // (the plain interior and the panes stay their own meshes where a detailed cockpit takes their place: plane/cockpit.js)
+    if (lod === 0 && hasCockpit(id)) for (const o of [n.Cockpit, n.Glass]) if (o) o.traverse(c => { c.userData.noBake = true; });
     // light glows on the anchors: red and green navigation lights, white strobes and tail light, the red beacon, the
     // landing and taxi lights (on at night); the anchors' own positions are kept to move with the wing tips
     const L = R.lights, has = (a, kind) => a && a.children.find(c => c.userData.glow === kind);
@@ -236,6 +245,9 @@ export function poseRig(R, p, dt) {
     const op = 1 - p.blur * 0.88;
     for (const m of R.bladeMats) m.opacity = op;
     const G = R.glow;
+    // (by day the sun outshines them: a lamp is a small spark, and only in the dark does the air round it glow)
+    const dark = 0.16 + 0.84 * skyUniforms.uNight.value, wide = 0.45 + 0.55 * skyUniforms.uNight.value;
+    for (const k of LAMPS) for (const s of [G[k]].flat()) if (s) { s.material.opacity = dark; s.scale.setScalar(s.userData.size * wide); }
     G.strobes.forEach(s => s.visible = p.strobe);
     if (G.beacon) G.beacon.visible = p.beacon;
     for (const s of [G.land, G.taxi]) if (s) { s.visible = p.lamps > 0.01; s.material.opacity = p.lamps; }

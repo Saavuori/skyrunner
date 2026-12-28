@@ -5,8 +5,9 @@ import { FL, bloomOf, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame,
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
 import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomeflora.js";
+import { cfU } from "../render/cloudfield.js";
 import { AIRFIELD, AIRFIELD_LIGHTS, BLOOM, BOATS, PLANTS, TIERS } from "../data/scenery.js";
-import { SCAN, dressLand, scanBark, scanMaterial, scanNear, shadeTrees, undressLand } from "./scanground.js";
+import { SCAN, dressLand, landLift, wearLand, scanBark, scanMaterial, scanNear, shadeTrees, undressLand } from "./scanground.js";
 import { camera, renderer, scene } from "../render/graphics.js";
 import { wantAsset } from "../assets.js";
 import { growth, inSight, placesOf } from "./sights.js";
@@ -62,7 +63,7 @@ function start() {
     });
 }
 // an island's ground material: the scanned surfaces (world/scanground.js), else, and until they are in, the painted sets
-function wear(is) { const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) is.ground.material = m; }
+function wear(is) { const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) wearLand(is, m); }
 SCAN.onReady = () => { for (const is of SC.islands) if (is.ground) wear(is); };
 // the splat material on every island built so far (and on those built later, in sceneryAdd)
 function applyGround() {
@@ -115,7 +116,10 @@ function pump() {
     SC.busy = true;
     setTimeout(() => {
         SC.busy = false;
-        const is = SC.queue.shift();
+        // (one whose hills are still being shaped waits for them)
+        const at = SC.queue.findIndex(q => !q.shaping);
+        if (at < 0) { setTimeout(pump, 60); return; }
+        const is = SC.queue.splice(at, 1)[0];
         if (is && is.sceneGrid && SC.islands.has(is)) {
             try { place(is, is.sceneGrid); } catch (e) { console.warn("scenery: placing failed on", is.name || "an islet", e); }
             is.sceneGrid = null;
@@ -127,6 +131,9 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
 function place(is, G) {
     const S = placeSettlements(is, G);
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
+    // (they stand on the ground as it is drawn)
+    const stand = L => { for (let i = 0; i < L.x.length; i++) L.y[i] += landLift(is, L.x[i], L.z[i]); };
+    stand(plants); stand(rocks);
     // what would stand in the way of a place to come upon (world/sights.js) is left out, after all the chances are drawn, so
     // nothing else on the island moves; and the bushes and saplings round the place are put in
     const mine = placesOf(is.n);
@@ -137,12 +144,13 @@ function place(is, G) {
     shadeTrees(is, G, plants);
     // the undergrowth (bushes, logs, stones, saplings), drawn with the streamed ground's (world/biomeflora.js)
     const under = scatterUnder(is, G, S.keep, (h, ny, x, z, out) => splatWeights(is, h, ny, x, z, out));
-    leave(under, () => 0.7);
+    leave(under, () => 0.7); stand(under);
     for (const T of mine) for (const g of growth(T.P)) { under.x.push(g.x + is.x); under.y.push(g.y); under.z.push(g.z + is.z); under.s.push(g.s); under.yaw.push(g.yaw); under.kind.push(UNDER_KINDS.findIndex(k => k.model === g.model)); under.tint.push(Math.floor(g.tint * 256)); }
     is.scenery.under = under.x.length;
     biomeFloraHome(is, under);
     rocks.kind.forEach((k, i) => {
         const name = ROCK_NAMES[k];
+        if (is.skin && /cliff/.test(name)) return;   // (the hills have faces of their own)
         _q.setFromEuler(_e.set((rocks.tint[i] - 0.5) * 0.3, rocks.yaw[i], (rocks.keep[i] - 0.5) * 0.3));
         // cliffs are scaled a little unevenly, so the same chunk reads differently
         const s = rocks.s[i], sy = /cliff/.test(name) ? s * (0.85 + rocks.tint[i] * 0.3) : s;
@@ -216,6 +224,8 @@ export async function plantMatch(dist = null, level = null, tint = null) {
     // only the plant on show and the lights: the rest of the world hidden while it draws (and the sky behind)
     for (const o of scene.children) if (!o.isLight) { hidden.push([o, o.visible]); o.visible = false; }
     setImpostorNear(0); setBiomeImpostorNear(0);
+    // (and no cloud's shadow, which could fall on the one and not on the other)
+    const clouds = cfU.uSize.value; cfU.uSize.value = 1e-3;
     // the WebGL2 backend waits for the pixels by polling on animation frames; the tests hold those, so poll on timers
     const raf = window.requestAnimationFrame;
     window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 4);
@@ -250,7 +260,7 @@ export async function plantMatch(dist = null, level = null, tint = null) {
             out[name] = [...m.map(a => ({ rgb: a.slice(0, 3).map(v => +(v / Math.max(1, a[3]) / 255).toFixed(4)), cover: +(a[3] / (W * H)).toFixed(4) })), D];
         }
     } finally {
-        window.requestAnimationFrame = raf;
+        window.requestAnimationFrame = raf; cfU.uSize.value = clouds;
         for (const [o, v] of hidden) o.visible = v;
     }
     FL.tier = "";

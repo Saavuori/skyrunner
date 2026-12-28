@@ -32,6 +32,12 @@ elif a[0] == 'web':
     for n in names:
         C.export(n, os.path.join(C.OUT, 'biome' if n == 'tree_oak' else 'vegetation' if n in T.RELEAF else 'trees', n + '.glb'), tint=True, images=False)
     I.render_views(names, os.path.join(C.SCRATCH, "tree_views"))
+elif a[0] == 'spray':      # spray [name ...]: the web game's trees with env_spray.py's leaves (nothing saved in trees.blend)
+    import env_impostor as I, env_render as R
+    T.SPRAY = True; C.coll(R.SC); names = a[1:] or list(T.BUILD); T.build_all(names)
+    for n in names:
+        C.export(n, os.path.join(C.OUT, 'biome' if n == 'tree_oak' else 'vegetation' if n in T.RELEAF else 'trees', n + '.glb'), tint=True, images=False)
+    I.render_views(names, os.path.join(os.environ['VIEWS'], names[0]))
 elif a[0] == 'quest':
     import env_flora_quest as Q
     print('QUEST', Q.export_all(a[1:] or list(T.BUILD)))

@@ -18,11 +18,12 @@ import { wantAsset } from "../assets.js";
 import { inLandLight } from "../render/landlight.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { uCover } from "./scanground.js";
-import { KINDS, TIERS } from "../data/groundcover.js";
+import { BLADES, KINDS, TIERS } from "../data/groundcover.js";
 import { GROUND_REF, KIND_NAMES, STRIDE, cellAt, cellCentre, cellCover } from "./cover.js";
 import { WIND, keepCover, leafGlow, windAt } from "./envkit.js";
 import { groundAt } from "./jobs.js";
 import { frameNo } from "./origin.js";
+import { clumpOf } from "./blades.js";
 import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ?noenv (the tests' pages for other things) leaves the cover out, as it does the island scenery (world/scenery.js);
@@ -185,6 +186,38 @@ function modelMaterial(src, modelH) {
     return m;
 }
 
+// a grass of single blades (world/blades.js): each as thick as it is, but never thinner than a pixel; lit half as the ground
+// and half as itself, so a field shimmers as it bends; the sun comes through it
+function bladesMaterial(mean) {
+    const { P, S, show, widen, rot, windAt, d } = common(), G = attribute("aG", "vec4"), M = attribute("aM", "vec4");
+    const root = attribute("aRoot", "vec4"), off = attribute("position", "vec3"), side = attribute("aAcross", "vec2"), sway = attribute("aSway", "float");
+    const h = S.x, wide = S.y.mul(widen).mul(0.36), half = max(root.w, d.mul(0.00048)).mul(widen);
+    const local = vec3(root.x.mul(wide).add(off.x.mul(h)).add(side.x.mul(half)), off.y.mul(h), root.y.mul(wide).add(off.z.mul(h)).add(side.y.mul(half)));
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, metalness: 0, side: THREE.DoubleSide });
+    m.positionNode = P.xyz.add(rot(local).add(windAt(sway.mul(h), attribute("aT", "vec4").w.add(root.z.mul(0.35)))).mul(show));
+    const ground = mix(vec3(1), clamp(G.xyz.div(vec3(...mean)), 0.4, 1.8), G.w.mul(0.6)), deep = smoothstep(0, 0.6, off.y).mul(0.62).add(0.38);
+    m.colorNode = vec4(varying(attribute("aColor", "vec3").mul(M.xyz).mul(ground).mul(deep)).mul(uCover), 1);
+    m.emissiveNode = leafGlow(0.75).mul(varying(deep)).mul(inLandLight(m, P.xyz, false, !GC.T.shadows));
+    const n = varying(rot(attribute("normal", "vec3")));
+    m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(mix(vec3(0, 1, 0), n, 0.55)), 0)).xyz);
+    return m;
+}
+function bladesGeometry(c) {
+    const g = new THREE.InstancedBufferGeometry(), put = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+    put("position", c.off, 3); put("aRoot", c.root, 4); put("aAcross", c.side, 2); put("normal", c.normal, 3); put("aColor", c.color, 3); put("aSway", c.sway, 1);
+    g.setIndex(c.index); g.instanceCount = 0;
+    return g;
+}
+function addBlades(name) {
+    const T = GC.T, lods = [];
+    for (const L of T.lod0 > 0 ? [0, 1] : [1]) {
+        const c = clumpOf(name, L === 1), g = bladesGeometry(c); instanceAttrs(g, 512);
+        lods.push({ L, mesh: makeMesh(g, bladesMaterial(c.mean), `ground cover ${name} LOD${L}`, T.shadows) });
+    }
+    GC.models.push({ name, kinds: new Set(MODEL_OF.map((m, i) => m === name ? i : -1).filter(i => i >= 0)), lods });
+    GC.dirty = true;
+}
+
 // ---------- the meshes ----------
 function makeMesh(g, mat, name, shadows) {
     const me = new THREE.Mesh(g, mat);
@@ -206,7 +239,7 @@ function setTier() {
     const g = clumpGeometry(); instanceAttrs(g, 2048);
     GC.mesh = makeMesh(g, bladeMaterial(), "ground cover", T.shadows);
     GC.models = [];
-    for (const name of tierModels(T)) Promise.all([wantAsset("env." + name), wantAsset("env.impostors")]).then(([gl, info]) => {
+    for (const name of tierModels(T)) if (T.blades && BLADES[name]) addBlades(name); else Promise.all([wantAsset("env." + name), wantAsset("env.impostors")]).then(([gl, info]) => {
         if (gl && GC.tier === tier) try { addModel(name, gl, info && info[name] && info[name].mean_srgb); } catch (e) { console.warn(`ground cover: ${name} couldn't be used: ${e.message}`); }
     });
 }

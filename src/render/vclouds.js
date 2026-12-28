@@ -18,7 +18,7 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
 // (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
-export const VC = { steps: 180, light: 6, sigma: 0.06, scale: 950, detail: 110, blend: 0.85, maxDist: 9000 };
+export const VC = { steps: 180, light: 6, div: 2, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -49,7 +49,7 @@ class CloudsNode extends THREE.Node {
     }
     getTextureNode() { return this._textureNode; }
     setSize(w, h) {
-        w = Math.max(1, Math.round(w / 2)); h = Math.max(1, Math.round(h / 2));
+        w = Math.max(1, Math.round(w / VC.div)); h = Math.max(1, Math.round(h / VC.div));
         if (this._march.width === w && this._march.height === h) return false;
         this._march.setSize(w, h); this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h); this._front.setSize(w, h);
         this.U.res.value.set(w, h);
@@ -116,7 +116,8 @@ class CloudsNode extends THREE.Node {
             const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), 1.5)), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
-            let d = smoothstep(shape.oneMinus(), shape.oneMinus().add(0.32), n).mul(smoothstep(0, 0.15, shape));
+            // (thin at first and denser inwards; the cover's ragged rim makes no scraps of its own)
+            let d = clamp(n.sub(shape.oneMinus()).div(max(shape, 0.05)), 0, 1).mul(smoothstep(0.08, 0.5, shape)).mul(1.35).min(1);
             if (!cheap) {
                 const fine = fb(texture3D(noise, qd.div(VC.detail)));
                 // (a cell of the fine noise is detail / 64 m: it shows while a pixel spans less than two of them)
@@ -124,10 +125,13 @@ class CloudsNode extends THREE.Node {
                 const fbm = mix(lobe, lobe.mul(0.4).add(fine.mul(0.6)), smoothstep(cell * 3, cell * 1.5, foot)), strength = smoothstep(cell * 4 * 4, cell * 4 * 2, foot);
                 // the edges eaten away: wisps low in the cloud (eaten where the cells are), billows higher up (eaten
                 // between them, which leaves their round lobes standing: the cauliflower)
-                const er = mix(fbm, fbm.oneMinus(), clamp(h.mul(3), 0, 1)).mul(strength.mul(0.5).add(0.25));
-                d = smoothstep(er, er.add(0.25), d);
-                // (thin towards the edges, so they are soft and wisps show through)
-                d = d.mul(d).mul(d.mul(-0.5).add(1.5));
+                // (close to, a third size: the small curls on the lobes)
+                const tiny = fb(texture3D(noise, qd.div(VC.detail / 4.3).add(0.37))), near = smoothstep(cell * 0.7, cell * 0.2, foot);
+                const curl = mix(fbm, fbm.mul(0.72).add(tiny.mul(0.28)), near);
+                const er = mix(curl, curl.oneMinus(), clamp(h.mul(4), 0, 1)).mul(strength.mul(0.5).add(0.5)).mul(VC.eat);
+                d = clamp(d.sub(er).div(er.oneMinus()), 0, 1);
+                // the base is thinner than the heads, which are packed with the most water
+                d = pow(d, 0.75).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
             }
             // the shower clouds are denser
             return d.mul(VC.sigma).mul(m.a.mul(0.8).add(1));
@@ -179,7 +183,7 @@ class CloudsNode extends THREE.Node {
                     // two paces: long strides through clear air (longer still where the map has no cloud), and where
                     // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
                     // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
-                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 14), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 45), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
                     const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
                     If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
                     If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
@@ -208,10 +212,10 @@ class CloudsNode extends THREE.Node {
                             // the sky's light from above, dimmer towards the base; under a shower cloud darker still
                             const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
                             const Lc = sunL.add(amb);
-                            // the colour shown at this sample: hazed by the air in front of it, as the world is
-                            const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).negate()).oneMinus();
-                            // (a soft shoulder rather than a clip at white: the sunlit heaps keep their modelling)
-                            const shown = mix(pow(exp(Lc.mul(-1.7)).oneMinus(), vec3(1 / 2.2)).mul(0.99), haze, f);
+                            // this sample's light: hazed by the air in front of it, as the world is
+                            // (thinner than the haze low down: most of the way is through the clearer air up there)
+                            const f = exp(fogDensity.mul(fogDensity).mul(t).mul(t).mul(VC.air * VC.air).negate()).oneMinus();
+                            const shown = mix(Lc.mul(VC.gain), haze, f);
                             const a = exp(sig.mul(dt).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));
                             T.mulAssign(a);
@@ -249,8 +253,8 @@ class CloudsNode extends THREE.Node {
     // the clouds over the scene's colour c (linear light) at full resolution: the four nearest half-resolution texels,
     // each weighted by how near its depth is to this pixel's (a joint bilateral upsampling: no fringe of cloud round
     // the aircraft or a hill), then what shows through times the scene plus the clouds' own light (their texture holds
-    // the colour shown times their cover; render/tone.js turns it into light)
-    over(c, fromDisplay) {
+    // it, times their cover)
+    over(c) {
         const U = this.U, tex = this._textureNode, hd = this._halfDepth;
         return Fn(() => {
             const p = uv(), D = this._sceneAt(p), f = p.mul(U.res).sub(0.5), i = f.floor(), w = f.fract();
@@ -260,12 +264,12 @@ class CloudsNode extends THREE.Node {
                 const k = bw.div(hd.sample(q).r.sub(D).abs().div(max(D, 1)).add(0.03));
                 acc.addAssign(tex.sample(q).mul(k)); sw.addAssign(k);
             }
-            const s = acc.div(sw), a = s.a.oneMinus();
-            return vec4(c.rgb.mul(s.a).add(fromDisplay(s.rgb.div(max(a, 0.002))).mul(a)), 1);
+            const s = acc.div(sw);
+            return vec4(c.rgb.mul(s.a).add(s.rgb), 1);
         })();
     }
     dispose() { this._march.dispose(); this._resolve.dispose(); this._history.dispose(); this._depth.dispose(); this._front.dispose(); this._frontMat.dispose(); this._marchMat.dispose(); this._resolveMat.dispose(); this._depthMat.dispose(); }
 }
 const length3 = v => sqrt(dot(v, v));
-// the clouds for a post chain: a node whose texture is (the clouds' shown colour × their cover, how much shows through)
+// the clouds for a post chain: a node whose texture is (the clouds' light × their cover, how much shows through)
 export const vclouds = (depthNode, camera) => new CloudsNode(depthNode, camera);

@@ -12,6 +12,57 @@
       "size": 1379092
     },
     {
+      "id": "cockpit.runner",
+      "path": "aircraft/cockpit_runner.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 8277284
+    },
+    {
+      "id": "cockpit.runner.light",
+      "path": "aircraft/cockpit_runner_light.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 7346,
+      "color": false
+    },
+    {
+      "id": "cockpit.bush",
+      "path": "aircraft/cockpit_bush.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 7791432
+    },
+    {
+      "id": "cockpit.bush.light",
+      "path": "aircraft/cockpit_bush_light.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 5660,
+      "color": false
+    },
+    {
+      "id": "cockpit.twin",
+      "path": "aircraft/cockpit_twin.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 9140012
+    },
+    {
+      "id": "cockpit.twin.light",
+      "path": "aircraft/cockpit_twin_light.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 7228,
+      "color": false
+    },
+    {
       "id": "aircraft.runner.lod1",
       "path": "aircraft/runner_lod1.glb",
       "kind": "gltf",
@@ -193,8 +244,8 @@
       "path": "env/vegetation/tree_rainforest.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 3,
-      "size": 182092
+      "version": 4,
+      "size": 323312
     },
     {
       "id": "env.tree_broadleaf",
@@ -747,6 +798,14 @@
       "lazy": true,
       "version": 1,
       "size": 1199884
+    },
+    {
+      "id": "env.tex.wear",
+      "path": "env/textures/wear.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 609408
     },
     {
       "id": "env.tex.beach_sand_color",
@@ -1678,12 +1737,80 @@
       "size": 18854
     },
     {
+      "id": "env.tex.spray_trees_color",
+      "path": "env/textures/spray_trees_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 507332
+    },
+    {
+      "id": "env.tex.spray_trees_normal",
+      "path": "env/textures/spray_trees_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 487530
+    },
+    {
+      "id": "env.tex.spray_north_color",
+      "path": "env/textures/spray_north_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 851720
+    },
+    {
+      "id": "env.tex.spray_north_normal",
+      "path": "env/textures/spray_north_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 710290
+    },
+    {
+      "id": "env.tex.spray_biome_color",
+      "path": "env/textures/spray_biome_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 839028
+    },
+    {
+      "id": "env.tex.spray_biome_normal",
+      "path": "env/textures/spray_biome_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 594714
+    },
+    {
+      "id": "env.tex.spray_clusters_color",
+      "path": "env/textures/spray_clusters_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 482400
+    },
+    {
+      "id": "env.tex.spray_clusters_normal",
+      "path": "env/textures/spray_clusters_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 526372
+    },
+    {
       "id": "env.impostors",
       "path": "env/impostors/impostors.json",
       "kind": "json",
       "lazy": true,
-      "version": 6,
-      "size": 54606
+      "version": 7,
+      "size": 54609
     },
     {
       "id": "env.imp.palm_a",
@@ -1758,8 +1885,8 @@
       "path": "env/impostors/tree_rainforest_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 3,
-      "size": 44020
+      "version": 4,
+      "size": 53064
     },
     {
       "id": "env.imp.tree_rainforest.normal",
@@ -1767,16 +1894,16 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 53450
+      "version": 3,
+      "size": 70286
     },
     {
       "id": "env.imp.tree_broadleaf",
       "path": "env/impostors/tree_broadleaf_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 3,
-      "size": 54618
+      "version": 4,
+      "size": 78452
     },
     {
       "id": "env.imp.tree_broadleaf.normal",
@@ -1784,8 +1911,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 39904
+      "version": 3,
+      "size": 92518
     },
     {
       "id": "env.imp.tree_birch",
@@ -1826,8 +1953,8 @@
       "path": "env/impostors/tree_oak_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
-      "size": 47220
+      "version": 3,
+      "size": 72274
     },
     {
       "id": "env.imp.tree_oak.normal",
@@ -1835,8 +1962,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 38020
+      "version": 3,
+      "size": 78274
     },
     {
       "id": "env.imp.tree_pine",
@@ -2384,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 8,
-      "size": 150823
+      "version": 9,
+      "size": 161482
     },
     {
       "id": "creature.duckbill",
@@ -3787,16 +3914,16 @@
       "path": "env/trees/tree_giant.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 254892
+      "version": 2,
+      "size": 415544
     },
     {
       "id": "env.imp.tree_giant",
       "path": "env/impostors/tree_giant_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 32706
+      "version": 2,
+      "size": 36754
     },
     {
       "id": "env.imp.tree_giant.normal",
@@ -3804,24 +3931,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 44334
+      "version": 2,
+      "size": 49472
     },
     {
       "id": "env.tree_umbrella",
       "path": "env/trees/tree_umbrella.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 147444
+      "version": 2,
+      "size": 231044
     },
     {
       "id": "env.imp.tree_umbrella",
       "path": "env/impostors/tree_umbrella_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 42048
+      "version": 2,
+      "size": 46680
     },
     {
       "id": "env.imp.tree_umbrella.normal",
@@ -3829,24 +3956,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 57230
+      "version": 2,
+      "size": 62832
     },
     {
       "id": "env.tree_pole",
       "path": "env/trees/tree_pole.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 50740
+      "version": 2,
+      "size": 82916
     },
     {
       "id": "env.imp.tree_pole",
       "path": "env/impostors/tree_pole_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 15784
+      "version": 2,
+      "size": 18276
     },
     {
       "id": "env.imp.tree_pole.normal",
@@ -3854,24 +3981,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 19764
+      "version": 2,
+      "size": 22734
     },
     {
       "id": "env.tree_spreading",
       "path": "env/trees/tree_spreading.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 208504
+      "version": 2,
+      "size": 358492
     },
     {
       "id": "env.imp.tree_spreading",
       "path": "env/impostors/tree_spreading_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 30994
+      "version": 2,
+      "size": 35630
     },
     {
       "id": "env.imp.tree_spreading.normal",
@@ -3879,24 +4006,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 42386
+      "version": 2,
+      "size": 49980
     },
     {
       "id": "env.tree_forked",
       "path": "env/trees/tree_forked.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 128344
+      "version": 2,
+      "size": 222956
     },
     {
       "id": "env.imp.tree_forked",
       "path": "env/impostors/tree_forked_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 44700
+      "version": 2,
+      "size": 55124
     },
     {
       "id": "env.imp.tree_forked.normal",
@@ -3904,24 +4031,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 56180
+      "version": 2,
+      "size": 71878
     },
     {
       "id": "env.tree_leaning",
       "path": "env/trees/tree_leaning.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 91204
+      "version": 2,
+      "size": 155204
     },
     {
       "id": "env.imp.tree_leaning",
       "path": "env/impostors/tree_leaning_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 25464
+      "version": 2,
+      "size": 33058
     },
     {
       "id": "env.imp.tree_leaning.normal",
@@ -3929,24 +4056,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 30080
+      "version": 2,
+      "size": 40114
     },
     {
       "id": "env.tree_fig",
       "path": "env/trees/tree_fig.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 217656
+      "version": 2,
+      "size": 346144
     },
     {
       "id": "env.imp.tree_fig",
       "path": "env/impostors/tree_fig_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 64828
+      "version": 2,
+      "size": 69384
     },
     {
       "id": "env.imp.tree_fig.normal",
@@ -3954,24 +4081,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 82912
+      "version": 2,
+      "size": 94546
     },
     {
       "id": "env.tree_vines",
       "path": "env/trees/tree_vines.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 118416
+      "version": 2,
+      "size": 182416
     },
     {
       "id": "env.imp.tree_vines",
       "path": "env/impostors/tree_vines_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 58372
+      "version": 2,
+      "size": 63744
     },
     {
       "id": "env.imp.tree_vines.normal",
@@ -3979,24 +4106,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 75450
+      "version": 2,
+      "size": 77360
     },
     {
       "id": "env.tree_stilt",
       "path": "env/trees/tree_stilt.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 53820
+      "version": 2,
+      "size": 72400
     },
     {
       "id": "env.imp.tree_stilt",
       "path": "env/impostors/tree_stilt_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 49928
+      "version": 2,
+      "size": 52820
     },
     {
       "id": "env.imp.tree_stilt.normal",
@@ -4004,8 +4131,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 60138
+      "version": 2,
+      "size": 70446
     },
     {
       "id": "env.tree_fern",
@@ -4020,8 +4147,8 @@
       "path": "env/impostors/tree_fern_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 55518
+      "version": 2,
+      "size": 56566
     },
     {
       "id": "env.imp.tree_fern.normal",
@@ -4029,24 +4156,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 64372
+      "version": 2,
+      "size": 71842
     },
     {
       "id": "env.tree_tiered",
       "path": "env/trees/tree_tiered.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 255848
+      "version": 2,
+      "size": 406008
     },
     {
       "id": "env.imp.tree_tiered",
       "path": "env/impostors/tree_tiered_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 45926
+      "version": 2,
+      "size": 59118
     },
     {
       "id": "env.imp.tree_tiered.normal",
@@ -4054,24 +4181,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 56728
+      "version": 2,
+      "size": 74402
     },
     {
       "id": "env.tree_young_a",
       "path": "env/trees/tree_young_a.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 34288
+      "version": 2,
+      "size": 57680
     },
     {
       "id": "env.imp.tree_young_a",
       "path": "env/impostors/tree_young_a_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 36816
+      "version": 2,
+      "size": 48660
     },
     {
       "id": "env.imp.tree_young_a.normal",
@@ -4079,24 +4206,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 42836
+      "version": 2,
+      "size": 61386
     },
     {
       "id": "env.tree_young_b",
       "path": "env/trees/tree_young_b.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 25836
+      "version": 2,
+      "size": 41324
     },
     {
       "id": "env.imp.tree_young_b",
       "path": "env/impostors/tree_young_b_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 53068
+      "version": 2,
+      "size": 70948
     },
     {
       "id": "env.imp.tree_young_b.normal",
@@ -4104,8 +4231,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 58136
+      "version": 2,
+      "size": 93844
     },
     {
       "id": "env.tree_dead",
@@ -4137,16 +4264,16 @@
       "path": "env/trees/tree_oak_old.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 220040
+      "version": 2,
+      "size": 355068
     },
     {
       "id": "env.imp.tree_oak_old",
       "path": "env/impostors/tree_oak_old_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 46116
+      "version": 2,
+      "size": 58924
     },
     {
       "id": "env.imp.tree_oak_old.normal",
@@ -4154,24 +4281,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 58290
+      "version": 2,
+      "size": 75620
     },
     {
       "id": "env.tree_oak_tall",
       "path": "env/trees/tree_oak_tall.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 119580
+      "version": 2,
+      "size": 206800
     },
     {
       "id": "env.imp.tree_oak_tall",
       "path": "env/impostors/tree_oak_tall_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 37026
+      "version": 2,
+      "size": 46586
     },
     {
       "id": "env.imp.tree_oak_tall.normal",
@@ -4179,24 +4306,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 43940
+      "version": 2,
+      "size": 58020
     },
     {
       "id": "env.tree_spruce_tall",
       "path": "env/trees/tree_spruce_tall.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 180388
+      "version": 2,
+      "size": 180412
     },
     {
       "id": "env.imp.tree_spruce_tall",
       "path": "env/impostors/tree_spruce_tall_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 32482
+      "version": 2,
+      "size": 35696
     },
     {
       "id": "env.imp.tree_spruce_tall.normal",
@@ -4204,8 +4331,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 40094
+      "version": 2,
+      "size": 42470
     },
     {
       "id": "env.tree_spruce_broken",
@@ -4220,8 +4347,8 @@
       "path": "env/impostors/tree_spruce_broken_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 65902
+      "version": 2,
+      "size": 79994
     },
     {
       "id": "env.imp.tree_spruce_broken.normal",
@@ -4229,24 +4356,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 75266
+      "version": 2,
+      "size": 92966
     },
     {
       "id": "env.tree_pine_flat",
       "path": "env/trees/tree_pine_flat.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 91924
+      "version": 2,
+      "size": 150420
     },
     {
       "id": "env.imp.tree_pine_flat",
       "path": "env/impostors/tree_pine_flat_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 35106
+      "version": 2,
+      "size": 43252
     },
     {
       "id": "env.imp.tree_pine_flat.normal",
@@ -4254,24 +4381,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 43032
+      "version": 2,
+      "size": 56842
     },
     {
       "id": "env.tree_pine_mast",
       "path": "env/trees/tree_pine_mast.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 83768
+      "version": 2,
+      "size": 130388
     },
     {
       "id": "env.imp.tree_pine_mast",
       "path": "env/impostors/tree_pine_mast_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 21338
+      "version": 2,
+      "size": 23766
     },
     {
       "id": "env.imp.tree_pine_mast.normal",
@@ -4279,24 +4406,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 26526
+      "version": 2,
+      "size": 30126
     },
     {
       "id": "env.tree_birch_clump",
       "path": "env/trees/tree_birch_clump.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 140108
+      "version": 2,
+      "size": 233000
     },
     {
       "id": "env.imp.tree_birch_clump",
       "path": "env/impostors/tree_birch_clump_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 91136
+      "version": 2,
+      "size": 93034
     },
     {
       "id": "env.imp.tree_birch_clump.normal",
@@ -4304,24 +4431,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 99870
+      "version": 2,
+      "size": 109626
     },
     {
       "id": "env.tree_birch_weeping",
       "path": "env/trees/tree_birch_weeping.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 122472
+      "version": 2,
+      "size": 212280
     },
     {
       "id": "env.imp.tree_birch_weeping",
       "path": "env/impostors/tree_birch_weeping_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 47734
+      "version": 2,
+      "size": 47938
     },
     {
       "id": "env.imp.tree_birch_weeping.normal",
@@ -4329,24 +4456,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 54312
+      "version": 2,
+      "size": 57340
     },
     {
       "id": "env.tree_acacia_low",
       "path": "env/trees/tree_acacia_low.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 85944
+      "version": 2,
+      "size": 135496
     },
     {
       "id": "env.imp.tree_acacia_low",
       "path": "env/impostors/tree_acacia_low_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 30932
+      "version": 2,
+      "size": 45038
     },
     {
       "id": "env.imp.tree_acacia_low.normal",
@@ -4354,24 +4481,24 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 42726
+      "version": 2,
+      "size": 62132
     },
     {
       "id": "env.tree_acacia_tall",
       "path": "env/trees/tree_acacia_tall.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 131648
+      "version": 2,
+      "size": 214568
     },
     {
       "id": "env.imp.tree_acacia_tall",
       "path": "env/impostors/tree_acacia_tall_impostor.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 38612
+      "version": 2,
+      "size": 54004
     },
     {
       "id": "env.imp.tree_acacia_tall.normal",
@@ -4379,8 +4506,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 52228
+      "version": 2,
+      "size": 71944
     },
     {
       "id": "env.tex.leaf_trees_color",
@@ -4836,6 +4963,251 @@
       "lazy": true,
       "version": 1,
       "size": 1474628
+    },
+    {
+      "id": "env.surf.bluff_a",
+      "path": "env/surfaces/bluff_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 514020
+    },
+    {
+      "id": "env.surf.bluff_h",
+      "path": "env/surfaces/bluff_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 46758
+    },
+    {
+      "id": "env.surf.bluff_m",
+      "path": "env/surfaces/bluff_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 84540
+    },
+    {
+      "id": "env.surf.bluff_n",
+      "path": "env/surfaces/bluff_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 764734
+    },
+    {
+      "id": "env.surf.crag_a",
+      "path": "env/surfaces/crag_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 527416
+    },
+    {
+      "id": "env.surf.crag_h",
+      "path": "env/surfaces/crag_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 29206
+    },
+    {
+      "id": "env.surf.crag_m",
+      "path": "env/surfaces/crag_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 129146
+    },
+    {
+      "id": "env.surf.crag_n",
+      "path": "env/surfaces/crag_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 653164
+    },
+    {
+      "id": "env.surf.hillside_a",
+      "path": "env/surfaces/hillside_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 841856
+    },
+    {
+      "id": "env.surf.hillside_h",
+      "path": "env/surfaces/hillside_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 17498
+    },
+    {
+      "id": "env.surf.hillside_m",
+      "path": "env/surfaces/hillside_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 177882
+    },
+    {
+      "id": "env.surf.hillside_n",
+      "path": "env/surfaces/hillside_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 1762566
+    },
+    {
+      "id": "env.surf.ledge_a",
+      "path": "env/surfaces/ledge_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 411426
+    },
+    {
+      "id": "env.surf.ledge_h",
+      "path": "env/surfaces/ledge_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 22998
+    },
+    {
+      "id": "env.surf.ledge_m",
+      "path": "env/surfaces/ledge_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 107814
+    },
+    {
+      "id": "env.surf.ledge_n",
+      "path": "env/surfaces/ledge_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 577938
+    },
+    {
+      "id": "env.surf.stony_turf_a",
+      "path": "env/surfaces/stony_turf_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 606148
+    },
+    {
+      "id": "env.surf.stony_turf_h",
+      "path": "env/surfaces/stony_turf_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 39452
+    },
+    {
+      "id": "env.surf.stony_turf_m",
+      "path": "env/surfaces/stony_turf_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 230068
+    },
+    {
+      "id": "env.surf.stony_turf_n",
+      "path": "env/surfaces/stony_turf_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 1557626
+    },
+    {
+      "id": "env.surf.tarmac_a",
+      "path": "env/surfaces/tarmac_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 1138164
+    },
+    {
+      "id": "env.surf.tarmac_h",
+      "path": "env/surfaces/tarmac_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 35214
+    },
+    {
+      "id": "env.surf.tarmac_m",
+      "path": "env/surfaces/tarmac_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 144204
+    },
+    {
+      "id": "env.surf.tarmac_n",
+      "path": "env/surfaces/tarmac_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 914620
+    },
+    {
+      "id": "env.surf.worn_soil_a",
+      "path": "env/surfaces/worn_soil_a.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 438366
+    },
+    {
+      "id": "env.surf.worn_soil_h",
+      "path": "env/surfaces/worn_soil_h.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 47838
+    },
+    {
+      "id": "env.surf.worn_soil_m",
+      "path": "env/surfaces/worn_soil_m.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 154926
+    },
+    {
+      "id": "env.surf.worn_soil_n",
+      "path": "env/surfaces/worn_soil_n.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 800920
     }
   ]
 }

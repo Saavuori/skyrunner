@@ -5,6 +5,8 @@ import { scene } from "../render/graphics.js";
 import { KINDS, TIERS } from "../data/biomes.js";
 import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery.js";
 import { conform, kit, wantKit } from "./envkit.js";
+import { hasRelief } from "./scanground.js";
+import { PLAIN } from "../data/surfaces.js";
 import { FADE, ROW, fadeColor, fades, setFade } from "../render/fade.js";
 import { BITS, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
@@ -116,7 +118,7 @@ function start() {
     BF.pools = { near: pool("near", 0), mid: pool("mid", 1) };
     const info = getAsset("env.impostors"), lit = normalsWanted() && IMP_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
     const arr = impostorArray("", lit ? "imp" : "impFlat", IMP_NAMES, gainOf), nArr = lit ? impostorArray(".normal", false, IMP_NAMES) : null;
-    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain });
+    const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: hasRelief() });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW; mesh.visible = false;
     if (!GROUP.parent) scene.add(GROUP);
@@ -130,6 +132,16 @@ function start() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
 // (put in its next band this much (m) before it shows there, as world/flora.js does)
 const SLACK = 14;
+// what a plant's leaves are multiplied by (its models and its far picture alike), then its wood: on High and Ultra a real wood's
+// greens (src/data/surfaces.js PLAIN), no two neighbours the same
+const _l = [1, 1, 1, 1];
+function leafTint(k, t, out, o) {
+    if (!hasRelief() || ROCK[k]) { out[o] = 0.86 + t * 0.2; out[o + 1] = 0.9 + t * 0.14; out[o + 2] = 0.86 + (1 - t) * 0.1; out[o + 3] = mix(0.9, 1.15, t); return; }
+    const u = t * 2, A = PLAIN.trees[u < 1 ? 0 : 1], B = PLAIN.trees[u < 1 ? 1 : 2], f = u < 1 ? u : u - 1, p = PLAIN.pale[KINDS[k].model] || 1;
+    for (let c = 0; c < 3; c++) out[o + c] = (A[c] + (B[c] - A[c]) * f) * p;
+    out[o + 3] = 0.8 + 0.2 * t;
+}
+const mix = (a, b, t) => a + (b - a) * t;
 function setBand(r, i, b) {
     const P = r.data.props, old = r.band[i];
     if (old === b) return;
@@ -143,7 +155,7 @@ function setBand(r, i, b) {
     const k = P.kind[i], s = P.s[i], sink = (KINDS[k].sink || 0) * s;
     _q.setFromAxisAngle(Y, P.yaw[i]);
     _m.compose(_p.set(r.pp[i * 3], r.pp[i * 3 + 1] - sink, r.pp[i * 3 + 2]), _q, _s.setScalar(s));
-    const t = P.tint[i] / 255; _c.setRGB(0.86 + t * 0.2, 0.9 + t * 0.14, 0.86 + (1 - t) * 0.1);
+    leafTint(k, P.tint[i] / 255, _l, 0); _c.setRGB(_l[0], _l[1], _l[2]);
     if (is & ~was & 1) { H[0] = BF.pools.near.add(k, _m, _c, NO_LOD1[k] ? ROW.none : ROW.bioNear); BF.stats.near++; }
     if (is & ~was & 2) { H[1] = BF.pools.mid.add(k, _m, _c, UNDER_K[k] ? ROW.bioUnder : ROCK[k] ? ROW.bioRock : NO_LOD1[k] ? ROW.bioWhole : ROW.bioMid); BF.stats.mid++; }
 }
@@ -154,7 +166,7 @@ function rebuildImpostors(list) {
     const I = BF.imp;
     let n = 0;
     for (const r of list) { const P = r.data.props; for (let i = 0; i < P.n; i++) if (!ROCK[P.kind[i]]) n++; }
-    const AP = new Float32Array(Math.max(1, n) * 4), AQ = new Float32Array(Math.max(1, n) * 4), AN = new Float32Array(Math.max(1, n));
+    const AP = new Float32Array(Math.max(1, n) * 4), AQ = new Float32Array(Math.max(1, n) * 4), AN = new Float32Array(Math.max(1, n)), AL = new Float32Array(Math.max(1, n) * 4);
     let j = 0;
     for (const r of list) {
         const P = r.data.props;
@@ -163,13 +175,13 @@ function rebuildImpostors(list) {
             if (ROCK[k]) continue;
             AP[j * 4] = r.pp[i * 3]; AP[j * 4 + 1] = r.pp[i * 3 + 1]; AP[j * 4 + 2] = r.pp[i * 3 + 2]; AP[j * 4 + 3] = I.size[LAYER[k]] * P.s[i];
             AQ[j * 4] = LAYER[k]; AQ[j * 4 + 1] = P.yaw[i]; AQ[j * 4 + 2] = P.tint[i] / 255; AQ[j * 4 + 3] = ((P.tint[i] * 37) & 255) / 255;
-            AN[j] = NO_LOD1[k] ? 1 : 0;
+            AN[j] = NO_LOD1[k] ? 1 : 0; leafTint(k, P.tint[i] / 255, AL, j * 4);
             j++;
         }
     }
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(AP, 4));
     I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(AQ, 4));
-    I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(AN, 1));
+    I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(AN, 1)); I.geo.setAttribute("aL", new THREE.InstancedBufferAttribute(AL, 4));
     I.geo.instanceCount = n;
     BF.stats.imp = n;
 }

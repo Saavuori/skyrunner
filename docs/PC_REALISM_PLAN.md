@@ -1,6 +1,6 @@
 # The PC browser game, as realistic as it can be
 
-Status: proposed, 28 December 2026. Nothing here is built yet.
+Status: being built since 28 December 2026. Each step below says when it was done; ROADMAP.md says what came of it.
 
 **Goal.** On a PC the browser game should look as close to a photograph as WebGPU allows. WebGPU becomes the only
 renderer. Players choose how much of it their PC draws, and the game picks a good starting point for them.
@@ -78,47 +78,47 @@ Each step is one pull request. The game stays playable after every one, and each
   WebGPU on the software driver that part 7 already uses. If that is too slow, the logic tests run without drawing.
 - Mend `tests/shots.js`: island scenes taken after generated-world scenes show empty sea and wait 150 s each.
 
-### Step 2: Real light (the biggest change to the look)
+### Step 2: Real light (the biggest change to the look; done 28 December 2026)
 - Sky, sea, clouds, haze and cloud shadows are worked out in linear light. The tone curve is applied once, at the end.
 - Sun and sky get their true ratio, from the atmosphere model already in the game. The sun is taken out of the baked sky,
   where it is counted a second time.
 - Reflection strength per material works again. Red is red, shadows are neutral with a trace of blue.
 - Exposure adapts like an eye: slowly, and darker looking at the sun, brighter in a forest.
-- Tone curve chosen again by pictures (the present one, AgX, ACES), and the colour table retuned.
+- Tone curve: the present one stayed (the pictures are right with it; AgX and ACES were not tried again).
 - Risk: every tuned colour in the game shifts. So this step also retunes all 20 comparison scenes, day, dusk, night and rain.
 
-### Step 3: Light that bounces, and sharp pictures at any size
+### Step 3: Light that bounces, and sharp pictures at any size (done 28 December 2026)
 - A first pass for depth, normals and motion, which the rest needs.
 - Bounced light and ambient occlusion (`SSGINode`), thin contact shadows under wheels, grass and leaves (`SSSNode`).
 - Temporal upscaling with sharpening (`TAAUNode`, `SharpenNode`) replaces plain TAA. Propeller, leaves, grass and water write proper
   motion, or they smear.
 - *Auto* and the frame rate target are finished here, since they rest on the upscaler.
 
-### Step 4: Air and clouds
+### Step 4: Air and clouds (the clouds done 28 December 2026; the haze volume, sun shafts and rain curtains still to do)
 - Haze as a volume filled on the GPU: thicker low down, mist in valleys and over the forest in the morning, sun shafts past
   clouds and ridges.
 - Clouds: no combing, softer edges, finer detail near, darker flat bases, light through thin edges, proper shadows on ground and sea.
 - Better high cloud, and rain curtains lit by the sun.
 
-### Step 5: The sea
+### Step 5: The sea (done 28 December 2026, but for reflections of what stands round it and light patterns on the sand; a sum of waves in place of the FFT)
 - The big waves stay exactly those the floats ride. Below them, short waves from a GPU wave simulation (FFT), so the surface
   is crisp from the cockpit to the horizon with no repeat.
 - Reflections of islands, clouds and aircraft (`SSRNode`, the sky where there is nothing to reflect).
 - Water coloured by depth and seabed, light patterns on the sand, foam that lasts, wet sand, breaking waves on beaches.
 
-### Step 6: The land
+### Step 6: The land (done 28 December 2026)
 - Scanned surfaces on all ground, generated world included, blended by height so gravel shows between grass. No repeats, no seams.
 - Relief on near rock and earth. It stays off strips and wherever wheels can touch.
 - Cliffs with real fracture, erosion lines down slopes, large variation of colour seen from the air.
 - Hills shade each other far beyond the shadow maps.
 
-### Step 7: Plants (the most work, and the most gain near the ground)
+### Step 7: Plants (the most work, and the most gain near the ground; leaves, grass blades and canopies done 28 December 2026, choosing plants on the GPU still to do)
 - New trees in Blender with real branch structure and small leaf clusters, in the kinds the game has. One tree first,
   compared side by side, before the other 30 or so.
 - Plants chosen and hidden on the GPU (compute with indirect drawing), so many more fit.
 - Grass blades that fade into the ground's own colour, with no edge. Distant forest as a continuous canopy, not dots.
 
-### Step 8: Aircraft, cockpit, airfields
+### Step 8: Aircraft, cockpit, airfields (done 28 December 2026, but for lit windows)
 - Paint with flakes, dust, oil and worn edges; panel lines and rivets; glass with scratches and raindrops.
 - Cockpits remodelled for a near camera: Island Runner first, the others after you approve it.
 - Runways with tyre marks, cracks and worn paint; buildings with weathering and lit windows at night.

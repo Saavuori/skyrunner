@@ -5,6 +5,7 @@ import { rwBlend } from "./islands.js";
 import { TYPES } from "../data/islands.js";
 import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
+import { EXPOSURE } from "../render/tone.js";
 
 // ---------- terrain: smooth ground coloured by height, slope and moisture, plus tiled surface detail ----------
 // the detail texture and the surf are worked into the ground's colour; deep under water it fades to the sea floor
@@ -19,9 +20,9 @@ const landColor = (() => {
     const wash = smoothstep(-0.3, 0, hh).mul(smoothstep(0.05, 0.35, hh).oneMinus()).mul(smoothstep(0.5, 0.95, ph).mul(0.7).add(0.3)).mul(smoothstep(0.25, 0.55, brk2.add(brk.mul(0.3))));
     return vec4(mix(vertexColor().rgb.mul(detail), vec3(0.93, 0.96, 0.96), clamp(wash.mul(0.7), 0, 0.85)), 1);
 })();
-const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
-export const landMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0, envMapIntensity: 0.6, colorNode: landColor });
-landMat.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
+export const landMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0, colorNode: landColor });
+landMat.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
 // each island type's own colours (src/data/islands.js), over the tropical ones below
 const TC_TYPE = Object.fromEntries(Object.entries(TYPES).filter(([, t]) => t.palette).map(([k, t]) => [k, Object.fromEntries(Object.entries(t.palette).map(([c, hex]) => [c, lin(hex)]))]));
 const TC = { sand: lin("#d8c69c"), wet: lin("#a08c68"), foam: lin("#e6eeee"), shallow: lin("#7fc2b4"), deep: lin("#25627a"), abyss: lin("#062236"), grass: lin("#5a8537"), grass2: lin("#3d6a29"), dry: lin("#938f57"), mown: lin("#668e3c"), forest: lin("#3a6229"), rock: lin("#7b7267"), rock2: lin("#5d574f") };

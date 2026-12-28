@@ -18,12 +18,14 @@ export const PARTS = ["shadows", "trees", "grass"];
 //   puffs     every cloud drawn, else two of three; walk: how far a pixel may walk through a solid cloud
 //   march     the most steps of a ray through a volumetric cloud
 //   sister    the parked aircraft beside the strip; rain: the share of the drops
+//   gi        light that bounces off the surfaces round it, and thin contact shadows; giSlices: how finely looked for
+//   scale     the share of the screen's pixels drawn, each way: the temporal anti-aliasing makes up the rest
 //   aa, ao, bloom, lens, clouds   the effects after the scene is drawn (render/post.js)
 export const DRAW = {
-    low: { pixels: 1.3, shadow: 1024, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false },
-    medium: { pixels: 1.25, shadow: 1024, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, aa: "traa", ao: false, bloom: true, lens: true, clouds: true },
-    high: { pixels: 2, shadow: 2048, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true },
-    ultra: { pixels: 2, shadow: 4096, cascades: true, waves: true, puffs: true, walk: 40, march: 260, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true },
+    low: { pixels: 1.3, shadow: 1024, cascades: false, waves: false, puffs: false, walk: 22, march: 180, sister: false, rain: 0.5, aa: "fxaa", ao: false, bloom: false, lens: true, clouds: false, gi: false, giSlices: 1, scale: 1, cloudDiv: 2 },
+    medium: { pixels: 1.25, shadow: 1024, cascades: true, waves: true, puffs: true, walk: 30, march: 120, sister: true, rain: 1, aa: "traa", ao: false, bloom: true, lens: true, clouds: true, gi: false, giSlices: 1, scale: 0.75, cloudDiv: 2 },
+    high: { pixels: 2, shadow: 2048, cascades: true, waves: true, puffs: true, walk: 30, march: 180, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 1, scale: 0.85, cloudDiv: 2 },
+    ultra: { pixels: 2, shadow: 4096, cascades: true, waves: true, puffs: true, walk: 40, march: 420, sister: true, rain: 1, aa: "traa", ao: true, bloom: true, lens: true, clouds: true, gi: true, giSlices: 3, scale: 1, cloudDiv: 1.34 },
 };
 
 export const OVER = {
@@ -32,6 +34,7 @@ export const OVER = {
         scenery: { lod0: 65, mesh: 230, whole: 150, far: 6500, density: 0.8 },
         biomes: { lod0: 50, mesh: 190, rocks: 500, under: 150 },
         groundcover: { radius: 100, near: 18, max: 18000, lod0: 0 },
+        surfaces: { relief: 0 },
         creatures: { skinned: 2, far: 2600 },
         epic: { trees: { imp: 3800, full: 520, mesh: 165, density: 0.8 } },
     },
@@ -41,7 +44,7 @@ export const OVER = {
         groundcover: { radius: 200, near: 34, max: 60000, lod0: 32 },
         creatures: { skinned: 4, far: 4200 },
         epic: { trees: { full: 950, mesh: 330 } },
-        surfaces: { far: 2200 },
+        surfaces: { far: 2200, relief: 7 },
         sights: 2000,
     },
 };

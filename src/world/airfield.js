@@ -19,7 +19,7 @@ import { kit } from "./envkit.js";
 import { addProp, dropProps } from "./props.js";
 import { airfieldReady, onAirfieldModels, onStripTextures, sceneryDrop } from "./scenery.js";
 import { stripMaps } from "./ground.js";
-import { scanned, stripMaterial } from "./scanground.js";
+import { scanned, DIGITS, realStrip, stripMaterial } from "./scanground.js";
 import { inLandLight } from "../render/landlight.js";
 import { epicIsles } from "./epic.js";
 import { draw } from "../render/tier.js";
@@ -220,7 +220,10 @@ export function buildRunway(is, opts = {}) {
     };
     const scan = paved && !opts.ground && scanned(is);   // the scanned surfaces (world/scanground.js)
     const SM = scan ? stripMaterial("paved", AF.asphalt) : paved ? AF.asphalt : look ? LOOKM[look] : AF[rw.surf];
-    flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0);
+    const strip = flat(rw.hw * 2 + 2, rw.len + 8, SM, 0, 0), real = scan && realStrip();
+    // (a real one draws its own paint: how long it is and its two numbers, at +Z and at -Z)
+    const numberAt = e => Math.round((Math.atan2(-e * rw.dx, e * rw.dz) * 180 / Math.PI + 360) % 360 / 10) || 36;
+    if (real) { DIGITS.map = numMat().map; const n = strip.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = rw.len; a[i * 3 + 1] = numberAt(1); a[i * 3 + 2] = numberAt(-1); } strip.geometry.setAttribute("strip", new THREE.BufferAttribute(a, 3)); }
     const AM = scan ? stripMaterial("apron", AF.apron) : paved ? AF.apron : SM;
     flat(16, 14, AM, rw.hw + 7, 0);
     flat(40, 76, AM, rw.hw + 30, 0);
@@ -228,7 +231,7 @@ export function buildRunway(is, opts = {}) {
     // grass and gravel can't be painted: white marker boards line the edges and the thresholds, and the wheels
     // have worn two tracks down the middle
     const W = [], tyre = [], boards = [];
-    if (paved) {
+    if (real) ; else if (paved) {
         for (const s of [-1, 1]) W.push([s * (rw.hw - 0.9), 0, 0.9, rw.len - 4]);
         for (let z = -rw.len / 2 + 72; z < rw.len / 2 - 72; z += 34) W.push([0, z + 10, 0.9, 20]);
     } else {
@@ -241,7 +244,8 @@ export function buildRunway(is, opts = {}) {
     for (let k = 0; k < 8; k++) papi.setColorAt(k, PAPI_W);
     papi.frustumCulled = false; if (lights) near.add(papi);
     for (const e of [-1, 1]) {
-        if (paved) {
+        if (real) for (let k = 0; k < 14 * 5; k++) r();   // (the chances its tyre marks would have drawn)
+        else if (paved) {
             for (let k = 0; k < 8; k++) W.push([(k < 4 ? -1 : 1) * (2.6 + (k % 4) * 2.5), e * (rw.len / 2 - 20), 1.6, 30]);
             for (const s of [-1, 1]) W.push([s * rw.hw * 0.45, e * (rw.len / 2 - 125), 4, 32]);
             // tyre marks where everyone touches down
@@ -251,14 +255,14 @@ export function buildRunway(is, opts = {}) {
         const hdg = (Math.atan2(-e * rw.dx, e * rw.dz) * 180 / Math.PI + 360) % 360, num = String(Math.round(hdg / 10) || 36).padStart(2, "0");
         const dgeo = new THREE.PlaneGeometry(6.5, 10); dgeo.rotateX(-Math.PI / 2);
         const uv = dgeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ...numUV(+num, uv.getX(i), uv.getY(i)));
-        const d = new THREE.Mesh(dgeo, numMat()); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; near.add(d);
+        const d = new THREE.Mesh(dgeo, numMat()); d.position.set(0, 0.03, e * (rw.len / 2 - 52)); if (e < 0) d.rotation.y = Math.PI; d.receiveShadow = true; if (!real) near.add(d);
         // the PAPI's four lights: instances of one box, coloured and placed each frame (main.js)
         const at = new V3(0, 0, e * (rw.len / 2 - 90)).applyMatrix4(g.matrix);
         if (lights) papis.push({ inst: papi, base: papis.filter(p => p.inst === papi).length * 4, z: e * (rw.len / 2 - 90), at, atL: at.clone(), is, hw: rw.hw, y: lensGeo ? groundAt(-(rw.hw + 8), e * (rw.len / 2 - 90)) : 0.7, q: lensGeo ? new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), e < 0 ? Math.PI : 0) : undefined });
         if (lights && lensGeo) for (let k = 0; k < 4; k++) envProp("papi", -(rw.hw + 8 + k * 6), e * (rw.len / 2 - 90), e < 0 ? 180 : 0, null, ["K_PAPILens"]);
     }
     if (W.length) { const pm = new THREE.Mesh(quads(W, 0.03), AF.paint); pm.receiveShadow = true; near.add(pm); }
-    const worn = new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn); worn.userData.small = true; near.add(worn);
+    if (tyre.length) { const worn = new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn); worn.userData.small = true; near.add(worn); }
     if (boards.length) {
         const bg = new THREE.BoxGeometry(1, 0.35, 1), bm = new THREE.InstancedMesh(bg, AF.marker, boards.length), o = new THREE.Object3D();
         boards.forEach(([x, z, w, l], i) => { o.position.set(x, 0.17, z); o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });

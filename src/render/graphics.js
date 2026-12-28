@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
+import { PAINT } from "../data/light.js";
 
 // ---------- graphics ----------
 export const UP = new V3(0, 1, 0);
@@ -16,7 +17,7 @@ export const LIGHT_UNIT = Math.PI;
 THREE.PhysicalLightingModel.prototype.indirectRadiance = function () {};
 export const lin = h => new THREE.Color(h).convertSRGBToLinear();
 export const std = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(hex), roughness: 0.8, metalness: 0 }, o));
-export const phys = (hex, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: lin(hex), roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }, o));
+export const phys = (hex, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: lin(hex), roughness: 0.3, metalness: 0.05, clearcoat: PAINT.coat, clearcoatRoughness: PAINT.rough, envMapIntensity: PAINT.mirror }, o));
 export const SUN = new V3(0.42, 0.55, -0.72).normalize();
 export const SKY = { zenith: new THREE.Color("#2a68ae"), horizon: new THREE.Color("#bcd2e2"), ground: new THREE.Color("#7f9cb2") };
 export function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; }
@@ -62,7 +63,10 @@ export function tileNoise(size, octaves, seed) {
 // which browser to use when there is none. three.js would fall back to WebGL by itself, so that is taken away from it.
 // No multisampling on the screen: the post chain (render/post.js) draws one full-screen quad there, and does its own
 // anti-aliasing (TRAA, SMAA or FXAA) on the scene.
-export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance" });
+// (more pictures in one shader than the 16 every card has to allow, where this one can: the scanned ground reads many)
+const limits = await (async () => { try { const a = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), L = a.limits; return { maxSampledTexturesPerShaderStage: Math.min(48, L.maxSampledTexturesPerShaderStage) }; } catch { return {}; } })();
+export const manyTextures = (limits.maxSampledTexturesPerShaderStage || 16) >= 32;
+export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance", requiredLimits: limits });
 renderer._getFallback = null;
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.domElement.id = "view";

@@ -1,22 +1,27 @@
 import * as THREE from "three";
-import { Fn, clamp, exp, float, length, luminance, max, mix, mrt, output, pass, perspectiveDepthToViewZ, pow, smoothstep, uniform, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
+import { Fn, clamp, colorToDirection, cos, diffuseColor, directionToColor, exp, float, interleavedGradientNoise, length, luminance, max, mix, mrt, normalView, output, pass, perspectiveDepthToViewZ, pow, sample, screenCoordinate, sin, smoothstep, uniform, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
 import { V3 } from "../util.js";
 import { save } from "../progress.js";
 import { draw } from "./tier.js";
 import { SUN, camera, renderer, scene } from "./graphics.js";
-import { exposure, fromDisplay, neutral } from "./tone.js";
+import { exposure, neutral } from "./tone.js";
+import { EYE_T, eye } from "./eye.js";
 import { vclouds } from "./vclouds.js";
 import { gradeTable } from "./grade.js";
 import { LOOK_NEW } from "./surfaces.js";
 import { GRADE } from "../data/surfaces.js";
 import { CF } from "./cloudfield.js";
-import { OUT } from "./sky.js";
+import { OUT, lightU, sun } from "./sky.js";
+import "./motion.js";
 import { fadeFrame } from "./fade.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
-import { traa } from "three/addons/tsl/display/TRAANode.js";
+import { taau } from "three/addons/tsl/display/TAAUNode.js";
+import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
+import { ssgi } from "three/addons/tsl/display/SSGINode.js";
+import { sss } from "three/addons/tsl/display/SSSNode.js";
 
 // ---------- post-processing: the frame after the scene is drawn ----------
 // The scene is drawn in linear light (half floats, so the sun's glint and the lights can be far brighter than white)
@@ -36,10 +41,12 @@ export function fxNow() {
     const t = draw(), o = save.fx || {}, f = {};
     for (const k of FX) f[k] = o[k] === null || o[k] === undefined ? t[k] : o[k];
     if (!AA_KINDS.includes(f.aa)) f.aa = t.aa;
+    // light that bounces needs the temporal pass to smooth it, and comes with the ambient occlusion
+    f.gi = !!t.gi && f.ao && f.aa === "traa"; f.scale = f.aa === "traa" ? t.scale : 1;
     return f;
 }
 // what the grade and the lens do: tuned by looking at tests/shots.js
-export const LOOK = { bloom: 0.16, bloomRadius: 0.45, bloomFrom: 2.2, aoRadius: 0.9, aoFar: 160, sat: 0.94, contrast: 0.06, vignette: 0.22, glare: 0.22 };
+export const LOOK = { bloom: 0.16, bloomRadius: 0.45, bloomFrom: 2.2, aoRadius: 0.9, aoFar: 160, sharp: 0.25, bounce: 3, bounceRadius: 5, bounceFar: 500, contact: 0.9, sat: 0.94, contrast: 0.06, vignette: 0.22, glare: 0.22 };
 const uNear = uniform(1), uFar = uniform(30000);
 // where the sun is on screen (uv, y down) and how much of it is in front of the camera; set each frame
 const uSun = uniform(new THREE.Vector2(-9, -9)), uSunOn = uniform(0), uAspect = uniform(1);
@@ -75,14 +82,58 @@ const glare = (col, sceneTex, cloudTex) => {
 };
 const vignette = c => c.mul(float(1).sub(smoothstep(0.35, 1.25, length(uv().sub(0.5).mul(vec2(uAspect, 1)).mul(1.15))).mul(LOOK.vignette)));
 
+// ---------- light that bounces, and shadows where things touch ----------
+// What each pixel's surface is made of (its colour; alpha 1 for what is lit, 0 for the sea, the sky, clouds and lamps) and which way it
+// faces are drawn beside the picture. From them: the light the surfaces round a point throw on it and how much of the
+// sky they hide (SSGINode, at half size), and thin shadows by a short walk towards the sun (SSSNode), under grass, wheels and leaves,
+// which the shadow maps are too coarse for. The sky's part of a surface's light is worked out from its colour and the light
+// in the shade (lightU.uShade): the hidden sky takes from that part, the thin shadow from the sun's part.
+const lit = builder => { const m = builder.material; return !!(m.isMeshStandardNodeMaterial || m.isMeshStandardMaterial || m.isMeshLambertNodeMaterial || m.isMeshLambertMaterial || m.isMeshPhongNodeMaterial); };
+const albedoOut = Fn((_, builder) => lit(builder) ? vec4(diffuseColor.rgb, 1) : vec4(0))();
+const normalOut = Fn((_, builder) => lit(builder) ? vec4(directionToColor(normalView), 1) : vec4(0.5, 0.5, 1, 1))();
+const uTurn = uniform(0);
+function bounced(sp, color, depth, scale, nodes) {
+    const albedo = sp.getTextureNode("albedo"), normals = sp.getTextureNode("normal"), D = draw();
+    const g = ssgi(color, depth, sample(p => colorToDirection(normals.sample(p))), camera);
+    g.resolutionScale = 0.5 * scale; g.sliceCount.value = D.giSlices; g.stepCount.value = 12; g.useScreenSpaceSampling.value = false;
+    g.radius.value = LOOK.bounceRadius; g.thickness.value = 1; g.giIntensity.value = LOOK.bounce; g.aoIntensity.value = 1;
+    const k = sss(depth, camera, sun);
+    k.resolutionScale = scale; k.maxDistance.value = 0.7; k.thickness.value = 0.12; k.quality.value = 0.5; k.useTemporalFiltering = true;
+    nodes.push(g, k);
+    const gi = g.getGINode(), ao = g.getAONode(), shade = k.getTextureNode();
+    return Fn(() => {
+        const p = uv(), c = color.sample(p).rgb, a = albedo.sample(p).toVar(), zAt = q => perspectiveDepthToViewZ(depth.sample(q).r, uNear, uFar).negate(), z = zAt(p).toVar();
+        // (smoothed over the neighbours at the same distance, a different few each frame)
+        const turn = interleavedGradientNoise(screenCoordinate.xy).add(uTurn).mul(6.2832), px = vec2(1).div(vec2(gi.size()));
+        const sum = vec4(gi.sample(p).rgb, ao.sample(p).r).toVar(), thin = shade.sample(p).r.toVar(), w = float(1).toVar();
+        for (let i = 0; i < 8; i++) {
+            const t = turn.add(i * 2.39996), q = p.add(vec2(cos(t), sin(t)).mul(Math.sqrt((i + 0.5) / 8) * 5).mul(px));
+            const near = exp(zAt(q).sub(z).abs().div(z.mul(0.02).add(0.03)).negate());
+            sum.addAssign(vec4(gi.sample(q).rgb, ao.sample(q).r).mul(near));
+            thin.addAssign(shade.sample(p.add(vec2(cos(t), sin(t)).mul(Math.sqrt((i + 0.5) / 8) * 1.2).mul(px))).r.mul(near)); w.addAssign(near);
+        }
+        sum.divAssign(w); thin.divAssign(w);
+        const far = smoothstep(LOOK.bounceFar, LOOK.bounceFar * 0.3, z).mul(a.a);
+        const sky = clamp(luminance(lightU.uShade.mul(a.rgb)).div(max(luminance(c), 1e-4)), 0, 1);
+        const hidden = mix(float(1), sum.a, sky.mul(0.85).add(0.15).mul(far));
+        const touch = mix(float(1), thin, sky.oneMinus().mul(LOOK.contact).mul(a.a).mul(smoothstep(70, 25, z)));
+        return vec4(c.mul(hidden).mul(touch).add(sum.rgb.mul(a.rgb).mul(far)), 1);
+    })();
+}
+
 // builds the chain for a scene with the effects f; returns { pp, nodes } (nodes: what to dispose)
 function build(scn, f) {
     const sp = pass(scn, camera);
     sp.renderTarget.isSceneOut = true;   // the output stage (render/sky.js) writes linear light into this target
-    if (f.aa === "traa") sp.setMRT(mrt({ output, velocity }));
+    if (f.aa === "traa") {
+        sp.setMRT(mrt(f.gi ? { output, velocity, normal: normalOut, albedo: albedoOut } : { output, velocity }));
+        sp.setResolutionScale(f.scale);
+        for (const n of f.gi ? ["normal", "albedo"] : []) sp.getTexture(n).type = THREE.UnsignedByteType;
+    }
     const nodes = [sp], color = sp.getTextureNode("output"), depth = sp.getTextureNode("depth");
     let c = color;
-    if (f.ao) {
+    if (f.gi) c = bounced(sp, color, depth, f.scale, nodes);
+    else if (f.ao) {
         const a = ao(depth, null, camera);
         a.resolutionScale = 0.5; a.radius.value = LOOK.aoRadius; a.thickness.value = 1.5; a.samples.value = 12; a.distanceFallOff.value = 1;
         nodes.push(a);
@@ -90,14 +141,17 @@ function build(scn, f) {
         const z = perspectiveDepthToViewZ(depth, uNear, uFar).negate(), k = smoothstep(LOOK.aoFar, LOOK.aoFar * 0.35, z).mul(0.85);
         c = vec4(c.rgb.mul(mix(float(1), a.getTextureNode().r, k)), 1);
     }
-    if (f.aa === "traa") { c = traa(c, depth, sp.getTextureNode("velocity"), camera); nodes.push(c); }
     // the volumetric clouds over the scene (render/vclouds.js)
     let ct = null;
     if (f.clouds) {
         const vc = vclouds(depth, camera); nodes.push(vc); ct = vc.getTextureNode();
-        c = vc.over(c, fromDisplay);
+        c = vc.over(c);
     }
+    // the last frames' pictures, each a fraction of a pixel off, gathered into one at the screen's full size
+    if (f.aa === "traa") { const t = taau(c, depth, sp.getTextureNode("velocity"), camera); nodes.push(t); c = t.getTextureNode(); }
+    // the eye getting used to what it looks at (render/eye.js; the hangar's lamps are what they are)
     let x = c.rgb.mul(exposure);
+    if (scn === scene) { const e = eye(color); nodes.push(e); x = x.mul(e.getTextureNode().sample(vec2(0.5)).r); }
     if (f.lens) x = glare(x, color, ct);
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
@@ -105,17 +159,18 @@ function build(scn, f) {
     if (f.lens) d = LOOK_NEW ? d.mul(pow(vignette(float(1)), 1 / 2.2)) : vignette(d);
     let o = vec4(LOOK_NEW ? d : sRGBTransferOETF(d), 1);
     if (f.aa === "fxaa") { o = fxaa(o); nodes.push(o); } else if (f.aa === "smaa") { o = smaa(o); nodes.push(o); }
+    if (f.aa === "traa") { o = sharpen(o, LOOK.sharp); nodes.push(o); }
     const pp = new THREE.RenderPipeline(renderer, o);
     pp.outputColorTransform = false;   // the chain ends in sRGB itself
     return { pp, nodes, sp };
 }
 // the pipelines, built when first needed and again when the effects change
 export const POST = { on: true, world: null, hangar: null, key: "", failed: "", frames: 0 };
-const fxKey = f => `${f.aa}|${f.ao}|${f.bloom}|${f.lens}|${f.clouds}`;
+const fxKey = f => `${f.aa}|${f.ao}|${f.bloom}|${f.lens}|${f.clouds}|${f.gi}|${f.scale}`;
 function drop(P) { if (!P) return; try { P.pp.dispose(); P.nodes.forEach(n => n.dispose && n.dispose()); P.sp.renderTarget.dispose(); } catch (e) { /* already gone */ } }
 // the settings changed: the next frame builds the chains again
 export function applyPost() { drop(POST.world); drop(POST.hangar); POST.world = POST.hangar = null; POST.key = ""; }
-const _v = new V3();
+const _v = new V3(), _was = new V3(1e9, 0, 0);
 // draws a frame of scn (the world or the hangar) through its chain; without one (it failed), straight to the screen
 export function drawFrame(scn, cam = camera) {
     if (!POST.on) { fadeFrame(false); renderer.render(scn, cam); return; }
@@ -126,13 +181,16 @@ export function drawFrame(scn, cam = camera) {
     if (key !== POST.key) { applyPost(); POST.key = key; }
     const which = hangar ? "hangar" : "world";
     try {
-        if (!POST[which]) POST[which] = build(scn, hangar ? Object.assign({}, f, { aa: f.aa === "traa" ? "smaa" : f.aa, clouds: false }) : f);
+        if (!POST[which]) POST[which] = build(scn, hangar ? Object.assign({}, f, { aa: f.aa === "traa" ? "smaa" : f.aa, clouds: false, gi: false, scale: 1 }) : f);
         uNear.value = cam.near; uFar.value = cam.far;
+        // (somewhere else at once: the eye is used to it already)
+        if (!hangar) { if (_was.distanceToSquared(cam.position) > 9e4) EYE_T.fresh = true; _was.copy(cam.position); }
         const el = renderer.domElement; uAspect.value = el.width / Math.max(1, el.height);
         // the sun on screen (the hangar has none)
         _v.copy(SUN).multiplyScalar(10000).add(cam.position).project(cam);
         const ahead = _v.z < 1 && !hangar && SUN.y > -0.02;
         uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
+        uTurn.value = (POST.frames % 32) * 0.618034;
         POST[which].pp.render();
         POST.frames++;
     } catch (e) {

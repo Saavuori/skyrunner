@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
-import { cloudShade, fogDensity, hazeColor, skyColor, skyUniforms, srgbOut } from "./sky.js";
-import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { asLight, cloudShade, fogDensity, hazeColor, lightU, skyColor, skyUniforms } from "./sky.js";
+import { paintedLight } from "./tone.js";
+import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, luminance, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { SEA } from "../data/sea.js";
+import { RIPPLE, ripplesFrame } from "./ripples.js";
 import { hullWater } from "./waterline.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
@@ -106,17 +108,19 @@ const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.
 //   h the height, sl its slope, pin the crowding of the surface (all waves; pinW the wind sea's only), d the sideways shift
 export const ALL_WAVES = Array.from({ length: NWAVES }, (_, i) => i);
 export function waveNodes(p, list, wOf, kw, ks, disp = false) {
-    let h = float(0), sl = vec2(0), pin = float(0), pinW = float(0), d = vec2(0);
+    let h = float(0), sl = vec2(0), pin = float(0), pinW = float(0), d = vec2(0), lost = float(0);
     for (const i of list) {
         const A = uWA.element(int(i)), B = uWB.element(int(i));
         const th = dot(A.xy, p).add(A.z), s = sin(th), c = cos(th), w = wOf(B.z).mul(i < NS ? ks : kw);
         h = h.add(A.w.mul(c).mul(w));
         sl = sl.sub(A.xy.mul(A.w.mul(s).mul(w)));
         const pc = B.w.mul(c).mul(w);
+        // (what is too small to draw still roughens the water: half the square of its slope)
+        if (!disp) lost = lost.add(dot(A.xy, A.xy).mul(A.w).mul(A.w).mul(0.5).mul(wOf(B.z).oneMinus()));
         pin = pin.add(pc); if (i >= NS) pinW = pinW.add(pc);
         if (disp) d = d.sub(B.xy.mul(s.mul(w)));
     }
-    return { h, sl, pin, pinW, d };
+    return { h, sl, pin, pinW, d, lost };
 }
 // what the shore does to the waves at a texel M of the shore map (world/waves.js localSea); on: 1 on the map, 0 off it
 function localOf(M, on) {
@@ -231,20 +235,46 @@ const seaMaterial = ({ displace, waves }) => {
         .add(swell);
     // the finest ripples, close by, on High: what the eye has to go by at a float's height (two, turned apart, and
     // patchy, so neither's 2 to 3 m repeat shows in rows)
-    const g = (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).add(ripple(m2(613, -1571, 1571, 613, q).add(vec2(0.08, 0.05).mul(t)), false)).mul(0.13).mul(wander(97, 61, -61, 97, "g", 0.2)).mul(smoothstep(15, 90, dist).oneMinus())) : g0)
+    // On the desktop tiers the small waves are real ones, each running at its own speed (render/ripples.js), in three sizes and
+    // the largest once more, turned and four times as long, so nothing repeats in step. small: the slope, and how rough
+    // the water is within a pixel (what the slope squared has over the slope's own square)
+    let small = null, rough2 = null, crowd = null;
+    if (displace) {
+        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).toVar();
+        const at = (R, a, b) => texture(R.rt.texture, m2(a, b, -b, a, q));
+        const c0 = at(RIPPLE[0], RIPPLE[0].t.per, 0).toVar(), c1a = at(RIPPLE[1], RIPPLE[1].t.per, 0), c1b = at(RIPPLE[1], 107, 29).toVar(), c2a = at(RIPPLE[2], RIPPLE[2].t.per, 0), c2b = at(RIPPLE[2], 659, -187).toVar(), cL = at(RIPPLE[0], 4, 1).toVar();
+        // (the slope of a picture laid turned by (a, b), turned back)
+        const back = (c, a, b) => vec2(c.x.mul(a).add(c.y.mul(b)), c.y.mul(a).sub(c.x.mul(b))).div(Math.hypot(a, b));
+        // two layers of the smaller ones, turned apart: neither's repeat shows as a weave from the air
+        const both = (c, d, a, b) => vec4(c.xy.add(back(d, a, b)).mul(Math.SQRT1_2), c.z.add(d.z).mul(0.5), c.w.add(d.w).mul(Math.SQRT1_2)).toVar();
+        const c1 = both(c1a, c1b, 107, 29), c2 = both(c2a, c2b, 659, -187);
+        const g1 = wander(13, -9, 9, 13, "g", 0.6).toVar(), g2 = wander(97, 61, -61, 97, "g", 0.5).toVar();
+        const left = (c, k) => max(c.z.sub(dot(c.xy, c.xy)), 0).mul(k.mul(k));
+        small = c0.xy.mul(patch).add(c1.xy.mul(patch.mul(g1))).add(c2.xy.mul(patch.mul(g2))).add(back(cL, 4, 1).mul(0.35)).toVar();
+        crowd = c0.w.add(c1.w).mul(patch).mul(0.8).toVar();
+        rough2 = left(c0, patch).add(left(c1, patch.mul(g1))).add(left(c2, patch.mul(g2))).add(wv.lost.mul(L.kw.mul(L.kw))).add(0.0012).toVar();
+    }
+    const g = displace ? small.sub(wv.sl).sub(sfSl).add(fx.xy) : (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).add(ripple(m2(613, -1571, 1571, 613, q).add(vec2(0.08, 0.05).mul(t)), false)).mul(0.13).mul(wander(97, 61, -61, 97, "g", 0.2)).mul(smoothstep(15, 90, dist).oneMinus())) : g0)
         .mul(rough).mul(L.lee.mul(0.6).add(0.4))
         .sub(wv.sl).sub(sfSl).add(fx.xy);
     // crests sharpen: where the waves crowd the surface together, its normal leans further
-    const N = normalize(vec3(g.x, max(wv.pin.oneMinus(), 0.3), g.y)), V = normalize(cameraPosition.sub(W));
-    const fres = pow(max(dot(N, V), 0).oneMinus(), 5).mul(0.98).add(0.02);
-    const R0 = reflect(V.negate(), N), R = vec3(R0.x, abs(R0.y), R0.z);
+    const N = normalize(vec3(g.x, max((displace ? wv.pin.add(crowd) : wv.pin).oneMinus(), 0.3), g.y)), V = normalize(cameraPosition.sub(W));
+    // the sky in the water: by Fresnel, over all the slopes within the pixel (Bruneton's fit), so a rough sea stays dark
+    // where a flat one would turn to a mirror towards the horizon, and shows the sky from higher up
+    const nv = max(dot(N, V), 0.001), sg = displace ? rough2.sqrt() : null;
+    const fres = displace ? pow(nv.oneMinus(), sg.mul(-2.69).exp().mul(5)).div(pow(sg, 1.5).mul(22.7).add(1)).mul(0.98).add(0.02) : pow(max(dot(N, V), 0).oneMinus(), 5).mul(0.98).add(0.02);
+    const R0 = reflect(V.negate(), N), R = displace ? normalize(vec3(R0.x, abs(R0.y).add(sg.mul(0.9)), R0.z)) : vec3(R0.x, abs(R0.y), R0.z);
     const nh = max(dot(N, normalize(V.add(skyUniforms.uSun))), 0);
     // under a cloud's shadow the sun's glint goes out and the water darkens; rain dulls it
     const shade = cloudShade(W).oneMinus();
-    const spec = pow(nh, 900).mul(6).add(pow(nh, 120).mul(0.25)).mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
+    // (the sun's glitter: how many of the facets within the pixel lean just so as to mirror the sun, Beckmann's share)
+    const H = normalize(V.add(skyUniforms.uSun)), nh2 = nh.mul(nh).max(0.01), fH = pow(max(dot(V, H), 0).oneMinus(), 5).mul(0.98).add(0.02);
+    const glint = displace ? exp(nh2.oneMinus().div(nh2.mul(rough2)).negate()).div(rough2.mul(Math.PI).mul(nh2).mul(nh2)).mul(fH).div(max(nv, 0.12)).mul(0.6).min(mix(float(2.5), float(8), sstep(0.5, 6, depth))) : pow(nh, 900).mul(8).add(pow(nh, 120).mul(0.2));
+    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
     // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
     const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
-    const deep = S.uDeep.mul(shade.mul(0.3).add(0.7)).mul(hN.mul(0.16).add(1)).add(vec3(0.01, 0.075, 0.07).mul(max(hN, 0)).mul(S.uSunI).mul(shade));
+    // (all of it light from here on: the colours picked by eye are what daylight makes of them, render/tone.js paintedLight)
+    const deep = paintedLight(S.uDeep).mul(shade.mul(0.6).add(0.4)).mul(hN.mul(0.3).add(1)).add(vec3(0.001, 0.02, 0.018).mul(max(hN, 0).mul(displace ? 0.5 : 1)).mul(S.uSunI).mul(shade));
     const col = mix(deep, skyColor(R), fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
@@ -256,19 +286,22 @@ const seaMaterial = ({ displace, waves }) => {
     // thins, over two scales of the noise; far off, where the holes are too small to see, just its cover
     // (Balanced draws just the cover, and does without the streaks and one ripple layer: the simulated waves' own cost
     // is paid for with those texture reads)
-    const l1 = displace ? texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r : brk1, laceN = displace ? l1.mul(0.6).add(texture(noiseTex, p.div(1.9)).g.mul(0.4)) : float(0.57);
+    const l1 = displace ? texture(noiseTex, m2(0.94, 0.34, -0.34, 0.94, p).div(5.3)).r : brk1, laceN = displace ? l1.mul(0.42).add(texture(noiseTex, p.div(1.9)).g.mul(0.33)).add(texture(noiseTex, m2(0.8, -0.6, 0.6, 0.8, p).div(0.71)).r.mul(0.25)) : float(0.57);
     const near = displace ? smoothstep(60, 260, dist).oneMinus() : float(0);
     const lace = c => !displace ? c : mix(c, sstep(c.mul(-0.7).add(0.79), c.mul(-0.7).add(0.97), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
     const crest = max(sstep(0.78, 0.97, sf.v), sstep(0.42, 0.02, sf.v).mul(0.85)).mul(smoothstep(0.3, 0.6, brk2.add(brk1.mul(0.4))));
+    // (from the air a breaker is a thin torn line with lace behind it, not a band)
+    const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
+    const surf = displace ? max(sstep(0.9, 0.985, sf.v), max(sstep(0.16, 0.0, sf.v), sstep(0.55, 0.05, sf.v).mul(0.5))).mul(torn).mul(smoothstep(0.25, 0.55, brk3.mul(0.7).add(brk1.mul(0.3)))) : crest;
     const wash = sstep(0.9, 0.2, depth).mul(brk(sf.v).mul(0.6).add(0.4));
-    const foam = clamp(zone.mul(crest.add(wash.mul(0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
+    const foam = clamp(zone.mul(surf.add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
     const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.27), S.uCap);
     // (thick only along the crest's top and in patches: a crest is threads and holes, not a sheet)
     // (foam stays behind a crest that has broken: on the wave's back, the side the wind comes from, it thins with age)
     const back = clamp(dot(wv.sl, S.uWind).div(max(S.uPinch, 1e-3)).mul(0.5), -0.5, 1).mul(0.55);
-    const capNear = displace ? sstep(th.sub(0.15), th.add(0.75), pn.add(back).add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))) : sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(0.95);
+    const capNear = displace ? sstep(th.sub(0.22), th.add(0.6), pn.add(crowd.mul(1.6)).add(back).add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))) : sstep(th, th.add(0.35), pn.add(brk2.sub(0.5).mul(0.9)).add(l1.sub(0.5).mul(0.6))).mul(0.95);
     const far1 = displace ? texture(noiseTex, p.div(37)).r : brk1, far2 = texture(noiseTex, m2(0.6, 0.8, -0.8, 0.6, p).div(131)).g;
     const capFar = sstep(S.uCap.mul(-0.12).add(displace ? 0.7 : 0.78), displace ? 0.95 : 0.86, far1.mul(0.62).add(far2.mul(0.55))).mul(S.uCap).mul(wOf(uWB.element(int(NS + 3)).z).oneMinus()).mul(L.kw);
     // (each repeat of a streak across the wind starts elsewhere along it, and they come in bunches: else one stands in a row every 11 m)
@@ -276,11 +309,13 @@ const seaMaterial = ({ displace, waves }) => {
     const streak = !displace ? float(0) : sstep(0.6, 0.85, texture(noiseTex, along).r).mul(sstep(0.38, 0.58, far2)).mul(S.uStreak).mul(0.3).mul(L.kw).mul(smoothstep(80, 500, dist)).mul(smoothstep(2500, 6000, dist).oneMinus());
     // drawn out along the wind, thin and see-through where there is little of it: no edge anywhere (its own, not the shore's lace)
     const cover = max(capNear, capFar), lo = cover.mul(-0.42).add(0.54), thr = displace ? texture(noiseTex, along.mul(vec2(4, 1))).r.mul(0.55).add(texture(noiseTex, along.mul(vec2(11, 4))).r.mul(0.45)) : null;
-    const caps = (displace ? max(sstep(lo, lo.add(0.36), thr).mul(cover).mul(cover.mul(0.4).add(0.45)), streak) : cover).mul(sstep(0.3, 2, depth));
+    const caps = (displace ? max(sstep(lo, lo.add(0.36), thr).mul(cover).mul(cover.mul(0.35).add(0.62)), streak) : cover).mul(sstep(0.3, 2, depth));
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
-    const turq = vec3(0.16, 0.56, 0.58).mul(shade.mul(0.35).add(0.65));
+    // how light it is on level water: in the sun, and what a cloud leaves of it
+    const lightHere = mix(lightU.uShade, lightU.uFlat, shade), dayHere = luminance(lightHere).div(2.4);
+    const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
     const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
@@ -289,7 +324,7 @@ const seaMaterial = ({ displace, waves }) => {
     // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
     // the floor was a straight line across the sea)
     const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
-    const colD = mix(colS, mix(colS, vec3(0.027, 0.165, 0.251), a.oneMinus()), clear.oneMinus());
+    const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus());
     // the waterline: a thin line of white water where the sea meets the beach. Unbroken from far off; near by it comes with each
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
@@ -297,12 +332,12 @@ const seaMaterial = ({ displace, waves }) => {
         .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : float(1));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
-    const foamAll = max(lace(clamp(max(max(foam, line), wake), 0, 1)), caps);
-    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
+    const foamAll = max(lace(clamp(max(max(foam, line), wake), 0, 1)), displace ? caps.mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps);
+    const col2 = mix(colD, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     // round a floating hull: darker water, and a broken line of foam
-    const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, vec3(0.02, 0.05, 0.07), hull.y), vec3(0.91, 0.95, 0.98).mul(shade.mul(0.25).add(0.75)), hull.x), a3 = max(a2, max(hull.x, hull.y));
+    const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col3, hazeColor(V.negate()), f)), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(col3, hazeColor(V.negate()), f), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
     return m;
 };
@@ -377,6 +412,7 @@ export function seaFrame(S, t) {
         U.WB[i].set(qa * S.dx[i], qa * S.dz[i], S.len[i], qa * k);
     }
     U.uTime.value = t; U.uFxT.value = t % 1000;
+    if (moved.visible) ripplesFrame(t, S.from, Math.max(1.4, S.U));
     U.uDb.value = S.db; U.uSurf.value.set(S.surfH, (t * SEA.surf.rate) % 1);
     U.uCap.value = S.cap; U.uStreak.value = S.streak; U.uPinch.value = S.pinch; U.uHs.value = S.hs;
     U.uWind.value.set(-Math.sin(S.from), Math.cos(S.from));

@@ -23,7 +23,17 @@ PINE, BIRCH, THORN, OAKL = 0, 1, 2, 3             # leaf_north's cells
 FERN = (0.004, 0.002, 0.236, 0.498); VINE = (0.256, 0.004, 0.494, 0.498)
 
 
+# the web game's trees: env_spray.py's leaf sprays, airier than the drawn ones, so more of them and a little smaller
+SPRAY = False
+
+
 def mats():
+    if SPRAY:
+        for old, new in (('trees.Leaf', 'spray_trees'), ('trees.North', 'spray_north'), ('veg.LeafB', 'spray_biome')):
+            if bpy.data.materials.get(old): bpy.data.materials[old].name = old + '.drawn'
+        return dict(tree=C.texset('trees.Leaf', 'spray_trees', alpha_clip=True, double=True, tint=True), north=C.texset('trees.North', 'spray_north', alpha_clip=True, double=True, tint=True),
+                    biome=C.texset('veg.LeafB', 'spray_biome', alpha_clip=True, double=True, tint=True), bark=C.texset('trees.Bark', 'bark_trees', tint=True),
+                    barkB=C.texset('veg.BarkB', 'bark_biome', tint=True), oldbark=C.texset('veg.Bark', 'tree_bark', tint=True))
     return dict(tree=C.texset('trees.Leaf', 'leaf_trees', alpha_clip=True, double=True, tint=True),
                 north=C.texset('trees.North', 'leaf_north', alpha_clip=True, double=True, tint=True),
                 biome=C.texset('veg.LeafB', 'leaf_biome', alpha_clip=True, double=True, tint=True),
@@ -150,7 +160,8 @@ class Tree:
 
     def _bough(self, G, q, lod, rng, ctr, low, top, rim, cr):
         c, r, rz, n, cell, size, tint, bottom, lay = q
-        m, k = (n, 1.0) if lod == 0 else (max(2, int(round(n * 0.4))), 1.42)
+        if SPRAY: n, size = int(round(n * 2.1)), size * 0.9
+        m, k = (n, 1.0) if lod == 0 else (max(2, int(round(n * (0.34 if SPRAY else 0.4)))), 1.42)
         turn = rng.random() * 6.28; ga = math.pi * (3 - math.sqrt(5)); hue = 1 + 0.05 * rng.normal(); lum = 1 + 0.07 * rng.normal(); l1, l2 = rng.random(2) * 6.28
         u0, v0, u1, v1 = V.cell_uv(cell)
         for i in range(m):
