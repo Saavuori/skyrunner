@@ -102,8 +102,8 @@ export const RULES = { strip: 4, stripEnd: 12, apron: { across: [0, 80], along: 
 // models are drawn (true: all of them; a list of model names: only those, the rest as blades; false: none);
 // `lod0`: the models' full version within this many m, the decimated one (LOD1) beyond (0: only LOD1).
 export const TIERS = {
-    high: { radius: 90, fade: 0.4, near: 24, share: 0.3, spacing: 0.55, ceiling: 140, max: 32000, shadows: true, models: true, lod0: 22 },
-    balanced: { radius: 42, fade: 0.4, near: 12, share: 0.35, spacing: 1.0, ceiling: 70, max: 7000, shadows: false, models: ["grass_meadow", "grass_dry", "fern_moss"], lod0: 0 },
+    high: { radius: 150, fade: 0.55, near: 26, share: 0.2, spacing: 0.55, ceiling: 165, max: 36000, shadows: true, models: true, lod0: 22 },
+    balanced: { radius: 64, fade: 0.55, near: 12, share: 0.25, spacing: 1.0, ceiling: 75, max: 7000, shadows: false, models: ["grass_meadow", "grass_dry", "fern_moss"], lod0: 0 },
 };
 
 // The wind's sway: the tips move up to `amount` × their height at `strength` m/s of wind, with a breath of `calm`

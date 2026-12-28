@@ -9,6 +9,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
+import { FADE, ROW, fadeColor, fadeIn, fades, setFade, shownIn, uEye } from "../render/fade.js";
 import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 
 // ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
@@ -33,7 +34,7 @@ export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
 // with one multi-draw call each. add gives a handle for a plant put in, drop takes it out again. (Measured against an
 // InstancedMesh per plant kind and material on WebGPU: the same frame time and draw count, so one way for both.)
 // Plants with no LOD1 (the palms) are their full model in the middle band too, without shadows.
-const CAP = { near: 2500, mid: 12000 };
+const CAP = { near: 3200, mid: 13000 };
 function batchPool(band, L) {
     const meshes = new Map(), geo = new Map(), per = new Map();
     PLANT_NAMES.forEach((p, pi) => { const K = kit(p); const lod = (!NO_LOD1[pi] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([pi, g]); } });
@@ -44,7 +45,7 @@ function batchPool(band, L) {
         // no per-plant culling: three.js would walk every plant of every batch in every pass, and the plants drawn as
         // models are only those round the camera anyway
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0;
+        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material);
         const ids = new Map();
         for (const [pi, g] of list) ids.set(pi, bm.addGeometry(g));
         meshes.set(mk, bm); geo.set(mk, ids);
@@ -52,14 +53,14 @@ function batchPool(band, L) {
     }
     return {
         meshes: [...meshes.values()],
-        add(kind, m, leaf, wood) {
+        add(kind, m, leaf, wood, row) {
             const h = [];
             for (const [mk, bm] of meshes) {
                 const gid = geo.get(mk).get(kind);
                 if (gid === undefined) continue;
                 if (bm.userData.live >= bm.maxInstanceCount) { FL.full = true; continue; }
                 const id = bm.addInstance(gid);
-                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, bm.material.alphaTest > 0 ? leaf : wood);
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, fadeColor(bm.material.alphaTest > 0 ? leaf : wood, row));
                 h.push([bm, id]);
             }
             return h;
@@ -133,7 +134,7 @@ function impostorMesh() {
 // they are on SHADOW_LAYER, which only cascades 2–4 see, and no camera), between the main camera's distance `near`
 // and SHADOWS.far, thinned as the impostors are. On Balanced (one shadow box round the aircraft) they are off.
 export const SHADOW_LAYER = 7;
-export const uEye = uniform(new THREE.Vector3());
+export { uEye };
 export function impostorShadowMesh(imp, arr, U) {
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     const C = aP.xyz, d = length(uEye.sub(C));
@@ -178,9 +179,10 @@ export function impostorMaterial(arr, nArr, U) {
     // thinned with distance as the procedural forests were: all of them within 1 km of the camera, 40% from 4 km
     // (U.thin: another owner's own thinning: world/epicland.js)
     const thin = U.thin ? U.thin(d) : float(1).sub(smoothstep(1000, 4000, d).mul(0.6)).mul(uDensity);
-    // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1)
-    const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN).sub(14);
-    const show = step(from, d).mul(step(d, uFar)).mul(step(aQ.w, thin));
+    // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1), let in pixel by pixel
+    // over the last stretch before it (render/fade.js)
+    const aN = attribute("aN", "float"), from = mix(uMesh, uWhole, aN), vIn = varying(fadeIn(d, from));
+    const show = step(from.mul(1 - FADE), d).mul(step(d, uFar)).mul(step(aQ.w, thin));
     const right = vec3(v.y, 0, v.x.negate());
     const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
     const pos = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
@@ -190,6 +192,7 @@ export function impostorMaterial(arr, nArr, U) {
     const vLayer = varying(aQ.x);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
+    m.maskNode = shownIn(vIn);
     const pick = (A, flipNormal) => Fn(() => {
         const u = vUv, layer = int(vLayer.add(0.5));
         const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
@@ -302,27 +305,33 @@ export function plantColour(kind, tint, out, o = 0, stand = null) {
     out[o + 3] = 0.88 + 0.2 * t;
     return out;
 }
-// move plant i of island F to band b (0 near, 1 middle, 2 not drawn as a model)
+// move plant i of island F to band b (0 near, 1 middle, 2 not drawn as a model, 3 near and middle at once: one fading into
+// the other). BITS: the pools a band is in
+export const BITS = [1, 2, 0, 3];
 function setBand(F, i, b) {
     const old = F.band[i];
     if (old === b) return;
-    const P = FL.pools;
-    if (old < 2) {
-        if (F.ids[i] !== null && F.ids[i] !== undefined) P[old ? "mid" : "near"].drop(F.kind[i], F.ids[i]);
-        F.ids[i] = null; FL.stats[old ? "mid" : "near"]--;
-    }
+    const P = FL.pools, was = BITS[old], is = BITS[b], H = F.ids[i] || (F.ids[i] = [null, null]), kind = F.kind[i];
+    if (was & ~is & 1) { P.near.drop(kind, H[0]); H[0] = null; FL.stats.near--; }
+    if (was & ~is & 2) { P.mid.drop(kind, H[1]); H[1] = null; FL.stats.mid--; }
     F.band[i] = b;
-    if (b === 2) { F.active.delete(i); return; }
-    const band = b ? "mid" : "near";
+    if (!is) { F.active.delete(i); F.ids[i] = null; return; }
+    F.active.add(i);
+    if (!(is & ~was)) return;
     _q.setFromAxisAngle(Y, F.yaw[i]); _q2.setFromEuler(_e.set(F.lx[i], 0, F.lz[i])); _q.premultiply(_q2);
     _m.compose(_p.set(F.x[i], F.y[i], F.z[i]), _q, _s.setScalar(F.s[i]));
     _c.fromArray(F.col, i * 4);
-    F.ids[i] = P[band].add(F.kind[i], _m, _c, _w.setScalar(F.col[i * 4 + 3]));
-    F.active.add(i); FL.stats[band]++;
+    _w.setScalar(F.col[i * 4 + 3]);
+    const whole = NO_LOD1[kind];
+    if (is & ~was & 1) { H[0] = P.near.add(kind, _m, _c, _w, whole ? ROW.none : ROW.near); FL.stats.near++; }
+    if (is & ~was & 2) { H[1] = P.mid.add(kind, _m, _c, _w, F.reach ? (whole ? ROW.isleWhole : ROW.isleMid) : whole ? ROW.whole : ROW.mid); FL.stats.mid++; }
 }
 // palms have no LOD1 worth drawing (decimated, their fronds go thin and half of them vanish): they are the full model
 // out to the tier's `whole` (shadows only within lod0, like the rest) and impostors beyond
-const NO_LOD1 = PLANT_NAMES.map(p => PLANTS[p].lod1 === false);
+export const NO_LOD1 = PLANT_NAMES.map(p => PLANTS[p].lod1 === false);
+// a plant is put in its next band this much (m) before it shows there: its crown is wider than its root, and the bands are
+// worked out only every 8 m
+const SLACK = 14;
 // once a frame: which plants are models, at the camera's place (only once it has moved 8 m, or the tier changed)
 export function floraFrame(cam) {
     if (!FL.on) return;
@@ -332,10 +341,17 @@ export function floraFrame(cam) {
     uEye.value.copy(cam); uShadowNear.value = T.shadows ? T.lod0 - 3 : 0; FL.imp.shadow.visible = farShadows();
     if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 64) return;
     FL.at.copy(cam); FL.tier = tierKey;
-    const near = T.lod0, R = Math.max(T.mesh, T.whole) + 10;
-    const bandAt = (k, d, F) => d < near ? 0 : d < Math.min(F.reach || 1e9, NO_LOD1[k] ? T.whole : T.mesh) ? 1 : 2;
+    const near = T.lod0, R = Math.max(T.mesh, T.whole) + SLACK + 10;
+    setFade(ROW.near, 0, near); setFade(ROW.mid, near, T.mesh); setFade(ROW.whole, 0, T.whole);
+    // (the palms are the same model in both bands: nothing to fade)
+    const bandAt = (k, d, F) => {
+        const end = Math.min(F.reach || 1e9, NO_LOD1[k] ? T.whole : T.mesh) + SLACK;
+        if (NO_LOD1[k]) return d < near ? 0 : d < end ? 1 : 2;
+        return d >= end ? 2 : d < near * (1 - FADE) - SLACK ? 0 : d < near + SLACK ? 3 : 1;
+    };
     for (const is of FL.islands) {
         const F = is.flora;
+        if (F.reach) { setFade(ROW.isleMid, near, Math.min(F.reach, T.mesh)); setFade(ROW.isleWhole, 0, Math.min(F.reach, T.whole)); }
         // those that are models now: keep, move or drop them
         for (const i of [...F.active]) {
             const d = Math.hypot(F.x[i] - cam.x, F.y[i] - cam.y, F.z[i] - cam.z);

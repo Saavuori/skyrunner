@@ -188,7 +188,7 @@ function helpers() {
             while (Date.now() - t0 < max) {
                 this.frames(1); st.pos.copy(P); st.vel.copy(V); st.q.copy(Q);
                 const i = W.info();
-                if (["ready", "failed"].includes(i.flora.state) && ["ready", "failed"].includes(i.detail)) break;
+                if (["ready", "failed"].includes(i.flora.state) && ["ready", "failed"].includes(i.detail) && i.scans !== "loading") break;
                 await new Promise(r => setTimeout(r, 50));
             }
             await this.stream();
