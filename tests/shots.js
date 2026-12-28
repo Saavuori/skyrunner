@@ -326,6 +326,18 @@ function helpers() {
             const at = new T.Vector3(0, Y, Z), fov = 2 * Math.atan(Math.max(rows * c / 2, across * 1.5 * c / 1.7778) / D) * 57.2958;
             s.freeCam = { pos: at.clone().add(new T.Vector3(0, 0, D)), at, fov: fov * 1.03 }; document.body.classList.add("noui"); this.frames(4); this.quiet();
         },
+        // the trunks of the islands' and the land's trees, their leaves left out, `across` in a row and seen from a man's height; part: which row
+        async trunks(part, across = 7, clock = 10) {
+            const s = window.__sky, K = await import("/src/world/envkit.js"), T = await import("three"), scene = (await import("/src/render/graphics.js")).scene;
+            const N = [...(await import("/src/world/scatter.js")).PLANT_NAMES, ...(await import("/src/data/biomes.js")).KINDS.map(k => k.model)].filter((n, i, a) => a.indexOf(n) === i && /^(tree_|palm_|mangrove)/.test(n));
+            s.clock = clock; s.respawn(); s.setWeather("fair"); s.setCam("chase", true); await s.sceneryReady(60000); for (const n of N) K.wantKit(n);
+            for (let i = 0; i < 200 && N.some(n => !K.kit(n)); i++) await new Promise(ok => setTimeout(ok, 50));
+            const names = N.filter(n => K.kit(n)).slice(part * across, (part + 1) * across), G = this.trunkRow = (this.trunkRow && scene.remove(this.trunkRow), new T.Group()), Y = 1200, Z = 9000, c = 4.2;
+            console.log("trunks " + names.join(" "));
+            names.forEach((n, i) => { const kit = K.kit(n); for (const [mk, g] of kit.lods[0]) { const mat = kit.mats.get(mk); if (mat.alphaTest > 0) continue; const me = new T.InstancedMesh(g, mat, 1); me.setMatrixAt(0, new T.Matrix4().makeTranslation((i - (names.length - 1) / 2) * c, Y, Z)); me.setColorAt(0, new T.Color(1, 1, 1)); me.frustumCulled = false; me.castShadow = me.receiveShadow = true; G.add(me); } });
+            scene.add(G);
+            const at = new T.Vector3(0, Y + 2.7, Z); s.freeCam = { pos: new T.Vector3(3, Y + 1.8, Z - 13), at, fov: 56 }; document.body.classList.add("noui"); this.frames(30); this.quiet();
+        },
         // beside an animal of The Blank: the camera `off` [m to its left, up, ahead] from the one `pick` picks (the nth of its
         // species), looking at it, once the island there is made; aim: how high on it (× its height)
         async beside(species, nth, off, o = {}) {
@@ -873,6 +885,8 @@ const SCENES = [
     { name: "277-choir-evening", run: () => SH.isle([2700, 150, 2100], [600, 130, 500], { key: "choir", clock: 17.6, fov: 55 }) },
     // the trees near, in the middle distance and far away, side by side in the same light: plain, a dark one, and those in flower
     { name: "283-trees-near-far", run: () => SH.nearFar(0.5) },
+    // the trunks alone, in rows of seven
+    ...[0, 1, 2, 3, 4, 5].map(k => ({ name: `286-trunks-${k}`, run: new Function(`return SH.trunks(${k})`) })),
     { name: "284-trees-near-far-dark", run: () => SH.nearFar(0.05) },
     { name: "285-trees-near-far-flower", run: () => SH.nearFar(0.999, true) },
     // ---------- the sea as a simulation (world/waves.js): one wave model drawn, ridden and heard ----------

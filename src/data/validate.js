@@ -767,7 +767,7 @@ export function validateContent(C = CONTENT) {
 
     // the scanned surfaces (render/surfaces.js) and where they are used
     {
-        const { SURFACES: SF, TIERS: ST, ISLE_LAYERS, ISLE_TINTS, CLIFFS, LAND_LAYERS, LAND_LOOK, STRIP_LAYERS, BARKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
+        const { SURFACES: SF, TIERS: ST, ISLE_LAYERS, ISLE_TINTS, CLIFFS, LAND_LAYERS, LAND_LOOK, STRIP_LAYERS, BARKS, TRUNKS, GRADE, COVER_TINT, TREE_TINTS, GRASS_TONES, GRASS_BALANCED, SOIL_TONE, ASPHALT, SHADE } = C.surfaces;
         for (const [n, s] of Object.entries(SF)) {
             const w = `surfaces.SURFACES.${n}`;
             num(`${w}.m`, s.m, 0.3, 60); num(`${w}.rough`, s.rough, 0, 1); num(`${w}.ao`, s.ao, 0.2, 1); num(`${w}.height`, s.height, 0, (s.big ? 6 : 1)); num(`${w}.heightMean`, s.heightMean, 0, 1);
@@ -786,6 +786,9 @@ export function validateContent(C = CONTENT) {
         for (const k of ["big", "wide"]) num(`surfaces.LAND_LOOK.${k}`, LAND_LOOK[k], 1, 100);
         for (const [k, n] of Object.entries(STRIP_LAYERS)) known(`surfaces.STRIP_LAYERS.${k}`, n);
         for (const [k, n] of Object.entries(BARKS)) known(`surfaces.BARKS.${k}`, n);
+        TRUNKS.kinds.forEach((k, i) => { const w = `surfaces.TRUNKS.kinds[${i}]`; known(w, k.scan); for (const c of ["colour", "top"]) if (k[c] || c === "colour") k[c].length === 3 ? k[c].forEach(v => num(`${w}.${c}`, v, 0.005, 0.8)) : bad(`${w}.${c}`, "red, green, blue"); num(`${w}.moss`, k.moss, 0, 2); num(`${w}.lichen`, k.lichen, 0, 1); num(`${w}.size`, k.size ?? 1, 0.1, 4); });
+        for (const [k, l] of Object.entries(TRUNKS.of)) if (![1, 4].includes(l.length) || l.some(i => !TRUNKS.kinds[i])) bad(`surfaces.TRUNKS.of.${k}`, "one kind, or one for each of its picture's four columns");
+        if (TRUNKS.shape.sides[TRUNKS.shape.sides.length - 1][0] !== 0 || TRUNKS.shape.sides.some(([r, n], i, a) => n < 4 || n > 40 || (i && r >= a[i - 1][0]))) bad("surfaces.TRUNKS.shape.sides", "from the thickest limb down to 0, 4 to 40 corners");
         for (const t of ["high", "balanced"]) { int(`surfaces.TIERS.${t}.size`, ST[t].size, 128, 2048); num(`surfaces.TIERS.${t}.far`, ST[t].far, 50, 10000); }
         if (ST.balanced.size > 512 || ST.balanced.data) bad("surfaces.TIERS.balanced", "a phone fetches the 512² colour and height only");
         int("surfaces.GRADE.size", GRADE.size, 8, 64); num("surfaces.GRADE.shoulder", GRADE.shoulder, 0.4, 0.95); num("surfaces.GRADE.top", GRADE.top, 0.9, 1); num("surfaces.GRADE.toe", GRADE.toe, 0, 0.1);

@@ -326,6 +326,7 @@ the scenery loads and replaces the procedural plants
 the plants keep to their rules
 the home islands have undergrowth by their ground, clear of strips, beaches and water
 the bushes and saplings sway by their wind channel
+every trunk has its bark
 the scenery is the same every time
 the scenery draws in a fixed number of batches
 the impostors look like their models

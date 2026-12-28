@@ -3,6 +3,7 @@ import { attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, diffuseColor, 
 import { wantAsset } from "../assets.js";
 import { throughLeaf, translucency } from "../render/sky.js";
 import { worn } from "../render/wear.js";
+import { barkGeometry, barked } from "../render/bark.js";
 import { inLandLight } from "../render/landlight.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { LEAF_THROUGH } from "../data/surfaces.js";
@@ -141,6 +142,7 @@ function material(kit, m) {
         } else if (/^K_/.test(name)) {
             m.userData.lamp = m.emissiveIntensity || 1;
         } else { m.side = m.side === THREE.DoubleSide && !/sailing_yacht|windsock/.test(kit) ? THREE.FrontSide : m.side; inLandLight(m); worn(m, kit); }
+        barked(m);
         m.userData.key = key;
         SHARED.set(key, m);
     }
@@ -193,7 +195,8 @@ export function kitFrom(name, gltf, moving = []) {
         add(lod[L], key, g);
         kit.tris[L] += g.index.count / 3;
     });
-    for (const L of [0, 1]) for (const [k, list] of lod[L]) kit.lods[L].set(k, merge(list));
+    // (a trunk with its bark in metres, and the near one its roots and lumps, where the tier shows them)
+    for (const L of [0, 1]) for (const [k, list] of lod[L]) { const g = merge(list), b = barkGeometry(name, k, g, L === 0); kit.tris[L] += (b.index.count - g.index.count) / 3; kit.lods[L].set(k, b); }
     for (const [n, p] of Object.entries(parts)) { const geos = new Map(); for (const [k, list] of p.geos) geos.set(k, merge(list)); kit.parts[n] = { geos, matrix: p.matrix }; }
     // a model with no LOD1 draws its LOD0 at every distance
     if (!kit.lods[1].size) kit.lods[1] = null;
