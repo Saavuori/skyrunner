@@ -22,6 +22,7 @@ const ENTRIES = [
     "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js",
     "tsl/display/GTAONode.js", "tsl/display/BloomNode.js", "tsl/display/TRAANode.js", "tsl/display/FXAANode.js", "tsl/display/SMAANode.js",
     "tsl/display/OutlineNode.js", "tsl/display/Lut3DNode.js", "tsl/display/DepthOfFieldNode.js", "tsl/display/SSRNode.js",
+    "tsl/display/SSGINode.js", "tsl/display/SSSNode.js", "tsl/display/TAAUNode.js", "tsl/display/SharpenNode.js",
     "csm/CSMShadowNode.js",
 ];
 // shipped already minified by their own builds (Emscripten / Closure), and loaded into workers as text: copied as they are

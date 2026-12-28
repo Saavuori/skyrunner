@@ -88,7 +88,7 @@ export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, ga
     const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
-    const box = [];   // how much of its square card each plant's pictures fill: half its width and its top, as shares of it
+    const crown = [], box = [];   // how much of its square card each plant's pictures fill: half its width and its top, as shares of it
     names.forEach((p, i) => {
         const t = getAsset("env.imp." + p + suffix), k = (gain && gainOf(p, gain)) || [1, 1, 1];
         g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
@@ -98,11 +98,19 @@ export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, ga
         let half = 0, top = 0;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { half = Math.max(half, Math.abs((x % H) + 0.5 - H / 2) + 0.5); top = Math.max(top, H - y); }
         box.push(new THREE.Vector2(half / H, top / H));
+        // (where the crown stands in the front and in the side view, from the card's middle, and half its width: a leaning palm's is all
+        // to one side)
+        const v = [0, 1].map(s => {
+            let n = 0, a = 0, b = 0;
+            for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) if (px[(y * W + s * H + x) * 4 + 3] > 127) { const q = (x + 0.5) / H - 0.5; n++; a += q; b += q * q; }
+            const m = n ? a / n : 0; return [m, Math.max(0.03, 2 * Math.sqrt(Math.max(0, n ? b / n - m * m : 0)))];
+        });
+        crown.push(new THREE.Vector4(v[0][0], v[1][0], v[0][1], v[1][1]));
     });
     const t = new THREE.DataArrayTexture(data, W, H, names.length);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box; t.userData.crown = crown;
     return t;
 }
 // a corner of a plant's card, no more of it than its pictures fill (and a hundredth and a pixel or so round them, for the
@@ -228,7 +236,9 @@ export function impostorMaterial(arr, nArr, U) {
             // That alone is right at one hour only: a flat mirror of the blue sky above, and dark when the sun is low. So the
             // crown is half round too (by the place on the card: no picture to read), the sun comes through its far side as
             // through the models' leaves, and it mirrors half as much, its leaves facing every way
-            const b = uniformArray(arr.userData.box, "vec2").element(int(aQ.x.add(0.5))), x = varying(at.x.div(b.x)), y = varying(at.y.div(b.y).sub(0.5).mul(1.6));
+            const b = uniformArray(arr.userData.box, "vec2").element(int(aQ.x.add(0.5))), cr = uniformArray(arr.userData.crown, "vec4").element(int(aQ.x.add(0.5)));
+            const off = mix(cr.y.mul(vFlipS.mul(-2).add(1)), cr.x.mul(vFlipF.mul(-2).add(1)), vFront), wide = mix(cr.w, cr.z, vFront);
+            const x = varying(clamp(at.x.sub(off).div(wide), -1.2, 1.2)), y = varying(at.y.div(b.y).sub(0.5).mul(1.6));
             nW = normalize(nW.add(normalize(vec3(v.y, 0, v.x.negate()).mul(x).add(vec3(0, y, 0)).add(toCamN.mul(0.6)))));
             m.emissiveNode = m.emissiveNode.add(throughLeaf(nW, LEAF_THROUGH).mul(diffuseColor.rgb).mul(sunny));
             const was = m.setupSpecular;

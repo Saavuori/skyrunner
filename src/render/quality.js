@@ -25,7 +25,7 @@ export function applyGfx() {
     // the sea's waves move its surface, or shade a flat one on Low (render/sea.js)
     setSeaDetail(D.waves);
     clouds.forEach((c, i) => c.visible = D.puffs || i % 3 !== 0);
-    SC.steps = D.walk; VC.steps = D.march;
+    SC.steps = D.walk; VC.steps = D.march; VC.div = D.cloudDiv;
     // the post effects follow the setting (render/post.js rebuilds its chains on the next frame)
     applyPost();
 }
