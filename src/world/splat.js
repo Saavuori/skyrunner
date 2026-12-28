@@ -1,4 +1,4 @@
-import { legacyNoise as noise, smooth } from "./dmath.js";
+import { dcos, legacyNoise as noise, smooth } from "./dmath.js";
 import { rwBlend } from "./islands.js";
 import { woodsAt } from "./epic.js";
 import { GROUND_RULES } from "../data/scenery.js";
@@ -9,12 +9,12 @@ import { GROUND_RULES } from "../data/scenery.js";
 // (world/coverworker.js).
 
 // the weights at one vertex: out[0..5] in SLOTS order (not normalised: the shader does that)
+const COS = [GROUND_RULES.rockFrom, GROUND_RULES.rockFull].map(d => dcos(d * Math.PI / 180));
 export function splatWeights(is, h, ny, x, z, out) {
     if (is.epic) return epicSplat(is, h, ny, x, z, out);
     const R = GROUND_RULES, n2 = noise(x / 23, z / 23 + 7), sandTop = R.beachTop + (noise(x / 40, z / 40) - 0.5) * 2;
     const wetness = noise(x / 140 - 5, z / 140 + 2);
-    const cR = Math.cos(R.rockFrom * Math.PI / 180), cF = Math.cos(R.rockFull * Math.PI / 180);
-    let rock = smooth(cR, cF, ny);
+    let rock = smooth(COS[0], COS[1], ny);
     const hi = is.cone ? R.coneHigh : R.rockHigh;
     rock = Math.max(rock, smooth(hi[0], hi[1], h) * (is.cone ? 0.97 : 0.85));
     const beach = 1 - smooth(sandTop, sandTop + 1.4, h);

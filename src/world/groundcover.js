@@ -462,7 +462,7 @@ function startFill(cam, slack) {
     let want = 0; for (const [d, cell] of order) want += cell.data.length / STRIDE * Math.min(1, shareAt(T, Math.max(0, d - slack)) + MARGIN);
     job = { outs, route, order, slack, i: 0, o: 0, total: 0, all: 1, put: 1 };
     // (the share changes by a little every frame, below, never at once; so what is on its way out is still put in, up to a quarter over)
-    job.all = Math.min(1, T.max * 0.97 / Math.max(1, want)); job.put = Math.min(1, job.all * 1.25, Math.max(job.all, uAll.value));
+    job.all = Math.min(1, T.max * 0.97 / Math.max(1, want)); job.put = slack ? Math.min(1, job.all * 1.25, Math.max(job.all, uAll.value)) : job.all;
     GC.at = { x: cam.x, y: cam.y, z: cam.z }; GC.dirty = false;
 }
 function put(out, D, i) {

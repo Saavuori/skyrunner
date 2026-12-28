@@ -1,0 +1,118 @@
+# Speed and quality: what was found, and the rules that keep both
+
+How the browser game is kept fast without looking worse, written on 29 December 2026 after a round of research, reading three.js's own
+code and measuring. Everything here was read in the code or measured, on the dinosaur island (The Blank) at Ultra, 1920×1080, on a
+GeForce RTX 5060 Ti, unless it says otherwise. The numbers are for that computer: compare them with each other. Earlier measurements
+are in `docs/PERFORMANCE.md`; how the parts fit together is in `docs/ARCHITECTURE.md`.
+
+## The rules
+
+1. **Nothing in view changes at a line.** Never `step()` on a distance or on a tree's own number for something the player can see. Let it
+   in or out over a stretch: `render/fade.js` (`fadeIn`, `fadeOut`), or shrink it to nothing first (shadow cards).
+2. **Where a change comes to rest, everything is all there or all gone.** A thinning that stops at 42 % must not leave some trees half
+   dissolved for good (`keptShare` in `world/flora.js`).
+3. **Both sides of a change agree.** A model and its far picture have the same share of trees, size, light, haze and shadow. Check with
+   `node tests/steady.js`: cover and brightness within about 10 % of 1.00 until the tree is a few pixels tall.
+4. **Every cut-out picture has its own measured alpha scales** (`render/cutout.js`). No one constant for all: averaging makes one crown
+   thicker with distance and the next one bare.
+5. **An object's own shader values depend on the object alone.** Whatever has the camera, the sun or the time in it is a shared value:
+   take `uniform` and `uniformArray` from `render/uniforms.js`, never from `three/tsl`. A test checks it.
+6. **Never `renderer.highPrecision = true`.** `render/precise.js` gives the same exactness and sends nothing for what stands still.
+7. **Never mark a buffer `DynamicDrawUsage`** (three.js then sends all of it every frame). Use `addUpdateRange` and `needsUpdate`.
+8. **A picture or table that is kept must keep all that belongs to it.** A shadow map kept for a frame needs the matrix it was drawn with.
+9. **Changes to three.js live in our own modules**, never in `vendor/`. Each says what it replaces, can be turned off, and has a test that
+   the picture is the same with and without it.
+10. **Measure before and after**, the same views, the processor and the graphics card apart, and say which of the two is the limit.
+    Keep only what helps. Look at the pictures too.
+11. **Quality first.** Take away what is not seen before making anything seen smaller, coarser or nearer.
+
+## What costs the time
+
+Low over the forest a frame takes about 14 ms on the graphics card and 9 to 11 ms of script, so there the card is the limit.
+
+| On the graphics card | ms | How it was found |
+| --- | --- | --- |
+| The view itself | 9.2 | timed pass by pass |
+| – of that, by the number of pixels | about 4.6 | drawn with a quarter of them |
+| – the nearest trees (full models, to 200 m) | about 2.0 | left out |
+| – the middle trees (to 800 m) | about 1.5 | left out |
+| – the grass | about 0.8 | left out |
+| The four shadow maps, all drawn | 4.7 | 1.7, 1.5, 0.85 and 0.63 |
+| – of that, leaves | about 3.8 | left out |
+| The effects after it | about 2.6 | the rest |
+
+- In the shadow maps the leaves' cut-outs over many pixels are the cost, not the number of trees. Whole cards instead of cut-out leaves took 1.7 to
+  0.86 ms in the nearest map; maps of 2048² instead of 4096² took it to 0.56. Reading the leaves without anisotropy saves only 0.2 ms.
+- In script, three.js's work for each drawn object is the largest part: about 250 draws a frame, 6 ms.
+
+## What was done
+
+| What | Where | Effect |
+| --- | --- | --- |
+| Only the trees each camera sees are drawn, by 64 m patches of ground | `render/culled.js` | a third or more of the triangles gone, the same picture |
+| The far shadow maps are drawn by turns, and kept in place meanwhile | `render/sky.js` `cascadeFrame`, `tuneCascades` | see *Total* |
+| Where each object is, told in whole cells of 1,024 m and a rest | `render/precise.js` | matrices sent a frame 688 → 55 |
+| Values the shaders share are sent once a pass | `render/uniforms.js` | objects' buffers sent a frame 845 → 97 (with `precise.js`) |
+| What stands still goes straight to its draw | `render/still.js` | about 0.4 ms of script |
+| Hidden objects' matrices are left until they show | `render/engine.js` `skipHidden` | about 0.5 ms of script |
+| Grass is placed in a worker | `world/coverworker.js` | its part of a frame in flight 5.0 → about 1.0 ms |
+| Leaves and far pictures keep their cover at every distance | `render/cutout.js` | the table below |
+| Trees thin out by dissolving, and as many are models as are pictures | `world/flora.js` `keptShare`, `F.density` | 15 % of the trees used to vanish as they turned into pictures |
+| The grass's full models dissolve into the simple ones | `world/groundcover.js` `lodFade` | whole 16 m squares changed at once |
+
+**Total on the graphics card**, before → after: at the strip 10.3 → 9.8 ms, low over the forest 16.4 → 14.4 ms, high over the lake 12.1 → 11.2 ms.
+
+How much of the sky a crown covers, against its model near by (1.00 is right):
+
+| | 150 m | 200 m | its picture at 500 m | at 1,100 m |
+| --- | --- | --- | --- | --- |
+| Palm, before | 0.75 | 0.39 | 0.63 | 0.24 |
+| Palm, now | 1.05 | 1.03 | 0.97 | 0.82 |
+
+The rainforest and giant trees now stay within 0.93 and 1.08, model and picture, out to 3,500 m.
+
+## Traps in three.js r188
+
+Found by reading `vendor/`. Look at each again when three.js is updated.
+
+- **A leaf's alpha counts twice.** `colorNode.a` (the picture's alpha) is multiplied by `opacityNode`. If both are the picture's alpha, it is cut
+  where alpha² is 0.5. Our leaves give `colorNode` an alpha of 1 (`world/envkit.js`). The shadow pass uses the picture's alpha and
+  `colorNode.a`, and does not read `opacityNode`.
+- **A kept shadow map's matrix moves without it.** The node that reads the map updates the matrix every frame, drawn or not. The shadows then lie
+  beside what cast them, as dark speckles. `tuneCascades` holds the matrix until the map is drawn.
+- **Only the first level of an array of pictures is sent,** even when it is given the others. `layerMips` in `render/engine.js` sends them.
+- **`uniformArray` counts as changed every time it is looked at.** Left in an object's own group, it is sent for every object.
+- **An object's motion is worked out in 32 bits,** a few millimetres out at 60 km from the origin, which looks like motion near the camera.
+  `render/motion.js` uses `precise.js`'s two parts.
+- **A batch keeps a second table of matrices** for the frame before and sends it whole when one tree comes or goes. For plants that
+  stand still both are the same table (`render/culled.js`).
+- **A batch draws neighbours of one shape with one command,** but only if they lie next to each other in its list. Sort by shape.
+
+## Guesses that were wrong
+
+- *The shared values are the main waste.* Moving them helped little by itself; `highPrecision` was what changed every object every frame.
+- *The dark speckles in the far forest come from the new leaves.* It was the kept shadow maps.
+- *Skipping still objects will save most of three.js's 6 ms.* It saves about 0.4: looking an object up, setting it up and drawing it remain.
+- *One picture taken at once shows a change.* Shadows and materials are still being made for the first seconds after a view changes: wait until two
+  pictures in a row agree.
+
+## How to measure
+
+- `node tests/perf.js`: frame, script and graphics card times, draws and triangles, for each tier. Three runs, the middle one.
+- `node tests/steady.js`: size and brightness of every tree with distance. After any change to leaves, pictures, light or level changes.
+- `node tests/shots.js <dir>`: the fixed scenes. Look at them.
+- `?stats` in the game: the graphics card's time as you fly.
+- Close other programs that use the graphics card, and run one measurement at a time. For small differences switch the change on and off every
+  frame in the same page, and compare neighbours; `STILL.on`, `CULL.on` and `ENGINE.hidden` are there for that.
+- `STILL.check = true` does all the work as before and lists in `STILL.missed` whatever would have been missed.
+
+## Left to do, the most promising first
+
+- Leaves lost card by card from one model, with the rest a little wider, instead of another model at 200 m. Also fewer leaves in the far shadow maps.
+- A shadow map kept for as long as nothing in it changes, the aircraft drawn into it apart.
+- Hills hiding what is behind them, worked out on the processor.
+- Known differences: the dead tree's simple model is a third thicker than its full one; the stilt tree's picture is up to half as bright again as its
+  model; palms, the pole tree and round shrubs fade from their pictures beyond 1,600 to 2,400 m; level changes take no account of zoom; the ground's
+  tiles change detail without a blend.
+- Looked at and left: meshlets (too much for what this scene has), drawing half the pixels in a checkerboard (visible), the renderer in a worker (the
+  card is the limit), smaller shadow maps (faster by 1 ms each, but softer shadows).

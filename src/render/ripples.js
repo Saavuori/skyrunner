@@ -3,7 +3,8 @@ import { rng } from "../util.js";
 import { SEA } from "../data/sea.js";
 import { SEALOOK } from "../data/graphics.js";
 import { renderer } from "./graphics.js";
-import { Fn, Loop, cos, dot, float, sin, uniformArray, uv, vec2, vec4 } from "three/tsl";
+import { uniformArray } from "./uniforms.js";
+import { Fn, Loop, cos, dot, float, sin, uv, vec2, vec4 } from "three/tsl";
 
 // ---------- the sea's small waves ----------
 // The dozen simulated waves (world/waves.js) carry the floats and move the surface. A real sea has thousands more on top,

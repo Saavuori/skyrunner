@@ -1054,6 +1054,11 @@ What is left is even: about 12 ms of the processor and as much of the graphics c
 
 3440 × 1440, *Ultra*, one run each, before → after (milliseconds of the graphics card): climbout 10.5 → 10.9, low-sea 11.3 → 11.5, isle-sea 7.8 → 8.0. Frames a second in low-sea 83 → 82, isle-sea 111 → 107 (within what runs differ by).
 
+## Less drawn and sent, steadier trees (29 December 2026)
+
+The Blank at 1920×1080, *Ultra*, RTX 5060 Ti, one run of 24 frames each, before → after (milliseconds of the graphics card): at the strip 10.3 → 9.8, low over the
+forest 16.4 → 14.4, high over the lake 12.1 → 11.2. What was done and what each part gave: `docs/SPEED_AND_QUALITY.md`.
+
 ## three.js r188 (26 December 2026)
 
 Medians of three runs each, taken in turn (`--secs=4`), frames a second, r187 → r188. Before the hemisphere light's reflection was taken out again, which only leaves work out.

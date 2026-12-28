@@ -888,6 +888,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const resent = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js") && /setUsage\([^)]*(Dynamic|Stream)DrawUsage/.test(fs.readFileSync(f, "utf8"))).map(f => path.basename(f));
     check("no buffer is sent to the graphics card in every frame", resent.length === 0, resent.join(", ") || "none");
 
+    // the values the shaders share come from render/uniforms.js, sent once a pass; three.js's own are looked at again for every object.
+    // (precise.js: each object's own place; uniforms.js itself) And never renderer.highPrecision (docs/SPEED_AND_QUALITY.md)
+    const loose = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js") && !/[\\/](uniforms|precise)\.js$/.test(f)).filter(f => { const t = fs.readFileSync(f, "utf8"); return /import\s*{[^}]*\buniform(Array)?\b[^}]*}\s*from\s*"three\/tsl"/.test(t) || /^[^/\n]*highPrecision\s*=\s*true/m.test(t); }).map(f => path.basename(f));
+    check("the shaders' shared values are sent once a pass", loose.length === 0, loose.join(", ") || "every module takes them from render/uniforms.js");
+
     // forests thin out with distance: all trees on the island you stand on, fewer (but some) on far ones
     const veg = await page.evaluate(() => {
         const s = window.__sky; s.respawn();
@@ -3670,6 +3675,30 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const d = sc.state.draws, budget = 12 + 40;
             check("the scenery draws in a fixed number of batches", d.flora <= 12 && d.flora + d.props <= budget && !sc.state.full,
                 `plants ${d.flora} draws (one per material and band, and the impostors), props ${d.props} (one per material of each model in sight); the whole frame ${sc.drawn} draws${sc.state.full ? "; a plant pool filled up" : ""}`);
+            // our changes to three.js (docs/SPEED_AND_QUALITY.md): in place, and the picture is the same with and without them
+            const en = await sp.evaluate(async () => {
+                const s = window.__sky, m = f => import("/src/" + f), T = await import("three"), GR = await m("render/graphics.js"), { ENGINE } = await m("render/engine.js"), { STILL } = await m("render/still.js"), { CULL } = await m("render/culled.js"), { SHADOWS } = await m("render/sky.js"), R = GR.renderer;
+                const step = async n => { for (let i = 0; i < n; i++) { window.__raf(performance.now()); await new Promise(r => setTimeout(r, 4)); } }, out = { rev: T.REVISION, mips: ENGINE.layerMips, precise: !!R.contextNode.value.modelViewMatrix && !R.highPrecision };
+                await step(8);
+                STILL.check = true; await step(4); STILL.missed.clear(); await step(20); STILL.check = false; out.missed = [...STILL.missed].slice(0, 6);
+                STILL.none = STILL.full = 0; await step(10); out.still = STILL.none / 10; out.full = STILL.full / 10;
+                // a map kept keeps the matrix it was drawn with
+                const L = SHADOWS.csm ? SHADOWS.csm.lights.map(l => l.shadow) : [], own = R.render, drawn = new Set(); let kept = 0, moved = 0;
+                R.render = function (sc, cam) { const i = L.findIndex(q => q.camera === cam); if (i >= 0) drawn.add(i); return own.apply(this, arguments); };
+                for (let k = 0; k < 24; k++) { const was = L.map(q => q.matrix.elements.join()); drawn.clear(); await step(1); L.forEach((q, i) => { if (drawn.has(i)) return; kept++; if (q.matrix.elements.join() !== was[i]) moved++; }); }
+                delete R.render; if (R.render !== own) R.render = own;
+                Object.assign(out, { maps: L.length, kept, moved });
+                // only what each view sees, against all of it in every pass
+                const W = 480, H = 270, rt = new T.RenderTarget(W, H), shot = async (o, v) => { CULL.on = o === "cull" ? v : true; ENGINE.hidden = o === "hidden" ? v : true; STILL.on = o === "still" ? v : true; L.forEach(q => { q.needsUpdate = true; }); for (let i = 0; i < 2; i++) { R.setRenderTarget(rt); R.render(GR.scene, GR.camera); R.setRenderTarget(null); } return R.readRenderTargetPixelsAsync(rt, 0, 0, W, H); };
+                const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) n++; return n; };
+                out.pic = {}; for (const o of ["cull", "hidden", "still"]) { const a = await shot(o, true), b = await shot(o, false), c = await shot(o, true); out.pic[o] = [differ(a, b), differ(a, c), a.length]; }
+                CULL.on = ENGINE.hidden = STILL.on = true; rt.dispose();
+                return out;
+            });
+            check("our changes to three.js are in place", en.rev === "188" && en.mips && en.precise, `three.js r${en.rev}; the pictures' levels ${en.mips ? "sent" : "NOT sent"}, exact positions ${en.precise ? "on" : "OFF"}`);
+            check("what stands still goes straight to its draw, and nothing is missed by it", en.missed.length === 0 && en.still > 5, `${en.still.toFixed(0)} draws a frame with nothing to work out, ${en.full.toFixed(0)} in full; missed: ${en.missed.map(([k, n]) => `${k} ×${n}`).join("; ") || "nothing"}`);
+            check("a shadow map kept a while is read where it was drawn", en.maps === 4 && en.kept > 10 && en.moved === 0, `${en.maps} maps; ${en.kept} times one was kept for a frame, ${en.moved} times its matrix moved all the same`);
+            check("drawing only what is seen changes nothing in the picture", Object.values(en.pic).every(([d, again, n]) => d <= again + n * 0.0002), Object.entries(en.pic).map(([k, [d, again, n]]) => `${k}: ${d} of ${n} values differ (${again} between two the same)`).join("; "));
             // each plant drawn as the model you see just before the switch and as its impostor, side by side under
             // the game's light: the same colour (each channel within 20%) and about the same size (the model 0.7–1.8
             // times the impostor's cover, so a palm can't go bare before its impostor takes over)
@@ -3843,6 +3872,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("the ground cover keeps to its rules", gc.home > 1000 && gc.onStrip === 0 && gc.onApron === 0 && gc.wet === 0 && gc.bare === 0 && gerr.length === 0,
                 `${gc.home} clumps round the strip (${Object.entries(gc.kinds).map(([k, v]) => `${v} ${k}`).join(", ")}): ${gc.onStrip} on the strip, ${gc.onApron} on the apron, ${gc.wet} in the water, ${gc.bare} on sand or rock${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             check("the ground cover is the same every time", gc.same && gc.sameAgain, gc.same ? "six cells made twice: the same clumps to the bit, no NaN in them" : "a cell made twice differed");
+            // (world/coverworker.js: cells made off the main thread)
+            const cw = await gp.evaluate(async () => {
+                const s = window.__sky; s.world.reset(); s.respawn(); window.__raf(performance.now());   // (home: elsewhere the cells are made here)
+                const C = await import("/src/world/cover.js"), J = await import("/src/world/jobs.js"), W = new Worker("/src/world/coverworker.js", { type: "module" }), at = s.st.pos, c = C.cellAt(at.x, at.z), out = { n: 0, clumps: 0, off: 0, error: null };
+                const ask = m => new Promise(ok => { W.onerror = e => ok({ error: e.message }); W.onmessage = e => ok(e.data); W.postMessage(m); });
+                W.postMessage({ land: J.land.filter(i => !i.gen).map(i => i.id), gen: J.genRw.map(r => ({ x: r.x, z: r.z, dx: r.dx, dz: r.dz, len: r.len, hw: r.hw })) });
+                for (let dx = -3; dx <= 3; dx += 2) for (let dy = -3; dy <= 3; dy += 2) { const here = C.cellCover(c.face, c.x + dx, c.y + dy, 14), r = await ask({ id: 1, face: c.face, X: c.x + dx, Y: c.y + dy, n: 14 }); out.n++; out.clumps += here.length / C.STRIDE; if (r.error || r.data.length !== here.length || r.data.some((v, i) => !Object.is(v, here[i]))) { out.off++; out.error = r.error || out.error; } }
+                W.terminate(); return out;
+            });
+            check("the grass made in a worker is the same as made here", cw.off === 0 && cw.clumps > 100, `${cw.n} cells, ${cw.clumps} clumps, ${cw.off} cells that differ${cw.error ? ": " + cw.error : ""}`);
             check("the meadow's flowers stand in drifts of one kind, the reeds by the water", gc.drift.flowers > 100 && gc.drift.same > gc.drift.even * 1.8 && gc.reedsHigh === 0,
                 `${gc.drift.flowers} flowers in the temperate meadow: ${(gc.drift.same * 100).toFixed(0)}% have a nearest flower of their own kind (an even mix: ${(gc.drift.even * 100).toFixed(0)}%); ${gc.reedsHigh} reeds above ${D_SHORE} m; the models drawn: ${(gc.models || []).join(", ")}`);
             check("the flowers' heads have their shapes, and the boreal ferns keep under the trees", gc.shapes.checked > 50 && gc.shapes.wrong === 0 && gc.boreal.open > 200 && gc.boreal.openFern === 0,
@@ -4085,9 +4124,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
                 const w1 = await window.__whole(frame); out.in = s.epic.info(); out.wait = `from home ${w0.wait}; at the lake ${w1.wait}`; frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
+                { const near = [...V.chunks.values()].filter(c => c.flora); out.share = { pictures: V.wu.density.value, near: near.length, off: near.filter(c => c.flora.density !== V.wu.density.value).length }; }
                 s.freeCam = null; s.state = "fly";
                 return out;
             });
+            check("an island keeps as many trees as models as it does as pictures", isle.share.near > 0 && isle.share.off === 0, `${isle.share.pictures} of them as pictures; ${isle.share.off} of ${isle.share.near} pieces of forest near by keep another share`);
             // the lizards of a start island stand on its ground as it is drawn (flat triangles), not on the exact height between their corners
             const stand = await gp.evaluate(async () => {
                 const THREE = await import("three"), { island, landH } = await import("/src/world/islands.js"), { drawnH } = await import("/src/world/vegetation.js"), is = island(0), me = is.mesh.children.find(o => o.isMesh), ray = new THREE.Raycaster(); me.updateWorldMatrix(true, false);
