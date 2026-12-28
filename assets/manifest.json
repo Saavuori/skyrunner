@@ -4314,8 +4314,8 @@
       "path": "env/trees/tree_spruce_tall.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 180388
+      "version": 2,
+      "size": 180412
     },
     {
       "id": "env.imp.tree_spruce_tall",
