@@ -50,6 +50,29 @@ export const OVER = {
     },
 };
 
+// The sea as the desktop tiers draw it (render/sea.js, render/ripples.js, render/lagoon.js); nothing of it moves a float.
+//   tiles     the small waves' pictures (as src/data/sea.js SEA.small.tiles, in place of them): their directions all round
+//             and most of the steepness in the middle one, or the long crests line up into a fan seen from the air
+//   deep      what the deep water's colour is multiplied by (red, green, blue: darker and less blue than Low's)
+//   swell     how much of the simulated waves' shading is left far off, fading from .. to (m): from the air a sea is its
+//             small waves; the few simulated ones alone are rows
+//   sky       how much of the mirrored sky's colour goes to grey, and how much of its light is left
+//   lagoon    the shelf and the reef round a warm coast, all in metres: the map's side (size) and its texels a side (map),
+//             redrawn after `move` or, when the land has changed, at most every `every` s; land from `land` up; the
+//             lagoon's width from least to most, changing over `vary`; bare: how much of the coast has no reef (-1 none, 1
+//             all) and `shelf`, the share of the width it keeps; passes through the reef some `passes` apart, `pass` how wide
+//             (0 to 1); warm: the sine of the latitude where the coral begins to go and where it is gone; lee: how far
+//             upwind land is looked for
+export const SEALOOK = {
+    tiles: [
+        { per: 15, n: 56, len: [6, 55], fan: 1.9, share: 0.08 },
+        { per: 113, n: 56, len: [0.7, 6], fan: 1.75, share: 0.5 },
+        { per: 719, n: 56, len: [0.07, 0.7], fan: 1.6, share: 0.42 },
+    ],
+    deep: [1.1, 0.56, 0.47], sky: [0.55, 0.84], swell: [0.3, 250, 2200],
+    lagoon: { size: 28000, map: 1024, move: 2500, every: 2, land: 0.2, width: [130, 640], vary: 2600, bare: -0.22, shelf: 0.4, passes: 1100, pass: 0.14, warm: [0.5, 0.62], lee: [150, 400, 900, 1800, 3500] },
+};
+
 // The frame rates the player can aim for (0: the screen's own), and the one a new game has
 export const FPS = [30, 60, 120, 0], FPS_DEFAULT = 60;
 

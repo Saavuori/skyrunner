@@ -7,6 +7,8 @@ import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, f
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
 import { hullWater } from "./waterline.js";
+import { LAGOON, drawLagoons, lagoonAt, lagoonsDue } from "./lagoon.js";
+import { SEALOOK } from "../data/graphics.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
 // ---------- sea: the simulated waves (world/waves.js) drawn: their shape, their light, their foam, the shore ----------
@@ -73,22 +75,33 @@ SHORE.up = uniform(new THREE.Vector2(0, -1)); SHORE.swellUp = uniform(new THREE.
     SHORE.lee = new THREE.Mesh(g, mat); SHORE.lee.layers.set(1); SHORE.lee.frustumCulled = false;
     SHORE.leeScene = new THREE.Scene(); SHORE.leeScene.add(SHORE.lee);
 }
-export function drawShore(x, z) {
-    SHORE.at.set(Math.round(x / 500) * 500, Math.round(z / 500) * 500);
-    SHORE.cam.position.set(SHORE.at.x, 500, SHORE.at.y); SHORE.cam.updateMatrixWorld();
+// the land's heights seen by cam from above, into rt
+function heightsInto(rt, cam) {
     const bg = scene.background, fog = scene.fogNode, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
     scene.background = null; scene.fogNode = null; scene.overrideMaterial = SHORE.mat;
     renderer.setClearColor(0x000000, 1);
-    renderer.setRenderTarget(SHORE.rt); renderer.clear(); renderer.render(scene, SHORE.cam);
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
     scene.overrideMaterial = null;
     // and whatever draws its own heights (the streamed tiles: world/stream.js drawStreamShore), over the same picture
     const ac = renderer.autoClear; renderer.autoClear = false;
-    for (const f of SHORE.extra) f(renderer, SHORE.cam);
+    for (const f of SHORE.extra) f(renderer, cam);
     renderer.autoClear = ac;
+    renderer.setRenderTarget(null);
+    scene.background = bg; scene.fogNode = fog; scene.overrideMaterial = null;
+    renderer.setClearColor(cc, ca);
+}
+// (t: the time, for the lagoons' map, which is wider and is drawn again less often: render/lagoon.js)
+export const shoreDue = (x, z, t) => SHORE.dirty || Math.abs(x - SHORE.at.x) > 1000 || Math.abs(z - SHORE.at.y) > 1000 || (moved.visible && lagoonsDue(x, z, t));
+export function drawShore(x, z, t = 0) {
+    if (moved.visible) { if (SHORE.dirty) LAGOON.dirty = true; if (lagoonsDue(x, z, t)) drawLagoons(x, z, t, heightsInto, SHORE.up.value, SHORE.swellUp.value); }
+    SHORE.at.set(Math.round(x / 500) * 500, Math.round(z / 500) * 500);
+    SHORE.cam.position.set(SHORE.at.x, 500, SHORE.at.y); SHORE.cam.updateMatrixWorld();
+    heightsInto(SHORE.rt, SHORE.cam);
+    const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    renderer.setClearColor(0x000000, 1);
     SHORE.lee.position.set(SHORE.at.x, 0, SHORE.at.y); SHORE.lee.updateMatrixWorld();
     renderer.setRenderTarget(SHORE.map); renderer.clear(); renderer.render(SHORE.leeScene, SHORE.cam);
     renderer.setRenderTarget(null);
-    scene.background = bg; scene.fogNode = fog; scene.overrideMaterial = null;
     renderer.setClearColor(cc, ca);
     SHORE.dirty = false;
 }
@@ -218,7 +231,8 @@ const seaMaterial = ({ displace, waves }) => {
     const gd = vec2(tA.r.add(tC.r).sub(tB.r).sub(tD.r), tA.r.add(tB.r).sub(tC.r).sub(tD.r)).mul(-12 / 2 / (2 * so * SHORE.size));
     // the simulated waves: each shades the surface until it is about a third of a wavelength to the pixel
     const fw = max(length(dFdx(p)), length(dFdy(p))), wOf = len => sstep(0.2, 0.5, fw.div(len)).oneMinus();
-    const wv = waveNodes(p, waves, wOf, L.kw, L.ks);
+    const seen = displace ? mix(float(1), float(SEALOOK.swell[0]), smoothstep(SEALOOK.swell[1], SEALOOK.swell[2], dist)).toVar() : null;
+    const wv = waveNodes(p, waves, displace ? len => wOf(len).mul(seen) : wOf, L.kw, L.ks);
     // the breakers: their face's slope, down the bottom's
     const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
     const sfSl = gd.mul(brk(fract(sf.v.add(dv))).sub(brk(fract(sf.v.add(1 - dv)))).mul(sf.amp).mul(SEA.surf.k / (2 * dv))).mul(inside).mul(sstep(1500, 500, dist));
@@ -239,18 +253,20 @@ const seaMaterial = ({ displace, waves }) => {
     // the largest once more, turned and four times as long, so nothing repeats in step. small: the slope, and how rough
     // the water is within a pixel (what the slope squared has over the slope's own square)
     let small = null, rough2 = null, crowd = null;
+    // the lagoon here: t across it (1 at the reef's edge), and how much of the water is within it
+    const G = displace ? lagoonAt(p.add(S.uOrigin)) : null, within = displace ? sstep(1.02, 0.86, G.t).mul(G.on).toVar() : float(0);
     if (displace) {
-        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).toVar();
+        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).toVar();
         const at = (R, a, b) => texture(R.rt.texture, m2(a, b, -b, a, q));
-        const c0 = at(RIPPLE[0], RIPPLE[0].t.per, 0).toVar(), c1a = at(RIPPLE[1], RIPPLE[1].t.per, 0), c1b = at(RIPPLE[1], 107, 29).toVar(), c2a = at(RIPPLE[2], RIPPLE[2].t.per, 0), c2b = at(RIPPLE[2], 659, -187).toVar(), cL = at(RIPPLE[0], 4, 1).toVar();
+        const c0a = at(RIPPLE[0], RIPPLE[0].t.per, 0), c0b = at(RIPPLE[0], 11, 7).toVar(), c1a = at(RIPPLE[1], RIPPLE[1].t.per, 0), c1b = at(RIPPLE[1], 107, 29).toVar(), c2a = at(RIPPLE[2], RIPPLE[2].t.per, 0), c2b = at(RIPPLE[2], 659, -187).toVar(), cL = at(RIPPLE[0], 4, 1).toVar();
         // (the slope of a picture laid turned by (a, b), turned back)
         const back = (c, a, b) => vec2(c.x.mul(a).add(c.y.mul(b)), c.y.mul(a).sub(c.x.mul(b))).div(Math.hypot(a, b));
         // two layers of the smaller ones, turned apart: neither's repeat shows as a weave from the air
         const both = (c, d, a, b) => vec4(c.xy.add(back(d, a, b)).mul(Math.SQRT1_2), c.z.add(d.z).mul(0.5), c.w.add(d.w).mul(Math.SQRT1_2)).toVar();
-        const c1 = both(c1a, c1b, 107, 29), c2 = both(c2a, c2b, 659, -187);
+        const c0 = both(c0a, c0b, 11, 7), c1 = both(c1a, c1b, 107, 29), c2 = both(c2a, c2b, 659, -187);
         const g1 = wander(13, -9, 9, 13, "g", 0.6).toVar(), g2 = wander(97, 61, -61, 97, "g", 0.5).toVar();
         const left = (c, k) => max(c.z.sub(dot(c.xy, c.xy)), 0).mul(k.mul(k));
-        small = c0.xy.mul(patch).add(c1.xy.mul(patch.mul(g1))).add(c2.xy.mul(patch.mul(g2))).add(back(cL, 4, 1).mul(0.35)).toVar();
+        small = c0.xy.mul(patch).add(c1.xy.mul(patch.mul(g1))).add(c2.xy.mul(patch.mul(g2))).add(back(cL, 4, 1).mul(0.12)).toVar();
         crowd = c0.w.add(c1.w).mul(patch).mul(0.8).toVar();
         rough2 = left(c0, patch).add(left(c1, patch.mul(g1))).add(left(c2, patch.mul(g2))).add(wv.lost.mul(L.kw.mul(L.kw))).add(0.0012).toVar();
     }
@@ -274,8 +290,31 @@ const seaMaterial = ({ displace, waves }) => {
     // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
     const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
     // (all of it light from here on: the colours picked by eye are what daylight makes of them, render/tone.js paintedLight)
-    const deep = paintedLight(S.uDeep).mul(shade.mul(0.6).add(0.4)).mul(hN.mul(0.3).add(1)).add(vec3(0.001, 0.02, 0.018).mul(max(hN, 0).mul(displace ? 0.5 : 1)).mul(S.uSunI).mul(shade));
-    const col = mix(deep, skyColor(R), fres).add(S.uSunC.mul(spec));
+    const deepOf = displace ? paintedLight(S.uDeep).mul(vec3(...SEALOOK.deep)) : paintedLight(S.uDeep);
+    const deep = deepOf.mul(shade.mul(0.6).add(0.4)).mul(hN.mul(0.3).add(1)).add(vec3(0.001, 0.02, 0.018).mul(max(hN, 0).mul(displace ? 0.5 : 1)).mul(S.uSunI).mul(shade));
+    // how light it is on level water: in the sun, and what a cloud leaves of it
+    const lightHere = mix(lightU.uShade, lightU.uFlat, shade), dayHere = luminance(lightHere).div(2.4);
+    // the lagoon's floor through its water: pale sand by the shore, turquoise, dark heads of coral, the shallow reef flat along
+    // its edge, and outside that the fall into the deep
+    let body = deep, reefFoam = null;
+    if (displace) {
+        const n1 = texture(noiseTex, p.div(397)).r, drift = texture(noiseTex, m2(0.28, -0.96, 0.96, 0.28, p).div(911)).rg.sub(0.5).mul(150),
+            n2 = texture(noiseTex, m2(0.8, 0.6, -0.6, 0.8, p.add(drift)).div(137)).g, n3 = texture(noiseTex, p.add(drift.mul(0.3)).div(31)).r;   // (drift: the picture bent out of its rows)
+        const thick = smoothstep(0.35, 0.65, texture(noiseTex, m2(0.6, -0.8, 0.8, 0.6, p).div(1730)).r).mul(0.16);
+        const spots = n1.mul(0.45).add(n2.mul(0.35)).add(n3.mul(0.2)), t = G.t.add(n2.sub(0.5).mul(0.05)).add(n3.sub(0.5).mul(0.02));
+        const coral = smoothstep(0.6, 0.7, spots.add(thick)).mul(sstep(0.12, 0.35, t)).mul(sstep(1.02, 0.85, t));
+        const sand = max(sstep(0.46, 0.03, t), smoothstep(0.47, 0.34, spots).mul(0.6));
+        const flat = sstep(0.7, 0.88, t).mul(sstep(1.08, 0.98, t)).mul(G.reef);
+        const c = mix(mix(mix(vec3(0.06, 0.38, 0.45), vec3(0.42, 0.74, 0.68), sand), vec3(0.07, 0.27, 0.29), coral.mul(0.75)), vec3(0.3, 0.45, 0.38), flat.mul(mix(0.45, 0.8, n3)));
+        body = mix(deep, paintedLight(c).mul(dayHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(0.94));
+        // the swell on the reef: broken lines of white that run in over the edge, and lace behind them; none in the passes nor in the lee
+        const out = t.sub(1).mul(G.width).add(n3.sub(0.5).mul(14)), wideAt = dist.mul(0.0012), ph = fract(out.div(30).add(S.uFxT.mul(0.13)).add(n1.mul(3)));
+        const line1 = max(sstep(0.72, 0.96, ph), sstep(0.55, 0, ph).mul(0.5)).mul(sstep(wideAt.add(26), 8, out)).mul(sstep(-34, -8, out.add(wideAt)));
+        const lace1 = sstep(wideAt.add(13), 0, abs(out.add(4))).mul(0.55);
+        reefFoam = max(line1, lace1).mul(smoothstep(0.32, 0.6, n3.mul(0.45).add(n2.mul(0.35)).add(texture(noiseTex, p.div(9.7)).g.mul(0.2)))).mul(G.reef).mul(G.expo).mul(G.on).mul(clamp(S.uHs.mul(0.9).add(0.25), 0, 1));
+    }
+    const mirrored = skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
+    const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
     // and wash up on the sand; more on a shore the waves reach than in the lee
@@ -313,8 +352,6 @@ const seaMaterial = ({ displace, waves }) => {
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
-    // how light it is on level water: in the sun, and what a cloud leaves of it
-    const lightHere = mix(lightU.uShade, lightU.uFlat, shade), dayHere = luminance(lightHere).div(2.4);
     const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
     const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
@@ -332,7 +369,7 @@ const seaMaterial = ({ displace, waves }) => {
         .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : float(1));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
-    const foamAll = max(lace(clamp(max(max(foam, line), wake), 0, 1)), displace ? caps.mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps);
+    const foamAll = max(lace(clamp(max(max(displace ? max(foam, reefFoam) : foam, line), wake), 0, 1)), displace ? caps.mul(within.mul(-0.85).add(1)).mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps);
     const col2 = mix(colD, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     // round a floating hull: darker water, and a broken line of foam
     const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));

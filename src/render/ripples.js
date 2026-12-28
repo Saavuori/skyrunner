@@ -1,20 +1,21 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { SEA } from "../data/sea.js";
+import { SEALOOK } from "../data/graphics.js";
 import { renderer } from "./graphics.js";
 import { Fn, Loop, cos, dot, float, sin, uniformArray, uv, vec2, vec4 } from "three/tsl";
 
 // ---------- the sea's small waves ----------
 // The dozen simulated waves (world/waves.js) carry the floats and move the surface. A real sea has thousands more on top,
 // each running at its own speed: they make its texture, its glitter and its grain from the air. They are summed here
-// every frame into three square pictures that repeat (SEA.small.tiles: how many to 4,096 m, so they fit the sea's
+// every frame into three square pictures that repeat (data/graphics.js SEALOOK.tiles: how many to 4,096 m, so they fit the sea's
 // snapping origin), each with `n` waves between two lengths, spread about the wind. A picture holds the slope (red,
 // green), the slope squared (blue) and how the crests crowd (alpha); its mipmaps then say, for a patch of water as
 // wide as a pixel, which way it leans on the whole and how rough it is, which is what the sun's glitter and the sky's
 // reflection need far off (render/sea.js). Only drawn: nothing floats on them.
 const C = SEA.small, TAU = Math.PI * 2;
 const quad = new THREE.QuadMesh();
-export const RIPPLE = C.tiles.map((t, j) => {
+export const RIPPLE = SEALOOK.tiles.map((t, j) => {
     const rt = new THREE.RenderTarget(C.size, C.size, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     rt.texture.anisotropy = 16; rt.texture.name = "ripples" + j;
     const list = Array.from({ length: t.n }, () => new THREE.Vector4());

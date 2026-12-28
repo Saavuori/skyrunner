@@ -14,7 +14,7 @@ import { SC } from "./render/solidclouds.js";
 const _sv = new THREE.Vector3();
 import * as devmode from "./devmode.js";
 import { lineFrame, lineNow, noLine } from "./render/waterline.js";
-import { SHORE, drawShore, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaTrailBreak, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
+import { SHORE, drawShore, shoreDue, floor, sea, seaDetail, seaFrame, seaFx, seaFxFrame, seaReach, seaRing, seaTrail, seaTrailBreak, seaU, shiftSeaFx, sunDir, texOrigin } from "./render/sea.js";
 import { SEAS, forgetNear, seaAfter, seaBefore, seaHeight, syncSea } from "./world/seastate.js";
 import { papis, socks, vegFrame } from "./world/vegetation.js";
 import { plantMatch, sceneryFrame, sceneryReady, sceneryState, wantScenery } from "./world/scenery.js";
@@ -351,8 +351,8 @@ function frame0(now) {
     seaFxFrame(state === "paused" ? 0 : dt, wx.cells, 1);
     // (and, at most twice a second, when streamed tiles at the coast have come in: STREAM.shoreDirty)
     if (STREAM.shoreDirty && Math.abs(tt - shoreT) > 0.5) { SHORE.dirty = true; STREAM.shoreDirty = false; }
-    if (SHORE.dirty || Math.abs(camera.position.x - SHORE.at.x) > 1000 || Math.abs(camera.position.z - SHORE.at.y) > 1000) {
-        shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z); showAuthored(hid); }
+    if (shoreDue(camera.position.x, camera.position.z, tt)) {
+        shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z, tt); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
     placeSunShadow(_sv.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14), LIGHT);
     cascadeFrame(camera);

@@ -1016,6 +1016,16 @@ export function validateContent(C = CONTENT) {
             }
             below = t;
         }
+        // the sea on the desktop tiers
+        const Q = G.SEALOOK, L = Q.lagoon, lw = "graphics.SEALOOK";
+        Q.tiles.forEach((t, i) => { const at = `${lw}.tiles[${i}]`; int(`${at}.per`, t.per, 1, 4096); int(`${at}.n`, t.n, 1, 128); num(`${at}.fan`, t.fan, 0.1, 3.2); num(`${at}.share`, t.share, 0, 1); if (!(t.len[1] > t.len[0] && t.len[0] > 0)) bad(`${at}.len`, "from, then to, in metres"); });
+        if (Q.tiles.length !== 3 || Math.abs(Q.tiles.reduce((s, t) => s + t.share, 0) - 1) > 1e-6) bad(`${lw}.tiles`, "must be three, their shares together 1");
+        Q.deep.forEach((v, i) => num(`${lw}.deep[${i}]`, v, 0, 2)); Q.sky.forEach((v, i) => num(`${lw}.sky[${i}]`, v, 0, 1)); num(`${lw}.swell[0]`, Q.swell[0], 0, 1);
+        if (!(Q.swell[2] > Q.swell[1])) bad(`${lw}.swell`, "must fade over a distance");
+        if (![512, 1024, 2048].includes(L.map)) bad(`${lw}.lagoon.map`, "must be 512, 1024 or 2048 (the jump flood halves it)");
+        num(`${lw}.lagoon.size`, L.size, 8000, 60000); num(`${lw}.lagoon.move`, L.move, 500, L.size / 4); num(`${lw}.lagoon.land`, L.land, 0, 2); num(`${lw}.lagoon.shelf`, L.shelf, 0, 1); num(`${lw}.lagoon.bare`, L.bare, -1, 1);
+        if (!(L.width[1] > L.width[0] && L.width[0] > 2 * L.size / L.map)) bad(`${lw}.lagoon.width`, "from, then to, and more than two texels");
+        if (!(L.warm[1] > L.warm[0] && L.warm[1] <= 1)) bad(`${lw}.lagoon.warm`, "from, then to, the sine of a latitude");
         if (!G.FPS.includes(G.FPS_DEFAULT)) bad("graphics.FPS_DEFAULT", "must be one of FPS");
         if (!(G.ADAPT.free < G.ADAPT.full)) bad("graphics.ADAPT", "free must be under full, or the resolution would swing");
         num("graphics.AUTO.share", G.AUTO.share, 0.1, 1); num("graphics.AUTO.cpu", G.AUTO.cpu, 0.1, 1); num("graphics.AUTO.pixels", G.AUTO.pixels, 0, 1);
