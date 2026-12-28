@@ -209,7 +209,8 @@ export function onStripTextures(fn) { SC.onStrips = fn; }
 // for tests and tuning: every plant drawn as the model you see just before it turns into its impostor (left) and as
 // that impostor (right), side by side up in the sky at the switch distance, under the game's sun and sky. Returns each
 // one's mean colour (linear, over the pixels the plant covers, found against a frame without it) and the share of the
-// frame it covers. A plant too big for the frame at that distance gets a wider one, so all of it is measured. dist and
+// frame it covers. A plant too big for the frame at that distance gets a wider one, so all of it is measured; beyond 330 m the
+// frame grows no wider, or a thin tree would be a few pixels and its colour chance. dist and
 // level (0, 1) override the distance and the model's level of detail; the generated land's own plants are measured too,
 // once they have loaded. tint: every tree in the colours of this number (0 to 1; world/flora.js plantColour()); only those
 // that flower when it is one in flower.
@@ -242,7 +243,7 @@ export async function plantMatch(dist = null, level = null, tint = null) {
                 if (tint !== null) { me.setMatrixAt(0, new THREE.Matrix4()); me.setColorAt(0, mat.alphaTest > 0 ? new THREE.Color().fromArray(col) : new THREE.Color().setScalar(col[3])); me.frustumCulled = false; }
                 model.add(me);
             }
-            const size = I.size[k] || 10, half = Math.max(Math.tan(2.5 * Math.PI / 180) * D, size * 0.52), x = half, y = base.y - size * 0.5;
+            const size = I.size[k] || 10, half = Math.max(Math.tan(2.5 * Math.PI / 180) * Math.min(D, 330), size * 0.52), x = half, y = base.y - size * 0.5;
             cam.fov = 2 * Math.atan(half / D) * 180 / Math.PI; cam.updateProjectionMatrix();
             model.position.set(-x, y, base.z - D);
             const imp = impostorProbe(k, x, y, base.z - D, 0, I, whole, col);
