@@ -27,6 +27,10 @@ Much of the "next level" list is already in the game:
 - **Trees, bushes and rocks dissolve from one version into the next** as you come near, where they swapped at a line (`src/render/fade.js`).
 - On the authored islands the palms were missing between 200 and 216 m, between their model and their picture.
 
+## Meeting the dinosaurs (28 December 2026)
+
+The herds are a kilometre and more from the dinosaur island's strip, and the flight began facing away from them, with the arrow at the top pointing to another island: straight ahead there was only the sea. Free flying now has a few long-necks living beside the strip, in view of the start, and the arrow leads to the nearest of the other herds until it is reached. (Taking off towards the herds was tried: the ground climbs too steeply that way for the Island Runner.) (`src/meet.js`, `MEET` in `src/data/mode.js`).
+
 ## three.js r188 (26 December 2026)
 
 - The drawing library is three.js r188 (from r187), with its add-ons; the node system is now a file of its own (`vendor/three.nodes.js`). On the PC it draws up to 11% more frames a second (`docs/PERFORMANCE.md`).
@@ -1481,6 +1485,8 @@ pilot uses the rudder (the bar, Q/E or a gamepad's shoulder buttons); before, it
 the ground was there, so on a first visit the hills stood bare until the trees' files had come. It now waits for the
 nearer trees too, for 45 s at most (or 20 s after the ground, if later), and says what it waits for. And a download cut off is tried twice more: before,
 one plant missing left every tree out until the game was opened again.
+The worst of it was found last: a game opened on the dinosaur island, where it had been left, never asked for the trees at all,
+as only an ordinary island near did. Any island does now.
 
 ## Next
 

@@ -40,6 +40,9 @@ function askAsset(id) {
 export const AIRFIELD_MODELS = [...new Set(AIRFIELD.map(a => a.model).concat(Object.values(AIRFIELD_LIGHTS)))];
 export const airfieldReady = () => AIRFIELD_MODELS.every(m => kit(m));
 let started = false;
+// (called for the first ordinary island built, and by main.js for an authored one: a game opened on the dinosaur island has
+// none of the others near, and its trees are these same files)
+export { start as wantScenery };
 function start() {
     if (started || !ENV_OK()) return;
     started = true;

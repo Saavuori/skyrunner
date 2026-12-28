@@ -30,7 +30,7 @@ The tank is full at every start and fills again wherever you stop, on a runway, 
 
 Fifteen islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. All of them are on the map from the start.
 
-**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, and the herds are at the lake a minute away: fly low along the water to see them. It is on the map too, about 60 km east of Home Key, if you would rather fly there yourself.
+**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 60 km east of Home Key, if you would rather fly there yourself.
 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 

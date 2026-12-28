@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
+import { withHosts } from "../meet.js";
 import { save } from "../progress.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
@@ -181,7 +182,7 @@ async function wake(V, L) {
     if (!await listedAsset("creature.data")) { L.state = "none"; return; }
     const art = await wantAsset("creature.data");
     if (!art || V.dead) { L.state = "none"; return; }
-    const T = tier(), W = V.make ? V.make(art) : makeHerds(V.isle.D, V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
+    const T = tier(), W = V.make ? V.make(art) : makeHerds(withHosts(V.isle.D), V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
     L.shade = patches(V, W.agents.length);
     // the rocks and logs they lie on, drawn as animals that never move
     L.props = (W.perches || []).map(P => ({ ...P, clip: P.k.clips[0], frame: 0, last: null, gaze: 0, prop: true, herd: { q: {} } }));
