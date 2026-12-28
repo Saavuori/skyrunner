@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { canvas, canvasTex } from "./graphics.js";
-import { skyColor, skyUniforms, srgbOut } from "./sky.js";
+import { asLight, skyColor, skyUniforms } from "./sky.js";
+import { paintedLight } from "./tone.js";
 import { noiseTex } from "./sea.js";
 import { hullWater } from "./waterline.js";
 import { rng } from "../util.js";
@@ -68,27 +69,29 @@ function waterMaterial(V) {
         const alb = mix(mix(vec3(0.44, 0.42, 0.39), vec3(0.3, 0.42, 0.19), smoothstep(0.5, 0.72, nn.y)), vec3(0.19, 0.31, 0.12), s.a);
         const lit = alb.mul(sunShown.mul(ndl.mul(0.95)).add(skyShown.mul(openK).mul(l.g.mul(0.42).add(0.14))));
         const hz = smoothstep(0, 9000, hitT);
-        mirror = mix(mirror, mix(lit, skyShown.mul(0.9), hz.mul(0.6)), hitT.greaterThan(0).select(U.has, float(0)));
+        mirror = mix(mirror, paintedLight(mix(lit, skyShown.mul(0.9), hz.mul(0.6))), hitT.greaterThan(0).select(U.has, float(0)));
     }
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     const body = mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.035, 0.19, 0.175), smoothstep(0.3, 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
     const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
-    let c = mix(own, mirror, fres);
+    let c = mix(paintedLight(own), mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
-    c = c.add(sunHere.mul(pow(nh, 700).mul(5).add(pow(nh, 90).mul(0.18))).mul(dayK));
+    c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK));
     // white water: streaks running with the flow, foam along the banks and round the fall's foot
     const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(127))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
     const white = smoothstep(broken.oneMinus().mul(0.62).add(0.16), broken.oneMinus().mul(0.62).add(0.46), s1.mul(0.55).add(s2.mul(0.6)));
     const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(max(hot, tar).oneMinus());
     const foam = clamp(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), 0, 0.96);
-    c = mix(c, vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6))), foam);
+    // (white water in the sun is as bright as snow: over what the curve can show, so it keeps its shape)
+    const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
+    c = mix(c, white1, foam);
     // round a floating hull, as on the sea
     const hull = hullWater(noiseTex, dist), wl = max(hull.x, hull.y);
-    c = mix(mix(c, vec3(0.02, 0.05, 0.07), hull.y), vec3(0.91, 0.95, 0.98).mul(amb.mul(0.8).add(sunHere.mul(0.6))), hull.x);
+    c = mix(mix(c, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), white1, hull.x);
     const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c.min(mix(float(1.15), float(0.86), hot))), opacityNode: clamp(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false });
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
@@ -145,9 +148,9 @@ function fallMaterial(V) {
     const torn = smoothstep(0, 7, tf), rim = smoothstep(1, float(0.72).sub(torn.mul(0.25)), side.abs().add(n3.sub(0.5).mul(torn.mul(0.5).add(0.12))));
     const al = smoothstep(float(0.2).add(torn.mul(0.2)).add(sheet.mul(0.08)), float(0.62).add(torn.mul(0.1)), body).mul(rim).mul(float(0.97).sub(sheet.mul(0.2)));
     const l = U.light.sample(reliefUv(U, W.xz)), c = mix(vec3(0.62, 0.74, 0.76), vec3(0.97, 0.985, 0.99), smoothstep(0.35, 0.8, body.add(torn.mul(0.2)))).mul(skyShown.mul(0.72).add(0.06).add(sunShown.mul(l.r.mul(0.42))));
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(c.min(1.1)), opacityNode: clamp(al.mul(smoothstep(3, 22, length(cameraPosition.sub(W)))), 0, 1), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const m = new THREE.MeshBasicNodeMaterial({ colorNode: paintedLight(c.min(1.2)).mul(1.35), opacityNode: clamp(al.mul(smoothstep(3, 22, length(cameraPosition.sub(W)))), 0, 1), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     m.hazeNode = tallHaze; m.forceSinglePass = true;
-    return m;
+    return asLight(m);
 }
 function fallMesh(V, f) {
     const pos = [], a = [], idx = [], H = f.lip[1] - f.foot[1], T = Math.sqrt(2 * H / 9.81), dx = f.foot[0] - f.lip[0], dz = f.foot[2] - f.lip[2], L = Math.hypot(dx, dz) || 1, ox = dx / L, oz = dz / L, sx = -oz, sz = ox, rows = 30, cols = 14;
@@ -223,7 +226,7 @@ function mistMesh(V) {
     const bow = dot(seen, U.sun.negate()), band = v => { const d = bow.sub(v).div(0.0085); return d.mul(d).negate().exp(); };
     c = c.add(vec3(band(0.741), band(0.752), band(0.764)).mul(kOf(0)).mul(l.r).mul(0.5).mul(dayK));
     c = c.mul(mix(float(1), mix(float(0.7), float(0.93), smoothstep(0.3, 0.72, b1.mul(0.6).add(uv().y.mul(0.5)))), cloud));
-    m.colorNode = srgbOut(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
+    asLight(m).colorNode = paintedLight(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
     m.opacityNode = shape.mul(vK.z).mul(amount).mul(soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;
     // (the clouds a little nearer the eye than they are, so a wall inside one is veiled by it and not cut through it)

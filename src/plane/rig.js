@@ -1,3 +1,4 @@
+import { PAINT } from "../data/light.js";
 import * as THREE from "three";
 import { abs, dot, float, frontFacing, mix, normalView, positionViewDirection, pow, select } from "three/tsl";
 import { glowTex, lin } from "../render/graphics.js";
@@ -62,6 +63,7 @@ function prepare(gltf) {
         }
         // the exporter made every material double-sided; the meshes are closed and their normals face out
         mat.side = THREE.FrontSide; inCraftLight(mat);
+        if (mat.clearcoat > PAINT.coat) { mat.clearcoat = PAINT.coat; mat.clearcoatRoughness = PAINT.rough; mat.envMapIntensity = PAINT.mirror; }
         // a flying boat's outside is wet to just above the water it lies in
         if (/^tide(_lod1)?\.(Paint|Trim|Parts)$/.test(name) && !mat.colorNode) wetHull(mat, noiseTex);
         o.castShadow = !/Interior|PanelScreen/.test(name); o.receiveShadow = true;

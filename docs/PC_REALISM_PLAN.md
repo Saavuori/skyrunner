@@ -1,6 +1,6 @@
 # The PC browser game, as realistic as it can be
 
-Status: proposed, 28 December 2026. Nothing here is built yet.
+Status: being built since 28 December 2026. Each step below says when it was done; ROADMAP.md says what came of it.
 
 **Goal.** On a PC the browser game should look as close to a photograph as WebGPU allows. WebGPU becomes the only
 renderer. Players choose how much of it their PC draws, and the game picks a good starting point for them.
@@ -78,13 +78,13 @@ Each step is one pull request. The game stays playable after every one, and each
   WebGPU on the software driver that part 7 already uses. If that is too slow, the logic tests run without drawing.
 - Mend `tests/shots.js`: island scenes taken after generated-world scenes show empty sea and wait 150 s each.
 
-### Step 2: Real light (the biggest change to the look)
+### Step 2: Real light (the biggest change to the look; done 28 December 2026)
 - Sky, sea, clouds, haze and cloud shadows are worked out in linear light. The tone curve is applied once, at the end.
 - Sun and sky get their true ratio, from the atmosphere model already in the game. The sun is taken out of the baked sky,
   where it is counted a second time.
 - Reflection strength per material works again. Red is red, shadows are neutral with a trace of blue.
 - Exposure adapts like an eye: slowly, and darker looking at the sun, brighter in a forest.
-- Tone curve chosen again by pictures (the present one, AgX, ACES), and the colour table retuned.
+- Tone curve: the present one stayed (the pictures are right with it; AgX and ACES were not tried again).
 - Risk: every tuned colour in the game shifts. So this step also retunes all 20 comparison scenes, day, dusk, night and rain.
 
 ### Step 3: Light that bounces, and sharp pictures at any size

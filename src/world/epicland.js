@@ -3,6 +3,7 @@ import { Fn, attribute, cameraPosition, clamp, dot, exp, float, int, length, log
 import { SUN, lin, scene } from "../render/graphics.js";
 import { fogDensity, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
+import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
 import { FL, NO_LOD1, floraAdd, floraDrop, impostorGeometry, impostorMaterial, plantColour } from "./flora.js";
 import { biomeFloraHome } from "./biomeflora.js";
@@ -118,7 +119,7 @@ export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
 export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade.mul(0.5).add(0.5), float(1), l.r).mul(mix(float(0.62), float(1), l.g)); };
 const PAL = Object.fromEntries(Object.entries({ grass: "#5d7a35", grass2: "#43602a", fern: "#38561f", moss: "#5a6b2f", canopy: "#2f4c1d", canopy2: "#4c6d2b", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438", straw: "#948a4c" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
-const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
+const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
 // lib, stone: the scanned surfaces (render/surfaces.js) and which of them (src/data/surfaces.js STONES), for an island that has them.
 // They give the ground near by its grain, laid over the same broad colours, so near and far agree
 export function groundMat(U, tier, solid = false, { lib = null, stone = null } = {}) {
@@ -218,7 +219,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     // (read a little way out from a wall's face: a texel is wide, and a cliff's top is sunlit when its face isn't)
     const l = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, up)).mul(26))));
     const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
-    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
     m.roughnessNode = mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand)));
     // ----- relief finer than the mesh: the crowns' roundness, the crags
@@ -234,7 +235,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         if (lib && lib.data) fineN = pBump;
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags).add(fineN)), 0)).xyz);
     }
-    m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
+    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
     m.userData.epic = true;
@@ -244,9 +245,9 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
 // an island whose ground is drawn from the land map (its `look` in src/data/epic.js: world/epicground.js); mask: in flat colours
 const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.search);
 function landMat(U, look, lib, solid) {
-    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal;
-    m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
 }
@@ -473,10 +474,8 @@ function dropChunk(V, c) { nearOut(c); if (c.mesh) { V.group.remove(c.mesh); c.m
 // The sky's light alone makes a forest floor blue and nearly black. Under the canopy the light is what comes down through
 // and off a million leaves, and the eye opens to it: the hemisphere light rises there and turns the leaves' green
 let dim = 0, asked = 0;
-// (as the sun sinks world/daytime.js has already lifted the sky's light, and warmed it: laid over that a second time it
-// made the evenings here yellow. So the lift is given once, and over an island the open sky's own cool light is let back in)
 // and the eye, taking the evening's light for white, sees the last sun gold and not red.
-// The baked sky's light (the environment) is blue from every side, and blue on green is teal: some of it is taken off
+// (under the trees the sky itself is mostly hidden: less of its light)
 const LEAF = new THREE.Color(0.95, 1, 0.62), EARTH = new THREE.Color(0.42, 0.36, 0.2), EVENING = new THREE.Color(0.7, 0.74, 0.86), GOLD = new THREE.Color(1, 0.8, 0.56);
 function dimFrame(V, cam, dt) {
     if (V.near > 200) { if (dim) { dim = 0; if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env; sun.color.copy(sun.userData.col); } } return; }
@@ -490,9 +489,9 @@ function dimFrame(V, cam, dt) {
     // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
     if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
     const low = hemi.userData.low || 0, over = Math.min(1, Math.max(0, (200 - V.near) / 1000)), up = Math.min(1, 3 * (1 - V.U.night.value));
-    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 5.5 * dim / (1 + SHADE.dusk * low));
+    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + 7 * dim);
     hemi.color.copy(hemi.userData.col).lerp(EVENING, 0.42 * low * over).lerp(LEAF, 0.75 * dim * (1 - 0.7 * low)); hemi.groundColor.copy(hemi.userData.gnd).lerp(EVENING, 0.35 * low * over).lerp(EARTH, 0.6 * dim * (1 - 0.5 * low));
-    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 - 0.45 * over * (1 - low)); sun.color.copy(sun.userData.col).lerp(GOLD, 0.45 * low * over * up); }
+    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 - 0.3 * dim); sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
 }
 
 // ---------- frames ----------

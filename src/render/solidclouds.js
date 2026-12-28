@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { Break, Fn, If, Loop, attribute, cameraPosition, clamp, dot, exp, float, length, max, min, mix, modelWorldMatrix, normalize, positionGeometry, positionWorld, pow, smoothstep, texture3D, uniform, varying, vec3, vec4 } from "three/tsl";
 import { wantAsset } from "../assets.js";
 import { CL } from "./cloudfield.js";
-import { fogDensity, hazeColor, srgbOut } from "./sky.js";
+import { asLight, fogDensity, hazeColor } from "./sky.js";
+import { VC } from "./vclouds.js";
 
 // ---------- solid clouds: the cumulus where the volumetric clouds (render/vclouds.js) don't run ----------
 // Low. Four cloud shapes made beforehand (art/scripts/clouds/make_clouds.py, assets/env/clouds.bin, 1 MB): the
@@ -38,7 +39,7 @@ function read(buf) {
 
 function material(dark) {
     const M = S.margin, N = S.n;
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.BackSide });
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.BackSide }));
     // aShape: which shape, its height (in half widths), half its width (m), metres of height for a half width; aTurn: its turn
     const sh = attribute("aShape", "vec4"), tu = attribute("aTurn", "vec2"), W = modelWorldMatrix;
     const mid = W.mul(vec4(0, 0, 0, 1)).xyz, kx = length(W.mul(vec4(1, 0, 0, 0)).xyz), ky = length(W.mul(vec4(0, 1, 0, 0)).xyz);
@@ -87,8 +88,7 @@ function material(dark) {
             If(B.z.greaterThan(0.02), () => { c.assign(c1.mul(A.z).add(shade(B, B.z.mul(-0.7).add(1)).mul(B.z)).div(cover)); });
             if (dark) c.mulAssign(CL.uDark.mul(0.42).mul(clamp(ro.y.add(rd.y.mul(A.x.add(B.x).div(cover))).div(H), 0, 1).mul(0.5).add(0.6)));
             const far = A.x.add(B.x).div(cover).mul(mPer), f = exp(fogDensity.mul(fogDensity).mul(far).mul(far).negate()).oneMinus();
-            const shown = pow(exp(c.mul(-1.7)).oneMinus(), vec3(1 / 2.2)).mul(0.99);
-            out.assign(vec4(srgbOut(mix(shown, hazeColor(V), f)), clamp(cover.mul(full), 0, 1)));
+            out.assign(vec4(mix(c.mul(VC.gain), hazeColor(V), f), clamp(cover.mul(full), 0, 1)));
         });
         return out;
     })();

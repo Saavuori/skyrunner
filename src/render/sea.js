@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
-import { cloudShade, fogDensity, hazeColor, skyColor, skyUniforms, srgbOut } from "./sky.js";
-import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
+import { asLight, cloudShade, fogDensity, hazeColor, lightU, skyColor, skyUniforms } from "./sky.js";
+import { paintedLight } from "./tone.js";
+import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, luminance, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from "three/tsl";
 import { SEA } from "../data/sea.js";
 import { hullWater } from "./waterline.js";
 import { N as NWAVES, NS } from "../world/waves.js";
@@ -241,10 +242,11 @@ const seaMaterial = ({ displace, waves }) => {
     const nh = max(dot(N, normalize(V.add(skyUniforms.uSun))), 0);
     // under a cloud's shadow the sun's glint goes out and the water darkens; rain dulls it
     const shade = cloudShade(W).oneMinus();
-    const spec = pow(nh, 900).mul(6).add(pow(nh, 120).mul(0.25)).mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
+    const spec = pow(nh, 900).mul(8).add(pow(nh, 120).mul(0.2)).mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
     // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
     const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
-    const deep = S.uDeep.mul(shade.mul(0.3).add(0.7)).mul(hN.mul(0.16).add(1)).add(vec3(0.01, 0.075, 0.07).mul(max(hN, 0)).mul(S.uSunI).mul(shade));
+    // (all of it light from here on: the colours picked by eye are what daylight makes of them, render/tone.js paintedLight)
+    const deep = paintedLight(S.uDeep).mul(shade.mul(0.6).add(0.4)).mul(hN.mul(0.3).add(1)).add(vec3(0.001, 0.02, 0.018).mul(max(hN, 0)).mul(S.uSunI).mul(shade));
     const col = mix(deep, skyColor(R), fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
@@ -280,7 +282,9 @@ const seaMaterial = ({ displace, waves }) => {
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
-    const turq = vec3(0.16, 0.56, 0.58).mul(shade.mul(0.35).add(0.65));
+    // how light it is on level water: in the sun, and what a cloud leaves of it
+    const lightHere = mix(lightU.uShade, lightU.uFlat, shade), dayHere = luminance(lightHere).div(2.4);
+    const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
     const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
@@ -289,7 +293,7 @@ const seaMaterial = ({ displace, waves }) => {
     // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
     // the floor was a straight line across the sea)
     const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
-    const colD = mix(colS, mix(colS, vec3(0.027, 0.165, 0.251), a.oneMinus()), clear.oneMinus());
+    const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus());
     // the waterline: a thin line of white water where the sea meets the beach. Unbroken from far off; near by it comes with each
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
@@ -298,11 +302,11 @@ const seaMaterial = ({ displace, waves }) => {
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     const foamAll = max(lace(clamp(max(max(foam, line), wake), 0, 1)), caps);
-    const col2 = mix(colD, vec3(0.9, 0.94, 0.95).mul(shade.mul(0.25).add(0.75)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
+    const col2 = mix(colD, lightHere.mul(vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     // round a floating hull: darker water, and a broken line of foam
-    const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, vec3(0.02, 0.05, 0.07), hull.y), vec3(0.91, 0.95, 0.98).mul(shade.mul(0.25).add(0.75)), hull.x), a3 = max(a2, max(hull.x, hull.y));
+    const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));
     const f = exp(fogDensity.mul(fogDensity).mul(dist).mul(dist).negate()).oneMinus();
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: srgbOut(mix(col3, hazeColor(V.negate()), f)), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(col3, hazeColor(V.negate()), f), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
     return m;
 };

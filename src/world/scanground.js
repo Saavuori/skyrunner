@@ -4,6 +4,7 @@ import { hypot, smooth } from "./dmath.js";
 import { atHome } from "./origin.js";
 import { camera } from "../render/graphics.js";
 import { floor, noiseTex, seaU } from "../render/sea.js";
+import { EXPOSURE } from "../render/tone.js";
 import { sun } from "../render/sky.js";
 import { inCraftLight, landLightHour, landLightNone, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
 import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, surfaceSet, wetten } from "../render/surfaces.js";
@@ -46,9 +47,9 @@ export function landLightNodes(treesShadeSun) {
     return { sun: s, sky: open.mul(float(1).sub(under.mul(0.45))), under };
 }
 
-const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
+const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
 function landMaterial(lib, type) {
-    const hq = !!lib.data, own = ISLE_TINTS[type] || {}, m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
+    const hq = !!lib.data, own = ISLE_TINTS[type] || {}, m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     const pRough = property("float", "srfRough"), pAO = property("float", "srfAO"), pN = property("vec3", "srfN");
     const shade = landLightNodes(!hq);
     m.colorNode = Fn(() => {
@@ -114,7 +115,7 @@ function landMaterial(lib, type) {
     if (hq) m.normalNode = normalize(cameraViewMatrix.mul(vec4(pN, 0)).xyz);
     // (the sun's light alone is scaled: the landing light and the sky's are as they were)
     m.contextNode = builtinShadowContext(shade.sun, sun);
-    m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
     m.userData.ground = "scanned";
     return m;
 }

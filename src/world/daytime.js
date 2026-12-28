@@ -2,11 +2,10 @@ import * as THREE from "three";
 import { V3, clamp, smooth } from "../util.js";
 import { save } from "../progress.js";
 import { groundAt } from "./jobs.js";
-import { LOOK_NEW } from "../render/surfaces.js";
-import { SHADE } from "../data/surfaces.js";
+import { DAYLIGHT } from "../data/light.js";
 import { LIGHT_UNIT, SKY, SUN, camera, glowTex, lin, renderer, scene } from "../render/graphics.js";
 import { CURVE } from "../data/terrain.js";
-import { MOON, SKYLIGHT, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
+import { MOON, SKYLIGHT, adaptTo, skyBounce, bakeEnv, bakeSky, lightU, fogDensity, hemi, skyFrame, skyUniforms, srgbOut, sun } from "../render/sky.js";
 import { transmittance } from "../render/atmosphere.js";
 import { attribute, max, positionView, screenDPR, texture, uniform, uv } from "three/tsl";
 import { seaU } from "../render/sea.js";
@@ -36,7 +35,9 @@ export const isNight = (h = clock) => { const e = Math.asin(sunAt(h).y) * 180 / 
 export const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 let bakedAt = 999, skyAt = { e: 999, h: -1e9 };
-const _T = [0, 0, 0], _T0 = [0, 0, 0], _c3 = new THREE.Color(), GROUND0 = hemi.groundColor.clone();
+const _T = [0, 0, 0], _T0 = [0, 0, 0], _c3 = new THREE.Color(), _c4 = new THREE.Color();
+// a colour as it shows (sRGB), as light: what the clouds' and the cirrus' shaders take
+const litOf = c => _c4.setRGB(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2);
 // sky, sun, moon, haze, sea and clouds for the clock and the weather. The sky comes from the atmosphere
 // (render/sky.js bakeSky), worked out again when the sun has moved a little, the camera has climbed or the weather
 // changed; the sunlight's colour and strength are the sun's light left after its path through the air, and the
@@ -62,28 +63,24 @@ export function applySky(force) {
     const tr = _T.map((v, i) => Math.pow(v / _T0[i], adapt)), mx = Math.max(tr[0], tr[1], tr[2], 1e-6);
     const warm = smooth(18, 2, e) * smooth(-7, -1, e);
     sun.color.copy(lin("#fff6ea")).multiply(_c3.setRGB(tr[0] / mx, tr[1] / mx, tr[2] / mx));
-    sun.intensity = (day > 0.02 ? 2.4 * W.sun * Math.sqrt(clamp(tl, 0, 1)) * smooth(-2.5, 2, e) : 0.32 * nk * (1 - 0.6 * W.grey)) * LIGHT_UNIT;
+    // the sun as strong as it is through the air, and the eye that has opened to it (render/sky.js adaptTo: the sky is
+    // multiplied by the same), so by a low sun the shade is as light against it as it is outside
+    const open = adaptTo(e * Math.PI / 180), top = DAYLIGHT.noon * W.sun * clamp(tl, 0, 1) * open * smooth(-2.5, 1, e);
+    sun.intensity = (day > 0.02 ? top : 0.32 * nk * (1 - 0.6 * W.grey)) * LIGHT_UNIT;
     if (day <= 0.02) sun.color.copy(lin("#8ea6d8"));
     lightU.uSunCol.value.copy(sun.color).multiplyScalar(day > 0.02 ? sun.intensity / LIGHT_UNIT : 0);
-    // the sky's light: its own colour (blue by day, warmer at dusk, grey under cloud)
-    // (as bright as the hemisphere light was tuned at, #cfe2f4: only its colour follows the sky)
-    hemi.color.copy(SKYLIGHT.sky).lerp(_c3.setRGB(1, 1, 1), 0.7).multiplyScalar(0.74);
-    hemi.intensity = (0.15 + 0.35 * W.grey) * (1 - 0.7 * nk) * LIGHT_UNIT;
-    // as the sun sinks the sky keeps lighting the shade: it weighs more against the sun, and the eye opens up to it
-    // (?surfaces=old: without it) and the light that comes back off the sunlit ground and sea, on whatever faces it: the
-    // hemisphere light's lower half, so cliffs and undersides out of the sun are lit from below, warm, and not by the blue
-    // sky alone. Low sun lights the slopes facing it more than the level ground, hence the least height
-    if (LOOK_NEW) {
-        const low = smooth(28, 5, e) * smooth(-5, 2, e), was = hemi.intensity;
-        hemi.color.lerp(_c3.copy(sun.color).lerp(_c1.setRGB(1, 1, 1), 0.45).multiplyScalar(0.74), 0.85 * low);
-        hemi.intensity *= 1 + SHADE.dusk * low;
-        scene.environmentIntensity = 1 - SHADE.lessBlue * low;
-        sun.intensity *= 1 + SHADE.goldSun * low;
-        const back = day > 0.02 ? sun.intensity * Math.max(Math.sin(e * Math.PI / 180), SHADE.least * smooth(-2, 4, e)) * SHADE.ground : 0;
-        hemi.groundColor.copy(GROUND0).multiplyScalar(was).add(_c3.copy(sun.color).multiply(_c1.setRGB(...SHADE.tint)).multiplyScalar(back)).multiplyScalar(1 / Math.max(hemi.intensity, 1e-3));
-        hemi.userData.low = low; hemi.userData.env = scene.environmentIntensity; (sun.userData.col = sun.userData.col || new THREE.Color()).copy(sun.color);
-        hemi.userData.dim = NaN;   // (world/epicland.js lays its own over these: it reads them again)
-    }
+    // the sky's light is the baked sky's (the environment, below); this is only a little from nowhere in particular
+    hemi.color.copy(SKYLIGHT.sky).lerp(_c3.setRGB(1, 1, 1), 0.7);
+    hemi.intensity = (DAYLIGHT.fill + 0.12 * W.grey) * (1 - 0.5 * nk) * LIGHT_UNIT;
+    hemi.groundColor.setRGB(...DAYLIGHT.bounce).multiplyScalar(3);
+    // what a white level ground gives off now, by the sun and in the shade; and the light that comes back up from the land
+    // and the sea onto whatever faces down or stands: their own colour in it
+    const down = day > 0.02 ? sun.intensity / LIGHT_UNIT * Math.max(Math.sin(e * Math.PI / 180), 0.05) : sun.intensity / LIGHT_UNIT * 0.5;
+    lightU.uShade.value.copy(SKYLIGHT.sky).multiplyScalar(SKYLIGHT.skyK).lerp(_c3.setRGB(1, 1, 1).multiplyScalar(SKYLIGHT.skyK), DAYLIGHT.neutral);
+    lightU.uFlat.value.copy(sun.color).multiplyScalar(down).add(lightU.uShade.value);
+    skyBounce.setRGB(...DAYLIGHT.bounce).multiply(lightU.uFlat.value);
+    hemi.userData.low = smooth(28, 5, e) * smooth(-5, 2, e); hemi.userData.env = scene.environmentIntensity = 1; (sun.userData.col = sun.userData.col || new THREE.Color()).copy(sun.color);
+    hemi.userData.dim = NaN;   // (world/epicland.js lays its own over these: it reads them again)
     renderer.toneMappingExposure = (1 - 0.1 * W.grey) * (1 + 0.6 * nk);
     seaU.uSunI.value = W.sun * W.sun * smooth(-2, 6, e);
     seaU.uSunC.value.setRGB(...[tr[0] / mx, tr[1] / mx, tr[2] / mx].map(v => Math.pow(v, 1 / 2.2)));
@@ -95,10 +92,10 @@ export function applySky(force) {
     setCloudLight(sunD.clone().lerp(GREY.horizon, W.grey * 0.5).multiplyScalar(L * (0.55 + 0.45 * smooth(-3, 6, e)) * (1 - 0.55 * W.deck)).multiply(moonTint),
         _c2.copy(SKYLIGHT.skyDisp).lerp(SKY.horizon, 0.4 * (1 - warm)).lerp(SKY.zenith, 0.3 * warm).lerp(GREY.horizon, W.grey * 0.6).multiplyScalar((0.9 + 0.1 * day) * (1 + 0.9 * warm)).multiply(moonTint), L, warm,
         sunD.clone().multiplyScalar(L * (0.55 + 0.45 * smooth(-3, 6, e))).multiply(moonTint));
-    skyUniforms.uAureole.value.copy(sunD).multiplyScalar(smooth(-2, 1, e) * (1 - W.grey) * (0.5 + 0.25 * W.turb));
+    skyUniforms.uAureole.value.copy(litOf(sunD)).multiplyScalar(smooth(-2, 1, e) * (1 - W.grey) * (0.5 + 0.25 * W.turb));
     skyUniforms.uCirrus.value = W.cirrus;
-    skyUniforms.uCirrusLit.value.copy(sunD).multiplyScalar(0.25 + 0.7 * smooth(-4, 4, e)).lerp(_c2.set("#c9d1e0"), 0.25 * day);
-    skyUniforms.uCirrusShade.value.copy(SKY.horizon).multiplyScalar(0.92);
+    skyUniforms.uCirrusLit.value.copy(litOf(sunD)).multiplyScalar(0.05 + 1.0 * smooth(-4, 4, e));
+    skyUniforms.uCirrusShade.value.copy(litOf(SKY.horizon)).multiplyScalar(0.62);
     shaftMat.uniforms.uLight.value = rainMat.uniforms.uLight.value = 0.2 + 0.8 * L;
     rwGlowMat.uniforms.uK.value = smooth(4, -2, e);
     landLight.intensity = 3 * smooth(3, -3, e) * LIGHT_UNIT;
@@ -164,7 +161,7 @@ export function weatherFrame(dt, tt) {
     // the haze thins with height: high up the view reaches far enough to see the planet's curve
     const d = (wx.vis + 0.0007 * k) / (1 + Math.max(0, camera.position.y - CURVE.hazeFrom) / CURVE.hazeScale);
     // inside a cloud (or the stratus layer) the haze closes in to a hundred metres or so, in the cloud's own colour
-    fogDensity.value = Math.max(d, cloudFrame(dt, tt, wvx, wvz) * 0.014);
+    fogDensity.value = Math.max(d * DAYLIGHT.haze, cloudFrame(dt, tt, wvx, wvz) * 0.014);
     // the sky being worked out over a few frames (render/sky.js)
     skyFrame();
     rain.visible = k > 0.02; rainMat.uniforms.uK.value = k;

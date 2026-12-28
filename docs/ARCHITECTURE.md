@@ -1214,6 +1214,26 @@ sun). three.js leaves the shade out of any mesh with `receiveShadow` off, so a m
 material's `alone` option, or it glows in the shade. The uniforms behind the shade are in nearly every material and three.js writes each
 material's copy when one changes, so `scanFrame` sets them twice a second, not every frame.
 
+## Light
+
+Everything drawn is light until the post chain's tone curve, which is applied once, at the end (`render/tone.js`). One sun above
+the air lights both the ground and the sky: `render/sky.js` holds the sky's light in a table, on the same scale as the sun's, so
+their ratio is the atmosphere model's (about 9 to 1 on level ground at noon, 1 to 1 at 7° of height). Numbers: `DAYLIGHT` in
+`src/data/light.js`.
+
+- **The time of day**: `adaptTo(sun's height)` is how far the eye has opened; the sun and the sky are both multiplied by it.
+- **What it looks at**: `render/eye.js` measures the middle of the picture on the GPU into one pixel and moves the whole picture's
+  brightness slowly towards it (`EYE`).
+- **Shade** is the baked sky (`bakeEnv`): without the sun's disc, most of its blue taken out (as the eye does), and with the light that
+  comes back off the ground below the horizon. The hemisphere light is only a little fill.
+- **A cloud's shadow** is in the sun's own colour (`sun.colorNode`), so the sky still lights what lies in it.
+- **Haze** is mixed in light by every material's output stage. A material that writes light itself is marked with `asLight()`; one that
+  is neither marked nor tone mapped writes the colour it should show (lamps, instruments, spray) and is turned back into light.
+  `paintedLight(c)` is a colour picked by eye as the light daylight makes of it; `lightU.uFlat` and `uShade` are what a white level
+  ground gives off now, in the sun and in the shade (foam).
+- **`envMapIntensity`** counts on every material (three.js reads the scene's number alone; `sky.js` mends that).
+- `PAINT` is the aircraft's coat: dull enough that a red wing seen along its top stays red.
+
 ## Colour
 
 `render/grade.js` is the camera's grade as one function of the colour (highlights that roll off, greens turned towards yellow
@@ -1349,10 +1369,6 @@ run has taken 20 to 30 minutes; the computers differ a lot in speed.
   turquoise (the shore map covers the authored islands only).
 - Batching merges geometry once (`render/batch.js`); anything that changes visibility under a baked root must
   unbake first and bake again, as `dressPlane` does. A part merged by `bakeSkinned` keeps `visible` (its children, sprites and the disc, still draw) but leaves every layer: test `layers.mask`, not `visible`, to see whether it draws.
-- The haze and cloud shadows are still mixed in each material, in display colours (the inverse tone curve takes them
-  back to light). Moving them into the post chain needs the depth there, which only the High chain has. The sky's
-  table (render/sky.js) is stored in display colours for the same reason, kept below 0.93 so the inverse curve never
-  turns a near-white sky into a blooming ring.
 - The sun's shadow is one map in a box round the aircraft (55 m each way): the trees and buildings beyond it, and the
   hills, cast none. Cascades (three.js's `CSMShadowNode`, not vendored yet) are the next step for shadows.
 - The aircraft models are over the 1 MB budget (about 5 MB each with textures); they load after the menu for the

@@ -29,6 +29,7 @@ import { dressPlane } from "./plane/upgrades.js";
 import { AIR, REST, lodFor, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
 import { dressRig } from "./plane/rig.js";
 import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
+import { EYE_T } from "./render/eye.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { emit, shiftFx, tickFx } from "./render/effects.js";
@@ -408,6 +409,7 @@ function frame0(now) {
     const hid = hideAuthored();
     curveOn(camera.position);
     const r0 = performance.now();
+    EYE_T.dt = dt;
     drawFrame(scene, camera);
     PERF.draw = performance.now() - r0;
     curveOff();

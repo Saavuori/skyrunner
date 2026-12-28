@@ -4,7 +4,8 @@ import { V3 } from "../util.js";
 import { save } from "../progress.js";
 import { draw } from "./tier.js";
 import { SUN, camera, renderer, scene } from "./graphics.js";
-import { exposure, fromDisplay, neutral } from "./tone.js";
+import { exposure, neutral } from "./tone.js";
+import { EYE_T, eye } from "./eye.js";
 import { vclouds } from "./vclouds.js";
 import { gradeTable } from "./grade.js";
 import { LOOK_NEW } from "./surfaces.js";
@@ -95,9 +96,11 @@ function build(scn, f) {
     let ct = null;
     if (f.clouds) {
         const vc = vclouds(depth, camera); nodes.push(vc); ct = vc.getTextureNode();
-        c = vc.over(c, fromDisplay);
+        c = vc.over(c);
     }
+    // the eye getting used to what it looks at (render/eye.js; the hangar's lamps are what they are)
     let x = c.rgb.mul(exposure);
+    if (scn === scene) { const e = eye(color); nodes.push(e); x = x.mul(e.getTextureNode().sample(vec2(0.5)).r); }
     if (f.lens) x = glare(x, color, ct);
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
@@ -115,7 +118,7 @@ const fxKey = f => `${f.aa}|${f.ao}|${f.bloom}|${f.lens}|${f.clouds}`;
 function drop(P) { if (!P) return; try { P.pp.dispose(); P.nodes.forEach(n => n.dispose && n.dispose()); P.sp.renderTarget.dispose(); } catch (e) { /* already gone */ } }
 // the settings changed: the next frame builds the chains again
 export function applyPost() { drop(POST.world); drop(POST.hangar); POST.world = POST.hangar = null; POST.key = ""; }
-const _v = new V3();
+const _v = new V3(), _was = new V3(1e9, 0, 0);
 // draws a frame of scn (the world or the hangar) through its chain; without one (it failed), straight to the screen
 export function drawFrame(scn, cam = camera) {
     if (!POST.on) { fadeFrame(false); renderer.render(scn, cam); return; }
@@ -128,6 +131,8 @@ export function drawFrame(scn, cam = camera) {
     try {
         if (!POST[which]) POST[which] = build(scn, hangar ? Object.assign({}, f, { aa: f.aa === "traa" ? "smaa" : f.aa, clouds: false }) : f);
         uNear.value = cam.near; uFar.value = cam.far;
+        // (somewhere else at once: the eye is used to it already)
+        if (!hangar) { if (_was.distanceToSquared(cam.position) > 9e4) EYE_T.fresh = true; _was.copy(cam.position); }
         const el = renderer.domElement; uAspect.value = el.width / Math.max(1, el.height);
         // the sun on screen (the hangar has none)
         _v.copy(SUN).multiplyScalar(10000).add(cam.position).project(cam);

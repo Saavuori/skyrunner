@@ -6,6 +6,7 @@ import { woodsAt } from "./epic.js";
 import { GROUND, GROUND_RULES, GROUND_SETS, SLOTS, STRIP_SETS, TIERS } from "../data/scenery.js";
 import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
+import { EXPOSURE } from "../render/tone.js";
 import { getAsset, listedAsset, wantAsset } from "../assets.js";
 import { tierOf } from "../render/tier.js";
 
@@ -125,7 +126,7 @@ export function wantGround() {
 }
 
 // ---------- the material ----------
-const abyss = uniform(floor.material.color.clone().convertLinearToSRGB());
+const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
 // the splat material for an island type, at the graphics setting in use (one per type and setting, shared by islands)
 export function groundMaterial(type) {
     if (ARR.state !== "ready") return null;
@@ -178,7 +179,7 @@ export function groundMaterial(type) {
     // wet sand darkens just above the water's edge
     const damp = smoothstep(0.6, -0.1, hh).mul(smoothstep(-1.5, -0.2, hh)).mul(0.35);
     albedo = mix(albedo.mul(float(1).sub(damp)), vec3(0.8, 0.84, 0.84), clamp(wash.mul(0.65), 0, 0.8));
-    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, envMapIntensity: 0.6 });
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     m.colorNode = vec4(albedo, 1);
     m.roughnessNode = clamp(rough.mul(macro.b.mul(0.2).add(0.9)).sub(damp.mul(0.5)), 0.3, 1);
     if (normals) {
@@ -192,7 +193,7 @@ export function groundMaterial(type) {
         const nW = normalize(N.add(Tg.mul(nt.x.mul(k))).add(B.mul(nt.y.mul(k))));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     }
-    m.afterEncode = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
     m.userData.ground = type;
     ARR.mats.set(key, m);
     return m;

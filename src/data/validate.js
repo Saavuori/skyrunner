@@ -30,6 +30,7 @@ import * as mode from "./mode.js";
 import * as sights from "./sights.js";
 import * as sightshapes from "./sightshapes.js";
 import * as graphics from "./graphics.js";
+import * as light from "./light.js";
 
 export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics };
 // each module's content version, for saves and bug reports
@@ -985,6 +986,15 @@ export function validateContent(C = CONTENT) {
         num("graphics.AUTO.share", G.AUTO.share, 0.1, 1); num("graphics.AUTO.cpu", G.AUTO.cpu, 0.1, 1); num("graphics.AUTO.pixels", G.AUTO.pixels, 0, 1);
     }
 
+    // daylight and the eye
+    {
+        const L = light.DAYLIGHT, E = light.EYE;
+        num("light.DAYLIGHT.noon", L.noon, 0.5, 10); num("light.DAYLIGHT.sky", L.sky, 0.01, 1); num("light.DAYLIGHT.adapt", L.adapt, 0, 1); num("light.DAYLIGHT.most", L.most, 1, 50);
+        for (const k of ["neutral", "cloudShade", "fill", "haze", "evening"]) num(`light.DAYLIGHT.${k}`, L[k], 0, 1);
+        num("light.DAYLIGHT.saturation", L.saturation, 0.5, 2); num("light.DAYLIGHT.overcast", L.overcast, 0.2, 4); L.bounce.forEach((v, i) => num(`light.DAYLIGHT.bounce.${i}`, v, 0, 1));
+        for (const k of ["coat", "rough", "mirror"]) num(`light.PAINT.${k}`, light.PAINT[k], 0, 1);
+        num("light.EYE.key", E.key, 0.05, 1); num("light.EYE.share", E.share, 0, 1); num("light.EYE.least", E.least, 0.2, 1); num("light.EYE.most", E.most, 1, 5); num("light.EYE.up", E.up, 0.01, 20); num("light.EYE.down", E.down, 0.01, 20);
+    }
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");
     for (const k of Object.keys(C.mode.OPEN_ISLES)) { str(`mode.OPEN_ISLES.${k}`, C.mode.OPEN_ISLES[k]); if (!C.epic.ISLES.some(e => e.key === k && !e.held)) bad(`mode.OPEN_ISLES.${k}`, "is not an island of this game"); }
