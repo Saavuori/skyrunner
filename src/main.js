@@ -399,7 +399,7 @@ function frame0(now) {
     if (EPIC.views.size) wantScenery();
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
-    epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
+    epicFrame(camera.position, tt, state === "paused" ? 0 : dt, state !== "fly" || st.parked);
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
