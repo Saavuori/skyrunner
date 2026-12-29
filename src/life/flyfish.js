@@ -51,6 +51,8 @@ export function makeFlyfish(seed, ground, wave, { low = false } = {}) {
                 // up quickly to its height, then slowly down
                 const want = sea + f.high * clamp(f.t * 2.2, 0, 1) * clamp((f.air - f.t) / (f.air * 0.45), 0, 1), was = f.y;
                 f.y += clamp(want - f.y, -4 * dt, 6 * dt); f.pitch = clamp((f.y - was) / Math.max(dt, 1e-4) / f.v * 2.5, -0.35, 0.45); f.fold = Math.max(0, f.fold - dt * 6); f.roll = 0.14 * dsin(f.t * 3 + f.ph * 0.07);
+                // (low over it the tail drags: a line of little splashes, which is what one sees from the air)
+                if (f.y < sea + 0.6) { f.tip = (f.tip || 0) - dt; if (f.tip <= 0) { f.tip = 0.09; event("tip", f); } }
                 if (f.y <= sea + 0.12 && f.t > 0.8) {
                     if (f.skips > 0) { f.skips--; event("skip", f); f.t = 0.25; f.air *= 0.75; f.high *= 0.8; f.y = sea + 0.15; }
                     else { f.state = "dive"; event("in", f); }

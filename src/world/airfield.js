@@ -127,8 +127,9 @@ for (const [k, tex] of [["grass", grassStripTexture], ["gravel", gravelTexture],
 function evenOut(m) { const a = meanOf(m.map); if (a) m.color.setRGB(1 / a[0], 1 / a[1], 1 / a[2]); }
 for (const m of Object.values(LOOKM)) evenOut(m);
 // a strip's colour, linear: its tone, with the ground's round it (sRGB 0 to 255) mixed in where given
-function lookColour(surf, ground) {
-    const L = STRIP_LOOK[surf], t = new THREE.Color(L.tone), out = [t.r, t.g, t.b];
+// over: an island's own changes to the look (data/isleview.js stripLook)
+function lookColour(surf, ground, over) {
+    const L = Object.assign({}, STRIP_LOOK[surf], over), t = new THREE.Color(L.tone), out = [t.r, t.g, t.b];
     if (!ground) return out;
     const g = new THREE.Color().setRGB(Math.min(1, ground[0] / 255 * L.light), Math.min(1, ground[1] / 255 * L.light * L.green), Math.min(1, ground[2] / 255 * L.light * L.blue), THREE.SRGBColorSpace);
     return [out[0] + (g.r - out[0]) * L.ground, out[1] + (g.g - out[1]) * L.ground, out[2] + (g.b - out[2]) * L.ground];
@@ -212,7 +213,7 @@ export function buildRunway(is, opts = {}) {
     // local frame: +Z runs along the runway, +X across towards the hangar
     // an unpaved strip coloured per vertex (STRIP_LOOK): every generated one (opts.ground: the ground's colour round
     // it), and the home islands' grass ones
-    const look = !paved && STRIP_LOOK[rw.surf] && (opts.groundColour || rw.surf === "grass") ? rw.surf : null, lookCol = look && lookColour(look, opts.groundColour);
+    const look = !paved && STRIP_LOOK[rw.surf] && (opts.groundColour || rw.surf === "grass") ? rw.surf : null, lookCol = look && lookColour(look, opts.groundColour, opts.stripLook);
     const flat = (w, l, m, x, z) => {
         const segs = m.vertexColors ? Math.max(1, Math.round(w / STRIP_LOOK[look].stripeW)) : 1;
         const geo = scaleUV(new THREE.PlaneGeometry(w, l, segs, 1), w / 12, l / 12); geo.rotateX(-Math.PI / 2);
@@ -238,6 +239,8 @@ export function buildRunway(is, opts = {}) {
     } else {
         for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
         for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
+        // lumps of white coral along both edges, as the islanders lay them
+        if (opts.stripEdge === "coral") for (let z = -rw.len / 2 - 3, i = 0; z <= rw.len / 2 + 3; z += 1.7, i++) for (const s of [-1, 1]) boards.push([s * (rw.hw + 1.3 + 0.35 * ((i * 0.618 + s) % 1)), z, 0.75 + 0.5 * ((i * 0.381 + s * 0.2 + 1) % 1), 0.8 + 0.6 * ((i * 0.772 + 1 + s * 0.3) % 1)]);
     }
     // with the Blender PAPI (assets/env/airfield/papi.glb) the lights are its lenses, in housings (props) beside them
     const PK = env && kit("papi"), lensGeo = PK && PK.lods[0].get("papi|K_PAPILens");

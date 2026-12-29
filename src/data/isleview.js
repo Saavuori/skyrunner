@@ -37,7 +37,7 @@ export const VIEW = {
     choir: { mark: { hood: "Green giants", say: "monkeys and dolphins", sign: [["#ffc935", "M-12 -4h4.5v16h-4.5zM-5 -13h4.5v25h-4.5zM2 -7h4.5v19h-4.5zM9 -11h4.5v23h-4.5z"]] } },
     veilcrown: { mark: { hood: "Green giants", say: "great falls, deer, birds", sign: [["#ffc935", "M-16 12L-10 -12L-4 -4V12zM16 12L10 -12L4 -4V12z"], ["#7fe0ff", "M-2 -7h4v19h-4z"]] } },
     blank: { mark: { hood: "Green giants", say: "long-necks and great herds", sign: [["#ffc935", "M-17 4L-9 0L-3 -3H3L5 -9L8 -15L13 -16L17 -13L16 -11H11L9 -5V3L7 12H3V5H-3L-4 12H-8V4L-12 6z"]] } },
-    stillwater: { mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148] },
+    stillwater: { mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148], stripLook: { ground: 1, light: 1.1 }, stripEdge: "coral" },
     palesand: {
         bank: { n: 60, r: 5200, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "dunes and flamingos", sign: [["#c79a46", "M-16 3L-6 -10L0 -3L8 -12L16 3z"], ["#ffc935", "M-16 13L-6 0L0 7L8 -2L16 13z"]] },
