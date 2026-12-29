@@ -26,12 +26,24 @@ export NODE_PATH="C:/Users/samps/AppData/Local/skyrunner-tools/node_modules"   #
 node tests/flight.test.js            # the flight model, game logic, saves, assets, add-ons, headless, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
 node tests/flight.test.js --part 2/7 --out <dir>/part-2.json   # one of its seven parts (tests/parts.js says what is in each): before a merge run all seven, two at a time, then
 node tests/parts.js <dir>            # checks that together they were the whole suite and passed
+node tests/flight.test.js --only cover,webgpu   # some sections alone (the names are in tests/parts.js), while working
 node tests/solids.test.js --gpu      # while working, the small suites by themselves: also free, sights, sealife (no --gpu)
 node tests/shots.js <outDir>         # screenshots of fixed scenes on the real GPU (installed Chrome, WebGPU)
 node tests/shots.js <outDir> --gfx=low --only=232-blank-valley,06-low-sea   # on another tier (low, medium, high, ultra), and only these scenes (whole names: SCENES in the file)
 node tests/steady.js                 # each tree's size and brightness with distance, model and picture (docs/SPEED_AND_QUALITY.md)
 node tests/perf.js                   # real-time frame and GPU times, draw calls and triangles on the real GPU (docs/PERFORMANCE.md)
 ```
+
+**Which tests a change needs.** While working, only the sections of what you change; what has passed is not run again until something it tests changes. The full suite once before a merge, on what will be merged, and not again after it.
+- Documents alone: none.
+- Pictures and looks (`src/render/`, shaders, assets, style): `scenery,cover,balanced,webgpu,cameras`, and shots of the scenes that changed (`steady.js` for trees, `perf.js` for speed).
+- Flight (flight model, aircraft, upgrades, weather): `flight,islands,controls,sea,solids,free`.
+- World (`src/world/`, island and geography data): `content,world,planet,stream,settlements,epic,sights,solids`.
+- Menus, saves, the full game: `saves,menu,hub,deliveries,bases,map,phone,free`.
+- The aircraft models or `src/plane/`: `aircraft,nomodels`.
+- `game.js`, `main.js`, `tick.js`, `vendor/`, or in doubt: all of it.
+
+`tests/flight.test.js` does not run again what has already passed on exactly the same files (documents aside), browser and Playwright: it says so in one line and writes its `--out` file as before. `--again` runs it anyway; on GitHub it always runs.
 
 The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose header lists the npm tools it needs (install them outside the repo).
 

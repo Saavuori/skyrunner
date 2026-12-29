@@ -27,6 +27,17 @@ Much of the "next level" list is already in the game:
 - **The pale sand is the truth.** Off the home beaches the heights fall to the sea floor in a few metres while the lagoon was drawn pale for hundreds. There is now a wading shelf (`world/shelf.js`), up to some 90 m wide off a beach and only a step under cliffs, that the wheels stand on; a soft strip of sand through clear water is drawn from the same rule, over the lagoon as it was. The world's heights are as they were.
 - Sheets and drops from each wheel by depth and speed, foam and ripples round the tyres, the aeroplane's shadow on the water, a wake and the splash's sound; a wreck that nosed over ends on its back.
 
+## Fewer and cheaper tests (29 December 2026)
+
+Tests and documents only; the game is unchanged.
+
+- Gone: the procedural plane's batching check (the authored plane's covers the code), five checks that a model wore upgrade
+  art that does not exist, and six vendored add-ons nothing imports from the add-ons check.
+- The grass, whole-game, free flying and Balanced pages draw a frame only when the card is free or a check looks at it.
+- GitHub does not test a merge again when main's files are exactly those the pull request passed with.
+- Which change needs which tests is in `CLAUDE.md`, and the regular review of the tests in `docs/DEVELOPMENT_MANAGER.md`.
+- On the computer, a run of the tests that has passed on exactly the same files is not run again (`tests/guard.js`).
+
 ## A lost frame, and tests that fail on GitHub (29 December 2026)
 
 - **No more lost frames** when the window changes size, the game lowers its drawing resolution or a graphics setting is changed. The last step of the picture still showed the one before it, already thrown away (`render/still.js`): the screen held the old frame and the console said *Destroyed texture*.
