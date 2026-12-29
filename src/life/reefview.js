@@ -110,7 +110,7 @@ function tracks(V, T) {
     const vert = (x, z, lift, c) => { pos.push(x, C.ground(x, z) + lift, z); col.push(...c); return pos.length / 3 - 1; };
     // a flat six-sided mark, l along the way (fx, fz) and w across it
     const mark = (x, z, fx, fz, l, w, c) => { const at = k => { const q = k * Math.PI / 3, u = Math.cos(q) * l, v = Math.sin(q) * w; return vert(x + fx * u - fz * v, z + fz * u + fx * v, 0.05, c); }; const m = vert(x, z, 0.05, c), r = [0, 1, 2, 3, 4, 5].map(at); for (let k = 0; k < 6; k++) idx.push(m, r[(k + 1) % 6], r[k]); };
-    const dark = [0.36, 0.27, 0.15], pit = [0.3, 0.22, 0.12];
+    const dark = [0.24, 0.17, 0.09], pit = [0.22, 0.16, 0.085];
     // only where the water is a short crawl away: a track is some metres of the night's work, not a road
     for (let k = 0; k < 900 && made.length < T.n; k++) {
         const a = k * 2.399963, d = Math.sqrt((k % 97) / 97) * T.r, x = T.at[0] + Math.cos(a) * d, z = T.at[1] + Math.sin(a) * d, h = C.ground(x, z);

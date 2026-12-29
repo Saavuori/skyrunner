@@ -55,7 +55,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
             if (kind === "ray") { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; a.ox = side * row * 4.4 + (a.b - 0.5) * 1.6; a.oz = -row * 3.8 + (a.c - 0.5) * 1.8; }
             else if (kind === "manta") { const q = i * 2.4 + a.b, d = 7 + 6 * Math.sqrt(i) + a.c * 5; a.ox = dcos(q) * d * (i ? 1 : 0.2); a.oz = dsin(q) * d * (i ? 1 : 0.2); }
             else if (kind === "turtle") { const q = a.b * TAU, d = Math.sqrt(a.c) * G.r; a.hx = g.ring.x + dcos(q) * d; a.hz = g.ring.z + dsin(q) * d; if (!deep(a.hx, a.hz, K.need)) { a.hx = g.ring.x; a.hz = g.ring.z; } a.tx = a.hx; a.tz = a.hz; }
-            else if (kind === "fish") { const q = a.b * TAU, d = Math.sqrt(a.c) * 9 * Math.cbrt(count / 110); a.q = q; a.d = d; a.px = 0; a.pz = 0; }
+            else if (kind === "fish") { const q = a.b * TAU, d = Math.sqrt(a.c) * 8 * Math.cbrt(count / 110); a.q = q; a.d = d; a.px = 0; a.pz = 0; }
             if (kind === "manta") {
                 const q = a.r(), abreast = i && a.r() < 0.28;
                 // (how far behind the leader, in mean gaps, and how far to one side of the train's line)

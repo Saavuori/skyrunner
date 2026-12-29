@@ -15,10 +15,10 @@ export const KINDS = {
     manta: { name: "Manta ray", long: 2, speed: 2.2, turn: 0.5, size: [3.5, 4.5], small: [2.2, 2.9], need: 2.0, see: 420, far: 2800 },
     ray: { name: "Spotted eagle ray", long: 2, speed: 1.1, turn: 0.9, size: [1.3, 1.7], need: 1.2, see: 240, far: 1500 },
     turtle: { name: "Green turtle", long: 1, speed: 0.45, turn: 0.8, size: [1.4, 1.9], need: 1.0, see: 200, far: 1100 },
-    shark: { name: "Reef shark", long: 2, speed: 1.5, turn: 0.7, size: [1.25, 1.65], need: 1.6, see: 240, far: 1300 },
-    fish: { name: "Shoal of fish", long: 1, speed: 0.8, turn: 1.6, size: [0.34, 0.5], need: 1.6, see: 320, far: 1200 },
+    shark: { name: "Reef shark", long: 2, speed: 1.5, turn: 0.7, size: [1.7, 2.2], need: 1.6, see: 240, far: 1300 },
+    fish: { name: "Shoal of fish", long: 1, speed: 0.8, turn: 1.6, size: [0.55, 0.8], need: 1.6, see: 320, far: 1200 },
     booby: { name: "Booby", long: 2, speed: 11, turn: 1.6, size: [1.6, 1.9], need: 0, see: 800, far: 3800 },
-    whaleshark: { name: "Whale shark", long: 2, speed: 1.2, turn: 0.2, size: [5.6, 5.6], need: 4, see: 420, far: 2600 },
+    whaleshark: { name: "Whale shark", long: 2, speed: 1.2, turn: 0.2, size: [8, 8], need: 4, see: 420, far: 2600 },
 };
 
 export const REEFS = {

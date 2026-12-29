@@ -88,7 +88,7 @@ export const SHAPES = {
     },
     // half length 1: a reef shark, grey-brown over pale, the fins tipped black
     shark() {
-        const S = new Shape(), back = [0.1, 0.085, 0.066], belly = [0.6, 0.6, 0.56], black = [0.008, 0.008, 0.01];
+        const S = new Shape(), back = [0.035, 0.03, 0.026], belly = [0.6, 0.6, 0.56], black = [0.008, 0.008, 0.01];
         const sway = p => [0, 0.2 * Math.pow(Math.max(0, 0.55 - p[2]) / 1.55, 1.7), -p[2] * 2.2];
         S.grid(12, 18, (u, v) => {
             const a = u * Math.PI * 2, z = 1 - v * 1.85, r = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(0.985, (1 - z) / 1.93 + 0.012), 0.72)), 0.85) + 0.006, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9, p = [x, y, z];
@@ -113,7 +113,7 @@ export const SHAPES = {
     },
     // a fish a metre long (they are drawn a third of that and more): eight faces
     fish() {
-        const S = new Shape(), back = [0.035, 0.07, 0.11], side = [0.42, 0.5, 0.55], sway = p => [0, p[2] < -0.1 ? 0.14 * (-p[2]) * 2 : 0, -p[2] * 3];
+        const S = new Shape(), back = [0.008, 0.02, 0.045], side = [0.22, 0.3, 0.36], sway = p => [0, p[2] < -0.1 ? 0.14 * (-p[2]) * 2 : 0, -p[2] * 3];
         const P = [[0, 0, 0.5], [0, 0.14, 0.05], [0.07, 0, 0.05], [0, -0.11, 0.05], [-0.07, 0, 0.05], [0, 0, -0.34]].map((p, i) => S.v(p, i === 1 ? back : i === 3 ? side : i === 0 || i === 5 ? back : side, sway(p)));
         for (let k = 0; k < 4; k++) { const a = P[1 + k], b = P[1 + (k + 1) % 4]; S.tri(P[0], a, b); S.tri(P[5], b, a); }
         S.fin([[0, 0, -0.3], [0, 0.14, -0.5], [0, -0.14, -0.5]], back, sway);
