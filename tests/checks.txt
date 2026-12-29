@@ -408,6 +408,22 @@ the animals' solid shapes lie on the animals as drawn
 flown into, a longneck ends the flight; flown over, it does not
 finding what is solid near the aircraft takes well under a millisecond
 no page errors with the trees and animals solid
+every challenge's course is given in its island's own frame and moves with it
+the skimmer's line runs over water all the way, along the reef
+a spot landing is judged by the line, the softness and the straightness, and no medal comes without the line
+a crash after a good touchdown scores nothing, and says what it would have been worth
+the gate run is against the clock, and a missed gate costs seconds but does not end it
+the skimmer counts metres along the line, more the lower, whatever the speed, and a wheel in the water costs
+the board keeps the ten best with the computer pilots among them, marked, and they count as nobody
+a name is one line of at most twelve characters, as typed, and a name not given yet is filled in
+the board tells the first try of a challenge from the rest
+an exported board comes in again with nothing lost and nothing twice, and a damaged or newer one is left alone
+a worse player, a clumsy, an ordinary and a good one score in that order: below bronze to bronze, bronze to silver, gold
+the computer pilots on the board flew what it says they flew
+the same flight scores the same at 30, 60 and 144 frames a second
+a challenge leaves the save exactly as it was, however it is left: done, again, crashed, or the page closed in the middle of it
+from the pause menu in mid-flight a challenge gives the flight back as it was
+no page errors in the challenges
 free flying is the game as it opens, with every aircraft to pick on a new save
 the version is in sight in a phone's menu and in flight
 every ordinary island and the big islands are places to start, and no hidden strip is named

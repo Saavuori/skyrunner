@@ -1670,6 +1670,13 @@ Each wheel throws up a soft puff as it meets the ground, more the harder it come
 dirt, sand, black sand, rock, salt, ash, snow, or spray in the rain. All of it is one draw (`render/dust.js`). A float or a hull that meets the water throws up white with a ring from each float, and each float draws its own line on the water, which stays
 longer than the wake; the wake is as long in time at any speed. Lakes show wakes, lines and rings now, as the sea did. A wheeled aircraft that ditches leaves rings.
 
+## Challenges and a scoreboard (version 98)
+
+- Three short challenges, from the start menu and the pause menu: a spot landing on Stillwater's sandbank, a gate run down Hacklestone's canyon to the sea, and a sea skimmer along Stillwater's reef. Points to 1000, bronze, silver and gold; a result card with one button to try again.
+- A scoreboard on this device with computer pilots to beat, marked as such. No network.
+- Fixed conditions for each, scored in the 240 Hz steps; a challenge plays on a copy of the save, so nothing in it touches progress.
+- Next: records that count by themselves in free flying (longest low flight, shortest landing and take-off, water skiing).
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

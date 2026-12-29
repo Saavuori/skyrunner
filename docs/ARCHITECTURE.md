@@ -236,6 +236,21 @@ With `FREE` false nothing below runs. With it true:
   (`guideTo`) and *Start from here*; `#mapOver` starts from the other side of the ocean.
 - **Texts** differ where they would name something that isn't there; in `index.html`, `.full-only` and `.free-only`.
 
+## Challenges
+
+`data/challenges.js` holds the three courses as plain data, each place in its island's own frame. `challenges.js` has the
+rules, pure, fed one sample per physics step (`resolve()` puts a course where its island is; `makeRun()` scores it).
+`run.js` flies one: `progress.js` `practice(true)` swaps the live save for a copy and makes `persist()` a no-op, so nothing
+reaches the slot however the challenge is left; from the pause menu it also snapshots the flight (`st`, weather, clock,
+frame, track) and puts it back. `tick.js` calls `challengeStep` after each step and skips discovery, arrival and messages;
+`game.js` sends a crash to the challenge's card. `main.js` `groundWait` holds the start until the island and everything
+round it is drawn (`EL.want` in `world/epicland.js` makes the island ready from the list). `render/course.js` draws the line,
+gates and floats (a draw or two each), `ui/challenges.js` the cards (`#pChal`) and the line in flight.
+
+The scoreboard (`board.js`) is a record of its own, `skyrunner-v2-board` `{ version, name, told, entries }`, apart from the
+save slots (`BOARD_VERSION`, `BOARD_MIGRATE`), behind `read()` and `add()`. `data/rivals.js` are the computer pilots' figures,
+flown by `tests/pilots.js`. Export and import of a save carry the board; import adds to it.
+
 ## Save
 
 `save.js` and `progress.js`. In `localStorage`:

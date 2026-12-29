@@ -37,7 +37,7 @@ node tests/perf.js                   # real-time frame and GPU times, draw calls
 **Which tests a change needs.** While working, only the sections of what you change; what has passed is not run again until something it tests changes. The full suite once before a merge, on what will be merged, and not again after it.
 - Documents alone: none.
 - Pictures and looks (`src/render/`, shaders, assets, style): `scenery,cover,balanced,webgpu,cameras`, and shots of the scenes that changed (`steady.js` for trees, `perf.js` for speed).
-- Flight (flight model, aircraft, upgrades, weather): `flight,islands,controls,sea,solids,free`.
+- Flight (flight model, aircraft, upgrades, weather): `flight,islands,controls,sea,solids,challenges,free`.
 - World (`src/world/`, island and geography data): `content,world,planet,stream,settlements,epic,sights,solids`.
 - Menus, saves, the full game: `saves,menu,hub,deliveries,bases,map,phone,free`.
 - The aircraft models or `src/plane/`: `aircraft,nomodels`.
