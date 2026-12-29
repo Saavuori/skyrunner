@@ -20,7 +20,7 @@ async function wildlifeTest(check) {
     }
     for (const share of [1, 0.55]) {
         const w = makeHerds(D, C, art, { share, seed: D.seed + 77, herds: mine });
-        const bad = w.herds.filter((h, i) => h.all.length !== Math.round(mine[i].n * share) || h.all.some(a => deep(a) > 1.4 || C.ground(a.x, a.z) < 1)).map(h => h.id + " " + h.q.haunts[0]);
+        const bad = w.herds.filter((h, i) => h.all.length !== Math.round(mine[i].n * share) || h.all.some(a => deep(a) > 0.7 || C.ground(a.x, a.z) < 1)).map(h => h.id + " " + h.q.haunts[0]);
         const n = w.agents.length, t0 = performance.now();
         for (let i = 0; i < 1200; i++) w.step(0.05, null, null);
         check(`every herd of Veilcrown is placed, on land or in the shallows, at share ${share}`, !bad.length && n >= 300 * share && w.agents.every(a => deep(a) < 2.8), bad.join(", ") || `${n} animals in ${w.herds.length} herds, ${((performance.now() - t0) / 1200).toFixed(2)} ms a step`);

@@ -511,7 +511,7 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **The hoofed ones of Veilcrown** (`stag`, `buffalo` in `data/creatures.js`; art: `creature_def_stag.py`, `creature_def_buffalo.py`, the clips they share in
   `creature_mammal.py`) are species like the others, with numbers of their own: `scale` (× the art's size) and `step` (× the clips' rate: the great ones step slower;
   the herd's way goes `scale × step` as fast, so feet still do not slide), `leash` (a fleeing herd swings round to stay near its haunt; a herd in the list may give its
-  own), `wade` and `over`, `pales` (the coat of an ordinary one and of a herd that says `pale`; `size` in a herd list makes a giant, `stay` keeps it there). A haunt
+  own), `over` (the deepest it runs across), `pale` (the colour of the rare one a herd list marks `pale`; `size` in a herd list makes a giant, `stay` keeps it there). A haunt
   with `do: "wallow"` puts them in the water; one that says `plain` has no bush in flower round it (`world/epicgen.js`). Running and wading throw dust and spray
   (`HERD_DUST`, drawn by `render/dust.js`).
 - **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the

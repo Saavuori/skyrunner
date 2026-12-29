@@ -931,7 +931,7 @@ export function validateContent(C = CONTENT) {
             for (const [i, b] of (I.bare || []).entries()) { pt(`${w}.bare[${i}]`, b); num(`${w}.bare[${i}].r`, b[2], 2, 300); }
             // the great animals: their haunts, the trails between them, and the herds
             const haunts = I.haunts || {}, K = C.creatures;
-            for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
+            for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim", "wallow"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
             for (const [i, t] of (I.trails || []).entries()) { if (typeof t[0] !== "string" || typeof t[t.length - 1] !== "string") bad(`${w}.trails[${i}]`, "runs from a haunt to a haunt"); t.forEach((p, j) => { if (typeof p === "string") { if (!haunts[p]) bad(`${w}.trails[${i}][${j}]`, `${p} is not a haunt`); } else pt(`${w}.trails[${i}][${j}]`, p); }); }
             for (const [i, h] of (I.herds || []).entries()) {
                 const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);

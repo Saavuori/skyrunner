@@ -30,9 +30,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
 
     // ---------- the ground ----------
     // can an animal stand at (x, z)? Not in water deeper than `wade`, nor on ground steeper than about 30°
-    const WADE = 0.7;
-    // (some go in deeper: the herd being moved says how deep, data/creatures.js wade)
-    let wade = WADE, over = 2.4;      // (over: the deepest a walker finds its way across)
+    const wade = 0.7;
+    let over = 2.4;      // (over: the deepest a walker finds its way across)
     function ground(x, z) { const h = C.ground(x, z), w = C.water(x, z); return { h, deep: w === null ? 0 : w - h }; }
     function standable(x, z, deep = wade) { const g = ground(x, z); if (g.deep > deep || g.h < 1) return false; const e = 4, a = C.ground(x + e, z) - C.ground(x - e, z), b = C.ground(x, z + e) - C.ground(x, z - e); return a * a + b * b < (2 * e * 0.58) ** 2; }
     const clearLine = (x, z, hd, len) => { for (let d = 25; d <= len; d += 25) if (!standable(x + Math.sin(hd) * d, z + Math.cos(hd) * d, over)) return d - 25; return len; };
@@ -41,10 +40,10 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     function shoreOf(id) {
         if (shores.has(id)) return shores.get(id);
         const H = haunt(id), out = [];
-        // (where they stand in the water: places 0.15 to 1.1 m deep)
+        // (where they stand in the water: places 0.15 to 0.65 m deep)
         if (H.do === "wallow") for (let i = 0; i < 900 && out.length < 40; i++) {
             const a = R() * TAU, d = Math.sqrt(R()) * H.r * 1.2, x = H.at[0] + Math.cos(a) * d, z = H.at[1] + Math.sin(a) * d, g = ground(x, z);
-            if (g.deep > 0.15 && standable(x, z, 1.1) && out.every(o => Math.hypot(o.x - x, o.z - z) > 6)) out.push({ x, z, hd: null });
+            if (g.deep > 0.15 && standable(x, z, 0.65) && out.every(o => Math.hypot(o.x - x, o.z - z) > 6)) out.push({ x, z, hd: null });
         }
         else
         for (let i = 0; i < 500 && out.length < 26; i++) {
@@ -196,7 +195,6 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     }
     const place = id => { const h = hx(id), d = haunt(id).do; return { ...h, wet: d === "wallow", shore: d === "drink" || d === "wallow" ? shoreOf(id) : null }; };
     function makeHerd(q) {
-        wade = SPECIES[q.species].wade ?? WADE;
         const n = Math.max(q.least || 1, Math.round(q.n * share)), H = { q, id: q.species, all: [], at: q.haunts[0], here: place(q.haunts[0]), state: "rest", t: 0, rest: lerp(SPECIES[q.species].rest, R()), route: null, x: 0, z: 0, v: 0, hd: 0, stay: !!q.stay, alarm: 0, looked: -99 };
         H.x = H.here.x; H.z = H.here.z;
         for (let i = 0; i < n; i++) { const a = animal(q.species, H, H.x, H.z), s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = { x: s.x, z: s.z }; if (s.hd !== null) a.hd = s.hd; a.goal = null; a.lead = i === 0; footing(a, true); a.y = a.foot.h; stand(a, 1); setClip(a, R() < 0.6 ? "graze" : "idle"); a.fade = 1; a.last = null; }
@@ -470,7 +468,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     };
     function stepHerd(H, dt, P) {
         // (W.foot: where someone is on foot, { x, z }, or null)
-        wade = SPECIES[H.id]?.wade ?? WADE; over = H.state === "flee" ? SPECIES[H.id]?.over ?? 2.4 : 2.4;
+        over = H.state === "flee" ? SPECIES[H.id]?.over ?? 2.4 : 2.4;
         if (H.lizard) lizards.step(H, P, W.foot, dt); else if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
         else {
             mind(H, P, dt);

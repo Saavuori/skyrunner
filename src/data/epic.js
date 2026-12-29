@@ -191,7 +191,7 @@ export const ISLES = [
             { x: -1300, z: -1500, y: 820, r: 900, h: 80, n: 36, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
             { x: 1400, z: -2350, y: 900, r: 800, h: 80, n: 30, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
         ],
-        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[-3628, 440, 60], [-3640, -320, 95], [-3645, -640, 85], [1475, -498, 150], [760, 700, 46], [100, -1250, 150], [905, 2525, 98], [-3500, 1100, 170], [-1900, 2505, 16], [60, -330, 118]], groves: [[330, 1010, 330, 0.2], [100, -1250, 330, 0.24], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
+        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[-3628, 440, 60], [-3640, -320, 85], [-3645, -640, 85], [1475, -498, 150], [760, 700, 46], [100, -1250, 150], [905, 2525, 98], [-3500, 1100, 170], [-1900, 2505, 16], [60, -330, 118]], groves: [[330, 1010, 330, 0.2], [100, -1250, 330, 0.24], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
         // the hidden things, in the order their hints come. at: [x, z] (and y, or the ground's); how each is found:
         //   gate  flown through: { hdg: the way through, w: half its width, y: [lowest, highest] } at `at`
         //   near  within r m, no more than agl m over the ground there (night: only after dark)
@@ -225,14 +225,14 @@ export const ISLES = [
             shallows: { at: [820, 420], r: 200, do: "drink" }, riverbank: { at: [-3557, 976], r: 20, do: "rest" }, blackrocks: { at: [-3735, 797], r: 20, do: "rest" }, dryslope: { at: [-3586, 760], r: 26, do: "rest" },
             // where the crown stags graze and the mere buffalo stand: beside Landfall's strip and under both its climb-outs, then round the lake
             // the two great pale stags: by the river mouth, under the way in from the sea, and in the shallows of the lake
-            crown_mouth: { at: [-3600, 1060], r: 14, do: "graze", plain: true }, crown_mere: { at: [952, 10], r: 14, do: "wallow", plain: true },
+            crown_mouth: { at: [-3600, 1060], r: 20, do: "graze", plain: true }, crown_mere: { at: [952, 10], r: 20, do: "wallow", plain: true },
             strip_end: { at: [-3535, 735], r: 55, do: "graze", plain: true }, shore_flat: { at: [-3665, 640], r: 45, do: "graze", plain: true },
             south_flat: { at: [-3520, 1140], r: 60, do: "graze", plain: true }, south_meadow: { at: [-3535, 1300], r: 70, do: "graze", plain: true },
             north_glade: { at: [-3640, -320], r: 70, do: "graze", plain: true }, north_far: { at: [-3645, -640], r: 60, do: "graze", plain: true },
             strip_side: { at: [-3628, 440], r: 40, do: "graze", plain: true },
             // on the floor of the gorge, the way in from the sea: beside Veil Run and the Cleft
-            run_low: { at: [-2872, 676], r: 18, do: "drink", plain: true }, run_mid: { at: [-2640, 802], r: 18, do: "drink", plain: true }, run_high: { at: [-2205, 735], r: 18, do: "drink", plain: true },
-            run_pool: { at: [-1956, 540], r: 22, do: "drink", plain: true }, run_bend: { at: [-2069, 610], r: 22, do: "drink", plain: true }, cleft_bank: { at: [-1062, 300], r: 18, do: "drink", plain: true },
+            run_low: { at: [-2872, 676], r: 20, do: "drink", plain: true }, run_mid: { at: [-2640, 802], r: 20, do: "drink", plain: true }, run_high: { at: [-2205, 735], r: 20, do: "drink", plain: true },
+            run_pool: { at: [-1956, 540], r: 22, do: "drink", plain: true }, run_bend: { at: [-2069, 610], r: 22, do: "drink", plain: true }, cleft_bank: { at: [-1062, 300], r: 20, do: "drink", plain: true },
             mouth_north: { at: [-3640, 915], r: 40, do: "drink", plain: true }, mouth_south: { at: [-3655, 1035], r: 40, do: "drink", plain: true },
             mere_meadow: { at: [1330, -90], r: 110, do: "graze", plain: true }, mere_meadow2: { at: [1600, -80], r: 90, do: "graze", plain: true }, mere_south: { at: [1360, 640], r: 90, do: "graze", plain: true }, mere_east: { at: [1185, 330], r: 80, do: "drink", plain: true },
             mere_shallows: { at: [950, -120], r: 80, do: "wallow", plain: true }, mere_shallows2: { at: [940, 100], r: 80, do: "wallow", plain: true }, mere_west: { at: [-560, -250], r: 100, do: "wallow", plain: true }, west_meadow: { at: [-760, -420], r: 100, do: "graze", plain: true },
