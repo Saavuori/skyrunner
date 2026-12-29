@@ -4191,7 +4191,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("webgpu")) {
     // the whole game, islands and all, on a page of its own
     {
-        const gerr = [], gp = await browser.newPage({ viewport: { width: 480, height: 270 } });
+        const gerr = [], gp = await browser.newPage({ viewport: { width: 480, height: 270 } }), order = [];
+        gp.on("request", r => { const m = /\/assets\/([^?]+)/.exec(r.url()); if (m) order.push("ask " + m[1]); }); gp.on("requestfinished", r => { const m = /\/assets\/([^?]+)/.exec(r.url()); if (m) order.push("got " + m[1]); });
         gp.on("pageerror", e => gerr.push(e.message));
         gp.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
@@ -4208,6 +4209,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let i = 0; i < 1500 && quiet < 5; i++) { window.__raf(performance.now() + i * 16); await new Promise(ok => setTimeout(ok, 20)); quiet = PIPES.pending ? 0 : quiet + 1; }
                 return !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend;
             });
+            // (what the menu waits for: over an ordinary line it took 17 s among all the scenery)
+            { const other = order.findIndex(q => /^ask (?!manifest|aircraft\/runner)/.test(q)), got = order.indexOf("got aircraft/runner.glb"); check("the aircraft comes before the scenery, and the menu with it", got >= 0 && other > got, `${order.slice(0, Math.max(6, other + 1)).join(", ").slice(0, 400)}`); }
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);

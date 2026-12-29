@@ -1623,6 +1623,8 @@ forest take a quarter less. A new island's relief and its waters are made beside
 the first look at an island no longer stops the picture for a second and more. Islands further off are made ready while you are parked or in a menu. *Low* needs half the graphics card's time over a forest, and on every setting only
 the grass in front of you is drawn. Pictures that were on the card several times are there once.
 
+**The menu in seconds over an ordinary line** (version 90, 29 December 2026). Your aircraft is fetched before the scenery and no longer waits in line behind it: over 50 Mbit/s the menu is there after about 3 to 6 seconds, before 18.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

@@ -128,6 +128,9 @@ flight to an island not seen before. Low over the forest on Ultra, the script's 
 On Ultra it took 14 to 17 s from opening the page to the menu, the main thread busy for 11 to 15 of them, and the pictures then went to the graphics card in blocks of up to 5 s. Now the menu is there in
 3.6 to 5.5 s (Low: 4) and the longest block after it is 0.3 to 0.7 s. From this computer's own disk: a slow line adds its time.
 
+- **Time it over a line, not only from the disk.** Over 50 Mbit/s the menu came after 17.7 s whatever was done to the rest: it waits for the aircraft's model (1.4 MB), which stood in line with five hundred files of
+  scenery until its 15 s were up. `loadFirst` (`assets.js`) lets what the menu waits for come alone; then the others: 5.6 s from the same test server, 3.2 over HTTP/2 as the site serves it. And the page asks for all
+  the code at once (`modulepreload`, from the list in `sw.js`) and not file by file: 0.1 to 0.2 s at 40 ms a round.
 - **Never go through a picture's pixels on the main thread.** Reading, unpacking and summing up are jobs in `render/pixelwork.js`, done in workers (`render/pixels.js pix`). A picture is unpacked from its file
   (`createImageBitmap` of the blob); from an `<img>` it is unpacked on the main thread, whoever asks.
 - **Each picture once.** 213 of the 525 pictures in the model files are the same bytes as another's, and the big scans were on the card fourteen times over, six different ones: `oneOfEach` in `assets.js` and

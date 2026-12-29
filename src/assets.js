@@ -33,8 +33,12 @@ export const whenAsset = async id => { await parsed; return want.get(id) || null
 // the same, but a background file is fetched now rather than in its turn: for what the player needs next (the
 // aircraft just picked in the hangar)
 export const wantAsset = async id => { await parsed; if (starter) starter(id); return want.get(id) || null; };
+// What the menu waits for comes first and alone: among five hundred files of scenery the aircraft's model took its 15 s and more to come over an ordinary
+// line, and the menu waited out its time. The others start when these are in (or after FIRST_MS). Say which before loadAssets
+let first = new Set(), openGate; const gate = new Promise(ok => openGate = ok), FIRST_MS = 8000;
+export const loadFirst = ids => { first = new Set(ids); };
 // a file's address, for what reads it by itself (render/pixels.js), or null if it isn't listed
-export const assetUrl = async id => { await parsed; return urls.get(id) || null; };
+export const assetUrl = async id => { await parsed; await gate; return urls.get(id) || null; };
 // is id in the manifest at all (once it has been read)
 export const listedAsset = async id => { await parsed; return want.has(id); };
 
@@ -115,7 +119,7 @@ async function loadAll(onProgress) {
         const r = await fetchOk(MANIFEST);
         man = await r.json();
         if (!man || !Array.isArray(man.assets)) throw new Error("no assets list");
-    } catch (e) { console.warn(`assets: no manifest at ${MANIFEST} (${e.message}): the game uses its own models`); parsedOk(); return loading; }
+    } catch (e) { console.warn(`assets: no manifest at ${MANIFEST} (${e.message}): the game uses its own models`); openGate(); parsedOk(); return loading; }
     loading.manifest = { url: MANIFEST, version: man.version, n: man.assets.length };
     const base = new URL(MANIFEST, location.href);
     const list = man.assets.filter(a => a && a.id && a.path);
@@ -129,7 +133,9 @@ async function loadAll(onProgress) {
             loading.failed.push(a.id); got.set(a.id, null); ok(null);
         });
     })));
-    const start = a => { const go = begin.get(a.id); if (go) { begin.delete(a.id); go(); } return want.get(a.id); };
+    const start = a => { const go = begin.get(a.id); if (go) { begin.delete(a.id); if (first.has(a.id) || must.has(a.id)) go(); else gate.then(go); } return want.get(a.id); };
+    const must = new Set(list.filter(a => a.required).map(a => a.id)), head = list.filter(a => first.has(a.id));
+    Promise.all(head.map(start)).then(openGate); setTimeout(openGate, FIRST_MS);
     starter = id => start({ id });
     parsedOk();
     const required = list.filter(a => a.required);
