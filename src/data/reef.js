@@ -13,7 +13,8 @@ export const CLEAR = { absorb: [0.21, 0.068, 0.04], scatter: [0.003, 0.072, 0.16
 // least of it that counts; band: the depths (m) between which it grows (in full from [1] to [2]); grass likewise.
 export const FLOOR = {
     sand: [0.54, 0.49, 0.38], wet: [0.34, 0.27, 0.17], patch: [0.31, 0.29, 0.21],
-    coral: [[0.2, 0.115, 0.028], [0.085, 0.045, 0.02], [0.095, 0.048, 0.095], [0.055, 0.08, 0.026], [0.22, 0.085, 0.045]],
+    // (ochre, brown, violet, olive, rust, cream)
+    coral: [[0.33, 0.175, 0.032], [0.11, 0.055, 0.022], [0.14, 0.065, 0.17], [0.09, 0.11, 0.03], [0.27, 0.075, 0.028], [0.46, 0.36, 0.17]],
     rubble: [0.23, 0.19, 0.13], grass: [0.028, 0.07, 0.024],
     heads: { sizes: [241, 89], wander: 1153, from: 0.53, to: 0.59, band: [0.6, 1.0, 3.5, 4.4] },
     grassAt: { size: 577, from: 0.58, to: 0.68, band: [1.6, 2.4, 4.5, 5.6] },

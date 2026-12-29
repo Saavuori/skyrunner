@@ -3,7 +3,7 @@
 // rocks (world/epicground.js), the coral on it (world/reefheads.js) and what swims there (underWater). Over those islands the
 // sea itself (render/sea.js) is glass: it adds the sky it mirrors, its glitter and its foam, and nothing else.
 import * as THREE from "three";
-import { abs, clamp, cameraPosition, dot, exp, float, floor as floorN, fract, length, luminance, max, min, mix, pow, sin, smoothstep, sqrt, texture, vec2, vec3, vec4, uv } from "three/tsl";
+import { abs, atan, int, ivec2, textureLoad, clamp, cameraPosition, dot, exp, float, floor as floorN, fract, length, luminance, max, min, mix, pow, sin, smoothstep, sqrt, texture, vec2, vec3, vec4, uv } from "three/tsl";
 import { uniform, uniformArray } from "./uniforms.js";
 import { CLEAR, FLOOR, ROCK } from "../data/reef.js";
 import { lightU } from "./sky.js";
@@ -39,11 +39,30 @@ export function clearColour(albedo, d, light) {
     return albedo.mul(light).mul(exp(V3(CLEAR.absorb).mul(path).negate())).add(V3(CLEAR.scatter).mul(exp(path.mul(-CLEAR.build)).oneMinus()).mul(luminance(light).div(2.4)));
 }
 
+// The floor under water is lit from all round by what the water scatters, so a shadow falling on it (a rock's, the
+// aircraft's) is turquoise-dark and no black or violet mat, and its edge wavers with the waves. For a material drawn under
+// water: (colour: its albedo) emissiveNode and where its shadow is looked up
+export function sunkLight(m, albedo, W) {
+    const sunk = smoothstep(0, 1.6, W.y.negate()), t = seaU.uTime;
+    m.emissiveNode = albedo.mul(sunk).mul(luminance(lightU.uFlat)).mul(0.13);
+    const w = texture(noiseTex, W.xz.div(61).add(vec2(t.mul(0.017), t.mul(0.011)))).rg, w2 = texture(noiseTex, W.xz.div(17).sub(vec2(t.mul(0.023), t.mul(-0.019)))).gr;
+    const off = w.sub(0.5).mul(5).add(w2.sub(0.5).mul(2.2)).mul(sunk).mul(W.y.negate().mul(0.12).add(0.7));
+    m.receivedShadowPositionNode = W.add(vec3(off.x, 0, off.y));
+}
+
+// the white water that runs up a rock's foot and drops again (so the sea meets no rock in a clean cut): 0..1 at world W
+export function washUp(y, W) {
+    const t = seaU.uTime, n = texture(noiseTex, W.xz.div(31)).r, f = texture(noiseTex, vec2(W.x.add(W.z), W.y.mul(2.6).sub(t.mul(0.7))).div(9.7)).g;
+    const top = sin(t.mul(1.25).add(n.mul(9))).mul(0.3).add(0.5).add(n.sub(0.5).mul(0.9));
+    return ss(top.add(0.25), top.sub(0.35), y).mul(ss(-0.7, -0.2, y)).mul(ss(0.34, 0.6, f.add(ss(top, -0.1, y).mul(0.2)))).mul(0.8);
+}
+
 // ---------- the floor ----------
 // The albedo of a warm island's bed at Q (the island's own metres), d deep: rippled sand with patches, coral where
 // world/reefmask.js says (the same sums), sea grass, rubble on the outer flat. R: the island's `reef` data, or null (sand and
 // patches alone). Returns { albedo, bump }.
 export function floorPaint(R, Q, d, W, simple = false) {
+    const shut = mix(float(0.55), float(1), smoothstep(-3, 9, rockAt(W.xz).d));
     const dist = length(cameraPosition.sub(W)), t = seaU.uTime;
     const n = (k, o = 0) => texture(noiseTex, Q.div(k).add(o));
     // (the water's surface bends what one sees: the pattern wavers, more the deeper)
@@ -82,21 +101,24 @@ export function floorPaint(R, Q, d, W, simple = false) {
         // a halo of bare pale sand round each garden, as the grazing fish leave
         c = mix(c, V3(FLOOR.sand).mul(1.12), ss(H.from - 0.07, H.from - 0.01, ragged).mul(coral.oneMinus()).mul(deep).mul(0.6));
         // the coral's own colours, from patch to patch, lumpy with light and shade
-        const pick = at(139, 0.19), pick2 = simple ? a11 : at(53, 0.53, true), lump = simple ? a3 : at(17, 0.11);
-        let k = mix(V3(FLOOR.coral[0]), V3(FLOOR.coral[1]), ss(0.42, 0.52, pick.r));
-        k = mix(k, V3(FLOOR.coral[2]), ss(0.56, 0.62, pick.g));
-        k = mix(k, V3(FLOOR.coral[3]), ss(0.58, 0.64, pick2.r));
-        k = mix(k, V3(FLOOR.coral[4]), ss(0.63, 0.68, pick2.g));
-        k = k.mul(ss(0.25, 0.75, lump.r.add(a3.g.sub(0.5).mul(0.6))).mul(1.3).add(0.35));
-        // (gaps of sand and rubble within a garden)
-        const gaps = ss(0.56, 0.68, pick2.r.add(lump.g.sub(0.5).mul(0.5)));
-        c = mix(c, k, coral.mul(gaps.mul(-0.55).add(1)));
+        const pick = at(71, 0.19), pick2 = simple ? a11 : at(37, 0.53, true), lump = simple ? a3 : at(17, 0.11), knob = simple ? a3 : at(29, 0.71, true);
+        let k = mix(V3(FLOOR.coral[0]), V3(FLOOR.coral[1]), ss(0.47, 0.55, pick.r));
+        k = mix(k, V3(FLOOR.coral[2]), ss(0.55, 0.6, pick.g));
+        k = mix(k, V3(FLOOR.coral[3]), ss(0.57, 0.62, pick2.r));
+        k = mix(k, V3(FLOOR.coral[4]), ss(0.57, 0.62, pick2.g));
+        k = mix(k, V3(FLOOR.coral[5]), ss(0.6, 0.66, knob.r));
+        // (each head its own mound: light on its top, dark in the clefts round it)
+        const dome = lump.r.add(knob.g.sub(0.5).mul(0.7)), round = ss(0.3, 0.72, dome);
+        k = k.mul(round.mul(1.25).add(0.4)).add(V3(FLOOR.coral[5]).mul(ss(0.6, 0.8, dome).mul(0.3)));
+        // (clumps, with lanes and pockets of sand between them)
+        const gaps = ss(0.47, 0.6, knob.g.add(lump.g.sub(0.5).mul(0.5)));
+        c = mix(c, k, coral.mul(gaps.mul(-0.85).add(1)));
         // rubble strewn on the outer flat and round the gardens
         const rub = ss(0.66, 0.72, (simple ? a3 : at(11, 0.83, true)).r.add(a11.r.sub(0.5).mul(0.3))).mul(ss(H.from - 0.16, H.from, v).mul(0.8).add(ss(1.9, 1.1, d).mul(0.35))).mul(ss(0.4, 0.8, d)).mul(open);
         c = mix(c, V3(FLOOR.rubble).mul(lump.g.add(0.4)), rub.mul(coral.oneMinus()));
         bump = bump.mul(coral.oneMinus()).add(vec3(lump.r.sub(0.5), 0, lump.g.sub(0.5)).mul(coral.mul(2.2).mul(ss(200, 40, dist))));
     }
-    return { albedo: c, bump };
+    return { albedo: c.mul(shut), bump };
 }
 
 // ---------- the glass: where the sea shows the floor ----------
@@ -116,6 +138,39 @@ export function glassAt(p) {
     return { g, out };
 }
 
+// ---------- the reef's edge ----------
+// The swell breaks all round an atoll's outer reef, seen from afar as a white frame to its lagoon: for the nearest island
+// drawn that is one (its relief starts with "atoll"), how far out the reef stands along EDGE bearings, found from the ground
+const EDGE = 128, E = Array.from({ length: EDGE / 4 }, () => new THREE.Vector4()), edgeU = uniformArray(E), edgeAt = uniform(new THREE.Vector4());
+const edges = new Map(); let ringed = null;
+function edgeOf(isle) {
+    let r = edges.get(isle.key);
+    if (r) return r;
+    r = new Float32Array(EDGE);
+    for (let i = 0; i < EDGE; i++) {
+        const a = i / EDGE * Math.PI * 2, x = Math.sin(a), z = -Math.cos(a);
+        let d = isle.D.R; while (d > isle.D.R * 0.4 && isle.C.ground(x * d, z * d) < -1.6) d -= 12;
+        r[i] = d;
+    }
+    edges.set(isle.key, r);
+    return r;
+}
+export function seaReef(isle) {
+    if (ringed === isle) return;
+    ringed = isle;
+    if (!isle || isle.D.relief[0].op !== "atoll") { edgeAt.value.set(0, 0, 0, 0); return; }
+    const r = edgeOf(isle);
+    for (let i = 0; i < EDGE; i++) E[i >> 2].setComponent(i & 3, r[i]);
+    edgeAt.value.set(isle.X, isle.Z, 1, 0);
+}
+// at world p: s, how far outward of the reef's edge (m); out, the way outward; b, the bearing (turns); on
+export function reefEdge(p) {
+    const q = p.sub(edgeAt.xy), r = length(q), b = fract(atan(q.x, q.y.negate()).div(Math.PI * 2)), i = b.mul(EDGE);
+    const at = k => edgeU.element(int(k.div(4).floor())).element(int(k.mod(4)));
+    const i0 = floorN(i), edge = mix(at(i0), at(i0.add(1).mod(EDGE)), fract(i));
+    return { s: r.sub(edge), out: q.div(max(r, 1)), b, on: edgeAt.z };
+}
+
 // ---------- the rocks' map ----------
 // round the nearest island with rocks in its water: a picture seen from above, red: how far from a waterline (m), green and
 // blue: which way is out from it
@@ -126,7 +181,7 @@ tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
 export const rockU = { at: uniform(new THREE.Vector4(0, 0, 1, 0)) };
 const maps = new Map(); let shown = null;
 const full = new THREE.DataTexture(blank(), N, N, THREE.RGBAFormat, THREE.HalfFloatType);
-full.magFilter = full.minFilter = THREE.LinearFilter; full.generateMipmaps = false;
+full.magFilter = full.minFilter = THREE.NearestFilter; full.generateMipmaps = false;   // (read by its texels: no sampler)
 function mapOf(isle) {
     let data = maps.get(isle.key);
     if (data !== undefined) return data;
@@ -160,7 +215,10 @@ export function seaRocks(isle) {
 }
 // at world p: d (m, ROCK.reach where there is none), out (the way out from the rock). Read at level 0: in any stage
 export function rockAt(p) {
-    const u = p.sub(rockU.at.xy).div(rockU.at.z).add(0.5), m = texture(full, u).level(0);
+    const u = p.sub(rockU.at.xy).div(rockU.at.z).add(0.5);
+    // (read by its texels, four and mixed by hand: a ground's shader has no sampler to spare)
+    const q = clamp(u.mul(N).sub(0.5), 0, N - 1.001), i = ivec2(floorN(q)), f = fract(q), read = (x, y) => textureLoad(full, i.add(ivec2(x, y)));
+    const m = mix(mix(read(0, 0), read(1, 0), f.x), mix(read(0, 1), read(1, 1), f.x), f.y);
     const on = rockU.at.w.mul(u.x.greaterThan(0).and(u.x.lessThan(1)).and(u.y.greaterThan(0)).and(u.y.lessThan(1)).select(float(1), float(0)));
     return { d: mix(float(ROCK.reach), m.r, on), out: m.gb };
 }

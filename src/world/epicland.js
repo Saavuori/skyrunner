@@ -4,7 +4,7 @@ import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
-import { floorPaint, underWater, seaGlass, seaRocks } from "../render/clearwater.js";
+import { floorPaint, underWater, sunkLight, washUp, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
 import { reefFrame, reefInfo } from "./reefheads.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
@@ -213,6 +213,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     // a rock's foot in the sea: dark and wet as far as the water reaches
     const wetRock = solid ? smoothstep(1.5, 0.35, y.add(mid.sub(0.5).mul(0.9))) : float(0);
     if (solid) c = c.mul(mix(vec3(1), vec3(0.36, 0.38, 0.36), wetRock));
+    if (solid && U.warm) c = mix(c, vec3(0.75, 0.78, 0.78), washUp(y, W));
     // ----- the scans: each surface's own light and dark, its stones and blades, over the colours above
     const pBump = lib ? property("vec3", "epicBump") : null;
     if (lib) {
@@ -252,6 +253,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(F ? normalize(mix(bent, normalize(N.add(F.bump)), sunk)) : bent, 0)).xyz);
     }
     m.afterLight = U.warm ? c => underWater(c, W, { caustics: !!lib }) : c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
+    if (U.warm) sunkLight(m, m.colorNode.rgb, W);
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
     m.userData.epic = true;
@@ -264,6 +266,7 @@ function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
     m.afterLight = U.warm ? c => underWater(c, positionWorld) : c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    if (U.warm) sunkLight(m, n.color.rgb, positionWorld);
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
 }
@@ -583,7 +586,7 @@ export function epicFrame(cam, t, dt, quiet = false) {
     unshow();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
-    if (!atHome() || LEFT_OUT()) { seaGlass([]); seaRocks(null); reefFrame(null, cam); return; }
+    if (!atHome() || LEFT_OUT()) { seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); return; }
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
@@ -611,7 +614,7 @@ export function epicFrame(cam, t, dt, quiet = false) {
     }
     // the sea over the warm islands whose floors are drawn is glass, and knows their rocks (render/clearwater.js)
     const wet = [...EL.views.values()].filter(V => V.U.warm && V.drawn.size && V.group.visible).sort((a, b) => a.near - b.near);
-    seaGlass(wet.map(V => V.isle)); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null);
+    seaGlass(wet.map(V => V.isle)); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null); seaReef(wet.length ? wet[0].isle : null);
     reefFrame(wet.length && wet[0].near < 500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
     if (next && ![...EL.views.values()].some(V => V.wait || !V.far)) makeView(next[1]).early = true;
     if (quiet) warm();

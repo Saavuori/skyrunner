@@ -12,7 +12,7 @@ import { noiseTex } from "../render/sea.js";
 import { LANDS, LAND_LOD, MOUNTAIN, SURFACES } from "../data/surfaces.js";
 import { blendLayers } from "../render/surfaces.js";
 import { crowns } from "../render/crowns.js";
-import { floorPaint } from "../render/clearwater.js";
+import { floorPaint, washUp } from "../render/clearwater.js";
 
 const C3 = v => { const c = lin(v); return vec3(c.r, c.g, c.b); };
 export const landScans = look => { const K = LANDS[look]; return [...new Set([...K.rocks.map(r => r.scan), K.scree.scan, K.earth.scan, K.floor.scan, K.grass.scan])]; };
@@ -217,7 +217,7 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
             rough.assign(mix(rough, 0.5, max(mixA.y.mul(0.8), sand.mul(smoothstep(0.75, 0.1, y)))));
         }
         // a rock's foot in the sea: dark and wet as far as the water reaches
-        if (solid) { const wet = smoothstep(1.5, 0.35, y.add(n17.g.sub(0.5).mul(0.9))); albedo.mulAssign(mix(vec3(1), vec3(0.36, 0.38, 0.36), wet)); rough.assign(mix(rough, 0.28, wet)); }
+        if (solid) { const wet = smoothstep(1.5, 0.35, y.add(n17.g.sub(0.5).mul(0.9))); albedo.mulAssign(mix(vec3(1), vec3(0.36, 0.38, 0.36), wet)); rough.assign(mix(rough, 0.28, wet)); if (U.warm) albedo.assign(mix(albedo, vec3(0.75, 0.78, 0.78), washUp(y, W))); }
         const li = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, N.y)).mul(26)))), sh = mix(U.shade, float(1), li.r).mul(mix(float(0.62), float(1), li.g));
         pN.assign(normalize(N.add(bump.mul(mix(float(1), float(real ? 0.8 : 0.55), smoothstep(300, 3000, dist)))))); pR.assign(rough); pA.assign(mix(float(1), shut, rock));
         return vec4(albedo.mul(solid ? sh.max(0.4) : sh), 1);

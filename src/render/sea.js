@@ -12,7 +12,7 @@ import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon
 import { shelfAt } from "./shelf.js";
 import { SHELF } from "../data/shallows.js";
 import { SEALOOK } from "../data/graphics.js";
-import { clearColour, glassAt, rockAt } from "./clearwater.js";
+import { clearColour, glassAt, reefEdge, rockAt } from "./clearwater.js";
 import { FLOOR, ROCK } from "../data/reef.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
@@ -426,18 +426,25 @@ const seaMaterial = ({ displace, waves }) => {
     const weather = clamp(dot(rk.out, S.uWind).negate(), 0, 1), reach = heave.mul(1.6).add(5.2).add(weather.mul(2.6));
     // (torn, not a band: thick against the rock and on its weather side, holes and threads further out)
     const torn1 = texture(noiseTex, p.div(19).add(vec2(S.uTime.mul(0.011), S.uTime.mul(-0.007)))).g.mul(0.55).add(texture(noiseTex, p.div(5.3).sub(S.uTime.mul(0.019))).r.mul(0.45));
-    const foot = sstep(reach, 2, rk.d).mul(sstep(-12, -3, rk.d)).mul(sstep(0.62, 0.3, torn1.add(sstep(2.2, reach, rk.d).mul(0.3)))).mul(weather.mul(0.3).add(0.65));
+    const foot = sstep(reach, 2, rk.d).mul(sstep(-12, -3, rk.d)).mul(sstep(0.62, 0.3, torn1.add(sstep(2.2, reach, rk.d).mul(0.3)))).mul(weather.mul(0.3).add(0.5));
     let rockFoam = foot;
     if (displace) {
         const run = sstep(0.74, 0.96, fract(rk.d.div(8).add(S.uTime.mul(0.2)).add(rn.mul(2)))).mul(sstep(13, 4, rk.d)).mul(sstep(0.3, 2, rk.d)).mul(weather).mul(0.75);
         const drawn = texture(noiseTex, vec2(dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(19), dot(p, S.uWind).div(130).sub(S.uTime.mul(0.012)))).g;
         rockFoam = max(max(foot, run.mul(smoothstep(0.35, 0.6, texture(noiseTex, p.div(5.7)).g))), sstep(0.56, 0.72, drawn).mul(sstep(46, 6, rk.d)).mul(sstep(-1, 1, rk.d)).mul(lee).mul(0.55));
     }
-    const foamAll = max(max(lace(clamp(max(max(displace ? max(foam, reefFoam) : foam, line), wake), 0, 1)), displace ? caps.mul(within.mul(-0.85).add(1)).mul(glass.mul(-0.6).add(1)).mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps), lace(clamp(rockFoam, 0, 1)));
+    // the outer reef: the swell breaking along it, a white line that comes and goes, and its wash running in behind; strongest
+    // where the wind sends it, seen from far across the lagoon (never thinner than the eye can keep)
+    const E = reefEdge(pAbs), facing = clamp(dot(E.out, S.uWind).negate().mul(0.5).add(0.5), 0, 1), fat = dist.mul(0.0035);
+    const roll = texture(noiseTex, vec2(E.b.mul(23), S.uTime.mul(0.004))).r, sE = E.s.add(sin(S.uTime.mul(0.55).add(roll.mul(19))).mul(7)).add(brk2.sub(0.5).mul(14));
+    const broken = smoothstep(0.3, 0.55, texture(noiseTex, vec2(E.b.mul(61), E.s.div(160).add(S.uTime.mul(0.006)))).g.add(brk1.sub(0.5).mul(0.35)));
+    const crestE = sstep(fat.add(16), 2, abs(sE.add(4))), washE = sstep(34, 8, abs(sE.add(34))).mul(sstep(0.5, 0.72, brk1.add(brk2).mul(0.5))).mul(0.7);
+    const reefSurf = max(crestE.mul(mix(broken, float(0.85), sstep(500, 2500, dist))), washE).mul(facing.mul(0.6).add(0.4)).mul(E.on);
+    const foamAll = max(max(max(reefSurf.mul(0.95), lace(clamp(max(max(displace ? max(foam, reefFoam) : foam, line), wake), 0, 1))), displace ? caps.mul(within.mul(-0.85).add(1)).mul(glass.mul(-0.6).add(1)).mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps), lace(clamp(rockFoam, 0, 1)));
     // over a warm floor: the sky mirrored (nearly none looking down, nearly all along the water) and the sun's glitter, the
     // rest let through; under a rock's overhang, dark and still
-    const under = sstep(9, 1, rk.d), sunOn = spec.mul(0.7), aG = clamp(fres.add(sunOn).add(0.015), 0.001, 1);
-    const colG = skyHere.mul(fres).mul(under.mul(-0.75).add(1)).add(S.uSunC.mul(sunOn).mul(under.oneMinus())).div(aG);
+    const under = sstep(9, 1, rk.d), sunOn = spec.mul(0.7), mirror = fres.mul(mix(float(1), float(0.65), smoothstep(0.12, 0.55, V.y))), aG = clamp(mirror.add(sunOn).add(0.015), 0.001, 1);
+    const colG = skyHere.mul(mirror).mul(under.mul(-0.75).add(1)).add(S.uSunC.mul(sunOn).mul(under.oneMinus())).div(aG);
     const aGu = max(aG, under.mul(0.45)), colB = mix(colD, colG.mul(aG.div(aGu)), glass), aB = mix(aS, aGu, glass);
     const col2 = mix(colB, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aB, foamAll);
     // round a floating hull: darker water, and a broken line of foam

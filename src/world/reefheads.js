@@ -9,7 +9,7 @@ import { uniform } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
 import { tier } from "../render/tier.js";
 import { noiseTex, seaU } from "../render/sea.js";
-import { underWater } from "../render/clearwater.js";
+import { sunkLight, underWater } from "../render/clearwater.js";
 import { CLEAR, FLOOR, HEADS } from "../data/reef.js";
 import { dcos, dsin, gnoise, hash2, u01 } from "./dmath.js";
 import { coralAt, grassAt } from "./reefmask.js";
@@ -92,9 +92,9 @@ function tuft(seed) {
 }
 // kind: its shape, which colours it may have (of FLOOR.coral), how wide against its height, and how often among the coral
 const KINDS = [
-    { make: () => boulder(11), colours: [0, 1, 0, 3], wide: 1.5, share: 0.34 },
-    { make: () => table(23), colours: [1, 0, 1], wide: 1.6, share: 0.14 },
-    { make: () => branching(37), colours: [2, 4, 1, 0], wide: 1.5, share: 0.34 },
+    { make: () => boulder(11), colours: [0, 5, 3, 0, 4], wide: 1.5, share: 0.34 },
+    { make: () => table(23), colours: [1, 0, 5, 4], wide: 1.6, share: 0.14 },
+    { make: () => branching(37), colours: [2, 4, 5, 0], wide: 1.5, share: 0.34 },
     { make: () => fan(41), colours: [2, 4], wide: 1, share: 0.16 },
     { make: () => tuft(53), colours: null, wide: 1.1, share: 0 },   // (sea grass)
 ];
@@ -117,7 +117,10 @@ function make() {
         const sway = K.colours ? vec3(0) : vec3(sin(t.mul(1.25).add(A.x.mul(0.31))), 0, sin(t.mul(1.1).add(A.z.mul(0.27)))).mul(P.y.mul(P.y).mul(0.18));
         m.positionNode = turn(P.add(sway).mul(vec3(S.x, S.y, S.x))).mul(grow).add(waver.mul(grow)).add(A);
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(turn(normalize(normalGeometry.div(vec3(S.x, S.y, S.x)))), 0)).xyz);
-        m.colorNode = vec4(attribute("aTint", "vec3").mul(attribute("aShade", "float")), 1);
+        // (the light on their tops)
+        const skin = attribute("aTint", "vec3").mul(attribute("aShade", "float")).mul(P.y.clamp(0, 1).mul(0.7).add(0.75));
+        m.colorNode = vec4(skin, 1);
+        sunkLight(m, skin, positionWorld);
         m.afterLight = lit => underWater(lit, positionWorld);
         m.side = K.colours ? THREE.FrontSide : THREE.DoubleSide;
         const me = new THREE.Mesh(g, m); me.name = "reef heads " + k; me.frustumCulled = false; me.receiveShadow = true; me.visible = false;
