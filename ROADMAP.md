@@ -30,6 +30,7 @@ Tests and documents only; the game is unchanged.
 - The grass, whole-game, free flying and Balanced pages draw a frame only when the card is free or a check looks at it.
 - GitHub does not test a merge again when main's files are exactly those the pull request passed with.
 - Which change needs which tests is in `CLAUDE.md`, and the regular review of the tests in `docs/DEVELOPMENT_MANAGER.md`.
+- On the computer, a run of the tests that has passed on exactly the same files is not run again (`tests/guard.js`).
 
 ## A lost frame, and tests that fail on GitHub (29 December 2026)
 

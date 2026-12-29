@@ -43,6 +43,8 @@ node tests/perf.js                   # real-time frame and GPU times, draw calls
 - The aircraft models or `src/plane/`: `aircraft,nomodels`.
 - `game.js`, `main.js`, `tick.js`, `vendor/`, or in doubt: all of it.
 
+`tests/flight.test.js` does not run again what has already passed on exactly the same files (documents aside), browser and Playwright: it says so in one line and writes its `--out` file as before. `--again` runs it anyway; on GitHub it always runs.
+
 The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose header lists the npm tools it needs (install them outside the repo).
 
 `tests/shots.js` holds the render loop and steps it with fixed frames, so its shots are repeatable. Open the PNGs and look at them: a change to how the game looks is not done until the shots show it working on the tiers it touches with no page errors. Add a scene there when you add something worth seeing. `window.__sky` exposes the game's state and functions to the tests; extend it rather than reaching into modules some other way. `window.__sky.ready` resolves once the loading screen is done (required assets in, failed or late). The tests hold `requestAnimationFrame`, so give every `waitForFunction` on a game page `polling: <ms>`: Playwright's default re-checks on animation frames and never re-checks there.

@@ -2,6 +2,7 @@
 //   node tests/flight.test.js
 //   node tests/flight.test.js --part 2/7 [--out part-2.json]   one part of them, on a page of its own (tests/parts.js)
 //   node tests/flight.test.js --only cover,webgpu            these sections alone, while working on them
+// What has passed on exactly the same files is not run again (tests/guard.js); --again runs it anyway.
 // Needs Playwright and a browser with WebGPU (tests/browser.js: --gpu and --cpu pick one). three.js is in vendor/, so no network is needed apart from the fonts.
 const http = require("http");
 const fs = require("fs");
@@ -10,6 +11,7 @@ const { gpuBrowser } = require("./browser.js");
 const { holdFrames, drawWhenFree } = require("./frames.js");
 const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
+const { guard } = require("./guard.js");
 const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
 const { sightsTest } = require("./sights.test.js");
@@ -553,6 +555,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const srv = await serve();
     const { browser: launched, via } = await gpuBrowser(), browser = playing("full", launched);
     console.log(`browser: ${via}`);
+    const earlier = guard([PART ? `part ${PART.k}/${PART.n}` : ONLY ? `only ${[...ONLY].sort()}` : "all", via, launched.version()]);
+    if (earlier.passed) {
+        const { when, result } = earlier.passed;
+        if (PART && PART.out) fs.writeFileSync(PART.out, JSON.stringify(result, null, 1));
+        console.log(`SKIPPED: all ${result.checks.length} checks passed ${when}, and nothing that could change the result has changed since (--again runs them anyway).`);
+        await launched.close(); srv.closeAllConnections(); srv.close();
+        process.exit(0);
+    }
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -4388,6 +4398,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const failed = results.filter(r => !r).length;
     console.log(failed ? `${failed} of ${results.length} failed` : `all ${results.length} passed`);
     // written last: a part that stopped half-way leaves no file, and tests/parts.js then fails for it
-    if (PART && PART.out) fs.writeFileSync(PART.out, JSON.stringify({ part: PART.k, of: PART.n, seconds: Math.round((Date.now() - started) / 1000), pageErrors: errors, checks: named }, null, 1));
+    const result = { part: PART ? PART.k : 0, of: PART ? PART.n : 0, seconds: Math.round((Date.now() - started) / 1000), pageErrors: errors, checks: named };
+    if (PART && PART.out) fs.writeFileSync(PART.out, JSON.stringify(result, null, 1));
+    earlier.done(result, !failed && !errors.length);
     process.exit(failed ? 1 : 0);
 })();
