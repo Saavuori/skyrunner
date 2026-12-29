@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 10,
-      "size": 183507
+      "version": 11,
+      "size": 187141
     },
     {
       "id": "creature.duckbill",
@@ -4889,8 +4889,8 @@
       "path": "creatures/penguins_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 3,
-      "size": 27536
+      "version": 4,
+      "size": 48250
     },
     {
       "id": "creature.tex.penguins_normal",
@@ -4898,8 +4898,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 117610
+      "version": 3,
+      "size": 184006
     },
     {
       "id": "creature.tex.penguins_orm",
@@ -4907,8 +4907,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 7470
+      "version": 3,
+      "size": 14322
     },
     {
       "id": "creature.tex.orcas_color",
@@ -5013,8 +5013,8 @@
       "path": "creatures/penguin.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 103604
+      "version": 3,
+      "size": 103400
     },
     {
       "id": "creature.penguin.herd",
@@ -5027,6 +5027,30 @@
     {
       "id": "creature.penguin.bones",
       "path": "creatures/penguin_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 100224
+    },
+    {
+      "id": "creature.penguinchick",
+      "path": "creatures/penguinchick.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 103484
+    },
+    {
+      "id": "creature.penguinchick.herd",
+      "path": "creatures/penguinchick_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 71264
+    },
+    {
+      "id": "creature.penguinchick.bones",
+      "path": "creatures/penguinchick_bones.bin",
       "kind": "binary",
       "lazy": true,
       "version": 1,

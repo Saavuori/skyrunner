@@ -83,7 +83,7 @@ def paint(X):
     return col, hgt, rough
 
 
-MATERIAL = 'creatures.Penguins'; ATLAS = 'penguins'; CELL = (1024, 1024, 0, 0, 1024, 1024); LOD_M = [14, 45, 140, 2200]
+MATERIAL = 'creatures.Penguins'; ATLAS = 'penguins'; CELL = (2048, 1024, 0, 0, 1024, 1024); LOD_M = [14, 45, 140, 2200]
 DATA = dict(name='Emperor penguin', kind='penguin', what='the crowd on the ice', length_m=1.15, height_m=1.15, mass_kg=32, speeds=dict(walk=.42, toboggan=2.2, swim=3.0), herd=dict(min=40, max=600, young=0, spacing_m=1.1), habitat=['ice', 'cold sea'], diet='fish and krill',
             senses=dict(notice_m=400, look_m=300, wake_m=0, flee_m=90, foot_notice_m=20, foot_flee_m=4), group_speed_variation=.15, turn_radius_m=.3, behaviour='Stands about in a crowd, waddles, tobogganes on its belly. An aircraft that comes low sends the colony streaming to the edge of the ice and into the sea.',
             sounds=[])
