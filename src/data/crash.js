@@ -14,6 +14,9 @@ export const CUTS = { nose: 0.22, tail: 0.36, wing: 0.27, ragged: 0.22 };
 // grip: friction; plough: how fast the ground they dig up slows them (1/s); bounce: 0 to 1; still: slower than this (m/s) they rest
 export const PIECES = { keep: 0.62, skids: 0.88, scatter: 0.22, grip: 0.75, plough: 1.0, bounce: 0.16, still: 0.35 };
 
+// Gone over in the water (flight/ditch.js): the aircraft, in one piece, goes on over its nose onto its back in `time` s, slow
+// at first and faster as it falls (ease), and lies with its middle `lies` m over the bottom. nose: where it pivots (its own frame)
+export const OVER = { time: 1.3, ease: 1.7, lies: 1.05, nose: [0, -0.9, -3] };
 // In the water: hold: how much it slows a piece (1/s); sinks: m/s, the heavy pieces; the wings float for `floats` s
 export const WET = { hold: 2.6, sinks: 0.55, floats: 25 };
 

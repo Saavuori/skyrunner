@@ -8,7 +8,9 @@ import { uniform, uniformArray } from "./uniforms.js";
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
 import { hullWater } from "./waterline.js";
-import { LAGOON, drawLagoons, lagoonAt, lagoonsDue } from "./lagoon.js";
+import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
+import { shelfAt } from "./shelf.js";
+import { SHELF } from "../data/shallows.js";
 import { SEALOOK } from "../data/graphics.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
@@ -210,6 +212,7 @@ const POLAR = { seg: 224, r0: 1.2, grow: 1.022, r1: 2000, grow2: 1.12, r2: 20000
 let RIPPLES = null;
 // displace: the vertices ride the waves (the polar grid); waves: which of the waves shade the surface (the rest are left
 // to the ripple map)
+const PALE_SAND = vec3(0.56, 0.78, 0.6), paleOf = d => smoothstep(SHELF.pale[0], SHELF.pale[1], d).oneMinus();
 const seaMaterial = ({ displace, waves }) => {
     const S = seaU, W = positionWorld, normals = RIPPLES || (RIPPLES = makeWaterNormals());
     const mapAt = q => { const su = q.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5), edge = min(min(su.x, su.x.oneMinus()), min(su.y, su.y.oneMinus())).mul(S.uShoreSize); return { su, on: smoothstep(20, 400, edge) }; };
@@ -266,6 +269,7 @@ const seaMaterial = ({ displace, waves }) => {
     // the water is within a pixel (what the slope squared has over the slope's own square)
     let small = null, rough2 = null, crowd = null;
     // the lagoon here: t across it (1 at the reef's edge), and how much of the water is within it
+    const shelf = shelfAt(p.add(S.uOrigin));
     const G = displace ? lagoonAt(p.add(S.uOrigin)) : null, within = displace ? sstep(1.02, 0.86, G.t).mul(G.on).toVar() : float(0);
     if (displace) {
         const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).toVar();
@@ -315,10 +319,13 @@ const seaMaterial = ({ displace, waves }) => {
         const thick = smoothstep(0.35, 0.65, texture(noiseTex, m2(0.6, -0.8, 0.8, 0.6, p).div(1730)).r).mul(0.16);
         const spots = n1.mul(0.45).add(n2.mul(0.35)).add(n3.mul(0.2)), t = G.t.add(n2.sub(0.5).mul(0.05)).add(n3.sub(0.5).mul(0.02));
         const coral = smoothstep(0.6, 0.7, spots.add(thick)).mul(sstep(0.12, 0.35, t)).mul(sstep(1.02, 0.85, t));
-        const sand = max(sstep(0.46, 0.03, t), smoothstep(0.47, 0.34, spots).mul(0.6));
+        // pale sand only where an aeroplane could stand: by the wading shelf round a home island (world/shelf.js, the same
+        // numbers the wheels stand on), and elsewhere by the true depth; further out the sand under deeper water is turquoise
+        const pale = paleOf(shelf.near.greaterThan(0.5).select(shelf.depth, lagoonDepth(p.add(S.uOrigin))).mul(n3.sub(0.5).mul(0.3).add(1)));
+        const sand = max(sstep(0.66, 0.03, t), smoothstep(0.47, 0.34, spots).mul(0.7));
         const flat = sstep(0.7, 0.88, t).mul(sstep(1.08, 0.98, t)).mul(G.reef);
-        const c = mix(mix(mix(vec3(0.06, 0.38, 0.45), vec3(0.42, 0.74, 0.68), sand), vec3(0.07, 0.27, 0.29), coral.mul(0.75)), vec3(0.3, 0.45, 0.38), flat.mul(mix(0.45, 0.8, n3)));
-        body = mix(deep, paintedLight(c).mul(dayHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(0.94));
+        const c = mix(mix(mix(mix(vec3(0.06, 0.38, 0.45), vec3(0.21, 0.66, 0.7), sand), vec3(0.07, 0.27, 0.29), coral.mul(pale.oneMinus()).mul(0.75)), vec3(0.3, 0.45, 0.38), flat.mul(mix(0.45, 0.8, n3))), PALE_SAND, pale);
+        body = mix(deep, paintedLight(c).mul(dayHere), max(sstep(1.3, 0.96, t).pow(1.4), pale).mul(G.on).mul(0.94));
         // the swell on the reef: broken lines of white that run in over the edge, and lace behind them; none in the passes nor in the lee
         const out = t.sub(1).mul(G.width).add(n3.sub(0.5).mul(14)), wideAt = dist.mul(0.0012), ph = fract(out.div(30).add(S.uFxT.mul(0.13)).add(n1.mul(3)));
         const line1 = max(sstep(0.72, 0.96, ph), sstep(0.55, 0, ph).mul(0.5)).mul(sstep(wideAt.add(26), 8, out)).mul(sstep(-34, -8, out.add(wideAt)));
@@ -365,7 +372,9 @@ const seaMaterial = ({ displace, waves }) => {
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
     const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
-    const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
+    // (and the plainest pale edge of the wading shelf where there is no lagoon picture to draw it)
+    const sandHere = displace ? float(0) : paleOf(shelf.near.greaterThan(0.5).select(shelf.depth, depth)).mul(onMap);
+    const colS = mix(mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6)), mix(paintedLight(PALE_SAND).mul(dayHere), col, fres), sandHere.mul(0.75));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
     const clear = shallow.mul(sstep(5, 0.8, depth));

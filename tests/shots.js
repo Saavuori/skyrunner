@@ -445,6 +445,32 @@ function helpers() {
             for (let k = 0; k < t * 60; k++) { st.thr = 0; this.frames(1); }
             this.quiet(); console.log(`sight alight: ${s.touch.now()} puffs, ${s.touch.TOUCH.splashes - n} splashes, ${JSON.stringify(s.sea.fx())}, ${s.state}`);
         },
+        // the longest beach of Home Key (world/shelf.js): its bearing from the island's middle, the shore's distance and the shelf's width
+        async beach() {
+            const s = window.__sky, S = await import("/src/world/shelf.js"), is = s.island(0), g = S.ringsOf(is)[0]; S.measureRings([is], is.x, is.z, 1e9);
+            let best = 0, score = -1; for (let i = 0; i < g.W.length; i++) { let m = 1e9; for (let k = -8; k <= 8; k++) m = Math.min(m, g.W[(i + k + g.W.length) % g.W.length]); if (m > score) { score = m; best = i; } }
+            return { a: best / g.W.length * Math.PI * 2, R: g.R[best], W: g.W[best], x: is.x, z: is.z };
+        },
+        // put down along that beach, `off` m out from the shore (the water there 1.8 · off / width deep): flown in at kt knots,
+        // the picture `t` s after the wheels meet the water (till: until this is true instead, then `t` s more)
+        async wade({ off = 15, kt = 45, pitch = 7, stick = 0.2, after = 1, thr = 0.3, sink = 0.6, flaps = 2, t = 1, cam = "orbit", orbit = { yaw: 1.5, pitch: 0.1, dist: 14 }, hr = 10.5 } = {}) {
+            const s = window.__sky, st = s.st, B = await this.beach(); s.auto.on = false; s.autoReset();
+            s.clock = hr; s.save.at = "home.strip.00"; s.respawn(); s.setWeather("calm"); s.setWind(0, 0);
+            const r = B.R + off, a = B.a - 25 / r, ux = -Math.sin(a), uz = Math.cos(a), v = kt / 1.944, Q = st.q.constructor, P = st.pos.constructor;
+            st.pos.set(B.x + Math.cos(a) * r, 1.75, B.z + Math.sin(a) * r); st.q.setFromAxisAngle(new P(0, 1, 0), Math.atan2(-ux, -uz)).multiply(new Q().setFromAxisAngle(new P(1, 0, 0), pitch * Math.PI / 180));
+            st.vel.set(ux * v, -sink, uz * v); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.impact = 0; st.t = 0; st.flaps = st.flapPos = flaps; st.thr = st.rpm = thr;
+            s.setCam(cam, true); if (cam === "orbit") Object.assign(s.cam.orbit, orbit);
+            for (let i = 0, touched = false; i < 1800 && s.state === "fly"; i++) { touched = touched || st.wade > 0; s.stick.y = touched ? after : stick; st.thr = touched && st.vel.length() < 9 ? 0 : thr; this.frames(1); if (touched && st.vel.length() < 0.4) break; if (touched && t < 8 && i && st.wade > 0) { for (let k = 0; k < t * 60; k++) { s.stick.y = after; this.frames(1); } break; } }
+            if (s.state !== "fly") this.frames(Math.round(t * 60));
+            this.quiet(); console.log(`sight wade ${(1.8 * off / B.W).toFixed(2)} m: ${s.state}, ${st.vel.length().toFixed(1)} m/s, wade ${st.wade.toFixed(2)}, ${s.touch.now()} puffs, ${s.state === "fly" ? "" : document.getElementById("crashWhy").textContent}`);
+        },
+        // that beach from above and from the approach, the aircraft out of the way
+        async beachView({ up = 300, back = 120, off = 40, fov = 55, hr = 11.5 } = {}) {
+            const s = window.__sky, st = s.st, B = await this.beach(), P = st.pos.constructor, c = Math.cos(B.a), n = Math.sin(B.a);
+            s.clock = hr; s.save.at = "home.strip.00"; s.respawn(); s.setWeather("fair");
+            this.over(B.x + c * (B.R + 700), B.z + n * (B.R + 700), 250, 0, 60); this.frames(20);
+            s.freeCam = { pos: new P(B.x + c * (B.R + back), up, B.z + n * (B.R + back)), at: new P(B.x + c * (B.R + off * 0.3), 0, B.z + n * (B.R + off * 0.3)), fov }; this.frames(90); this.quiet();
+        },
         // the sea's scenes: on floats (the Floats upgrade) on the open sea 2.5 km south of Home Key, heading yaw, moving at
         // kt knots with the throttle at thr for secs seconds (the flight model runs: the floats ride the waves drawn)
         afloat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500 } = {}) {
@@ -488,6 +514,16 @@ const SCENES = [
     { name: "286-lagoon-700ft", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); const is = s.island(1); SH.over(is.x + -1000, is.z + 700, 300, 0, 60); SH.fly(0.3); s.freeCam = { pos: s.st.pos.clone().set(is.x + -1000, 220, is.z + 100), at: s.st.pos.clone().set(is.x + -1500, 0, is.z + -800), fov: 60 }; SH.frames(50); SH.quiet(); } },
     { name: "287-lagoons-high", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair"); const is = s.island(1); SH.over(is.x + -2600, is.z + 4800, 300, 0, 60); SH.fly(0.3); s.freeCam = { pos: s.st.pos.clone().set(is.x + -2600, 1500, is.z + 4200), at: s.st.pos.clone().set(is.x + 400, 0, is.z + -600), fov: 60 }; SH.frames(50); SH.quiet(); } },
     { name: "06-low-sea", run: () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 1800, alt: 25, kt: 85, yaw: 3.0 }); SH.fly(2); } },
+    // shallow water (flight/ditch.js, world/shelf.js): splashing through a film, digging in, standing in it, gone over; the same from
+    // the cockpit; and the beach the shelf lies off, from 300 m and from low down
+    { name: "290-wade-splash", run: () => SH.wade({ off: 3, t: 0.5 }) },
+    { name: "291-wade-digging", run: () => SH.wade({ off: 16, t: 0.35 }) },
+    { name: "292-wade-standing", run: () => SH.wade({ off: 12, t: 20 }) },
+    { name: "293-wade-over", run: () => SH.wade({ off: 16, kt: 62, pitch: 1, stick: 0, after: 0, thr: 0, flaps: 0, sink: 1.8, t: 0.7 }) },
+    { name: "294-wade-cockpit", run: () => SH.wade({ off: 16, t: 0.45, cam: "cockpit" }) },
+    { name: "295-wade-standing-cockpit", run: () => SH.wade({ off: 12, t: 20, cam: "cockpit" }) },
+    { name: "296-beach-300m", run: () => SH.beachView({ up: 300, back: 150, off: 40 }) },
+    { name: "297-beach-low", run: () => SH.beachView({ up: 25, back: 190, off: 30, fov: 50 }) },
     // night on the strip, landing light on
     { name: "07-night", run: () => { const s = __sky; s.clock = 22; s.respawn(); s.setWeather("fair"); SH.fly(2, {}); } },
     // a shower

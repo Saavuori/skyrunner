@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { attribute, float, length, mix, positionWorld, smoothstep, texture, vec3, vec4 } from "three/tsl";
 import { Q, V3, clamp, smooth } from "../util.js";
 import { AC, save } from "../progress.js";
-import { CUTS, HARD, PIECES, PUFFS, TIMES, WET } from "../data/crash.js";
+import { CUTS, HARD, PIECES, PUFFS, TIMES, WET , OVER } from "../data/crash.js";
 import { LIGHT_UNIT, scene } from "../render/graphics.js";
 import { PIPES } from "../render/engine.js";
 import { movers } from "../render/shadowkeep.js";
@@ -19,7 +19,8 @@ import { epicAt } from "../world/epic.js";
 import { isLava } from "../world/fire.js";
 import { seaHeight } from "../world/seastate.js";
 import { noiseBurst } from "../audio.js";
-import { freshLevel, windV } from "../flight/physics.js";
+import { bedAt, freshLevel, windV } from "../flight/physics.js";
+import { WATER } from "../data/shallows.js";
 import { LAMP, landLight, plane } from "./model.js";
 
 // ---------- the crash: the aircraft comes apart ----------
@@ -193,10 +194,25 @@ function move(b, h) {
     }
     if (b.touch) { const k = Math.exp(-PIECES.plough * (CRASH.broken ? 1 : 0.3) * h); b.v.multiplyScalar(k); b.w.multiplyScalar(k * k); b.p.addScaledVector(b.n, Math.min(deep * 0.3, 0.12)); }
 }
+// over the nose and onto its back (data/crash.js OVER): a fall about the nose, where it dug in
+function flip(b, dt) {
+    const F = b.flip; if (F.done) return;
+    F.t += dt;
+    const k = Math.min(1, F.t / OVER.time);
+    _q.setFromAxisAngle(F.axis, -F.turn * k ** OVER.ease);
+    b.q.copy(_q).multiply(F.q0); b.p.copy(F.rel).applyQuaternion(_q).add(F.piv); b.p.y = Math.max(b.p.y, bedAt(b.p.x, b.p.z) + OVER.lies);
+    b.v.set(0, 0, 0); b.w.set(0, 0, 0);
+    if (k >= 1) {
+        F.done = true; b.rest = 1;
+        throwPuffs(Math.round(60 * C.share), _a.set(b.p.x, b.level + 0.1, b.p.z), { kind: STREAK, out: 6, up: [2, 7], wide: 3, size: [0.03, 0.09], grow: [0.02, 0.1], life: [0.9, 2], hold: 0.4, fall: 9.8, color: WHITE, alpha: 0.65, wind: 0.2 });
+        seaRing(b.p.x, b.p.z, 0.8, 2.6, 2, 0.16); noiseBurst(0.9, 0.5, 340);
+    }
+}
 // the ground under a body, as a plane: looked up once a frame
 function lookUnder(b, t) {
-    const x = b.p.x, z = b.p.z, d = Math.max(0.6, b.size * 0.35), h = groundAt(x, z);
-    b.sx = clamp((groundAt(x + d, z) - groundAt(x - d, z)) / (2 * d), -1.5, 1.5); b.sz = clamp((groundAt(x, z + d) - groundAt(x, z - d)) / (2 * d), -1.5, 1.5);
+    // (off a home beach the pieces come to rest on the wading shelf, as the wheels stand on it)
+    const x = b.p.x, z = b.p.z, d = Math.max(0.6, b.size * 0.35), h = bedAt(x, z);
+    b.sx = clamp((bedAt(x + d, z) - bedAt(x - d, z)) / (2 * d), -1.5, 1.5); b.sz = clamp((bedAt(x, z + d) - bedAt(x, z - d)) / (2 * d), -1.5, 1.5);
     b.gx = x; b.gz = z; b.base = h; b.top = h + 2 + 3 * (Math.abs(b.sx) + Math.abs(b.sz)); b.n.set(-b.sx, 1, -b.sz).normalize();
     const L = level(x, z); b.level = L === 0 ? seaHeight(groundAt, x, z, t) : L;
 }
@@ -232,6 +248,11 @@ function begun(t) {
         b.floats = W2 && (b.ks[0] === WINGL || b.ks[0] === WINGR || !all) ? WET.floats * rand(0.8, 1.3) : W2 && b === main ? 3.5 : 0;
         b.burn = all && !W2 ? b === main ? 1 : b.ks[0] === WINGL || b.ks[0] === WINGR ? (Math.random() < 0.7 ? 0.55 : 0) : b.ks[0] === NOSE ? 0.4 : 0 : 0; if (lava && b.m > 1) b.burn = Math.max(b.burn, 0.6);
         b.smoke = !all && !W2 && b === main ? 0.35 : b.burn; b.at = b === main && !all ? W.parts[NOSE].sum.clone().divideScalar(Math.max(1, W.parts[NOSE].n)).sub(b.c) : new V3();
+    }
+    // (nosed over in shallow water, and still in one piece: it goes on over onto its back)
+    if (main && !all && W2 && S.why === "Nosed over" && L - bedAt(S.p.x, S.p.z) < WATER.dig) {
+        const axis = new V3(1, 0, 0).applyQuaternion(S.q).setY(0).normalize(), f = new V3(0, 0, -1).applyQuaternion(S.q), piv = new V3(...OVER.nose).applyQuaternion(S.q).add(S.p);
+        main.flip = { t: 0, axis, q0: main.q.clone(), rel: main.p.clone().sub(piv), piv, turn: Math.PI - clamp(-Math.asin(f.y), 0, 1.4), done: false };
     }
     C.main = main || B[0]; C.dent = false; W.group.position.set(Math.round(S.p.x), Math.round(S.p.y), Math.round(S.p.z)); W.group.visible = true; W.wait = 0; for (const m of W.meshes) delete m.onReady; place();
     // what flies up as it hits
@@ -271,6 +292,7 @@ export function crashFrame(dt, seen, t) {
     if (!seen) { hidePuffs(); light(0); return; }
     CRASH.t += dt; const T = CRASH.t, share = C.share;
     for (const b of B) {
+        if (b.flip) { if (b.level === null) lookUnder(b, t); flip(b, dt); continue; }
         if (b.rest > 0.6 && b.level === null) continue;
         lookUnder(b, t); const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, was = b.under;
         for (let i = 0; i < n; i++) move(b, h);

@@ -22,6 +22,7 @@ import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
 import { syncSea } from "./world/seastate.js";
+import { WATER } from "./data/shallows.js";
 import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
@@ -171,7 +172,7 @@ function overIsle() {
     if (e.D.fire && isLava(e, st.pos.x - e.X, st.pos.z - e.Z)) { if (st.pos.y < w + 1.6) crash("Into the lava", "The crust looked solid. It is about as thick as a dinner plate."); return; }
     if (SP.hull) return;
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
-    if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. " + (FREE ? "The Tide Runner could have landed here; on wheels only the land will do." : "Fit floats and you could land here; on wheels only the airstrips are safe."));
+    // (on wheels the flight model has the water itself: flight/physics.js, flight/ditch.js)
 }
 // The trees and the great animals (src/solids.js, flight/hit.js), after a step from (x, y, z): flown into, one ends the flight; met at a walking pace it only stops
 // the aircraft; the outer leaves brush past. felt: how deep in leaves this frame was, and what it was stopped by
@@ -202,6 +203,7 @@ function metAtSea(dt) {
         st.vel.x += (st.pos.x - a.wx) / l * k; st.vel.z += (st.pos.z - a.wz) / l * k; return;
     }
 }
+let waded = false;
 export function gameTick(dt) {
     readControls(dt);
     // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
@@ -273,6 +275,10 @@ export function gameTick(dt) {
         }
     }
     if (V > 4) st.parked = false;
+    // come to rest standing in the water: a landing in the water, said once
+    if (st.wheels > 0 && V < 1.0 && st.wade > WATER.standing && !st.dug) {
+        if (!waded) { waded = true; flash("Standing in the water", st.engineOut ? "Upright, but the engine is drowned. Nice landing all the same: restart from the pause menu." : "A landing in the water, and the right way up. Open the throttle gently and taxi out: the shallow side is the way you came.", 6); }
+    } else if (V > 3 || st.wheels === 0 && st.airT > 1.5) waded = false;
     // stopping after a landing is an arrival (ground operations open); stopping again while taxiing is not: the hub
     // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
@@ -280,7 +286,7 @@ export function gameTick(dt) {
         const on = runwayUnder();
         if (meas.kind === "landing") {
             if (on) return arrive(on);
-            flash("Off the runway", FREE ? "Nice spot. Take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+            if (!(st.wade > WATER.standing)) flash("Off the runway", FREE ? "Nice spot. Take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
         }
     }
     const t = target(), td = dist2(t);

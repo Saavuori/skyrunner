@@ -540,9 +540,28 @@ their streaks laid out by the time the water has been falling, so they stretch a
 (by the clock), steam and the cloud on the peaks are instanced cards, torn by noise, faded where the relief map says
 the ground is, with a rainbow in the spray when the sun is behind you. The falls' roar and the river's rush are
 filtered noise, as loud as the nearest is near. To the flight model a lake is flat water at its level (`physics.js
-freshLevel`): floats ride it as a calm sea, wheels ditch in it (`tick.js overIsle`). Wakes, the floats' lines and rings (`seaTrail`,
+freshLevel`): floats ride it as a calm sea, and wheels wade in it as in the sea ("Wheels in water"). Wakes, the floats' lines and rings (`seaTrail`,
 `seaRing`) are drawn by the lakes' material too (`stirred` in `render/sea.js`). The generated world's rivers and lakes (`world/drainage.js`) are still
 not drawn; they could use this material once the streamed tiles cut their beds.
+
+## Wheels in water
+
+A wheeled aeroplane (no floats, no hull) in the sea, a lake or a river. `flight/physics.js` finds the bottom and the
+water over each wheel and hard point (`bedAt`, `levelOver`: the sea's waves, calmer the shallower the shelf; a lake's
+level); the wheels stand on the bottom with the springs they have on land, on wet sand; `flight/ditch.js` adds the water
+on top: drag by wetted area and speed squared on tyre and leg at the depth it is, the film a fast tyre skims on, the
+airframe's points (held up, dragged, damped), the nose dug in. In `physics.js airframe()`: a nosewheel leg folds past
+`WATER.fold` times the weight (`st.dug`), water stops the engine (`st.engineOut`), a floating aeroplane fills
+(`st.flood`), and the ends of a flight ("Nosed over", "Caught a wing tip", "Ditched in the water", "Hard landing").
+Numbers in `data/shallows.js`; the tests are `tests/shallows.test.js` (runs by itself).
+
+**The wading shelf** (`world/shelf.js`): off the authored home islands (islets, practice islands and an atoll's lagoon
+too) the heights fall to the sea floor within metres, so this is the depth the physics uses instead, never changing
+`groundAt`: along 256 bearings an island, the outermost shore, whether a beach is there, and the shelf's width; the depth
+grows from the shore to 1.8 m at its outer edge and then drops. Bearings are measured when first asked for, and a few a
+frame for the picture: `render/shelf.js` hands the same tables to the sea's shader, which draws pale sand by the depth
+(and by the true depth, from the lagoon's height picture, everywhere else). A wreck's pieces rest on it too
+(`plane/wreck.js`). It is part of the flight model: the headset game has to port it.
 
 ## World foundation
 

@@ -21,6 +21,12 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Shallow water (29 December 2026)
+
+- **Wheels in water are an event, not an instant end.** The wheels stand on the bottom and the water drags at the tyres, the legs and the belly, below the centre of gravity: going over comes out of the forces. A thin film can be skimmed at speed, a nosewheel leg folds under more than it can take, water stops the engine, and deep water floats the aeroplane nose down until it fills and sinks.
+- **The pale sand is the truth.** Off the home beaches the heights fall to the sea floor in a few metres while the lagoon was drawn pale for hundreds. There is now a wading shelf (`world/shelf.js`), some 40 to 90 m wide off each beach and none under cliffs, that the wheels stand on and the sea's colour is drawn from; further out the lagoon is turquoise. The world's heights are as they were.
+- Spray from each wheel by depth and speed, rings, a wake and the splash's sound; a wreck that nosed over ends on its back.
+
 ## Crashes that look real (29 December 2026)
 
 - **No more freeze.** The game stood still for seconds at a crash and again at *Try again*; both now go on without a stop (the cause is in `docs/SPEED_AND_QUALITY.md`).
