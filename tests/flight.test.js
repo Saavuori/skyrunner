@@ -4056,7 +4056,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const s = window.__sky; await s.ready;
                 const t0 = performance.now(); let n = 0; const run = (k, show) => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60, show); };
                 run(2); s.respawn(); run(2); await s.sceneryReady(240000); run(27); run(3, true);
-                const o = s.objectsIn(() => run(1, true));
+                // (counted in a frame with the blinking wing lights dark, always the same moment of their blink (main.js: every 1.3 and 1.1 s,
+                // together every 14.3 s): lit, they are one or two sprites more, so 90 is not the most a frame may show)
+                const dark = (Math.ceil((t0 + (n + 1) * 1000 / 60) / 14300) * 14300) + 500;
+                const o = s.objectsIn(() => window.__raf(dark, true));
                 const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
                 // (unpacked in workers: the files themselves are looked at)
                 const { assetUrl } = await import("/src/assets.js"), loaded = await Promise.all(files.map(async id => { const u = await assetUrl(id), b = u && await createImageBitmap(await (await fetch(u)).blob()); return b ? b.width : 0; }));
@@ -4087,11 +4090,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("on Balanced too the impostors look like their models, morning and evening", bad.length === 0 && berr.length === 0, bad.length ? bad.join("; ") : `as bright as the models: ${say.join(", ")}`);
             // over the mainland: the ground's tiles come, and then stay (once, the coarse ones above those drawn were thrown away and made again for
             // ever: Low's cache is small), and the far trees' old lists don't stay on the graphics card when new ones take their place
+            // (each wait ends as soon as the ground is still; 400 s is for a computer without a graphics card, at 0.4 s a frame and more)
             const ti = await bp.evaluate(async () => {
                 const s = window.__sky, W = s.world, st = s.st, mem = (await import("/src/render/graphics.js")).renderer.info.memory, b = W.findBiome("tropical");
                 let now = window.__at = Math.max(window.__at || 0, performance.now());
                 const go = km => { const p = W.along(km, b.deg); W.teleport(p, Math.max(0, W.streamedAt(p)) + 70, (b.deg + 40) * Math.PI / 180, 41); st.parked = false; st.wheels = 0; return [st.pos.clone(), st.vel.clone(), st.q.clone()]; };
-                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 25000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } window.__raf(now += 16.7, true); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); return { calm, n }; };
+                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 400000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } window.__raf(now += 16.7, true); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); return { calm, n }; };
                 let at = go(b.km); const first = await settle(at), i0 = W.info(); let lo = i0.drawn, hi = i0.drawn;
                 for (let k = 0; k < 120; k++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const d = W.info().drawn; lo = Math.min(lo, d); hi = Math.max(hi, d); if (k % 4 === 0) await new Promise(r => setTimeout(r, 4)); }
                 const i1 = W.info(), size = []; for (let k = 1; k <= 3; k++) { size.push(mem.attributesSize / 1e6); await settle(at = go(b.km + k)); } size.push(mem.attributesSize / 1e6);
@@ -4250,6 +4254,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         gp.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
         await gp.addInitScript(holdFrames);
         await gp.route(FONTS, r => r.abort());
+        // (the aircraft first, however long a computer without a graphics card takes over it: the game's own limit is 15 s)
+        await gp.addInitScript(() => { window.__skyFirstMs = 180000; });
         await gp.goto(`http://localhost:${srv.address().port}/index.html`, { waitUntil: "commit", timeout: 120000 }).catch(() => {});
         // a game that never starts is a failure to report, not a reason to stop the tests
         if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
