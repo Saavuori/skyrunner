@@ -556,6 +556,7 @@ const SCENES = [
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
     { name: "303-veil-stags-60m", run: () => SH.herd("stag", -3535, 735, 60, 20) },
     { name: "304-veil-stags-150m", run: () => SH.herd("stag", -3535, 735, 150, 55) },
+    { name: "306-veil-gorge-stags-90m", run: () => SH.herd("stag", -2640, 802, 90, 35, { from: 1.2 }) },
     { name: "305-veil-buffalo-150m", run: () => SH.herd("buffalo", 950, -120, 150, 55, { from: -2.2 }) },
     { name: "02-runway", run: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); SH.fly(3, { ShiftLeft: true }); } },
     // climbing out over the home island

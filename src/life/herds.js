@@ -32,10 +32,10 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     // can an animal stand at (x, z)? Not in water deeper than `wade`, nor on ground steeper than about 30°
     const WADE = 0.7;
     // (some go in deeper: the herd being moved says how deep, data/creatures.js wade)
-    let wade = WADE;
+    let wade = WADE, over = 2.4;      // (over: the deepest a walker finds its way across)
     function ground(x, z) { const h = C.ground(x, z), w = C.water(x, z); return { h, deep: w === null ? 0 : w - h }; }
     function standable(x, z, deep = wade) { const g = ground(x, z); if (g.deep > deep || g.h < 1) return false; const e = 4, a = C.ground(x + e, z) - C.ground(x - e, z), b = C.ground(x, z + e) - C.ground(x, z - e); return a * a + b * b < (2 * e * 0.58) ** 2; }
-    const clearLine = (x, z, hd, len) => { for (let d = 25; d <= len; d += 25) if (!standable(x + Math.sin(hd) * d, z + Math.cos(hd) * d, 2.4)) return d - 25; return len; };
+    const clearLine = (x, z, hd, len) => { for (let d = 25; d <= len; d += 25) if (!standable(x + Math.sin(hd) * d, z + Math.cos(hd) * d, over)) return d - 25; return len; };
     // the spots at a drinking haunt's waterline, each with the heading to the water
     const shores = new Map();
     function shoreOf(id) {
@@ -124,7 +124,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         a.hd = wrap(a.hd + clamp(off, -1, 1) * Math.min(1, v / rad * dt * 1.6));
         // round what it can't cross
         a.probe = (a.probe || 0) - dt;
-        if (a.probe <= 0) { a.probe = 0.35 + R() * 0.2; const L = 4 + v * 1.6, side = q => standable(a.x + Math.sin(a.hd + q) * L, a.z + Math.cos(a.hd + q) * L, 2.4); a.veer = side(0) ? 0 : side(0.7) ? 1 : side(-0.7) ? -1 : 2; if (!a.mother) { if (!a.veer) a.veer = around(a, L, side); apart(a, d); } }
+        if (a.probe <= 0) { a.probe = 0.35 + R() * 0.2; const L = 4 + v * 1.6, side = q => standable(a.x + Math.sin(a.hd + q) * L, a.z + Math.cos(a.hd + q) * L, over); a.veer = side(0) ? 0 : side(0.7) ? 1 : side(-0.7) ? -1 : 2; if (!a.mother) { if (!a.veer) a.veer = around(a, L, side); apart(a, d); } }
         if (a.veer) a.hd = wrap(a.hd + (a.veer === 2 ? 1 : a.veer) * v / rad * dt * 1.8);
         a.x += Math.sin(a.hd) * v * dt; a.z += Math.cos(a.hd) * v * dt;
         return false;
@@ -269,7 +269,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         H.probe = (H.probe || 0) - dt;
         if (H.probe <= 0) { H.probe = 0.5; if (clearLine(H.x, H.z, H.hd, 75) < 75) { let b = 0, bl = -1; for (const q of [0.5, -0.5, 1, -1, 1.6, -1.6, 2.4]) { const L = clearLine(H.x, H.z, H.hd + q, 150) - Math.abs(q) * 12; if (L > bl) { bl = L; b = q; } } H.turn = b; } else H.turn = 0; }
         // (one that keeps to its meadow swings round in a wide arc once it is as far from home as it goes)
-        const leash = H.all[0].k.ways.leash, home = leash && nearHaunt(H);
+        const leash = H.q.leash ?? H.all[0].k.ways.leash, home = leash && nearHaunt(H);
         if (home && !H.turn && Math.hypot(home.x - H.x, home.z - H.z) > leash) H.hd = wrap(H.hd + clamp(wrap(Math.atan2(home.x - H.x, home.z - H.z) - H.hd), -1, 1) * 1.1 * dt);
         else H.hd = wrap(H.hd + (H.turn ? Math.sign(H.turn) * 0.55 : H.bend) * dt);
         H.x += Math.sin(H.hd) * v * dt; H.z += Math.cos(H.hd) * v * dt;
@@ -467,7 +467,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     };
     function stepHerd(H, dt, P) {
         // (W.foot: where someone is on foot, { x, z }, or null)
-        wade = SPECIES[H.id]?.wade ?? WADE;
+        wade = SPECIES[H.id]?.wade ?? WADE; over = SPECIES[H.id]?.over ?? 2.4;
         if (H.lizard) lizards.step(H, P, W.foot, dt); else if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
         else {
             mind(H, P, dt);

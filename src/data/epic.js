@@ -229,15 +229,15 @@ export const ISLES = [
             north_glade: { at: [-3640, -320], r: 70, do: "graze" }, north_far: { at: [-3645, -640], r: 60, do: "graze" },
             strip_side: { at: [-3628, 440], r: 40, do: "graze" },
             // on the floor of the gorge, the way in from the sea: beside Veil Run and the Cleft
-            run_low: { at: [-2872, 676], r: 40, do: "drink" }, run_mid: { at: [-2640, 802], r: 45, do: "drink" }, run_high: { at: [-2205, 735], r: 40, do: "drink" },
-            run_pool: { at: [-1956, 540], r: 45, do: "drink" }, run_bend: { at: [-2069, 610], r: 40, do: "drink" }, cleft_bank: { at: [-1062, 300], r: 45, do: "drink" },
+            run_low: { at: [-2872, 676], r: 18, do: "drink" }, run_mid: { at: [-2640, 802], r: 18, do: "drink" }, run_high: { at: [-2205, 735], r: 18, do: "drink" },
+            run_pool: { at: [-1956, 540], r: 22, do: "drink" }, run_bend: { at: [-2069, 610], r: 22, do: "drink" }, cleft_bank: { at: [-1062, 300], r: 18, do: "drink" },
             mouth_north: { at: [-3640, 915], r: 40, do: "drink" }, mouth_south: { at: [-3655, 1035], r: 40, do: "drink" },
             mere_meadow: { at: [1330, -90], r: 110, do: "graze" }, mere_meadow2: { at: [1600, -80], r: 90, do: "graze" }, mere_south: { at: [1360, 640], r: 90, do: "graze" }, mere_east: { at: [1185, 330], r: 80, do: "drink" },
             mere_shallows: { at: [950, -120], r: 80, do: "wallow" }, mere_shallows2: { at: [940, 100], r: 80, do: "wallow" }, mere_west: { at: [-560, -250], r: 100, do: "wallow" }, west_meadow: { at: [-760, -420], r: 100, do: "graze" },
         }, trails: [],
         herds: [
             { species: "stag", n: 40, haunts: ["strip_end", "shore_flat"] }, { species: "stag", n: 22, haunts: ["strip_side"] },
-            { species: "stag", n: 22, haunts: ["run_low", "run_mid", "run_high"] }, { species: "stag", n: 20, haunts: ["cleft_bank"] }, { species: "buffalo", n: 14, haunts: ["run_pool", "run_bend"] }, { species: "stag", n: 26, haunts: ["south_flat", "south_meadow"] }, { species: "stag", n: 22, haunts: ["north_glade", "north_far"] },
+            { species: "stag", n: 16, haunts: ["run_low"], leash: 60 }, { species: "stag", n: 16, haunts: ["run_mid"], leash: 60 }, { species: "stag", n: 14, haunts: ["run_high"], leash: 60 }, { species: "stag", n: 20, haunts: ["cleft_bank"], leash: 60 }, { species: "buffalo", n: 14, haunts: ["run_pool"], leash: 60 }, { species: "stag", n: 26, haunts: ["south_flat", "south_meadow"] }, { species: "stag", n: 22, haunts: ["north_glade", "north_far"] },
             { species: "buffalo", n: 16, haunts: ["mouth_north", "mouth_south"] },
             { species: "stag", n: 44, haunts: ["mere_meadow", "mere_meadow2", "mere_east"] }, { species: "stag", n: 30, haunts: ["mere_south", "mere_east"] }, { species: "stag", n: 24, haunts: ["west_meadow"] },
             { species: "buffalo", n: 24, haunts: ["mere_shallows", "mere_shallows2"] }, { species: "buffalo", n: 20, haunts: ["mere_west"] },
