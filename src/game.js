@@ -34,6 +34,7 @@ import { autoReset } from "./ui/auto.js";
 import { exploreReset, snapPose } from "./tick.js";
 import { recReset, startReplay } from "./replay.js";
 import { active, board, challengeCrash, run } from "./run.js";
+import { carryOver, recordsReset } from "./recording.js";
 import { showCard } from "./ui/challenges.js";
 import { applyGfx } from "./render/quality.js";
 import { camF, setCam } from "./render/cameras.js";
@@ -165,6 +166,7 @@ function newLeg(id) {
     snapPose();
     // the flight log: a flight that flew and didn't land or crash was given up; this leg starts a new one
     if (endTrack(save, "abandoned")) persist();
+    recordsReset(); carryOver();
     startTrack(id, { ac: save.plane, wx: wx.kind, hr: clock, job: save.job ? "cargo" : null });
     exploreReset();
 }
@@ -362,6 +364,7 @@ export function restUntilMorning(is) { save.clock = setClock(6.2); persist(); hu
 // onto strip `is`, parked
 export function teleportStrip(is) {
     if (!devMode() || !is || !is.rw) return false;
+    recordsReset();
     if (state === "hangar") leaveHangar();
     landNear(is.gen ? null : is, true);
     spawnOn(is);

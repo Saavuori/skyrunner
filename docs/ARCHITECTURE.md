@@ -256,7 +256,12 @@ gates and floats (a draw or two each), `ui/challenges.js` the cards (`#pChal`) a
 
 The scoreboard (`board.js`) is a record of its own, `skyrunner-v2-board` `{ version, name, told, entries }`, apart from the
 save slots (`BOARD_VERSION`, `BOARD_MIGRATE`), behind `read()` and `add()`. `data/rivals.js` are the computer pilots' figures,
-flown by `tests/pilots.js`. Export and import of a save carry the board; import adds to it.
+flown by `tests/pilots.js`. The records' come from `tests/record-pilots.js`.
+
+**Records** (`data/records.js`, `records.js`, `recording.js`): `records.js` is pure and fed once per physics step in free
+flying; distances are summed from the speed, so a change of frame moves nothing. `recording.js` builds the sample from the
+aircraft, puts results on the board, cheers a new best and keeps the counting line (`#rec`). Nothing counts in a
+challenge or in developer mode, and `newLeg` and a teleport reset it. Export and import of a save carry the board; import adds to it.
 
 ## Save
 

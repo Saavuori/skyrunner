@@ -4,7 +4,7 @@
 // every one of them can truly be flown. Names of our own. Bump VERSION when a figure changes.
 export const VERSION = 2;
 
-// table id: [name, score, the thing in words]
+// table id: [name, score, the thing in words (a record's figure says it itself)]
 export const RIVALS = {
     spot: [
         ["Pip", 153, "105 m past the line"], ["Tansy", 447, "49 m past the line"], ["Bram", 825, "15 m past the line"], ["Ottilie", 911, "9.6 m past the line"],
@@ -15,8 +15,8 @@ export const RIVALS = {
     skim: [
         ["Pip", 56, "356 m under 8 m"], ["Tansy", 300, "788 m under 8 m"], ["Bram", 538, "796 m under 8 m"], ["Ottilie", 915, "879 m under 8 m"],
     ],
-    low: [],
-    landing: [],
-    takeoff: [],
-    ski: [],
+    low: [["Pip", 446, ""], ["Tansy", 1072, ""], ["Bram", 3553, ""], ["Ottilie", 6673, ""]],
+    takeoff: [["Pip", 277, ""], ["Tansy", 168, ""], ["Bram", 133, ""], ["Ottilie", 98, ""]],
+    landing: [["Pip", 172, ""], ["Tansy", 103, ""], ["Bram", 71, ""], ["Ottilie", 54, ""]],
+    ski: [["Pip", 33, ""], ["Tansy", 52, ""], ["Bram", 96, ""], ["Ottilie", 162, ""]],
 };
