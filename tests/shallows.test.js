@@ -20,7 +20,7 @@ function driver() {
             let best = 0, score = -1;
             for (let i = 0; i < g.W.length; i++) { let m = 1e9; for (let k = -8; k <= 8; k++) m = Math.min(m, g.W[(i + k + g.W.length) % g.W.length]); if (m > score) { score = m; best = i; } }
             const a = best / g.W.length * Math.PI * 2;
-            return this.at = { a, R: g.R[best], W: g.W[best], x: is.x, z: is.z };
+            return this.at = { a, R: g.shore[best], W: g.W[best], x: is.x, z: is.z };
         },
         // put the aircraft `out` m off the shore, its wheels `high` m over the water, flying in at kt knots
         start({ plane = "runner", rel = 0, kt = 45, pitch = 7, sink = 0.6, thr = 0.3, flaps = 2, out = 140, high = 0.15, floats = false }) {
@@ -109,7 +109,7 @@ async function pure(check) {
     const isles = []; for (let n = 0; n < 8; n++) { const is = I.island(n); isles.push(is, ...is.islets, I.island(I.EASY + n)); }
     const rings = S.measureRings(isles, 0, 0, 1e9), bad = []; let off = 0, cliff = 0;
     for (const g of rings.filter(q => q.out > 0)) for (let i = 0; i < SHELF.bearings; i += 7) {
-        const a = i / SHELF.bearings * Math.PI * 2, at = d => S.shelfDepth([g.is], g.cx + Math.cos(a) * (g.R[i] + d), g.cz + Math.sin(a) * (g.R[i] + d)), W = g.W[i];
+        const a = i / SHELF.bearings * Math.PI * 2, at = d => S.shelfDepth([g.is], g.cx + Math.cos(a) * (g.shore[i] + d), g.cz + Math.sin(a) * (g.shore[i] + d)), W = g.W[i];
         if (!(W > 6)) { cliff++; continue; }
         off++; let last = 0;
         for (let d = 1; d <= W + 6; d += 1) { const v = at(d); if (v < last - 0.05 || v - last > 0.6) { bad.push(`${g.id} ${i}: a step of ${(v - last).toFixed(2)} m at ${d} m`); break; } last = v; }
@@ -128,7 +128,7 @@ async function pictureChecks(p, check, gfx) {
             // the middle of the longest beach, seen from straight above
             let best = 0, score = -1; const N = g.W.length;
             for (let i = 0; i < N; i++) { let m = 1e9; for (let k = -6; k <= 6; k++) m = Math.min(m, g.W[(i + k + N) % N]); if (m > score) { score = m; best = i; } }
-            const a = best / N * Math.PI * 2, r = g.R[best], cx = is.x + Math.cos(a) * (r + 30), cz = is.z + Math.sin(a) * (r + 30);
+            const a = best / N * Math.PI * 2, r = g.shore[best], cx = is.x + Math.cos(a) * (r + 30), cz = is.z + Math.sin(a) * (r + 30);
             st.pos.set(cx + 600, 300, cz + 600);
             s.freeCam = { pos: new P(cx, 260, cz + 0.5), at: new P(cx, 0, cz), fov: 55 };
             for (let i = 0; i < 420; i++) window.__raf(SW.now = (SW.now || performance.now()) + 1000 / 60);
@@ -136,7 +136,7 @@ async function pictureChecks(p, check, gfx) {
             for (let k = -5; k <= 5; k++) {
                 const i = (best + k + N) % N, b = i / N * Math.PI * 2;
                 for (const [want, d] of [["pale", g.W[i] * 0.2], ["deep", g.W[i] + 14]]) {
-                    const x = is.x + Math.cos(b) * (g.R[i] + d), z = is.z + Math.sin(b) * (g.R[i] + d), v = new P(x, 0, z).project(s.camera), depth = S.shelfDepth([is], x, z);
+                    const x = is.x + Math.cos(b) * (g.shore[i] + d), z = is.z + Math.sin(b) * (g.shore[i] + d), v = new P(x, 0, z).project(s.camera), depth = S.shelfDepth([is], x, z);
                     if (Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.75) spots.push({ want, depth, x: (v.x + 1) / 2, y: (1 - v.y) / 2 });
                 }
             }

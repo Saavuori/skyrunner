@@ -10,10 +10,14 @@ export const VERSION = 1;
 //   beach      a shelf only off a beach: from the shore, the ground must take from[0] to from[1] m to stand `to` m high (less:
 //              a cliff, no shelf; more: the whole width)
 //   drop       past the outer end the bottom falls this much a metre
-//   inside     the water left (m) in a cove inside the outermost shore
+//   inside     the water (m) at the shore itself
+//   far        how far (m) past an island's farthest shore its shelf is still looked at (under the sea floor by then)
+//   least      the narrowest a shelf gets (m), as under a cliff: a step down, not a wall
+//   tile, drawn, perFrame: the picture's grid (texels a side for a ring), how far off the shore it is drawn (m), and how
+//              many stretches of shore are drawn into it a frame
 //   warm       as the lagoons (data/graphics.js SEALOOK.lagoon.warm): the sine of the latitude where the sand begins to go and is gone
 //   pale       the depths (m) between which the drawn sand turns from pale to turquoise
-export const SHELF = { bearings: 256, end: 1.8, wide: [42, 92], vary: 190, beach: { to: 2.6, from: [1.8, 5] }, drop: 0.3, inside: 0.04, warm: [0.5, 0.62], pale: [0.5, 1.1] };
+export const SHELF = { bearings: 256, end: 1.8, wide: [42, 92], vary: 190, beach: { to: 2.6, from: [1.8, 5] }, drop: 0.3, inside: 0.04, far: 200, least: 6, tile: 320, drawn: 110, perFrame: 24, warm: [0.5, 0.62], pale: [0.5, 1.1] };
 
 export const WATER = {
     rho: 1025,

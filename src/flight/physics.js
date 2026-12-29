@@ -72,7 +72,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, ash: 0, fuel: 30, ash: 0, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, wade: 0, dug: false, flood: 0, floatT: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, ash: 0, fuel: 30, ash: 0, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, wade: 0, dug: false, flood: 0, floatT: 0, wetT: 0, inWater: false, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
@@ -135,7 +135,7 @@ const DITCH = "Too deep to stand in: the wheels never found the bottom. Look for
 // A wheeled aeroplane's airframe in water and on the ground: false if that was the end of the flight
 function airframe(dt, M, sinkMax) {
     const { vel } = st, hard = SP.body ? hullHard(SP.body) : HARD, V = vel.length();
-    let belly = 0, anyBed = false;
+    let belly = 0, anyBed = false, any = st.wade > 0;
     for (const pt of wetPoints(hard)) {
         const { why, p, part } = pt;
         _wp.copy(p); _wp.x *= SP.span; _wp.applyQuaternion(st.q).add(st.pos);
@@ -146,6 +146,7 @@ function airframe(dt, M, sinkMax) {
             _rp.copy(pt.at); _rp.x *= SP.span; _rp.applyQuaternion(st.q);
             const s = level - (st.pos.y + _rp.y), under = level - _wp.y;
             if (under > 0) {
+                any = true;
                 // (a tip that only brushes the water at flying speed throws spray and flies on: data/sea.js TIP)
                 if (part === "wing") {
                     if (brush(under, p.x, dt)) continue;
@@ -175,11 +176,18 @@ function airframe(dt, M, sinkMax) {
     }
     // gone over: the nose far down, or on its back, while in the water
     _up.set(0, 1, 0).applyQuaternion(st.q);
-    // (a leg folded and the nose in: there is no coming back from that once it stands on it or stops)
-    if (st.dug && (_f.y < -WATER.over.dug || V < 1.5) || (st.wade > 0 || belly > 0) && (_f.y < -WATER.over.sin || _up.y < 0.3) && V > WATER.over.v) { crashOver(); return false; }
-    // afloat: nothing under the wheels, the hull in the water. It floats a while, fills and goes
-    const afloatNow = belly > 0.33 && V < 6;
-    if (afloatNow || st.flood > 0) {
+    // in the water, for the game's own sake (tick.js: neither flying nor down on the ground): for half a second after the last drop
+    st.wetT = any ? 0.5 : Math.max(0, st.wetT - dt); st.inWater = st.wetT > 0;
+    // (out of the water and off the ground again, a leg that folded has nothing left to dig into)
+    if (!st.inWater && !st.wheels) st.dug = false;
+    // gone over: on its back in the water, however slowly; or the nose far down while still moving; or a leg folded and the
+    // nose in, once it stands on it or stops
+    if (any && (_up.y < 0 || (_f.y < -WATER.over.sin || _up.y < 0.3) && V > WATER.over.v || st.dug && (_f.y < -WATER.over.dug || V < 1.5))) { crashOver(); return false; }
+    // afloat: nothing under the wheels, the hull in the water. It floats a while, fills and goes; only while it is in the
+    // water, and out of it the water drains again
+    const afloatNow = belly > (st.flood > 0 ? 0.05 : 0.33) && V < 6;
+    if (!afloatNow && st.floatT > 0 && belly <= 0) { st.floatT = Math.max(0, st.floatT - 2 * dt); st.flood = clamp((st.floatT - WATER.flood.hold) / WATER.flood.sink, 0, 1); }
+    if (afloatNow) {
         if (!st.floatT) flash("Ditched", "Too deep to stand in. It floats for a moment, and then it goes.", 6);
         st.floatT += dt;
         st.flood = clamp((st.floatT - WATER.flood.hold) / WATER.flood.sink, 0, 1);
@@ -216,7 +224,8 @@ export function physics(dt, c) {
     const c2 = V > 2 ? (_vb.y * _vb.y + _vb.z * _vb.z) / (V * V) : 1, sb = V > 2 ? _vb.x / V : 0;
     // the control profile: Arcade tames the engine's swing, the wing drop and the stall's bite (src/data/profiles.js)
     const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet, span = SP.span * SP.wide, G = !J && SP.body && SP.body.wheels, legs = SP.body && SP.body.legs || LEGS;
-    if (H) gearStep(dt, H); else if (G) wheelsStep(dt);
+    // (a jet's wheels too, in the fixed steps: in water it matters whether they are down)
+    if (H) gearStep(dt, H); else if (SP.body && SP.body.wheels) wheelsStep(dt);
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < SP.neg;
     // the spin of an aeroplane made for it (aircraft.js air.spin), 0 to 1: the wing held stalled and the rudder hard over. It

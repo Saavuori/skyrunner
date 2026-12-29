@@ -1090,7 +1090,7 @@ export function validateContent(C = CONTENT) {
     if (C.shallows) {
         const { SHELF: S, WATER: W } = C.shallows, n = (k, v, lo, hi) => num(`shallows.${k}`, v, lo, hi), warm = C.graphics.SEALOOK.lagoon.warm;
         int("shallows.SHELF.bearings", S.bearings, 64); n("SHELF.end", S.end, 1.5, 6); n("SHELF.wide[0]", S.wide[0], 10, 300); n("SHELF.wide[1]", S.wide[1], S.wide[0], 400); n("SHELF.vary", S.vary, 20, 5000);
-        n("SHELF.beach.to", S.beach.to, 0.5, 6); n("SHELF.beach.from[0]", S.beach.from[0], 0, 30); n("SHELF.beach.from[1]", S.beach.from[1], S.beach.from[0] + 0.5, 40); n("SHELF.drop", S.drop, 0.02, 2); n("SHELF.inside", S.inside, 0, 0.3);
+        n("SHELF.beach.to", S.beach.to, 0.5, 6); n("SHELF.beach.from[0]", S.beach.from[0], 0, 30); n("SHELF.beach.from[1]", S.beach.from[1], S.beach.from[0] + 0.5, 40); n("SHELF.drop", S.drop, 0.02, 2); n("SHELF.far", S.far, (26 - S.end) / S.drop + S.wide[1] - 50, 2000); n("SHELF.least", S.least, 4, 20); n("SHELF.drawn", S.drawn, S.wide[1], 300); int("shallows.SHELF.tile", S.tile, 64); int("shallows.SHELF.perFrame", S.perFrame, 1);
         n("SHELF.pale[0]", S.pale[0], 0.1, 1.5); n("SHELF.pale[1]", S.pale[1], S.pale[0] + 0.1, S.end);
         if (S.warm[0] !== warm[0] || S.warm[1] !== warm[1]) bad("shallows.SHELF.warm", "must be the lagoons' own (graphics.js SEALOOK.lagoon.warm)");
         n("WATER.rho", W.rho, 990, 1040); n("WATER.sand.roll", W.sand.roll, 0.01, 0.5); n("WATER.sand.brake", W.sand.brake, 0.05, 1);

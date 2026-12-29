@@ -449,7 +449,7 @@ function helpers() {
         async beach() {
             const s = window.__sky, S = await import("/src/world/shelf.js"), is = s.island(0), g = S.ringsOf(is)[0]; S.measureRings([is], is.x, is.z, 1e9);
             let best = 0, score = -1; for (let i = 0; i < g.W.length; i++) { let m = 1e9; for (let k = -8; k <= 8; k++) m = Math.min(m, g.W[(i + k + g.W.length) % g.W.length]); if (m > score) { score = m; best = i; } }
-            return { a: best / g.W.length * Math.PI * 2, R: g.R[best], W: g.W[best], x: is.x, z: is.z };
+            return { a: best / g.W.length * Math.PI * 2, R: g.shore[best], W: g.W[best], x: is.x, z: is.z };
         },
         // put down along that beach, `off` m out from the shore (the water there 1.8 · off / width deep): flown in at kt knots,
         // the picture `t` s after the wheels meet the water (till: until this is true instead, then `t` s more)
@@ -463,6 +463,15 @@ function helpers() {
             for (let i = 0, touched = false; i < 1800 && s.state === "fly"; i++) { touched = touched || st.wade > 0; s.stick.y = touched ? after : stick; st.thr = touched && st.vel.length() < 9 ? 0 : thr; this.frames(1); if (touched && st.vel.length() < 0.4) break; if (touched && t < 8 && i && st.wade > 0) { for (let k = 0; k < t * 60; k++) { s.stick.y = after; this.frames(1); } break; } }
             if (s.state !== "fly") this.frames(Math.round(t * 60));
             this.quiet(); console.log(`sight wade ${(1.8 * off / B.W).toFixed(2)} m: ${s.state}, ${st.vel.length().toFixed(1)} m/s, wade ${st.wade.toFixed(2)}, ${s.touch.now()} puffs, ${s.state === "fly" ? "" : document.getElementById("crashWhy").textContent}`);
+        },
+        // close over the water by that beach, looking along it: what the shallows look like where an aeroplane stands
+        async shoreView({ off = 16, up = 4, from = -18, to = 8, at = 14, fov = 55 } = {}) {
+            const s = window.__sky, B = await this.beach(), P = s.st.pos.constructor, q = (along, out, y) => new P(B.x + Math.cos(B.a + along / B.R) * (B.R + out), y, B.z + Math.sin(B.a + along / B.R) * (B.R + out));
+            await this.beachView({ up: 250, back: 700 }); s.freeCam = { pos: q(from, off + 6, up), at: q(to, at, 0), fov }; this.frames(90); this.quiet();
+        },
+        // the same water as seen from a camera put there by hand (that beach, from where an aeroplane stands in it)
+        async poseView(pos, at, fov = 62) {
+            const s = window.__sky, P = s.st.pos.constructor; await this.beachView({ up: 250, back: 700 }); s.freeCam = { pos: new P(...pos), at: new P(...at), fov }; this.frames(90); this.quiet();
         },
         // that beach from above and from the approach, the aircraft out of the way
         async beachView({ up = 300, back = 120, off = 40, fov = 55, hr = 11.5 } = {}) {
@@ -524,6 +533,10 @@ const SCENES = [
     { name: "295-wade-standing-cockpit", run: () => SH.wade({ off: 12, t: 20, cam: "cockpit" }) },
     { name: "296-beach-300m", run: () => SH.beachView({ up: 300, back: 150, off: 40 }) },
     { name: "297-beach-low", run: () => SH.beachView({ up: 25, back: 190, off: 30, fov: 50 }) },
+    { name: "298-shore-close", run: () => SH.shoreView() },
+    { name: "300-shore-standing", run: () => SH.poseView([368.63, 2.48, -200.37], [382.29, 0.78, -210.33]) },
+    { name: "301-shore-over", run: () => SH.poseView([362, 9, -196], [384, 0, -212]) },
+    { name: "299-shore-down", run: () => SH.shoreView({ up: 30, from: -30, to: 10, at: 10 }) },
     // night on the strip, landing light on
     { name: "07-night", run: () => { const s = __sky; s.clock = 22; s.respawn(); s.setWeather("fair"); SH.fly(2, {}); } },
     // a shower
