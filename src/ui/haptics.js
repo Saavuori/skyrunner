@@ -17,5 +17,7 @@ export function buzz(kind, pattern, gap = 0) {
 export const buzzTouchdown = sink => buzz("touchdown", Math.round(14 + Math.min(3, sink) * 18));
 // the stall warning: a short tick every half second while it lasts
 export const buzzStall = () => buzz("stall", 22, 0.5);
+// leaves brushing past
+export const buzzLeaves = () => buzz("leaves", 12, 0.15);
 // the gear damaged (a heavy or sideways landing) or broken
 export const buzzGear = () => buzz("gear", [70, 40, 110]);

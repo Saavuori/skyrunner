@@ -7,6 +7,7 @@ import { st } from "../flight/physics.js";
 import { LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
+import { ANIMALS } from "../data/solids.js";
 import { makeHerds } from "./herds.js";
 import { voicesFrame, hushVoices } from "./voices.js";
 import { deepMaterial, deepSkin, wetSkin } from "./wetskin.js";
@@ -268,6 +269,39 @@ export function creaturesFrame(V, cam, dt) {
     // (LIFE counts the islands' animals; those of the open sea have their own count, SEALIFE.cost)
     if (!V.wants) Object.assign(LIFE, cost);
     shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) send(shade.buf, shade.n * 8);
+}
+// ---------- what is solid of them ----------
+// The capsules (src/data/solids.js) of every animal within `far` m of (x, y, z), over its own length, where the shader above puts
+// that bone now: f(animal, ax, ay, az, bx, by, bz, radius), in the frame the game is in. (Between two clips the two places are mixed,
+// not the bones' turns: a few centimetres.)
+const _s = [0, 0, 0];
+function boneAt(K, bone, row, x, y, z, w, out) {
+    const D = K.bones.image.data, W = K.bones.image.width * 4, y0 = Math.floor(row), g = row - y0;
+    for (let n = 0; n < 2; n++) {
+        const u = (n ? g : 1 - g) * w; if (u < 1e-4) continue;
+        const o = (y0 + n) * W + bone * 8, qx = D[o], qy = D[o + 1], qz = D[o + 2], qw = D[o + 3], k = D[o + 7], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+        out[0] += u * ((x + qw * tx + qy * tz - qz * ty) * k + D[o + 4]); out[1] += u * ((y + qw * ty + qz * tx - qx * tz) * k + D[o + 5]); out[2] += u * ((z + qw * tz + qx * ty - qy * tx) * k + D[o + 6]);
+    }
+}
+export function pointOf(V, a, K, bone, x, y, z, turns, out) {
+    const row = a.clip.texture_row + a.frame, w = a.last ? a.fade * a.fade * (3 - 2 * a.fade) : 1; _s[0] = _s[1] = _s[2] = 0;
+    boneAt(K, bone, row, x, y, z, w, _s); if (w < 1) boneAt(K, bone, a.last.clip.texture_row + a.last.frame, x, y, z, 1 - w, _s);
+    let [X, Y, Z] = _s; const g = a.gaze * turns;
+    if (g && K.neck && TURNS(a.id)) { const c = Math.cos(g), s = Math.sin(g), dx = X - K.neck[0], dz = Z - K.neck[2]; X = K.neck[0] + dx * c + dz * s; Z = K.neck[2] + dz * c - dx * s; }
+    X *= a.size; Y *= a.size; Z *= a.size;
+    const cr = Math.cos(a.roll), sr = Math.sin(a.roll), cp = Math.cos(a.pitch), sp = Math.sin(a.pitch), c = Math.cos(a.hd), s = Math.sin(a.hd), x1 = X * cr - Y * sr, y1 = X * sr + Y * cr, z1 = y1 * sp + Z * cp;
+    out[0] = x1 * c + z1 * s + a.x + V.isle.X; out[1] = y1 * cp - Z * sp + a.y; out[2] = z1 * c - x1 * s + a.z + V.isle.Z; return out;
+}
+const _pa = [0, 0, 0], _pb = [0, 0, 0];
+export function creaturesNear(V, x, y, z, far, f) {
+    const L = V.creatures; if (!L || L.state !== "on" || !L.W) return;
+    for (const a of L.W.agents) {
+        const S = ANIMALS[a.id]; if (!S || a.gone) continue;
+        const k = L.kinds.get(a.id), H = a.herd.q.hours; if (!k || !k.kit || (H && (clock < H[0] || clock > H[1]))) continue;
+        const r = far + k.c.length_m * a.size * 0.7; if (Math.abs(a.x + V.isle.X - x) > r || Math.abs(a.z + V.isle.Z - z) > r || Math.abs(a.y - y) > r + k.c.height_m) continue;
+        a.k3 = k;
+        for (const p of S) { pointOf(V, a, k.kit, p[0], p[1], p[2], p[3], p[8], _pa); pointOf(V, a, k.kit, p[0], p[4], p[5], p[6], p[8], _pb); f(a, _pa[0], _pa[1], _pa[2], _pb[0], _pb[1], _pb[2], p[7] * a.size); }
+    }
 }
 // the species of an island (by its key) seen from the aircraft since last asked (src/finds.js "see")
 export const seenOn = V => { const s = V && V.creatures && V.creatures.seen; if (!s || !s.size) return null; const out = new Set(s); s.clear(); return out; };
