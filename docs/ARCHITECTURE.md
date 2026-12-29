@@ -1463,14 +1463,14 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 
 ## The tests on GitHub
 
-`.github/workflows/tests.yml` runs `tests/flight.test.js` for every pull request and every push to `main`, in seven parts side
-by side, on computers with no graphics card. The repository is public: the jobs may only read, and hold no secrets. A full
-run has taken 20 to 40 minutes; the computers differ a lot in speed.
+`.github/workflows/tests.yml` runs `tests/flight.test.js` once a night on `main` (02:37 UTC) and by hand, in seven parts side
+by side, on computers with no graphics card. Nobody waits for it: the pass on the owner's PC decides about a merge. The
+repository is public: the jobs may only read, and hold no secrets.
 
-- **Not twice for the same files.** When a pull request's run has passed, its last job leaves an artifact `passed-<tree>`
-  (the hash of every file it had checked out). A push to `main` of that very tree runs no check: the job "tested" finds the
-  note, and the last job is then named "not run again, these files passed before" and links the run that passed. Only a
-  successful run of this workflow for a branch of this repository counts; anything else, and the tests run.
+- **Not twice for the same files.** When a run on `main` has passed, its last job leaves an artifact `passed-<tree>` (the
+  hash of every file), kept 30 days. A later run of that very tree runs no check: the job "tested" finds the note, and the
+  last job is then named "not run again, these files passed before" and links the run that passed. Only a successful run
+  of this workflow on `main`, by the clock or by hand, counts; anything else, and the tests run.
 - **Frames drawn only when looked at** (`tests/frames.js`). Without a graphics card a picture takes 2 to 4 s, so on the
   pages that step hundreds of frames one is drawn only while the card is free. A check that looks at what drawing does (a
   picture, a count of what is drawn or sent, the card's errors) asks for its frames: `__raf(t, true)`.

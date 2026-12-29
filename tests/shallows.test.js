@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const ROOT = path.join(__dirname, "..");
+const { holdFrames, drawWhenFree } = require("./frames.js");
 
 // runs in the page: water of one depth all round Home Key, and a landing on it
 function driver() {
@@ -90,13 +91,13 @@ async function inPage(browser, at, check, openGame, only, trial) {
         if (runs("game")) await gameChecks(p, check);
         // (each tier on a page of its own, started on it: switching tiers throws away pictures still being drawn)
         if (runs("picture")) for (const gfx of ["high", "low"]) {
-            const q = await ctx.newPage(); await q.addInitScript(g => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; window.__skyGfx = g; localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })); }, gfx);
+            const q = await ctx.newPage(); await q.addInitScript(holdFrames); await q.addInitScript(g => { window.__skyGfx = g; localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })); }, gfx);
             q.on("pageerror", e => errs.push(e.message)); q.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|fonts/.test(m.text())) errs.push(m.text()); });
             const no = await openGame(q, at);
             if (no) check("the game opens for the shallow water's picture", false, no);
             else { await q.evaluate(() => window.__sky.ready);
                 // (every shader waited for, as tests/shots.js does, so that nothing is missing from a picture)
-                await q.evaluate(async () => { (await import(new URL("src/render/engine.js", location.href).href)).PIPES.on = false; }); await q.evaluate(driver); await q.evaluate(() => SW.open()); await q.addStyleTag({ content: "#hud, #msg { display: none !important; }" }); await pictureChecks(q, check, gfx); }
+                await q.evaluate(async () => { (await import(new URL("src/render/engine.js", location.href).href)).PIPES.on = false; }); await q.evaluate(driver); await q.evaluate(() => SW.open()); await q.evaluate(drawWhenFree); await q.addStyleTag({ content: "#hud, #msg { display: none !important; }" }); await pictureChecks(q, check, gfx); }
             await q.close();
         }
     }
@@ -147,6 +148,8 @@ async function pictureChecks(p, check, gfx) {
             s.freeCam = { pos: new P(cx, 260, cz + 0.5), at: new P(cx, 0, cz), fov: 55 };
             window.__raf(SW.now = (SW.now || performance.now()) + 1000 / 60); (await import("/src/render/shelf.js")).shelfFrame(cx, cz, true);
             for (let i = 0; i < 420; i++) window.__raf(SW.now = (SW.now || performance.now()) + 1000 / 60);
+            // (those were drawn only when the card had nothing to do, tests/frames.js; these are the ones looked at)
+            for (let i = 0; i < 3; i++) window.__raf(SW.now += 1000 / 60, true);
             const spots = [];
             for (let k = -5; k <= 5; k++) {
                 const i = (best + k + N) % N, b = i / N * Math.PI * 2;
@@ -158,7 +161,7 @@ async function pictureChecks(p, check, gfx) {
             }
             return spots;
         }, [n, gfx]);
-        const png = (await p.screenshot()).toString("base64");
+        const png = (await p.screenshot({ timeout: 180000 })).toString("base64");
         if (process.env.SPOTS) require("fs").writeFileSync(`${process.env.SPOTS}/top-${gfx}-${n}.png`, Buffer.from(png, "base64"));
         const seen = await p.evaluate(async ([png, spots]) => {
             const img = await createImageBitmap(await (await fetch("data:image/png;base64," + png)).blob()), c = new OffscreenCanvas(img.width, img.height).getContext("2d");
