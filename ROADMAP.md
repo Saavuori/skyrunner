@@ -1579,6 +1579,11 @@ to lose half its leaves by 200 m and its far picture vanished by 1,600 m; trees 
 vanish where models become pictures; now as many are pictures as were models. Grass near by no longer changes in whole squares. Far shadows
 that fell in the wrong place, a fault from before, are put right. `docs/SPEED_AND_QUALITY.md` has the findings and the rules to keep.
 
+**Leaves that go one at a time** (29 December 2026). At 200 m a tree used to change into another model with a third to a tenth of the leaves. It now keeps
+its own leaves as far as it is a model: they go one by one with distance, and the rest widen, so the crown covers as much of the sky all the way. A frame
+low over the dinosaur island's forest takes the graphics card 13.6 ms, before 14.3. The trunks and limbs still change at 200 m, dissolving.
+Also put right: over the mainland some frames were not drawn, a fault of the round before (what stands still was not sent its new lists of trees).
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

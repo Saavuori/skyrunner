@@ -316,7 +316,7 @@ function helpers() {
                 for (let j = 0; j < 3; j++) {
                     const x = ((i % across) * 3 + j - across * 1.5 + 0.5) * c;
                     if (j === 2) { const p = F.impostorProbe(k, x, y, Z, 0, F.FL.imp, true, col); p.geometry.attributes.aP.array[3] *= sc; G.add(p); continue; }
-                    for (const [mk, g] of (P[n].lod1 !== false && kit.lods[j]) || kit.lods[0]) {
+                    for (const [mk, g] of F.modelAt(kit, P[n].lod1 !== false ? j : 0)) {
                         const mat = kit.mats.get(mk), me = new T.InstancedMesh(g, mat, 1); me.setMatrixAt(0, new T.Matrix4().makeScale(sc, sc, sc).setPosition(x, y, Z));
                         me.setColorAt(0, mat.alphaTest > 0 ? new T.Color().fromArray(col) : new T.Color().setScalar(col[3])); me.frustumCulled = false; G.add(me);
                     }

@@ -58,6 +58,7 @@ Low over the forest a frame takes about 14 ms on the graphics card and 9 to 11 m
 | Grass is placed in a worker | `world/coverworker.js` | its part of a frame in flight 5.0 → about 1.0 ms |
 | Leaves and far pictures keep their cover at every distance | `render/cutout.js` | the table below |
 | Trees thin out by dissolving, and as many are models as are pictures | `world/flora.js` `keptShare`, `F.density` | 15 % of the trees used to vanish as they turned into pictures |
+| A tree's leaves go one card at a time, and the rest widen | `render/leaves.js` | below |
 | The grass's full models dissolve into the simple ones | `world/groundcover.js` `lodFade` | whole 16 m squares changed at once |
 
 **Total on the graphics card**, before → after: at the strip 10.3 → 9.8 ms, low over the forest 16.4 → 14.4 ms, high over the lake 12.1 → 11.2 ms.
@@ -70,6 +71,23 @@ How much of the sky a crown covers, against its model at 60 m (1.00 is right), m
 | Palm, now | 1.05 | 1.03 | 0.97 | 0.82 |
 
 The rainforest and giant trees now stay between 0.91 and 1.05, model and picture, out to 3,500 m.
+
+## Leaves that go one at a time
+
+A tree used to be one model to 200 m and another, simpler one from there. Its leaves are now one model as far as it is a model at all
+(`render/leaves.js`; the wood still has two). Its cards have an order in which they shrink away with distance, spread evenly over the crown, and
+those left widen. The index is in that order too, so `render/culled.js` sends the graphics card only the first part of it: 60, 34, 20 or 12 %.
+The shadow maps never draw more than 34 %.
+
+- The same views with `?leaves=old` and without, two rounds in turn: at the strip 9.8 → 10.0 ms (no gain: the trees near by keep more leaves), low over
+  the forest 14.3 → 13.6, high over the lake 11.0 → 10.7. It is worth more for what no longer changes than for the time.
+- How much the rest must widen differs a lot between kinds (one figure for all lost some crowns a fifth of their cover, and the vines more), so each has
+  its own, `LEAF_WIDE` in `src/data/surfaces.js`. **A new tree, or new leaves on one, needs it measured:** `node tests/steady.js --leaves`. All
+  kinds are now within 6 % of what all their leaves cover, at 150, 300 and 700 m.
+- A crown keeps at least 100 cards. With 60, chance said which way they faced, and a dry shrub went dark at sunset.
+- A card grows about a point towards the crown's outside, not its own middle: about its middle the outline swells.
+- When the leaves you see and those that cast the shadow are the same cards, a crown shades itself more: it was 8 to 13 % darker. The casting ones stand
+  1.5 m further along the sun's rays. The shadow on the ground is where it was.
 
 ## Traps in three.js r188
 
@@ -87,6 +105,10 @@ Found by reading `vendor/`. Look at each again when three.js is updated.
 - **A batch keeps a second table of matrices** for the frame before and sends it whole when one tree comes or goes. For plants that
   stand still both are the same table (`render/culled.js`).
 - **A batch draws neighbours of one shape with one command,** but only if they lie next to each other in its list. Sort by shape.
+
+- **A new buffer in an old one's place looks unchanged:** both have version 0. `render/still.js` first compared versions alone, so the far trees' new
+  lists were never sent when a tile of the mainland came or went, and every frame until then was lost. It now knows each buffer apart.
+- **An error of the graphics card is only a line in the console.** The frame is lost, not the game. `tests/shots.js` prints them under *errors*: read them.
 
 ## Guesses that were wrong
 
@@ -110,7 +132,7 @@ Found by reading `vendor/`. Look at each again when three.js is updated.
 
 ## Left to do, the most promising first
 
-- Leaves lost card by card from one model, with the rest a little wider, instead of another model at 200 m. Also fewer leaves in the far shadow maps.
+- The wood of the trees within 200 m is about 1.7 million triangles low over the forest, more than twice the leaves: rounder limbs than a pixel shows from 100 m on.
 - A shadow map kept for as long as nothing in it changes, the aircraft drawn into it apart.
 - Hills hiding what is behind them, worked out on the processor.
 - Known differences: the dead tree's picture covers only 0.6 of its model at 800 m, where they change; the stilt tree's picture is up to half as bright

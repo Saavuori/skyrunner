@@ -9,11 +9,13 @@ import { PLANT_NAMES } from "./scatter.js";
 import { getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
-import { FADE, ROW, fadeColor, fadeIn, fades, setFade, shownIn, uEye } from "../render/fade.js";
+import { FADE, LEAVES, ROW, fadeColor, fadeIn, fades, setFade, shownIn, uEye } from "../render/fade.js";
 import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 import { Patches, culled } from "../render/culled.js";
+import { cuts, leafFrame } from "../render/leaves.js";
 import { cutoutMips } from "../render/cutout.js";
 import { ENGINE } from "../render/engine.js";
+import { atHome } from "./origin.js";
 import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the plants: the Blender trees, drawn in batches, with impostors far away ----------
@@ -45,9 +47,14 @@ export const setImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
 // InstancedMesh per plant kind and material on WebGPU: the same frame time and draw count, so one way for both.)
 // Plants with no LOD1 (the palms) are their full model in the middle band too, without shadows.
 const CAP = { near: 3200, mid: 13000 };
+// A crown that thins out by itself (render/leaves.js) is in the middle pool alone, near by too; only its wood has two models
+export const thinned = K => K.lods[1] ? [...K.lods[0]].filter(([, g]) => g.attributes.aCard) : [];
+export const bandGeometry = (K, lod, L) => { const own = thinned(K), is = new Set(own.map(([mk]) => mk)); return own.length && lod === K.lods[L] ? [...[...lod].filter(([mk]) => !is.has(mk)), ...(L ? own : [])] : [...lod]; };
+// a whole tree's model at a level, on its own: [material, geometry] of its wood there and its one set of leaves (for the measuring tools)
+export const modelAt = (K, L) => { const lod = K.lods[L] || K.lods[0], own = thinned(K), is = new Set(own.map(([mk]) => mk)); return [...[...lod].filter(([mk]) => !is.has(mk)), ...own]; };
 function batchPool(band, L) {
     const meshes = new Map(), geo = new Map(), per = new Map(), patches = new Patches();
-    PLANT_NAMES.forEach((p, pi) => { const K = kit(p); const lod = (!NO_LOD1[pi] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([pi, g]); } });
+    PLANT_NAMES.forEach((p, pi) => { const K = kit(p); const lod = (!NO_LOD1[pi] && K.lods[L]) || K.lods[0]; for (const [mk, g] of bandGeometry(K, lod, L)) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([pi, g]); } });
     for (const [mk, list] of per) {
         conform(list.map(([, g]) => g));
         const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
@@ -55,9 +62,10 @@ function batchPool(band, L) {
         // no per-plant culling: three.js would walk every plant of every batch in every pass, and the plants drawn as
         // models are only those round the camera anyway
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); culled(bm, patches);
-        const ids = new Map();
-        for (const [pi, g] of list) ids.set(pi, bm.addGeometry(g));
+        bm.receiveShadow = true; bm.name = `flora ${band} ${mk}`; bm.userData.live = 0; fades(bm.material);
+        const ids = new Map(), parts = [], thin = list.some(([, g]) => g.attributes.aCard); bm.userData.thin = thin;
+        for (const [pi, g] of list) { const id = bm.addGeometry(g); ids.set(pi, id); parts[id] = cuts(g); }
+        culled(bm, patches, thin ? parts : null);
         meshes.set(mk, bm); geo.set(mk, ids);
         scene.add(bm);
     }
@@ -70,7 +78,7 @@ function batchPool(band, L) {
                 if (gid === undefined) continue;
                 if (bm.userData.live >= bm.maxInstanceCount) { FL.full = true; continue; }
                 const id = bm.addInstance(gid);
-                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, fadeColor(bm.material.alphaTest > 0 ? leaf : wood, row));
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, fadeColor(bm.material.alphaTest > 0 ? leaf : wood, bm.userData.thin ? row + LEAVES : row));
                 h.push([bm, id]);
             }
             return h;
@@ -371,13 +379,15 @@ export const NO_LOD1 = PLANT_NAMES.map(p => PLANTS[p].lod1 === false);
 // a plant is put in its next band this much (m) before it shows there: its crown is wider than its root, and the bands are
 // worked out only every 8 m
 const SLACK = 22;
+// (kinds whose leaves are in the middle pool)
+let THIN = [];
 // once a frame: which plants are models, at the camera's place (only once it has moved 16 m, or the tier changed)
 export function floraFrame(cam) {
     if (!FL.on) return;
     const T = tierOf(TIERS, "scenery", "trees"), tierKey = tier("trees");
     uMesh.value = T.mesh; uWhole.value = T.whole; uFar.value = T.far; uDensity.value = T.density;
     // the far plants' shadows from where the near models' end
-    uEye.value.copy(cam); FL.imp.shadow.visible = farShadows();
+    uEye.value.copy(cam); if (atHome()) leafFrame(cam, T.lod0); FL.imp.shadow.visible = farShadows();
     if (FL.tier === tierKey && FL.at.distanceToSquared(cam) < 256) return;
     FL.at.copy(cam); FL.tier = tierKey;
     const near = T.lod0, R = Math.max(T.mesh, T.whole) + SLACK + 10;
@@ -390,7 +400,7 @@ export function floraFrame(cam) {
     const bandAt = (k, d, F) => {
         const end = Math.min(F.reach || 1e9, NO_LOD1[k] ? T.whole : T.mesh) * (LOW[k] ? LOW_REACH : 1) + SLACK;
         if (NO_LOD1[k]) return d < near && !cast ? 0 : d < end ? 1 : 2;
-        return d >= end ? 2 : d < near * (1 - FADE) - SLACK && !cast ? 0 : d < near + SLACK ? 3 : 1;
+        return d >= end ? 2 : d < near * (1 - FADE) - SLACK && !cast && !THIN[k] ? 0 : d < near + SLACK ? 3 : 1;
     };
     for (const is of FL.islands) {
         const F = is.flora, density = F.density || T.density;   // (F.density: an owner's own pictures', or a tree would be a model and no picture)
@@ -423,7 +433,7 @@ export function floraStart() {
     if (FL.on) return true;
     if (PLANT_NAMES.some(p => !kit(p)) || !getAsset("env.impostors") || PLANT_NAMES.some(p => !getAsset("env.imp." + p))) return false;
     FL.normals = impNormalsWanted() && PLANT_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
-    FL.pools = makePools();
+    FL.pools = makePools(); THIN = PLANT_NAMES.map(p => thinned(kit(p)).length > 0);
     FL.imp = impostorMesh();
     FL.on = true;
     rebuildImpostors();

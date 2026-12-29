@@ -103,6 +103,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/tone.js` | The tone curve (Khronos PBR Neutral) with its exact inverse, and the exposure (`toneMappingExposure` × `EXPOSURE.base`). |
 | | `render/fade.js` | One version of a plant dissolving into the next ("From near to far" below). |
 | | `render/cutout.js` | Cut-out pictures (leaves, far trees) that cover as much at every distance: alpha scales measured for each level (`keepCover`), and the far pictures' own levels (`cutoutMips`). |
+| | `render/leaves.js` | A tree's leaves going one card at a time with distance, the rest wider: the order, the shader, how much of the index each distance draws. |
 | | `render/culled.js` | Of a batch of plants, only those each camera sees, by 64 m patches. |
 | | `render/uniforms.js`, `render/precise.js`, `render/still.js`, `render/engine.js` | Less work for each object drawn: shared values sent once a pass; exact places in two parts, sent only when a thing moves; what stands still straight to its draw; other changes to three.js r188. `docs/SPEED_AND_QUALITY.md`. |
 | | `world/coverworker.js`, `world/splat.js` | The ground cover's cells made in a Web Worker; which kind of ground lies where, apart from the drawing so that the worker can use it. |
@@ -863,7 +864,7 @@ tuneCascades`), so it costs two draws in each of those passes and nothing in the
 `biomeAt`. `WEATHER` in the data is a tendency per family (more showers in the tropics, dust and gusts in the arid
 lands) for the weather to read later; nothing reads it yet.
 
-**From near to far** (`render/fade.js`): a plant's full model, its decimated one and its picture do not swap at a line. Over
+**From near to far** (`render/fade.js`, `render/leaves.js`): a tree's leaves are one model as far as it is a model, fewer and wider with distance; its wood has two. A plant's full model, its decimated one and its picture do not swap at a line. Over
 the last quarter (`FADE`) of each distance both are drawn, the coming one let in and the going one out pixel by pixel in a
 fine noise (it changes every frame under TRAA, which smooths it), overlapping so there is never a hole. The batches share
 their materials, so each instance carries the row of its distances in the alpha of its colour (`ROW`, `fadeColor`). A plant

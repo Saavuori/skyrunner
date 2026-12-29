@@ -4,6 +4,7 @@ import { attribute, cameraPosition, cameraViewMatrix, diffuseColor, faceDirectio
 import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { throughLeaf, translucency } from "../render/sky.js";
+import { LEAF, cards, thins } from "../render/leaves.js";
 import { worn } from "../render/wear.js";
 import { barkGeometry, barked } from "../render/bark.js";
 import { inLandLight } from "../render/landlight.js";
@@ -192,6 +193,8 @@ export function kitFrom(name, gltf, moving = []) {
     // (a trunk with its bark in metres, and the near one its roots and lumps, where the tier shows them)
     for (const L of [0, 1]) for (const [k, list] of lod[L]) { const g = merge(list), b = barkGeometry(name, k, g, L === 0); kit.tris[L] += (b.index.count - g.index.count) / 3; kit.lods[L].set(k, b); }
     for (const [n, p] of Object.entries(parts)) { const geos = new Map(); for (const [k, list] of p.geos) geos.set(k, merge(list)); kit.parts[n] = { geos, matrix: p.matrix }; }
+    // (a crown whose leaves go one by one with distance needs no other for there: render/leaves.js)
+    if (LEAF.on && kit.lods[1].size) for (const [k, g] of kit.lods[0]) { const m = kit.mats.get(k); if (/^(veg|trees)\./.test(k) && m.alphaTest > 0 && !/Frond/.test(k)) { cards(g, name); thins(m); } }
     // a model with no LOD1 draws its LOD0 at every distance
     if (!kit.lods[1].size) kit.lods[1] = null;
     for (const m of kit.lods) if (m) for (const g of m.values()) { g.computeBoundingBox(); g.computeBoundingSphere(); }
@@ -211,12 +214,13 @@ export function wantKit(name, moving = []) {
     return asked.get(name);
 }
 // geometries batched together must carry the same attributes: those missing one get it, zeros (uv) or white (color)
+// (aCard: a crown that never thins out)
 export function conform(list) {
     const keys = new Set(list.flatMap(g => Object.keys(g.attributes)));
     for (const g of list) for (const k of keys) {
         if (g.attributes[k]) continue;
         const size = list.find(o => o.attributes[k]).attributes[k].itemSize, a = new Float32Array(g.attributes.position.count * size);
-        if (k === "color") a.fill(1);
+        if (k === "color") a.fill(1); else if (k === "aCard") for (let i = 3; i < a.length; i += 4) a[i] = 64;
         g.setAttribute(k, new THREE.BufferAttribute(a, size));
     }
     return list;

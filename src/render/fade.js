@@ -25,8 +25,10 @@ export const shownOut = k => noise.greaterThanEqual(k.oneMinus());
 // The models are drawn in batches that share their materials, so each instance says between which distances it shows by the
 // alpha of its colour: 1 + its row here / 256 (three.js's own instances have 1: always whole). rows: [from, to] in metres
 export const ROW = { none: 0, near: 1, mid: 2, whole: 3, isleMid: 4, isleWhole: 5, bioNear: 6, bioMid: 7, bioWhole: 8, bioRock: 9, bioUnder: 10, low: 11, isleLow: 12 };
-const ROWS = Array.from({ length: 13 }, () => new THREE.Vector2(0, 1e6)), uRows = uniformArray(ROWS, "vec2");
-export const setFade = (row, from, to) => { ROWS[row].set(from, to); };
+// (a crown that thins out by itself, render/leaves.js, shows from the eye on: its row is LEAVES further on, the same but from 0)
+export const LEAVES = 13;
+const ROWS = Array.from({ length: 26 }, () => new THREE.Vector2(0, 1e6)), uRows = uniformArray(ROWS, "vec2");
+export const setFade = (row, from, to) => { ROWS[row].set(from, to); ROWS[row + LEAVES].set(0, to); };
 const _v = new THREE.Vector4();
 export const fadeColor = (c, row) => _v.set(c.r, c.g, c.b, 1 + row / 256);
 // a batch's material that fades (its shadow doesn't: only the near models cast one, the far ones' cards take over)

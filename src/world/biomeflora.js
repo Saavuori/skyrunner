@@ -7,11 +7,12 @@ import { PLANTS as ISLAND_PLANTS, TIERS as SCENERY_TIERS } from "../data/scenery
 import { conform, kit, wantKit } from "./envkit.js";
 import { hasRelief } from "./scanground.js";
 import { PLAIN } from "../data/surfaces.js";
-import { FADE, ROW, fadeColor, fades, setFade } from "../render/fade.js";
-import { BITS, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
+import { FADE, LEAVES, ROW, fadeColor, fades, setFade } from "../render/fade.js";
+import { BITS, bandGeometry, thinned, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 import { Patches, culled } from "../render/culled.js";
+import { cuts, leafFrame } from "../render/leaves.js";
 import { tier as tierNow, tierOf } from "../render/tier.js";
 
 // ---------- the streamed ground's plants and rocks, drawn as the Blender models (world step 5a-4) ----------
@@ -84,15 +85,16 @@ function warmFrame() {
 const CAP = { near: 2400, mid: 9000 };
 function pool(band, L) {
     const meshes = new Map(), geo = new Map(), per = new Map(), patches = new Patches();
-    KINDS.forEach((k, i) => { const K = kit(k.model); const lod = (!NO_LOD1[i] && K.lods[L]) || K.lods[0]; for (const [mk, g] of lod) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([i, g.clone()]); } });
+    KINDS.forEach((k, i) => { const K = kit(k.model); const lod = (!NO_LOD1[i] && K.lods[L]) || K.lods[0]; for (const [mk, g] of bandGeometry(K, lod, L)) { if (!per.has(mk)) per.set(mk, []); per.get(mk).push([i, g.clone()]); } });
     for (const [mk, list] of per) {
         conform(list.map(([, g]) => g));
         const v = list.reduce((s, [, g]) => s + g.attributes.position.count, 0), ix = list.reduce((s, [, g]) => s + g.index.count, 0);
         const bm = new THREE.BatchedMesh(CAP[band], v, ix, kit(KINDS[list[0][0]].model).mats.get(mk));
         bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.frustumCulled = false;
-        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); culled(bm, patches); bm.visible = false;
-        const ids = new Map();
-        for (const [i, g] of list) ids.set(i, bm.addGeometry(g));
+        bm.receiveShadow = true; bm.name = `streamed plants ${band} ${mk}`; bm.userData.live = 0; fades(bm.material); bm.visible = false;
+        const ids = new Map(), parts = [], thin = list.some(([, g]) => g.attributes.aCard); bm.userData.thin = thin;
+        for (const [i, g] of list) { const id = bm.addGeometry(g); ids.set(i, id); parts[id] = cuts(g); }
+        culled(bm, patches, thin ? parts : null);
         meshes.set(mk, bm); geo.set(mk, ids);
         if (!GROUP.parent) scene.add(GROUP);
         GROUP.add(bm);
@@ -106,7 +108,7 @@ function pool(band, L) {
                 if (gid === undefined) continue;
                 if (bm.userData.live >= bm.maxInstanceCount) { BF.full = true; continue; }
                 const id = bm.addInstance(gid);
-                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, fadeColor(c, row));
+                bm.userData.live++; bm.setMatrixAt(id, m); bm.setColorAt(id, fadeColor(c, bm.userData.thin ? row + LEAVES : row));
                 h.push([bm, id]);
             }
             return h;
@@ -116,6 +118,7 @@ function pool(band, L) {
     };
 }
 function start() {
+    THIN = KINDS.map(k => thinned(kit(k.model)).length > 0);
     BF.pools = { near: pool("near", 0), mid: pool("mid", 1) };
     const info = getAsset("env.impostors"), lit = normalsWanted() && IMP_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
     const arr = impostorArray("", lit ? "imp" : "impFlat", IMP_NAMES, gainOf), nArr = lit ? impostorArray(".normal", false, IMP_NAMES) : null;
@@ -133,6 +136,7 @@ function start() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
 // (put in its next band this much (m) before it shows there, as world/flora.js does)
 const SLACK = 22;
+let THIN = [];
 // what a plant's leaves are multiplied by (its models and its far picture alike), then its wood: on High and Ultra a real wood's
 // greens (src/data/surfaces.js PLAIN), no two neighbours the same
 const _l = [1, 1, 1, 1];
@@ -229,7 +233,7 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
     if (home) list = list.concat(homeList);
     const T = tierOf(TIERS, "biomes", "trees"), tier = tierNow("trees");
     uMesh.value = T.mesh; uWhole.value = T.mesh; uFar.value = far; uDensity.value = 1;
-    uEye.value.copy(cam); BF.imp.shadow.visible = farShadows();
+    uEye.value.copy(cam); if (!atHome()) leafFrame(cam, T.lod0); BF.imp.shadow.visible = farShadows();
     if (changed || tier !== BF.tier) {
         const now = new Set(list);
         for (const r of BF.tiles) if (!now.has(r) || changed === "moved") dropTile(r);
@@ -251,7 +255,7 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
             const d = Math.hypot(r.pp[i * 3] - cam.x, r.pp[i * 3 + 1] - cam.y, r.pp[i * 3 + 2] - cam.z), K = P.kind[i];
             // (where they cast shadows the middle model does it for the near ones too, as in world/flora.js)
             const end = (UNDER_K[K] ? T.under : ROCK[K] ? T.rocks : T.mesh) + SLACK;
-            setBand(r, i, d >= end ? 2 : NO_LOD1[K] ? (d < T.lod0 && !T.shadows ? 0 : 1) : d < T.lod0 * (1 - FADE) - SLACK && !T.shadows ? 0 : d < T.lod0 + SLACK ? 3 : 1);
+            setBand(r, i, d >= end ? 2 : NO_LOD1[K] ? (d < T.lod0 && !T.shadows ? 0 : 1) : d < T.lod0 * (1 - FADE) - SLACK && !T.shadows && !THIN[K] ? 0 : d < T.lod0 + SLACK ? 3 : 1);
         }
     }
     BF.pools.near.frame(false, on); BF.pools.mid.frame(!!T.shadows, on);
