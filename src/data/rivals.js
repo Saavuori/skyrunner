@@ -13,7 +13,7 @@ export const RIVALS = {
         ["Pip", 106, "65.1 s"], ["Tansy", 459, "55.6 s"], ["Bram", 633, "50.9 s"], ["Ottilie", 920, "43.2 s"],
     ],
     skim: [
-        ["Pip", 67, "527 m under 8 m"], ["Tansy", 454, "1,386 m under 8 m"], ["Bram", 636, "1,445 m under 8 m"], ["Ottilie", 946, "1,492 m under 8 m"],
+        ["Pip", 66, "526 m under 8 m"], ["Tansy", 453, "1,386 m under 8 m"], ["Bram", 636, "1,445 m under 8 m"], ["Ottilie", 947, "1,493 m under 8 m"],
     ],
     low: [],
     landing: [],
