@@ -1,5 +1,6 @@
 import { setRoof } from "./world/epic.js";
 import { $ } from "./util.js";
+import { askNewer, showVersion } from "./version.js";
 import { DEF, FREE, MASS, SP, devMode, novice, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
 import { reachOf } from "./world/ids.js";
@@ -392,7 +393,7 @@ export function teleportAir(u) {
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
 // the pause menu offers the ground operations hub while the plane is parked on a strip
-export function pauseGame() { if (state !== "fly") return; state = "paused"; $("bHub").style.display = !FREE && parkedOn() ? "" : "none"; show("pPause"); }
+export function pauseGame() { if (state !== "fly") return; state = "paused"; askNewer(); $("bHub").style.display = !FREE && parkedOn() ? "" : "none"; show("pPause"); }
 export function resumeGame() { if (state !== "paused") return; if ($("pFly").classList.contains("on") && $("flyBack").hidden) return taxiOn(); state = "fly"; show(null); }
 $("bResume").onclick = resumeGame;
 // the map in flight (the pause menu's Map, or M): read only, with the flight so far; closing it leaves the game paused
@@ -425,6 +426,7 @@ $("bFull").onclick = () => {
 // installed as an app it already runs full screen
 if (matchMedia("(display-mode: fullscreen)").matches) $("bFull").style.display = "none";
 // the service worker makes the game installable and playable offline; it is absent in a sandboxed preview
+showVersion();
 try { if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 // the settings themselves are on the settings screen (ui/settings.js); this keeps the rest of the page in step
 export function syncToggles() {

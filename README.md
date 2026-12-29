@@ -112,6 +112,8 @@ What you have found and where you stand save themselves in this browser. *Saved 
 
 Farwing can be installed like an app. It then opens full screen from its own icon and works offline once it has been opened.
 
+The menu and the pause screen say which version you are playing and what is new in it, and offer to reload when a newer one is out. In flight the number is at the bottom of the screen.
+
 - **Android (Chrome):** open the game, tap the ⋮ menu, then *Add to Home screen* (or *Install app*) and choose *Install*.
 - **iPhone or iPad (Safari):** tap Share, then *Add to Home Screen*.
 - **Computer (Chrome or Edge):** click the install icon at the right end of the address bar.
@@ -146,4 +148,4 @@ GitHub runs all of these for every pull request, in parts side by side; `node te
 
 `ROADMAP.md` lists where the game is going next.
 
-`manifest.webmanifest`, `icons/` and the service worker `sw.js` make it installable and playable offline. The service worker fetches the game's own files fresh whenever there is a connection, so updates arrive on the next launch. Change `CACHE` in `sw.js` when you change the icons or the list of cached files.
+`manifest.webmanifest`, `icons/` and the service worker `sw.js` make it installable and playable offline. The service worker fetches the game's own files fresh whenever there is a connection, so updates arrive on the next launch. `BUILD` in `src/version.js` is the version players see; `CACHE` in `sw.js` carries the same number, and both go up with every change.

@@ -884,6 +884,17 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
     check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
 
+    // the version on screen (src/version.js) is the one the site's sw.js names, and a change since main has a higher one
+    {
+        const num = t => +(/BUILD = (\d+)/.exec(t) || [0, 0])[1], build = num(fs.readFileSync(path.join(ROOT, "src/version.js"), "utf8")), cache = +(/skyrunner-v(\d+)/.exec(sw) || [])[1];
+        const git = (...a) => { const r = require("child_process").spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); return r.status === 0 ? r.stdout : null; };
+        const base = (git("merge-base", "HEAD", "origin/main") || "").trim(), changed = base ? (git("diff", "--name-only", base, "--", "src", "vendor", "assets", "index.html", "style.css") || "").trim() : "";
+        const main = changed ? num(git("show", "origin/main:src/version.js") || "") : 0;
+        check("the game has its own version number, the same as the site's", build > 0 && build === cache && (!changed || build > main), `version.js ${build}, sw.js ${cache}${changed ? `, main ${main}` : ""}`);
+        const seen = await page.evaluate(async () => { const v = await import("./src/version.js"), t = s => [...document.querySelectorAll(s)].map(e => e.textContent); return { build: v.BUILD, cards: ["pLoad", "pMenu", "pPause"].map(p => t(`#${p} .ver`).join()), fly: t("#verFly").join(), newer: [...document.querySelectorAll(".newer")].map(e => e.hidden) }; });
+        check("the version can be read on the loading screen, the menu, the pause card and in flight", seen.build === build && seen.cards.every(c => c.startsWith(`Version ${build} `)) && seen.fly === `v${build}` && seen.newer.length === 2 && seen.newer.every(Boolean), JSON.stringify(seen));
+    }
+
     // no buffer is marked DynamicDrawUsage: three.js sends such a one whole in every frame, changed or not (docs/PERFORMANCE.md)
     const resent = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js") && /setUsage\([^)]*(Dynamic|Stream)DrawUsage/.test(fs.readFileSync(f, "utf8"))).map(f => path.basename(f));
     check("no buffer is sent to the graphics card in every frame", resent.length === 0, resent.join(", ") || "none");

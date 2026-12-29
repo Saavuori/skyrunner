@@ -1609,6 +1609,9 @@ draw them. Now it can, and all eleven big islands are on free flying's map and i
 - **Highshade moved** to 42 km north of Home Key: it lay over two islets of the chain. A check keeps open sea between all islands. The headset game has the same data and must follow.
 - In the full game the big islands are talked of one at a time.
 
+**The version on screen** (29 December 2026). The loading screen, the menu and the pause card say which version is being played, its date and what is new;
+in flight the number stands small at the bottom. When the site has a newer one, the menu and the pause card offer to reload.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

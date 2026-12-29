@@ -63,6 +63,8 @@ full power with full flaps never carries the nose to the stall
 replays play back and return
 slow frames lower the resolution
 the service worker caches every module
+the game has its own version number, the same as the site's
+the version can be read on the loading screen, the menu, the pause card and in flight
 no buffer is sent to the graphics card in every frame
 the shaders' shared values are sent once a pass
 far forests are thinned, near ones are not
@@ -389,6 +391,7 @@ the places are drawn: fine only near, and the crabs are out
 an aircraft that flies into an old house crashes
 without their file the places are neither seen nor solid
 free flying is the game as it opens, with every aircraft to pick on a new save
+the version is in sight in a phone's menu and in flight
 every ordinary island and the big islands are places to start, and no hidden strip is named
 aircraft take off and land in free flying
 in free flying the fuel never runs out

@@ -63,7 +63,11 @@ body.hudmore #more{display:flex}
 .ibtn{pointer-events:auto;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(9,27,44,.32);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .ibtn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #rpskip{position:fixed;left:50%;bottom:var(--sb);transform:translateX(-50%);display:none;background:var(--glass);border-radius:999px;padding:6px 16px;font:var(--t2) "Russo One",sans-serif;pointer-events:none}
-#stats{position:fixed;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:none;pointer-events:none;white-space:pre;text-align:center;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(10,20,35,.6);padding:4px 8px;border-radius:6px}
+#verFly{position:fixed;left:50%;bottom:max(2px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;font:700 11px/1.2 Barlow,sans-serif;color:rgba(255,255,255,.9);background:rgba(10,20,35,.55);padding:1px 6px;border-radius:5px}
+#verFly:empty{display:none}
+.ver{font-size:13px}
+.card.menu .ver,.card.menu .newer{grid-column:1/3}
+#stats{position:fixed;left:50%;bottom:calc(max(4px,env(safe-area-inset-bottom)) + 14px);transform:translateX(-50%);z-index:50;display:none;pointer-events:none;white-space:pre;text-align:center;font:500 11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(10,20,35,.6);padding:4px 8px;border-radius:6px}
 #sinkm{position:fixed;left:50%;bottom:var(--sb);transform:translateX(-50%);width:220px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #sinkm.on{opacity:1}
 #sinkbar{position:relative;height:6px;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.5);background:linear-gradient(90deg,#2fbf5a 0 var(--g),#f2c230 var(--g) var(--y),#f07a2a var(--y) var(--o),#e0352b var(--o) 100%)}
@@ -514,7 +518,7 @@ body.free #pMenu,#pFly{place-items:center start;padding-left:max(28px,env(safe-a
 body.free #pMenu,#pFly{place-items:end center;background:linear-gradient(0deg,rgba(5,22,38,.6),rgba(5,22,38,0) 80%)}}
 @media (max-height:500px) and (orientation:landscape){
 body.free #pMenu .card,#pFly .card{max-width:min(520px,62vw);padding:12px 16px}
-body.free #pMenu h1{font-size:30px}body.free #pMenu h1+p{display:none}
+body.free #pMenu h1{font-size:30px}body.free #pMenu .card>p.free-only{display:none}
 .crafts{gap:6px;margin-top:8px}.craft{padding:6px 8px 6px 14px}.craft b{font-size:15px}.craft span{display:none}
 #pFly .row,body.free #pMenu .row{margin-top:8px;gap:8px}}
 @media (max-width:420px){.craft{padding-right:6px}.craft span{font-size:13px}}
