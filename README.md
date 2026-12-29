@@ -72,7 +72,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 - **Lanternwell**, a green table with a cave right through it. Fly down the well, along the hall under the island where the plants shine, and out by a gate over the sea. There is a gravel bank in there to land on.
 - **Winterhark**, a fjord with a glacier at its head, icebergs (one has a hole to fly through) and northern lights after dark.
 - **Hacklestone**, ranks of stone blades with narrow lanes between them.
-- **Veilcrown**, a drowned crater with a lake and waterfalls, and **the Stone Choir**, a bay of stone pillars.
+- **Veilcrown**, a drowned crater with a lake and waterfalls, full of animals: herds of great crown stags on the meadows beside the strips and down on the gorge floor, giant buffalo with crescent horns wading in the shallows, white egrets that rise from the trees as you come, herons, and eagles that ride the air off the walls. A herd gallops off from a low pass, shows its white rumps and throws up dust, and is back at its meadow a few minutes later. Look for the two pale stags that stand alone, taller than a house: one by the river mouth, one in the lake. And **the Stone Choir**, a bay of stone pillars.
 - **Skyglass**, a plain of salt under a film of water that mirrors the sky, best when the sun is low.
 - **Palesand**, white dunes with rain lying between them. **Highshade**, a dry table of umbrella trees and deep gorges. **Stillwater**, a ring of reef round a dark round hole.
 

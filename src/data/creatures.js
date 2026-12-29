@@ -10,6 +10,10 @@ export const VERSION = 5;
 //           bolts, but comes to look at an aircraft that has stopped
 //   rest    seconds a herd stays at a haunt, [least, most]; still: seconds an animal keeps at one thing
 //   tilt    how much of the ground's slope it leans with (the two-legged ones half)
+//   leash   how far (m) from the haunt nearest it a fleeing herd runs before it swings round, so that it stays in its meadow
+//   scale   × the art's own size (they are lost-world islands); step: × the clips' rate, so that the great ones step slower;
+//           pale: the colour (linear) of the rare great one a herd list marks pale: true, over the picture's light and dark
+//   over: the deepest it runs across when it flees (2.4; on the way back it wades as deep as any)
 //   see     how near (m) an aircraft must come to have seen one, for the finds
 //   neck    how far (radians) the head and neck turn to either side to watch something, and how fast (radians a second)
 //   feet    how many footfalls a stride, for the sound
@@ -23,6 +27,9 @@ export const SPECIES = {
     sauropod: { nerve: "calm", rest: [150, 330], still: [9, 26], tilt: 1, see: 420, feet: 4, neck: [1.0, 0.45], voice: { kind: "low", hz: 46, secs: 4.2 } },
     sauropod_young: { nerve: "calm", rest: [150, 330], still: [6, 16], tilt: 1, see: 200, feet: 4, neck: [1.0, 0.8], voice: { kind: "low", hz: 88, secs: 2.4 } },
     horned: { nerve: "stand", rest: [120, 280], still: [6, 18], tilt: 1, see: 280, feet: 4, neck: [0.55, 0.9], voice: { kind: "grunt", hz: 74, secs: 1.6 } },
+    // the hoofed ones of Veilcrown (art/scripts/creature_def_stag.py, creature_def_buffalo.py)
+    stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
+    buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
     hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
@@ -72,6 +79,13 @@ export const LIZARD = {
     steep: 0.55, room: 0.42, reach: 28, deep: 0.28, afloat: 0.13, under: 1.5, swim: [4, 8], hide: [24, 55],
     fold: 0.0045, budget: { triangles: 62000 },
     hiss: [6, 11], rush: { at: 0.7, most: 2.6, short: 1.9, craft: 5.5, again: [60, 75], hiss: 2.6, closer: 0.5, out: 15, back: 1.8, leash: 25 },
+};
+
+// What a running herd throws up (render/dust.js): on land and in the shallows; rate: puffs a second for a whole herd
+export const HERD_DUST = {
+    land: { colour: [0.42, 0.33, 0.2], thick: 0.42, up: 1.3, fall: 0.2, size: [0.9, 3.6], life: 2.6 },
+    water: { colour: [0.72, 0.77, 0.8], thick: 0.34, up: 4.2, fall: 3.6, size: [0.5, 2.6], life: 1.3 },
+    rate: 22, near: 1200,
 };
 
 // What each tier draws: share of each herd; skinned: how many of the nearest are drawn with their skeletons, and within
