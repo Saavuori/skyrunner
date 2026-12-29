@@ -50,8 +50,9 @@ const myBest = id => board.best(id);
 // the list: each challenge with your best and its medal
 export function openList(back = view.back) {
     view.face = "list"; view.back = back;
-    // (its island is made ready while you read: the longest wait is the first one's)
-    prepare(CHALLENGES[0].id);
+    // (their islands are made ready while you read: the gate run's first, which takes longest)
+    const all = ["gates", ...CHALLENGES.map(c => c.id).filter(id => id !== "gates")];
+    prepare(...all);
     const list = el("div", "chlist");
     for (const c of CHALLENGES) {
         const mine = myBest(c.id), b = button("chrow", undefined, () => { startChallenge(c.id, view.back); });
@@ -61,11 +62,11 @@ export function openList(back = view.back) {
         if (next) words.append(next);
         const best = el("span", "chbest"); best.append(medalSvg(mine ? medalOf(mine) : "", 26)); if (mine) best.append(el("b", "", String(mine.score)));
         b.append(sign(c), words, best);
-        b.onpointerenter = b.onfocus = () => prepare(c.id);
+        b.onpointerenter = b.onfocus = () => prepare(c.id, ...all.filter(id => id !== c.id));
         list.append(b);
     }
     const row = el("div", "row");
-    const back_ = button("alt", "Back", () => { prepare(null); show(view.back); }); back_.id = "chBack";
+    const back_ = button("alt", "Back", () => { prepare(); show(view.back); }); back_.id = "chBack";
     row.append(button("alt", "Scoreboard", () => { view.tab = ""; openBoard("list"); }), back_);
     card(el("h2", "", "Challenges"), list, row);
     focus(list.firstChild);

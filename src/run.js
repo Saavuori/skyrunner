@@ -32,6 +32,7 @@ import { snapPose } from "./tick.js";
 import { flight, freshAircraft, jolt, meas, setState, show, spawnOn, state } from "./game.js";
 import { showCard, showLine } from "./ui/challenges.js";
 import { buildCourse, dropCourse } from "./render/course.js";
+import { tier } from "./render/tier.js";
 import { chime } from "./audio.js";
 
 export const board = makeBoard(store);
@@ -40,8 +41,12 @@ export const board = makeBoard(store);
 export const run = { pilot: null, seen: false, id: null, G: null, R: null, t: 0, waiting: false, over: false, result: null, added: null, back: null };
 export const active = () => !!run.id;
 export const courseIsle = id => epicIsle(challenge(id).isle);
-// the island made ready from afar, so that the flight starts sooner (world/epicland.js); EL.want holds it
-export function prepare(id) { EL.want.clear(); if (id) EL.want.add(challenge(id).isle); }
+// The islands made ready from afar while the list is read, so that the flight starts sooner (world/epicland.js holds those of
+// EL.want): all the challenges', or on Low (a phone's memory) only that of the one looked at. No ids: none held
+export function prepare(...ids) {
+    EL.want.clear();
+    for (const id of tier() === "low" ? ids.slice(0, 1) : ids) EL.want.add(challenge(id).isle);
+}
 
 const copy = v => v && v.isVector3 ? v.clone() : v && v.isQuaternion ? v.clone() : v;
 // everything a challenge moves, to put back
@@ -85,7 +90,7 @@ export function startChallenge(id, panel = "pPause") {
     save.plane = C.ac; save.up = Object.fromEntries(Object.keys(save.up).map(k => [k, 0])); save.job = null; save.dest = null;
     spec();
     const isle = courseIsle(id), G = resolve(C, isle);
-    prepare(id);
+    prepare(id, ...CHALLENGES.map(c => c.id).filter(c => c !== id));
     save.at = isle.main.rw.id;
     if (!atHome()) setFrame(homeFrame);
     setClock(C.clock);
@@ -165,7 +170,7 @@ export function leaveChallenge() {
     Object.assign(run, { id: null, G: null, R: null, over: false, result: null, added: null, back: null });
     document.body.classList.remove("chal", "nosink");
     showLine(null);
-    dropCourse(); prepare(null);
+    dropCourse(); prepare();
     practice(false);
     putBack(b);
 }
