@@ -125,11 +125,11 @@ export const SEA_LIFE = {
     },
     always: [
         { id: "home.sea.dolphin", species: "dolphin", at: [-880, -800], n: 8 },
-        { id: "blank.sea.bluewhale", species: "bluewhale", at: [47800, -10200], n: 2 },
-        { id: "blank.sea.humpback", species: "humpback", at: [54500, -4400], n: 2 },
+        { id: "blank.sea.bluewhale", species: "bluewhale", at: [25300, -5200], n: 2 },
+        { id: "blank.sea.humpback", species: "humpback", at: [32000, 600], n: 2 },
         { id: "veilcrown.sea.humpback", species: "humpback", at: [24900, -2600], n: 2, calf: true },
-        { id: "choir.sea.humpback", species: "humpback", at: [27200, 15200], n: 3 },
-        { id: "choir.sea.dolphin", species: "dolphin", at: [25700, 8300], n: 10 },
+        { id: "choir.sea.humpback", species: "humpback", at: [25200, 14700], n: 3 },
+        { id: "choir.sea.dolphin", species: "dolphin", at: [23700, 7800], n: 10 },
         // (whoever flies straight out from Home Key, either way off its strip or to the east, meets some within a few minutes)
         { id: "home.sea.dolphin.ne", species: "dolphin", at: [1685, -1414], n: 6 },
         { id: "home.sea.dolphin.sw", species: "dolphin", at: [-1500, 2200], n: 10 },

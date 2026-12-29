@@ -594,6 +594,7 @@ export function validateContent(C = CONTENT) {
     }
     for (const [k, v] of Object.entries(SC.AIRFIELD_LIGHTS)) model(`scenery.AIRFIELD_LIGHTS.${k}`, v, "airfield");
     for (const k of Object.keys(SC.HOUSES)) model(`scenery.HOUSES.${k}`, k, "village");
+    for (const [m, at] of Object.entries(C.islands.STEPPING)) if (!(+m >= 0 && +m < C.islands.EASY_NAMES.length) || !(Array.isArray(at) && at.length === 2 && at.every(v => Number.isFinite(v) && Math.abs(v) < 100000))) bad(`islands.STEPPING.${m}`, "a practice island's number and its middle [east, south] in metres");
     for (const t of [...typesIs, "easy"]) {
         const V = SC.VILLAGES[t], w = `scenery.VILLAGES.${t}`;
         if (!V) { bad(w, "missing"); continue; }
@@ -841,7 +842,7 @@ export function validateContent(C = CONTENT) {
     // the authored islands
     {
         const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate", "crack", "tilt", "dome", "crest", "edge", "bench", "cone", "cinder", "flow", "atoll", "isles", "dunes", "flat", "trough", "glacier", "gully", "gorge", "wadis"];
-        num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000);
+        num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000); num("epic.BUILD.always", BUILD.always, 3000, BUILD.near); num("epic.BUILD.haze", BUILD.haze, 0.00003, 0.0003); num("epic.BUILD.least", BUILD.least, 0.001, 0.2); num("epic.BUILD.ahead", BUILD.ahead, 1, 11); num("epic.BUILD.lean", BUILD.lean, 0, 20000);
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const [k, L] of Object.entries(C.surfaces.LANDS)) for (const s of [...L.rocks, L.scree, L.earth, L.floor, L.grass]) if (!C.surfaces.SURFACES[s.scan]) bad(`surfaces.LANDS.${k}`, `${s.scan} is not a surface`);
         for (const I of ISLES) {
@@ -1107,6 +1108,13 @@ export function validateContent(C = CONTENT) {
     }
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");
+    {
+        const F = isleview.FAR, n = (k, v, lo, hi) => num(`isleview.FAR.${k}`, v, lo, hi);
+        n("haze", F.haze, 0.1, 1); n("from", F.from, 0, 20000); n("to", F.to, F.from + 1000, 30000); n("foot", F.foot, 1, 1000); n("low", F.low, F.haze, 1);
+        n("clear[0]", F.clear[0], 0.00002, 0.001); n("clear[1]", F.clear[1], F.clear[0] + 0.000001, 0.001); n("fade[0]", F.fade[0], 0.3, 1); n("fade[1]", F.fade[1], F.fade[0] + 0.01, 1); n("white", F.white, 0.3, 2);
+    }
+    num("isleview.BANK.near[0]", isleview.BANK.near[0], 0, 20000); num("isleview.BANK.near[1]", isleview.BANK.near[1], isleview.BANK.near[0] + 500, 30000);
+    for (const [k, v] of Object.entries(isleview.VIEW)) if (v.bank) { const b = v.bank, n = (f, lo, hi) => num(`isleview.${k}.bank.${f}`, b[f], lo, hi); n("n", 1, 200); n("r", 100, 9000); n("y", 100, 3000); n("h", 0, 1000); n("size", 100, 4000); n("wide", 0.5, 5); n("strength", 0.05, 1); n("base", 50, b.y); }
     for (const [k, v] of Object.entries(isleview.VIEW)) {
         const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
         if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");

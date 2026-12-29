@@ -296,6 +296,21 @@ function helpers() {
             console.log(V().life.groups.map(q => q.L.model + " " + q.n + "/" + q.L.n).join(", "));
             await this.isle([x + off[0], y + off[1], z + off[2]], [x, y + 0.3, z], o);
         },
+        async horizon(from, to, wx, cockpit, km = 0, clock = 10) {
+            const s = window.__sky, E = s.epic.epicIsle(to), b = typeof from === "number" ? from * Math.PI / 180 : null;   // (a number: the camera on that bearing from the island)
+            const F = from === "home" ? { X: 0, Z: 0, D: { R: 0 } } : b !== null ? { X: E.X + Math.sin(b) * 30000, Z: E.Z - Math.cos(b) * 30000, D: { R: 0 } } : s.epic.epicIsle(from), d = Math.hypot(E.X - F.X, E.Z - F.Z), ux = (E.X - F.X) / d, uz = (E.Z - F.Z) / d;
+            // (off Home Key: 1.2 km out on the way; from a big island: from the sea beside it, so that nothing of its own is in the way)
+            const x = from === "home" ? ux * 1200 : F.X - uz * (F.D.R + 600), z = from === "home" ? uz * 1200 : F.Z + ux * (F.D.R + 600);
+            // (km: that far off its shore, on the way there)
+            if (km) return this.isle([-ux * (km * 1000 + E.D.R), 300, -uz * (km * 1000 + E.D.R)], [0, 300, 0], { key: to, wx, clock });
+            if (!cockpit) return this.isle([x - E.X, 300, z - E.Z], [0, 300, 0], { key: to, wx });
+            const st = s.st; s.clock = 10; s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("cockpit", true);
+            const hd = Math.atan2(-ux, -uz), step = () => { st.pos.set(ux * 1500, 220, uz * 1500); st.q.set(0, Math.sin(hd / 2), 0, Math.cos(hd / 2)); st.vel.set(ux * 45, 0, uz * 45); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 10; st.thr = st.rpm = 0.7; this.frames(1); };
+            for (let i = 0; i < 200; i++) { step(); if (s.epic.EL.views.get(to)) break; await new Promise(r => setTimeout(r, 20)); }
+            await s.epic.ready(step, 90000); await s.sceneryReady(60000); await s.epic.ready(step, 60000);
+            for (let i = 0; i < 60; i++) step();
+            this.quiet();
+        },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
             const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0, C: { ground: () => 0 } } : s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
@@ -1117,6 +1132,17 @@ const SCENES = [
     { name: "410-skyglass-mirror", run: () => SH.isle([600, 16, 300], [-820, 34, 540], { key: "skyglass", clock: 17.2 }) },
     { name: "411-palesand-ship", run: () => SH.isle([-590, 24, 790], [-660, 14, 738], { key: "palesand", clock: 16 }) },
     { name: "412-highshade-top", run: () => SH.isle([-900, 330, 1100], [-900, 280, 560], { key: "highshade", clock: 16 }) },
+    // what one sees of the next island (--only=horizon*): from 300 m up just off Home Key, or from beside a big island, in fair and
+    // hazy weather; and from the cockpit just after take-off (--gfx=ultra and low)
+    ...[["home", "veilcrown"], ["home", "emberhorn"], ["home", "palesand"], ["home", "lanternwell"], ["veilcrown", "blank"], ["blank", "choir"], ["choir", "veilcrown"], ["emberhorn", "winterhark"], ["winterhark", "emberhorn"], ["palesand", "skyglass"], ["skyglass", "palesand"], ["stillwater", "palesand"], ["lanternwell", "highshade"], ["highshade", "hacklestone"], ["hacklestone", "lanternwell"]]
+        .flatMap(([from, to]) => ["fair", "hazy"].flatMap(wx => [{ name: `horizon-${from}-${to}-${wx}`, area: true, arg: [from, to, wx], run: a => SH.horizon(...a) }, ...(from === "home" ? [{ name: `horizon-cockpit-${to}-${wx}`, area: true, arg: [from, to, wx, true], run: a => SH.horizon(...a) }] : [])])),
+    // a far island coming nearer, from 25 km off its shore to 3 (--only=approach*): nothing may change but by degrees. By morning,
+    // towards sunset, in haze and in showers
+    ...[["veilcrown", "home"], ["blank", 90]].flatMap(([to, from]) => [["fair", 10, "fair"], ["sunset", 17.7, "fair"], ["hazy", 10, "hazy"], ["showers", 10, "showers"]]
+        .flatMap(([tag, clock, wx]) => [25, 20, 16, 13, 10, 7, 3].map(km => ({ name: `approach-${to}-${tag}-${String(km).padStart(2, "0")}`, area: true, arg: [from, to, wx, false, km, clock], run: a => SH.horizon(...a) })))),
+    // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
+    ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
+    ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 

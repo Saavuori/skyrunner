@@ -21,7 +21,8 @@ request, and add to *What we have learned* only what no other line covers.
    undone. One question, in everyday words, with a recommendation. Never ask which technique, file or number to use: decide, and say so.
 5. **Write the brief** (below) and hand it out.
 6. **Check the result yourself** (below). A helper's report is a claim, not proof.
-7. **Ship** by `AGENTS.md`, look at the live game, and **report** (below).
+7. **Ship** by `AGENTS.md`, look at the live game, and **report** (below). Nobody waits for GitHub: look at last night's run there once
+   a day, and give a red one a helper.
 
 A visible fault the owner reports is fixed, not offered as a plan. A big wish is cut into slices, each worth playing by itself, and the first
 one is built.
@@ -121,6 +122,7 @@ tested or is not as good as it should be. No file names, no technical terms, no 
 
 Newest first. One line each: what happened, and what it changes. A lesson that has become a rule above is taken out here.
 
+- **29 December 2026.** A green run on GitHub was made a condition for a merge and cost hours, although the PC had passed: the PC's pass decides.
 - **29 December 2026.** Leaves came and went near the eye in flight although every still picture was right: anything that changes with distance is
   judged moving.
 - **29 December 2026.** Two changes were made at the same time with the same version number (91): the manager gives the numbers out.
