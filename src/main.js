@@ -70,7 +70,7 @@ import { AQ, AT, adaptQuality, applyGfx, autoFrame, autoWanted, pickTier } from 
 import { GPU, gpuBegin, gpuEnd } from "./render/gputime.js";
 import { changeTier } from "./ui/settings.js";
 import { statsFrame } from "./ui/stats.js";
-import { getAsset, loadAssets, loadFirst, loading, whenAsset } from "./assets.js";
+import { FIRST_MS, getAsset, loadAssets, loadFirst, loading, whenAsset } from "./assets.js";
 import * as meet from "./meet.js";
 import * as discovery from "./discovery.js";
 import { SIGHTED, level } from "./discovery.js";
@@ -456,11 +456,11 @@ const ready = loadAssets(L => {
     $("loadbar").classList.add("known"); $("loadfill").style.width = `${Math.round(100 * L.done / L.total)}%`;
     $("loadTxt").textContent = `Loading ${L.done} of ${L.total}…`;
 }).then(() => {
-    // the aircraft you fly is worth the wait (at most 15 s more): the menu shows it parked, in the authored model
+    // the aircraft you fly is worth the wait (at most FIRST_MS more): the menu shows it parked, in the authored model
     const id = AC[save.plane] ? save.plane : "runner";
     if (rigFor(id)) return;
     $("loadTxt").textContent = "Loading the aircraft…";
-    return Promise.race([wantModels(id), new Promise(ok => setTimeout(ok, 15000))]);
+    return Promise.race([wantModels(id), new Promise(ok => setTimeout(ok, FIRST_MS))]);
 }).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
 // for tests: how many objects the renderer drew while fn ran (every pass: the shadow map, the view, the post chain),
 // split by kind. It is this count, not renderer.info's draw calls (which on WebGPU read every copy in a BatchedMesh as

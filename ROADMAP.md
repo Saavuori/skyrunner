@@ -34,7 +34,7 @@ Tests and documents only; the game is unchanged.
 ## A lost frame, and tests that fail on GitHub (29 December 2026)
 
 - **No more lost frames** when the window changes size, the game lowers its drawing resolution or a graphics setting is changed. The last step of the picture still showed the one before it, already thrown away (`render/still.js`): the screen held the old frame and the console said *Destroyed texture*.
-- **On a slow computer the aircraft still comes first:** its eight seconds start when it can be asked for, not before the loaders are in.
+- **On a slow computer the aircraft still comes first:** it is given fifteen seconds, counted from when it can be asked for, not before the loaders are in.
 
 ## Crashes that look real (29 December 2026)
 
