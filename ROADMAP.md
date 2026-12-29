@@ -23,6 +23,8 @@ Much of the "next level" list is already in the game:
 
 ## Clear water at Stillwater (29 December 2026)
 
+Version 104.
+
 Over the warm big islands the sea is glass and the floor under it is real: the owner flew round Stillwater and found it
 murky, with nothing to see and rocks the waves went through.
 
