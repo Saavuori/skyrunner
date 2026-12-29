@@ -15,7 +15,7 @@
   "min": 12,
   "max": 60,
   "young": 0,
-  "spacing_m": 5
+  "spacing_m": 8
  },
  "habitat": [
   "meadow",
@@ -190,7 +190,7 @@
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": -0.001
+    "lowest": 0.0
    },
    "note": "a bounding gallop"
   },

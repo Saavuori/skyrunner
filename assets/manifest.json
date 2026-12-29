@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 11,
-      "size": 160536
+      "version": 13,
+      "size": 160533
     },
     {
       "id": "creature.duckbill",
@@ -4737,8 +4737,8 @@
       "path": "creatures/buffalo.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 251576
+      "version": 3,
+      "size": 251044
     },
     {
       "id": "creature.buffalo.herd",
@@ -4753,8 +4753,8 @@
       "path": "creatures/buffalo_bones.bin",
       "kind": "binary",
       "lazy": true,
-      "version": 2,
-      "size": 394560
+      "version": 3,
+      "size": 392640
     },
     {
       "id": "creature.dragon",

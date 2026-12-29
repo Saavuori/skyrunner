@@ -6591,7 +6591,7 @@
     "min": 12,
     "max": 60,
     "young": 0,
-    "spacing_m": 5
+    "spacing_m": 8
    },
    "habitat": [
     "meadow",
@@ -6766,7 +6766,7 @@
      "foot_slide_mps": {
       "worst": 0.0,
       "mean": 0.0,
-      "lowest": -0.001
+      "lowest": 0.0
      },
      "note": "a bounding gallop"
     },
@@ -7005,35 +7005,35 @@
     {
      "name": "walk",
      "loop": true,
-     "seconds": 1.2,
-     "fps": 30.0,
-     "frames": 36,
-     "speed_mps": 1.15,
-     "stride_m": 1.38,
+     "seconds": 1.15,
+     "fps": 29.565,
+     "frames": 34,
+     "speed_mps": 1.1,
+     "stride_m": 1.265,
      "fade_s": 0.31,
      "texture_row": 199,
-     "texture_rows": 37,
+     "texture_rows": 35,
      "foot_slide_mps": {
       "worst": 0.0,
       "mean": 0.0,
-      "lowest": -0.043
+      "lowest": -0.0
      }
     },
     {
      "name": "run",
      "loop": true,
-     "seconds": 0.58,
-     "fps": 29.31,
+     "seconds": 0.56,
+     "fps": 30.357,
      "frames": 17,
-     "speed_mps": 6.5,
-     "stride_m": 3.77,
+     "speed_mps": 6.0,
+     "stride_m": 3.36,
      "fade_s": 0.31,
-     "texture_row": 236,
+     "texture_row": 234,
      "texture_rows": 18,
      "foot_slide_mps": {
       "worst": 0.0,
       "mean": 0.0,
-      "lowest": -0.055
+      "lowest": -0.0
      },
      "note": "a bounding gallop"
     },
@@ -7045,7 +7045,7 @@
      "frames": 79,
      "speed_mps": 0.0,
      "fade_s": 0.61,
-     "texture_row": 254,
+     "texture_row": 252,
      "texture_rows": 80,
      "note": "turn the neck further towards the aircraft if the game can"
     },
@@ -7057,16 +7057,16 @@
      "frames": 77,
      "speed_mps": 0.0,
      "fade_s": 0.35,
-     "texture_row": 334,
+     "texture_row": 332,
      "texture_rows": 77,
      "note": "starts and ends in the idle pose; a call from 28% to 74%"
     }
    ],
    "bone_texture": {
     "width": 60,
-    "height": 411,
+    "height": 409,
     "format": "RGBA32F, little endian, row 0 first",
-    "bytes": 394560
+    "bytes": 392640
    },
    "bounds_gltf": {
     "min": [

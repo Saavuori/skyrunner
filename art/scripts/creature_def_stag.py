@@ -10,7 +10,7 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -.62, 1.45), 'spine1': ('hips'
      'tail1': ('hips', 0, -.92, 1.55), 'tail2': ('tail1', 0, -1.05, 1.46),
      'thigh.L': ('hips', .19, -.66, 1.34), 'shin.L': ('thigh.L', .23, -.40, .94), 'foot.L': ('shin.L', .22, -.80, .55), 'toes.L': ('foot.L', .22, -.70, .09),
      'scap.L': ('chest', .16, .50, 1.52), 'arm.L': ('scap.L', .22, .74, 1.17), 'fore.L': ('arm.L', .21, .49, .89), 'hand.L': ('fore.L', .21, .60, .46), 'fingers.L': ('hand.L', .21, .62, .09)}
-TIP = {'head': (0, 1.70, 1.98), 'jaw': (0, 1.64, 1.91), 'tail2': (0, -1.14, 1.30), 'toes.L': (.22, -.59, 0), 'fingers.L': (.21, .76, 0), 'breath': (0, .15, .95)}
+TIP = {'head': (0, 1.70, 1.98), 'jaw': (0, 1.64, 1.91), 'tail2': (0, -1.14, 1.30), 'toes.L': (.22, -.58, 0), 'fingers.L': (.21, .74, 0), 'breath': (0, .15, .95)}
 PARTS = [
     Tube('axis', [(0, -1.12, 1.32, .02, .02, .02), (0, -1.04, 1.45, .045, .05, .055), (0, -.93, 1.48, .17, .15, .20), (0, -.72, 1.45, .29, .23, .33, 2.2), (0, -.40, 1.40, .29, .24, .34, 2.2), (0, -.05, 1.35, .29, .25, .37, 2.2), (0, .30, 1.35, .30, .29, .43, 2.2),
                   (0, .58, 1.40, .27, .31, .42, 2.1), (0, .78, 1.55, .19, .23, .28), (0, .93, 1.72, .125, .17, .20), (0, 1.07, 1.91, .10, .13, .15), (0, 1.20, 2.07, .09, .11, .12), (0, 1.28, 2.13, .085, .09, .09)],
@@ -92,6 +92,6 @@ def paint(X):
 
 
 MATERIAL = 'creatures.Meadow'; ATLAS = 'meadow'; CELL = (2048, 1024, 0, 0, 1024, 1024); LOD_M = [24, 75, 240, 1600]
-DATA = dict(name='Crown stag', kind='deer', what='the great deer of the crater meadows', length_m=3.0, height_m=3.3, hip_height_m=1.6, mass_kg=420, speeds=dict(walk=1.4, run=11.0), herd=dict(min=12, max=60, young=0, spacing_m=5), habitat=['meadow', 'river flats', 'open woodland'], diet='grazes and browses',
+DATA = dict(name='Crown stag', kind='deer', what='the great deer of the crater meadows', length_m=3.0, height_m=3.3, hip_height_m=1.6, mass_kg=420, speeds=dict(walk=1.4, run=11.0), herd=dict(min=12, max=60, young=0, spacing_m=8), habitat=['meadow', 'river flats', 'open woodland'], diet='grazes and browses',
             senses=dict(notice_m=450, look_m=320, wake_m=250, flee_m=150, foot_notice_m=60, foot_flee_m=30), group_speed_variation=.14, turn_radius_m=2.6, behaviour='Wary. Heads come up as an aircraft nears; a low pass sends the whole herd galloping, and it slows and grazes again once it has gone.',
             sounds=[dict(id='step', what='hoofs; a herd at a gallop drums', clips=['walk', 'run'], hear_m=200), dict(id='call', what='a stag roaring', clips=['call'], hear_m=1200), dict(id='crop', what='tearing grass', clips=['graze'], hear_m=25)])
