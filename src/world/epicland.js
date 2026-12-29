@@ -26,6 +26,7 @@ import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
 import { hasRelief } from "./scanground.js";
 import { skin } from "./isleskin.js";
+import { VIEW } from "../data/isleview.js";
 import { caveFrame, dropCave, makeCaveView, redress } from "./caveview.js";
 import { dropIce, iceFrame, makeIce } from "../render/ice.js";
 import { tier, tierOf } from "../render/tier.js";
@@ -291,6 +292,7 @@ function makeView(isle) {
 const NEEDLE = 480;
 function needleCells(isle) { const M = new Map(); for (const r of isle.needles.list) { const i = Math.floor(r.x / NEEDLE), j = Math.floor(r.z / NEEDLE), k = i + "," + j; if (!M.has(k)) M.set(k, { x0: i * NEEDLE, z0: j * NEEDLE, mesh: [null, null], asked: [false, false] }); } return [...M.values()]; }
 function needlesFrame(V, cam) {
+    if (V.near > 16000) return;
     const reach = V.T.triplanar ? 1300 : 550, X = cam.x - V.isle.X, Z = cam.z - V.isle.Z;
     for (const c of V.needles) {
         const d = Math.hypot(Math.max(c.x0 - X, 0, X - c.x0 - NEEDLE), Math.max(c.z0 - Z, 0, Z - c.z0 - NEEDLE)), want = d < reach ? 1 : 0;
@@ -550,7 +552,7 @@ export function epicFrame(cam, t, dt) {
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
-        if (!V && d < BUILD.near) V = makeView(isle);
+        if (!V && d < ((VIEW[isle.key] || {}).near || BUILD.near)) V = makeView(isle);
         else if (V && d > BUILD.drop) { dropView(V); continue; }
         if (!V) continue;
         V.near = d; V.at.copy(cam); V.tick = tick;

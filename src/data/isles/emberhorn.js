@@ -1,5 +1,4 @@
-// Emberhorn, the volcano: one island of the list in ../epic.js, whose header says what every field is. `held`: not in the browser game yet
-// (world/epic.js leaves it out of epicIsles; heldIsles() has it for the tools).
+// Emberhorn, the volcano: one island of the list in ../epic.js, whose header says what every field is.
 export default {
     key: "emberhorn", name: "Emberhorn", n: 930, type: "volcanic", look: "basin", whole: true,
     // (young rock: little turf, much bare stone and loose cinder)

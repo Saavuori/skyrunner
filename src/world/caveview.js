@@ -17,7 +17,7 @@ import { roofed } from "./epic.js";
 const uEye = uniform(1), uDay = uniform(1);
 // the light that comes off the walls, which no lamp of the scene knows of: blue-green dusk, never so dark that the rock is lost. Only under the
 // roof: out at the rim the sky itself does it
-const bounce = (m, albedo, lit) => { m.emissiveNode = albedo.mul(vec3(0.72, 0.92, 1)).mul(lit.mul(0.9).add(0.075)).mul(smoothstep(0.98, 0.7, lit)).div(uEye.max(0.16)).mul(uDay.mul(0.5).add(0.05)); return m; };
+const bounce = (m, albedo, lit) => { m.emissiveNode = albedo.mul(vec3(0.72, 0.92, 1)).mul(lit.mul(0.9).add(0.075)).mul(smoothstep(0.98, 0.7, lit)).div(uEye.max(0.16)).mul(uDay.mul(0.27).add(0.035)); return m; };
 function rockMaterial(m) {
     const lit = varying(attribute("aLit", "float")), k = clamp(lit.div(uEye), 0, 2.6);
     const own = m.colorNode.rgb; m.colorNode = vec4(own.mul(k), 1); return bounce(m, own, lit);
@@ -38,11 +38,12 @@ function mesh(V, r, m, name, wide) {
 export function makeCaveView(V, H) {
     const isle = V.isle, U = Object.assign(Object.create(V), { isle: { ...isle.under, D: { ...isle.under.D, R: isle.D.R } }, chunks: new Map(), cavern: true }), K = { U, dark: 0, light: 1, rock: null, floor: floorMaterial(V), meshes: [], water: [], mats: [] };
     K.rock = rockMaterial(H.rock());
-    for (const [x, z] of caveBlocks(isle)) {
+    // (asked for once somebody comes near: it is some seconds' work)
+    K.ask = () => { for (const [x, z] of caveBlocks(isle)) {
         const d = () => 200 + Math.hypot(V.at.x - isle.X - x, V.at.z - isle.Z - z);
         H.job({ what: "caverock", key: isle.key, x0: x, z0: z }, d).then(r => H.ready(() => { if (V.dead || !r || !r.idx.length) return; K.meshes.push(mesh(V, r, K.rock, "cave rock", 1)); }));
         H.job({ what: "cavefloor", key: isle.key, x0: x, z0: z }, d).then(r => H.ready(() => { if (V.dead || !r || !r.idx.length) return; K.meshes.push(mesh(V, r, K.floor, "cave floor", 2)); }));
-    }
+    } K.ask = null; };
     // the river mirrors the dark, and what light there is
     const D = isle.under.D, C = isle.under.C; U.wmat = waterMaterial(U, W => clamp(varying(attribute("aLit", "float")).div(uEye), 0, 1.6)); U.fmat = fallMaterial(U); K.mats.push(U.wmat, U.fmat);
     for (const r of C.rivers) { const m = riverMesh(U, r), p = m.geometry.attributes.position, l = new Float32Array(p.count); for (let i = 0; i < p.count; i++) l[i] = caveLight(isle.D, p.getX(i), p.getY(i), p.getZ(i)); m.geometry.setAttribute("aLit", new THREE.BufferAttribute(l, 1)); K.water.push(m); }
@@ -53,6 +54,7 @@ export function makeCaveView(V, H) {
 export function caveFrame(V, cam, t, dt, chunks) {
     const K = V.cave, x = cam.x - V.isle.X, z = cam.z - V.isle.Z, box = V.isle.C.cave.inBox(x, z, 900), inside = roofed(V.isle, x, cam.y, z), want = inside ? Math.max(0.045, caveLight(V.isle.D, x, cam.y, z)) : 1;
     K.light += (want - K.light) * Math.min(1, dt * 1.7 + (dt ? 0 : 1)); uEye.value = Math.max(0.05, K.light); uDay.value = 1 - V.U.night.value; K.dark = 1 - K.light;
+    if (K.ask && V.near < 9000) K.ask();
     const near = box || V.near < 4500; for (const m of K.meshes) m.visible = near; for (const m of K.water) m.visible = near;
     K.U.near = V.near; K.U.at.copy(cam); K.U.tick = V.tick; if (box || K.U.chunks.size) chunks(K.U, cam);
     lifeFrame(K.U, cam, t, dt); finderFrame(K.U, cam, t, dt);

@@ -91,7 +91,11 @@ export function visit(s, strip) {
     return { first, leads };
 }
 
-function epicRumour(s, from) { if (s.visited.length > 1) for (const p of epicPlaces()) if (!p.sub && clued(s, p) && (!p.word || done(s, p.word))) addLead(s, p.id, from); }
+// (one island at a time, in the list's order: the next is talked of once the last one told of has been seen)
+function epicRumour(s, from) {
+    let told = false;
+    if (s.visited.length > 1) for (const p of epicPlaces()) { if (p.sub || !clued(s, p) || (p.word && !done(s, p.word)) || level(s, p.id) > UNKNOWN) continue; if (!p.word && !p.clue) { if (told) continue; told = true; } if (!isLead(s, p.id)) addLead(s, p.id, from); }
+}
 const done = (s, key) => !!epicIsle(key) && complete(s, epicIsle(key));
 // An island on no chart (src/data/epic.js clue) is never talked of, nor marked when it is flown past, until every hidden
 // thing on the island that holds its clue is found. Anyone who comes on it by themselves and lands has found it all the same.

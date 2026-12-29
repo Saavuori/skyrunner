@@ -78,14 +78,14 @@ async function freeTest(browser, base, check, openGame) {
         F.click('#pMenu [data-plane="runner"]');
         out.starts = s.free.starts().map(([g, l]) => [g, l.length]);
         out.names = [...document.querySelectorAll("#pMenu select option")].map(o => o.textContent);
-        out.hidden = s.epic.epicPlaces().map(e => e.name).filter(n => n !== "The Blank" && out.names.some(o => o.includes(n)));
+        out.hidden = s.epic.epicPlaces().filter(e => e.sub).map(e => e.name).filter(n => out.names.some(o => o.includes(n)));
         F.click("#bPlay"); F.frames(1);
         out.flying = s.state; out.shown = F.on();
         return out;
     });
     check("free flying is the game as it opens, with every aircraft to pick on a new save", first.free && first.panel === "pMenu" && first.all.length >= 4 && first.all.every(id => first.got[id] === id && first.stock[id]) && first.flying === "fly" && first.shown === "",
         `${first.all.join(", ")}: each picked with one tap, as built, tank full; then Fly → ${first.flying}`);
-    check("every ordinary island and the dinosaur island are places to start, and no hidden one is named", first.starts[0].join() === "Dinosaurs,1" && /^Dinosaur island: The Blank \(/.test(first.names[0]) && first.starts.slice(1, 3).every(([, n]) => n === 15) && first.starts.slice(3).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
+    check("every ordinary island and the big islands are places to start, and no hidden strip is named", first.starts[0].join() === "Big islands,11" && /^Dinosaur island: The Blank \(/.test(first.names[0]) && first.starts.slice(1, 3).every(([, n]) => n === 15) && first.starts.slice(3).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
         `${first.starts.map(([g, n]) => `${g}: ${n}`).join("; ")}; hidden ones named: ${first.hidden.join(", ") || "none"}`);
 
     // two aircraft take off and land, on two strips; the tank is full again and the card opens
@@ -191,7 +191,7 @@ async function freeTest(browser, base, check, openGame) {
     const dino = await p.evaluate(() => {
         const s = __sky, out = {};
         F.click("#pause"); F.click("#bMenu"); F.click('#pMenu [data-plane="runner"]');
-        const o = document.querySelector('#pMenu optgroup[label="Dinosaurs"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); F.click("#bPlay"); s.setWeather("calm"); s.setWind(0); F.frames(3);
+        const o = document.querySelector('#pMenu optgroup[label="Big islands"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); F.click("#bPlay"); s.setWeather("calm"); s.setWind(0); F.frames(3);
         out.at = s.save.at; out.state = s.state; out.wheels = s.st.wheels;
         // a few live in view of the start, on dry level ground clear of the strip; the arrow leads to the other herds, and
         // once there it points to the next island again
@@ -207,14 +207,14 @@ async function freeTest(browser, base, check, openGame) {
     check("the dinosaur island can be chosen in the menu and flown from", /^epic\.blank/.test(dino.at) && dino.state === "fly" && dino.wheels >= 2 && dino.run > 60 && dino.land === "pFly", `at ${dino.at} on ${dino.wheels} wheels, off in ${dino.run} m, landed again (${dino.land})`);
     check("a flight from the dinosaur island starts with dinosaurs in view", dino.facing > 0.75 && dino.off > 90 && dino.off < 300 && dino.wet === 0 && dino.side > 40 && dino.led === "Dinosaurs" && dino.after && dino.after !== "Dinosaurs", `${Math.round(dino.off)} m off, ${Math.round(Math.acos(dino.facing) * 57.3)}° from the nose, ${dino.wet} wet edges, ${Math.round(dino.side)} m beside the strip; led to ${dino.led}, then to ${dino.after}`);
 
-    // the hidden islands are still found: a secret says its line, and nothing of a reward
+    // a second strip on a big island is still found: a secret says its line, and nothing of a reward
     const secret = await p.evaluate(() => {
-        const s = __sky, before = s.free.starts().map(([g]) => g).join(), isle = s.epic.epicIsle("veilcrown"), pl = isle.main, out = { before };
+        const s = __sky, before = s.free.starts().map(([g]) => g).join(), isle = s.epic.epicIsle("veilcrown"), pl = isle.places.find(p => p.sub && !p.hidden), out = { before, name: pl.name };
         s.discovery.raise(s.save, pl.id, 2); out.after = s.free.starts().filter(([g]) => /Found/.test(g)).map(([, l]) => l.map(i => i.name).join()).join();
         const l = F.land(pl.rw.id); out.landed = l.state; out.note = document.getElementById("flyNote").textContent; out.visited = s.save.visited.includes(pl.rw.id);
         return out;
     });
-    check("an island found becomes a place to start", !/Found/.test(secret.before) && secret.after === "Veilcrown" && secret.landed === "paused" && secret.visited, `before: ${secret.before}; found: ${secret.after}; landed there: "${secret.note}"`);
+    check("an island found becomes a place to start", !/Found/.test(secret.before) && secret.after === secret.name && secret.landed === "paused" && secret.visited, `before: ${secret.before}; found: ${secret.after}; landed there: "${secret.note}"`);
 
     // ---------- the words ----------
     // every screen, every message and every place's panel, read for anything the full game has and this one doesn't

@@ -1,5 +1,5 @@
 // Highshade: a dry table of pale stone, cut by a gorge from the sea almost to its middle, with hundreds of trees like open umbrellas on top. One
-// island of the list in ../epic.js, whose header says what every field is. `held`: not in the browser game yet.
+// island of the list in ../epic.js, whose header says what every field is.
 export default {
     key: "highshade", name: "Highshade", n: 970, type: "tropical", look: "basin", whole: true,
     // (thin soil: stone through the turf nearly everywhere it leans, loose stone under every wall)

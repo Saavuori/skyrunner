@@ -5,13 +5,16 @@
 //                    record of its own (src/free.js); the full game's saves are not touched.
 //   MODE.free false  the full game
 // To try the other one without changing this: ?mode=full or ?mode=free in the address. Bump VERSION when it changes.
-export const VERSION = 7;
+export const VERSION = 8;
 
 export const MODE = { free: true };
 
-// Authored islands (data/epic.js, by key) that free flying offers from the start, first in the list and on the map, and
-// what the list calls each. The others are left to be found.
-export const OPEN_ISLES = { blank: "Dinosaur island" };
+// Authored islands (data/epic.js, by key) that free flying offers from the start, first in the list (in this order) and on the map,
+// and what the list calls each. Any other is left to be found.
+export const OPEN_ISLES = {
+    blank: "Dinosaur island", emberhorn: "Volcano", lanternwell: "Cave island", winterhark: "Ice fjord", hacklestone: "Stone blades", veilcrown: "Crater lake", choir: "Stone pillars",
+    skyglass: "Salt mirror", palesand: "White dunes", highshade: "Umbrella trees", stillwater: "Reef",
+};
 
 // Where the herds are out of sight of such an island's strip (src/meet.js): what the HUD calls them, the animals it leads
 // to (data/epic.js herds), where the first of them graze (m from the island's middle; led to until the animals are in),

@@ -9,6 +9,8 @@
 //              dry    the ground's own light and dark in other colours: grass, rock
 //   tufts    the grass that stands on it: 0 none; { to: m }: only under that height; else as on any island
 //   strip    the ground's colour round its strips (0 to 255), for the runway's edges
+//   near     how near the aircraft must be (m) before the island is built, where it is less than src/data/epic.js BUILD says (so that
+//            what cannot be reached for a while costs nothing at Home Key)
 //   props, relics   more of what src/data/epic.js props and relics are: the things its secrets speak of
 // Bump VERSION when any of it changes.
 export const VERSION = 1;
@@ -25,6 +27,7 @@ export const VIEW = {
         ground: { kind: "dry", grass: "#b09a66", rock: "#cfc5b2" }, strip: [158, 140, 96],
     },
     emberhorn: {
+        near: 30000,
         ground: { kind: "ash", from: 430, to: 760, olive: [-3045, -1485, 190] },
         // (seam: a crack that glows at night, a path [x, z, half its width])
         seam: [[1080, -40, 4], [1290, 10], [1500, -20], [1700, 40], [1900, 20]],
@@ -37,5 +40,5 @@ export const VIEW = {
         ground: { kind: "dry", grass: null, rock: "#a9a59b" },
         relics: [{ what: "bridge", from: [122, 209.3, 88], to: [122.2, 209.3, 117], wide: 1.6, sag: 0.9 }, { what: "bridge", from: [138, 209.3, 87], to: [157, 209.3, 84.6], wide: 1.6, sag: 0.6 }],
     },
-    lanternwell: { ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },
+    lanternwell: { near: 30000, ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },
 };
