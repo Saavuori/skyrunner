@@ -1670,6 +1670,12 @@ Each wheel throws up a soft puff as it meets the ground, more the harder it come
 dirt, sand, black sand, rock, salt, ash, snow, or spray in the rain. All of it is one draw (`render/dust.js`). A float or a hull that meets the water throws up white with a ring from each float, and each float draws its own line on the water, which stays
 longer than the wake; the wake is as long in time at any speed. Lakes show wakes, lines and rings now, as the sea did. A wheeled aircraft that ditches leaves rings.
 
+## The brakes are yours (version 97, 29 December 2026)
+
+The automatic brake is gone. After the touchdown you hold the brake (Space, the Brake button on a phone, A on a gamepad): the sooner and longer, the shorter you stop. Without it most aircraft roll 500 to 1100 m, the Jet Runner
+almost 3 km on a paved strip, so every strip now asks for it. It works at any throttle (stand on the brakes, open up, let go), the air brakes still come out with it, and a parking brake holds a stopped aircraft until power is added.
+The flaps and the air brakes in the air work themselves as before, and the flight model's numbers are unchanged. A line at your first touchdowns says which button. The *Engine out* sign no longer stays on over an aircraft standing in the water.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
