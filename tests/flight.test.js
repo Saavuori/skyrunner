@@ -446,6 +446,18 @@ function helpers() {
     };
 }
 
+// runs inside the shared page: a frame is stepped as ever, but drawn only while the graphics card has nothing left to draw, or when a check looks at it
+// (__raf(t, true)). Without a graphics card a picture takes 2 to 4 s, and the hundreds of frames a loop steps were all drawn after it, for nobody to see:
+// the next answer from the card, or the next page's start, waited many minutes for them
+async function drawWhenFree() {
+    const { renderer } = await import("/src/render/graphics.js"), queue = renderer.backend.device.queue, none = () => {};
+    let busy = false;
+    window.__frame = (step, t, show) => {
+        if (busy && !show) { const draw = renderer.render; renderer.render = none; try { step(t); } finally { renderer.render = draw; } }
+        else { step(t); busy = true; queue.onSubmittedWorkDone().then(() => busy = false); }
+    };
+}
+
 // runs inside a page: every vendored add-on imports, and the post-processing nodes later steps will use compile and
 // render a frame of the game on this backend
 async function addonCheck() {
@@ -555,11 +567,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // hold the render loop: run one frame to build the world, then step the simulation by hand
     // ?noenv: the island scenery (assets/env/) stays off in the pages that test other things: drawing it in SwiftShader
     // would slow every frame they step by many times; the scenery has its own tests below, on pages of their own
-    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = (t, show) => window.__frame ? window.__frame(cb, t, show) : cb(t); return 1; }; });
     await page.goto(`http://localhost:${srv.address().port}/index.html?noenv`);
     await page.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250 });
     await page.evaluate(() => window.__raf(performance.now()));
     await page.evaluate(helpers);
+    await page.evaluate(drawWhenFree);
     // the post effects cost SwiftShader a lot per frame: off for the game's tests (addonCheck draws each chain)
     await page.evaluate(() => Object.assign(window.__sky.save.fx, { aa: "off", ao: false, bloom: false, lens: false }));
 
@@ -973,7 +986,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // the switch is on the settings screen's Graphics tab now
         s.openSettings("pPause"); s.settingsTab("gfx");
         document.getElementById("sStat").click(); document.getElementById("sBack").click();
-        run(60);
+        // (it takes its draws from the frame a second after the first: that one is drawn, and its neighbours)
+        for (let i = 0; i < 60; i++) window.__raf(t0 + (i + 1) * 20, i >= 49 && i <= 52);
         const text = el.textContent, shown = getComputedStyle(el).display !== "none";
         s.openSettings("pPause"); s.settingsTab("gfx");
         document.getElementById("sStat").click(); document.getElementById("sBack").click();
@@ -2160,7 +2174,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const s = window.__sky, out = { modes: {} };
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
         s.respawn(); s.st.pos.y += 200; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
-        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(4); out.modes[m] = { cockpit: s.AIR.cockpitView, landing: s.cam.landing }; }
+        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(3); window.__raf(t0 + ++n * 1000 / 60, true); out.modes[m] = { cockpit: s.AIR.cockpitView, landing: s.cam.landing }; }
         s.setCam("chase", true);
         const seen = [];
         for (let i = 0; i < s.CAM_ORDER.length; i++) { dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); seen.push(s.cam.mode); }
@@ -3465,8 +3479,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6;
                 // (two seconds of whole frames; only the first two, with the shore's map, and the last three are drawn: with no graphics card a
                 // picture takes about 20 s, and the next answer from the GPU waits for them all)
-                const draw = renderer.render, none = () => {}, t0 = performance.now();
-                try { for (let i = 0; i < 120; i++) { renderer.render = i < 2 || i > 116 ? draw : none; window.__raf(t0 + i * 1000 / 60); } } finally { renderer.render = draw; }
+                const t0 = performance.now();
+                for (let i = 0; i < 120; i++) window.__raf(t0 + i * 1000 / 60, i < 2 || i > 116);
                 return Object.assign({ state: s.state, detail: s.sea.detail(), lines: s.sea.seaU.lines.filter(l => l.x === s.sea.FLOATS.x && l.z > 0.2).length }, s.sea.fx()); })();
             s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
             return out;
