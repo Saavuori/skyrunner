@@ -18,7 +18,7 @@ export const STEPPING = {
     7: [-4000, 13500],      // Pebble Key: Palesand to Lanternwell
     8: [-11000, 19500],     // Kite Island: Lanternwell to Stillwater
     9: [8000, 30000],       // Shell Key: Stillwater to Skyglass, by the reef
-    10: [19000, 13000],     // Breeze Cay: the Stone Choir to Palesand
+    10: [17500, 8000],     // Breeze Cay: the Stone Choir to Palesand
     11: [-18500, 23500],    // Dolphin Key: Hacklestone to Stillwater
     12: [30300, -19900],    // Oyster Cay: The Blank to Winterhark
     13: [24500, 19500],     // Driftnet Key: the Stone Choir to Skyglass

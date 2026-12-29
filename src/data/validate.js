@@ -1113,6 +1113,8 @@ export function validateContent(C = CONTENT) {
         n("haze", F.haze, 0.1, 1); n("from", F.from, 0, 20000); n("to", F.to, F.from + 1000, 30000); n("foot", F.foot, 1, 1000); n("low", F.low, F.haze, 1);
         n("clear[0]", F.clear[0], 0.00002, 0.001); n("clear[1]", F.clear[1], F.clear[0] + 0.000001, 0.001); n("fade[0]", F.fade[0], 0.3, 1); n("fade[1]", F.fade[1], F.fade[0] + 0.01, 1); n("white", F.white, 0.3, 2);
     }
+    num("isleview.BANK.near[0]", isleview.BANK.near[0], 0, 20000); num("isleview.BANK.near[1]", isleview.BANK.near[1], isleview.BANK.near[0] + 500, 30000);
+    for (const [k, v] of Object.entries(isleview.VIEW)) if (v.bank) { const b = v.bank, n = (f, lo, hi) => num(`isleview.${k}.bank.${f}`, b[f], lo, hi); n("n", 1, 200); n("r", 100, 9000); n("y", 100, 3000); n("h", 0, 1000); n("size", 100, 4000); n("wide", 0.5, 5); n("strength", 0.05, 1); n("base", 50, b.y); }
     for (const [k, v] of Object.entries(isleview.VIEW)) {
         const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
         if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");

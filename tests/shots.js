@@ -1109,6 +1109,9 @@ const SCENES = [
     // towards sunset, in haze and in showers
     ...[["veilcrown", "home"], ["blank", 90]].flatMap(([to, from]) => [["fair", 10, "fair"], ["sunset", 17.7, "fair"], ["hazy", 10, "hazy"], ["showers", 10, "showers"]]
         .flatMap(([tag, clock, wx]) => [25, 20, 16, 13, 10, 7, 3].map(km => ({ name: `approach-${to}-${tag}-${String(km).padStart(2, "0")}`, area: true, arg: [from, to, wx, false, km, clock], run: a => SH.horizon(...a) })))),
+    // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
+    ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
+    ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 
