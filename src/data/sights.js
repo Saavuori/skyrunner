@@ -59,6 +59,8 @@ export const SHORE = [
     { id: "greenhouse.butterflies", kind: "butterfly", island: 1, at: [125, 88], r: 12, n: 9 },
     { id: "greenhouse.fireflies", kind: "firefly", island: 1, at: [125, 87], r: 13, n: 24 },
     { id: "shell.turtles", kind: "turtle", island: 100, at: [165, 190], r: 20, where: [0.8, 1.9], n: 4 },
+    // (Stillwater's eastern bank, where the tracks go up: src/data/reeflife.js)
+    { id: "stillwater.turtles", kind: "turtle", island: "stillwater", at: [2990, -250], r: 40, where: [0.5, 2], n: 5 },
     { id: "shell.crabs", kind: "crab", island: 100, model: "crab_sand", at: [146, 184], r: 15, where: [0.4, 2.2], n: 9 },
     { id: "castaway.waders", kind: "wader", island: 101, at: [-183, 30], r: 40, where: [0.12, 1.0], n: 10 },
     { id: "castaway.crabs", kind: "crab", island: 101, model: "crab_red", at: [-178, 24], r: 14, where: [0.4, 2.2], n: 9 },
