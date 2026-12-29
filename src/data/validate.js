@@ -1027,9 +1027,9 @@ export function validateContent(C = CONTENT) {
             const I = C.epic.ISLES.find(e => e.key === key), w = `reeflife.${key}`; if (!I) { bad(w, "is not an island"); continue; }
             const at = (q, v) => { if (!(Array.isArray(v) && v.length === 2 && Math.hypot(v[0], v[1]) < I.R)) bad(q, "must be a place on the island, [x, z]"); };
             const counts = (q, n) => { if (!(Array.isArray(n) && n.length === 2 && n.every(Number.isInteger) && n[0] >= 1 && n[1] >= 0 && n[1] <= n[0] && n[0] <= 400)) bad(`${q}.n`, "two whole numbers, the lower tier's no more"); };
-            for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hauled"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
+            for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hauled", "hammerhead"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
             (R.shark || []).forEach((g, i) => { const q = `${w}.shark[${i}]`; counts(q, g.n); num(`${q}.r`, g.r, 1500, I.R); if (!(g.to > g.from)) bad(q, "an arc from one bearing to a greater"); });
-            (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : R.fish[g.shoal])) bad(q, "flies over a train or a shoal of the island's"); });
+            (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : g.hammer !== undefined ? (R.hammerhead || [])[g.hammer] : R.fish[g.shoal])) bad(q, "flies over a school, a train or a shoal of the island's"); });
             const T = R.tracks; if (T) { at(`${w}.tracks`, T.at); num(`${w}.tracks.r`, T.r, 10, 300); int(`${w}.tracks.n`, T.n, 1, 20); }
             str(`${w}.lead.name`, R.lead.name); str(`${w}.lead.say`, R.lead.say); num(`${w}.lead.near`, R.lead.near, 50, 600);
         }
