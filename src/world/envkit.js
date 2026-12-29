@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { keepCover, knowCover } from "../render/cutout.js";
 import { pix } from "../render/pixels.js";
-import { attribute, cameraPosition, cameraViewMatrix, diffuseColor, faceDirection, float, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionWorld, sin, uv, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, attribute, batchColor, cameraPosition, cameraViewMatrix, diffuseColor, faceDirection, float, fract, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionGeometry, positionLocal, positionWorld, sin, step, uv, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { throughLeaf, translucency } from "../render/sky.js";
@@ -12,6 +12,7 @@ import { inLandLight } from "../render/landlight.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { LEAF_THROUGH } from "../data/surfaces.js";
 import { SWAY } from "../data/groundcover.js";
+import { BLOOM } from "../data/scenery.js";
 
 // The sun through a leaf or blade (render/sky.js translucency): what a material adds to its emissive where the camera
 // looks towards the sun through it, in the leaf's own colour. thin: how much light it lets through (0 to 1)
@@ -105,6 +106,20 @@ const wantSet = S => S.asked || (S.asked = Promise.all(["color", "normal"].map(k
     for (const t of [c, n]) if (t) { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
     S.maps = c && { map: c, normalMap: n };
 }));
+// ---------- a tree in flower (src/data/scenery.js BLOOM) ----------
+// Some of its leaves are blossom, in clumps: which, by where they are on the crown (p, a few per metre of it matter) and
+// a number of their own (rank, 0 to 1). The blossom is the leaf's brightness in the flower's colour, so that it keeps the
+// light and the shade of the leaf; the rest stay the green they are. (The far picture does the same: world/flora.js)
+export const blossomAt = (p, rank, cover = BLOOM.cover) => step((0.5 - cover) * 1.2, sin(p.x.mul(1.7).add(p.z.mul(0.7))).add(sin(p.z.mul(1.5).sub(p.x.mul(0.8)).add(p.y.mul(0.9)).add(1.3))).add(sin(p.y.mul(2.1).add(p.x.mul(0.9)).add(4))).div(3).add(rank.sub(0.5).mul(0.8)));
+export const brightness = c => c.x.mul(0.2126).add(c.y.mul(0.7152)).add(c.z.mul(0.0722));
+// a leaf material's colour before the plant's own colour is multiplied in (three.js does that after): in a batch, where
+// that colour is a flower's (red over 3), undone on the green leaves and the leaf's brightness alone on the blossom
+const leafColour = Fn((_, builder) => {
+    if (!builder.object || !builder.object.isBatchedMesh) return materialColor.rgb;
+    const b = batchColor.rgb, c = materialColor.rgb, card = builder.geometry.attributes.aCard ? attribute("aCard", "vec4") : null;
+    const flower = blossomAt(card ? card.xyz : positionGeometry, card ? fract(card.w) : float(0.5));
+    return mix(c, mix(c.div(max(b, vec3(0.001))), vec3(brightness(c)), flower), step(3, b.x));
+});
 function dressed(m) {
     const S = SETS[m.name];
     if (!S || (m.map && (!S.maps || m.map === S.maps.map))) return m;   // (done already; or its own picture, where the set's file did not load)
@@ -130,7 +145,7 @@ function material(kit, m) {
             if (m.alphaTest > 0 || m.transparent) {
                 m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; if (m.map) { m.map.anisotropy = 8; m.opacityNode = keepCover(m.map, m.opacity);
                     // (the colour without the picture's alpha: three.js multiplies the two, and with the alpha in both the leaves went at 0.7, not 0.5)
-                    m.colorNode = vec4(materialColor.rgb, 1); }
+                    m.colorNode = vec4(leafColour(), 1); }
                 // matte, never metal: at roughness 0.7 (the maps') the cards facing away from the camera mirrored the
                 // bright sky at a glancing angle, white specks all over the near crowns
                 m.roughnessMap = null; m.metalnessMap = null; m.roughness = 0.95; m.metalness = 0;

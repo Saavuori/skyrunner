@@ -93,7 +93,11 @@ export const STRIP_LOOK = {
 //   colour at the switch distance on High (measured with __sky.plantMatch(); the tests hold them to it).
 // impFlat: the same where the impostors aren't lit by their normal pictures (Balanced), but by a crown half round and leaning up,
 //   which lights them more evenly (measured the same way on Balanced).
-// flower: now and then one stands in flower (BLOOM: what share of them; the colours are what its leaves' own are multiplied by).
+// flower: now and then one stands in flower (BLOOM: what share of them; `share` above is 0 to 1). Not the whole crown: some
+//   `cover` of its leaves are blossom, in clumps and more of them on top, the rest stay green between them. The colours are
+//   the blossom's, as what a leaf's brightness is multiplied by (soft ones: the light and the shade of the leaves stay in
+//   them). farCover: the same on a far picture, where small clumps and the green between them would blur into brown.
+//   Red is over 3 in each, which is how a flower's colour is told from a leaf's tint.
 export const PLANTS = {
     palm_a: { kind: "palm", lod1: false, top: 13, imp: [0.63, 0.65, 0.58], impFlat: [0.37, 0.53, 0.31] }, palm_b: { kind: "palm", lod1: false, top: 16, imp: [0.69, 0.63, 0.62], impFlat: [0.4, 0.5, 0.35] },
     palm_c: { kind: "palm", lod1: false, top: 18.5, imp: [0.7, 0.7, 0.71], impFlat: [0.34, 0.51, 0.3] }, palm_d: { kind: "palm", lod1: false, top: 21, imp: [0.6, 0.62, 0.57], impFlat: [0.15, 0.33, 0.14] },
@@ -117,7 +121,7 @@ export const PLANTS = {
     tree_young_b: { kind: "tree", top: 5.9, imp: [1.09, 1.06, 0.97], impFlat: [0.47, 0.65, 0.39] },
     tree_dead: { kind: "tree", top: 19.5, imp: [1.69, 1.48, 1.34], impFlat: [0.24, 0.3, 0.34] },
 };
-export const BLOOM = { share: 0.01, colours: { yellow: [8, 3.3, 1.9], white: [4.6, 2.2, 9.2], pink: [7.5, 1.4, 11.5] } };
+export const BLOOM = { share: 0.01, cover: 0.55, farCover: 0.75, colours: { yellow: [5.2, 3.3, 0.5], white: [4.4, 4.2, 3.6], pink: [5.0, 1.8, 2.7] } };
 // The stands of the authored islands' forests (world/epicgen.js): a forest is not one even mix, but stands of a few kinds
 // each, some `cell` m wide, that share a kind or two with their neighbours and run into them over `blend` m. The scatter's
 // squares are taken four by four, and in each four one grows a wide crown of the canopy (wide), so that crowns touch
