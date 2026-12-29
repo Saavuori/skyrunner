@@ -19,6 +19,7 @@ import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
 import { atHome } from "./origin.js";
 import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.js";
+import { dropIceLife, iceLifeFrame, makeIceLife } from "../life/iceview.js";
 import { choirFrame, forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
 import { LOOK_NEW, surfaceLibrary } from "../render/surfaces.js";
@@ -299,7 +300,7 @@ function makeView(isle) {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
+    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.iceLife = makeIceLife(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
@@ -540,7 +541,7 @@ function dimFrame(V, cam, dt) {
 export function dropView(V) {
     V.dead = true;
     for (const c of V.chunks.values()) dropChunk(V, c);
-    dropWaters(V); dropLife(V); dropCreatures(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
+    dropWaters(V); dropLife(V); dropCreatures(V); dropIceLife(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
     V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
     for (const m of [V.ground, V.rock, V.woods, V.woodShade]) if (m) m.dispose();
     V.U.relief.value.dispose(); V.U.light.value.dispose();
@@ -637,7 +638,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
+        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); iceLifeFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
     if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }

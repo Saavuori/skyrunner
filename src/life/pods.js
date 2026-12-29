@@ -22,7 +22,7 @@ const ease = (u, a, b) => { const t = clamp((u - a) / (b - a), 0, 1); return t *
 // C: ground(x, z), the bottom (m, the sea's rest 0); wave(x, z), the surface now; lane(x, z), is this water kept for landing;
 // boats(x, z), the boats at anchor near ([{ x, z, hd, half, wide }]); homes(x, z), what lives near ([{ id, species, x, z, n, calf, seed }]); max: how many of each kind at most
 export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
-    const K = SEA_LIFE.kinds, kinds = new Map(art.creatures.filter(c => K[c.id]).map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: K[c.id], whale: c.id !== "dolphin" }]));
+    const K = SEA_LIFE.kinds, kinds = new Map(art.creatures.filter(c => K[c.id]).map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: K[c.id], whale: c.id !== "dolphin", cruise_m: K[c.id].cruise ?? c.cruise_m }]));
     const W = { agents: [], groups: [], events: [], t: 0, kinds, owed: 0, owedD: 0, called: 0 }, pools = new Map(), look = { t: 0 };
     // a fixed number of animals of each kind, used again as schools come and go (the drawing makes its buffers once)
     for (const [id, k] of kinds) {
@@ -55,30 +55,33 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
 
     // ---------- groups ----------
     function wakeGroup(h) {
-        const free = pools.get(h.species); if (!free) return null;
-        const left = free.filter(a => a.gone && !a.group), k = kinds.get(h.species), whale = k.whale, n = Math.min(h.n + (whale && h.calf ? 1 : 0), left.length); if (n < (whale ? 1 : 3)) return null;
-        const R = rng(h.seed ^ 0x5ea11fe), g = { id: h.id, species: h.species, k, R, home: { x: h.x, z: h.z }, x: h.x, z: h.z, hd: R() * TAU, all: [], whale, state: "roam", t: 0, tired: 0, leapT: lerp(K.dolphin.leap.every, R()), callT: 2 + R() * 6, to: null, warned: 0 };
+        const free = pools.get(h.species), k = kinds.get(h.species); if (!free || !k) return null;
+        let left = free.filter(a => a.gone && !a.group); const whale = k.whale, mate = k.ways.mate;
+        // (the orcas: one old male, and the rest of the pod of the other shape)
+        if (mate) left = left.slice(0, 1).concat((pools.get(mate) || []).filter(a => a.gone && !a.group));
+        const n = Math.min(h.n + (whale && h.calf ? 1 : 0), left.length); if (n < (whale ? 1 : 3)) return null;
+        const R = rng(h.seed ^ 0x5ea11fe), g = { id: h.id, species: h.species, k, R, home: { x: h.x, z: h.z }, x: h.x, z: h.z, hd: R() * TAU, all: [], whale, patrol: h.patrol || null, way: 0, lureT: 0, show: 4, state: "roam", t: 0, tired: 0, leapT: lerp(K.dolphin.leap.every, R()), callT: 2 + R() * 6, to: null, warned: 0 };
         const small = h.calf && n > 1 ? n - 1 : -1;
         for (let i = 0; i < n; i++) {
             const a = left[i], young = i === small, r = k.herd.spacing_m; Object.assign(a, { group: g, R: rng((h.seed + i * 7919) | 0), i, gone: false, young, mother: null, shot: null, done: false, last: null, fade: 1, roll: 0, pitch: 0, turn: 0, deep: 0, peek: 0, peekT: 0, want: 0, flee: 0, v: k.speeds.swim, next: 1 + R() * 14, breaths: 0 });
-            a.size = young ? (whale ? 0.42 : 0.62) : 0.9 + a.R() * 0.18; a.tone = 0.92 + a.R() * 0.16; a.lag = a.R();
-            const s = slotOf(g, a); a.x = g.x + s.x; a.z = g.z + s.z; a.hd = g.hd; a.clip = k.clip.swim; a.frame = a.R() * a.clip.frames; a.sea = C.wave(a.x, a.z); a.herd.state = "water"; g.all.push(a);
+            a.size = (young ? (whale ? 0.42 : 0.62) : 0.9 + a.R() * 0.18) * (a.k.ways.scale || 1); a.tone = 0.92 + a.R() * 0.16; a.lag = a.R();
+            const s = slotOf(g, a); a.x = g.x + s.x; a.z = g.z + s.z; a.hd = g.hd; a.clip = a.k.clip.swim; a.frame = a.R() * a.clip.frames; a.sea = C.wave(a.x, a.z); a.herd.state = "water"; g.all.push(a);
             if (whale) { a.phase = "down"; a.deep = a.want = K[h.species].depth; }
-            a.y = a.sea - (k.cruise_m + a.deep) * a.size * (r ? 1 : 1);
+            a.y = a.sea - (a.k.cruise_m + a.deep) * a.size * (r ? 1 : 1);
         }
         if (small >= 0) g.all[small].mother = g.all[0];
         if (whale) { g.state = "down"; g.t = lerp([4, 90], R()); }
-        W.groups.push(g); return g;
+        W.groups.push(g); if (g.patrol) { for (const a of g.all) { a.deep = a.want = 0.3; a.y = a.sea - (a.k.cruise_m + a.deep) * a.size; } rise(g); } return g;
     }
     function dropGroup(g) { for (const a of g.all) { a.gone = true; a.group = null; a.y = -99; a.shot = null; } W.groups.splice(W.groups.indexOf(g), 1); }
     // each one's place in the school: a loose lens, the fourth or so behind the first, never in rows
     function slotOf(g, a) {
-        const sp = g.k.herd.spacing_m, i = a.i, side = i % 2 ? 1 : -1, row = Math.ceil(i / 2), wob = a.lag || 0, along = -row * sp * (0.55 + 0.5 * wob), off = side * (row * 0.62 + 0.4 * wob) * sp * (g.whale ? 0.8 : 1);
+        const sp = g.k.herd.spacing_m * (g.k.ways.scale || 1) * 1.15, i = a.i, side = i % 2 ? 1 : -1, row = Math.ceil(i / 2), wob = a.lag || 0, along = -row * sp * (0.55 + 0.5 * wob), off = side * (row * 0.62 + 0.4 * wob) * sp * (g.whale ? 0.8 : 1);
         const s = Math.sin(g.hd), c = Math.cos(g.hd); return { x: s * along + c * off, z: c * along - s * off };
     }
 
     // ---------- the water ----------
-    const okay = (g, x, z, more = 0) => C.ground(x, z) < -(g.k.ways.floor + more) && !C.lane(x, z);
+    const okay = (g, x, z, more = 0) => C.ground(x, z) < -(g.k.ways.floor + more) && (!!g.patrol || !C.lane(x, z));
     // is the whole way from a to b deep enough?
     function open(g, x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 40)); for (let i = 1; i <= n; i++) if (!okay(g, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 0.6)) return false; return true; }
     function pickWay(g, near, far) {
@@ -275,10 +278,26 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
     function rise(g) { g.state = "up"; g.t = 0; g.sent = false; for (const a of g.all) { a.phase = "up"; a.breaths = 0; a.count = Math.round(lerp(g.k.ways.breaths, g.R())); a.want = 0; a.next = a.i * (2 + 3 * g.R()); a.trick = null; const u = g.R() * 10, w = g.k.ways; if (!a.young && a.i === 0) a.trick = u < w.breach ? "breach" : u < w.breach + w.roll ? "roll" : null; } }
     function whales(g, P, dt) {
         const w = g.k.ways, sp = g.k.speeds; g.t -= dt;
+        const watched = w.show && P && Math.hypot(g.x - P.x, g.z - P.z) < w.show.near;
+        // (whoever comes flying finds them up)
+        if (watched && g.state === "down") g.t = Math.min(g.t, 1);
         if (g.state === "down") { if (g.t <= 0 && okay(g, g.x, g.z) && !crowded(g.x, g.z, SEA_LIFE.clear.rise)) rise(g); }
         else if (g.all.every(a => a.phase === "down")) { g.state = "down"; g.t = lerp(w.under, g.R()); g.to = pickWay(g, w.off[0], w.off[1]); }
-        if (!g.to || Math.hypot(g.to.x - g.x, g.to.z - g.z) < 60) g.to = pickWay(g, 300, 900) || { x: g.home.x, z: g.home.z };
-        const off = wrap(Math.atan2(g.to.x - g.x, g.to.z - g.z) - g.hd); g.hd = wrap(g.hd + clamp(off, -0.05 * dt, 0.05 * dt));
+        // a pod on patrol goes from mark to mark, or to where something stirs (W.lure)
+        if (g.patrol) {
+            g.lureT -= dt;
+            if (g.lureT <= 0) {
+                if (!g.to || Math.hypot(g.to.x - g.x, g.to.z - g.z) < 60) g.way = (g.way + 1) % g.patrol.length;
+                const q = g.patrol[g.way]; g.to = { x: g.home.x + q[0], z: g.home.z + q[1] };
+            }
+        }
+        if (!g.to || (!g.patrol && Math.hypot(g.to.x - g.x, g.to.z - g.z) < 60)) g.to = pickWay(g, 300, 900) || { x: g.home.x, z: g.home.z };
+        const off = wrap(Math.atan2(g.to.x - g.x, g.to.z - g.z) - g.hd), rate = w.turn || 0.05; g.hd = wrap(g.hd + clamp(off, -rate * dt, rate * dt));
+        // one of them leaps every so often while there is somebody to see it
+        if (watched && (g.show -= dt) <= 0) {
+            const can = g.all.filter(a => !a.shot && !a.young && !a.flee && a.phase === "up" && a.deep < 0.6 && -C.ground(a.x, a.z) > a.k.length_m * 1.6);
+            if (can.length) { const a = can[Math.floor(g.R() * can.length)]; shot(a, "breach"); g.show = lerp(w.show.every, g.R()); } else g.show = 2;
+        }
         // (under, they go a little faster than they show; the middle never leaves water deep enough)
         const gv = sp.swim * (g.state === "down" ? 1.15 : 0.8), gx = g.x + Math.sin(g.hd) * gv * dt, gz = g.z + Math.cos(g.hd) * gv * dt; if (okay(g, gx, gz)) { g.x = gx; g.z = gz; } else { g.to = { x: g.home.x, z: g.home.z }; g.hd = wrap(g.hd + 0.3 * dt); }
         const danger = low(P);
@@ -313,7 +332,7 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
     // a group that is down may come up elsewhere: ahead of someone who has flown long over whales' water and seen none
     function owe(P, eye, dt) {
         const O = SEA_LIFE.owed; if (!P || !eye || P.y > 900) return;
-        const G = W.groups.filter(g => g.whale); if (!G.length) return;
+        const G = W.groups.filter(g => g.whale && !g.patrol); if (!G.length) return;
         if (G.some(g => g.state === "up" && Math.hypot(g.x - P.x, g.z - P.z) < 1600)) { W.owed = 0; return; }
         W.owed += dt; if (W.owed < O.secs) return;
         const v = Math.hypot(P.vx, P.vz), h0 = v > 3 ? Math.atan2(P.vx, P.vz) : W.t; W.owed = O.secs - 5;
@@ -372,6 +391,8 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
         }
         return null;
     };
+    // something stirs at (x, z): pods on patrol within `far` m go and look, for `secs` s
+    W.lure = (x, z, secs = 30, far = 900) => { for (const g of W.groups) if (g.patrol && Math.hypot(g.x - x, g.z - z) < far && okay(g, x, z)) { g.to = { x, z }; g.lureT = secs; } };
     W.wake = wakeGroup; W.drop = dropGroup; W.rise = rise; W.shot = shot; W.okay = okay;
     return W;
 }

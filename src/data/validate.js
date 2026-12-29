@@ -28,6 +28,7 @@ import * as groundcover from "./groundcover.js";
 import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
+import * as icelife from "./icelife.js";
 import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
@@ -41,7 +42,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, challenges, records, rivals };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, challenges, records, rivals, icelife };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -972,6 +973,15 @@ export function validateContent(C = CONTENT) {
             for (const [p, P] of Object.entries(Q.PLANTS)) { if (!kinds.some(q => q[0] === p)) bad(`solids.PLANTS.${p}`, "is no plant"); num(`solids.PLANTS.${p}.top`, P.top, 1, 60); for (const k of ["x", "z", "trunk", "cx", "cz", "core", "leaf"]) { if (!Array.isArray(P[k]) || P[k].length !== n) { bad(`solids.PLANTS.${p}.${k}`, `needs ${n} numbers`); continue; } P[k].forEach((v, i) => num(`solids.PLANTS.${p}.${k}[${i}]`, v, /x|z/.test(k) ? -12 : 0, 16)); } }
             for (const [id, L] of Object.entries(Q.ANIMALS)) { if (!K.SPECIES[id]) bad(`solids.ANIMALS.${id}`, "is no species"); for (const [i, p] of L.entries()) { p.forEach((v, j) => num(`solids.ANIMALS.${id}[${i}][${j}]`, v, -30, 50)); num(`solids.ANIMALS.${id}[${i}] radius`, p[7], 0.02, 1.6); } }
             for (const id of Object.keys(C.aircraft.AIRCRAFT)) if (!Q.CRAFT[id]) bad(`solids.CRAFT.${id}`, "missing"); else for (const [i, p] of Q.CRAFT[id].entries()) { if (p.length !== 7) bad(`solids.CRAFT.${id}[${i}]`, "needs 7 numbers"); num(`solids.CRAFT.${id}[${i}] radius`, p[6], 0.05, 2); }
+        }
+        // the penguins of the ice
+        for (const [key, q] of Object.entries(C.icelife.COLONIES)) {
+            const w = `icelife.COLONIES.${key}`; if (!C.epic.ISLES.some(I => I.key === key)) bad(w, "is not an island");
+            int(`${w}.seed`, q.seed, 1, 1e6); for (const [k, v] of Object.entries(q.scale)) num(`${w}.scale.${k}`, v, 0.5, 4);
+            num(`${w}.keep.off`, q.keep.off, 15, 100); num(`${w}.files`, q.files, 0, 0.5); num(`${w}.slide`, q.slide, 0, q.files); num(`${w}.see`, q.see, 50, 2000);
+            for (const [i, g] of q.groups.entries()) { const p = `${w}.groups[${i}]`; str(`${p}.id`, g.id); num(`${p}.x`, g.x, -6000, 6000); num(`${p}.z`, g.z, -6000, 6000); num(`${p}.rx`, g.rx, 8, 200); num(`${p}.rz`, g.rz, 8, 200); int(`${p}.n`, g.n, 10, 800); int(`${p}.low`, g.low, 5, g.n); int(`${p}.chicks`, g.chicks, 0, g.n / 2); int(`${p}.creches`, g.creches, g.chicks ? 1 : 0, 10); if (g.floe !== undefined) num(`${p}.floe`, g.floe, 0.3, 3); }
+            for (const [i, l] of q.porpoise.entries()) { const p = `${w}.porpoise[${i}]`; int(`${p}.n`, l.n, 1, 60); int(`${p}.low`, l.low, 1, l.n); for (const e of ["a", "b"]) for (const j of [0, 1]) num(`${p}.${e}[${j}]`, l[e][j], -6000, 6000); }
+            num(`${w}.scare.near`, q.scare.near, 30, 600); num(`${w}.scare.high`, q.scare.high, 20, 300); num(`${w}.scare.speed`, q.scare.speed, 2, 40); num(`${w}.scare.wave`, q.scare.wave, 10, 300); num(`${w}.scare.calm`, q.scare.calm, 5, 200);
         }
         // the dolphins and the whales
         const S = K.SEA_LIFE, w = "creatures.SEA_LIFE", span = (p, r, lo, hi) => { num(`${p}[0]`, r[0], lo, hi); num(`${p}[1]`, r[1], r[0], hi); }, ids = new Set();
