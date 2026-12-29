@@ -36,13 +36,8 @@ function make(cap) {
     const eye = smoothstep(1, 6, length(cameraPosition.sub(positionWorld))), over = smoothstep(-0.02, 0.06, positionWorld.y.sub(level));
     // white water: by the sky all round, and by the sun most where it is looked at through (the drops light up against it)
     const to = normalize(positionWorld.sub(cameraPosition)), through = dot(to, skyUniforms.uSun).max(0).pow(5);
-    // a little rainbow where the sun is behind the eye: some 40 to 43 degrees off the point opposite the sun, violet inside, red out
-    const off = dot(to, skyUniforms.uSun).negate().clamp(-1, 1).acos().mul(57.3), hue = off.sub(39).div(4.6);
-    const bow = smoothstep(0, 0.18, hue).mul(smoothstep(1, 0.82, hue)).mul(smoothstep(0.03, 0.12, skyUniforms.uSun.y)).mul(skyUniforms.uNight.oneMinus());
-    const tone = hump => smoothstep(0.42, 0, hue.sub(hump).abs()), spectrum = vec3(tone(float(0.82)).add(tone(float(0.04)).mul(0.45)), tone(float(0.5)), tone(float(0.16)));
     const haze = varying(D.w.greaterThan(1).select(float(1), float(0)));
-    const white = mix(lightU.uShade.mul(1.6), lightU.uFlat, float(0.6).add(through.mul(0.4)).add(own.x.mul(0.2)).add(haze.mul(0.4))).mul(vec3(0.36, 0.4, 0.43)).mul(float(1).add(through.mul(drop).mul(1.2)));
-    m.colorNode = white.mul(bow.mul(0.22).oneMinus()).add(spectrum.mul(bow).mul(lightU.uFlat).mul(0.2));
+    m.colorNode = mix(lightU.uShade.mul(1.7), lightU.uFlat, float(0.66).add(through.mul(0.34)).add(own.x.mul(0.12))).mul(vec3(0.4, 0.43, 0.46)).mul(float(1).add(through.mul(drop).mul(1.2)).add(haze.mul(0.45)));
     m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.mul(age).oneMinus()).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0, warm: 3, from: -1, n: 0 };
