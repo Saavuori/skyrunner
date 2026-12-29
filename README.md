@@ -49,11 +49,22 @@ Your name is asked on the pause card after your first one. They are on the same 
 
 ## Places
 
-Fifteen small islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. The first seven and their practice islands are on the map from the start, folded under *Small islands and practice strips* in the list. The chain goes on beyond them, with nothing near: it is left off free flying's map and list, and still there to fly to.
+The big islands stand round Home Key in four neighbourhoods, about six minutes' flying from one to the next. Take off, look for the shapes on the horizon and pick a direction:
+
+- **Green giants, east:** Veilcrown, The Blank and the Stone Choir.
+- **Fire and ice, north:** Emberhorn and Winterhark.
+- **Sand and shallows, south:** Palesand, Skyglass and Stillwater.
+- **Stone country, west:** Lanternwell, Highshade and Hacklestone.
+
+Small practice islands with a long, level runway lie on the longer ways between them: somewhere to put down, or to wade ashore.
+
+In fair weather the next big island stands on the horizon; the low ones (Palesand, Skyglass, Hacklestone, Lanternwell) have a bank of cloud over them that shows where they are. Haze and rain hide what is far off: then fly by the map.
+
+A chain of fifteen smaller islands runs away to the north-west from Home Key, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, the first of them with a practice island beside each. The first seven are on the map from the start, folded with the practice islands under *Small islands and practice strips* in the list. The chain goes on beyond them, with nothing near: it is left off free flying's map and list, and still there to fly to.
 
 **The map** is about the big islands. It opens on them and on where you are, each with its sign, its name and a line of what there is to see; where islands lie together the map says what the country is like. The small islands are quiet dots: point at one or tap it for its name, or zoom in.
 
-**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 60 km east of Home Key, if you would rather fly there yourself.
+**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 36 km east of Home Key, beyond Veilcrown, if you would rather fly there yourself.
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 
@@ -170,7 +181,7 @@ Other modules can read a module's variables but not assign them, so the few that
 
 Which game opens is one switch, `MODE.free` in `src/data/mode.js`; the tests of the other mode ask for it themselves (`tests/mode.js`). `node tests/free.test.js` runs free flying's own checks alone.
 
-GitHub runs all of these for every pull request, in parts side by side; `node tests/flight.test.js --part 2/7` runs one part. A new check needs a line in `tests/checks.txt`, and a new section of checks a place in `tests/parts.js` (docs/ARCHITECTURE.md, "The tests on GitHub").
+GitHub runs all of these once a night, in parts side by side; `node tests/flight.test.js --part 2/7` runs one part. A new check needs a line in `tests/checks.txt`, and a new section of checks a place in `tests/parts.js` (docs/ARCHITECTURE.md, "The tests on GitHub").
 
 `ROADMAP.md` lists where the game is going next.
 
