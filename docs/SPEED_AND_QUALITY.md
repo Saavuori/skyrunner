@@ -80,7 +80,7 @@ those left widen. The index is in that order too, so `render/culled.js` sends th
 The shadow maps never draw more than 34 %.
 
 - **It must not start near the eye.** At first the leaves began to go 52 m off, where a card is 20 pixels wide. Still pictures looked right, but flying low
-  past a wood its crowns lost clumps and got them back. Now every leaf is there to 200 m on Ultra (160 on High, 150 on Medium, 80 on Low), and they go
+  past a wood its crowns lost clumps and got them back. Now every leaf is there to 200 m on Ultra (160 on High, 150 on Medium, 120 on Low), and they go
   quickly beyond, when a card is a few pixels. What the thinning alone changes in a picture when the eye moves 15 m: low over the forest 5.0 → about 0.6 %
   of the pixels, from the ground at the wood's edge 1.9 → 0.00 %, with as many triangles as before. **Measure a change with distance by moving the
   distance, not only by comparing places** (the camera still, `uEye` moved).
@@ -93,6 +93,21 @@ The shadow maps never draw more than 34 %.
 - A card grows about a point towards the crown's outside, not its own middle: about its middle the outline swells.
 - When the leaves you see and those that cast the shadow are the same cards, a crown shades itself more: it was 8 to 13 % darker. The casting ones stand
   1.5 m further along the sun's rays. The shadow on the ground is where it was.
+
+## Every setting sees far
+
+The long distances were only on Ultra at first. Now, in metres (`OVER` in `src/data/graphics.js`):
+
+| | Low | Medium | High | Ultra |
+| --- | --- | --- | --- | --- |
+| Trees are models to (was) | 320 (150) | 600 (320) | 800 (550) | 800 |
+| Far trees on the big islands to | 4,200 (2,400) | 5,200 (3,800) | 5,200 | 5,200 |
+| Grass to | 100 (64) | 190 (120) | 230 (180) | 260 |
+| Graphics card, low over the forest, 1080p (was) | 3.5 ms (2.4) | 6.4 (5.3) | 10.0 (9.6) | 13.8 |
+
+- **A change of distance is made on all four settings at once**, and looked at on all four. A lower setting has fewer things and plainer ones, not a nearer end.
+- **A far tree needs its picture's normals.** Low lit its far trees as flat cards: against the same trees as models they were 27 % too dark at 9 h and
+  43 % too bright at 16.30. With the normal pictures (at 256×128 each) it is 19 % and 16 %, and right at midday; Medium's are within 4 % all day.
 
 ## Traps in three.js r188
 
