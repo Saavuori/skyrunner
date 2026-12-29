@@ -21,12 +21,14 @@ export function recordsReset() { rec.reset(); cheer = null; line(null); }
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 // whether anything counts now
 const counting = () => FREE && !devMode();
-const sample = { dt: 0, v: 0, wheels: 0, wet: false, height: 0, runway: false, upright: true, y: 0, floating: false };
+const sample = { thr: 0, up: 1, side: 0, nose: 0, sink: 0, vy: 0, dt: 0, v: 0, wheels: 0, wet: false, height: 0, runway: false, upright: true, y: 0, floating: false };
 export function recordStep(dt) {
     if (!counting()) return;
     _up.set(0, 1, 0).applyQuaternion(st.q);
     sample.dt = dt; sample.v = Math.hypot(st.vel.x, st.vel.z); sample.wheels = st.wheels; sample.y = st.pos.y; sample.upright = _up.y > 0.85;
-    sample.floating = st.afloat > 0; sample.wet = WETS.some(w => w.h > 0) || st.wade > 0;
+    sample.floating = st.afloat > 0;
+    sample.thr = st.engineOut || st.fuel <= 0 ? 0 : st.thr; sample.up = _up.y; sample.sink = st.impact; sample.vy = st.vel.y;
+    sample.side = _w.set(1, 0, 0).applyQuaternion(st.q).y; sample.nose = _w.set(0, 0, -1).applyQuaternion(st.q).y; sample.wet = WETS.some(w => w.h > 0) || st.wade > 0;
     // the lowest wheel over the land, or the water at rest (no need to look high up)
     let h = 1e9;
     if (st.pos.y < 2000) {
@@ -77,9 +79,12 @@ export function recordLine(dt, on) {
     wait = 0.2;
     // (never when the aircraft is in trouble, and not with the switch off: the records count all the same)
     _up.set(0, 1, 0).applyQuaternion(st.q);
-    if (!on || !counting() || board.quiet || _up.y < 0.8 || st.warn || st.alpha > 0.24 && st.wheels === 0) return line(null);
+    if (!on || !counting() || board.quiet || st.warn) return line(null);
+    // (on its back and high pulls are what some of them are made of; the rest are not said of an aircraft in trouble)
+    const trouble = _up.y < 0.8 || st.alpha > 0.24 && st.wheels === 0;
     let top = null;
     for (const c of rec.live()) {
+        if (trouble && c.id !== "inverted") continue;
         const r = record(c.id), best = board.best(c.id, save.plane), bar = best ? best.score : r.least;
         // (a short landing or take-off is worth saying while it may still beat the best; a long one is not)
         const worth = r.low ? c.value < bar && c.value > 5 : c.value >= bar * SHOW && c.value >= r.least * SHOW;

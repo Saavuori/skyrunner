@@ -23,6 +23,8 @@ Much of the "next level" list is already in the game:
 
 ## Water skiing on the wheels (29 December 2026)
 
+Version 102.
+
 - **The water carries a skiing tyre.** From about 25 to 40 knots it planes: lift that grows with depth and speed squared, damped, with a modest drag that power can hold (`ski` in `src/data/shallows.js`; each aircraft's `ski` in `src/data/aircraft.js`). Touching flat at flying speed with up to 3 m/s of sink no longer ends a flight (before, most touches at 2 m/s did, and many at 0.5): the old rule was the full drag of a wheel in water pulling her nose down. A dive, the nose pushed in with the stick, a wing tip or settling too slow in deep water still end it.
 - **Spray and foam:** fans and a rooster tail from each main wheel (`src/render/spray.js`), two lines of foam on the water behind, and a hiss. Larger, deeper-growing spray is to come.
 - **Tests:** `tests/shallows.test.js` has the table of speeds and sinks for all eight wheeled aircraft, 20 s of skimming, the second hands off, the dive, and the frame rates. Two older demands changed with the rule: flat and fast onto water no longer goes over, and a wheel pushed deeper is pushed back up instead of caught.
@@ -1722,6 +1724,11 @@ The flaps and the air brakes in the air work themselves as before, and the fligh
 
 - Four records that count by themselves in free flying: low flying, the shortest landing and take-off, water skiing. One line counts along, a cheer for a new best, a switch in Settings; on the challenges' scoreboard with computer pilots flown by the tests.
 - Next: the silent glider, upside down, loops, with the animals, the softest landing.
+
+## More records (version 101)
+
+- Silent glider, upside down, lowest loop and softest landing, each ending by skill rather than patience, with computer pilots flown by the tests.
+- Left out: time beside animals (with the dolphins it was fiddly and could not be flown the same way twice; beside a herd it is either frightening them or circling for as long as you like) and loops in a row (a good pilot never has to stop).
 
 ## Next
 

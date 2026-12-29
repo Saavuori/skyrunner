@@ -7,7 +7,7 @@ const path = require("path");
 const url = require("url");
 const ROOT = path.join(__dirname, ".."), load = f => import(url.pathToFileURL(path.join(ROOT, "src", f)).href);
 const PILOTS = fs.readFileSync(path.join(__dirname, "record-pilots.js"), "utf8");
-const IDS = ["low", "takeoff", "landing", "ski"], SKILLS = ["pip", "tansy", "bram", "ottilie"];
+const IDS = ["low", "takeoff", "landing", "ski", "glide", "soft", "inverted", "loop"], SKILLS = ["pip", "tansy", "bram", "ottilie"];
 
 async function pure(check) {
     const R = await load("records.js"), dt = 1 / 240;
@@ -37,13 +37,38 @@ async function pure(check) {
     }
 }
 
+async function pureMore(check) {
+    const R = await load("records.js"), dt = 1 / 240;
+    const fly = parts => {
+        const rec = R.makeRecorder(), best = {}; let y = 100;
+        for (const [secs, o] of parts) for (let i = 0; i < Math.round(secs / dt); i++) { const vy = o.vy || 0; y += vy * dt; for (const r of rec.update({ dt, v: 30, wheels: 0, wet: false, height: 50, runway: false, upright: true, y, floating: false, thr: 0.5, up: 1, side: 0, nose: 0, sink: 0, vy, ...o })) best[r.id] = Math.max(best[r.id] || 0, r.score); }
+        return best;
+    };
+    const ground = { wheels: 3, height: 0 };
+    {
+        const quiet = { thr: 0, vy: -3 }, land = [[1, { ...ground, thr: 0, v: 20 }], [1, { ...ground, thr: 0, v: 0.5 }]];
+        const ok = fly([[3, {}], [30, quiet], ...land]), power = fly([[3, {}], [15, quiet], [3, { thr: 0.6 }], ...land]), climbed = fly([[3, {}], [15, quiet], [30, { thr: 0, vy: 5, height: 100 }], ...land]), high = fly([[3, { height: 800 }], [30, { thr: 0, height: 800 }], ...land]), over = fly([[3, {}], [30, quiet], [1, { ...ground, thr: 0, v: 0.5, upright: false }]]);
+        check("a silent glide counts from low down with the engine idle, without climbing, to a landing that stops", ok.glide === 900 && !power.glide && !climbed.glide && !high.glide && !over.glide, JSON.stringify({ ok, power, climbed, high, over }));
+    }
+    {
+        const back = fly([[20, { up: -1, height: 40 }], [1, {}]]), high = fly([[20, { up: -1, height: 150 }], [1, {}]]), long = fly([[200, { up: -1, height: 45 }], [1, {}]]);
+        check("upside down counts on your back under a ceiling that comes down as you go", back.inverted === 600 && !high.inverted && long.inverted === 3060, JSON.stringify({ back, high, long }));
+        const loop = (least, side = 0) => fly([[1, { height: least }], [2, { up: 0.7, nose: 0.7, height: least + 10, side }], [2, { up: -1, nose: 0, height: least + 80, side }], [2, { up: -0.1, nose: -0.9, height: least + 40, side }], [1, { up: 0.9, nose: -0.2, height: least, vy: -1, side }], [1, { up: 1, nose: 0.1, height: least + 3, vy: 2, side }]]);
+        check("a loop counts when it is whole and wings level, by its lowest point", loop(12).loop === 12 && loop(40).loop === 40 && !loop(12, 0.8).loop && !loop(150).loop, JSON.stringify([loop(12), loop(40), loop(12, 0.8), loop(150)]));
+    }
+    {
+        const down = (sink, after = []) => fly([[12, { vy: -sink }], [1, { ...ground, v: 20 }], ...after, [1, { ...ground, v: 0.5 }]]);
+        const soft = down(0.4), hard = down(2), bounce = down(0.4, [[0.5, { vy: -0.8 }], [1, { ...ground, v: 18 }]]);
+        check("the softest landing is the sink as the wheels meet the ground, the hardest of its touches", soft.soft === 40 && !hard.soft && bounce.soft === 80, JSON.stringify({ soft, hard, bounce }));
+    }
+}
 async function inGame(browser, at, check, openGame) {
     const errs = [], ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" }), p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
     await p.addInitScript(() => { window.__skyMode = "free"; window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
     const why = await openGame(p, at), { RIVALS } = await load("data/rivals.js");
     if (!why) await p.evaluate(PILOTS).then(() => p.evaluate(async () => { const s = window.__sky; await s.ready; let now = performance.now(); window.RC = { frames(n) { for (let i = 0; i < n; i++) window.__raf(now += 1000 / 60); } }; RC.frames(2); }));
     const flown = why ? null : await p.evaluate(([ids, skills]) => Object.fromEntries(ids.map(id => [id, skills.map(k => { localStorage.removeItem("skyrunner-v2-board"); return window.RECORD_FLIGHTS[id](k); })])), [IDS, SKILLS]);
-    const better = (id, a, b) => id === "takeoff" || id === "landing" ? a < b : a > b;
+    const better = (id, a, b) => ["takeoff", "landing", "soft", "loop"].includes(id) ? a < b : a > b;
     check("four pilots set each record, each better than the one before", flown && Object.entries(flown).every(([id, L]) => L.every(v => v !== null) && L.every((v, i) => !i || better(id, v, L[i - 1]))), why || JSON.stringify(flown));
     check("the computer pilots on the records' tables flew what it says they flew", flown && IDS.every(id => flown[id].every(v => RIVALS[id].some(([, score]) => score === v))), why || JSON.stringify(flown));
     const rates = why ? null : await p.evaluate(ids => ids.map(id => [id, [60, 30, 144].map(hz => { window.RC_HZ = hz; localStorage.removeItem("skyrunner-v2-board"); const v = window.RECORD_FLIGHTS[id]("bram"); window.RC_HZ = 0; return v; })]), IDS);
@@ -72,17 +97,17 @@ async function inGame(browser, at, check, openGame) {
     check("no page errors with the records counting", !errs.length, errs.join(" | ") || "none");
     await ctx.close();
 }
-async function recordsTest(browser, at, check, openGame) { await pure(check); await inGame(browser, at, check, openGame); }
+async function recordsTest(browser, at, check, openGame) { await pure(check); await pureMore(check); await inGame(browser, at, check, openGame); }
 module.exports = { recordsTest };
 
 if (require.main === module) (async () => {
     const res = [], check = (n, ok, d) => { res.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}: ${d}`); }, done = () => { const bad = res.filter(r => !r).length; console.log(bad ? `${bad} of ${res.length} failed` : `all ${res.length} passed`); process.exit(bad ? 1 : 0); };
-    if (process.argv.includes("--node")) { await pure(check); return done(); }
+    if (process.argv.includes("--node")) { await pure(check); await pureMore(check); return done(); }
     const http = require("http"), TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".webp": "image/webp", ".glb": "model/gltf-binary", ".ktx2": "image/ktx2", ".bin": "application/octet-stream" };
     const srv = http.createServer((q, r) => { const u = new URL(q.url, "http://x").pathname, f = path.join(ROOT, decodeURIComponent(u === "/" ? "/index.html" : u)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
     await new Promise(ok => srv.listen(0, ok));
     const { browser } = await require("./browser.js").gpuBrowser();
     const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => "", e => e.message.split("\n")[0]); };
-    try { await pure(check); await inGame(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame); } catch (e) { check("the tests ran", false, e.stack); }
+    try { await pure(check); await pureMore(check); await inGame(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame); } catch (e) { check("the tests ran", false, e.stack); }
     await browser.close(); srv.close(); done();
 })();
