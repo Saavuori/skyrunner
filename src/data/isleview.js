@@ -12,22 +12,31 @@
 //   near     how near the aircraft must be (m) before the island is built, where it is less than src/data/epic.js BUILD says (so that
 //            what cannot be reached for a while costs nothing at Home Key)
 //   map      its colours on the chart (0 to 255): low and high, from and to which height (m); rock: on steep ground; green: where plants grow at all
+//   mark     how the maps and the start list show it: hood, the neighbourhood its name is grouped under on the map; say, a line of what there is to see (never the name of a hidden thing), and sign, our
+//            own small drawing: [colour, SVG path, and for a line its width], in a box from -16 to 16 round the middle. Every island has one.
 //   props, relics   more of what src/data/epic.js props and relics are: the things its secrets speak of
 // Bump VERSION when any of it changes.
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const VIEW = {
-    stillwater: { tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148] },
+    choir: { mark: { hood: "Green giants", say: "monkeys and dolphins", sign: [["#ffc935", "M-12 -4h4.5v16h-4.5zM-5 -13h4.5v25h-4.5zM2 -7h4.5v19h-4.5zM9 -11h4.5v23h-4.5z"]] } },
+    veilcrown: { mark: { hood: "Green giants", say: "great falls, deer, birds", sign: [["#ffc935", "M-16 12L-10 -12L-4 -4V12zM16 12L10 -12L4 -4V12z"], ["#7fe0ff", "M-2 -7h4v19h-4z"]] } },
+    blank: { mark: { hood: "Green giants", say: "long-necks and great herds", sign: [["#ffc935", "M-17 4L-9 0L-3 -3H3L5 -9L8 -15L13 -16L17 -13L16 -11H11L9 -5V3L7 12H3V5H-3L-4 12H-8V4L-12 6z"]] } },
+    stillwater: { mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148] },
     palesand: {
+        mark: { hood: "Sand and shallows", say: "dunes and flamingos", sign: [["#c79a46", "M-16 3L-6 -10L0 -3L8 -12L16 3z"], ["#ffc935", "M-16 13L-6 0L0 7L8 -2L16 13z"]] },
         ground: { kind: "dune", sand: "#d9ccb2", shade: "#bba884" }, map: { low: [244, 236, 216], high: [255, 250, 236], from: 3, to: 45, green: true }, tufts: 0, strip: [226, 214, 188],
     },
     skyglass: {
+        mark: { hood: "Sand and shallows", say: "flamingos on salt", sign: [["#ffc935", "M-7 -6a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z"], ["#f4f1e8", "M-16 4H16", 2], ["#c79a46", "M-7 10.5a7 3.5 0 1 0 14 0a7 3.5 0 1 0 -14 0z"]] },
         ground: { kind: "salt", r: 3060, salt: "#d2cfc8", crust: "#ab9f8c", grass: "#8f7a55", rock: "#8a7358", dry: [1750, 1450, 620] }, map: { low: [250, 250, 248], high: [176, 146, 108], from: 5, to: 40 }, tufts: 0, strip: [226, 221, 210],
     },
     highshade: {
+        mark: { hood: "Stone country", say: "gorges and umbrella trees", sign: [["#ffc935", "M-15 -2a15 11 0 0 1 30 0zM-2 -2h4v15h-4z"]] },
         ground: { kind: "dry", grass: "#b09a66", rock: "#cfc5b2" }, map: { low: [214, 196, 146], high: [128, 146, 88], from: 60, to: 260, rock: [206, 198, 180] }, strip: [158, 140, 96],
     },
     emberhorn: {
+        mark: { hood: "Fire and ice", say: "lava and seabirds", sign: [["#ffc935", "M-15 12L-4 -4H4L15 12z"], ["#ff8a5a", "M-7 -9a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM-1 -12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM5 -7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"]] },
         near: 30000, map: { low: [92, 140, 78], high: [70, 62, 60], from: 260, to: 700, rock: [84, 76, 72] },
         ground: { kind: "ash", from: 430, to: 760, olive: [-3045, -1485, 190] },
         // (seam: a crack that glows at night, a path [x, z, half its width])
@@ -35,11 +44,13 @@ export const VIEW = {
         props: [{ model: "cargo_coaster", at: [-1525, 3620], hdg: 62, y: 0.6, tilt: [0, 7] }, { model: "chapel", at: [3000, 1480], hdg: 210, y: -4.2 }, { model: "house_tin_cottage", at: [-338, 1026], hdg: 120 }, { model: "drums_cluster", at: [-324, 1040], hdg: 20 }], tufts: { to: 420 }, strip: [58, 54, 52],
     },
     winterhark: {
+        mark: { hood: "Fire and ice", say: "a glacier and icebergs", sign: [["#d6eefa", "M-15 7L-7 -10L-2 0L4 -14L15 7z"], ["#7fe0ff", "M-15 12L-8 10L0 12L8 10L15 12", 2.5]] },
         ground: { kind: "ice", from: 420, to: 900 }, map: { low: [124, 118, 100], high: [246, 249, 252], from: 380, to: 820, rock: [98, 98, 104] }, tufts: 0, props: [{ model: "house_tin_cottage", at: [-306, 1800], hdg: 94 }, { model: "drums_cluster", at: [-318, 1812], hdg: 40 }], strip: [104, 100, 94],
     },
     hacklestone: {
+        mark: { hood: "Stone country", say: "lanes of stone blades", sign: [["#ffc935", "M-13 12L-10.5 -8L-8 12zM-6 12L-3.5 -13L-1 12zM1 12L3.5 -10L6 12zM8 12L10.5 -14L13 12z"]] },
         ground: { kind: "dry", grass: null, rock: "#a9a59b" },
         relics: [{ what: "bridge", from: [122, 209.3, 88], to: [122.2, 209.3, 117], wide: 1.6, sag: 0.9 }, { what: "bridge", from: [138, 209.3, 87], to: [157, 209.3, 84.6], wide: 1.6, sag: 0.6 }],
     },
-    lanternwell: { near: 30000, ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },
+    lanternwell: { mark: { hood: "Stone country", say: "a hall under the island", sign: [["#ffc935", "M-15 11V2a15 15 0 0 1 30 0v9H7V5a7 7 0 0 0 -14 0v6z"]] }, near: 30000, ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },
 };

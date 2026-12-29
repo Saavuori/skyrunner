@@ -13,9 +13,9 @@ const path = require("path");
 const PARTS = [
     ["flight", "islands", "replay", "scene", "hub", "map", "epic", "deliveries", "bases"],
     ["controls", "cameras", "balanced", "noscenery", "assets", "addons", "sights"],
-    ["director", "aircraft", "content", "world", "planet", "free"],
+    ["director", "aircraft", "content", "world", "planet", "scenery", "free"],
     ["stream", "saves", "menu", "phone", "nomodels", "settlements", "solids", "challenges"],
-    ["sea", "scenery"],
+    ["sea"],
     ["cover"],
     ["webgpu"],
 ];

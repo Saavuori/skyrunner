@@ -16,7 +16,7 @@ import { AIR } from "./aircraft.js";
 import { wadeRound, wadeSpot, wadeStroke } from "../render/waterline.js";
 import { skyUniforms } from "../render/sky.js";
 import { dust, dustFrame, dustNow } from "../render/dust.js";
-import { STREAK, throwPuffs } from "../render/puffs.js";
+import { DROP as BEAD, throwPuffs } from "../render/puffs.js";
 import { seaRing, seaTrail } from "../render/sea.js";
 import { tierOf } from "../render/tier.js";
 
@@ -29,11 +29,13 @@ let sink = 0, dry = 9;
 export const TOUCH = { kind: null, bursts: 0, splashes: 0, wade: 0 };   // (for the tests)
 const wetWas = [0, 0, 0, 0], dropDue = [0, 0, 0, 0], DROP = [0.95, 0.98, 1], _d = new V3();
 let ringT = 0, soundT = 0, bodyWas = 0, bodyDue = 0;
-// n drops from (x, y, z), going (vx, vz), `out` m/s every way and up to `up` upward; deep: 0 a film, 1 a sheet
+// n drops from (x, y, z), going (vx, vz), `out` m/s every way and up to `up` upward; deep: 0 a film, 1 a sheet. In three lots
+// that keep less and less of the way, so that they spread out behind and fall back
 function drops(n, x, y, z, vx, vz, out, up, deep) {
-    if (n > 0) throwPuffs(n, _s.set(x, y + 0.04, z), { kind: STREAK, v: _d.set(vx, 0, vz), out, up: [up * 0.35, up], wide: 0.16, size: [0.022, 0.035 + 0.03 * deep], grow: [0, 0.03], life: [0.22, 0.4 + 0.09 * up], hold: 0.25, fall: 9.8, color: DROP, tint: 0.04, alpha: 0.9, wind: 0.15 });
-    // (and here and there a thin wider sheet among them, gone at once)
-    if (n > 2) throwPuffs(Math.ceil(n / 8), _s.set(x, y + 0.06, z), { kind: STREAK, v: _d.set(vx, 0, vz), out: out * 0.6, up: [up * 0.3, up * 0.8], wide: 0.2, size: [0.04, 0.06 + 0.04 * deep], grow: [0.02, 0.08], life: [0.12, 0.3], hold: 0.25, fall: 9.8, color: DROP, tint: 0.02, alpha: 0.32, wind: 0.15 });
+    for (const [part, keep] of [[0.4, 1.15], [0.35, 0.75], [0.25, 0.35]]) {
+        const m = Math.round(n * part);
+        if (m > 0) throwPuffs(m, _s.set(x, y + 0.04, z), { kind: BEAD, v: _d.set(vx * keep, 0, vz * keep), out, up: [up * 0.2, up * (1.4 - 0.4 * keep)], wide: 0.22, size: [0.022, 0.038 + 0.022 * deep], grow: [0, 0.02], life: [0.35, 0.6 + 0.09 * up], hold: 0.35, fall: 9.8, color: DROP, tint: 0.04, alpha: 0.95, wind: 0.15 });
+    }
 }
 // what a wheeled aeroplane's wheels and belly throw up in the water (flight/ditch.js says what they meet): a fan in a film, a
 // sheet as it digs in, a ring and foam behind, and the splash's sound by the speed

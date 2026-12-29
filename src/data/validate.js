@@ -1086,7 +1086,7 @@ export function validateContent(C = CONTENT) {
         num("touch.THROW.v[0]", THROW.v[0], 0, 50); num("touch.THROW.v[1]", THROW.v[1], THROW.v[0] + 0.1, 100); num("touch.THROW.most", THROW.most, 1, 10); num("touch.THROW.off", THROW.off, 0.05, 5); num("touch.THROW.dry", THROW.dry, 0.05, 10);
         for (const k of ["nose", "sink", "carry", "rain"]) num(`touch.THROW.${k}`, THROW[k], 0, 1); num("touch.THROW.beach", THROW.beach, 0, 20);
         num("touch.LINES.wide[0]", LINES.wide[0], 0.1, 3); num("touch.LINES.wide[1]", LINES.wide[1], 0, 2); num("touch.LINES.hull", LINES.hull, 0.1, 3); num("touch.LINES.fade", LINES.fade, 0.01, 2); num("touch.LINES.v[1]", LINES.v[1], LINES.v[0] + 0.1, 50);
-        num("touch.WADE.film", WADE.film, 0.005, 0.5); num("touch.WADE.sheet", WADE.sheet, WADE.film + 0.01, 1); num("touch.WADE.v[0]", WADE.v[0], 0, 20); num("touch.WADE.v[1]", WADE.v[1], WADE.v[0] + 0.1, 60); num("touch.WADE.wide", WADE.wide, 0, 1); num("touch.WADE.ring", WADE.ring, 0.05, 2); num("touch.WADE.wake", WADE.wake, 0.2, 6); num("touch.WADE.sound", WADE.sound, 0.05, 1); num("touch.WADE.drops", WADE.drops, 0, 600);
+        num("touch.WADE.film", WADE.film, 0.005, 0.5); num("touch.WADE.sheet", WADE.sheet, WADE.film + 0.01, 1); num("touch.WADE.v[0]", WADE.v[0], 0, 20); num("touch.WADE.v[1]", WADE.v[1], WADE.v[0] + 0.1, 60); num("touch.WADE.wide", WADE.wide, 0, 1); num("touch.WADE.ring", WADE.ring, 0.05, 2); num("touch.WADE.wake", WADE.wake, 0.2, 6); num("touch.WADE.sound", WADE.sound, 0.05, 1); num("touch.WADE.drops", WADE.drops, 0, 2000);
         for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); }
     }
     // shallow water: the wading shelf off the home beaches and what water does to a wheeled aeroplane (world/shelf.js, flight/ditch.js)
@@ -1114,6 +1114,16 @@ export function validateContent(C = CONTENT) {
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
         for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }
     }
+    // every island brings its own sign and line for the maps and the start list
+    for (const e of C.epic.ISLES) {
+        if (e.held) continue;
+        const w = `isleview.${e.key}.mark`, M = (isleview.VIEW[e.key] || {}).mark;
+        if (!M) { bad(w, "is missing: the maps and the start list show every island by it"); continue; }
+        str(`${w}.say`, M.say);
+        str(`${w}.hood`, M.hood);
+        if (!(M.sign && M.sign.length && M.sign.every(([c, d, line]) => /^#[0-9a-f]{6}$/.test(c) && /^M[-0-9a-zA-Z. ]+$/.test(d) && (line === undefined || line > 0)))) bad(`${w}.sign`, "must be shapes of [colour, SVG path, line width]");
+    }
+    for (const k of ["main", "easy"]) if (!(C.mode.OFF_CHART[k] || []).every(n => Number.isInteger(n) && n > 0 && n < 100)) bad(`mode.OFF_CHART.${k}`, "must be island numbers, and never Home Key");
     for (const k of Object.keys(C.mode.OPEN_ISLES)) { str(`mode.OPEN_ISLES.${k}`, C.mode.OPEN_ISLES[k]); if (!C.epic.ISLES.some(e => e.key === k && !e.held)) bad(`mode.OPEN_ISLES.${k}`, "is not an island of this game"); }
     for (const [k, M] of Object.entries(C.mode.MEET)) {
         const w = `mode.MEET.${k}`, D = C.epic.ISLES.find(e => e.key === k); str(`${w}.name`, M.name);

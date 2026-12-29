@@ -6,10 +6,10 @@ import { AC } from "../progress.js";
 import { CHALLENGES, challenge } from "../data/challenges.js";
 import { medal, nextMedal } from "../challenges.js";
 import { medalSvg } from "./medals.js";
-import { VIEW } from "../data/isleview.js";
+import { signSvg } from "./startlist.js";
 import { NAME_MAX, TABLES, table } from "../board.js";
 import { PROFILES } from "../data/profiles.js";
-import { board, leaveChallenge, nextChallenge, prepare, run, startChallenge } from "../run.js";
+import { board, courseIsle, leaveChallenge, nextChallenge, prepare, run, startChallenge } from "../run.js";
 import { resumeGame, show } from "../game.js";
 import { chime } from "../audio.js";
 import { openSettings } from "./settings.js";
@@ -36,12 +36,8 @@ function card(...parts) {
 }
 const focus = b => { if (b && matchMedia("(pointer: fine)").matches) b.focus({ preventScroll: true }); };
 
-// an island's sign (data/isleview.js mark; our own drawing on a dark disc with a gold rim)
-function sign(C) {
-    const M = (VIEW[C.isle] || {}).mark, s = el("span", "chsign");
-    s.innerHTML = `<svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="20.5" fill="#08182a" stroke="#ffc935" stroke-width="2"/>${(M ? M.sign : C.sign).map(([c, d, w]) => w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>` : `<path d="${d}" fill="${c}"/>`).join("")}</svg>`;
-    return s;
-}
+// its island's sign, as the start list and the map have it (ui/startlist.js)
+function sign(C) { const s = el("span", "chsign"); s.innerHTML = signSvg(courseIsle(C.id).main); return s; }
 // the one to beat on a table, for your best so far
 function toBeat(T, mine) {
     const r = board.next(T.id, mine ? mine.score : null);
@@ -69,7 +65,8 @@ export function openList(back = view.back) {
         list.append(b);
     }
     const row = el("div", "row");
-    row.append(button("alt", "Scoreboard", () => { view.tab = ""; openBoard("list"); }), button("alt", "Back", () => { prepare(null); show(view.back); }));
+    const back_ = button("alt", "Back", () => { prepare(null); show(view.back); }); back_.id = "chBack";
+    row.append(button("alt", "Scoreboard", () => { view.tab = ""; openBoard("list"); }), back_);
     card(el("h2", "", "Challenges"), list, row);
     focus(list.firstChild);
 }
@@ -129,7 +126,7 @@ function pauseCard() {
     const list = el("div", "list");
     const again = button("alt", "Try again", () => startChallenge(run.id)); again.id = "chAgain";
     list.append(again, button("alt", "Settings", () => openSettings("pChal")), button("alt", "Done", leaveChallenge));
-    const go = button("main", "Resume", resumeGame);
+    const go = button("main", "Resume", resumeGame); go.id = "chBack";
     card(el("h2", "", challenge(run.id).name), go, list);
     focus(go);
 }
@@ -175,8 +172,8 @@ function openBoard(from) {
             if (rows.childElementCount) body.append(el("h3", "", "Totals"), rows);
         }
     }
-    const row = el("div", "row");
-    row.append(button("main", "Back", () => view.tab ? (view.tab = "", openBoard(view.from)) : view.from === "result" && run.id ? showCard() : openList()));
+    const row = el("div", "row"), up = button("main", "Back", () => view.tab ? (view.tab = "", openBoard(view.from)) : view.from === "result" && run.id ? showCard() : openList()); up.id = "chBack";
+    row.append(up);
     if (board.name) row.append(button("alt small", "Change name", e => { const f = nameField("Name", board.name, () => openBoard(view.from)); row.replaceWith(f, row); e.target.remove(); f.querySelector("input").focus(); }));
     card(el("h2", "", view.tab ? table(view.tab).name : "Scoreboard"), view.tab ? null : groups, body, empty, row);
 }

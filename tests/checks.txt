@@ -426,12 +426,14 @@ from the pause menu in mid-flight a challenge gives the flight back as it was
 no page errors in the challenges
 free flying is the game as it opens, with every aircraft to pick on a new save
 the version is in sight in a phone's menu and in flight
-every ordinary island and the big islands are places to start, and no hidden strip is named
+the big islands come first in the list, the small ones folded under a line, and no hidden strip is named
+the island comes first in the chooser, the aircraft folded under it
 aircraft take off and land in free flying
 in free flying the fuel never runs out
 after a crash one tap starts again, or another aircraft and place
 the aircraft can be changed in the middle of a flight
 the map guides you to a place, or starts you from it
+the map lists the big islands, leaves out the far chain, and a gamepad gets round it
 the landing can be watched again from the card
 the mainland can be flown from, by the list and by the map, and left again
 the dinosaur island can be chosen in the menu and flown from

@@ -8,6 +8,7 @@ import { openFlightMap, pauseGame, play, resumeGame, state } from "../game.js";
 import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
+import { padNav } from "./padnav.js";
 import { tilt } from "./tilt.js";
 import { applyLayout, edit } from "./layout.js";
 import { autoStep } from "./auto.js";
@@ -102,15 +103,14 @@ export function pollInput() {
     const P = pollPad(), dz = v => Math.abs(v) < 0.18 ? 0 : v;
     lookPad(P.connected && state === "fly" ? dz(P.lookX) : 0, P.connected && state === "fly" ? dz(P.lookY) : 0);
     for (const a of P.pressed) {
-        // (A on a challenge's card: try again, or resume)
-        if (a === "ok") { if ($("pChal").classList.contains("on")) { const b = $("chAgain") || $("chalCard").querySelector(".main"); if (b) b.click(); } }
-        else if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
+        if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
         else if (state === "fly") {
             if (a === "gear") cycleGear();
             else if (a === "camera") cycleCam(1);
             else if (a === "cameraBack") cycleCam(-1);
         } else if (state === "replay" && a === "camera") directorNext();
     }
+    padNav();   // the menus and the map, while one is up
 }
 // the control surfaces follow the pilot's hands with a short lag (about 0.14 s), and the trim winds. Stepped with the
 // physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames. So do the

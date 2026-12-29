@@ -1,3 +1,4 @@
+import { offChart } from "./mode.js";
 import { setRoof } from "./world/epic.js";
 import { $ } from "./util.js";
 import { askNewer, showVersion } from "./version.js";
@@ -70,7 +71,7 @@ function nextStop() {
     for (const k in save.places) sum += save.places[k];
     const now = performance.now(), key = `${Object.keys(save.places).length}.${sum}.${save.leads.length}.${save.visited.length}`;
     if (NS.at === at && NS.key === key && now - NS.t < 500) return NS.is;
-    const d = destinations(save, at), e = FREE ? d.paid.find(p => !save.visited.includes(p.id)) || d.explore[0] || d.paid[0] : d.explore[0] || d.paid[0];
+    const d = destinations(save, at), e = FREE ? d.paid.find(p => !save.visited.includes(p.id) && !offChart(p.is.id)) || d.explore[0] || d.paid[0] : d.explore[0] || d.paid[0];
     Object.assign(NS, { at, key, t: now, is: e ? e.is : nearPlaces().find(p => p !== at) || at });
     return NS.is;
 }

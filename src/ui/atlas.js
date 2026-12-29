@@ -23,13 +23,18 @@ import { difficulty, payFor } from "../world/delivery.js";
 import { atHome, frame as wframe, toHome } from "../world/origin.js";
 import { foundOf, hints } from "../finds.js";
 import { canMove, owns, yieldOf, fixesOf } from "../bases.js";
+import { listHtml, markOf, signSvg, words } from "./startlist.js";
+import { offChart } from "../mode.js";
 
 // ---------- the map: the player's atlas ----------
 // The full-screen exploration map (docs/MASTER_PLAN_ADDENDUM.md, section 22): the home archipelago as far as the
 // player has found it, drawn on a 2D canvas, north up. Places are drawn by their discovery state (src/discovery.js):
 // visited and charted ones with their coastline, terrain, runway and name; sighted ones as a rough, nameless shape;
 // rumoured ones as a dashed area with a question mark; unknown ones not at all, under a hatched fog that only flying
-// clears. Layers switch on and off: airstrips, missions, services, weather, hazards, ownership, flight tracks and the
+// clears. The big (authored) islands lead: each charted one carries its own sign, name and a line of what is there
+// (src/data/isleview.js mark), and the map opens fitted to them; the small islands are quiet dots until the map is zoomed
+// in on them, pointed at or tapped. In free flying the list of places to start from stands beside it (ui/startlist.js).
+// Layers switch on and off: airstrips, missions, services, weather, hazards, ownership, flight tracks and the
 // aircraft's range. Tapping a place opens its panel, which shows only what is known of it.
 // In developer mode it shows every place as charted, with no fog, and any point of it can be teleported to (devmode.js,
 // game.js); what the save knows does not change, and a place's panel still says whether it has been found.
@@ -42,7 +47,7 @@ const pMap = $("pMap"), cv = $("mapc");
 let cvNow = cv, g = cv.getContext("2d");
 // the map's own state: open or not, how it was opened (opts), the view (the world point in the middle, x and z in
 // metres, and k pixels a metre), the place or track picked, the layers, and what it draws (model)
-export const A = { open: false, opts: null, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, spot: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
+export const A = { open: false, opts: null, hover: null, listOpen: null, smalls: false, view: { cx: 0, cz: 0, k: 0.02 }, sel: null, track: null, spot: null, model: null, picks: [], W: 0, H: 0, dpr: 1 };
 export const LAYERS = [
     { id: "strips", label: "Airstrips", on: true, note: "Places by what you know of them" },
     { id: "missions", label: "Deliveries", on: true, note: "Where the load aboard goes" },
@@ -67,6 +72,16 @@ const LAND = {
     temperate: ["#7fa465", "#6a8f55", "#587a47"], boreal: ["#5f7d5a", "#4e6a4b", "#3f573d"], arid: ["#c8ad7c", "#b39669", "#9c8158"],
 };
 const GOLD = "#ffc935", CYAN = "#7fe0ff", HERE = "#4dff70", WHITE = "#f4f1e8", CORAL = "#ff8a6a";
+// a charted authored island: it leads the map. A small place of the archipelago is a dot while its island would be
+// less than DOT px in radius on the screen; a big island's strips are drawn once its radius is NEAR px, and till then
+// its sign stands in its middle
+const DOT = 12, NEAR = 90;
+const isBig = p => p.lv >= CHARTED && !!p.pl.epic && !p.pl.sub && !!markOf(p.pl);
+const isDot = p => !p.pl.epic && !p.pl.gen && p.pl.R * A.view.k < DOT;
+const isleR = pl => pl.epic.D.R * A.view.k;
+const signR = pl => clamp(isleR(pl) * 0.45, Math.min(A.W, A.H) < 500 ? 9 : 12, 15);
+// the places whose names show even as dots: the one picked, the one pointed at, where the map is seen from, and where to
+const named = (id, o, t) => id === A.sel || id === A.hover || (o.here && o.here.id === id) || (t && t.id === id);
 const landOf = pl => LAND[pl.rw ? (pl.easy ? "easy" : pl.type || "tropical") : "islet"] || LAND.tropical;
 
 // ---------- what there is to draw ----------
@@ -84,7 +99,9 @@ function buildModel() {
         const p = entry(pl);
         if (p.lv !== UNKNOWN || p.lead) places.push(p);
     }
-    A.model = { places, fog: null };
+    // free flying's chart leaves out what has nothing near it (data/mode.js OFF_CHART)
+    const kept = [save.at, save.dest].filter(Boolean).map(id => (byId(id) || {}).id);
+    A.model = { places: dev ? places : places.filter(p => !offChart(p.id) || kept.includes(p.id)), fog: null };
 }
 // a place as the map shows it: lv its discovery state, known what the save says of it (the same, but in developer mode
 // every place is shown as charted at least)
@@ -140,21 +157,30 @@ const wx = px => A.view.cx + (px - A.W / 2) / A.view.k, wz = py => A.view.cz + (
 // the room the controls leave for the map (CSS px): the top bar, and the panel when it is open
 function room() {
     if (cvNow !== cv) return { x0: 0, y0: 0, x1: A.W, y1: A.H };
-    const top = devMode() ? 116 : 70, side = A.sel || A.track || A.spot ? sheetBox() : null;
+    // (a folded list on a wide screen is only a button in the corner: the map runs on under it)
+    const top = devMode() ? 116 : 70, el = $("mapSheet"), side = !el.hidden && !(el.classList.contains("folded") && A.H <= A.W) ? sheetBox() : null;
+    const foot = Math.max(50, $("mapScale").offsetHeight + $("mapLegend").offsetHeight + 20);
     if (side && side.portrait) return { x0: 0, y0: top, x1: A.W, y1: A.H - side.h };
-    if (side) return { x0: 0, y0: top, x1: A.W - side.w - 20, y1: A.H };
-    return { x0: 0, y0: top, x1: A.W, y1: A.H - 50 };
+    if (side) return { x0: 0, y0: top, x1: A.W - side.w - 20, y1: A.H - foot };
+    return { x0: 0, y0: top, x1: A.W, y1: A.H - foot };
 }
-// show a box of the world (x0, z0, x1, z1) in the room left for the map
-function frame(x0, z0, x1, z1, max = 0.05) {
-    const r = room(), w = Math.max(200, r.x1 - r.x0 - 40), h = Math.max(200, r.y1 - r.y0 - 40);
+// show a box of the world (x0, z0, x1, z1) in the room left for the map, `pad` px kept clear round it
+function frame(x0, z0, x1, z1, max = 0.05, padX = 40, padY = 40) {
+    const r = room(), w = Math.max(200, r.x1 - r.x0 - padX), h = Math.max(200, r.y1 - r.y0 - padY);
     A.view.k = clamp(Math.min(w / Math.max(1, x1 - x0), h / Math.max(1, z1 - z0)), KMIN, max);
     // the box's middle at the room's middle
     A.view.cx = (x0 + x1) / 2 - ((r.x0 + r.x1) / 2 - A.W / 2) / A.view.k;
     A.view.cz = (z0 + z1) / 2 - ((r.y0 + r.y1) / 2 - A.H / 2) / A.view.k;
 }
-// everything known: the places, the leads' areas, where the map is seen from, and the tracks
+// what the map opens on: in free flying the big islands and where the player is, with room for their names; otherwise,
+// and where there are none (the mainland), everything known: the places, the leads' areas and where the map is seen from
 function fitAll() {
+    const big = FREE ? A.model.places.filter(isBig) : [];
+    if (big.length) {
+        const o = origin(), xs = [o.x, ...big.flatMap(p => [p.pl.x - p.pl.R, p.pl.x + p.pl.R])], zs = [o.z, ...big.flatMap(p => [p.pl.z - p.pl.R, p.pl.z + p.pl.R])];
+        const r = room(), narrow = r.x1 - r.x0 < 600, short = r.y1 - r.y0 < 500;
+        return frame(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), 0.05, narrow ? 60 : 130, short ? 56 : 90);
+    }
     const o = origin(), b = [o.x - 2500, o.z - 2500, o.x + 2500, o.z + 2500];
     const grow = (x, z, r = 0) => { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], z - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], z + r); };
     for (const p of A.model.places) p.area ? grow(p.area.x, p.area.z, p.area.r) : grow(p.pl.x, p.pl.z, p.pl.R + 600);
@@ -272,14 +298,67 @@ function relief(isle) {
 }
 function drawIsle(isle, k) {
     const R = isle.D.R; g.imageSmoothingEnabled = true; g.drawImage(relief(isle), sx(isle.X - R), sy(isle.Z - R), 2 * R * k, 2 * R * k);
+}
+function drawFinds(isle, k) {
     // what has been found on it: a gold star each, named once there is room
     // (in developer mode the rest too, faint)
     const got = foundOf(save, isle);
     for (const f of devMode() && k > 0.01 ? isle.D.finds : got) { if (f.how === "land") continue; g.globalAlpha = got.includes(f) ? 1 : 0.6; const x = sx(isle.X + f.at[0]), y = sy(isle.Z + f.at[1]); glyph("star", x, y, clamp(k * 28, 0.6, 1)); if (k > 0.045) label(f.name, x, y + 9, { size: 11, col: GOLD, below: true }); }
     g.globalAlpha = 1;
 }
+// an island's own sign (src/data/isleview.js mark): our drawing on a dark disc with a gold rim, read on any sea
+const paths = new Map();
+function drawSign(pl, x, y, r) {
+    const M = markOf(pl);
+    g.save(); g.translate(x, y); g.scale(r / 21, r / 21); g.lineJoin = "round"; g.lineCap = "round";
+    g.fillStyle = "#08182a"; g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 20.5, 0, 7); g.fill(); g.stroke();
+    for (const [col, d, w] of M.sign) {
+        let P = paths.get(d);
+        if (!P) paths.set(d, P = new Path2D(d));
+        if (w) { g.strokeStyle = col; g.lineWidth = w; g.stroke(P); } else { g.fillStyle = col; g.fill(P); }
+    }
+    g.restore();
+}
+// a big island's name, its line under it, and, zoomed in, its sign beside them: below the island, or wherever round it
+// there is room. Its place follows the island, wherever that lies.
+function bigLabel(p) {
+    const pl = p.pl, X = sx(pl.x), Y = sy(pl.z), far = isleR(pl) < NEAR, narrow = A.W < 600 || A.H < 500, M = markOf(pl);
+    const size = narrow ? 13 : 16, out = far ? Math.max(signR(pl), isleR(pl) * 0.8) : isleR(pl) * 0.8, s = far ? 0 : signR(pl);
+    const name = () => { g.font = `700 ${size}px Barlow, Arial, sans-serif`; return g.measureText(pl.name).width; };
+    const line = () => { g.font = "700 12.5px Barlow, Arial, sans-serif"; return g.measureText(M.say).width; };
+    for (const say of narrow ? [false] : [true, false]) {
+        const tw = Math.max(name(), say ? line() : 0), w = tw + (s ? 2 * s + 6 : 0) + 8, h = Math.max(say ? size + 19 : size + 6, 2 * s);
+        const d = out * 0.7;
+        for (const [x, y] of [[X - w / 2, Y + out + 2], [X - w / 2, Y - out - h - 2], [X + out + 4, Y - h / 2], [X - out - w - 4, Y - h / 2], [X + d, Y + d], [X - d - w, Y + d], [X + d, Y - d - h], [X - d - w, Y - d - h]]) {
+            const box = [x, y, x + w, y + h];
+            if (x < 2 || x + w > A.W - 2 || labels.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue;
+            labels.push(box);
+            const cx = x + w / 2 + (s ? s + 3 : 0);
+            if (s) drawSign(pl, x + s + 2, y + h / 2, s);
+            g.textAlign = "center"; g.textBaseline = "top"; g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(6,20,32,0.85)";
+            const text = (t, ty, col, px) => { g.font = `700 ${px}px Barlow, Arial, sans-serif`; g.strokeText(t, cx, ty); g.fillStyle = col; g.fillText(t, cx, ty); };
+            text(pl.name, y + 2, p.lv === VISITED ? "#fff" : "#e8f2ff", size);
+            if (say) text(M.say, y + size + 5, GOLD, 12.5);
+            return;
+        }
+    }
+}
+// a small island zoomed out: a quiet dot, its state still told (visited ringed, sighted hollow)
+function drawDot(p) {
+    const pl = p.pl, X = sx(pl.x), Y = sy(pl.z), r = pl.rw ? 4 : 2.5;
+    g.beginPath(); g.arc(X, Y, r, 0, 7);
+    if (p.lv === SIGHTED) { g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 1.4; g.stroke(); }
+    else { g.fillStyle = "#8fb8be"; g.fill(); if (p.lv === VISITED) { g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); } }
+    if (A.sel === p.id || A.hover === p.id) { g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.arc(X, Y, 10, 0, 7); g.stroke(); }
+    if (p.lv === VISITED || pl.rw) A.picks.push({ id: p.id, x: X, y: Y, r: 24, dot: true });
+    else A.picks.push({ id: p.id, x: X, y: Y, r: 14, dot: true });
+}
 function drawPlace(p, o) {
     const pl = p.pl, k = A.view.k, X = sx(pl.x), Y = sy(pl.z), sel = A.sel === p.id;
+    // (a big island's own strips wait till it is near enough to tell them apart)
+    if (pl.sub && isleR(pl) < NEAR && !sel) return;
+    if (isDot(p)) return drawDot(p);
+    const signed = isBig(p) && isleR(pl) < NEAR;
     if (p.lv >= CHARTED) {
         const ol = pl.epic ? null : outline(pl), C = landOf(pl);
         if (pl.epic) { if (!pl.sub) drawIsle(pl.epic, k); } else {
@@ -291,7 +370,7 @@ function drawPlace(p, o) {
         }
         if (pl.lagoon) { g.fillStyle = "#58c3cf"; g.beginPath(); g.arc(sx(pl.lagoon.x), sy(pl.lagoon.z), pl.lagoon.R * k * 0.9, 0, 7); g.fill(); }
         if (pl.cone) { g.strokeStyle = "rgba(255,255,255,0.25)"; g.lineWidth = 1; for (const f of [0.75, 0.45, 0.18]) { g.beginPath(); g.arc(sx(pl.cone.x), sy(pl.cone.z), pl.cone.R * f * k, 0, 7); g.stroke(); } }
-        if (pl.rw && layer("strips")) {
+        if (pl.rw && layer("strips") && !signed) {
             const rw = pl.rw, h = Math.max(rw.len * k, 12) / 2, w = clamp(rw.hw * 2 * k, 3, 9), ax = sx(rw.x) - rw.dx * h, ay = sy(rw.z) - rw.dz * h, bx = sx(rw.x) + rw.dx * h, by = sy(rw.z) + rw.dz * h;
             g.lineCap = "butt"; g.strokeStyle = "#14222c"; g.lineWidth = w + 3; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
             g.strokeStyle = rw.surf === "paved" ? WHITE : rw.surf === "grass" ? "#b9e08e" : "#d8c9a6"; g.lineWidth = w; g.stroke();
@@ -314,7 +393,7 @@ function drawPlace(p, o) {
     if (p.lv === VISITED && layer("strips")) { g.fillStyle = "#fff"; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.arc(X + pl.R * k * 0.75 + 4, Y - pl.R * k * 0.75 - 4, 5, 0, 7); g.fill(); g.stroke(); }
     if (sel) { g.strokeStyle = GOLD; g.lineWidth = 3; g.setLineDash([]); g.beginPath(); g.arc(X, Y, Math.max(18, pl.R * k + 8), 0, 7); g.stroke(); }
     // (a strip on an island is picked before the island under it)
-    A.picks.push({ id: p.id, x: X, y: Y, r: Math.max(24, pl.R * k), sub: pl.sub });
+    A.picks.push({ id: p.id, x: X, y: Y, r: Math.max(24, pl.R * k), sub: pl.sub, big: signed });
 }
 function drawLead(p) {
     const a = p.area, X = sx(a.x), Y = sy(a.z), r = Math.max(16, a.r * A.view.k), sel = A.sel === p.id;
@@ -342,6 +421,28 @@ function grid() {
     for (let z = Math.floor(wz(0) / step) * step; z <= wz(A.H); z += step) { g.moveTo(0, sy(z)); g.lineTo(A.W, sy(z)); }
     g.stroke();
 }
+// The big islands' neighbourhoods (data/isleview.js mark.hood): a name in the middle of each whose islands all lie within
+// HOOD metres of that middle, where no other words are
+const HOOD = 20000;
+function hoods(places) {
+    const by = {}, shores = places.filter(isBig).map(p => { const r = isleR(p.pl) * 0.8, X = sx(p.pl.x), Y = sy(p.pl.z); return [X - r, Y - r, X + r, Y + r]; });
+    for (const p of places) if (isBig(p) && markOf(p.pl).hood) (by[markOf(p.pl).hood] ||= []).push(p.pl);
+    g.font = "700 14px Barlow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(190,220,240,0.5)";
+    for (const [name, l] of Object.entries(by)) {
+        const x = l.reduce((a, p) => a + p.x, 0) / l.length, z = l.reduce((a, p) => a + p.z, 0) / l.length;
+        if (l.length < 2 || l.some(p => Math.hypot(p.x - x, p.z - z) > HOOD)) continue;
+        const t = name.toUpperCase(), w = g.measureText(t).width / 2 + 4;
+        // in the middle of its islands, or else just beside them
+        const top = Math.min(...l.map(p => sy(p.z - p.epic.D.R))), low = Math.max(...l.map(p => sy(p.z + p.epic.D.R)));
+        const left = Math.min(...l.map(p => sx(p.x - p.epic.D.R))), right = Math.max(...l.map(p => sx(p.x + p.epic.D.R)));
+        for (const [X, Y] of [[sx(x), sy(z)], [sx(x), top - 12], [sx(x), low + 14], [right + w, sy(z)], [left - w, sy(z)]]) {
+            const box = [X - w, Y - 9, X + w, Y + 9];
+            if (box[0] < 2 || box[2] > A.W - 2 || box[1] < 70 || [...labels, ...shores].some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue;
+            labels.push(box); g.fillText(t, X, Y);
+            break;
+        }
+    }
+}
 // the whole map, into the canvas as it is sized now
 function draw() {
     if (!A.model) return;
@@ -368,6 +469,9 @@ function draw() {
     }
     drawFog();
     for (const p of places) if (p.lead) drawLead(p);
+    // the big islands' signs, over everything of the sea; what has been found on them over the signs
+    for (const p of places) if (isBig(p) && isleR(p.pl) < NEAR) drawSign(p.pl, sx(p.pl.x), sy(p.pl.z), signR(p.pl));
+    for (const p of places) if (p.lv >= CHARTED && p.pl.epic && !p.pl.sub) drawFinds(p.pl.epic, A.view.k);
     // the aircraft's range from here
     if (layer("range")) { g.setLineDash([3, 7]); g.strokeStyle = "rgba(127,224,255,0.55)"; g.lineWidth = 2; g.beginPath(); g.arc(sx(o.x), sy(o.z), rangeEst() * A.view.k, 0, 7); g.stroke(); g.setLineDash([]); }
     // the next leg: from here to the target, as far as it is known
@@ -384,10 +488,10 @@ function draw() {
     }
     // weather: the prevailing wind at every charted place; in flight the wind where the aircraft is
     if (layer("weather")) {
-        for (const p of places) if (p.lv >= CHARTED && p.pl.rw) arrow(sx(p.pl.x) - p.pl.R * A.view.k - 16, sy(p.pl.z), p.pl.wind0.from, 22, "rgba(127,224,255,0.9)");
+        for (const p of places) if (p.lv >= CHARTED && p.pl.rw && !isDot(p) && !p.pl.sub) arrow(sx(p.pl.x) - p.pl.R * A.view.k - 16, sy(p.pl.z), p.pl.wind0.from, 22, "rgba(127,224,255,0.9)");
     }
     // services, known once landed: a letter for each facility
-    if (layer("services")) for (const p of places) if (p.lv === VISITED && p.pl.rw) {
+    if (layer("services")) for (const p of places) if (p.lv === VISITED && p.pl.rw && !isDot(p)) {
         const f = facilitiesAt(p.pl), x0 = sx(p.pl.x) - f.length * 8, y = sy(p.pl.z) + Math.max(14, p.pl.R * A.view.k) + 22;
         f.forEach((id, i) => { g.fillStyle = "rgba(125,255,154,0.85)"; g.beginPath(); g.arc(x0 + 8 + i * 16, y, 7, 0, 7); g.fill(); g.fillStyle = "#0b2236"; g.font = "700 10px Barlow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(FACILITIES[id].name[0], x0 + 8 + i * 16, y + 0.5); });
     }
@@ -403,15 +507,23 @@ function draw() {
     labels.push([sx(o.x) - 15, sy(o.z) - 15, sx(o.x) + 15, sy(o.z) + 15]);
     if (A.spot) labels.push([sx(A.spot.x) - 14, sy(A.spot.z) - 14, sx(A.spot.x) + 14, sy(A.spot.z) + 14]);
     if (o.plane) label("You", sx(o.x), sy(o.z) + 14, { size: 12, col: HERE, below: true, force: true });
-    // names: the picked one, here, the target, then the rest as room allows
-    const order = places.slice().sort((a, b) => (b.id === A.sel) - (a.id === A.sel) || (b.pl === (o.here || null)) - (a.pl === (o.here || null)) || b.lv - a.lv);
+    // names: the picked one, the one pointed at, here, the target, then the big islands, then the rest as room allows
+    const rank = p => p.id === A.sel ? 5 : p.id === A.hover ? 4 : p.pl === (o.here || null) ? 3 : named(p.id, o, t) ? 2 : isBig(p) ? 1 : 0;
+    const order = places.slice().sort((a, b) => rank(b) - rank(a) || b.lv - a.lv);
+    for (const p of places) if (isBig(p) && isleR(p.pl) < NEAR) { const r = signR(p.pl), x = sx(p.pl.x), y = sy(p.pl.z); labels.push([x - r, y - r, x + r, y + r]); }
     for (const p of order) {
-        const pl = p.pl, y = p.area ? sy(p.area.z) - Math.max(16, p.area.r * A.view.k) - 2 : sy(pl.z) - Math.max(10, pl.R * A.view.k) - 4, x = p.area ? sx(p.area.x) : sx(pl.x);
-        if (p.lv >= CHARTED && !pl.name && p.id !== A.sel && A.view.k < 0.02) continue;   // (the islets, once there is room)
-        else if (p.lv >= CHARTED && layer("strips")) label(pl.name || "Islet", x, y, { force: p.id === A.sel, col: p.lv === VISITED ? "#fff" : "#e8f2ff" });
+        const pl = p.pl, out = p.lv >= CHARTED && isDot(p) ? 8 : Math.max(10, pl.R * A.view.k), y = p.area ? sy(p.area.z) - Math.max(16, p.area.r * A.view.k) - 2 : sy(pl.z) - out - 4, x = p.area ? sx(p.area.x) : sx(pl.x);
+        const must = p.id === A.sel || p.id === A.hover;
+        if (pl.sub && isleR(pl) < NEAR && p.id !== A.sel) continue;
+        if (isBig(p)) bigLabel(p);
+        else if (!p.lead && isDot(p) && !named(p.id, o, t)) continue;
+        else if (p.lv >= CHARTED && !pl.name && !must && A.view.k < 0.02) continue;   // (the islets, once there is room)
+        else if (p.lv >= CHARTED && layer("strips")) label(pl.name || "Islet", x, y, { force: must, col: p.lv === VISITED ? "#fff" : "#e8f2ff" });
         else if (p.lv === SIGHTED) label(pl.rw ? "Uncharted" : "Islet", x, y, { size: 12, col: "rgba(255,255,255,0.75)" });
         else if (p.lead) label(pl.gen ? "Rumoured settlement" : "Rumoured island", x, y, { size: 12, col: GOLD, force: p.id === A.sel });
     }
+    // the neighbourhoods' names, very quietly, where their islands do lie together
+    hoods(places);
     // where the map is seen from: the aircraft, or the strip the hub is on
     if (o.plane) { const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); plane(sx(o.x), sy(o.z), Math.atan2(f.x, -f.z), "#fff"); }
     else { g.strokeStyle = HERE; g.lineWidth = 3; g.beginPath(); g.arc(sx(o.x), sy(o.z), 11, 0, 7); g.stroke(); g.fillStyle = HERE; g.beginPath(); g.arc(sx(o.x), sy(o.z), 4, 0, 7); g.fill(); }
@@ -539,13 +651,28 @@ export function trackHtml(no) {
 }
 function sheetBox() {
     const el = $("mapSheet"), portrait = A.H > A.W;
-    return { portrait, w: portrait ? A.W : Math.min(380, A.W * 0.44), h: portrait ? Math.min(A.H * 0.55, el.offsetHeight || A.H * 0.4) : A.H };
+    return { portrait, w: portrait ? A.W : Math.min(380, A.W * 0.44), h: portrait ? Math.min(A.H * 0.62, el.offsetHeight || A.H * 0.4) : A.H };
+}
+// free flying's list of places beside the map, while nothing on it is picked: folded to its heading on a phone and on a
+// short screen until asked for
+const listOpen = () => A.listOpen ?? (A.W >= A.H && A.H >= 500);
+function placesHtml() {
+    if (!FREE || !(A.opts || {}).onStart) return "";
+    // (the heading says where the start is: the place chosen in the chooser, or where the aircraft stood)
+    const open = listOpen(), gen = genSide(), chosen = A.opts.here || islandOf(save.at), plane = A.opts.plane || save.plane;
+    return `<button type="button" class="lhead" data-act="fold" aria-expanded="${open}">${signSvg(chosen)}<span><i>Start from</i><b>${words(chosen, plane)[0]}</b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${open ? `<div class="startlist">${listHtml({ at: chosen.rw.id, plane, fold: A.smalls, only: is => !!is.gen === gen })}</div>` : ""}`;
 }
 function sheet() {
-    const el = $("mapSheet"), html = A.track ? trackHtml(A.track) : A.sel ? sheetHtml(A.sel) : A.spot ? spotHtml(A.spot) : "";
+    const el = $("mapSheet"), own = A.track ? trackHtml(A.track) : A.sel ? sheetHtml(A.sel) : A.spot ? spotHtml(A.spot) : "", html = own || placesHtml(), list = !own && !!html;
     el.innerHTML = html;
     el.hidden = !html;
-    pMap.classList.toggle("sheet", !!html);
+    el.classList.toggle("list", list);
+    el.classList.toggle("folded", list && !listOpen());
+    const d = list && el.querySelector("details");
+    if (d) d.addEventListener("toggle", () => { A.smalls = d.open; });
+    // (the zoom buttons and the foot keep clear of the panel)
+    pMap.classList.toggle("sheet", !!own || (list && (listOpen() || A.H > A.W)));
+    pMap.classList.toggle("listing", list);
     pMap.style.setProperty("--sheetH", (html ? el.offsetHeight : 0) + "px");
 }
 export function select(id, { center = false, spot = null } = {}) {
@@ -595,7 +722,7 @@ export function zoomBy(f, px = A.W / 2, py = A.H / 2) {
 // flight from the log to show; onDest(id) / onClearDest() / onClose(): what the hub does about the panel's buttons and
 // the map closing.
 export function openAtlas(opts = {}) {
-    A.opts = opts; A.open = true; A.sel = null; A.track = null; A.spot = null;
+    A.opts = opts; A.open = true; A.sel = null; A.track = null; A.spot = null; A.hover = null; A.listOpen = null; A.smalls = false;
     // the key press that opened the map (M in flight) must not also close it, whichever listener hears it first
     A.openedBy = window.event || null;
     pMap.classList.add("on"); pMap.setAttribute("aria-hidden", "false");
@@ -625,9 +752,19 @@ export function closeAtlas() {
 function refresh() { buildModel(); buildFog(); counts(); sheet(); draw(); }
 
 // the nearest place (or track) to a point on the screen, within reach of a finger
-export function pick(px, py) {
+// the place under a point of the screen: a strip on an island before the island, a big island's sign before a dot
+function under(px, py) {
     let best = null, bd = Infinity;
-    for (const q of A.picks) { const d = Math.hypot(q.x - px, q.y - py); if (d <= q.r && (q.sub && d < 30 ? 0 : d / q.r) < bd) { bd = q.sub && d < 30 ? 0 : d / q.r; best = q.id; } }
+    for (const q of A.picks) {
+        const d = Math.hypot(q.x - px, q.y - py);
+        if (d > q.r) continue;
+        const score = q.sub && d < 30 ? -1 : q.big && d < 22 ? d / 100 : d / q.r;
+        if (score < bd) { bd = score; best = q.id; }
+    }
+    return best;
+}
+export function pick(px, py) {
+    const best = under(px, py);
     const spot = devMode() ? { x: wx(px), z: wz(py) } : null;
     if (best) { select(best, { spot }); return counts(); }
     if (layer("tracks")) {
@@ -660,7 +797,15 @@ cv.addEventListener("pointerdown", e => {
     else if (ptr.size === 2) pinchStart();
     e.preventDefault();
 });
+// a mouse pointing at a place: its name, and it is marked
+function point(id) {
+    if (id === A.hover) return;
+    A.hover = id; cv.style.cursor = id ? "pointer" : "";
+    draw();
+}
+cv.addEventListener("pointerleave", () => { if (A.open) point(null); });
 cv.addEventListener("pointermove", e => {
+    if (e.pointerType === "mouse" && !ptr.size) { const q = local(e); return point(under(q.x, q.y)); }
     if (!ptr.has(e.pointerId) || !gest) return;
     const p = local(e);
     ptr.set(e.pointerId, p);
@@ -695,8 +840,11 @@ $("mapClose").onclick = closeAtlas;
 $("mapLayersBtn").onclick = () => { const L = $("mapLayers"); L.hidden = !L.hidden; $("mapLayersBtn").setAttribute("aria-expanded", String(!L.hidden)); };
 $("mapLayers").addEventListener("change", e => { const id = e.target.dataset.layer; if (!id) return; LAYERS.find(l => l.id === id).on = e.target.checked; counts(); draw(); });
 $("mapSheet").addEventListener("click", e => {
+    const row = e.target.closest("[data-start]");
+    if (row) return choosePlace(byId(row.dataset.start));
     const b = e.target.closest("[data-act]"), act = b && b.dataset.act, o = A.opts || {}, pl = A.sel && byId(A.sel);
     if (!act) return;
+    if (act === "fold") { A.listOpen = !listOpen(); sheet(); draw(); return $("mapSheet").querySelector(".lhead").focus({ preventScroll: true }); }
     if (act === "unsel") { A.sel = null; A.track = null; A.spot = null; sheet(); counts(); return draw(); }
     if (act === "tpstrip" && pl) return leave(() => teleportStrip(pl));
     if (act === "tpair" && (A.spot || pl)) { const p = A.spot || pl, u = pl && pl.gen && !A.spot ? pl.u : unitAt(p.x, p.z); return leave(() => teleportAir(u)); }
@@ -705,6 +853,13 @@ $("mapSheet").addEventListener("click", e => {
     if (act === "clear" && o.onClearDest) { o.onClearDest(); return refresh(); }
     if (act === "move" && pl && o.onMove) { o.onMove(pl.rw.id); return closeAtlas(); }
 });
+// a row of the list: the place picked on the map, brought into view if it was out of it, its panel offering the start
+function choosePlace(is) {
+    select(is.id);
+    const r = room(), X = sx(is.x), Y = sy(is.z);
+    if (X < r.x0 + 30 || X > r.x1 - 30 || Y < r.y0 + 30 || Y > r.y1 - 30) { A.view.cx += (X - (r.x0 + r.x1) / 2) / A.view.k; A.view.cz += (Y - (r.y0 + r.y1) / 2) / A.view.k; draw(); }
+    $("mapSheet").querySelector('[data-act="start"], [data-act="dest"], [data-act="unsel"]').focus({ preventScroll: true });
+}
 // close the map for good, without going back to the hub it was opened from, and do go
 function leave(go) { if (A.opts) A.opts.onClose = null; closeAtlas(); go(); }
 // the whole planet (ui/geomap.js), where any point can be teleported to as well
@@ -722,10 +877,10 @@ addEventListener("resize", () => { if (A.open) { size(); sheet(); draw(); } });
 // ---------- a small copy for the hub ----------
 // the whole known map, fitted into another canvas (the hub's Map area), with no controls: tapping it opens the map
 export function drawPreview(c, opts) {
-    const keep = { opts: A.opts, view: { ...A.view }, W: A.W, H: A.H, dpr: A.dpr, sel: A.sel, track: A.track, spot: A.spot, model: A.model, picks: A.picks };
+    const keep = { opts: A.opts, view: { ...A.view }, W: A.W, H: A.H, dpr: A.dpr, hover: A.hover, sel: A.sel, track: A.track, spot: A.spot, model: A.model, picks: A.picks };
     const W = c.clientWidth || 300, H = Math.round(Math.min(260, Math.max(160, W * 0.56))), dpr = Math.min(2, devicePixelRatio || 1);
     c.style.height = H + "px"; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    Object.assign(A, { opts, W, H, dpr, sel: null, track: null, spot: null });
+    Object.assign(A, { opts, W, H, dpr, hover: null, sel: null, track: null, spot: null });
     cvNow = c; g = c.getContext("2d");
     try { buildModel(); buildFog(); fitAll(); draw(); }
     finally { cvNow = cv; g = cv.getContext("2d"); Object.assign(A, keep); }
