@@ -1232,11 +1232,17 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             for (const p of all) if (p.n < 900 || p.n > 1099) wrong.push(`${p.id}: ${p.n}`);
             check("every authored island has its own numbers, names and IDs, 1000 and over too", !wrong.length && all.some(p => p.n === 1000), wrong.slice(0, 6).join("; ") || `${all.length} places`);
         }
+        {
+            // sea between them all: the authored ones, the home chain, its practice islands and islets
+            const ids = await import(url.pathToFileURL(path.join(ROOT, "src/world/ids.js")).href), chain = Array.from({ length: 24 }, (_, k) => [I.island(k), I.island(ids.LEGACY_EASY + k)]).flat().flatMap(i => [i, ...(i.islets || [])]), close = []; let least = 1e9;
+            E.epicIsles.forEach((e, k) => { for (const o of [...chain.map(i => [i.name || i.id, i.x, i.z, i.R || 300]), ...E.epicIsles.slice(k + 1).map(q => [q.key, q.X, q.Z, q.D.R])]) { const d = Math.hypot(o[1] - e.X, o[2] - e.Z) - o[3] - e.D.R; least = Math.min(least, d); if (d < 5000) close.push(`${e.key} and ${o[0]}: ${(d / 1000).toFixed(1)} km`); } });
+            check("there is open sea between any two islands", !close.length, close.join("; ") || `${E.epicIsles.length} authored islands and ${chain.length} others, at least ${(least / 1000).toFixed(1)} km apart`);
+        }
         const bad = [], RAD = Math.PI / 180; let gates = 0, strips = 0, wet = 0;
         for (const isle of E.epicIsles) {
             const { C, D, X, Z } = isle;
             for (const pl of isle.places) {
-                const rw = pl.rw; strips++;
+                const rw = pl.rw; strips++; E.setRoof(rw.x, rw.elev + 2, rw.z);   // (a strip in a cave: its ground is the cave's)
                 for (let f = -0.5; f <= 0.5; f += 0.05) for (const c of [-10, 0, 10]) { const x = rw.x + rw.dx * rw.len * f + rw.dz * c, z = rw.z + rw.dz * rw.len * f - rw.dx * c; if (Math.abs(I.landH(pl, x, z) - (rw.elev + rw.slope * rw.len * f)) > 0.02) bad.push(`${pl.id} isn't level at ${f.toFixed(2)}`); }
                 // a 3° approach to each end that is landed over, 15 m up at the threshold, 25 m either side (a strip nobody made:
                 // up the river from its mouth)
@@ -1245,6 +1251,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     if (I.landH(pl, x, z) > y || E.epicSolid(isle, x, y, z) < 0) { bad.push(`${pl.id}: the way in is blocked ${d} m out`); d = 1e9; break; }
                 }
             }
+            E.setRoof(0, 0, 0);
             for (const f of D.finds.flatMap(q => q.how === "gate" ? [q] : (q.gates || []).map((g, i) => ({ ...g, id: q.id + " " + (i + 1) })))) {
                 gates++;
                 const nx = Math.sin(f.hdg * RAD), nz = -Math.cos(f.hdg * RAD);
@@ -1253,9 +1260,30 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let t = -60; t <= 60; t += 5) for (const c of [-8, 0, 8]) for (const v of [-8, 0, 8]) { const x = f.at[0] + nx * t - nz * c, z = f.at[1] + nz * t + nx * c; if (C.ground(x, z) > y + v || E.epicSolid(isle, X + x, y + v, Z + z) < 0) { bad.push(`the gate ${f.id} is blocked ${t} m along`); t = 1e9; break; } }
             }
             for (const r of C.rivers) for (let i = 0; i < r.P.n; i++) { const [x, z, lv] = r.P.a.subarray(i * 5, i * 5 + 3); wet++; if (C.ground(x, z) > lv - 0.2) bad.push(`the river ${r.id} runs dry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
-            for (const l of C.lakes) for (let b = 0; b < 360; b += 10) { const r = l.T[b * 2] + (l.hot ? 1 : 12), x = l.x + Math.sin(b * RAD) * r, z = l.z - Math.cos(b * RAD) * r; wet++; if (C.ground(x, z) < l.level - 0.1 && C.water(x, z) === null) bad.push(`the lake ${l.id} leaks at ${b}°`); if (C.ground(l.x, l.z) > l.level) bad.push(`the lake ${l.id} is dry`); }
+            for (const l of C.lakes) for (let b = 0; b < 360; b += 10) { const r = l.T[b * 2] + (l.hot ? 1 : l.soft ? 3 : 12), x = l.x + Math.sin(b * RAD) * r, z = l.z - Math.cos(b * RAD) * r; wet++; if (l.rings && C.rivers.some(q => Math.hypot(q.path[0][0] - x, q.path[0][1] - z) < 60)) continue; if (C.ground(x, z) < l.level - 0.1 && C.water(x, z) === null) bad.push(`the lake ${l.id} leaks at ${b}°`); if (C.ground(l.x, l.z) > l.level) bad.push(`the lake ${l.id} is dry`); }
         }
         check("the authored islands hold together: strips level with a clear way in, gates open, water in its bed", !bad.length, bad.length ? [...new Set(bad)].slice(0, 6).join("; ") : `${strips} strips, ${gates} gates, ${wet} points along the water`);
+        // Lanternwell's cave: down the well, along the hall and out by the sea gate with room on every side; the ground asked for is the cave's floor while
+        // the aircraft is in there, and the table over it when it is not; and the walls are where the hollow ends
+        {
+            const L = E.epicIsle("lanternwell"), H = L.D.cave.hall, at = (x, y, z) => E.epicSolid(L, L.X + x, y, L.Z + z), main = L.main; let least = 1e9, worst = "", roofs = 0, n = 0, steps = 0;
+            const way = [[-700, 380, -450], [-690, 150, -440], ...H.slice(1).map(([x, z]) => [x, 48, z]), [1900, 60, 30]];
+            for (let i = 0; i + 1 < way.length; i++) for (let k = 0; k < 25; k++) { const p = way[i].map((v, c) => v + (way[i + 1][c] - v) * k / 25), d = at(...p); n++; if (d < least) { least = d; worst = p.map(v => v.toFixed(0)).join(","); } if (E.setRoof(L.X + p[0], p[1], L.Z + p[2])) { roofs++; const g = E.epicH(main, L.X + p[0], L.Z + p[2]); if (!(g < p[1] - 5 && g > -30)) steps++; } }
+            const mid = [L.X - 90, L.Z - 10]; E.setRoof(mid[0], 45, mid[1]); const low = E.epicH(main, ...mid); E.setRoof(mid[0], 420, mid[1]); const high = E.epicH(main, ...mid), rock = at(-90, 250, -10), bar = L.places.find(p => p.sub); E.setRoof(0, 0, 0);
+            check("the cave can be flown through, and its floor is the ground in there", least > 20 && roofs > n * 0.5 && !steps && low < 20 && high > 280 && rock < -5 && !!bar, `${n} points from the well to the sea, at least ${least.toFixed(0)} m from the rock (at ${worst}), ${roofs} of them under the roof; at the bend the ground is ${low.toFixed(0)} m up in the cave and ${high.toFixed(0)} m over it`);
+        }
+        // Hacklestone: what is drawn of a rock is what is hit (its mesh lies within a metre or so of the surface the collision goes by), and the two long lanes are clear
+        {
+            const N = E.epicIsle("hacklestone"), M = await import(url.pathToFileURL(path.join(ROOT, "src/world/needles.js")).href), some = N.needles.list.filter((_, i) => i % 23 === 0), g = M.needleMesh(some, N.D.seed, true); let off = 0, n = 0, most = 0;
+            for (let i = 0; i < g.pos.length; i += 33) { const d = M.needleDist(N.needles, g.pos[i], g.pos[i + 1], g.pos[i + 2]); n++; if (d > 3.5) off++; most = Math.max(most, d); }
+            const run = N.D.finds.filter(f => f.gates).flatMap(f => f.gates.map(q => q.at)), hit = run.filter(([x, z], i) => E.epicSolid(N, N.X + x, 172, N.Z + z) < 6).length;
+            check("the standing rocks are as solid as they look, and the lanes between them are clear", N.needles.list.length > 900 && off < n * 0.01 && !hit, `${N.needles.list.length} rocks; ${off} of ${n} drawn points stand out over 3.5 m from what is hit (at most ${most.toFixed(1)} m); ${hit} of ${run.length} places along the lanes blocked`);
+        }
+        {
+            const V = E.epicIsle("emberhorn"), { fireAir, isLava } = await import(url.pathToFileURL(path.join(ROOT, "src/world/fire.js")).href), q = (x, y, z) => { const r = fireAir(V, x, y, z); return [r.up, r.ash]; }, a = V.D.wind.from * RAD, h = 900;
+            const lake = q(0, 1200, 0), out = q(3000, 300, 3000), smoke = q(-Math.sin(a) * V.D.fire.plume.lean * h, 1120 + h, Math.cos(a) * V.D.fire.plume.lean * h), vent = q(-1870, 900, -700);
+            check("lava lifts, smoke chokes, and neither reaches past its island", lake[0] > 2 && lake[0] < 6 && !out[0] && !out[1] && smoke[1] > 0.9 && vent[0] > 4 && vent[0] < 14 && isLava(V, 0, 0) && !isLava(V, -2150, 1250), `over the lake ${lake[0].toFixed(1)} m/s, over the vent ${vent[0].toFixed(1)}, in the smoke ${(smoke[1] * 100).toFixed(0)}% ash, nothing on the plain; the warm spring is no lava`);
+        }
         // finds: through a gate at any speed and any cadence, in either direction; not beside it or over it; the grove only at
         // night; each pays once, and the last one the island's bonus
         const isle = E.epicIsle("veilcrown"), by = k => isle.D.finds.find(f => f.id === k), s = { coins: 0, finds: [] }, g = by("eyelet"), nx = Math.sin(g.hdg * RAD), nz = -Math.cos(g.hdg * RAD);
@@ -2353,6 +2381,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "groundcover.js": "draws the grass and flowers round the camera (cover.js, which is checked, places them)",
             "epicland.js": "draws the authored islands (their ground, water and plants come from epic.js and epicgen.js, which are checked)",
             "epicfinds.js": "draws the authored islands' hidden things",
+            "isleskin.js": "colours the ground of the islands of sand, salt, ash and ice",
+            "islemodels.js": "the shapes of a few small animals and things, drawn only",
+            "caveview.js": "draws the cave (cave.js, which is checked, says where it is)",
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
@@ -3950,7 +3981,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let i = 0; i < 600 && s.world.info().scans === "loading"; i++) await new Promise(ok => setTimeout(ok, 100));
                 return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
-            const BUDGET = 80;
+            const BUDGET = 84;   // (80 until Low saw further, on 29 December 2026: three draws more)
             check("a phone's frame stays within its object budget", b.gfx === "low" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
             const heavy = b.scans.filter(id => !/_(a_512|h)$/.test(id));
@@ -4020,7 +4051,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const addr = `http://localhost:${srv.address().port}/index.html`, no = await openGame(dp, addr);
         if (no) check("a game opened on the dinosaur island asks for its trees", false, no);
         else {
-            await dp.evaluate(async () => { await __sky.ready; const o = document.querySelector('#pMenu optgroup[label="Dinosaurs"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); });
+            await dp.evaluate(async () => { await __sky.ready; const o = document.querySelector('#pMenu optgroup[label="Big islands"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); });
             await dp.goto("about:blank"); const again = await openGame(dp, addr);
             const da = again ? { again } : await dp.evaluate(async () => { const s = __sky; await s.ready; const t0 = performance.now(); for (let i = 0; i < 3; i++) window.__raf(t0 + i * 16); const c = s.sceneryState(); return { at: s.save.at, asked: c.pending + c.failed.length, far: s.epic.EL.views.has("blank") }; });
             check("a game opened on the dinosaur island asks for its trees", /^epic\.blank/.test(da.at) && da.far && da.asked > 20 && nerr.length === 0, `${JSON.stringify(da)}${nerr.length ? "; errors: " + nerr.join(" | ") : ""}`);

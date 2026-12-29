@@ -38,7 +38,8 @@ export function starts() {
     add(islandOf(save.at));
     if (FD.gateway) add(FD.gateway);
     G.islands.sort((a, b) => a.n - b.n); G.practice.sort((a, b) => a.n - b.n);
-    return [["Dinosaurs", G.open], ["Islands", G.islands], ["Practice strips, easy to land on", G.practice], ["Found by you", G.found], ["The mainland", G.mainland]].filter(([, l]) => l.length);
+    const order = Object.keys(OPEN_ISLES).map(k => epicPlaceId(k)); G.open.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    return [["Big islands", G.open], ["Islands", G.islands], ["Practice strips, easy to land on", G.practice], ["Found by you", G.found], ["The mainland", G.mainland]].filter(([, l]) => l.length);
 }
 const surface = rw => (SURF[rw.surf] || SURF.paved).name.replace(/ (runway|strip)$/, "");
 const suits = (rw, id) => { const w = stripSuits(rw, AC[id].jet); return w && `, ${w} for this jet`; };

@@ -1,3 +1,4 @@
+import { fireAir, isLava } from "./world/fire.js";
 import { wheelsStep } from "./flight/jet.js";
 import { Q, V3, clamp, noise } from "./util.js";
 import { FREE, MASS, SP, novice, persist, profile, save } from "./progress.js";
@@ -18,7 +19,7 @@ import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
 import { seenOn } from "./life/creatures.js";
-import { epicAt, epicSolid, epicWater } from "./world/epic.js";
+import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
 import { seaRing } from "./render/sea.js";
@@ -133,11 +134,19 @@ function flightStep(h) {
     const shear = clamp(0.45 + st.pos.y / 60, 0.45, 1), ws = wind.spd * gust * shear;
     windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + (SP.sail ? risingAt(st.pos) : air.up), Math.cos(wdir) * ws + air.oz);
     st.turb = air.turb;
+    // over a burning island: warm air off the lava, and smoke that takes the engine's breath (world/fire.js)
+    const burning = atHome() ? epicAt(st.pos.x, st.pos.z, 4000) : null, fire = burning && burning.D.fire ? fireAir(burning, st.pos.x - burning.X, st.pos.y, st.pos.z - burning.Z) : null;
+    if (fire) windV.y += fire.up;
+    if (fire || st.ash > 0) {
+        const A = fire && burning.D.fire.ash, to = fire ? fire.ash : 0, was = st.ash; st.ash += clamp(to - st.ash, -h / (A ? A.out : 5), h / (A ? A.in : 7));
+        if (was < 0.35 && st.ash >= 0.35) flash("In the smoke", "Ash is choking the engine: it gives less and less. Turn out of it and it breathes again.", 5);
+    }
     if (air.cell && air.rain > 0.3 && !air.cell.warned) { air.cell.warned = true; flash("Rain shower", "Sinking air and bumps under the shower, and gusts blowing out of it near the ground. Keep your speed up and add power if you sink.", 5); }
     // (free flying: the tank never empties, so you fly for as long as you like)
     if (FREE) st.fuel = SP.cap;
     else if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
+    if (atHome()) setRoof(st.pos.x, st.pos.y, st.pos.z);
     physics(h, ctl);
     if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
@@ -158,6 +167,7 @@ function overIsle() {
     if (w === null || st.pos.y > w + 6 || st.pos.y < w - 6) return;
     // on floats the lake is as good as a calm sea (flight/physics.js freshLevel), so long as the wings stay out of it
     // (a flying boat minds its own wing tips: flight/hull.js)
+    if (e.D.fire && isLava(e, st.pos.x - e.X, st.pos.z - e.Z)) { if (st.pos.y < w + 1.6) crash("Into the lava", "The crust looked solid. It is about as thick as a dinner plate."); return; }
     if (SP.hull) return;
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
     if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. " + (FREE ? "The Tide Runner could have landed here; on wheels only the land will do." : "Fit floats and you could land here; on wheels only the airstrips are safe."));

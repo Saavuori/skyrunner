@@ -1,10 +1,10 @@
 // Winterhark, the ice fjord: a long inlet between dark mountains with a glacier's front across its head. One island of the list in ../epic.js, whose
-// header says what every field is. `held`: not in the browser game yet (world/epic.js leaves it out of epicIsles; heldIsles() has it for the tools).
+// header says what every field is.
 // its bed: x, z, the floor, half its width
 const FJORD = [[-900, 5590, -60, 900], [-560, 4600, -60, 760], [0, 3600, -60, 640], [380, 2600, -60, 620], [400, 1600, -58, 640], [80, 600, -60, 620], [-240, -300, -60, 610], [-200, -1200, -60, 640], [-60, -2000, -60, 660], [-40, -2900, 20, 700], [0, -3900, 260, 760], [0, -4600, 400, 640]];
 
 export default {
-    key: "winterhark", name: "Winterhark", n: 990, type: "volcanic", held: true, look: "basin", whole: true,
+    key: "winterhark", name: "Winterhark", n: 990, type: "volcanic", look: "basin", whole: true,
     land: { turf: 0.42, craggy: 0.2, sheer: 1.0, soft: 0.6, knolls: 0.1, scree: 2.2, open: 1, face: 0.9 },
     blurb: "a long cold water with a river of ice at its head",
     at: [5000, -72000], R: 5600, top: 1420, seed: 6421,

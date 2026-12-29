@@ -18,7 +18,8 @@ import * as E from "../src/world/epic.js";
 import * as EG from "../src/world/epicgen.js";
 
 // a digest of a typed array: every value's bits folded through the hash, so one changed bit anywhere changes it
-function digest(a) {
+// (nothing there, an empty tile in the open sea: as an empty one)
+function digest(a = []) {
     const f = a instanceof Float64Array ? a : a instanceof Float32Array ? Float64Array.from(a) : null;
     const u = f ? new Uint32Array(f.buffer, f.byteOffset, f.length * 2) : Uint32Array.from(a, v => v >>> 0);
     let h = 0x811c9dc5 ^ u.length;
@@ -119,7 +120,7 @@ export function probe() {
         return { key: e.key, at: [e.X, e.Z], h, water: w.map((v, i) => v === null ? null : [i, v]).filter(Boolean), woods: d,
             solid: e.solids.map(q => [q.id, q.parts.length, [0, 0.25, 0.5, 0.75, 1].map(f => E.epicSolid(e, e.X + q.box[0] + (q.box[3] - q.box[0]) * f, q.box[1] + (q.box[4] - q.box[1]) * 0.6, e.Z + q.box[2] + (q.box[5] - q.box[2]) * f))]),
             places: e.places.map(p => ({ id: p.id, x: p.x, z: p.z, R: p.R, rw: { ...p.rw }, ends: [-0.5, 0, 0.5].map(f => [I.landH(p, p.rw.x + p.rw.dx * p.rw.len * f, p.rw.z + p.rw.dz * p.rw.len * f), p.rw.elev + p.rw.slope * p.rw.len * f]) })),
-            tile: [digest(t.pos), digest(t.nrm), digest(t.mix), digest(t.idx)], plants: [v.n, digest(v.x), digest(v.y), digest(v.s), digest(v.kind), v.under.x.length, digest(v.under.x)], rock: s && [s.pos.length / 3, digest(s.pos), digest(s.idx)] };
+            tile: [digest(t.pos), digest(t.nrm), digest(t.mix), digest(t.idx)], plants: [v.n, digest(v.x), digest(v.y), digest(v.s), digest(v.kind), v.under ? v.under.x.length : 0, digest(v.under && v.under.x)], rock: s && [s.pos.length / 3, digest(s.pos), digest(s.idx)] };
     });
     return out;
 }

@@ -2,6 +2,8 @@
 // Pure (no three.js, no DOM): world/epicworker.js runs these in Web Workers for world/epicland.js, which draws what
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
+import { needleMesh } from "./needles.js";
+import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
@@ -143,7 +145,7 @@ function giantAt(S, I, J, giants) {
     if (u01(hash2(i, j, S + 63)) >= giants * G.chance) return false;
     return Math.floor((i + 0.25 + 0.5 * u01(hash2(i, j, S + 64))) * c / STEP) === I && Math.floor((j + 0.25 + 0.5 * u01(hash2(i, j, S + 65))) * c / STEP) === J;
 }
-const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, LA = {};
+const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, UMBRELLA = 23, LA = {};
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
     let top = -1e9;
@@ -153,7 +155,7 @@ export function buildWoods(key, x0, z0, size, under) {
     const ny = (x, z) => { const gx = (at(x + 5, z) - at(x - 5, z)) / 10, gz = (at(x, z + 5) - at(x, z - 5)) / 10; return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
     // the places to come upon (world/sights.js) keep their ground clear
     const seen = sightsNear(key, x0, z0, size), held = (x, z, m) => (seen.length > 0 && inSight(key, x, z, m, seen) !== null) || (C.rockAt !== null && C.rockAt(x, z, m));
-    const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering");
+    const list = [], palm = ["palm_a", "palm_b", "palm_c", "palm_d"].map(KI), RF = KI("tree_rainforest"), SR = KI("shrub_round"), SF = KI("shrub_flowering"), UM = KI("tree_umbrella");
     if (!D.ice) for (let J = Math.floor(z0 / STEP); J * STEP < z0 + size; J++) for (let I = Math.floor(x0 / STEP); I * STEP < x0 + size; I++) {
         const x = (I + u01(hash2(I, J, S))) * STEP, z = (J + u01(hash2(I, J, S + 1))) * STEP;
         if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
@@ -233,8 +235,17 @@ export function buildWoods(key, x0, z0, size, under) {
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc) || !clearOfLanes(C, x, z, h, PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 67)) * TAU, u01(hash2(I, J, S + 68)), u01(hash2(I, J, S + 69)), 0, 0]);
     }
+    // a dry table of umbrella trees, each at a polite distance from the next (W.stand; the headset game has trees of its own for it); in the
+    // gorges and under the walls low bushes instead
+    if (W.stand === "umbrella") for (let J = Math.floor(z0 / UMBRELLA); J * UMBRELLA < z0 + size; J++) for (let I = Math.floor(x0 / UMBRELLA); I * UMBRELLA < x0 + size; I++) {
+        const x = (I + 0.15 + 0.7 * u01(hash2(I, J, S + 80))) * UMBRELLA, z = (J + 0.15 + 0.7 * u01(hash2(I, J, S + 81))) * UMBRELLA; if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
+        const h = at(x, z), up = ny(x, z), a = u01(hash2(I, J, S + 82)), b = u01(hash2(I, J, S + 83)), thick = 0.62 + 0.75 * gnoise(x / 460, z / 460, S + 84), tree = h > 200 && up > 0.9;
+        if (h < 6 || up < 0.7 || C.water(x, z) !== null || onStrip(C, x, z) || a > (tree ? thick : 0.3) || held(x, z, 3)) continue;
+        const kind = tree ? UM : b < 0.7 ? SR : SF, sc = tree ? 0.75 + 0.5 * b * b : 0.6 + b * 0.6; if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        list.push([kind, x, h - (1 - up) * 2, z, sc, u01(hash2(I, J, S + 85)) * TAU, u01(hash2(I, J, S + 86)), u01(hash2(I, J, S + 87)), 0, 0]);
+    }
     // the elders: trees by themselves, never thinned out
-    for (const e of W.elders || []) if (e[0] >= x0 && e[0] < x0 + size && e[1] >= z0 && e[1] < z0 + size) list.push([RF, e[0], at(e[0], e[1]) - 1, e[1], e[2], 1, 0, 0.5, 0, 0]);
+    for (const e of W.elders || []) if (e[0] >= x0 && e[0] < x0 + size && e[1] >= z0 && e[1] < z0 + size) list.push([W.stand === "umbrella" ? UM : RF, e[0], at(e[0], e[1]) - 1, e[1], e[2], 1, 0, 0.5, 0, 0]);
     // a tree through a roof
     for (const P of seen) { const t = sightTree(P); if (t && t.x >= x0 && t.x < x0 + size && t.z >= z0 && t.z < z0 + size) list.push([KI(t.model), t.x, C.ground(t.x, t.z) - 0.2, t.z, t.s, 1, 0, 0.5, 0, 0]); }
     list.sort((p, q) => p[6] - q[6]);
@@ -283,9 +294,9 @@ export function buildWoods(key, x0, z0, size, under) {
 // A skin round the solids of one group (surface nets over the distance to them, the chains melted together where they
 // meet, roughened by noise): positions, normals, indices. cell: how fine (m).
 export function buildSolid(key, i, cell) {
-    const { D, solids } = epicIsle(key), G = solids[i].parts, rough = D.solids[i].rough ?? 1, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    const { D, solids, made3d } = epicIsle(key), G = solids[i].parts, rough = made3d[i].rough ?? 1, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (const g of G) for (const p of g.chain) for (let c = 0; c < 3; c++) { B[c] = Math.min(B[c], p[c] - p[3] - 5); B[c + 3] = Math.max(B[c + 3], p[c] + p[3] + 5); }
-    const S = D.seed + 811 + i * 7, big = Math.max(...G.map(g => g.chain[0][3])), K = D.solids[i].melt ?? (big < 4 ? 0.5 : 7 + 0.35 * big * (rough < 1 ? 1 : 0.3)), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
+    const S = D.seed + 811 + i * 7, big = Math.max(...G.map(g => g.chain[0][3])), K = made3d[i].melt ?? (big < 4 ? 0.5 : 7 + 0.35 * big * (rough < 1 ? 1 : 0.3)), nx = Math.ceil((B[3] - B[0]) / cell) + 1, nyy = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1;
     const f = (x, y, z) => {
         let d = 1e9;
         for (const g of G) { const e = solidDist([g], x, y, z), h = clamp(0.5 + 0.5 * (e - d) / K, 0, 1); d = e + (d - e) * h - K * h * (1 - h); }
@@ -326,6 +337,9 @@ export function runJob(m, state) {
         case "land": return { out: epicIsle(m.key).C.land.rows(m.j0, m.j1) };
         case "woods": return buildWoods(m.key, m.x0, m.z0, m.size, m.under);
         case "solid": return buildSolid(m.key, m.i, m.cell);
+        case "caverock": return buildCaveRock(m.key, m.x0, m.z0);
+        case "cavefloor": return buildCaveFloor(m.key, m.x0, m.z0) || { idx: new Uint32Array(0) };
+        case "needles": { const { D, needles } = epicIsle(m.key); return needleMesh(needles.list.filter(r => r.x >= m.x0 && r.x < m.x0 + m.size && r.z >= m.z0 && r.z < m.z0 + m.size), D.seed, m.fine); }
         case "heights": state[m.key] = m.H; return {};
         case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };
         default: throw new Error("unknown job " + m.what);

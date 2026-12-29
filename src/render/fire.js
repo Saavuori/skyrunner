@@ -1,0 +1,67 @@
+import * as THREE from "three";
+import { attribute, cameraPosition, clamp, cos, dot, float, fract, length, max, mix, normalize, pow, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { noiseTex } from "./sea.js";
+import { asLight } from "./sky.js";
+import { paintedLight } from "./tone.js";
+import { border } from "../world/isleskin.js";
+import { tallHaze } from "../world/epicland.js";
+import { VIEW } from "../data/isleview.js";
+import { rng } from "../util.js";
+
+// ---------- fire: lava, a glowing seam and the smoke over a crater ----------
+// The lava has a lake's or a river's own mesh (render/inland.js), and this for its material: dark plates that drift, and the light between
+// them. The smoke is soft cards along a leaning axis, each growing as it goes, lit by the sun from outside and by the lava from below.
+export function lavaMaterial(V, dim = false) {
+    const f = attribute("aFlow", "vec2"), a = attribute("aWater", "vec4"), t = V.U.time, run = smoothstep(0.02, 0.5, a.w), broken = a.y;
+    const p = vec2(f.x, f.y.sub(t.mul(mix(float(0), float(1.6), run)))), n = (k, ch, o = 0) => texture(noiseTex, p.div(k).add(o))[ch], drift = vec2(t.mul(0.05), t.mul(-0.035)).mul(run.oneMinus());
+    const warp = vec2(n(31, "r"), n(43, "g")).sub(0.5), big = border(p.add(drift).div(mix(float(38), float(11), run)).add(warp.mul(1.3))), small = border(p.add(drift.mul(1.4)).div(mix(float(9), float(3.4), run)).add(warp.mul(2.2)));
+    const patch = smoothstep(0.42, 0.72, n(120, "g", 0.3).mul(0.6).add(n(29, "r", 0.6).mul(0.4))), breath = sin(t.mul(0.55).add(n(200, "r").mul(19))).mul(0.12).add(0.95);
+    let heat = smoothstep(0.17, 0, big).add(smoothstep(0.1, 0, small).mul(patch.mul(0.75).add(0.12))).add(patch.mul(0.16)).add(broken.mul(0.55).mul(n(7, "g").add(0.3)));
+    heat = clamp(heat.mul(breath), 0, 1.25);
+    const glow = mix(vec3(0.16, 0.006, 0.0005), vec3(1, 0.17, 0.012), smoothstep(0.08, 0.5, heat)).add(vec3(0.6, 0.62, 0.16).mul(smoothstep(0.55, 1.15, heat)));
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 0.75 });
+    m.colorNode = vec4(vec3(0.024, 0.021, 0.021).mul(n(5, "r").add(0.5)), 1);
+    m.emissiveNode = glow.mul(heat).mul(dim ? V.U.night.mul(6).add(0.12) : mix(float(5.2), float(2.6), V.U.night));
+    m.hazeNode = tallHaze; m.side = THREE.DoubleSide;
+    return m;
+}
+// a crack in the ground, lit from inside after dark: a ribbon along a path
+function seamMesh(V, path) {
+    const C = V.isle.C, P = new THREE.CatmullRomCurve3(path.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = 160, L = P.getLength(), pos = [], wat = [], flow = [], idx = [];
+    for (let i = 0; i <= n; i++) {
+        const p = P.getPointAt(i / n), t = P.getTangentAt(i / n), w = path[0][2] * (0.35 + 0.65 * Math.sin(i / n * Math.PI)) * (0.7 + 0.5 * Math.sin(i * 1.7) * Math.sin(i * 0.61));
+        for (const s of [-1, 0, 1]) { const x = p.x - t.z * s * w, z = p.z + t.x * s * w; pos.push(x, Math.max(C.ground(x, z), C.ground(p.x, p.z)) + (s ? 0.4 : 2.2), z); wat.push(1, s ? 0 : 0.7, 0, 0.1); flow.push(s * w, i / n * L); }
+        if (i) for (const k of [0, 1]) { const b = i * 3 + k; idx.push(b - 3, b, b - 2, b - 2, b, b + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aWater", new THREE.Float32BufferAttribute(wat, 4)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const me = new THREE.Mesh(g, lavaMaterial(V, true)); me.position.set(V.isle.X, 0, V.isle.Z); me.name = "seam"; V.group.add(me); return me;
+}
+function plumeMesh(V, P, light) {
+    const n = Math.round(230 * Math.max(0.45, V.T.mist)), r = rng(V.isle.D.seed + 77), A = new Float32Array(n * 4), g = new THREE.InstancedBufferGeometry();
+    for (let i = 0; i < n; i++) A.set([(i + r()) / n, r() * 6.283, Math.sqrt(r()), r()], i * 4);
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute("aS", new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = n;
+    const s0 = attribute("aS", "vec4"), corner = attribute("position", "vec3"), t = V.U.time, w = V.isle.D.wind.from * Math.PI / 180, down = [-Math.sin(w), Math.cos(w)];
+    // (3,600 s, where the island's clock starts again, is a whole number of rounds)
+    const s = fract(s0.x.add(t.mul(12 / 3600))), h = pow(s, 1.15).mul(P.rise), wide = mix(float(P.r[0]), float(P.r[1]), pow(s, 0.8)), off = s0.z.mul(wide).mul(0.62), turn = s0.y.add(t.mul(0.004));
+    const mid = vec3(P.from[0] + V.isle.X, P.from[1], P.from[2] + V.isle.Z).add(vec3(float(down[0]).mul(h).mul(P.lean).add(cos(turn).mul(off)), h.add(sin(s0.y.mul(3)).mul(off).mul(0.5)), float(down[1]).mul(h).mul(P.lean).add(sin(turn).mul(off))));
+    const size = wide.mul(s0.w.mul(0.5).add(1.05)), toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0.0001, fwd.x.negate())), up = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    m.positionNode = mid.add(right.mul(corner.x.mul(size))).add(up.mul(corner.y.mul(size)));
+    const q = uv().sub(0.5), vS = varying(s), vP = varying(s0), vH = varying(h), vD = varying(dc), vW = varying(size), a = vP.y.add(t.mul(0.006)), u2 = vec2(q.x.mul(cos(a)).sub(q.y.mul(sin(a))), q.x.mul(sin(a)).add(q.y.mul(cos(a))));
+    const b1 = texture(noiseTex, u2.mul(0.55).add(vP.y.mul(3.7))).g, b2 = texture(noiseTex, u2.mul(1.5).add(vP.w.mul(5.1)).sub(vec2(0, t.mul(0.004)))).r, round = smoothstep(0.5, 0.08, length(q)), puff = smoothstep(0.3, 0.82, round.mul(b1.mul(0.75).add(b2.mul(0.5)).add(0.28)));
+    // lit from the sun's side, darker below and inside; ash dark at the crater, paler as it thins
+    const sunUp = dot(vec3(varying(right.x).mul(q.x).add(varying(up.x).mul(q.y)), varying(up.y).mul(q.y), varying(right.z).mul(q.x).add(varying(up.z).mul(q.y))).mul(2), V.U.sun), lit = smoothstep(-0.7, 0.8, sunUp.add(b1.sub(0.5).mul(1.3)));
+    const ash = mix(vec3(0.2, 0.18, 0.17), vec3(0.56, 0.55, 0.55), smoothstep(0, 0.6, vS)), col = ash.mul(light.sky.mul(0.62).add(light.sun.mul(lit.mul(0.85).add(0.05))));
+    const red = vec3(1, 0.2, 0.035).mul(smoothstep(1500, 0, vH.add(q.y.mul(vW).mul(0.7)).add(b2.mul(260)))).mul(V.U.night.mul(0.95).add(0.035)).mul(smoothstep(0.35, -0.45, q.y).mul(0.7).add(0.3));
+    asLight(m).colorNode = paintedLight(col).add(red);
+    m.opacityNode = puff.mul(smoothstep(0, 0.012, vS)).mul(pow(vS.oneMinus(), 0.9)).mul(mix(float(0.92), float(0.34), smoothstep(0, 0.7, vS))).mul(smoothstep(vW.mul(0.15), vW.mul(0.8), vD)).clamp(0, 0.95);
+    m.hazeNode = tallHaze;
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 5; me.name = "smoke"; V.group.add(me); return me;
+}
+export function makeFire(V, light) {
+    const K = VIEW[V.isle.key] || {}, F = { lava: lavaMaterial(V), meshes: [plumeMesh(V, V.isle.D.fire.plume, light)] };
+    if (K.seam) F.meshes.push(seamMesh(V, K.seam));
+    return F;
+}
+export function dropFire(F) { F.lava.dispose(); for (const m of F.meshes) m.material.dispose(); }

@@ -13,6 +13,7 @@ import { ac, noiseBed } from "../audio.js";
 import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
 import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
+import { dropFire, makeFire } from "./fire.js";
 
 // ---------- inland water: lakes, rivers, falls and mist ----------
 // docs/ARCHITECTURE.md ("Inland water"). The sea (render/sea.js) is one sheet at height 0; this is the water that stands or
@@ -43,7 +44,8 @@ const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new
 
 // aWater: x depth (m, negative on the bank), y how broken (0 glass, 1 white), z heat (a hot pool's colour), w speed (m/s);
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
-function waterMaterial(V) {
+// (dark: under a roof, how much light there is at a point, world/caveview.js)
+export function waterMaterial(V, dark = null) {
     const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
     const depth = a.x, broken = a.y, hot = a.z.max(0), tar = a.z.negate().max(0), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
     const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k);
@@ -96,7 +98,7 @@ function waterMaterial(V) {
     const hull = hullWater(noiseTex, dist), wl = max(hull.x, hull.y);
     c = mix(mix(c, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), white1, hull.x);
     const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
-    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: (dark ? c.mul(dark(W)) : c).min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
@@ -120,7 +122,7 @@ function lakeMesh(V, l) {
     for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const n = (a + 1) % A, p = r * A + a, q = r * A + n, s = p + A, t = q + A; idx.push(p, q, s, q, t, s); }
     const m = waterMesh(V, pos, wat, flow, idx); m.name = "lake " + l.id; return m;
 }
-function riverMesh(V, r) {
+export function riverMesh(V, r) {
     const C = V.isle.C, P = r.P.a, n = r.P.n, pos = [], wat = [], flow = [], idx = [], across = 10, D = V.isle.D, steps = [];
     for (let i = 0; i + 1 < n; i++) { const o = i * 5, L = P[o + 9] - P[o + 4], k = Math.max(1, Math.ceil(L / 14)); for (let j = 0; j < k; j++) steps.push([i, j / k]); }
     steps.push([n - 2, 1]);
@@ -144,7 +146,7 @@ function riverMesh(V, r) {
 }
 
 // ---------- the falls ----------
-function fallMaterial(V) {
+export function fallMaterial(V) {
     const U = V.U, a = attribute("aFall", "vec4"), W = positionWorld, t = U.time, side = a.x, tf = a.y, sheet = a.z, w = a.w;
     // streaks move evenly in the time water has been falling, so they stretch and speed up on the way down
     const su = side.mul(w).div(33).add(sheet.mul(0.31)), sv = tf.mul(0.4).sub(t.mul(0.4)), s = vec2(su.add(sv.mul(0.23)), sv.add(su.mul(0.37)).add(texture(noiseTex, vec2(su.mul(0.7), 0.13)).g.mul(0.5)));
@@ -157,7 +159,7 @@ function fallMaterial(V) {
     m.hazeNode = tallHaze; m.forceSinglePass = true;
     return asLight(m);
 }
-function fallMesh(V, f) {
+export function fallMesh(V, f) {
     const pos = [], a = [], idx = [], H = f.lip[1] - f.foot[1], T = Math.sqrt(2 * H / 9.81), dx = f.foot[0] - f.lip[0], dz = f.foot[2] - f.lip[2], L = Math.hypot(dx, dz) || 1, ox = dx / L, oz = dz / L, sx = -oz, sz = ox, rows = 30, cols = 14;
     let v = 0;
     for (let k = 0; k < V.T.sheets; k++) {
@@ -245,9 +247,11 @@ function mistMesh(V) {
 export function makeWaters(V) {
     V.wmat = waterMaterial(V); V.fmat = fallMaterial(V);
     const C = V.isle.C, W = { meshes: [...C.lakes.map(l => lakeMesh(V, l)), ...C.rivers.map(r => riverMesh(V, r))], falls: V.isle.D.falls.map(f => fallMesh(V, f)), mist: mistMesh(V) };
+    // (on an island on fire some of the lakes and rivers are lava)
+    if (V.isle.D.fire) { W.fire = makeFire(V, { sun: sunShown, sky: skyShown }); [...C.lakes, ...C.rivers].forEach((q, i) => { if (q.lava) { W.meshes[i].material = W.fire.lava; W.meshes[i].renderOrder = 0; } }); }
     return W;
 }
-export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material]) m.dispose(); hush(); }
+export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
 
 // ---------- the sound of it ----------
 // a roar for the falls (low noise) and a rush for the rivers (higher), as loud as the nearest is near

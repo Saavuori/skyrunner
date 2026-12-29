@@ -4,6 +4,8 @@
 // rock no height field can hold (solidDist), and the places on it (strips) in the shape the rest of the game uses for
 // an island. Pure and deterministic (dmath only, no three.js), and small enough to port: the VR build's C# core
 // re-implements this file against tests/fixtures/determinism.json.
+import { bergSolids } from "./bergs.js";
+import { needleDist, needlesOf } from "./needles.js";
 import { PI, TAU, clamp, datan2, dcos, dpow, dsin, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ISLES } from "../data/epic.js";
 import { epicPlaceId, epicStripId } from "./ids.js";
@@ -731,11 +733,11 @@ export function solidDist(solids, x, y, z) {
 const made = new Map();
 export const epicIsles = [];
 function make(D) {
-    const C = compile(D), [X, Z] = D.at, solids = D.solids.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
+    const C = compile(D), [X, Z] = D.at, made3d = [...D.solids, ...bergSolids(D)], solids = made3d.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
     // an isle: D its data, C its ground and water, main its own place, places all of them
     // solids: each its parts, and a box round it (x0, y0, z0, x1, y1, z1)
     for (const s of solids) { const B = s.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const p of s.parts) for (const q of p.chain) for (let k = 0; k < 3; k++) { B[k] = Math.min(B[k], q[k] - q[3]); B[k + 3] = Math.max(B[k + 3], q[k] + q[3]); } }
-    const isle = { D, C, key: D.key, X, Z, main: null, places: [], solids };
+    const isle = { D, C, key: D.key, X, Z, main: null, places: [], solids, made3d, needles: needlesOf(D) };   // (made3d: the data the solids are made from, the icebergs with them)
     if (C.under) isle.under = { D: C.under.D, C: C.under, key: D.key + "_under", X, Z, places: [], solids: [] };   // (a cave's floor: epicIsle knows it by that name)
     // (a cave's strips are places of the island too)
     const all = D.places.map((p, i) => [p, C.strips[i]]); if (C.under) C.under.D.places.forEach((p, i) => all.push([p, C.under.strips[i]]));
@@ -763,9 +765,15 @@ export const epicIsle = key => epicIsles.find(e => e.key === key) || waiting.fin
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null
 export function epicAt(x, z, m = 0) { for (const e of epicIsles) if (abs(x - e.X) < e.D.R + m && abs(z - e.Z) < e.D.R + m) return e; return null; }
 // the ground's height at (x, z) of the home frame for a place on an authored island
-export const epicH = (is, x, z) => is.epic.C.ground(x - is.epic.X, z - is.epic.Z);
+// (under a roof the ground is the cave's floor: whoever asks, for as long as the aircraft is in there: setRoof)
+let within = null;
+export const roofed = (e, x, y, z) => !!e.C.cave && e.C.cave.inBox(x, z) && y < e.C.over(x, z) - 6 && e.C.cave.hollow(x, y, z) < 4;
+// the aircraft at (x, y, z) of the home frame: whether it is in a cave, from now on
+export function setRoof(x, y, z) { const e = epicAt(x, z); return within = e && e.C.cave && roofed(e, x - e.X, y, z - e.Z) ? e : null; }
+const inCave = (e, x, z) => within === e && e.C.cave.inBox(x, z);
+export const epicH = (is, x, z) => { const e = is.epic; x -= e.X; z -= e.Z; return inCave(e, x, z) ? e.C.under.ground(x, z) : e.C.ground(x, z); };
 // the fresh water's level there, or null
-export const epicWater = (e, x, z) => e.C.water(x - e.X, z - e.Z);
+export const epicWater = (e, x, z) => { x -= e.X; z -= e.Z; return inCave(e, x, z) ? e.C.under.water(x, z) : e.C.water(x, z); };
 // how far a point is from the nearest solid rock (m; negative inside it)
 export function epicSolid(e, x, y, z) {
     let best = 1e9;
@@ -775,6 +783,9 @@ export function epicSolid(e, x, y, z) {
         const B = s.box, dx = Math.max(B[0] - x, 0, x - B[3]), dy = Math.max(B[1] - y, 0, y - B[4]), dz = Math.max(B[2] - z, 0, z - B[5]), far = Math.max(dx, dy, dz);
         best = Math.min(best, far > 30 ? far : solidDist(s.parts, x, y, z));
     }
+    // (a cave's walls: the rock is wherever the hollow is not, under the ground's own surface)
+    if (e.C.cave && e.C.cave.inBox(x, z) && y < e.C.over(x, z) - 1) best = Math.min(best, -e.C.cave.hollow(x, y, z));
+    if (e.needles) best = Math.min(best, needleDist(e.needles, x, y, z));
     return best;
 }
 

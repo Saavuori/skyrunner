@@ -4,6 +4,7 @@
 // browser and in Node (no DOM, no three.js): tests/flight.test.js runs it over all the content.
 //   validateContent() → a list of problems, empty when all is well
 import * as aircraft from "./aircraft.js";
+import * as isleview from "./isleview.js";
 import * as upgrades from "./upgrades.js";
 import * as sea from "./sea.js";
 import * as hull from "./hull.js";
@@ -1046,6 +1047,13 @@ export function validateContent(C = CONTENT) {
     }
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");
+    for (const [k, v] of Object.entries(isleview.VIEW)) {
+        const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
+        if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
+        if (v.strip && !(v.strip.length === 3 && v.strip.every(c => c >= 0 && c <= 255))) bad(`${w}.strip`, "must be three numbers from 0 to 255");
+        if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
+        for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }
+    }
     for (const k of Object.keys(C.mode.OPEN_ISLES)) { str(`mode.OPEN_ISLES.${k}`, C.mode.OPEN_ISLES[k]); if (!C.epic.ISLES.some(e => e.key === k && !e.held)) bad(`mode.OPEN_ISLES.${k}`, "is not an island of this game"); }
     for (const [k, M] of Object.entries(C.mode.MEET)) {
         const w = `mode.MEET.${k}`, D = C.epic.ISLES.find(e => e.key === k); str(`${w}.name`, M.name);

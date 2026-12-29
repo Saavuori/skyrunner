@@ -12,6 +12,9 @@ import { CHART, FOG, OUTCOMES } from "../data/discovery.js";
 import { FACILITIES } from "../data/services.js";
 import { WEATHER, forecast } from "../world/weather.js";
 import { CRATE, SURF, rangeEst } from "../world/jobs.js";
+import { VIEW } from "../data/isleview.js";
+import { greenAt } from "../world/epic.js";
+import { isLava } from "../world/fire.js";
 import { landingSense, rwyNum } from "../world/beacons.js";
 import { isNight } from "../world/daytime.js";
 import { st } from "../flight/physics.js";
@@ -250,15 +253,17 @@ const reliefs = new Map();
 function relief(isle) {
     let c = reliefs.get(isle.key);
     if (c) return c;
-    const N = 230, R = isle.D.R, s = 2 * R / N, H = new Float32Array((N + 1) * (N + 1)), im = new ImageData(N, N);
+    const M = (VIEW[isle.key] || {}).map, N = 230, R = isle.D.R, s = 2 * R / N, H = new Float32Array((N + 1) * (N + 1)), im = new ImageData(N, N);
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) H[j * (N + 1) + i] = isle.C.ground(i * s - R, j * s - R);
     const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1));
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const q = j * (N + 1) + i, h = H[q], gx = (H[q + 1] - h) / s, gz = (H[q + N + 1] - h) / s, l = Math.hypot(gx, gz, 1), w = isle.C.water((i + 0.5) * s - R, (j + 0.5) * s - R), wet = w !== null && w > h - 0.3, o = (j * N + i) * 4;
         if (h < -7 && !wet) continue;
-        let k = h < 0 ? [96, 196, 204] : h < 3 ? [239, 226, 184] : mix(mix([104, 158, 92], [66, 116, 62], h / 350), [150, 158, 116], (h - 700) / 450);
-        if (h >= 3) k = mix(k, [142, 130, 116], (0.78 - 1 / l) / 0.2);
-        const sh = wet || h < 0 ? 1 : 0.5 + 0.8 * Math.max(0, (gx * 0.55 + gz * 0.45 + 0.62) / l); if (wet) k = [78, 178, 196];
+        let k = h < 0 ? [96, 196, 204] : h < 3 ? [239, 226, 184] : M ? mix(M.low, M.high, (h - M.from) / (M.to - M.from)) : mix(mix([104, 158, 92], [66, 116, 62], h / 350), [150, 158, 116], (h - 700) / 450);
+        if (M && M.green && h >= 3 && greenAt(isle.C, (i + 0.5) * s - R, (j + 0.5) * s - R) > 0.5) k = [104, 158, 92];
+        if (isle.D.ice && h >= 3 && isle.C.frozen((i + 0.5) * s - R, (j + 0.5) * s - R, h) > 0.5) k = [214, 234, 246];
+        if (h >= 3) k = mix(k, M ? M.rock || k : [142, 130, 116], (0.78 - 1 / l) / 0.2);
+        const sh = wet || h < 0 ? 1 : 0.5 + 0.8 * Math.max(0, (gx * 0.55 + gz * 0.45 + 0.62) / l); if (wet) k = isle.D.fire && isLava(isle, (i + 0.5) * s - R, (j + 0.5) * s - R) ? [255, 112, 32] : [78, 178, 196];
         for (let c2 = 0; c2 < 3; c2++) im.data[o + c2] = Math.min(255, k[c2] * sh); im.data[o + 3] = h < 0 && !wet ? 110 : 255;
     }
     c = document.createElement("canvas"); c.width = c.height = N; c.getContext("2d").putImageData(im, 0, 0);

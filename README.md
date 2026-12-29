@@ -32,6 +32,16 @@ Fifteen islands lie in a chain, green ones first, then volcanoes, cliff-edged pl
 
 **The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 60 km east of Home Key, if you would rather fly there yourself.
 
+**Ten more big islands** are in the list and on the map, each with things hidden on it:
+
+- **Emberhorn**, a volcano that is awake: a river of lava, a lake of fire in the crater, black beaches. Warm air over the lava lifts you; the smoke chokes the engine, so turn out of it.
+- **Lanternwell**, a green table with a cave right through it. Fly down the well, along the hall under the island where the plants shine, and out by a gate over the sea. There is a gravel bank in there to land on.
+- **Winterhark**, a fjord with a glacier at its head, icebergs (one has a hole to fly through) and northern lights after dark.
+- **Hacklestone**, ranks of stone blades with narrow lanes between them.
+- **Veilcrown**, a drowned crater with a lake and waterfalls, and **the Stone Choir**, a bay of stone pillars.
+- **Skyglass**, a plain of salt under a film of water that mirrors the sky, best when the sun is low.
+- **Palesand**, white dunes with rain lying between them. **Highshade**, a dry table of umbrella trees and deep gorges. **Stillwater**, a ring of reef round a dark round hole.
+
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
 Something big lies in the sun by the beaches of Home Key. The iguanas on the rocks slip into the sea when you come near. The dragons do not: they turn and hiss, but they never bite.

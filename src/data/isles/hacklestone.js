@@ -1,9 +1,9 @@
 // Hacklestone: a stone table cut into ranks of grey blades, with canyons between them wide enough to fly. One island of the list in
 // ../epic.js, whose header says what every field is; `rocks` are the blades, each a model of the headset game's (art/needle there), laid
-// out with the canyons by art/scripts/epic/needles.mjs. `held`: not in the browser game yet, which has no such rocks.
+// out with the canyons by art/scripts/epic/needles.mjs. (Drawn by world/needles.js.)
 import { AVENUE, CUTS, PLATE, POOL, ROCKS, STAIR, STEPS, STREAM } from "./hacklestone-rocks.js";
 export default {
-    key: "hacklestone", name: "Hacklestone", n: 1000, type: "tropical", held: true, look: "basin", whole: true,
+    key: "hacklestone", name: "Hacklestone", n: 1000, type: "tropical", look: "basin", whole: true,
     land: { turf: 1.75, sheer: 2.1, open: 0.75, knolls: 0.12, bed: 30 },
     blurb: "a comb of stone, teeth up, that somebody left lying in the sea",
     at: [-50000, 15000], R: 2700, top: 330, seed: 7019,

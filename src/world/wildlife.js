@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cos, cross, float, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cos, cross, float, fract, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
@@ -10,6 +10,7 @@ const LA = {};
 import { lightAt, tallHaze } from "./epicland.js";
 import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
+import { isMade, made3 } from "./islemodels.js";
 
 // ---------- the authored islands' animals ----------
 // An island's `life` list (src/data/epic.js) says which animals live where and how they move. Each entry is one instanced
@@ -72,6 +73,10 @@ function lifeMaterial(V, L, U) {
     if (L.move === "circle") {
         const k = U.stir, r = ring.mul(k.mul(1.6).add(1)), a = ph.add(t.mul(Jn.z).div(ring)), wob = sin(t.mul(0.31).add(ph.mul(5)));
         at = at.add(vec3(cos(a).mul(r), wob.mul(4).add(k.mul(26).mul(sin(ph.mul(17)).mul(0.5).add(1))), sin(a).mul(r))); hd = a.negate(); bank = float(-0.3);
+    } else if (L.move === "stream") {
+        // out of a hole in the ground, round and round and up, and away to `to` in one long turning ribbon
+        const k = fract(ph.div(6.2832).add(t.mul(L.speed / 5200))), up = smoothstep(0, 0.34, k), gone = smoothstep(0.26, 1, k), a = k.mul(46).add(ph.mul(0.6)), wide = ring.mul(up.mul(0.8).add(0.5)).mul(gone.mul(1.6).add(1)), T = vec3(L.to[0] - L.at[0], L.to[1] - L.y[1], L.to[2] - L.at[1]);
+        at = vec3(I.x, L.y[0], I.z).add(vec3(cos(a).mul(wide), up.mul(L.y[1] - L.y[0]).add(sin(ph.mul(9)).mul(14)), sin(a).mul(wide))).add(T.mul(gone)).add(vec3(0, sin(gone.mul(9)).mul(26), 0)); hd = a.negate(); bank = float(-0.4);
     } else if (L.move === "leap") {
         // a school round its ring together, each out of the water and in again: up over a third of the way, nose along the arc
         const a = ph.mul(0.1).add(t.mul(L.speed / L.ring[1])), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();
@@ -84,8 +89,9 @@ function lifeMaterial(V, L, U) {
     // gone beyond `far`, shrinking as they go
     const show = smoothstep(U.far, U.far.mul(0.85), length(cameraPosition.sub(at)));
     m.positionNode = at.add(turn(lean).mul(show));
-    const col = packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
+    const col = isMade(L.model) ? attribute("aCol", "vec3") : packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
     m.colorNode = vec4(col.rgb.mul(varying(lightAt(V.U, at.xz))), 1);
+    if (L.model === "ray") m.side = THREE.DoubleSide;
     if (L.move === "flutter") { m.alphaTest = 0.5; m.opacityNode = col.a; }
     m.normalNode = varying(cameraViewDir(turn(turnZ(n, bank))));
     m.hazeNode = tallHaze;
@@ -97,11 +103,16 @@ const cameraViewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 // where each of an entry's animals is: on the ground it asks for, in the air, or on the water
 function placeAll(V, L, seed) {
     const C = V.isle.C, r = rng(seed), out = [], W = L.where;
+    // (things that never move: one so far from the one before, or strewn about)
+    if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + V.isle.X, C.ground(x, z) - 0.05, z + V.isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
-        if (L.move === "circle") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
+        if (L.move === "circle" || L.move === "stream") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
         else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5) || (L.move === "swim" && h < (L.floor || -7))) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
+        // out in the shallows, in water one can see down into
+        else if (L.move === "swim" && W === "sea") { const h = C.ground(x, z); if (h > -1.2 || wl !== null) continue; y = -0.45; reach = 6 + r() * 22; }
+        else if (L.move === "still") { if (wl !== null || y < 0.5) continue; }
         else if (L.move === "swim") { if (wl === null || wl - C.ground(x, z) < 1) continue; y = wl; reach = 3 + r() * 9; }
         else if (L.move === "flutter") { if (wl !== null) continue; y += L.y[0] + r() * (L.y[1] - L.y[0]); reach = 1 + r() * 4; }
         else {
@@ -122,11 +133,11 @@ export function makeLife(V) {
 }
 function build(V, life) {
     V.isle.D.life.forEach((L, i) => {
-        const src = pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
+        const src = made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
         const list = placeAll(V, L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
-        const big = L.move === "circle" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
+        const big = L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
         V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n });

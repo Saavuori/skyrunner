@@ -971,6 +971,21 @@ const SCENES = [
         { name: "free-map" + s, free: true, vp, run: () => { SH.free("fly"); __sky.map.flight(); __sky.map.select("home.easy.01", { center: true }); } },
     ]),
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
+    // the eight islands the headset game had first
+    { name: "400-emberhorn", run: () => SH.isle([4200, 1900, 4600], [0, 300, 0], { key: "emberhorn", clock: 10 }) },
+    { name: "401-emberhorn-night", run: () => SH.isle([-2600, 900, 4200], [0, 1300, 0], { key: "emberhorn", clock: 21.5 }) },
+    { name: "402-lanternwell-well", run: () => SH.isle([-1150, 620, -900], [-700, 300, -450], { key: "lanternwell", clock: 11 }) },
+    { name: "403-lanternwell-hall", run: () => SH.isle([-330, 55, -190], [-60, 60, 20], { key: "lanternwell", clock: 12 }) },
+    { name: "404-lanternwell-gate", run: () => SH.isle([1180, 40, 66], [1560, 42, 42], { key: "lanternwell", clock: 10 }) },
+    { name: "405-winterhark-fjord", run: () => SH.isle([-60, 60, -900], [-60, 40, -2000], { key: "winterhark", clock: 11 }) },
+    { name: "406-winterhark-gate", run: () => SH.isle([140, 16, 780], [190, 16, 520], { key: "winterhark", clock: 11 }) },
+    { name: "407-winterhark-night", run: () => SH.isle([0, 120, -600], [0, 900, -3500], { key: "winterhark", clock: 23 }) },
+    { name: "408-hacklestone-lane", run: () => SH.isle([-640, 188, 302], [-330, 182, 300], { key: "hacklestone", clock: 13 }) },
+    { name: "409-hacklestone-west", run: () => SH.isle([-1500, 40, -330], [-900, 60, -240], { key: "hacklestone", clock: 17 }) },
+    { name: "410-skyglass-mirror", run: () => SH.isle([600, 16, 300], [-820, 34, 540], { key: "skyglass", clock: 17.2 }) },
+    { name: "411-palesand-ship", run: () => SH.isle([-590, 24, 790], [-660, 14, 738], { key: "palesand", clock: 16 }) },
+    { name: "412-highshade-top", run: () => SH.isle([-900, 330, 1100], [-900, 280, 560], { key: "highshade", clock: 16 }) },
+    { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 
 (async () => {

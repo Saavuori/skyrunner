@@ -2,6 +2,7 @@ import { dcos, legacyNoise as noise, smooth } from "./dmath.js";
 import { rwBlend } from "./islands.js";
 import { woodsAt } from "./epic.js";
 import { GROUND_RULES } from "../data/scenery.js";
+import { VIEW } from "../data/isleview.js";
 
 // ---------- what the ground of an island is made of at a place ----------
 // How much of each of the six slots (src/data/scenery.js SLOTS) the ground shows there, from its height, slope and moisture.
@@ -41,6 +42,9 @@ function epicSplat(is, h, ny, x, z, out) {
     let bare = 0; for (const b of E.D.bare || []) if ((lx - b[0]) * (lx - b[0]) + (lz - b[1]) * (lz - b[1]) < b[2] * b[2]) bare = 1;
     if (bare) { out.fill(0); out[4] = 1; return out; }
     out[0] = beach; out[1] = 0; out[2] = (1 - beach) * (1 - rock) * (1 - wood) + 0.001; out[3] = (1 - beach) * (1 - rock) * wood; out[4] = rock * (1 - beach); out[5] = 0;
+    // (an island of sand, salt, ash or ice carries none, or only low down: src/data/isleview.js)
+    const tufts = (VIEW[E.D.key] || {}).tufts;
+    if (tufts !== undefined && (!tufts || h > tufts.to || h < 6 || E.C.burnt(lx, lz) > 0.2)) { out[4] += out[2] + out[3]; out[2] = out[3] = 0; return out; }
     // (thin, worn turf carries the dry ground's tufts)
     if (!l) return out;
     const thin = Math.max(smooth(0.3, 0.7, l.earth), smooth(0.68, 0.9, l.dry)); out[5] = out[2] * thin; out[2] *= 1 - thin;

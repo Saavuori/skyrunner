@@ -1596,6 +1596,19 @@ runs out, and the screen and the map no longer speak of it; the full game's tank
 *Medium* to 600 (320) and on *High* to 800 (550); forests on the big islands reach 4.2 to 5.2 km, and the grass goes on half as far again. *Low*'s far
 trees are lit by the sun like the near ones, where they were flat bright cards.
 
+## Eight more big islands (29 December 2026)
+
+Emberhorn, Lanternwell, Winterhark, Hacklestone, Skyglass, Palesand, Highshade and Stillwater were made for the headset game; the browser had their data and could not
+draw them. Now it can, and all eleven big islands are on free flying's map and in its list from the start.
+
+- **Emberhorn:** lava on the lake and the river, a crack that glows at night, smoke lit red from below, ash and black sand; lift over the lava and the vent, and smoke that takes up to 40 % of the engine's power.
+- **Lanternwell:** the cave's rock and floor made as meshes, daylight worked out for every corner of it, the river, trees and shining plants inside, solid walls, a floor to land on.
+- **Winterhark:** snow, a blue glacier with a broken front, 25 icebergs as solid as they look, some 2,000 floes, northern lights.
+- **Hacklestone:** 950 standing rocks, drawn and hit by the same shape.
+- **Skyglass, Palesand, Highshade, Stillwater:** a mirror of salt, dunes, umbrella trees, flamingos, cactuses, rays, a fence of 91 posts.
+- **Highshade moved** to 42 km north of Home Key: it lay over two islets of the chain. A check keeps open sea between all islands. The headset game has the same data and must follow.
+- In the full game the big islands are talked of one at a time.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
