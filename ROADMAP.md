@@ -21,6 +21,20 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The big islands carry the map (29 December 2026)
+
+Version 96. The map and the start menu are about the eleven big islands; the plain ones step back. No island moved (that
+comes next), and nothing here depends on where they are.
+
+- The map opens fitted to the big islands and the player. Each has its own sign (our drawings, kept with the island's
+  data), its name and a line of what is there; the plain islands are dots, named by pointing, tapping or zooming in.
+  Islands that lie together are named quietly as a neighbourhood.
+- *Start from* leads the start menu: a list with the big islands first, the small ones folded under one line, also beside
+  the map. The aircraft fold under it, so place, aircraft and Fly are in sight together on a phone.
+- The far plain chain (Driftwood to Last Light, and Little Light) is off free flying's map and list; it is still in the
+  world, the full game and old saves.
+- A gamepad gets round the menus and the map.
+
 ## Shallow water (29 December 2026)
 
 - **Wheels in water are an event, not an instant end.** The wheels stand on the bottom and the water drags at the tyres, the legs and the belly, below the centre of gravity: going over comes out of the forces. A thin film can be skimmed at speed, a nosewheel leg folds under more than it can take, water stops the engine, and deep water floats the aeroplane nose down until it fills and sinks.

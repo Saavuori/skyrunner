@@ -136,7 +136,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
 | Interface | `ui/input.js` (155), `ui/hud.js` (124), `ui/map.js` (58), `ui/panel.js` (77), `ui/hangar.js` (216), `ui/stats.js` (26) | Touch stick, throttle and rudder, keyboard, the gamepad and tilt mixed into the controls with the control profile's help (the surfaces follow in the physics steps: `controlStep`); the flaps, brakes and air brakes that work themselves, in the same steps (`ui/auto.js`; the flight tests that set them by hand turn it off, `__sky.auto.on`); the HUD (`ui/hud.js`): speed, the target's arrow and distance and height with the fuel as a line under them, a second row opened by a tap (`body.hudmore`, open by default only on a big screen), a warning chip only while one applies, the destination with the load aboard under the numbers, and the approach cue that `tick.js` sets on final (`setCue`) and the HUD clears on touchdown; `body.near` shows the approach map on a phone near the destination, `body.learn` labels the touch controls until the second island; the approach map; the cockpit instrument panel (canvas); the hangar scene behind the ground operations hub, and its camera; the frame-stats readout. |
 | | `ui/geomap.js` (402) | The developer's world map (`?geo`, `__sky.geoMap`), loaded only when asked for: the planet, the region round home or a river system, in relief, temperature, rain or biome families, with rivers, lakes and the home chain, drawn on a 2D canvas from a pool of `world/geoworker.js` workers. |
-| | `ui/settings.js` (137), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, with developer mode, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons; tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
+| | `ui/settings.js` (137), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, with developer mode, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons (`ui/padnav.js`: the d-pad, A and B in the menus, the pause and crash cards and on the map); tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
 
 The modules import each other freely, including in cycles (`game.js` ↔ `tick.js` ↔ `flight/physics.js`, `main.js`
@@ -229,7 +229,13 @@ With `FREE` false nothing below runs. With it true:
   it to the mode on every load: no coins, upgrades, load or airstrips, every aircraft, the ordinary islands charted. The
   slot itself is only read. `progress.js` picks the store. An export holds both records; importing one writes both.
 - **The chooser** (`ui/freefly.js`) fills every `.picker`: in the main menu a pick shows at once; on the card `#pFly`
-  (after a landing, from the pause menu, after a crash) it waits for Fly. `starts()` lists the strips at Charted or better.
+  (after a landing, from the pause menu, after a crash) it waits for Fly. The place comes first and the aircraft under it,
+  each behind one button that unfolds its list.
+- **The list of places** (`ui/startlist.js`), in the chooser and beside the map: `starts()` gives the strips at Charted
+  or better in groups; `listHtml` draws the big islands first with their signs, the plain ones folded under one line. A
+  row names a strip's length or surface nowhere (the map's card does): only that it is short for the aircraft.
+- **Off the chart:** `OFF_CHART` in `data/mode.js` names the far plain islands free flying leaves off its map, its list
+  and the HUD's arrow (`offChart` in `mode.js`); where the aircraft stands or is guided to still shows.
 - **An arrival** (`arriveFree` in `game.js`) logs the flight and the finds and opens `#pFly` in place of the hub. `spawnOn`
   builds the islands round any starting strip (`landNear`, as developer mode does). `tick.js` keeps the tank full: the fuel never runs out, and the HUD and the map leave it out.
 - **The map** (`ui/atlas.js`) leaves out its services, deliveries and ownership, and gets two actions, *Guide me there*
@@ -344,6 +350,11 @@ lead's area is always within sighting range of its island, so following a lead f
   doubled) whenever there are more than `TRACKS.points` (160). A flight is kept if it left the ground and flew
   `TRACKS.minKm`; its record holds its number, kind (`piloted` now; `fasttravel` reserved), from, to, outcome,
   aircraft, weather, hour, job, distance, time, what it found and the points. The log keeps the last `TRACKS.max` (24).
+- **The big islands lead the map.** Each charted authored island has its sign, name and line (`mark` in
+  `data/isleview.js`: an island brings its own, and `validate.js` asks for it); `mark.hood` names the neighbourhood, drawn
+  quietly where those islands lie within 20 km of their middle. Below `DOT` px the chain's islands are dots, named when
+  pointed at, tapped, or where the aircraft is or goes; a big island's strips are drawn from `NEAR` px. Free flying
+  opens the map fitted to the big islands and the player. Nothing here depends on where the islands are.
 - **The map** (`ui/atlas.js`, `#pMap` over everything): a 2D canvas, north up. Coastlines and two contour lines are
   traced once per place from `landH` along 48 rays. The fog is a hatched pattern with a mask cut out of it: soft
   discs round every track point and round each place known. Labels are placed greedily, the picked place first.

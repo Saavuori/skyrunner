@@ -8,6 +8,7 @@ import { openFlightMap, pauseGame, play, resumeGame, state } from "../game.js";
 import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
+import { padNav } from "./padnav.js";
 import { tilt } from "./tilt.js";
 import { applyLayout, edit } from "./layout.js";
 import { autoStep } from "./auto.js";
@@ -108,6 +109,7 @@ export function pollInput() {
             else if (a === "cameraBack") cycleCam(-1);
         } else if (state === "replay" && a === "camera") directorNext();
     }
+    padNav();   // the menus and the map, while one is up
 }
 // the control surfaces follow the pilot's hands with a short lag (about 0.14 s), and the trim winds. Stepped with the
 // physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames. So do the
