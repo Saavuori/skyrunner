@@ -3096,6 +3096,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         fp.on("pageerror", e => ferr.push(e.message));
         await fp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await fp.route(/\/assets\/aircraft\/.*\.glb(\?|$)/, r => r.abort());
+        // (what the pages before asked of the graphics card is done first: without a card this page once did not open in its two minutes)
+        await page.evaluate(async () => { await (await import("/src/render/graphics.js")).renderer.backend.device.queue.onSubmittedWorkDone(); });
         const why = await openGame(fp, `http://localhost:${srv.address().port}/index.html?noenv`);
         if (why) check("without the aircraft models the procedural plane flies", false, why);
         else {
@@ -3370,6 +3372,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     }
 
     if (section("sea")) {
+    // The flights here look at numbers, and each sets the weather, which bakes the sky's light into pictures again: thousands of small jobs for the
+    // graphics card that nobody looks at. Without a card they were 25 minutes of waiting at the first answer asked of it, so nothing is drawn meanwhile
+    await page.evaluate(async () => { const { renderer } = await import("/src/render/graphics.js"), draw = renderer.render; window.__unseen = on => { renderer.render = on ? () => {} : draw; }; window.__unseen(true); });
     // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
     {
         const sea = await page.evaluate(async () => {
@@ -3477,7 +3482,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 // (two seconds of whole frames; only the first two, with the shore's map, and the last three are drawn: with no graphics card a
                 // picture takes about 20 s, and the next answer from the GPU waits for them all)
                 const t0 = performance.now();
+                window.__unseen(false);   // (the wake's frames are drawn as ever)
                 for (let i = 0; i < 120; i++) window.__raf(t0 + i * 1000 / 60, i < 2 || i > 116);
+                window.__unseen(true);
                 return Object.assign({ state: s.state, detail: s.sea.detail(), lines: s.sea.seaU.lines.filter(l => l.x === s.sea.FLOATS.x && l.z > 0.2).length }, s.sea.fx()); })();
             s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
             return out;
@@ -3531,6 +3538,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         { const { fly, judge } = require("./haul.js"); judge(await page.evaluate(fly), check); }
         // the same surface out of the real shader: the nodes the sea's material is made of (waveNodes, surfOf), drawn into
         // a float target at 1,024 points and read back, against the model the floats ride
+        await page.evaluate(() => window.__unseen(false));
         const gpu = await page.evaluate(async () => {
             const s = window.__sky, R = await import("/src/render/sea.js"), G = await import("/src/render/graphics.js"), T = await import("three"), N = await import("three/tsl"), W = s.sea.waves, S = s.sea.SEAS, B = s.sea.SEA.surf;
             s.respawn(); s.setWeather("showers"); s.setWind(10, 0.6); s.sea.sync(); const t = 512.375; s.sea.frame(t);
