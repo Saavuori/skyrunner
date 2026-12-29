@@ -52,8 +52,9 @@ function levelOver(x, y, z, bed, gh0) {
     const f = freshLevel(x, z);
     return f !== null && f > bed ? f : null;
 }
-// the nosewheel rides on the water too while it is no deeper than the mains (which are done first); leading, it digs in
-const noseSki = h => WATER.ski.nose * (1 - smooth(0, WATER.ski.lead, h - Math.max(WETS[0].h, WETS[1].h)));
+// the nosewheel rides on the water too, unless it leads the
+// mains (which are done first) well down, as in a dive: then it digs in
+const noseSki = h => WATER.ski.nose * (1 - smooth(WATER.ski.lead[0], WATER.ski.lead[1], h - Math.max(WETS[0].h, WETS[1].h)));
 // a wheeled aeroplane's points in the water: its own hard points (their parts), and the wings a third of the way out
 const WET_POINTS = new Map();
 function wetPoints(hard) {
@@ -305,6 +306,8 @@ export function physics(dt, c) {
     _ww.copy(w).applyQuaternion(q);
     let wheels = 0, sink = 0, afloat = 0;
     const floats = SP.floats > 0, top = SEAS.top;
+    // the stick held well forward: the nose is pushed into the water, and the water may have it (data/shallows.js ski.push)
+    const push = smooth(WATER.ski.push[0], WATER.ski.push[1], -c.e);
     for (let wi = 0; wi < WHEELS.length; wi++) {
         const wh = WHEELS[wi];
         // (a flying boat has the wheels and the tail bumper its hull data gives, and they carry it only when they are down)
@@ -330,7 +333,7 @@ export function physics(dt, c) {
             const h = level - Math.max(_wp.y, gh);
             if (h > 0.004) {
                 const leg = Math.max(0.2, (H || SP.body ? hullHard(H || SP.body) : HARD)[0][1].y - (SP.body ? SP.body.at[wi][1] : wh.p.y));
-                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, wh.nose ? SP.ski * noseSki(h) : SP.ski, leg, wh.nose ? WATER.noseDrag : 1, M, _F, _T);
+                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, wh.nose ? SP.ski * noseSki(h) : SP.ski, leg, wh.nose ? WATER.noseDrag : 1, level - gh > WATER.dig, push, M, _F, _T);
                 st.wade = Math.max(st.wade, h);
                 wh.drag = drag;
             } else wh.drag = 0;

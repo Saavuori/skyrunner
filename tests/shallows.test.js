@@ -13,7 +13,7 @@ function driver() {
     window.SW = {
         async open() { D = await import("/src/data/shallows.js"); this.S = await import("/src/world/shelf.js"); kept = JSON.parse(JSON.stringify(D.SHELF)); s.auto.on = false; s.autoReset(); this.beach(); },
         // a flat bottom `d` m under the water off the beach (null: the game's own shelf)
-        pool(d) { Object.assign(D.SHELF, JSON.parse(JSON.stringify(kept))); if (d != null) Object.assign(D.SHELF, { end: d, inside: d, drop: 0, wide: [kept.wide[0], 3000] }); },
+        pool(d) { Object.assign(D.SHELF, JSON.parse(JSON.stringify(kept))); if (d != null) Object.assign(D.SHELF, { end: d, inside: d, drop: 0, far: 3000, wide: [kept.wide[0], 3000] }); },
         // a bearing off Home Key with a beach a long way both sides of it, and the shore's distance there
         beach() {
             if (this.at) return this.at;
@@ -38,10 +38,10 @@ function driver() {
             s.stick.x = s.stick.y = 0; s.ctl.e = s.ctl.a = s.ctl.r = 0;
         },
         // hold the wheels `under` m below the surface at speed for `secs`, with the stick
-        skim({ under, kt = 60, secs = 1.5, d = 1.5, thr = 0.75, plane = "runner", hz = 60 }) {
+        skim({ under, kt = 60, secs = 1.5, d = 1.5, thr = 0.75, plane = "runner", hz = 60, most = 1 }) {
             this.pool(d); this.start({ plane, kt, thr, flaps: 1, pitch: 3, sink: 0, high: -under });
             const want = st.pos.y, v0 = st.vel.length(); let t = 0, wet = 0, deep = 0;
-            for (; t < secs - 1e-9 && s.state === "fly"; t += 1 / hz) { s.stick.y = Math.max(-1, Math.min(1, (want - st.pos.y) * 6 - st.vel.y * 1.5)); s.tick(1 / hz); this.n = (this.n || 0) + 1; this.dr = (this.dr || 0) + (s.WHEELS[0].drag || 0) + (s.WHEELS[1].drag || 0); this.h = (this.h || 0) + st.wade; if (st.wade > 0) wet += 1 / hz; deep = Math.max(deep, st.wade); }
+            for (; t < secs - 1e-9 && s.state === "fly"; t += 1 / hz) { s.stick.y = Math.max(-most, Math.min(1, (want - st.pos.y) * 6 - st.vel.y * 1.5)); s.tick(1 / hz); this.n = (this.n || 0) + 1; this.dr = (this.dr || 0) + (s.WHEELS[0].drag || 0) + (s.WHEELS[1].drag || 0); this.h = (this.h || 0) + st.wade; if (st.wade > 0) wet += 1 / hz; deep = Math.max(deep, st.wade); }
             const r = { drag: +(this.dr / this.n).toFixed(0), meanH: +(this.h / this.n).toFixed(3), state: s.state, why: s.state === "crashed" ? document.getElementById("crashWhy").textContent : null, t: +t.toFixed(2), lost: +(v0 - st.vel.length()).toFixed(2), wet: +wet.toFixed(2), deep: +deep.toFixed(2), y: +(st.pos.y - want).toFixed(2), down: st.dug };
             this.pool(null); this.n = this.dr = this.h = 0; return r;
         },
@@ -193,16 +193,53 @@ async function flightChecks(p, check) {
         const good = [];
         for (const [rel, pitch] of [[1, 9], [1.08, 8], [1.08, 3]]) good.push(await run(flat({ d: 0.3, rel, pitch })));
         check("30 cm of water, slow, nose high, held off with a little power: stops upright standing in it", good.every(r => r.state === "fly" && r.v < 0.7 && r.deep > 0.25), good.map(say).join("; "));
-        const nose = await run(flat({ d: 0.3, rel: 1.08, pitch: -2, sink: 1.2, stick: -0.4, after: -0.5, thr: 0 })), fast = await run(flat({ d: 0.3, kt: 70, pitch: 3, flaps: 0, stick: 0, after: 0.2, thr: 0, sink: 1 }));
-        check("the same with the nose let down, or at 70 knots: over it goes, soon after the wheels grab", [nose, fast].every(r => r.state === "crashed" && r.why === "Nosed over" && r.after < 2), `nose down ${say(nose)} (${nose.after} s); fast ${say(fast)} (${fast.after} s)`);
+        const nose = await run(flat({ d: 0.3, rel: 1.08, pitch: -2, sink: 1.2, stick: -0.4, after: -0.5, thr: 0 }));
+        check("the same with the nose let down: over it goes, soon after the wheels grab", nose.state === "crashed" && nose.why === "Nosed over" && nose.after < 3, `nose down ${say(nose)} (${nose.after} s)`);
     }
     {
         const bad = [], said = [];
         for (const plane of ["runner", "bush", "twin", "jet", "loop", "swift", "wind", "haul"]) {
-            const hi = await run(flat({ plane, d: 0.3, rel: 1.08, pitch: 8 })), fast = await run(flat({ plane, d: plane === "haul" ? 0.9 : 0.6, rel: 1.45, pitch: 3, flaps: 0, stick: 0, after: 0.2, thr: 0, sink: 1 }));
-            said.push(`${plane} ${hi.rolled} m`); if (hi.state !== "fly") bad.push(`${plane} at 30 cm: ${say(hi)}`); if (fast.state === "fly") bad.push(`${plane} fast and deep: ${say(fast)}`);
+            const hi = await run(flat({ plane, out: 900, d: 0.3, rel: 1.08, pitch: 8 }));
+            said.push(`${plane} ${hi.rolled} m`); if (hi.state !== "fly") bad.push(`${plane} at 30 cm: ${say(hi)}`);
         }
-        check("every wheeled aeroplane can do it, and none gets away with fast and deep", !bad.length, bad.join("; ") || said.join(", "));
+        check("every wheeled aeroplane can do it", !bad.length, bad.join("; ") || said.join(", "));
+    }
+    {
+        // flat at flying speed nothing ends it, however hard it comes down (to 3 m/s), in any wheeled aeroplane
+        const t = await p.evaluate(() => {
+            const s = __sky, st = s.st, bad = []; let n = 0, deepest = 0;
+            for (const plane of ["runner", "bush", "twin", "jet", "loop", "swift", "wind", "haul"]) for (const v of [25, 30, 35, 45]) for (const sink of [0.5, 1, 2, 3]) {
+                s.save.profile = "arcade"; s.save.plane = plane; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); SW.pool(1.5); SW.start({ plane, kt: v * 1.944, thr: 0.6, flaps: 1, pitch: 3, sink, high: 0.1, out: 1800 });
+                for (let i = 0; i < 8 * 60 && s.state === "fly"; i++) { st.thr = 0.6; s.tick(1 / 60); deepest = Math.max(deepest, st.wade); }
+                n++; if (s.state !== "fly") bad.push(`${plane} ${v} m/s ${sink} m/s: ${document.getElementById("crashWhy").textContent}`);
+                SW.pool(null);
+            }
+            return { bad, n, deepest: +deepest.toFixed(2) };
+        });
+        check("touching flat at 25 to 45 m/s with a sink of up to 3 m/s never ends the flight, hands off", !t.bad.length, t.bad.slice(0, 5).join("; ") || `${t.n} touches, deepest ${t.deepest} m`);
+    }
+    {
+        // a steady hand skims for as long as there is power, a second's letting go does not end it, and a dive still does
+        const t = await p.evaluate(() => {
+            const s = __sky, st = s.st, P = st.pos.constructor;
+            const go = ({ kt = 55, secs = 20, off = null, push = null, dive = false, hz = 60, stick = null }) => {
+                s.save.profile = "arcade"; if (hz !== 60 || stick !== null) s.save.profile = "pilot"; s.save.plane = "runner"; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); SW.pool(1.5);
+                SW.start(dive ? { kt: 135, pitch: -20, sink: 9, high: 3, thr: 0.6, out: 1800 } : { kt, thr: 0.6, flaps: 1, pitch: 3, sink: 0.5, high: 0.1, out: 1800 });
+                let wet = 0, i = 0;
+                for (; i < secs * hz && s.state === "fly"; i++) {
+                    const u = i / hz, V = Math.hypot(st.vel.x, st.vel.z);
+                    st.thr = dive || stick !== null ? 0.6 : Math.max(0, Math.min(1, 0.6 + (kt / 1.944 - V) * 0.2));
+                    s.stick.y = stick !== null ? stick : dive ? -0.3 : off && u >= off[0] && u < off[1] ? 0 : push && u >= push[0] && u < push[1] ? -0.25 : Math.max(-0.5, Math.min(0.5, (1.5 - st.pos.y) * 0.8 - st.vel.y * 0.5));
+                    s.tick(1 / hz); if (st.wade > 0) wet += 1 / hz;
+                }
+                SW.pool(null);
+                return { state: s.state, secs: +(i / hz).toFixed(2), wet: +wet.toFixed(1), v: +st.vel.length().toFixed(1), at: [st.pos.x, st.pos.y, st.pos.z] };
+            };
+            return { steady: go({}), slow: go({ kt: 45 }), hands: go({ off: [8, 9] }), nudge: go({ push: [8, 8.7] }), dive: go({ dive: true, secs: 5 }), rates: [30, 60, 144].map(hz => go({ hz, stick: 0.05, secs: 8 })) };
+        });
+        check("a steady hand skims for 20 s, at 55 and at 45 knots, and a second with the stick let go, or a nudge forward on it, is saved", [t.steady, t.slow, t.hands, t.nudge].every(r => r.state === "fly" && r.wet > 18), JSON.stringify([t.steady, t.slow, t.hands, t.nudge].map(r => ({ state: r.state, wet: r.wet, v: r.v }))));
+        check("a steep dive into it still ends the flight", t.dive.state === "crashed" && t.dive.secs < 2, JSON.stringify({ state: t.dive.state, secs: t.dive.secs }));
+        check("skimming comes out the same at 30, 60 and 144 frames a second", t.rates.every(r => r.state === "fly" && r.wet > 2 && Math.hypot(...r.at.map((x, k) => x - t.rates[0].at[k])) < 1e-6), t.rates.map(r => r.at.map(x => x.toFixed(4)).join(" ")).join(" | "));
     }
     {
         const r = await run(flat({ d: 1.5, rel: 0.98, pitch: 7, after: 0.6, thr: 0, secs: 45, on: 1, trace: true }));
@@ -216,8 +253,8 @@ async function flightChecks(p, check) {
             `${say(r)} in ${r.t} s; floating at ${rest[0]} m, ${end[1]} at the end; rose at most ${t.up.toFixed(2)} m/s`);
     }
     {
-        const skim = await p.evaluate(() => SW.skim({ under: 0.03, kt: 60, thr: 0, secs: 1.5 })), grab = await p.evaluate(() => SW.skim({ under: 0.25, kt: 60, thr: 0.75, secs: 1.5 }));
-        check("at 60 knots the tyres just in the water skim, at a price; a little deeper they grab", skim.state === "fly" && !skim.down && skim.wet > 1 && skim.drag > 500 && skim.lost > 1.5 && grab.state !== "fly", JSON.stringify({ skim, grab }));
+        const skim = await p.evaluate(() => SW.skim({ under: 0.03, kt: 60, thr: 0, secs: 1.5 })), grab = await p.evaluate(() => SW.skim({ under: 0.25, kt: 60, thr: 0.75, secs: 1.5, most: 0.2 }));
+        check("at 60 knots the tyres just in the water skim, at a price; pushed down deeper they are pushed back up", skim.state === "fly" && !skim.down && skim.wet > 1 && skim.drag > 500 && skim.lost > 1.5 && grab.state === "fly" && !grab.down && grab.y > 0.1 && grab.drag > skim.drag, JSON.stringify({ skim, grab }));
     }
     {
         const o = flat({ d: 0.3, rel: 1.08, pitch: 6, stick: 0.5, after: 0.5, thr: 0.3, power: 0.3, held: 1, secs: 6, on: 1 }), at = [];
