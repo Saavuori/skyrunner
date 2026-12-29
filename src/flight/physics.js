@@ -1,8 +1,8 @@
 import { Q, V3, clamp, noise, smooth } from "../util.js";
 import { MASS, NEG_STALL, SP, profile } from "../progress.js";
-import { SURF, bumpAt, groundAt, land, surfaceAt } from "../world/jobs.js";
+import { SURF, bumpAt, groundAt, land, stallV, surfaceAt } from "../world/jobs.js";
 import { shelfBottom } from "../world/shelf.js";
-import { dryWheels, dugIn, partOf, pointBed, pointWater, wheelWater } from "./ditch.js";
+import { WETS, dryWheels, dugIn, partOf, pointBed, pointWater, wheelWater } from "./ditch.js";
 import { WATER } from "../data/shallows.js";
 import { UP } from "../render/graphics.js";
 import { crash, flash } from "../game.js";
@@ -52,6 +52,9 @@ function levelOver(x, y, z, bed, gh0) {
     const f = freshLevel(x, z);
     return f !== null && f > bed ? f : null;
 }
+// the nosewheel rides on the water too, unless it leads the
+// mains (which are done first) well down, as in a dive: then it digs in
+const noseSki = h => WATER.ski.nose * (1 - smooth(WATER.ski.lead[0], WATER.ski.lead[1], h - Math.max(WETS[0].h, WETS[1].h)));
 // a wheeled aeroplane's points in the water: its own hard points (their parts), and the wings a third of the way out
 const WET_POINTS = new Map();
 function wetPoints(hard) {
@@ -74,7 +77,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, ash: 0, fuel: 30, ash: 0, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, wade: 0, dug: false, flood: 0, floatT: 0, wetT: 0, inWater: false, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, ash: 0, fuel: 30, ash: 0, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, tipDeep: 0, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, wade: 0, dug: false, flood: 0, floatT: 0, wetT: 0, inWater: false, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
@@ -129,7 +132,7 @@ const restAngle = (M, lift, add) => SP.level ? Math.min(REST, (SP.level * M * 9.
 // a tip s metres under water, on the side of x: false when that is too deep, too slow or too long
 function brush(s, x, dt) {
     const v = Math.hypot(st.vel.x, st.vel.z); if (s > TIP.deep || v < TIP.v || st.tipT > TIP.hold) return false;
-    st.tip = Math.sign(x) * s; st.tipT += dt; st.tipClear = 0;
+    st.tip = Math.sign(x) * s; st.tipT += dt; st.tipClear = 0; st.tipDeep = Math.max(st.tipDeep, s);
     const k = s / TIP.deep * v; _rp.copy(_wp).sub(st.pos); _Fc.set(-TIP.drag * k * st.vel.x, TIP.lift * k * v, -TIP.drag * k * st.vel.z); _F.add(_Fc); _Fc.x *= TIP.tug; _Fc.z *= TIP.tug; _T.add(_tq.crossVectors(_rp, _Fc));
     return true;
 }
@@ -209,7 +212,7 @@ function crashOver() {
 const OVER = "The wheels dug in and the aircraft went over. In water, touch down as slowly as it will fly, nose high and with some power, on the mains: and only where it is shallow.";
 export function physics(dt, c) {
     const { pos, vel, q, w } = st;
-    st.tip = 0; st.tipClear += dt; if (st.tipClear > 1) st.tipT = 0;
+    st.tip = 0; st.tipClear += dt; if (st.tipClear > 1) st.tipT = st.tipDeep = 0;
     st.wade = 0; dryWheels();
     // cargo adds mass (longer runs, faster stalls, slower climbs) and inertia (slower to respond),
     // and the gear takes a softer touchdown when it carries more
@@ -303,6 +306,11 @@ export function physics(dt, c) {
     _ww.copy(w).applyQuaternion(q);
     let wheels = 0, sink = 0, afloat = 0;
     const floats = SP.floats > 0, top = SEAS.top;
+    // the stick held well forward: the nose is pushed into the water, and the water may have it (data/shallows.js ski.push)
+    const push = smooth(WATER.ski.push[0], WATER.ski.push[1], -c.e);
+    // and it carries only near level, and at speed for this aircraft's own clean stall (data/shallows.js ski.level, ski.stall)
+    // (nor just after a wing has been well in: the water has that side of her)
+    const upright = st.tipDeep > WATER.ski.tip ? 0 : smooth(WATER.ski.level[0], WATER.ski.level[1], _up.set(0, 1, 0).applyQuaternion(q).y), ride = (1 - push) * upright, vs = stallV(M, 0);
     for (let wi = 0; wi < WHEELS.length; wi++) {
         const wh = WHEELS[wi];
         // (a flying boat has the wheels and the tail bumper its hull data gives, and they carry it only when they are down)
@@ -328,7 +336,7 @@ export function physics(dt, c) {
             const h = level - Math.max(_wp.y, gh);
             if (h > 0.004) {
                 const leg = Math.max(0.2, (H || SP.body ? hullHard(H || SP.body) : HARD)[0][1].y - (SP.body ? SP.body.at[wi][1] : wh.p.y));
-                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, leg, wh.nose ? WATER.noseDrag : 1, M, _F, _T);
+                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, wh.nose ? SP.ski * noseSki(h) : SP.ski, leg, wh.nose ? WATER.noseDrag : 1, level - gh > WATER.dig && upright > 0, ride, vs, M, _F, _T);
                 st.wade = Math.max(st.wade, h);
                 wh.drag = drag;
             } else wh.drag = 0;
