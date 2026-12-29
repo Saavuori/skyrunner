@@ -65,6 +65,8 @@ function wetPoints(hard) {
     }
     return P;
 }
+// the points of the airframe now flown (for its shadow on the water: plane/touch.js)
+export const airHard = () => SP.body ? hullHard(SP.body) : HARD;
 // which of the floats' points were in the water last step (the Floats upgrade: data/sea.js FLOATS)
 const WET = [];
 export const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];

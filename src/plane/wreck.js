@@ -257,7 +257,12 @@ function begun(t) {
     C.main = main || B[0]; C.dent = false; W.group.position.set(Math.round(S.p.x), Math.round(S.p.y), Math.round(S.p.z)); W.group.visible = true; W.wait = 0; for (const m of W.meshes) delete m.onReady; place();
     // what flies up as it hits
     const at = _p.set(S.p.x, W2 ? L : wall ? S.p.y : Math.max(g, -20) + 0.3, S.p.z).clone(), ahead = _v.copy(CRASH.dir).multiplyScalar(wall ? -0.12 * V : 0.32 * V).clone(), F = (x, z) => W2 ? L - 0.4 : groundAt(x, z), big = 0.4 + 0.6 * hard;
-    if (W2) {
+    if (W2 && S.why === "Nosed over") {
+        // (gone over in the shallows: water thrown in sheets and drops that fall back, no cloud of it)
+        throwPuffs(N(260 + 180 * hard), at, { kind: STREAK, v: ahead, out: 4 + 7 * hard, up: [2, 7 + 6 * hard], wide: 2.6, size: [0.025, 0.07], grow: [0.01, 0.06], life: [0.6, 1.6], hold: 0.3, fall: 9.8, color: WHITE, alpha: 0.75, ground: F, wind: 0.15 });
+        if (L === 0) seaRing(S.p.x, S.p.z, 0.8, 2.4, 1.5, 0.16);
+        noiseBurst(1.5, 0.35 + 0.35 * hard, 520); noiseBurst(0.5, 0.3 + 0.4 * hard, 150);
+    } else if (W2) {
         throwPuffs(N(70 + 110 * hard), at, { kind: STREAK, v: ahead, out: 4 + 9 * hard, up: [4, 10 + 13 * hard], wide: 2.2, size: [0.03, 0.11], grow: [0.02, 0.14], life: [1.2, 2.6], hold: 0.35, fall: 9.8, color: WHITE, alpha: 0.62, ground: F, wind: 0.2 });
         throwPuffs(N(20 + 34 * hard), at, { v: ahead, out: 3 + 5 * hard, up: [3, 7 + 11 * hard], wide: 2.6, size: [0.9, 1.8], grow: [2.6, 5.2], life: [1.1, 2.6], hold: 0.7, fall: 7.5, color: WHITE, alpha: 0.5, ground: F, wind: 0.5 });
         throwPuffs(N(16), at, { v: ahead.clone().multiplyScalar(0.4), out: 8 + 5 * hard, up: [0.5, 2], wide: 3, size: [0.8, 1.4], grow: [2.4, 4.4], life: [1.8, 3.4], hold: 1.6, fall: 1, color: WHITE, alpha: 0.28, ground: F, wind: 0.6 });
@@ -307,7 +312,7 @@ export function crashFrame(dt, seen, t) {
             if (C.paved) sparks(c, _j.copy(b.v).multiplyScalar(0.7), due(b, "spark", 60 * k * share, dt), flat);
         }
         // into the water and in it: a splash as it goes in, then froth
-        if (b.level !== null && !CRASH.lava) {
+        if (b.level !== null && !CRASH.lava && !(B.length && C.why === "Nosed over")) {
             b.under = b.p.y < b.level + 0.4; const c = _p.set(b.p.x, b.level + 0.1, b.p.z), lv = b.level, F = () => lv - 0.4;
             if (b.under && !was && (T > 0.15 || !CRASH.water)) { const k = clamp(s / 14, 0.2, 1) * Math.min(1, b.size / 2); throwPuffs(Math.round(34 * k * share), c, { kind: STREAK, out: 3, up: [3, 9 * k + 2], wide: b.size * 0.4, size: [0.025, 0.08], grow: [0.02, 0.1], life: [0.9, 1.8], hold: 0.4, fall: 9.8, color: WHITE, alpha: 0.6, ground: F, wind: 0.2 }); if (lv < 3 && b.m > 1) seaRing(b.p.x, b.p.z, 0.6 * k, 2, 0.5, 0.3); }
             if (b.under && b.p.y > lv - 2.5 && T < 14) throwPuffs(due(b, "froth", (s > 2 ? 12 : 2.5) * share * Math.min(1, b.m), dt), c, { out: 0.7, up: [0.1, 0.8], wide: b.size * 0.45, size: [0.3, 0.6], grow: [0.7, 1.5], life: [1, 2.4], hold: 1.5, fall: 0.4, color: WHITE, alpha: 0.3, ground: F, wind: 0.4 });

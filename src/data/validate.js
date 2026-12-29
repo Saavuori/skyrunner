@@ -1073,7 +1073,7 @@ export function validateContent(C = CONTENT) {
     }
     // what the wheels and the floats throw up (plane/touch.js)
     {
-        const { KINDS, THROW, LINES, WADE } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water", "film", "sheet"];
+        const { KINDS, THROW, LINES, WADE } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water"];
         for (const k of K0) if (!KINDS[k]) bad(`touch.KINDS.${k}`, "missing");
         for (const [k, K] of Object.entries(KINDS)) {
             const w = `touch.KINDS.${k}`; if (!K0.includes(k)) bad(w, "is not one plane/touch.js knows");

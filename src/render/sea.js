@@ -7,7 +7,7 @@ import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, f
 import { uniform, uniformArray } from "./uniforms.js";
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
-import { hullWater } from "./waterline.js";
+import { hullWater, wadeWater } from "./waterline.js";
 import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
 import { shelfAt } from "./shelf.js";
 import { SHELF } from "../data/shallows.js";
@@ -187,7 +187,9 @@ export const stirred = Fn(([p]) => {
         for (let k = 0; k < NR; k++) {
             const R = uRings.element(int(k)), pr = p.sub(R.xy), d = length(pr);
             sl.addAssign(pr.div(max(d, 0.01)).mul(sin(d.sub(R.z).mul(2.6)).mul(sstep(3, 0, abs(d.sub(R.z)))).mul(R.w).mul(0.45)));
-            fm.assign(max(fm, R.w.mul(sstep(R.z.mul(0.75), R.z.mul(0.2), d)).mul(0.85)));
+            // (broken into lace, more holes than foam as it fades: a solid disc lay on the water like paper)
+            const lace = sin(p.x.mul(4.3).add(sin(p.y.mul(1.7)).mul(2))).add(sin(p.y.mul(5.1).add(sin(p.x.mul(2.3)).mul(2)))).add(sin(dot(p, vec2(7.9, 6.1)).add(sin(dot(p, vec2(-3.7, 4.9))).mul(1.5)))).div(3);
+            fm.assign(max(fm, R.w.mul(sstep(R.z.mul(0.95), R.z.mul(0.1), d)).mul(sstep(R.w.mul(-0.55).add(0.5), R.w.mul(-0.55).add(0.85), lace)).mul(0.85)));
         }
         fm.assign(max(fm, ln));
     });
@@ -403,8 +405,15 @@ const seaMaterial = ({ displace, waves }) => {
     const col2 = mix(colD, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     // round a floating hull: darker water, and a broken line of foam
     const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));
+    // round wheels standing in it, and the shadow of the aeroplane over them (render/waterline.js wadeWater). The shadow
+    // only where the water is the bed one sees: where it is see-through, the sun's own shadow already falls on the ground
+    const wade = wadeWater(noiseTex).toVar();
+    let colW = col3.mul(wade.w.mul(displace ? clear.mul(0.8).oneMinus() : float(1)).mul(0.5).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
+    colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(wade.w.mul(0.45).oneMinus()), wade.z.mul(0.8));
+    colW = mix(colW, lightHere.mul(vec3(0.7, 0.73, 0.74)), wade.x);
+    const aW = max(mix(a3, 0.5, wade.z), wade.x);
     const f = hazeOf(dist);
-    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(col3, hazeColor(V.negate()), f), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(colW, hazeColor(V.negate()), f), opacityNode: mix(aW, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
     return m;
 };

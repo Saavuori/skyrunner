@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { Fn, If, abs, clamp, dot, float, materialColor, materialRoughness, max, min, mix, positionWorld, step, texture, vec2 } from "three/tsl";
-import { uniform } from "./uniforms.js";
+import { Fn, If, abs, cameraPosition, clamp, dot, float, int, length, materialColor, materialRoughness, max, min, mix, positionWorld, sin, step, texture, vec2, vec4 } from "three/tsl";
+import { uniform, uniformArray } from "./uniforms.js";
 import { WATERLINE as D } from "../data/hull.js";
 import { whenAsset } from "../assets.js";
 
@@ -43,6 +43,58 @@ export const hullWater = (noise, dist) => Fn(() => {
         const lace = ss(0.15, 0.6, fine.mul(0.7).add(0.75).sub(out01)).mul(out01.mul(-0.7).add(1)), way = clamp(uK.z.div(D.foam.close), 0, 1);
         const by = clamp(d.max(0).div(D.patch.r).oneMinus(), 0, 1);
         out.assign(vec2(line.mul(mix(float(1), lace, way)).mul(D.foam.k), by.mul(by).mul(uDark)).mul(uK.x).mul(wets));
+    });
+    return out;
+})();
+// ---------- where a wheeled aeroplane stands in the water ----------
+// Round each wheel or leg that is in it (and along the belly, floating): a thin broken line of foam where water and tyre
+// meet, darker water round that, slow ripples while it stands, and a clearer, tinted patch so that the sunk part is seen
+// through the water's colour. And the aeroplane's shadow, where the sun would lay it through that depth: a few strokes,
+// the fuselage, the wing and the tailplane. All drawn by the water itself (the sea's material and the lakes'), like the
+// hull's line above; set each frame by plane/touch.js.
+export const SPOTS = 5, STROKES = 3;
+// One array for all of it (a fragment shader has only so many buffers): a spot's x, z and the way it is long (cos, sin);
+// then each spot's half length and width (m), how much of it there is and how fast it moves; then how far it reaches under;
+// then the shadow's strokes (from, to), their half widths, and the circle looked at (x, z, radius, the shadow's strength)
+const at = (n, make) => Array.from({ length: n }, make), V4 = () => new THREE.Vector4();
+const spot = at(SPOTS, V4), size = at(SPOTS, () => new THREE.Vector4(0.1, 0.1, 0, 0)), sunk = at(SPOTS, V4), stroke = at(STROKES, V4), thick = V4(), round = V4();
+const uAll = uniformArray([...spot, ...size, ...sunk, ...stroke, thick, round]), uTime = uniform(0);
+const SIZE = SPOTS, SUNK = 2 * SPOTS, STROKE = 3 * SPOTS, THICK = STROKE + STROKES, ROUND = THICK + 1;
+// i: which; len, wid: half sizes (m); k: how much (0: none); v: its speed over the water (m/s); h: how far it reaches under (m)
+export function wadeSpot(i, x, z, fx, fz, len, wid, k, v, h = 0) { spot[i].set(x, z, fx, fz); size[i].set(len, wid, k, v); sunk[i].x = h; }
+// stroke i of the shadow from (ax, az) to (bx, bz), r m to either side; k, the whole shadow's strength
+export function wadeStroke(i, ax, az, bx, bz, r) { stroke[i].set(ax, az, bx, bz); thick.setComponent(i, r); }
+// round: what is looked at at all, a circle (x, z, its radius; 0: nothing)
+export function wadeRound(x, z, r, k, t) { round.set(x, z, r, k); uTime.value = t % 1000; }
+export const wadeNow = () => ({ spots: size.filter(s => s.z > 0).length, round: round.z, shadow: round.w, at: spot.map((s, i) => [s.x, s.y, size[i].x, size[i].y, size[i].z]) });
+// at a point of the water's surface: (foam, dark, the clear patch, the shadow), each 0 to 1
+export const wadeWater = noise => Fn(() => {
+    const out = vec4(0).toVar(), uRound = uAll.element(int(ROUND)), uThick = uAll.element(int(THICK));
+    If(uRound.z.greaterThan(0.01).and(length(positionWorld.xz.sub(uRound.xy)).lessThan(uRound.z)), () => {
+        const p = positionWorld.xz, grain = texture(noise, p.div(0.9).add(uTime.mul(0.05))).level(0).r, fine = texture(noise, p.div(0.31).sub(uTime.mul(0.09))).level(0).g;
+        let foam = float(0), dark = float(0), clear = float(0);
+        for (let i = 0; i < SPOTS; i++) {
+            const A = uAll.element(int(i)), B = uAll.element(int(SIZE + i)), d = p.sub(A.xy), a = d.x.mul(A.z).add(d.y.mul(A.w)), b = d.y.mul(A.z).sub(d.x.mul(A.w));
+            // (how far outside its outline, in metres, near enough)
+            const e = length(vec2(a.div(B.x), b.div(B.y))).sub(1).mul(B.y.add(B.x).mul(0.5)), k = B.z, fast = clamp(B.w.div(6), 0, 1);
+            const line = ss(fast.mul(0.12).add(0.08), 0.0, abs(e.sub(0.03))).mul(ss(0.25, 0.62, grain.mul(0.55).add(fine.mul(0.45)).add(fast.mul(0.1))));
+            const ripple = max(sin(e.mul(19).sub(uTime.mul(5.5)).add(grain.mul(3))), 0).pow(6).mul(ss(1.3, 0.15, e)).mul(ss(0.05, 0.18, e)).mul(fast.oneMinus().mul(0.45));
+            foam = max(foam, max(line, ripple).mul(k));
+            dark = max(dark, ss(0.5, 0.06, e).mul(ss(-0.05, 0.08, e)).mul(k));
+            // (the sunk part is seen where the eye's ray, going on under the surface, meets it: not where it stands)
+            const H = uAll.element(int(SUNK + i)).x, on = p.sub(cameraPosition.xz).div(max(cameraPosition.y.sub(positionWorld.y), 0.3));
+            for (const t of [0.2, 0.5, 0.85]) {
+                const q = d.add(on.mul(H.mul(t))), qa = q.x.mul(A.z).add(q.y.mul(A.w)), qb = q.y.mul(A.z).sub(q.x.mul(A.w));
+                clear = max(clear, ss(0.07, -0.02, length(vec2(qa.div(B.x), qb.div(B.y))).sub(1).mul(B.y.add(B.x).mul(0.5))).mul(k));
+            }
+        }
+        let shade = float(0);
+        for (let i = 0; i < STROKES; i++) {
+            const S = uAll.element(int(STROKE + i)), r = i === 0 ? uThick.x : i === 1 ? uThick.y : uThick.z, ab = S.zw.sub(S.xy), pa = p.sub(S.xy), t = clamp(dot(pa, ab).div(max(dot(ab, ab), 1e-4)), 0, 1);
+            const off = length(pa.sub(ab.mul(t))).add(grain.sub(0.5).mul(0.22));
+            shade = max(shade, ss(r.add(0.12), r.sub(0.12), off));
+        }
+        out.assign(vec4(foam, dark, clear, shade.mul(uRound.w)));
     });
     return out;
 })();
