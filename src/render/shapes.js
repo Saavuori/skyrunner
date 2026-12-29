@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { bool, float, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
-import { tier } from "./tier.js";
 
 // ---------- leaves: their shapes first, then the light on what shows ----------
 // A leaf's pixel is lit by a long shader (four shadow maps, the sky's light, the haze), and in WebGPU one that is cut away runs it to the
@@ -9,7 +8,7 @@ import { tier } from "./tier.js";
 // no colour, by a shader of a few lines; then its light, only where the depth is exactly the one written. The picture is the same.
 // docs/SPEED_AND_QUALITY.md
 export const SHAPES = { on: true, list: [] };   // (off: as one, for the tests to compare)
-export const shapesOn = () => SHAPES.on && tier() !== "low";
+export const shapesOn = () => SHAPES.on;
 const FIELDS = ["_indirectTexture", "_mergedDrawStarts", "_mergedDrawCounts", "_mergedDrawInstanceCounts", "_mergedDrawCount", "_multiDrawCount", "_multiDrawBytesPerElement", "_visibilityChanged", "_matricesTexture", "_colorsTexture", "_previousMatricesTexture"];
 // (a value of the shapes' own: three.js gives shaders that read the same shared values one buffer, and a shadow map drawn in the middle of
 // the view would leave its own camera in it)

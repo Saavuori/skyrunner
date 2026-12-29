@@ -567,7 +567,7 @@ function warm() {
 }
 export function epicFrame(cam, t, dt, quiet = false) {
     unshow();
-    quiet = quiet && tier() !== "low"; const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
+    const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) return;
     // (added up over the islands in range: more than one can be)
