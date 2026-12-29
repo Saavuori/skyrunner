@@ -258,7 +258,7 @@ const seaMaterial = ({ displace, waves }) => {
     const pAbs = p.add(S.uOrigin), rk = rockAt(pAbs), calm = mix(float(ROCK.least), float(1), smoothstep(0, ROCK.calm, rk.d)).toVar();
     const lee = clamp(dot(rk.out, S.uWind), 0, 1), still = mix(float(0.3), float(1), max(smoothstep(0, 9, rk.d), sstep(34, 8, rk.d).mul(lee).oneMinus())).toVar();
     // (and over a warm island's floor the sea is glass: nothing of its own colour, only what it mirrors, glints and breaks into)
-    const GL = glassAt(pAbs), glass = GL.g.toVar();
+    const GL = glassAt(pAbs), glass = GL.g.mul(sstep(6, 7.9, depth).mul(GL.deep).mul(onMap).oneMinus()).toVar();
     const wv = waveNodes(p, waves, displace ? len => wOf(len).mul(seen) : wOf, L.kw.mul(calm), L.ks.mul(calm));
     // the breakers: their face's slope, down the bottom's
     const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
@@ -338,12 +338,13 @@ const seaMaterial = ({ displace, waves }) => {
         // its colour is what clear water makes of it, by the same rule as over a floor that is really there)
         const bed = mix(mix(mix(V3(FLOOR.patch), V3(FLOOR.sand), sand), V3(FLOOR.coral[1]), coral.mul(0.85)), V3(FLOOR.rubble), flat.mul(mix(0.45, 0.8, n3)));
         const sunk = mix(mix(float(6.5), float(1.6), sand), float(1.3), flat).sub(coral.mul(1.5));
-        body = mix(deep, clearColour(bed, sunk, lightHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(0.94));
+        // (none of it round an island whose floor is really there: off a black beach no pale sand is painted)
+        body = mix(deep, clearColour(bed, sunk, lightHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(GL.g.oneMinus()).mul(0.94));
         // the swell on the reef: broken lines of white that run in over the edge, and lace behind them; none in the passes nor in the lee
         const out = t.sub(1).mul(G.width).add(n3.sub(0.5).mul(14)), wideAt = dist.mul(0.0012), ph = fract(out.div(30).add(S.uFxT.mul(0.13)).add(n1.mul(3)));
         const line1 = max(sstep(0.72, 0.96, ph), sstep(0.55, 0, ph).mul(0.5)).mul(sstep(wideAt.add(26), 8, out)).mul(sstep(-34, -8, out.add(wideAt)));
         const lace1 = sstep(wideAt.add(13), 0, abs(out.add(4))).mul(0.55);
-        reefFoam = max(line1, lace1).mul(smoothstep(0.32, 0.6, n3.mul(0.45).add(n2.mul(0.35)).add(texture(noiseTex, p.div(9.7)).g.mul(0.2)))).mul(G.reef).mul(G.expo).mul(G.on).mul(clamp(S.uHs.mul(0.9).add(0.25), 0, 1)).mul(glass.oneMinus());
+        reefFoam = max(line1, lace1).mul(smoothstep(0.32, 0.6, n3.mul(0.45).add(n2.mul(0.35)).add(texture(noiseTex, p.div(9.7)).g.mul(0.2)))).mul(G.reef).mul(G.expo).mul(G.on).mul(clamp(S.uHs.mul(0.9).add(0.25), 0, 1)).mul(GL.g.oneMinus());
     }
     // The wading strip: the sand seen through clear water, only where an aeroplane could stand on it. Round a home island by
     // the wading shelf (world/shelf.js, the numbers the wheels stand on; it thins out along the coast where the shelf

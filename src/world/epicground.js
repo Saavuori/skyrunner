@@ -211,7 +211,7 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
                 const sd = mix(s1.d.xy, s2.d.xy, big2).mul(2).sub(1); bump.assign(mix(bump, vec3(sd.x, 0, sd.y.negate()).mul(4), silt));
             });
             // (the sea's floor: where the water is clear (warm seas) it is seen, and is what it is: render/clearwater.js)
-            if (U.warm) { const under = smoothstep(0.05, -0.45, y), F = floorPaint(U.reef, Q, max(y.negate(), 0), W); albedo.assign(mix(albedo, F.albedo, under)); bump.assign(mix(bump, F.bump, under)); }
+            if (U.warm) { const under = smoothstep(0.05, -0.45, y), F = floorPaint(U.reef, Q, max(y.negate(), 0), W, false, U.bed); albedo.assign(mix(albedo, F.albedo, under)); bump.assign(mix(bump, F.bump, under)); }
             else albedo.assign(mix(albedo, mix(C3("#7fc2b4"), C3("#25627a"), smoothstep(-1, -9, y)), smoothstep(-0.2, -1.4, y)));
             bump.mulAssign(max(sand, smoothstep(0.25, 0.8, mixA.y)).mul(0.85).oneMinus());
             rough.assign(mix(rough, 0.5, max(mixA.y.mul(0.8), sand.mul(smoothstep(0.75, 0.1, y)))));
