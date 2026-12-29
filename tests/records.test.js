@@ -15,11 +15,14 @@ async function pure(check) {
     const fly = parts => {
         const rec = R.makeRecorder(), out = []; let y = 0;
         for (const [secs, o] of parts) for (let i = 0; i < Math.round(secs / dt); i++) { y += (o.climb || 0) * dt; out.push(...rec.update({ dt, v: 30, wheels: 0, wet: false, height: 100, runway: false, upright: true, y, floating: false, ...o })); }
-        return Object.fromEntries(out.map(r => [r.id, r.score]));
+        const best = {}; for (const r of out) best[r.id] = Math.max(best[r.id] || 0, r.score); return best;
     };
     {
         const low = fly([[2, {}], [20, { height: 4 }], [2, {}]]), short = fly([[5, { height: 4 }], [1, {}]]), runway = fly([[10, { height: 4, runway: true }], [1, {}]]), across = fly([[10, { height: 4 }], [3, { height: 4, runway: true }], [10, { height: 4 }], [1, {}]]), slow = fly([[20, { height: 4, v: 10 }], [1, {}]]);
         check("low flying counts the metres under the height, not over a runway, not slower than flying speed", low.low === 600 && !short.low && !runway.low && across.low === 600 && !slow.low, JSON.stringify({ low, short, runway, across, slow }));
+        // at 30 m/s: 6 m up is under the first ceiling and the second, over the third (3 km) once its grace is out
+        const six = fly([[200, { height: 6 }], [1, {}]]), eight = fly([[200, { height: 8 }], [1, {}]]), four = fly([[250, { height: 4 }], [1, {}]]), dip = fly([[34, { height: 8 }], [100, { height: 4 }], [1, {}]]);
+        check("the low flyer's ceiling comes down as the flight goes, with two seconds' grace at each step", six.low === 3060 && eight.low === 1060 && four.low === 6060 && dip.low > 3000, JSON.stringify({ six, eight, four, dip }));
     }
     {
         const ground = { wheels: 3, height: 0 }, stand = [1, { ...ground, v: 0 }];
@@ -56,6 +59,16 @@ async function inGame(browser, at, check, openGame) {
         return out;
     });
     check("developer mode records nothing; the switch hides the counting line and the record still counts; a new best is cheered", rules && rules.dev === null && rules.quiet > 0 && rules.hidden && rules.best === rules.better && /New record/.test(rules.said), why || JSON.stringify(rules));
+    // the name: asked on the pause card after a record, never in the air
+    const named = why ? null : await p.evaluate(() => {
+        const s = window.__sky, out = {};
+        localStorage.removeItem("skyrunner-v2-board"); window.RECORD_FLIGHTS.takeoff("bram"); RC.frames(20); out.flying = !document.querySelector("#pPause .chname") && !document.querySelector("#hud .chname");
+        document.getElementById("pause").click(); RC.frames(3); const f = document.querySelector("#pPause .chname"); out.asked = !!f;
+        if (f) { f.querySelector("input").value = "Sam"; f.querySelector("button").click(); RC.frames(3); }
+        out.name = s.challenges.board.best("takeoff", "runner").name; out.gone = !document.querySelector("#pPause .chname");
+        return out;
+    });
+    check("the name is asked on the pause card after the first record, never in the air, and the record takes it", named && named.flying && named.asked && named.name === "Sam" && named.gone, why || JSON.stringify(named));
     check("no page errors with the records counting", !errs.length, errs.join(" | ") || "none");
     await ctx.close();
 }

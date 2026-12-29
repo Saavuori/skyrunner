@@ -28,12 +28,12 @@ Each gives up to 1000 points, with bronze, silver and gold. **Try again** takes 
 
 Four records count by themselves whenever you fly, in any aircraft, anywhere. There is nothing to start: when something worth counting begins, one quiet line counts along, and a new best is cheered.
 
-- **Low flyer.** The longest way flown under 10 m over land or water, at flying speed. Over a runway does not count.
+- **Low flyer.** The longest way flown low over land or water, at flying speed: under 10 m for the first kilometre, under 7 m up to the third, under 5 m up to the sixth and under 3 m after that. The line says how low you must stay now. Over a runway does not count.
 - **Shortest landing.** From the first touch to standing still, upright, on land.
 - **Shortest take-off.** From where the wheels start rolling to where they leave the ground. Holding the brakes while the engine comes up helps.
 - **Water skier.** The longest way with the wheels on the water, flying away or stopping the right way up afterwards.
 
-They are on the same scoreboard as the challenges, with computer pilots to beat; landings and take-offs are kept by aircraft. The counting line can be switched off in Settings (the records still count). Nothing counts in developer mode.
+Your name is asked on the pause card after your first one. They are on the same scoreboard as the challenges, with computer pilots to beat; landings and take-offs are kept by aircraft. The counting line can be switched off in Settings (the records still count). Nothing counts in developer mode.
 
 ## The aircraft
 

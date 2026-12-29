@@ -113,7 +113,7 @@ export function showCard(face = "result") {
     }
     focus(ask ? ask.querySelector("input") : again);
 }
-function nameField(label, value, done) {
+export function nameField(label, value, done) {
     const form = el("form", "chname"), input = el("input"), lab = el("label", "", label);
     input.maxLength = NAME_MAX; input.value = value; input.autocomplete = "nickname"; input.id = "chName"; lab.htmlFor = "chName";
     const ok = el("button", "alt", "Save"); ok.type = "submit";

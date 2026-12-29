@@ -11,7 +11,8 @@ import { board } from "./run.js";
 import { WHEELS, freshLevel, st, wheelAt } from "./flight/physics.js";
 import { WETS } from "./flight/ditch.js";
 import { groundAt } from "./world/jobs.js";
-import { flash, runwayUnder } from "./game.js";
+import { flash, runwayUnder, state } from "./game.js";
+import { nameField } from "./ui/challenges.js";
 import { chime } from "./audio.js";
 
 const rec = makeRecorder();
@@ -63,8 +64,15 @@ function line(text) {
     e.textContent = text || "";
 }
 let wait = 0;
+// the name, asked with the first record as the challenges ask it: on the pause card or the one a landing opens, never in the air
+function ask() {
+    const panel = state === "paused" && ["pPause", "pFly"].map($).find(p => p.classList.contains("on"));
+    if (!panel || panel.querySelector(".chname") || board.name || !board.unnamed) return;
+    panel.querySelector(".card").appendChild(nameField("Your name for the records", "", () => panel.querySelector(".chname").remove()));
+}
 export function recordLine(dt, on) {
     if (cheer) say();
+    ask();
     if ((wait -= dt) > 0) return;
     wait = 0.2;
     // (never when the aircraft is in trouble, and not with the switch off: the records count all the same)
@@ -76,9 +84,10 @@ export function recordLine(dt, on) {
         // (a short landing or take-off is worth saying while it may still beat the best; a long one is not)
         const worth = r.low ? c.value < bar && c.value > 5 : c.value >= bar * SHOW && c.value >= r.least * SHOW;
         const share = r.low ? 1 - c.value / bar : c.value / bar;
-        if (worth && (!top || share > top.share)) top = { r, value: c.value, best, share };
+        if (worth && (!top || share > top.share)) top = { r, value: c.value, under: c.under, best, share };
     }
-    line(top && `${top.r.short}: ${Math.round(top.value).toLocaleString("en-US")} ${top.r.unit}${top.best ? `, best ${top.best.score.toLocaleString("en-US")}` : ""}`);
+    // (the low flyer says its ceiling instead of the best: that is what has to be watched)
+    line(top && `${top.r.short}: ${Math.round(top.value).toLocaleString("en-US")} ${top.r.unit}${top.under ? `, stay under ${top.under} m` : top.best ? `, best ${top.best.score.toLocaleString("en-US")}` : ""}`);
 }
 // the game's own shortest take-off, carried over to the board once
 export function carryOver() {

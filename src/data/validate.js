@@ -1173,7 +1173,8 @@ export function validateContent(C = CONTENT) {
             } else bad(`${w}.kind`, "is not a kind of challenge");
         }
         const R = C.records.RECORDS; unique("records", [...list, ...R].map(c => c.id));
-        for (const r of R) { str(`records.${r.id}.name`, r.name); int(`records.${r.id}.v`, r.v, 1); num(`records.${r.id}.least`, r.least, 1, 1e6); if (r.unit !== "m" && r.unit !== "s") bad(`records.${r.id}.unit`, "must be m or s"); }
+        for (const r of R) { str(`records.${r.id}.name`, r.name); int(`records.${r.id}.v`, r.v, 1); num(`records.${r.id}.least`, r.least, 1, 1e6);
+            if (Array.isArray(r.under) && r.under.some((q, i) => !(q[1] > 0 && (i ? q[0] > r.under[i - 1][0] && q[1] < r.under[i - 1][1] : q[0] === 0)))) bad(`records.${r.id}.under`, "from 0 m, each ceiling lower and further on"); if (r.unit !== "m" && r.unit !== "s") bad(`records.${r.id}.unit`, "must be m or s"); }
         for (const [t, L] of Object.entries(C.rivals.RIVALS)) {
             const c = list.find(q => q.id === t);
             if (!c && !R.some(q => q.id === t)) bad(`rivals.${t}`, "is not a table");

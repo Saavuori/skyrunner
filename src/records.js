@@ -13,11 +13,11 @@ import { RECORDS, record } from "./data/records.js";
 const GONE = 1.5;   // how long off the ground (s) before it has left it, and longer than any bounce
 export function makeRecorder(only = RECORDS.map(r => r.id)) {
     const R = Object.fromEntries(only.map(id => [id, record(id)]));
-    let low = 0, roll = null, land = null, ski = null, air = 0, down = 0, last = null;
+    let low = 0, step = 0, dropped = 0, roll = null, land = null, ski = null, air = 0, down = 0, last = null;
     const api = {
         // (the tests fly by hand in the steps through this: tests/record-pilots.js)
         pilot: null,
-        reset() { low = 0; roll = land = ski = null; air = 0; down = 0; last = null; },
+        reset() { low = 0; step = 0; dropped = 0; roll = land = ski = null; air = 0; down = 0; last = null; },
         update(s) {
             const out = [], done = (id, score) => { const r = R[id]; if (r && (r.low ? score <= r.least && score > 0 : score >= r.least)) out.push({ id, score: Math.round(score) }); };
             const d = s.v * s.dt, wasAir = air;
@@ -26,10 +26,13 @@ export function makeRecorder(only = RECORDS.map(r => r.id)) {
             down = s.wheels > 0 && !s.wet ? down + s.dt : 0;
             // ---- low flying
             if (R.low) {
-                const is = !touching && !s.runway && s.height < R.low.under && s.v > R.low.speed && s.upright;
-                // (held over the runway: not counted, but not the end of it either)
-                if (is) low += d;
-                else if (!(s.runway && !touching && s.height < R.low.under && s.v > R.low.speed)) { done("low", low); low = 0; }
+                const U = R.low.under;
+                while (step + 1 < U.length && low >= U[step + 1][0]) { step++; dropped = R.low.grace; }
+                const top = dropped > 0 ? U[step - 1][1] : U[step][1], there = !touching && s.height < top && s.v > R.low.speed && s.upright;
+                dropped = Math.max(0, dropped - s.dt);
+                // (held over a runway: not counted, but not the end of it either)
+                if (there) { if (!s.runway) low += d; }
+                else { done("low", low); low = 0; step = 0; dropped = 0; }
             }
             // ---- the take-off run: from where the wheels start to roll to where they leave the ground for good
             if (roll) {
@@ -62,7 +65,7 @@ export function makeRecorder(only = RECORDS.map(r => r.id)) {
         },
         live() {
             const out = [];
-            if (low > 0) out.push({ id: "low", value: low });
+            if (low > 0) out.push({ id: "low", value: low, under: R.low.under[step][1] });
             if (roll && roll.run > 0) out.push({ id: "takeoff", value: roll.run });
             if (land) out.push({ id: "landing", value: land.run });
             if (ski) out.push({ id: "ski", value: ski.run });

@@ -7,8 +7,10 @@
 export const VERSION = 1;
 
 export const RECORDS = [
-    // the longest way flown without the wheels rising more than `under` m over land or water, at more than `speed` m/s
-    { id: "low", v: 1, name: "Low flyer", short: "Low", tag: "Stay under 10 m.", unit: "m", low: false, craft: false, least: 200, under: 10, speed: 18 },
+    // the longest way flown with the wheels under a ceiling over land or water, at more than `speed` m/s. The ceiling comes
+    // down as the flight goes on, so that it ends by skill and not by patience: `under` is [from how many metres, the ceiling
+    // (m)], and for `grace` s after a step down the one before still holds
+    { id: "low", v: 1, name: "Low flyer", short: "Low", tag: "Stay under 10 m. The ceiling comes down as you go.", unit: "m", low: false, craft: false, least: 200, under: [[0, 10], [1000, 7], [3000, 5], [6000, 3]], grace: 2, speed: 18 },
     // from the first touch to standing still, upright, on land
     { id: "landing", v: 1, name: "Shortest landing", short: "Landing", tag: "From touch to standstill.", unit: "m", low: true, craft: true, least: 600, still: 1, bounce: 2 },
     // from where the wheels start rolling to where they leave the ground

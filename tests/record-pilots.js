@@ -25,10 +25,11 @@ window.RECORD_FLIGHTS = (() => {
     const run = (pilot, secs, until) => { s.recorder.pilot = pilot; const hz = window.RC_HZ || 60; for (let i = 0; i < secs * hz && s.state === "fly" && !(until && until()); i++) s.tick(1 / hz); s.recorder.pilot = null; };
     const took = id => { const e = s.challenges.board.read(id).filter(q => !q.cpu); return e.length ? e[0].score : null; };
     return {
-        // low over the sea for so long, then up and away
+        // low over the sea, the height wandering as a hand's would: it ends when a swing meets the ceiling that has come down
+        // (the first of them climbs away early)
         low(skill) {
-            const far = { pip: 330, tansy: 850, bram: 1700, ottilie: 3100 }[skill], M = {}; atSea(6, 36); const x0 = st.pos.x;
-            run((t, st, ctl) => { level(ctl); hold(M, ctl, st.pos.x - x0 < far ? 4 : 30, 36); }, 200, () => st.pos.y > 20);
+            const K = { pip: { h: 5, amp: 0, far: 380 }, tansy: { h: 5.1, amp: 2.2, wave: 700, far: 1e5 }, bram: { h: 3.4, amp: 1.5, far: 1e5 }, ottilie: { h: 2.3, amp: 0.8, far: 1e5 } }[skill], M = {}; atSea(1.55 + K.h, 36); const x0 = st.pos.x; let up = false;
+            run((t, st, ctl) => { level(ctl); up ||= st.pos.x - x0 > K.far; hold(M, ctl, up ? 30 : K.h + K.amp * Math.sin((st.pos.x - x0) / (K.wave || 260)), 36); }, 320, () => st.pos.y > 20 || took("low") !== null);
             return took("low");
         },
         // the take-off: how much throttle, whether the brakes hold till it is all there, and when and how hard the nose comes up
