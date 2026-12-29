@@ -2157,13 +2157,41 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         press(9); run(2); press(9, false); run(2); out.paused = s.state;
         press(9); run(2); press(9, false); run(2); out.resumed = s.state;
         s.st.thr = 0.5; press(6); run(120); out.down = s.st.thr; press(6, false);
+        // A: the wheel brakes for as long as it is held; in the pause menu it presses nothing, and leaves no brake behind
+        s.auto.on = true; s.respawn(); run(30); s.st.thr = 0.5; press(0); run(10); out.brake = s.st.brake; press(0, false); run(10); out.off = !s.st.brake;
+        press(0); run(2); press(9); run(2); press(9, false); run(2); out.menu = s.state; press(0, false); run(2); out.stillMenu = s.state; press(9); run(2); press(9, false); run(10); out.after = !s.st.brake && s.state === "fly";
+        // A on Resume, marked with the d-pad: it presses the button, and held on into the flight it is no brake until pressed again
+        s.auto.pedal = false; press(9); run(2); press(9, false); run(2); document.getElementById("bResume").focus(); press(0); run(20); out.byA = s.state === "fly" && !s.st.brake; press(0, false); run(2); press(0); run(10); out.again = s.st.brake; press(0, false); run(2);
+        s.st.thr = 0; s.auto.on = false; s.autoReset();
         Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [] });
         run(2); out.gone = !s.pad.connected;
         s.save.profile = "arcade"; s.setCam("chase", true); s.respawn();
         return out;
     });
-    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.down === 0 && gp.gone,
-        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT closes the throttle: ${gp.down}`);
+    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.down === 0 && gp.brake && gp.off && gp.menu === "paused" && gp.stillMenu === "paused" && gp.after && gp.byA && gp.again && gp.gone,
+        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT closes the throttle: ${gp.down}; A brakes ${gp.brake}, let go ${gp.off}, nothing left on after the menu ${gp.after}; A on Resume resumes without braking ${gp.byA}, then brakes ${gp.again}`);
+    // Space is the brake in flight and nothing anywhere else: it presses no button that has the focus, in flight or in a menu,
+    // and a text field keeps it
+    await page.evaluate(() => { const s = window.__sky; s.auto.on = true; s.respawn(); s.setCam("chase", true); window.__spN = 0; window.__spT = performance.now(); window.__spRun = k => { for (let i = 0; i < k; i++) window.__raf(window.__spT + ++window.__spN * 1000 / 60); }; window.__spRun(30); s.st.thr = 0.5; window.__spRun(5); });
+    const sp = {};
+    for (const [id, k] of [["bCam", "cam"], ["strip", "strip"]]) {
+        await page.evaluate(id => document.getElementById(id).focus(), id);
+        const was = await page.evaluate(() => [window.__sky.cam.mode, document.body.classList.contains("hudmore")]);
+        await page.keyboard.down("Space"); await page.evaluate(() => window.__spRun(5)); sp[k + "Brake"] = await page.evaluate(() => window.__sky.st.brake);
+        await page.keyboard.up("Space"); await page.evaluate(() => window.__spRun(5));
+        sp[k] = await page.evaluate(was => window.__sky.cam.mode === was[0] && document.body.classList.contains("hudmore") === was[1] && !window.__sky.st.brake, was);
+    }
+    await page.keyboard.press("p"); await page.evaluate(() => window.__spRun(2));
+    await page.evaluate(() => [...document.querySelectorAll(".panel.on button")][0].focus());
+    await page.keyboard.press("Space"); await page.evaluate(() => window.__spRun(5));
+    sp.menu = await page.evaluate(() => window.__sky.state === "paused" && !window.__sky.st.brake);
+    Object.assign(sp, await page.evaluate(() => {
+        const i = document.createElement("input"); document.body.appendChild(i);
+        const e = new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true, cancelable: true }); i.dispatchEvent(e); i.remove();
+        const s = window.__sky, out = { text: !e.defaultPrevented && !s.keys.Space };
+        s.auto.on = false; s.respawn(); return out;
+    }));
+    check("Space brakes in flight and presses nothing", Object.values(sp).every(Boolean), JSON.stringify(sp));
 
     // vibration: a buzz at touchdown (a stubbed navigator.vibrate), none when the setting is off
     const hp = await page.evaluate(() => {
@@ -3070,8 +3098,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                     if (q.left < 0 || q.top < 0 || q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5) outside.push(id);
                 }
                 out.small = small; out.outside = outside;
+                // the brake button: on the wheels a round target of 60 px or more clear of the throttle and the yaw bar, on for as
+                // long as it is held; gone up high; placed by the touch layout like the others
+                const bb = $("bBrake"), box = () => bb.getBoundingClientRect(), over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+                const press = t => bb.dispatchEvent(new PointerEvent(t, { pointerId: 9, bubbles: true, cancelable: true }));
+                const q = box(); out.brake = { shown: shown(bb), w: q.width, h: q.height, clear: !over(q, $("thr").getBoundingClientRect()) && !over(q, $("rud").getBoundingClientRect()), in: q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight };
+                st.thr = 0.5; for (let i = 0; i < 10; i++) frame(); press("pointerdown"); for (let i = 0; i < 10; i++) frame(); out.brake.on = st.brake; press("pointerup"); for (let i = 0; i < 10; i++) frame(); out.brake.off = !st.brake;
+                st.pos.y += 200; st.airT = 10; st.wheels = 0; st.parked = false; for (let i = 0; i < 8; i++) frame(); out.brake.high = !shown(bb);
+                const k0 = `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${sv.hand === "left" ? "left" : "right"}`, was = JSON.stringify(sv.input.layout || {});
+                s.respawn(); for (let i = 0; i < 10; i++) frame(); const at = box().left; sv.input.layout = { [k0]: { bBrake: { dx: 0.05, dy: 0, s: 1 } } }; s.applyLayout(); out.brake.moved = Math.round(box().left - at) === Math.round(0.05 * innerWidth);
+                sv.input.layout = JSON.parse(was); s.applyLayout(); s.respawn(); for (let i = 0; i < 10; i++) frame();
                 // Arcade: a throttle, the yaw bar and the stick, no flaps or brakes anywhere; Pilot adds the trim
-                out.arcade = !$("bFlap") && !$("bBrake") && shown($("rud")) && !shown($("btns")) && !!$("brklab");
+                out.arcade = !$("bFlap") && shown($("rud")) && !shown($("btns")) && !!$("brklab");
                 const prof = sv.profile; sv.profile = "pilot"; document.body.classList.add("manual");
                 out.pilot = ["rud", "bTrimUp", "bTrimDn"].every(id => { const q = $(id).getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.left >= 0 && q.bottom <= innerHeight; });
                 const key = `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${sv.hand === "left" ? "left" : "right"}`, keep = JSON.stringify(sv.input.layout || {});
@@ -3092,6 +3130,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 out.cue.after = shown($("cue"));
                 return out;
             });
+            { const b = ui.brake; check("the phone's brake button is there on the ground, held to brake, and clear of the other controls", b.shown && b.w >= 60 && b.h >= 60 && b.clear && b.in && b.on && b.off && b.high && b.moved, JSON.stringify(b)); }
             check("discoveries survive a reload", ph.kept === "2,1,0", `after a reload Gull Rock is charted, the first easy island sighted, Palmera unknown: ${ph.kept}`);
             check("the map works by touch on a phone", Math.abs(ph.pan.dx - 120) <= 2 && Math.abs(ph.pan.dz - 80) <= 2 && !ph.pan.sel && Math.abs(ph.pinch - 2.5) < 0.05 && ph.tap.sel === "home.island.01" && ph.tap.sheet && ph.tap.bottom <= 844 && ph.tap.top > 844 * 0.4 && ph.tap.width === 390
                 && ph.small.length === 0 && ph.outside.length === 0 && land.open && land.width < 844 * 0.5 && land.right <= 844 && !land.overlap && merr.length === 0,
@@ -4175,7 +4214,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const addr = `http://localhost:${srv.address().port}/index.html`, no = await openGame(dp, addr);
         if (no) check("a game opened on the dinosaur island asks for its trees", false, no);
         else {
-            await dp.evaluate(async () => { await __sky.ready; const o = document.querySelector('#pMenu optgroup[label="Big islands"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); });
+            await dp.evaluate(async () => { await __sky.ready; document.querySelector("#pMenu [data-unfold]").click(); document.querySelector("#pMenu .srow").click(); });
             await dp.goto("about:blank"); const again = await openGame(dp, addr);
             const da = again ? { again } : await dp.evaluate(async () => { const s = __sky; await s.ready; const t0 = performance.now(); for (let i = 0; i < 3; i++) window.__raf(t0 + i * 16); const c = s.sceneryState(); return { at: s.save.at, asked: c.pending + c.failed.length, far: s.epic.EL.views.has("blank") }; });
             check("a game opened on the dinosaur island asks for its trees", /^epic\.blank/.test(da.at) && da.far && da.asked > 20 && nerr.length === 0, `${JSON.stringify(da)}${nerr.length ? "; errors: " + nerr.join(" | ") : ""}`);

@@ -78,7 +78,7 @@ body.hudmore #more{display:flex}
 body.learn .lab{display:block}
 body.editing .lab{display:none!important}
 /* a mouse and keyboard, until the screen is touched (ui/input.js): the stick's ring shows only while dragged, the yaw bar not at all */
-body.mouse:not(.editing) #ring:not(.live){opacity:0}body.mouse:not(.editing) #rud{visibility:hidden}body.mouse:not(.editing) .lab{display:none}
+body.mouse:not(.editing) #ring:not(.live){opacity:0}body.mouse:not(.editing) #rud,body.mouse:not(.editing) #bBrake{visibility:hidden}body.mouse:not(.editing) .lab{display:none}
 #pad{position:fixed;right:0;bottom:0;width:50%;height:48%;pointer-events:auto;touch-action:none}
 body.swap #pad{right:auto;left:0}
 #ring{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:radial-gradient(rgba(9,27,44,.18),rgba(9,27,44,0) 70%);opacity:.55;transition:opacity .25s;pointer-events:none}
@@ -89,6 +89,9 @@ body.swap #pad{right:auto;left:0}
 body.swap #left{left:auto;right:max(14px,env(safe-area-inset-right))}
 #lrow{display:flex;gap:12px;align-items:stretch}
 body.swap #lrow{flex-direction:row-reverse}
+#bBrake{position:relative;align-self:flex-end;flex:none;width:64px;height:64px;padding:0;border-radius:50%;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 13px/1 Barlow,sans-serif;text-shadow:var(--sh);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;visibility:hidden}
+#bBrake.on,body.editing #bBrake{visibility:visible}
+#bBrake.act{background:rgba(255,122,77,.75)}
 #thr{position:relative;width:50px;height:clamp(124px,40vh,200px);border-radius:25px;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
 #thr .lab{top:auto;bottom:6px;margin:0}
 #thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(255,201,53,.95),rgba(233,144,42,.85))}
@@ -301,11 +304,11 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 body.editing #ledit{display:flex}
 body.editing #top,body.editing #corner,body.editing #amapw,body.editing #sinkm{visibility:hidden}
 .lh,.ltag{display:none}
-body.editing #thr,body.editing #btns,body.editing #rud,body.editing #pad{outline:2px dashed var(--gold);outline-offset:3px;pointer-events:auto;touch-action:none;cursor:move}
+body.editing #thr,body.editing #btns,body.editing #rud,body.editing #bBrake,body.editing #pad{outline:2px dashed var(--gold);outline-offset:3px;pointer-events:auto;touch-action:none;cursor:move}
 body.editing #pad{background:rgba(255,201,53,.08)}
 body.editing #btns{position:relative}
 body.editing .lh{display:block;position:absolute;right:-12px;top:-12px;width:28px;height:28px;border-radius:50%;background:var(--gold);border:3px solid var(--navy);z-index:3;cursor:nesw-resize}
-body.editing.swap #thr .lh,body.editing.swap #btns .lh,body.editing.swap #rud .lh{right:auto;left:-12px;cursor:nwse-resize}
+body.editing.swap #thr .lh,body.editing.swap #btns .lh,body.editing.swap #rud .lh,body.editing.swap #bBrake .lh{right:auto;left:-12px;cursor:nwse-resize}
 body.editing #pad .lh{top:auto;bottom:6px;right:6px;cursor:nwse-resize}
 body.editing #thr .lh{right:2px;top:2px}
 body.editing.swap #thr .lh{left:2px}
@@ -468,6 +471,40 @@ button.confirm{background:var(--red);color:#fff}
 .dest.map .facts b{font-weight:700}
 .dest.map .note{margin:4px 0 0}
 .dest.map .row .alt{font-size:15px}
+/* the list of places (ui/startlist.js): under the chooser's button and beside the map; the big islands with their signs */
+.startbtn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 10px;text-align:left;background:#17354d;border:1px solid rgba(255,255,255,.25);font:14px/1.25 Barlow,sans-serif;touch-action:pan-y}
+.startbtn>span,.srow>span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.startbtn i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--dim)}
+.startbtn b,.srow b{font:700 15.5px Barlow,sans-serif}
+.startbtn small,.srow small{font-size:12.5px;color:var(--dim)}
+.startbtn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.craftbtn{width:100%;margin-top:8px;min-height:50px;padding-left:16px;background:linear-gradient(90deg,var(--paint) 0 6px,#17354d 6px)}
+.crafts[hidden]{display:none}
+.startbtn .chev{flex:none}
+.sign{width:36px;height:36px;flex:none}
+.startlist{max-height:min(44dvh,400px);margin-top:6px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.startlist[hidden]{display:none}
+.sgroup h4{margin:8px 0 2px;font:700 12.5px Barlow,sans-serif;color:var(--gold)}
+.srow{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;margin:4px 0;padding:4px 8px;text-align:left;background:rgba(255,255,255,.08);border:2px solid transparent;font:14px/1.3 Barlow,sans-serif;touch-action:pan-y}
+.srow.sel{border-color:var(--gold);background:rgba(255,201,53,.16)}
+.srow:focus-visible,.startlist summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.startlist details.small{margin:6px 0}
+.startlist summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid rgba(255,255,255,.25);border-radius:12px;font:700 14px Barlow,sans-serif;cursor:pointer;list-style:none;touch-action:pan-y}
+.startlist summary::-webkit-details-marker{display:none}
+.startlist summary::before{content:"+";font-size:19px;color:var(--gold)}
+.startlist details[open]>summary::before{content:"−"}
+/* beside the map */
+#mapSheet.list{padding:0 10px 10px}
+.lhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:4px 6px;text-align:left;background:var(--sheet);border-radius:0;touch-action:pan-y}
+.lhead>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.lhead i{font-style:normal;font:700 11.5px Barlow,sans-serif;color:var(--dim)}
+.lhead b{font:16px "Russo One",sans-serif;color:var(--gold)}
+#mapSheet .startlist{max-height:none;margin:0;overflow:visible}
+@media (orientation:landscape){#mapSheet.folded{bottom:auto;width:min(300px,44vw);overflow:hidden;padding-bottom:0}}
+@media (orientation:portrait){
+#mapSheet.list{max-height:62dvh;padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#pMap.sheet.listing #mapFoot{display:flex;bottom:calc(var(--sheetH) + 10px)}
+#pMap.listing #mapLegend{display:none}}
 /* the main menu on a phone on its side: a smaller title; the save slots quieter than Fly */
 .slot.sel{background:rgba(255,201,53,.14);color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 #slots .small{background:none;color:var(--dim);font:600 14px Barlow,sans-serif}
@@ -503,10 +540,7 @@ body.free .full-only,body:not(.free) .free-only{display:none!important}
 .craft b{font:17px "Russo One",sans-serif}
 .craft span{color:rgba(255,255,255,.82)}
 .craft.sel{border-color:var(--gold);background:linear-gradient(90deg,var(--paint) 0 6px,rgba(255,201,53,.18) 6px);background-clip:padding-box}
-.from{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
-.from label{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:var(--dim)}
-.from select{width:100%;min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#17354d;color:#fff;font:700 16px Barlow,sans-serif;padding:0 10px}
-.from select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.from{display:flex;gap:8px;align-items:stretch;margin-top:10px}
 .from .alt{min-height:46px}
 #flyNote p{margin:4px 0}
 #flyNote .found{padding:7px 12px}

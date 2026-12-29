@@ -1112,6 +1112,16 @@ export function validateContent(C = CONTENT) {
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
         for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }
     }
+    // every island brings its own sign and line for the maps and the start list
+    for (const e of C.epic.ISLES) {
+        if (e.held) continue;
+        const w = `isleview.${e.key}.mark`, M = (isleview.VIEW[e.key] || {}).mark;
+        if (!M) { bad(w, "is missing: the maps and the start list show every island by it"); continue; }
+        str(`${w}.say`, M.say);
+        str(`${w}.hood`, M.hood);
+        if (!(M.sign && M.sign.length && M.sign.every(([c, d, line]) => /^#[0-9a-f]{6}$/.test(c) && /^M[-0-9a-zA-Z. ]+$/.test(d) && (line === undefined || line > 0)))) bad(`${w}.sign`, "must be shapes of [colour, SVG path, line width]");
+    }
+    for (const k of ["main", "easy"]) if (!(C.mode.OFF_CHART[k] || []).every(n => Number.isInteger(n) && n > 0 && n < 100)) bad(`mode.OFF_CHART.${k}`, "must be island numbers, and never Home Key");
     for (const k of Object.keys(C.mode.OPEN_ISLES)) { str(`mode.OPEN_ISLES.${k}`, C.mode.OPEN_ISLES[k]); if (!C.epic.ISLES.some(e => e.key === k && !e.held)) bad(`mode.OPEN_ISLES.${k}`, "is not an island of this game"); }
     for (const [k, M] of Object.entries(C.mode.MEET)) {
         const w = `mode.MEET.${k}`, D = C.epic.ISLES.find(e => e.key === k); str(`${w}.name`, M.name);

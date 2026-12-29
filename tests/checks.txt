@@ -3,15 +3,21 @@ same physics at any frame rate
 the wheels throw up dust as they meet the ground
 the same flight at 30, 60 and 144 fps
 the flaps set themselves for the take-off
-with the throttle closed it brakes by itself and stops
+with Space held from the touchdown it stops short
+Space held into the touchdown bites as the wheels meet, without nosing over
+without braking it rolls clearly further than with Space held
+braking is the same at 30, 60 and 144 fps
+braked to a walking pace and let go on a slope, it stays put
+Space holds it against full power, and letting go starts the run
+the first touchdowns say how to brake, until it has been done at three
 the brakes come on once, bounce or not
 the landing flaps are out in time, and never jump
-a touch-and-go rolls on: power lets the brakes go
+a touch-and-go rolls on: let go of Space and open the throttle
 parked at idle it stays put on any slope, and taxies on a little power
 no brakes on the water, no flaps in the cruise
 the glider sails clean, and its air brakes bring it down on the runway
 with the throttle closed in the air it slows soon, and the air brakes fold before landing speed
-the automatic flaps and brakes are the same at 30, 60 and 144 fps
+the automatic flaps and air brakes are the same at 30, 60 and 144 fps
 the automatic trim winds the same at 30, 60 and 144 fps
 a sideslip takes the wing's lift away
 a knife edge can't be held
@@ -165,6 +171,7 @@ the old Graphics settings become the new ones (save version 13)
 input curves
 input settings and the touch layout persist
 gamepad controls
+Space brakes in flight and presses nothing
 vibration on touchdown
 every camera view draws
 C cycles the cameras, free-look springs back
@@ -242,6 +249,7 @@ Export and Import in the menu
 discoveries survive a reload
 the map works by touch on a phone
 the phone's flight UI is short, a tap opens the rest, and old layouts still fit
+the phone's brake button is there on the ground, held to brake, and clear of the other controls
 without its model the flying boat has a likeness made in code
 without its model the jet has a likeness made in code
 without its model the Loop Runner has a likeness made in code
@@ -411,12 +419,14 @@ finding what is solid near the aircraft takes well under a millisecond
 no page errors with the trees and animals solid
 free flying is the game as it opens, with every aircraft to pick on a new save
 the version is in sight in a phone's menu and in flight
-every ordinary island and the big islands are places to start, and no hidden strip is named
+the big islands come first in the list, the small ones folded under a line, and no hidden strip is named
+the island comes first in the chooser, the aircraft folded under it
 aircraft take off and land in free flying
 in free flying the fuel never runs out
 after a crash one tap starts again, or another aircraft and place
 the aircraft can be changed in the middle of a flight
 the map guides you to a place, or starts you from it
+the map lists the big islands, leaves out the far chain, and a gamepad gets round it
 the landing can be watched again from the card
 the mainland can be flown from, by the list and by the map, and left again
 the dinosaur island can be chosen in the menu and flown from

@@ -1,3 +1,4 @@
+import { offChart } from "./mode.js";
 import { setRoof } from "./world/epic.js";
 import { $ } from "./util.js";
 import { askNewer, showVersion } from "./version.js";
@@ -68,7 +69,7 @@ function nextStop() {
     for (const k in save.places) sum += save.places[k];
     const now = performance.now(), key = `${Object.keys(save.places).length}.${sum}.${save.leads.length}.${save.visited.length}`;
     if (NS.at === at && NS.key === key && now - NS.t < 500) return NS.is;
-    const d = destinations(save, at), e = FREE ? d.paid.find(p => !save.visited.includes(p.id)) || d.explore[0] || d.paid[0] : d.explore[0] || d.paid[0];
+    const d = destinations(save, at), e = FREE ? d.paid.find(p => !save.visited.includes(p.id) && !offChart(p.is.id)) || d.explore[0] || d.paid[0] : d.explore[0] || d.paid[0];
     Object.assign(NS, { at, key, t: now, is: e ? e.is : nearPlaces().find(p => p !== at) || at });
     return NS.is;
 }
@@ -282,7 +283,7 @@ export function taxiOn() {
     const is = islandOf(save.at);
     if (runwayUnder() !== is) spawnOn(is); else prepareLeg(is);
     state = "fly"; show(null);
-    flash(`Parked at ${is.name}`, "Add a little power to taxi; close the throttle and it brakes.", 4);
+    flash(`Parked at ${is.name}`, "Add a little power to taxi; close the throttle and brake to stop.", 4);
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
 // Open the hub on the strip the plane stands on: after a landing (arrive, which pays first), or again from the pause

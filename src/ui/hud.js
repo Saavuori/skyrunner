@@ -21,7 +21,7 @@ import { aimHere, live } from "../world/fields.js";
 // engine.
 const LOW = "Low and slow: full power";
 let warnT = 0;
-const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thr", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip", "bGear", "gearlab"].forEach(id => H[id] = $(id));
+const H = {}; ["ias", "alt", "altk", "vs", "horizon", "arrow", "tdist", "tname", "fuelL", "range", "stall", "thr", "thrfill", "thrlab", "fuelbar", "rpmlab", "sinkm", "sinkbar", "sinkmark", "sinklab", "amaplab", "aoa", "aoamark", "trimmark", "warn", "cue", "strip", "bGear", "gearlab", "bBrake"].forEach(id => H[id] = $(id));
 let hudT = 0;
 // the instruments' second row: open by default on a big screen, closed on a phone
 const compact = () => matchMedia("(max-height: 500px), (max-width: 500px), (pointer: coarse)").matches;
@@ -30,7 +30,8 @@ let moreChosen = false;
 setHudMore(!compact());
 addEventListener("resize", () => { if (!moreChosen) setHudMore(!compact()); });
 H.strip.addEventListener("click", () => { moreChosen = true; setHudMore(!document.body.classList.contains("hudmore")); });
-H.strip.addEventListener("keydown", e => { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); e.stopPropagation(); H.strip.click(); } });
+// (in flight Space is the brake, wherever the focus is)
+H.strip.addEventListener("keydown", e => { if (e.code === "Enter" || e.code === "Space" && state !== "fly") { e.preventDefault(); e.stopPropagation(); H.strip.click(); } });
 // the approach cue (tick.js): a line of short cues, shown on final until the wheels are down or the target is left behind
 let cueFor = null;
 export function setCue(html, t) { H.cue.innerHTML = html; H.cue.classList.toggle("show", !!html); cueFor = html ? t : null; }
@@ -39,6 +40,9 @@ export function hud(dt) {
     const V = st.vel.length(), agl = st.pos.y - 1.53 - Math.max(0, groundAt(st.pos.x, st.pos.z));
     H.thrfill.style.height = st.thr * 100 + "%";
     H.thrlab.textContent = Math.round(st.thr * 100) + "%";
+    // the brake button (touch screens): there on the wheels and just above the ground on the way down
+    const brk = !(SP.floats > 0) && !st.afloat && (st.wheels > 0 || agl < 8 && st.vel.y < 0.3 && st.gear > 0.5) || H.bBrake.classList.contains("act");
+    if (brk !== H.bBrake.classList.contains("on")) H.bBrake.classList.toggle("on", brk);
     // (the empty throttle says so while the brakes hold)
     if (st.brake !== H.thr.classList.contains("brk")) H.thr.classList.toggle("brk", st.brake);
     const pitch = Math.asin(clamp(_f.y, -1, 1)), roll = Math.atan2(-_r.y, _u.y);
@@ -132,7 +136,7 @@ export function hud(dt) {
     const burn = SP.burn * (0.12 + 0.88 * st.rpm);
     const range = st.airT > 1 && V > 15 && st.rpm > 0.05 ? st.fuel / burn * V : st.fuel / (SP.burn * 0.7) * 50;
     H.range.textContent = (range / 1000).toFixed(1) + " km";
-    // a warning only while it matters: the engine stopped, starved or hot, the fuel low
-    const w = st.warn ? LOW : st.engineOut ? "Engine out: glide" : st.fuel <= 0 ? "Out of fuel: glide" : st.feed < 0.5 && st.thr > 0.2 ? "Fuel starved: ease the push" : st.cht > 230 ? `Engine hot ${Math.round(st.cht)}°C` : low ? `Fuel low · ${(range / 1000).toFixed(1)} km left` : "";
+    // a warning only while it matters: the engine stopped (in the air: there is nothing to glide on the water), starved or hot, the fuel low
+    const w = st.warn ? LOW : st.engineOut && !st.wheels && !st.afloat && !st.inWater ? "Engine out: glide" : st.fuel <= 0 ? "Out of fuel: glide" : st.feed < 0.5 && st.thr > 0.2 ? "Fuel starved: ease the push" : st.cht > 230 ? `Engine hot ${Math.round(st.cht)}°C` : low ? `Fuel low · ${(range / 1000).toFixed(1)} km left` : "";
     if (H.warn.textContent !== w) { H.warn.textContent = w; H.warn.classList.toggle("show", !!w); }
 }

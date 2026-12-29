@@ -30,6 +30,20 @@ Much of the "next level" list is already in the game:
 - The sea homes of The Blank's and the Choir's whales and dolphins moved with them; the words that gave a compass direction were put right.
 - `tests/fixtures/determinism.json` was recorded again (where the big islands and practice islands 4 and 5 stand; heights relative to an island are unchanged). The golden flights are unchanged. **The headset game** has to take over: the new `at` of ten islands, `STEPPING` (and its override in `easyIsland`), the sea homes in `data/creatures.js`, the two texts in `data/epic.js`, save version 14 if it reads web saves, and it may take `BUILD`'s rule.
 
+## The big islands carry the map (29 December 2026)
+
+Version 96. The map and the start menu are about the eleven big islands; the plain ones step back. No island moved (that
+comes next), and nothing here depends on where they are.
+
+- The map opens fitted to the big islands and the player. Each has its own sign (our drawings, kept with the island's
+  data), its name and a line of what is there; the plain islands are dots, named by pointing, tapping or zooming in.
+  Islands that lie together are named quietly as a neighbourhood.
+- *Start from* leads the start menu: a list with the big islands first, the small ones folded under one line, also beside
+  the map. The aircraft fold under it, so place, aircraft and Fly are in sight together on a phone.
+- The far plain chain (Driftwood to Last Light, and Little Light) is off free flying's map and list; it is still in the
+  world, the full game and old saves.
+- A gamepad gets round the menus and the map.
+
 ## Shallow water (29 December 2026)
 
 - **Wheels in water are an event, not an instant end.** The wheels stand on the bottom and the water drags at the tyres, the legs and the belly, below the centre of gravity: going over comes out of the forces. A thin film can be skimmed at speed, a nosewheel leg folds under more than it can take, water stops the engine, and deep water floats the aeroplane nose down until it fills and sinks.
@@ -1678,6 +1692,12 @@ Until now an aircraft flew straight through every tree and every land animal; on
 Each wheel throws up a soft puff as it meets the ground, more the harder it comes down, and a trail while it rolls fast, in the colour of what it rolls on: tarmac, grass, gravel,
 dirt, sand, black sand, rock, salt, ash, snow, or spray in the rain. All of it is one draw (`render/dust.js`). A float or a hull that meets the water throws up white with a ring from each float, and each float draws its own line on the water, which stays
 longer than the wake; the wake is as long in time at any speed. Lakes show wakes, lines and rings now, as the sea did. A wheeled aircraft that ditches leaves rings.
+
+## The brakes are yours (version 97, 29 December 2026)
+
+The automatic brake is gone. After the touchdown you hold the brake (Space, the Brake button on a phone, A on a gamepad): the sooner and longer, the shorter you stop. Without it most aircraft roll 500 to 1100 m, the Jet Runner
+almost 3 km on a paved strip, so every strip now asks for it. It works at any throttle (stand on the brakes, open up, let go), the air brakes still come out with it, and a parking brake holds a stopped aircraft until power is added.
+The flaps and the air brakes in the air work themselves as before, and the flight model's numbers are unchanged. A line at your first touchdowns says which button. The *Engine out* sign no longer stays on over an aircraft standing in the water.
 
 ## Next
 
