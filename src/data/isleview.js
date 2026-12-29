@@ -16,10 +16,10 @@ export const VERSION = 1;
 export const VIEW = {
     stillwater: { tufts: 0, strip: [214, 192, 148] },
     palesand: {
-        ground: { kind: "dune", sand: "#f0e6d2", shade: "#dccaa8" }, tufts: 0, strip: [226, 214, 188],
+        ground: { kind: "dune", sand: "#d9ccb2", shade: "#bba884" }, tufts: 0, strip: [226, 214, 188],
     },
     skyglass: {
-        ground: { kind: "salt", r: 3060, salt: "#f3f1ec", crust: "#cfc4b2", grass: "#8f7a55", rock: "#8a7358", dry: [1750, 1450, 620] }, tufts: 0, strip: [226, 221, 210],
+        ground: { kind: "salt", r: 3060, salt: "#d2cfc8", crust: "#ab9f8c", grass: "#8f7a55", rock: "#8a7358", dry: [1750, 1450, 620] }, tufts: 0, strip: [226, 221, 210],
     },
     highshade: {
         ground: { kind: "dry", grass: "#b09a66", rock: "#cfc5b2" }, strip: [158, 140, 96],

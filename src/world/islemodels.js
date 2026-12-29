@@ -1,0 +1,85 @@
+import * as THREE from "three";
+
+// ---------- small things of the authored islands, made here ----------
+// What an island's `life` (src/data/epic.js) names and the pack of Blender models (world/wildlife.js) does not have: a flamingo, a ray,
+// a cactus, a fence post, heaps of salt. Each is one geometry with its colours in its corners and its moving parts marked as the pack's are
+// (aPart: the hinge, and 0 body, 1 a left wing, 2 a right wing, 3 a neck). Metres, standing on y = 0, facing +z.
+class Shape {
+    constructor() { this.pos = []; this.nrm = []; this.col = []; this.part = []; this.idx = []; this.hinge = [0, 0, 0, 0]; }
+    put(g, colour, m = new THREE.Matrix4(), shade = null) {
+        const A = g.attributes, b = this.pos.length / 3, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), n = new THREE.Vector3();
+        for (let i = 0; i < A.position.count; i++) {
+            v.fromBufferAttribute(A.position, i); const k = shade ? shade(v) : 1; v.applyMatrix4(m); n.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize();
+            this.pos.push(v.x, v.y, v.z); this.nrm.push(n.x, n.y, n.z); this.col.push(colour[0] * k, colour[1] * k, colour[2] * k); this.part.push(...this.hinge);
+        }
+        const I = g.index; for (let i = 0; i < (I ? I.count : A.position.count); i++) this.idx.push((I ? I.getX(i) : i) + b);
+        return this;
+    }
+    at(x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)); }
+    ball(x, y, z, sx, sy, sz, c, r = [0, 0, 0]) { return this.put(new THREE.SphereGeometry(1, 10, 7), c, this.at(x, y, z, sx, sy, sz, ...r)); }
+    box(x, y, z, sx, sy, sz, c, r = [0, 0, 0]) { return this.put(new THREE.BoxGeometry(1, 1, 1), c, this.at(x, y, z, sx, sy, sz, ...r)); }
+    // a tube along points [x, y, z, radius]
+    tube(P, c, sides = 6, shade = null) {
+        const pos = [], idx = [], g = new THREE.BufferGeometry();
+        P.forEach((p, i) => {
+            const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], t = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), s = Math.abs(t.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), u = new THREE.Vector3().crossVectors(s, t).normalize(), w = new THREE.Vector3().crossVectors(t, u);
+            for (let k = 0; k < sides; k++) { const q = k / sides * Math.PI * 2, r = p[3] * (shade ? shade(q) : 1); pos.push(p[0] + (u.x * Math.cos(q) + w.x * Math.sin(q)) * r, p[1] + (u.y * Math.cos(q) + w.y * Math.sin(q)) * r, p[2] + (u.z * Math.cos(q) + w.z * Math.sin(q)) * r); }
+            if (i) for (let k = 0; k < sides; k++) { const n = (k + 1) % sides, o = (i - 1) * sides, e = i * sides; idx.push(o + k, e + k, o + n, o + n, e + k, e + n); }
+        });
+        // (closed at its end)
+        const e = P[P.length - 1], m = pos.length / 3; pos.push(e[0], e[1], e[2]); for (let k = 0; k < sides; k++) idx.push((P.length - 1) * sides + k, m, (P.length - 1) * sides + (k + 1) % sides);
+        g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+        return this.put(g, c);
+    }
+    done() {
+        const g = new THREE.BufferGeometry(), n = this.pos.length / 3;
+        g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+        g.setAttribute("aCol", new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute("aPart", new THREE.Float32BufferAttribute(this.part, 4)); g.setIndex(this.idx); g.computeBoundingSphere();
+        return g;
+    }
+}
+const PINK = [0.78, 0.27, 0.25], PALE = [0.86, 0.46, 0.42], BLACK = [0.02, 0.018, 0.018], SALT = [0.62, 0.61, 0.58];
+const MAKE = {
+    flamingo() {
+        const s = new Shape();
+        s.ball(0, 0.92, -0.02, 0.15, 0.16, 0.27, PINK).ball(0, 0.9, -0.27, 0.07, 0.06, 0.14, PALE, [0.5, 0, 0]);
+        // one leg down, one drawn up
+        s.tube([[0.04, 0, 0.03, 0.013], [0.035, 0.42, 0, 0.018], [0.03, 0.82, 0.02, 0.016]], [0.62, 0.2, 0.2]).ball(0.04, 0.01, 0.07, 0.05, 0.012, 0.07, [0.6, 0.2, 0.2]);
+        s.tube([[-0.05, 0.8, 0.02, 0.016], [-0.05, 0.62, 0.16, 0.017], [-0.04, 0.66, -0.06, 0.012]], [0.62, 0.2, 0.2]);
+        s.hinge = [0, 0.98, 0.2, 3];
+        s.tube([[0, 0.98, 0.2, 0.05], [0, 1.08, 0.33, 0.04], [0, 1.24, 0.34, 0.033], [0, 1.38, 0.24, 0.03], [0, 1.5, 0.22, 0.029], [0, 1.57, 0.29, 0.033]], PALE);
+        s.ball(0, 1.57, 0.32, 0.045, 0.045, 0.065, PALE).ball(0, 1.53, 0.4, 0.024, 0.03, 0.055, [0.8, 0.6, 0.55], [0.7, 0, 0]).ball(0, 1.48, 0.435, 0.02, 0.022, 0.035, BLACK, [1.1, 0, 0]);
+        return s.done();
+    },
+    ray() {
+        const s = new Shape(), dark = [0.05, 0.055, 0.065], wing = side => {
+            const g = new THREE.BufferGeometry(), x = side; s.hinge = [x * 0.12, 0, 0, side < 0 ? 1 : 2];
+            g.setAttribute("position", new THREE.Float32BufferAttribute([x * 0.1, 0.05, 0.55, x * 0.1, 0.07, -0.45, x * 1.05, 0, -0.05, x * 0.55, 0.03, 0.42, x * 0.5, 0.03, -0.35], 3)); g.setIndex(side > 0 ? [0, 1, 3, 1, 4, 3, 3, 4, 2, 3, 1, 0, 3, 4, 1, 2, 4, 3] : [0, 3, 1, 1, 3, 4, 3, 2, 4, 0, 1, 3, 1, 4, 3, 3, 4, 2]); g.computeVertexNormals();
+            for (let i = 0, N = g.attributes.normal; i < N.count; i++) N.setXYZ(i, 0, 1, 0); s.put(g, dark);
+        };
+        s.ball(0, 0.02, 0.02, 0.24, 0.09, 0.6, dark); wing(-1); wing(1); s.hinge = [0, 0, 0, 0];
+        return s.tube([[0, 0.02, -0.5, 0.03], [0.02, 0.02, -1.1, 0.014], [0, 0.02, -1.7, 0.005]], dark, 4).done();
+    },
+    cactus() {
+        const s = new Shape(), green = [0.1, 0.17, 0.075], ribs = q => 1 + 0.1 * Math.cos(q * 6);
+        s.tube([[0, -0.3, 0, 0.26], [0, 1.2, 0, 0.31], [0.02, 3, 0, 0.3], [0, 4.4, 0.02, 0.26], [0, 4.85, 0.02, 0.15]], green, 12, ribs);
+        s.tube([[0, 1.9, 0, 0.15], [0.55, 1.95, 0.05, 0.18], [0.82, 2.3, 0.06, 0.19], [0.86, 3.4, 0.06, 0.18], [0.86, 3.8, 0.06, 0.1]], green, 12, ribs);
+        return s.tube([[0, 1.4, 0, 0.14], [-0.5, 1.5, -0.12, 0.17], [-0.72, 1.85, -0.16, 0.18], [-0.74, 2.7, -0.16, 0.17], [-0.74, 3, -0.16, 0.09]], green, 12, ribs).done();
+    },
+    post() { const s = new Shape(), w = [0.2, 0.175, 0.145]; return s.box(0, 0.62, 0, 0.11, 1.5, 0.1, w, [0.03, 0.2, 0.05]).box(0, 1.02, 0.06, 0.13, 0.025, 0.02, [0.1, 0.08, 0.07]).done(); },
+    salt_ring() {
+        const s = new Shape(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, k = i % 3 ? 1 : 1.45; s.put(new THREE.ConeGeometry(3.4, 2.6, 14, 3), SALT, s.at(Math.sin(a) * 115, 1.1 * k, -Math.cos(a) * 115, k)); }
+        return s.done();
+    },
+    salt_room() {
+        const s = new Shape(), dim = [0.5, 0.5, 0.49], room = (x, z, w, d) => { for (const [a, b, c, e] of [[x, z - d / 2, w, 0.4], [x - w / 2, z, 0.4, d], [x + w / 2, z + d * 0.2, 0.4, d * 0.6]]) for (let k = 0; k < 3; k++) s.box(a, 0.25 + k * 0.5, b, c + (k & 1) * 0.12, 0.49, e + (k & 1) * 0.12, k & 1 ? dim : SALT); };
+        room(0, 0, 9, 7); s.box(-2.6, 0.4, -1.2, 1.7, 0.8, 3, SALT).box(-2.6, 0.9, -2.4, 1.5, 0.22, 0.6, dim).box(1.4, 0.45, 0, 1.3, 0.9, 1.9, SALT).box(1.4, 0.95, 0, 0.42, 0.05, 0.56, [0.3, 0.2, 0.12]).box(2.9, 0.3, 0, 0.8, 0.6, 0.8, SALT).box(3.25, 0.8, 0, 0.16, 0.9, 0.8, dim);
+        // where the blocks were cut
+        for (let i = 0; i < 26; i++) s.box(9 + (i % 7) * 1.7, 0.03, -5 + Math.floor(i / 7) * 1.9, 1.3, 0.1, 1.4, [0.16, 0.2, 0.22]); for (let i = 0; i < 5; i++) s.box(8 + i * 1.5, 0.3 + (i % 2) * 0.5, 4.6, 1.2, 0.5, 0.8, SALT, [0, i * 0.35, 0]);
+        return s.done();
+    },
+};
+const made = new Map();
+// the model of that name, or null
+export function made3(name) { if (!MAKE[name]) return null; if (!made.has(name)) made.set(name, MAKE[name]()); return made.get(name); }
+export const isMade = name => name in MAKE;
