@@ -281,10 +281,24 @@ function makeView(isle) {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null;
+    V.waters = makeWaters(V); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null;
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
+}
+// The standing rocks (world/needles.js): by squares of NEEDLE m, plain ones for the whole island, finer ones for the squares near the camera
+const NEEDLE = 480;
+function needleCells(isle) { const M = new Map(); for (const r of isle.needles.list) { const i = Math.floor(r.x / NEEDLE), j = Math.floor(r.z / NEEDLE), k = i + "," + j; if (!M.has(k)) M.set(k, { x0: i * NEEDLE, z0: j * NEEDLE, mesh: [null, null], asked: [false, false] }); } return [...M.values()]; }
+function needlesFrame(V, cam) {
+    const reach = V.T.triplanar ? 1300 : 550, X = cam.x - V.isle.X, Z = cam.z - V.isle.Z;
+    for (const c of V.needles) {
+        const d = Math.hypot(Math.max(c.x0 - X, 0, X - c.x0 - NEEDLE), Math.max(c.z0 - Z, 0, Z - c.z0 - NEEDLE)), want = d < reach ? 1 : 0;
+        for (const f of want ? [0, 1] : [0]) if (!c.asked[f]) {
+            c.asked[f] = true;
+            job({ what: "needles", key: V.isle.key, x0: c.x0, z0: c.z0, size: NEEDLE, fine: f === 1 }, () => 500 + d + (f ? 0 : -400)).then(r => EL.ready.push(() => { if (V.dead || !r) return; const me = new THREE.Mesh(geometry(r), V.rock); me.position.set(V.isle.X, 0, V.isle.Z); me.receiveShadow = me.castShadow = true; me.visible = false; me.name = "needles"; V.group.add(me); c.mesh[f] = me; }));
+        }
+        const show = want && c.mesh[1] ? 1 : 0; c.mesh.forEach((m, f) => { if (m) m.visible = f === show; });
+    }
 }
 // the ground's and the rock's materials made again, with what has come in since
 function dress(V) {
@@ -545,7 +559,7 @@ export function epicFrame(cam, t, dt) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
+        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
     pumpHere(); pump();

@@ -52,7 +52,7 @@ function campMesh(V) {
 // nests: a ring of mud with eggs in it; prints: three toes and a heel pressed into the ground, one after another along a
 // path, the water standing in them dark. One mesh, its colours in its corners
 function relicMesh(V) {
-    const I = V.isle, C = I.C, pos = [], nrm = [], col = [], idx = [], ink = [], v = new THREE.Vector3(), n = new THREE.Vector3(), L = I.D.relics || [];
+    const I = V.isle, C = I.C, pos = [], nrm = [], col = [], idx = [], ink = [], v = new THREE.Vector3(), n = new THREE.Vector3(), L = [...(I.D.relics || []), ...((VIEW[I.key] || {}).relics || [])];
     const put = (g, m, c, k = 0) => { const A = g.attributes, b = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); n.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z); col.push(...c); ink.push(k); } for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + b); };
     const egg = new THREE.SphereGeometry(1, 7, 5), bowl = new THREE.TorusGeometry(1, 0.34, 6, 14).rotateX(Math.PI / 2), floor = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1);
     // the lie of the land at a place

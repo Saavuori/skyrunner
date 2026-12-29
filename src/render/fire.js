@@ -21,7 +21,7 @@ export function lavaMaterial(V, dim = false) {
     const glow = mix(vec3(0.16, 0.006, 0.0005), vec3(1, 0.17, 0.012), smoothstep(0.08, 0.5, heat)).add(vec3(0.6, 0.62, 0.16).mul(smoothstep(0.55, 1.15, heat)));
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 0.75 });
     m.colorNode = vec4(vec3(0.024, 0.021, 0.021).mul(n(5, "r").add(0.5)), 1);
-    m.emissiveNode = glow.mul(heat).mul(dim ? V.U.night.mul(2.6).add(0.05) : mix(float(5.2), float(2.6), V.U.night));
+    m.emissiveNode = glow.mul(heat).mul(dim ? V.U.night.mul(6).add(0.12) : mix(float(5.2), float(2.6), V.U.night));
     m.hazeNode = tallHaze; m.side = THREE.DoubleSide;
     return m;
 }
@@ -30,7 +30,7 @@ function seamMesh(V, path) {
     const C = V.isle.C, P = new THREE.CatmullRomCurve3(path.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = 160, L = P.getLength(), pos = [], wat = [], flow = [], idx = [];
     for (let i = 0; i <= n; i++) {
         const p = P.getPointAt(i / n), t = P.getTangentAt(i / n), w = path[0][2] * (0.35 + 0.65 * Math.sin(i / n * Math.PI)) * (0.7 + 0.5 * Math.sin(i * 1.7) * Math.sin(i * 0.61));
-        for (const s of [-1, 0, 1]) { const x = p.x - t.z * s * w, z = p.z + t.x * s * w; pos.push(x, Math.max(C.ground(x, z), C.ground(p.x, p.z)) + (s ? 0.2 : 0.7), z); wat.push(1, s ? 0 : 0.7, 0, 0.1); flow.push(s * w, i / n * L); }
+        for (const s of [-1, 0, 1]) { const x = p.x - t.z * s * w, z = p.z + t.x * s * w; pos.push(x, Math.max(C.ground(x, z), C.ground(p.x, p.z)) + (s ? 0.4 : 2.2), z); wat.push(1, s ? 0 : 0.7, 0, 0.1); flow.push(s * w, i / n * L); }
         if (i) for (const k of [0, 1]) { const b = i * 3 + k; idx.push(b - 3, b, b - 2, b - 2, b, b + 1); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aWater", new THREE.Float32BufferAttribute(wat, 4)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
@@ -53,7 +53,7 @@ function plumeMesh(V, P, light) {
     // lit from the sun's side, darker below and inside; ash dark at the crater, paler as it thins
     const sunUp = dot(vec3(varying(right.x).mul(q.x).add(varying(up.x).mul(q.y)), varying(up.y).mul(q.y), varying(right.z).mul(q.x).add(varying(up.z).mul(q.y))).mul(2), V.U.sun), lit = smoothstep(-0.7, 0.8, sunUp.add(b1.sub(0.5).mul(1.3)));
     const ash = mix(vec3(0.2, 0.18, 0.17), vec3(0.56, 0.55, 0.55), smoothstep(0, 0.6, vS)), col = ash.mul(light.sky.mul(0.62).add(light.sun.mul(lit.mul(0.85).add(0.05))));
-    const red = vec3(1, 0.2, 0.035).mul(smoothstep(1500, 0, vH.add(q.y.mul(vW).mul(0.7)).add(b2.mul(260)))).mul(V.U.night.mul(0.95).add(0.1)).mul(smoothstep(0.35, -0.45, q.y).mul(0.7).add(0.3));
+    const red = vec3(1, 0.2, 0.035).mul(smoothstep(1500, 0, vH.add(q.y.mul(vW).mul(0.7)).add(b2.mul(260)))).mul(V.U.night.mul(0.95).add(0.035)).mul(smoothstep(0.35, -0.45, q.y).mul(0.7).add(0.3));
     asLight(m).colorNode = paintedLight(col).add(red);
     m.opacityNode = puff.mul(smoothstep(0, 0.012, vS)).mul(pow(vS.oneMinus(), 0.9)).mul(mix(float(0.92), float(0.34), smoothstep(0, 0.7, vS))).mul(smoothstep(vW.mul(0.15), vW.mul(0.8), vD)).clamp(0, 0.95);
     m.hazeNode = tallHaze;

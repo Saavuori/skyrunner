@@ -33,6 +33,9 @@ export const VIEW = {
     winterhark: {
         ground: { kind: "ice", from: 420, to: 900 }, tufts: 0, props: [{ model: "house_tin_cottage", at: [-306, 1800], hdg: 94 }, { model: "drums_cluster", at: [-318, 1812], hdg: 40 }], strip: [104, 100, 94],
     },
-    hacklestone: { ground: { kind: "dry", grass: null, rock: "#a9a59b" } },
+    hacklestone: {
+        ground: { kind: "dry", grass: null, rock: "#a9a59b" },
+        relics: [{ what: "bridge", from: [122, 209.3, 88], to: [122.2, 209.3, 117], wide: 1.6, sag: 0.9 }, { what: "bridge", from: [138, 209.3, 87], to: [157, 209.3, 84.6], wide: 1.6, sag: 0.6 }],
+    },
     lanternwell: { ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },
 };

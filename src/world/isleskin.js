@@ -75,8 +75,9 @@ export function skin(m, V, solid = false) {
         put(mix(ash, vec3(0.42, 0.36, 0.07), sulphur), dry.mul(high), float(0.95), small);
         put(lava, dry.mul(solid ? float(1) : smoothstep(0.3, 0.62, hot.add(crust.sub(0.5).mul(0.35)))), float(0.8), small);
         const beach = smoothstep(5.2, 3.4, y.add(n(19).mul(1.6))).mul(smoothstep(0.62, 0.8, up)), olive = smoothstep(O[2], O[2] * 0.7, length(P.sub(vec2(O[0], O[1]))));
+        const trod = solid ? float(0) : max(attribute("aMix", "vec4").w.oneMinus(), attribute("aMix", "vec4").z.mul(0.9)).mul(smoothstep(60, 30, y));
         const grain = n(3.3, "g").mul(0.4).add(n(0.8).mul(0.3)).add(0.65);
-        if (!solid) put(mix(vec3(0.047, 0.045, 0.047), vec3(0.2, 0.235, 0.085), olive).mul(grain).mul(mix(float(0.6), float(1), smoothstep(0.2, 1.3, y))), dry.mul(max(beach, olive.mul(smoothstep(0.55, 0.75, up)))), mix(float(0.35), float(0.9), smoothstep(0.2, 1.3, y)));
+        if (!solid) put(mix(vec3(0.047, 0.045, 0.047), vec3(0.2, 0.235, 0.085), olive).mul(grain).mul(mix(float(0.6), float(1), smoothstep(0.2, 1.3, y))), dry.mul(max(max(beach, smoothstep(0.1, 0.5, trod.add(n(23).sub(0.5).mul(0.3)))), olive.mul(smoothstep(0.55, 0.75, up)))), mix(float(0.35), float(0.9), smoothstep(0.2, 1.3, y)));
     }
 
     if (K.kind === "ice") {
@@ -88,7 +89,7 @@ export function skin(m, V, solid = false) {
         const lies = smoothstep(0.5, 0.74, up.add(n(29, "g").sub(0.5).mul(0.26))), snow = smoothstep(K.from, K.to, y.add(drift)).mul(lies), blown = n(17, "g").mul(0.06).add(0.86);
         put(vec3(0.86, 0.9, 0.95).mul(blown), snow.mul(dry), float(0.7), solid ? null : bump(n(13).sub(0.5).mul(0.3).mul(near(500)), n(11, "g").sub(0.5).mul(0.3).mul(near(500))));
         // the glacier: white and worn on top, blue where it is steep or split
-        const ice = smoothstep(0.35, 0.65, land.a), deep = smoothstep(0.93, 0.55, up.add(n(23, "g").sub(0.5).mul(0.12))), band = sin(y.div(2.3).add(n(47).mul(9))).mul(0.5).add(0.5);
+        const ice = solid ? float(1) : smoothstep(0.35, 0.65, land.a), deep = smoothstep(0.93, 0.55, up.add(n(23, "g").sub(0.5).mul(0.12))), band = sin(y.div(2.3).add(n(47).mul(9))).mul(0.5).add(0.5);
         const old = mix(vec3(0.74, 0.82, 0.88), vec3(0.5, 0.56, 0.6), smoothstep(0.5, 0.72, n(130, "g").mul(0.6).add(n(9.7).mul(0.4)))), blue = mix(vec3(0.1, 0.36, 0.56), vec3(0.42, 0.68, 0.82), band.mul(0.6).add(grit.mul(0.4)));
         put(mix(old, blue, deep), ice.mul(dry), mix(float(0.6), float(0.3), deep), solid ? null : bump(grit.sub(0.5).mul(0.7).mul(near(400)), n(3.1).sub(0.5).mul(0.7).mul(near(400))));
         m.emissiveNode = blue.mul(shade).mul(ice.mul(deep).mul(dry)).mul(0.1).mul(U.night ? U.night.oneMinus() : 1);
