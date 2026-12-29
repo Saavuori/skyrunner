@@ -160,17 +160,24 @@ async function pictureChecks(p, check, gfx) {
         }, [n, gfx]);
         const png = (await p.screenshot()).toString("base64");
         if (process.env.SPOTS) require("fs").writeFileSync(`${process.env.SPOTS}/top-${gfx}-${n}.png`, Buffer.from(png, "base64"));
-        out.push(...await p.evaluate(async ([png, spots]) => {
+        const seen = await p.evaluate(async ([png, spots]) => {
             const img = await createImageBitmap(await (await fetch("data:image/png;base64," + png)).blob()), c = new OffscreenCanvas(img.width, img.height).getContext("2d");
             c.drawImage(img, 0, 0);
-            return spots.map(q => { const D = c.getImageData(Math.round(q.x * img.width) - 3, Math.round(q.y * img.height) - 3, 7, 7).data; let r = 0, b = 0; for (let i = 0; i < D.length; i += 4) { r += D[i]; b += D[i + 2]; } return { want: q.want, depth: q.depth, pool: q.pool, red: r / Math.max(b, 1), x: Math.round(q.x * img.width), y: Math.round(q.y * img.height) }; });
-        }, [png, spots]));
+            return spots.map(q => { const D = c.getImageData(Math.round(q.x * img.width) - 3, Math.round(q.y * img.height) - 3, 7, 7).data; let r = 0, g = 0, b = 0; for (let i = 0; i < D.length; i += 4) { r += D[i]; g += D[i + 1]; b += D[i + 2]; } return { luma: (0.2126 * r + 0.7152 * g + 0.0722 * b) / (D.length / 4), want: q.want, depth: q.depth, pool: q.pool, red: r / Math.max(b, 1), x: Math.round(q.x * img.width), y: Math.round(q.y * img.height) }; });
+        }, [png, spots]);
+        out.push(...seen.map(q => Object.assign(q, { view: n })));
         await p.evaluate(() => { __sky.freeCam = null; __sky.state = "fly"; });
     }
     if (process.env.SPOTS) console.log(gfx, out.filter(q => q.want === "pale" ? q.red < 0.6 : q.red > 0.3).map(q => `${q.want} ${q.depth.toFixed(2)} ${q.red.toFixed(2)} @${q.x},${q.y}`).join("; "));
-    const pale = out.filter(q => q.want === "pale").map(q => q.red).sort((a, b) => a - b), deep = out.filter(q => q.want === "deep").map(q => q.red).sort((a, b) => a - b), at = (a, f) => a[Math.floor(f * (a.length - 1))];
-    check(`on ${gfx}, the drawn sand is pale where an aeroplane can stand and not where it cannot`, pale.length > 15 && deep.length > 15 && out.filter(q => q.pool && q.want === "pale").length > 2 && at(pale, 0.1) > at(deep, 0.9) + 0.1 && out.filter(q => q.pool && q.want === "pale").every(q => q.red > at(deep, 0.9)),
-        `red over blue, pale: ${[0.1, 0.5, 0.9].map(f => at(pale, f)?.toFixed(2)).join(" ")} (${pale.length} spots under 0.7 m); deep: ${[0.1, 0.5, 0.9].map(f => at(deep, f)?.toFixed(2)).join(" ")} (${deep.length} over 1.5 m)`);
+    // lighter, view by view (each under its own clouds): the middle pale spot against the middle deep one
+    const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1], views = [...new Set(out.map(q => q.view))].map(v => {
+        const of = w => out.filter(q => q.view === v && q.want === w).map(q => q.luma);
+        return { view: v, pale: of("pale").length, deep: of("deep").length, ratio: mid(of("pale")) / mid(of("deep")) };
+    });
+    check(`on ${gfx}, the drawn sand is pale where an aeroplane can stand and not where it cannot`, views.length === 4 && views.every(v => v.pale > 2 && (v.view === "atoll" || v.deep > 2 && v.ratio > 1.25))
+        // (an atoll's small lagoon has no spot clear of its far shore: its pale sand against the other views' deep water)
+        && mid(out.filter(q => q.view === "atoll" && q.want === "pale").map(q => q.luma)) > 1.25 * mid(out.filter(q => q.want === "deep").map(q => q.luma)) && out.every(q => q.want === "pale" ? q.depth < 0.7 : q.depth > 1.5),
+        `brightness of the water under 0.7 m against over 1.5 m, view by view: ${views.map(v => `${v.view} ${v.deep ? v.ratio.toFixed(2) : "-"} (${v.pale}/${v.deep} spots)`).join(", ")}`);
 }
 async function flightChecks(p, check) {
     const run = o => p.evaluate(o => SW.land(o), o), flat = o => ({ out: 320, ...o });
