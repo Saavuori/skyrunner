@@ -1105,7 +1105,7 @@ export function validateContent(C = CONTENT) {
         n("WATER.rho", W.rho, 990, 1040); n("WATER.sand.roll", W.sand.roll, 0.01, 0.5); n("WATER.sand.brake", W.sand.brake, 0.05, 1);
         n("WATER.tyre.r", W.tyre.r, 0.1, 0.6); n("WATER.tyre.b", W.tyre.b, 0.05, 0.5); n("WATER.tyre.cd", W.tyre.cd, 0.05, 2); n("WATER.tyre.lift", W.tyre.lift, 0, 1); n("WATER.leg.b", W.leg.b, 0.02, 0.4); n("WATER.leg.cd", W.leg.cd, 0.1, 2);
         const K = W.ski;
-        n("WATER.ski.v[0]", K.v[0], 8, 30); n("WATER.ski.v[1]", K.v[1], K.v[0] + 0.5, 40); n("WATER.ski.lift", K.lift, 5, 300); n("WATER.ski.curve", K.curve, 0.02, 2); n("WATER.ski.deepest", K.deepest, 0.1, 1); n("WATER.ski.most", K.most, K.v[1], 80); n("WATER.ski.damp", K.damp, 0, 1000); n("WATER.ski.bite", K.bite, 0.005, 0.2);
+        n("WATER.ski.stall[0]", K.stall[0], 0.5, 1.5); n("WATER.ski.stall[1]", K.stall[1], K.stall[0] + 0.05, 2); n("WATER.ski.level[0]", K.level[0], 0.3, 0.98); n("WATER.ski.level[1]", K.level[1], K.level[0] + 0.01, 1); n("WATER.ski.tip", K.tip, 0.05, 0.6); n("WATER.ski.lift", K.lift, 5, 300); n("WATER.ski.curve", K.curve, 0.02, 2); n("WATER.ski.deepest", K.deepest, 0.1, 1); n("WATER.ski.most", K.most, 25, 80); n("WATER.ski.damp", K.damp, 0, 1000); n("WATER.ski.bite", K.bite, 0.005, 0.2);
         n("WATER.ski.drag", K.drag, 0.02, 1); n("WATER.ski.deep", K.deep, 0, 2); n("WATER.ski.worst", K.worst, 0, 20); n("WATER.ski.warn", K.warn, 0.02, 0.5); n("WATER.ski.nose", K.nose, 0, 1); n("WATER.ski.lead[0]", K.lead[0], 0.02, 1); n("WATER.ski.lead[1]", K.lead[1], K.lead[0] + 0.01, 1.5);
         n("WATER.ski.push[0]", K.push[0], 0, 1); n("WATER.ski.push[1]", K.push[1], K.push[0] + 0.01, 1); n("WATER.ski.pitch", K.pitch, 0, 1); n("WATER.ski.open", K.open, 0, 1); n("WATER.ski.shake", K.shake, 0, 0.012);
         n("WATER.fold", W.fold, 0.3, 5); n("WATER.impact", W.impact, 0, 1); n("WATER.noseDrag", W.noseDrag, 1, 3); n("WATER.dig", W.dig, 0.2, 3); n("WATER.deep", W.deep, 0.2, 2);
@@ -1126,6 +1126,7 @@ export function validateContent(C = CONTENT) {
     for (const [k, v] of Object.entries(isleview.VIEW)) {
         const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
         if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
+        for (const [f, n] of [["vents", 3], ["springs", 4]]) for (const [i, q] of ((v.ground && v.ground[f]) || []).entries()) if (!(q.length === n && q.every(Number.isFinite))) bad(`${w}.ground.${f}[${i}]`, `must be ${n} numbers`);
         if (v.strip && !(v.strip.length === 3 && v.strip.every(c => c >= 0 && c <= 255))) bad(`${w}.strip`, "must be three numbers from 0 to 255");
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
         for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }

@@ -23,7 +23,7 @@ Much of the "next level" list is already in the game:
 
 ## Nothing stands still (29 December 2026)
 
-Version 107.
+Version 109.
 
 - **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
 - **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
@@ -32,6 +32,22 @@ Version 107.
 - **Honest when it is slow**: after 20 s it says it is still working; if nothing comes, it offers *Try again* and *Lower
   graphics*. A file that fails never leaves the bar standing.
 - Fewer shaders hold the graphics driver while a flight is made ready.
+
+## Emberhorn's fire and warm water (30 December 2026)
+
+Version 107.
+
+- **Lava** (`render/fire.js`): a black crust in drifting rafts, open along a wandering middle and where it falls, closed and cracked at the banks, with a trembling surface near by. Clinker levees stand along both banks, part of the ground (`world/epic.js`). The rock beside it glows from dusk, and the steam where it meets the sea is lit orange.
+- **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
+- **The hot spring** has the colours of a real one, from blue over the vent to rust at the rim, a rim of sinter, and a winding stream of its own in place of the pale stripe.
+
+## Skiing only at speed (29 December 2026)
+
+Version 103.
+
+- **The water carries only a fast tyre,** by each aircraft's own clean stall speed: wholly from 1.15 x, nothing below 0.93 x (the Island Runner about 55 and 45 kt; `ski.stall`). Too slow she sinks with the nose about level and goes under in a few seconds; power back by about 1.15 x stall gets her away. Shallow water where the wheels reach the bottom is as before.
+- **Not banked over:** no carrying past about 40 degrees (`ski.level`), nor just after a wing tip has been 0.3 m in (`ski.tip`), so a wing deep in the water ends the flight again.
+- A wheeled aircraft in deep water fills and sinks in 3 s (it floated for 18).
 
 ## Water skiing on the wheels (29 December 2026)
 

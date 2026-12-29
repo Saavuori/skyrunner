@@ -1114,6 +1114,26 @@ const SCENES = [
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
     // the stills behind the cover before a flight (--size=1920x1080 --gfx=ultra; made into assets/loading/ by hand, see docs/ARCHITECTURE.md)
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
+    // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
+    { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },
+    { name: "420-ember-cone-dusk", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 18.1 }) },
+    { name: "420-ember-cone-night", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 21.5 }) },
+    { name: "421-ember-road-noon", run: () => SH.isle([-95,1233,478], [-70,520,1700], { key: "emberhorn", clock: 12 }) },
+    { name: "421-ember-road-dusk", run: () => SH.isle([-95,1233,478], [-70,520,1700], { key: "emberhorn", clock: 18.1 }) },
+    { name: "422-ember-road-low-noon", run: () => SH.isle([-70,500,1330], [-135,250,2050], { key: "emberhorn", clock: 12 }) },
+    { name: "422-ember-road-low-dusk", run: () => SH.isle([-70,500,1330], [-135,250,2050], { key: "emberhorn", clock: 18.1 }) },
+    { name: "422-ember-road-low-night", run: () => SH.isle([-70,500,1330], [-135,250,2050], { key: "emberhorn", clock: 21.5 }) },
+    { name: "423-ember-road-near-noon", run: () => SH.isle([-40,200,2260], [-200,120,2560], { key: "emberhorn", clock: 12 }) },
+    { name: "423-ember-road-near-dusk", run: () => SH.isle([-40,200,2260], [-200,120,2560], { key: "emberhorn", clock: 18.1 }) },
+    { name: "424-ember-sea-noon", run: () => SH.isle([-190,60,4330], [-425,10,4660], { key: "emberhorn", clock: 12 }) },
+    { name: "424-ember-sea-dusk", run: () => SH.isle([-190,60,4330], [-425,10,4660], { key: "emberhorn", clock: 18.1 }) },
+    { name: "425-ember-pool-noon", run: () => SH.isle([-2251,244,1450], [-2150,152,1255], { key: "emberhorn", clock: 12 }) },
+    { name: "425-ember-pool-dusk", run: () => SH.isle([-2251,244,1450], [-2150,152,1255], { key: "emberhorn", clock: 18.1 }) },
+    { name: "426-ember-pool-near-noon", run: () => SH.isle([-2215,185,1310], [-2148,148,1248], { key: "emberhorn", clock: 12 }) },
+    { name: "426-ember-pool-near-dusk", run: () => SH.isle([-2215,185,1310], [-2148,148,1248], { key: "emberhorn", clock: 18.1 }) },
+    { name: "427-ember-hearth-noon", run: () => SH.isle([-230,1340,170], [0,1085,0], { key: "emberhorn", clock: 12 }) },
+    { name: "427-ember-hearth-dusk", run: () => SH.isle([-230,1340,170], [0,1085,0], { key: "emberhorn", clock: 18.1 }) },
+    { name: "427-ember-hearth-night", run: () => SH.isle([-230,1340,170], [0,1085,0], { key: "emberhorn", clock: 21.5 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 
