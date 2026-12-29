@@ -8,6 +8,7 @@ import { EXPOSURE } from "../render/tone.js";
 export { splatWeights } from "./splat.js";
 import { assetUrl, getAsset, listedAsset, wantAsset } from "../assets.js";
 import { pix } from "../render/pixels.js";
+import { toCard } from "../render/tocard.js";
 import { tierOf } from "../render/tier.js";
 
 // ---------- the ground: the Blender texture sets (assets/env/textures) splatted by height, slope and moisture ----------
@@ -63,7 +64,7 @@ export function wantGround() {
                 t.needsUpdate = true;
                 return t;
             };
-            ARR.color = arr(col, S, true); ARR.normal = nrm && arr(nrm, NS, false);
+            ARR.color = await toCard(arr(col, S, true), true); ARR.normal = nrm && await toCard(arr(nrm, NS, false), true);
             macro.wrapS = macro.wrapT = THREE.RepeatWrapping; macro.colorSpace = THREE.NoColorSpace; macro.needsUpdate = true;
             ARR.macro = macro; ARR.sets = sets; ARR.size = S; ARR.state = "ready";
             return true;

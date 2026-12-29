@@ -13,6 +13,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
 import { BUILD, TIERS } from "../data/epic.js";
+import { built } from "../render/engine.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
@@ -308,8 +309,11 @@ function needlesFrame(V, cam) {
     }
 }
 // the ground's and the rock's materials made again, with what has come in since
-function dress(V) {
-    const g = skin(V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), V), r = skin(V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look), V, true);
+async function dress(V) {
+    const g = skin(V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), V), r = skin(V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look), V, true), n = V.dressing = (V.dressing || 0) + 1;
+    // (in view already: the old ones until the new are ready)
+    if (V.far && V.group.visible) await Promise.all([built(g, V.far), V.solids.length && V.near < 9000 ? built(r, V.solids[0]) : null]);
+    if (V.dead || V.dressing !== n) { g.dispose(); r.dispose(); return; }
     V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; });
     V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r;
     if (V.cave) redress(V, caveWays(V));

@@ -63,6 +63,45 @@ export function skipHidden(scene) {
     };
 }
 
+// ---------- shaders put together in the background ----------
+// The driver takes 0.2 to 1.4 s to turn one of the game's big shaders into what the card runs, and three.js asks for it in a way that holds up all else
+// that goes to the card: the start, and every first look at an island, stood still for as long. Here a thing not drawn before asks for it to be done
+// beside the game, and is drawn once it is there. What has been drawn never goes away for it: with a new material that isn't ready it waits as three.js does
+// (so give it one that is: built).
+//   PIPES.pending   how many are on their way
+export const PIPES = { on: true, pending: 0, late: 0, made: 0 };
+const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
+export function inBackground(renderer, scene) {
+    const B = renderer.backend, make = B.createRenderPipeline, own = B.draw;
+    const mayWait = o => PIPES.on && o.isMesh && !drawn.has(o) && top(o) === scene;
+    B.createRenderPipeline = function (ro, promises) {
+        if (promises || !mayWait(ro.object)) return make.call(this, ro, promises || null);
+        const L = []; make.call(this, ro, L); PIPES.pending++; PIPES.made++; Promise.all(L).finally(() => { PIPES.pending--; });
+    };
+    B.draw = function (ro, info) {
+        const o = ro.object, p = this.get(ro.pipeline), view = !ro.camera.isOrthographicCamera;
+        if (!p.pipeline && !p.error) {
+            if (mayWait(o)) { PIPES.late++; if (view) o.viewReady = false; return; }
+            make.call(this, ro, null);
+        }
+        if (o.onReady) { o.onReady(); return; }
+        // (a crown's shape and its light, render/shapes.js: both or neither)
+        if (view && o.partner) { o.viewReady = true; if (o.partner.visible && !o.partner.viewReady) return; }
+        if (!drawn.has(o)) drawn.add(o);
+        return own.call(this, ro, info);
+    };
+}
+// Resolves when `material` is ready to be drawn on `like`, a mesh that is being drawn (or after `ms`): a stand-in with it is asked for and never seen
+export function built(material, like, ms = 6000) {
+    if (!PIPES.on || !like || !like.parent) return Promise.resolve();
+    return new Promise(ok => {
+        const o = new THREE.Mesh(like.geometry, material); o.position.copy(like.position); o.quaternion.copy(like.quaternion); o.scale.copy(like.scale);
+        o.name = like.name + " stand-in"; o.frustumCulled = false; o.receiveShadow = like.receiveShadow; o.layers.mask = like.layers.mask; o.renderOrder = like.renderOrder;
+        let left = false; const done = () => { if (left) return; left = true; setTimeout(() => { o.removeFromParent(); ok(); }, 0); };
+        o.onReady = done; like.parent.add(o); setTimeout(done, ms);
+    });
+}
+
 // ---------- of many copies, the squares in view ----------
 // An instanced mesh is drawn whole, and the grass is a circle of it round the camera: two thirds are behind you or beside. A mesh whose copies lie
 // sorted by squares of ground says so in `squares`: { first, count (whole numbers, by square), land: { n, box (six numbers each: least and most x, y, z, in the

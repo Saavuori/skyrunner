@@ -34,6 +34,7 @@ export function shaped(bm) {
     o.onBeforeRender = function (...args) { bm.onBeforeRender(...args); for (const k of FIELDS) this[k] = bm[k]; };
     o._updateDrawParameters = () => {};
     Object.defineProperty(o, "visible", { get: () => bm.visible && bm.material === light, set() {} });
+    o.partner = bm; bm.partner = o;   // (render/engine.js inBackground)
     SHAPES.list.push({ bm, o, whole: a, light }); bm.parent.add(o);
 }
 // each frame, before it is drawn

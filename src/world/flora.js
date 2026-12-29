@@ -15,6 +15,7 @@ import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 import { Patches, culled } from "../render/culled.js";
 import { cuts, leafFrame } from "../render/leaves.js";
 import { pix } from "../render/pixels.js";
+import { toCard } from "../render/tocard.js";
 import { ENGINE } from "../render/engine.js";
 import { atHome } from "./origin.js";
 import { full, tier, tierOf } from "../render/tier.js";
@@ -111,7 +112,7 @@ export async function impostorWork(suffix = "", gain = "imp", names = PLANT_NAME
 // both of a set: the colours, and the normals where the tier draws them and all are there
 export async function impostorPictures(names, gainOf, normals) {
     const nrm = normals ? await impostorWork(".normal", false, names) : null, col = await impostorWork("", nrm ? "imp" : "impFlat", names, gainOf);
-    return col && { col, nrm };
+    return col && { col: await toCard(impostorArray(col)), nrm: nrm && await toCard(impostorArray(nrm)) };
 }
 export function impostorArray({ data, W, H, gain, n, box, crown, high, mips }) {
     const t = new THREE.DataArrayTexture(data, W, H, n);
@@ -132,7 +133,7 @@ const cardCorner = (arr, layer, corner, d, size) => {
 const impNormalsWanted = () => !!tierOf(TIERS, "scenery", "trees").impostorNormals;
 export const wantImpostors = () => impostorPictures(PLANT_NAMES, plantGain, impNormalsWanted());
 function impostorMesh(P) {
-    const info = getAsset("env.impostors"), arr = impostorArray(P.col), nArr = P.nrm && impostorArray(P.nrm);
+    const info = getAsset("env.impostors"), arr = P.col, nArr = P.nrm;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
     const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: true });

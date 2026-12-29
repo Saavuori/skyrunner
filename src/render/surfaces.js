@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Fn, If, abs, clamp, dFdx, dFdy, float, floor, fract, int, luminance, max, mix, pow, select, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { assetUrl, listedAsset } from "../assets.js";
 import { pix } from "./pixels.js";
+import { toCard } from "./tocard.js";
 import { noiseTex } from "./sea.js";
 import { DEFAULT_LOOK, SURFACES, TIERS } from "../data/surfaces.js";
 import { tierOf } from "./tier.js";
@@ -67,6 +68,7 @@ async function build(names, T) {
     const S = SURFACES[names[0]].big ? T.size * 2 : T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;
     await Promise.all(names.map(async (n, i) => { const u = await unpack(n, T); col.set(u.color, i * k); if (dat) dat.set(u.data, i * k); }));
     const color = finish(new THREE.DataArrayTexture(col, S, S, names.length), true), data = dat && finish(new THREE.DataArrayTexture(dat, S, S, names.length), false);
+    await toCard(color, true); if (data) await toCard(data, true);
     return { names, color, data, tier: T, grads, layer: (name, o) => layer({ names, color, data, T }, name, o), dispose() { color.dispose(); if (data) data.dispose(); } };
 }
 // one surface as plain textures, for a material with UVs of its own (bark): { map, normalMap, roughnessMap } or null

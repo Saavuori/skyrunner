@@ -8,7 +8,7 @@ import { conform, kit, wantKit } from "./envkit.js";
 import { hasRelief } from "./scanground.js";
 import { PLAIN } from "../data/surfaces.js";
 import { FADE, LEAVES, ROW, fadeColor, fades, setFade } from "../render/fade.js";
-import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorPictures, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
+import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorGeometry, impostorMaterial, impostorPictures, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 import { Patches, culled } from "../render/culled.js";
@@ -123,7 +123,7 @@ function pool(band, L) {
 function start(P) {
     THIN = KINDS.map(k => thinned(kit(k.model)).length > 0);
     BF.pools = { near: pool("near", 0), mid: pool("mid", 1) };
-    const info = getAsset("env.impostors"), arr = impostorArray(P.col), nArr = P.nrm && impostorArray(P.nrm);
+    const info = getAsset("env.impostors"), arr = P.col, nArr = P.nrm;
     const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: hasRelief() });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW; mesh.visible = false;
