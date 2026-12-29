@@ -31,7 +31,7 @@ function clean(e) {
     if (["bronze", "silver", "gold", ""].includes(e.medal)) o.medal = e.medal;
     return o;
 }
-const rivals = id => (RIVALS[id] || []).map(([name, score, measure]) => ({ t: id, v: table(id).v, name, score, measure, cpu: true, date: "", ac: "runner", help: "" }));
+const rivals = id => (RIVALS[id] || []).map(([name, score, measure]) => ({ t: id, v: table(id).v, name, score, measure, cpu: true, date: "", ac: id === "inverted" || id === "loop" ? "loop" : "runner", help: "" }));
 const order = T => (a, b) => (T && T.low ? a.score - b.score : b.score - a.score) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 // The ten best of a table (kept by aircraft: of each aircraft), and each name's best, whatever its place, for the totals.
 // Tables and versions this game doesn't know are kept as they are.

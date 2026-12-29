@@ -450,6 +450,10 @@ the low flyer's ceiling comes down as the flight goes, with two seconds' grace a
 a take-off is measured from where the wheels start to roll to where they leave for good, and off a cliff is none
 a landing is measured from the first touch to standing still, upright and on land
 water skiing counts when she flies away or stops the right way up, not when she goes over, and not afloat
+a silent glide counts from low down with the engine idle, without climbing, to a landing that stops
+upside down counts on your back under a ceiling that comes down as you go
+a loop counts when it is whole and wings level, by its lowest point
+the softest landing is the sink as the wheels meet the ground, the hardest of its touches
 four pilots set each record, each better than the one before
 the computer pilots on the records' tables flew what it says they flew
 the same flight sets the same record at 30, 60 and 144 frames a second
