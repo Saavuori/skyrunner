@@ -214,8 +214,8 @@ const POLAR = { seg: 224, r0: 1.2, grow: 1.022, r1: 2000, grow2: 1.12, r2: 20000
 let RIPPLES = null;
 // displace: the vertices ride the waves (the polar grid); waves: which of the waves shade the surface (the rest are left
 // to the ripple map)
-// (the beach's sand through a hand of water, and through half a metre)
-const STRIP_SAND = vec3(0.77, 0.82, 0.66), STRIP_AQUA = vec3(0.45, 0.74, 0.68), paleOf = d => smoothstep(SHELF.pale[0], SHELF.pale[1], d).oneMinus();
+// (white sand through clear water: by the waterline, through a hand of water, and through a metre)
+const STRIP_SAND = vec3(0.86, 0.78, 0.56), STRIP_PALE = vec3(0.34, 0.83, 0.76), STRIP_AQUA = vec3(0.05, 0.58, 0.6), paleOf = d => smoothstep(SHELF.pale[0], SHELF.pale[1], d).oneMinus();
 const seaMaterial = ({ displace, waves }) => {
     const S = seaU, W = positionWorld, normals = RIPPLES || (RIPPLES = makeWaterNormals());
     const mapAt = q => { const su = q.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5), edge = min(min(su.x, su.x.oneMinus()), min(su.y, su.y.oneMinus())).mul(S.uShoreSize); return { su, on: smoothstep(20, 400, edge) }; };
@@ -334,11 +334,13 @@ const seaMaterial = ({ displace, waves }) => {
     }
     // The wading strip: the sand seen through clear water, only where an aeroplane could stand on it. Round a home island by
     // the wading shelf (world/shelf.js, the numbers the wheels stand on; it thins out along the coast where the shelf
-    // narrows), elsewhere by the true depth. It is the beach's own colour, a little bluer the deeper, grained like a bed
+    // narrows), elsewhere by the true depth. Clear water over white sand: pale aqua, bluer the deeper, warm only in the last
+    // metres by the waterline. It goes into the water's own colour, with the waves' light on it, so the sky and the glitter lie
+    // on it as on the rest
     const stripDepth = shelf.near.greaterThan(0.5).select(shelf.depth, displace ? lagoonDepth(p.add(S.uOrigin)) : depth);
     const grain = texture(noiseTex, p.div(2.3)).r, patch = texture(noiseTex, p.div(19)).g;
     const stripK = paleOf(stripDepth.mul(displace ? patch.sub(0.5).mul(0.14).add(1) : float(1))).mul(shelf.near.greaterThan(0.5).select(sstep(5, 42, shelf.wide), displace ? G.on : onMap)).toVar();
-    const stripColour = paintedLight(mix(STRIP_SAND, STRIP_AQUA, smoothstep(0.05, 1, stripDepth))).mul(dayHere).mul(grain.sub(0.5).mul(0.16).add(patch.sub(0.5).mul(0.1)).add(1.04));
+    const stripColour = paintedLight(mix(mix(STRIP_SAND, STRIP_PALE, smoothstep(0.05, 0.16, stripDepth)), STRIP_AQUA, smoothstep(0.35, 1.2, stripDepth))).mul(dayHere).mul(grain.sub(0.5).mul(0.1).add(patch.sub(0.5).mul(0.08)).add(hN.mul(0.22)).add(1));
     body = mix(body, stripColour, stripK.mul(0.8));
     const mirrored = skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
     const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
@@ -381,7 +383,7 @@ const seaMaterial = ({ displace, waves }) => {
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
     const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
     // (the flat sea has no body to carry the strip: laid on here)
-    const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.mul(0.7).oneMinus()));
+    const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.oneMinus()));
     const colS = displace ? colS0 : mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
@@ -392,8 +394,10 @@ const seaMaterial = ({ displace, waves }) => {
     // (and opaque where it is deeper, the floor's dark colour mixed in as it showed through before: else the ground
     // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
     // the floor was a straight line across the sea)
-    const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
-    const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus().mul(lie.oneMinus()));
+    // (over the strip, past the last metres, less of the bed shows: a shaded or steep one would turn the pale water olive)
+    const aS0 = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
+    const aS = max(aS0, stripK.mul(sstep(0.05, 0.25, stripDepth)).mul(0.85));
+    const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus());
     // the waterline: a thin line of white water where the sea meets the beach. Unbroken from far off; near by it comes with each
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
