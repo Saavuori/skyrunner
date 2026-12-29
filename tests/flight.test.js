@@ -17,6 +17,7 @@ const { freeTest } = require("./free.test.js");
 const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
 const { solidsTest } = require("./solids.test.js");
+const { wildlifeTest } = require("./wildlife.test.js");
 const { challengesTest } = require("./challenges.test.js");
 const { recordsTest } = require("./records.test.js");
 
@@ -1675,12 +1676,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.sense = [270, 90].map(d => { const w = { from: d * Math.PI / 180, spd: 6 }, tt = Object.assign(Object.create(mere), { wind: w }); return [B.landingSense(tt, 0, 0), B.takeoffSense(mere.rw, main, w)].join(); }).join("|");
         out.diff = s.delivery.difficulty(mere).level;
         // the rock and the water: into the arch, through its opening, into the lake
-        const { gameTick } = await import("/src/tick.js"), fly = (x, y, z, hd, secs) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 45, 0, -Math.cos(a) * 45); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
+        const { gameTick } = await import("/src/tick.js"), fly = (x, y, z, hd, secs, v = 45) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * v, 0, -Math.cos(a) * v); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
         const eye = isle.D.finds.find(f => f.id === "eyelet"), nx = Math.sin(eye.hdg * Math.PI / 180), nz = -Math.cos(eye.hdg * Math.PI / 180);
         sv.finds = [];
         out.through = fly(eye.at[0] - nx * 90, 55, eye.at[1] - nz * 90, eye.hdg, 4) + " " + sv.finds.join();
         out.leg = fly(eye.at[0] - nx * 90, 104, eye.at[1] - nz * 90, eye.hdg, 4);
-        out.lake = fly(250, 291.5, 60, 0, 3);
+        // (too slow for the water to carry her: at speed she skims it, data/shallows.js ski)
+        out.lake = fly(250, 291.5, 60, 0, 5, 20);
         // on floats the same lake is a place to land: let down onto it at 1 m/s, then left to settle
         const up0 = JSON.stringify(sv.up); sv.up.floats = 1; s.spec();
         out.floats = fly(250, 293.2, 200, 0, 0.01); st.vel.set(0, -1, -26); st.thr = st.rpm = 0;
@@ -4456,6 +4458,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("solids")) {
     // the trees and the great animals are solid: tests/solids.test.js
     await solidsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
+    }
+    if (section("wildlife")) {
+    // Veilcrown's herds and flocks, in Node: tests/wildlife.test.js
+    await wildlifeTest(check);
     }
 
     if (section("challenges")) {

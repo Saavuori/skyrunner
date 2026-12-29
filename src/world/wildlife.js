@@ -11,12 +11,14 @@ import { lightAt, tallHaze } from "./epicland.js";
 import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
 import { isMade, made3 } from "./islemodels.js";
+import { FLUSH, makeFlock, stepFlock } from "../life/flocks.js";
 
 // ---------- the authored islands' animals ----------
 // An island's `life` list (src/data/epic.js) says which animals live where and how they move. Each entry is one instanced
 // draw of a model from the pack (assets/epic/props.glb, made from art/export/quest/props by art/scripts/epic/pack.py); the
 // vertex shader moves them (round their rings, across the water, wings beating, necks down to graze), so hundreds of
 // birds cost the processor nothing. Those with `stir` scatter up and outwards as the aircraft comes near and settle again.
+// Those that "flush" roost in the trees or stand in the shallows and go up together as the aircraft comes (src/life/flocks.js).
 // The great animals are apart from these: src/life/.
 
 // ---------- the pack: every small model by name, each one geometry with its moving parts marked ----------
@@ -64,7 +66,11 @@ function lifeMaterial(V, L, U) {
     const beat = L.move === "flutter" ? 21 : L.model === "songbird" ? 17 : L.model === "eagle_soaring" ? 1.1 : L.model === "turtle_swimming" ? 1.5 : 6.5, amp = L.move === "flutter" ? 1.1 : L.model === "eagle_soaring" ? 0.1 : 0.55;
     // (gulls glide between a few beats)
     const beats = L.model === "gull_flying" ? smoothstep(-0.2, 0.5, sin(t.mul(0.7).add(ph.mul(2)))) : float(1);
-    const flap = sin(t.mul(beat).add(ph.mul(9))).mul(amp).mul(beats).add(0.12).mul(wing);
+    // a flushed flock: how far this one is from its roost (life/flocks.js aloft, the same sums); at roost the wings are folded down
+    const flush = L.move === "flush", own = fract(ph.mul(7.31)), out = flush ? smoothstep(0, 1, U.up.sub(own.mul(FLUSH.spread)).div(FLUSH.rise)).mul(smoothstep(0, 1, U.down.sub(own.mul(FLUSH.spread)).div(FLUSH.settle)).oneMinus()) : null;
+    let flap = sin(t.mul(beat).add(ph.mul(9))).mul(amp).mul(beats).add(0.12);
+    if (flush) flap = mix(float(-1.35), flap, smoothstep(0, 0.2, out));
+    flap = flap.mul(wing);
     p = P.xyz.add(turnZ(p.sub(P.xyz), flap)); n = turnZ(n, flap);
     const crop = is(3).mul(sin(t.mul(0.9).add(ph)).mul(0.1).sub(smoothstep(0.86, 0.97, sin(t.mul(0.13).add(ph.mul(3)))).mul(1.0)));
     p = P.xyz.add(turnX(p.sub(P.xyz), crop)); n = turnX(n, crop);
@@ -73,6 +79,10 @@ function lifeMaterial(V, L, U) {
     if (L.move === "circle") {
         const k = U.stir, r = ring.mul(k.mul(1.6).add(1)), a = ph.add(t.mul(Jn.z).div(ring)), wob = sin(t.mul(0.31).add(ph.mul(5)));
         at = at.add(vec3(cos(a).mul(r), wob.mul(4).add(k.mul(26).mul(sin(ph.mul(17)).mul(0.5).add(1))), sin(a).mul(r))); hd = a.negate(); bank = float(-0.3);
+    } else if (flush) {
+        // up from its own roost, out into a turning flock over the place, and down again: nose along its way once it is off
+        const a = ph.add(t.mul(Jn.z).div(ring)), round_ = vec3(U.mid.x.add(cos(a).mul(ring)), U.mid.y.add(fract(ph.mul(3.17)).mul(L.y[1] - L.y[0]).add(L.y[0])).add(sin(t.mul(0.7).add(ph.mul(5))).mul(3)), U.mid.z.add(sin(a).mul(ring)));
+        at = mix(I.xyz, round_, out).add(vec3(0, sin(out.mul(3.14159)).mul(9), 0)); hd = out.greaterThan(0.12).select(a.negate(), I.w); bank = out.mul(-0.3);
     } else if (L.move === "stream") {
         // out of a hole in the ground, round and round and up, and away to `to` in one long turning ribbon
         const k = fract(ph.div(6.2832).add(t.mul(L.speed / 5200))), up = smoothstep(0, 0.34, k), gone = smoothstep(0.26, 1, k), a = k.mul(46).add(ph.mul(0.6)), wide = ring.mul(up.mul(0.8).add(0.5)).mul(gone.mul(1.6).add(1)), T = vec3(L.to[0] - L.at[0], L.to[1] - L.y[1], L.to[2] - L.at[1]);
@@ -126,7 +136,13 @@ function placeAll(V, L, seed) {
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
-        if (L.move === "circle" || L.move === "stream") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
+        if (L.move === "flush") {
+            reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]);
+            // (in the trees, or wading: where there is a tree's height to sit at, or water shallow enough to stand in)
+            if (L.roost === "water") { if (wl === null || wl - C.ground(x, z) > 0.9) continue; y = wl - 0.15; }
+            else { if (wl !== null) continue; y += L.roost[0] + r() * (L.roost[1] - L.roost[0]); }
+        }
+        else if (L.move === "circle" || L.move === "stream") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
         else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5) || (L.move === "swim" && h < (L.floor || -7))) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
         // out in the shallows, in water one can see down into
         else if (L.move === "swim" && W === "sea") { const h = C.ground(x, z); if (h > -1.2 || wl !== null) continue; y = -0.45; reach = 6 + r() * 22; }
@@ -155,10 +171,12 @@ function build(V, life) {
         const list = placeAll(V, L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
-        const big = L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
+        const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
+        const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
+        if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(new THREE.Vector3(...mid)); }
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
-        V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n });
+        V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
     });
 }
 export function dropLife(V) { for (const g of V.life.groups) g.me.material.dispose(); }
@@ -168,6 +186,12 @@ export function lifeFrame(V, cam, t, dt) {
     for (const g of life.groups) {
         // (some are only there at certain hours)
         const d = Math.hypot(cam.x - g.x, cam.z - g.z), H = g.L.hours; g.me.visible = d < g.far && (!H || (clock > H[0] && clock < H[1]));
+        if (g.F) {
+            stepFlock(g.F, g.L, g.me.visible ? Math.hypot(st.pos.x - g.mid[0], st.pos.y - g.mid[1], st.pos.z - g.mid[2]) : 1e9, dt);
+            // (a flock turned back on its way down starts its rise where it is)
+            g.U.up.value = g.F.state === "roost" ? 0 : g.F.up; g.U.down.value = g.F.state === "down" ? g.F.down : 0;
+            continue;
+        }
         if (!g.me.visible || !g.L.stir) continue;
         const D = Math.hypot(st.pos.x - g.x, st.pos.z - g.z) - g.L.r * 0.6, want = D < g.L.stir ? 1 - Math.max(0, D) / g.L.stir : 0, u = g.U.stir;
         u.value += (want - u.value) * Math.min(1, dt * (want > u.value ? 0.9 : 0.12));
