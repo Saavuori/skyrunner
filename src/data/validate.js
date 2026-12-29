@@ -8,6 +8,7 @@ import * as isleview from "./isleview.js";
 import * as upgrades from "./upgrades.js";
 import * as sea from "./sea.js";
 import * as shallows from "./shallows.js";
+import * as reef from "./reef.js";
 import * as hull from "./hull.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
@@ -42,7 +43,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, reeflife, mode, graphics, wear, touch, shallows, challenges, records, rivals };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, reeflife };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1113,6 +1114,23 @@ export function validateContent(C = CONTENT) {
         for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); int(`touch.TIERS.${t}.spray`, C.touch.TIERS[t].spray, 100); }
     }
     // shallow water: the wading shelf off the home beaches and what water does to a wheeled aeroplane (world/shelf.js, flight/ditch.js)
+    // clear water, the floor under it, the rocks in it
+    if (C.reef) {
+        const { CLEAR, FLOOR, HEADS, ROCK } = C.reef, light = (k, a) => { if (!Array.isArray(a) || a.length !== 3) return bad(k, "red, green, blue"); a.forEach((v, i) => num(`${k}[${i}]`, v, 0, 1)); };
+        for (const k of ["absorb", "scatter"]) light(`reef.CLEAR.${k}`, CLEAR[k]);
+        num("reef.CLEAR.build", CLEAR.build, 0.001, 1); num("reef.CLEAR.caustics.k", CLEAR.caustics.k, 0, 2); num("reef.CLEAR.caustics.size", CLEAR.caustics.size, 0.3, 20); num("reef.CLEAR.caustics.to", CLEAR.caustics.to, 1.5, 30); num("reef.CLEAR.wobble", CLEAR.wobble, 0, 1);
+        for (const k of ["sand", "wet", "patch", "rubble", "grass"]) light(`reef.FLOOR.${k}`, FLOOR[k]);
+        FLOOR.coral.forEach((c, i) => light(`reef.FLOOR.coral[${i}]`, c)); if (FLOOR.coral.length !== 6) bad("reef.FLOOR.coral", "six colours");
+        for (const [k, G] of [["heads", FLOOR.heads], ["grassAt", FLOOR.grassAt]]) { num(`reef.FLOOR.${k}.from`, G.from, 0, 1); num(`reef.FLOOR.${k}.to`, G.to, G.from + 0.01, 1); G.band.forEach((v, i) => num(`reef.FLOOR.${k}.band[${i}]`, v, i ? G.band[i - 1] : 0.2, 12)); }
+        for (const [t, v] of Object.entries(HEADS.far)) num(`reef.HEADS.far.${t}`, v, 0, 600);
+        num("reef.HEADS.every", HEADS.every, 1.5, 12); num("reef.HEADS.tall", HEADS.tall, 0.2, 1); num("reef.HEADS.under", HEADS.under, 0.1, 1); num("reef.HEADS.cell", HEADS.cell, 16, 128);
+        num("reef.ROCK.calm", ROCK.calm, 2, 40); num("reef.ROCK.least", ROCK.least, 0, 1); num("reef.ROCK.reach", ROCK.reach, ROCK.calm, 60);
+        for (const I of (C.epic && C.epic.ISLES) || []) if (I.reef) {
+            const w = `epic.${I.key}.reef`;
+            (I.reef.bare || []).forEach((b, i) => { num(`${w}.bare[${i}].x`, b[0], -I.R, I.R); num(`${w}.bare[${i}].z`, b[1], -I.R, I.R); num(`${w}.bare[${i}].r`, b[2], 10, 600); if (b[3] !== undefined) num(`${w}.bare[${i}].k`, b[3], 0, 1); });
+            if (I.reef.hole) num(`${w}.hole.r`, I.reef.hole[2], 20, 600);
+        }
+    }
     if (C.shallows) {
         const { SHELF: S, WATER: W } = C.shallows, n = (k, v, lo, hi) => num(`shallows.${k}`, v, lo, hi), warm = C.graphics.SEALOOK.lagoon.warm;
         int("shallows.SHELF.bearings", S.bearings, 64); n("SHELF.end", S.end, 1.5, 6); n("SHELF.wide[0]", S.wide[0], 10, 300); n("SHELF.wide[1]", S.wide[1], S.wide[0], 400); n("SHELF.vary", S.vary, 20, 5000);

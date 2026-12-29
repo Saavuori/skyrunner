@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, cos, float, length, normalize, sin, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, cos, float, length, normalize, positionWorld, sin, varying, vec2, vec3, vec4 } from "three/tsl";
 import { KINDS, REEFS } from "../data/reeflife.js";
 import { makeReef } from "./reef.js";
 import { registerNear } from "./near.js";
 import { SHAPES } from "./reefshapes.js";
+import { underWater } from "../render/clearwater.js";
 import { puff } from "./seaspray.js";
 import { seaRing, sunDir } from "../render/sea.js";
 import { noiseBurst } from "../audio.js";
@@ -49,6 +50,8 @@ function material(V, flat = false) {
     m.normalNode = varying(viewDir(turn(normalize(n))));
     m.colorNode = vec4(attribute("aCol", "vec3").mul(varying(lightAt(V.U, I.xz.add(vec3(V.isle.X, 0, V.isle.Z).xz)))), float(1));
     m.hazeNode = tallHaze;
+    // (what is under water looks as the floor does there: render/clearwater.js)
+    m.afterLight = lit => underWater(lit, positionWorld, { caustics: false });
     return m;
 }
 

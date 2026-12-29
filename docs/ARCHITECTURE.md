@@ -385,6 +385,28 @@ lead's area is always within sighting range of its island, so following a lead f
   pause menu with `mode: "flight"` (read only, with the flight so far). While it is open `main.js` draws no 3D frame.
   `drawPreview` draws the same map into the hub's Map area.
 
+## Clear water, the reef's floor and the rocks in the sea
+
+Over the authored islands that are warm (all but the iced one) the water is glass and the floor is what you see. Drawn
+only, but for the calm round rocks. Numbers: `data/reef.js`.
+
+- **What water does** (`render/clearwater.js` `underWater(colour, worldPos, { caustics })`): light lost by depth and by the
+  way to the eye (red first), the water's own blue added, a net of light down to some 6 m. Whatever is drawn under the
+  sea there uses it as its material's `afterLight`: the island's ground and rocks (`world/epicland.js`), the coral, and
+  the animals of the sea. `sunkLight` lights a floor from all round, so a shadow on it stays soft and turquoise.
+- **The floor** (`floorPaint`, in both ground shaders): rippled sand, coral by depth round noise that `world/reefmask.js`
+  repeats in plain numbers, sea grass, rubble. An island with `reef` in its data (Stillwater) has the coral, and says
+  where to keep sand (`bare`: [x, z, r, how bare], `lane`, `hole`), all from its own middle.
+- **Coral heads** (`world/reefheads.js`): five shapes made in code, instanced round the camera by 40 m squares, on the
+  painted coral, never over 1 m, shrunk to nothing towards the far edge (none on *Low*).
+- **The sea over it** (`render/sea.js`, `glassAt`): the mirrored sky (little of it looking down), glitter and foam only.
+  Breakers in the lagoon are left out; the swell breaks along the reef's edge (`reefEdge`, found from the ground on 128
+  bearings), and foam and a wake of calmer water stand round each rock (`rockAt`, a map of distances from the solids).
+  The painted lagoons off the home and generated coasts take their colours from the same rule (`clearColour`).
+- **Calm round rocks** is in the model too (`world/waves.js` `localSea`, `setRocks`), so the floats ride what is drawn:
+  within 16 m of a waterline the waves fall to a seventh.
+- A ground's shader has no sampler to spare (16): the rocks' map is read by `textureLoad`.
+
 ## The Sleeping Isles (authored islands)
 
 `docs/EPIC_ISLANDS.md` is the design. An island is a record in the list of `data/epic.js`, each new one in a file of its own (`data/isles/<key>.js`; list it in `sw.js` too). One with `held: true` is not in the game yet: `world/epic.js` leaves it out of `epicIsles`, and only `heldIsles()`, for tools, has it (none now). One with a glacier (relief ops `trough` and `glacier`) may say what ice stands in its water (`ice`: the front, bergs, floes), and its land map tells ice from rock. An island may have a `cave` (`world/cave.js`): the rock's hollow as a field, and its floor as a ground of its own (`under`). One is built, **Veilcrown**
