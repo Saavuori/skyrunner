@@ -156,24 +156,19 @@ export function glassAt(p) {
 // drawn that is one (its relief starts with "atoll"), how far out the reef stands along EDGE bearings, found from the ground
 const EDGE = 128, E = Array.from({ length: EDGE / 4 }, () => new THREE.Vector4()), edgeU = uniformArray(E), edgeAt = uniform(new THREE.Vector4());
 const edges = new Map(); let ringed = null;
-function edgeOf(isle) {
-    let r = edges.get(isle.key);
-    if (r) return r;
-    r = new Float32Array(EDGE);
-    for (let i = 0; i < EDGE; i++) {
-        const a = i / EDGE * Math.PI * 2, x = Math.sin(a), z = -Math.cos(a);
-        let d = isle.D.R; while (d > isle.D.R * 0.4 && isle.C.ground(x * d, z * d) < -1.6) d -= 12;
-        r[i] = d;
-    }
-    edges.set(isle.key, r);
-    return r;
-}
+// (a few bearings a frame: the ground is asked some 200 times for each)
 export function seaReef(isle) {
-    if (ringed === isle) return;
+    if (!isle || isle.D.relief[0].op !== "atoll") { edgeAt.value.set(0, 0, 0, 0); ringed = null; return; }
+    let e = edges.get(isle.key);
+    if (!e) edges.set(isle.key, e = { r: new Float32Array(EDGE), n: 0 });
+    for (let k = 0; k < 6 && e.n < EDGE; k++, e.n++) {
+        const a = e.n / EDGE * Math.PI * 2, x = Math.sin(a), z = -Math.cos(a);
+        let d = isle.D.R; while (d > isle.D.R * 0.4 && isle.C.ground(x * d, z * d) < -1.6) d -= 12;
+        e.r[e.n] = d;
+    }
+    if (e.n < EDGE || ringed === isle) return;
     ringed = isle;
-    if (!isle || isle.D.relief[0].op !== "atoll") { edgeAt.value.set(0, 0, 0, 0); return; }
-    const r = edgeOf(isle);
-    for (let i = 0; i < EDGE; i++) E[i >> 2].setComponent(i & 3, r[i]);
+    for (let i = 0; i < EDGE; i++) E[i >> 2].setComponent(i & 3, e.r[i]);
     edgeAt.value.set(isle.X, isle.Z, 1, 0);
 }
 // at world p: s, how far outward of the reef's edge (m); out, the way outward; b, the bearing (turns); on
