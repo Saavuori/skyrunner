@@ -11,6 +11,7 @@ import { makeHerds } from "./herds.js";
 import { voicesFrame, hushVoices } from "./voices.js";
 import { deepMaterial, deepSkin, wetSkin } from "./wetskin.js";
 import { tierOf } from "../render/tier.js";
+import { movers } from "../render/shadowkeep.js";
 
 // ---------- the great animals, drawn ----------
 // docs/ARCHITECTURE.md ("The great animals"). src/life/herds.js says where every animal of an authored island is and what
@@ -158,7 +159,7 @@ function instanced(V, src, cap, mat, name) {
     ["iA", "iB", "iC"].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
     g.instanceCount = 0;
     const me = new THREE.Mesh(g, mat); me.position.set(V.isle.X, 0, V.isle.Z); me.frustumCulled = false; me.visible = false; me.receiveShadow = true; me.name = name;
-    V.group.add(me);
+    V.group.add(me); movers.set(me, 1);
     return { me, buf, n: 0 };
 }
 // a soft dark patch on the ground under each: what sets their feet on it wherever the real shadows don't reach

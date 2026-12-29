@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { V3, clamp } from "../util.js";
+import { movers } from "../render/shadowkeep.js";
 import { UP, canvas, canvasTex, glowTex, lin, phys, scene, std } from "../render/graphics.js";
 
 // ---------- the aeroplane (metres; forward is -Z, wings at y 0.72, wheels touch at y -1.55) ----------
@@ -218,7 +219,7 @@ export const panelTex = canvasTex(panelCanvas, true, false);
     const below = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.05), std("#2b2d30")); below.position.set(0, -0.16, -1.9); cockpit.add(below);
     const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 20, Math.PI), std("#151515")); yoke.rotation.z = Math.PI; yoke.position.set(-0.3, 0.05, -1.6); cockpit.add(yoke);
 }
-scene.add(plane);
+scene.add(plane); movers.set(plane, 1);
 // the parts that move (control surfaces, propellers, gear legs): render/batch.js leaves them out when it merges the
 // rest of the airframe into one mesh per material
 for (const o of [flapL, flapR, ailL, ailR, spL, spR, elev, rudder, prop, ...twinProps, ...gearPiv]) o.userData.moves = true;

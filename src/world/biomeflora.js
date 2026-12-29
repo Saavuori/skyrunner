@@ -12,6 +12,7 @@ import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorArray, im
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 import { Patches, culled } from "../render/culled.js";
+import { movers } from "../render/shadowkeep.js";
 import { cuts, leafFrame } from "../render/leaves.js";
 import { tier as tierNow, tierOf } from "../render/tier.js";
 
@@ -98,6 +99,8 @@ function pool(band, L) {
         meshes.set(mk, bm); geo.set(mk, ids);
         if (!GROUP.parent) scene.add(GROUP);
         GROUP.add(bm);
+        // (the bushes and saplings sway: in the nearest shadow map as they do, further off they stand still between two drawings of it)
+        if (band === "mid" && !list.every(([i]) => ROCK[i])) movers.set(bm, 0);
     }
     return {
         meshes: [...meshes.values()],

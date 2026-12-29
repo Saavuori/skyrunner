@@ -11,6 +11,7 @@ import { cfU, cloudMap } from "./cloudfield.js";
 import { AIR } from "../data/graphics.js";
 import { draw } from "./tier.js";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
+import { KEEP, keeps } from "./shadowkeep.js";
 
 // ---------- sky: the atmosphere's colours, shared by the sky dome, the sea's reflections, the haze and the lighting ----------
 // The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU.
@@ -301,7 +302,7 @@ export function placeSunShadow(at, dir) {
 // everything that casts does so out to there, so that no shadow appears as the aircraft comes near.
 // Each cascade's box is snapped to its texels (no shimmer as the view moves) and its depth range and bias are its own:
 // the bias in metres grows with the texel. On Low the single 110 m box (placeSunShadow) stays.
-export const SHADOWS = { csm: null, box: null, far: 2500, uFar: uniform(2500), cascades: 4, terrainIn: 4, splits: [60, 250, 900], margin: 400, key: "", turn: 0, size: 0 };
+export const SHADOWS = { csm: null, box: null, far: 2500, uFar: uniform(2500), cascades: 4, terrainIn: 4, splits: [60, 250, 900], margin: 400, key: "", forced: 0, size: 0 };
 function makeCSM() {
     SHADOWS.size = sun.shadow.mapSize.x;
     const csm = new CSMShadowNode(sun, { cascades: SHADOWS.cascades, maxFar: SHADOWS.far, mode: "custom", lightMargin: SHADOWS.margin,
@@ -309,7 +310,7 @@ function makeCSM() {
     csm.fade = true;
     // (after the cascades are made from the sun's shadow: each its own depth range, bias and softness)
     const init = csm._init.bind(csm);
-    csm._init = b => { init(b); tuneCascades(csm); };
+    csm._init = b => { init(b); csm._shadowNodes.forEach((n, i) => { if (i < KEPT) keeps(n, i); }); tuneCascades(csm); };
     const upd = csm._updateShadowBounds.bind(csm);
     csm._updateShadowBounds = () => { upd(); tuneCascades(csm); };
     return csm;
@@ -330,11 +331,11 @@ function tuneCascades(csm) {
         if (i < SHADOWS.terrainIn) c.layers.enable(LAYER.terrain);
         if (i) c.layers.enable(7);
         if (c.layers.mask === 1) c.layers.enable(LAYER.none);
-        // only the nearest is drawn every frame (cascadeFrame)
-        l.shadow.autoUpdate = i < 1;
+        // the nearest have something drawn every frame (render/shadowkeep.js), the others when they are due (cascadeFrame)
+        l.shadow.autoUpdate = i < KEPT;
         // (a map that is kept keeps its place: three.js moves the matrix it is read through every frame, drawn or not
         // (lightShadowMatrix), and the shadows of a kept map then lay beside what cast them, and flickered)
-        if (!l.shadow.stays) { l.shadow.stays = true; const own = l.shadow.updateMatrices; l.shadow.updateMatrices = function (light) { if (this.autoUpdate || this.needsUpdate) own.call(this, light); }; }
+        if (!l.shadow.stays) { l.shadow.stays = true; const own = l.shadow.updateMatrices; l.shadow.updateMatrices = function (light) { if (this.due || this.needsUpdate) own.call(this, light); }; }
     });
 }
 // on (from Medium up) or off (Low), with maps of the size the sun's shadow has now: the materials that receive the sun's shadow are rebuilt for the change
@@ -356,21 +357,29 @@ export function cascadeFrame(cam, low = false) {
     if (!csm || !csm.camera) return;
     const key = `${cam.fov.toFixed(2)}|${cam.aspect.toFixed(3)}|${cam.near}|${SHADOWS.terrainIn}`;
     if (key !== SHADOWS.key) { SHADOWS.key = key; csm.updateFrustums(); }
-    // The others by turns. low: the aircraft's own shadow falls in the second's slice, so that one is drawn every frame too (at
-    // every other its shadow went in jerks), and the two beyond every other. Higher up: the third every other frame, the second and
-    // the last every fourth. And at once any whose map no longer holds all of its slice of the view (a fast turn, the camera put somewhere else), so none is ever missing
-    cam.updateMatrixWorld();
-    SHADOWS.turn = (SHADOWS.turn + 1) % 4; SHADOWS.forced = 0;
-    const turn = (low ? LOW_TURNS : TURNS)[SHADOWS.turn];
-    csm.lights.forEach((l, i) => { if (!i || l.shadow.needsUpdate) return; const due = i === turn || (low && i === 1); if (due || !holds(csm, i, cam)) { if (!due) SHADOWS.forced++; l.shadow.needsUpdate = true; } });
+    // The still things of each are drawn again only when they must be (render/shadowkeep.js draws what moves in the nearest KEPT every
+    // frame): when the map no longer holds all of its slice of the view (at once, so none is ever missing), when the sun has moved, and
+    // else after AGE frames, one map a frame, for trees and ground that came or went. Higher up the aircraft's own shadow falls in the
+    // third, which is drawn whole: that one every fourth frame
+    cam.updateMatrixWorld(); SHADOWS.forced = 0;
+    _sd.subVectors(sun.position, sun.target.position).normalize();
+    let old = -1, late = 0;
+    csm.lights.forEach((l, i) => {
+        const s = l.shadow; s.age = (s.age ?? 1e9) + 1;
+        const over = s.age - (low || i !== 2 ? AGE[i] : 4);
+        if (!KEEP.on || !s.sun || s.sun.dot(_sd) < 0.999998 || !holds(csm, i, cam)) { if (over < 0) SHADOWS.forced++; again(s, i); } else if (over >= late) { late = over; old = i; }
+    });
+    if (old >= 0) again(csm.lights[old].shadow, old);
 }
-const LOW_TURNS = [2, 3, 2, 3], TURNS = [2, 1, 2, 3], _vc = new V3();
+const KEPT = 2, AGE = [12, 16, 24, 32], _vc = new V3(), _sd = new V3();
+const again = (s, i) => { s.age = 0; (s.sun || (s.sun = new V3())).copy(_sd); if (i < KEPT) s.due = true; else s.needsUpdate = true; };
 // does cascade i's map, as it was last drawn, cover its slice of the view now, the parts that fade into its neighbours included?
+// (the last fades into none: asked for a part beyond the far end, it was drawn again every frame where the view lies across the sun)
 function holds(csm, i, cam) {
     const m = csm.lights[i].shadow.matrix, F = csm.frustums[i].vertices, near = (csm.breaks[i - 1] || 0), far = csm.breaks[i];
-    for (const [vs, k] of [[F.near, 1 - 0.125 * near], [F.far, 1 + 0.125 * far]]) for (const v of vs) {
+    for (const [vs, k] of [[F.near, 1 - 0.125 * near], [F.far, i < csm.lights.length - 1 ? 1 + 0.125 * far : 1]]) for (const v of vs) {
         _vc.copy(v).multiplyScalar(k).applyMatrix4(cam.matrixWorld).applyMatrix4(m);
-        if (_vc.x < 0.001 || _vc.x > 0.999 || _vc.y < 0.001 || _vc.y > 0.999) return false;
+        if (_vc.x < 0.001 || _vc.x > 0.999 || _vc.y < 0.001 || _vc.y > 0.999 || _vc.z > 0.999) return false;
     }
     return true;
 }
