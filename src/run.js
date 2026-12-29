@@ -123,16 +123,14 @@ function place(G) {
     snapPose();
 }
 
-// the lowest wheel's height over the sea, Infinity over land
+// the lowest wheel's height over the sea, Infinity over land (the sea's height under the aircraft stands for all three
+// wheels, and is not looked for high up: it is worked out in every step)
 const _w = new V3();
 function overWater() {
-    let h = Infinity;
-    for (let i = 0; i < 3; i++) {
-        const p = wheelAt(i) || WHEELS[i].p;
-        _w.copy(p).applyQuaternion(st.q).add(st.pos);
-        if (groundAt(_w.x, _w.z) < 0) h = Math.min(h, _w.y - (_w.y < 20 ? seaHeight(groundAt, _w.x, _w.z, st.t) : 0));
-    }
-    return h;
+    if (st.pos.y > 25 || groundAt(st.pos.x, st.pos.z) >= 0) return Infinity;
+    let y = Infinity;
+    for (let i = 0; i < 3; i++) y = Math.min(y, _w.copy(wheelAt(i) || WHEELS[i].p).applyQuaternion(st.q).y + st.pos.y);
+    return y - seaHeight(groundAt, st.pos.x, st.pos.z, st.t);
 }
 const sample = { t: 0, dt: 0, p: null, prev: new V3(), vel: null, fwd: new V3(), wheels: 0, impact: 0, drift: 0, h: Infinity };
 // one physics step of the run, flown from (x, y, z)
