@@ -78,7 +78,7 @@ body.hudmore #more{display:flex}
 body.learn .lab{display:block}
 body.editing .lab{display:none!important}
 /* a mouse and keyboard, until the screen is touched (ui/input.js): the stick's ring shows only while dragged, the yaw bar not at all */
-body.mouse:not(.editing) #ring:not(.live){opacity:0}body.mouse:not(.editing) #rud{visibility:hidden}body.mouse:not(.editing) .lab{display:none}
+body.mouse:not(.editing) #ring:not(.live){opacity:0}body.mouse:not(.editing) #rud,body.mouse:not(.editing) #bBrake{visibility:hidden}body.mouse:not(.editing) .lab{display:none}
 #pad{position:fixed;right:0;bottom:0;width:50%;height:48%;pointer-events:auto;touch-action:none}
 body.swap #pad{right:auto;left:0}
 #ring{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:radial-gradient(rgba(9,27,44,.18),rgba(9,27,44,0) 70%);opacity:.55;transition:opacity .25s;pointer-events:none}
@@ -89,6 +89,9 @@ body.swap #pad{right:auto;left:0}
 body.swap #left{left:auto;right:max(14px,env(safe-area-inset-right))}
 #lrow{display:flex;gap:12px;align-items:stretch}
 body.swap #lrow{flex-direction:row-reverse}
+#bBrake{position:relative;align-self:flex-end;flex:none;width:64px;height:64px;padding:0;border-radius:50%;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 13px/1 Barlow,sans-serif;text-shadow:var(--sh);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;visibility:hidden}
+#bBrake.on,body.editing #bBrake{visibility:visible}
+#bBrake.act{background:rgba(255,122,77,.75)}
 #thr{position:relative;width:50px;height:clamp(124px,40vh,200px);border-radius:25px;background:rgba(9,27,44,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;overflow:hidden;touch-action:none}
 #thr .lab{top:auto;bottom:6px;margin:0}
 #thrfill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(255,201,53,.95),rgba(233,144,42,.85))}
@@ -301,11 +304,11 @@ body.swap #amapw{right:auto;left:max(10px,env(safe-area-inset-left))}
 body.editing #ledit{display:flex}
 body.editing #top,body.editing #corner,body.editing #amapw,body.editing #sinkm{visibility:hidden}
 .lh,.ltag{display:none}
-body.editing #thr,body.editing #btns,body.editing #rud,body.editing #pad{outline:2px dashed var(--gold);outline-offset:3px;pointer-events:auto;touch-action:none;cursor:move}
+body.editing #thr,body.editing #btns,body.editing #rud,body.editing #bBrake,body.editing #pad{outline:2px dashed var(--gold);outline-offset:3px;pointer-events:auto;touch-action:none;cursor:move}
 body.editing #pad{background:rgba(255,201,53,.08)}
 body.editing #btns{position:relative}
 body.editing .lh{display:block;position:absolute;right:-12px;top:-12px;width:28px;height:28px;border-radius:50%;background:var(--gold);border:3px solid var(--navy);z-index:3;cursor:nesw-resize}
-body.editing.swap #thr .lh,body.editing.swap #btns .lh,body.editing.swap #rud .lh{right:auto;left:-12px;cursor:nwse-resize}
+body.editing.swap #thr .lh,body.editing.swap #btns .lh,body.editing.swap #rud .lh,body.editing.swap #bBrake .lh{right:auto;left:-12px;cursor:nwse-resize}
 body.editing #pad .lh{top:auto;bottom:6px;right:6px;cursor:nwse-resize}
 body.editing #thr .lh{right:2px;top:2px}
 body.editing.swap #thr .lh{left:2px}

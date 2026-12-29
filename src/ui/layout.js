@@ -5,17 +5,17 @@ import { persist, save } from "../progress.js";
 // The player can move and resize the throttle, the yaw bar, the trim buttons (only on the screen in the profiles that
 // leave the trim to the pilot, and while editing) and the stick's zone. Each layout is kept for one way of holding the device (landscape or portrait) and one stick side,
 // in the device's own settings (save.input.layout), so a phone and a tablet each keep their own.
-//   thr, btns, rud: { dx, dy, s }: moved by dx, dy (fractions of the screen's width and height), scaled by s
+//   thr, btns, rud, bBrake: { dx, dy, s }: moved by dx, dy (fractions of the screen's width and height), scaled by s
 //   pad: { x, y, w, h }: the stick zone's box, in fractions of the screen
-export const EDITABLE = ["thr", "btns", "rud", "pad"];
-export const LABELS = { thr: "Throttle", btns: "Trim", rud: "Yaw", pad: "Stick zone" };
+export const EDITABLE = ["thr", "btns", "rud", "bBrake", "pad"];
+export const LABELS = { thr: "Throttle", btns: "Trim", rud: "Yaw", bBrake: "Brake", pad: "Stick zone" };
 export const layoutKey = () => `${innerWidth >= innerHeight ? "landscape" : "portrait"}-${save.hand === "left" ? "left" : "right"}`;
 const store = () => { if (!save.input.layout || typeof save.input.layout !== "object") save.input.layout = {}; return save.input.layout; };
 export const currentLayout = () => store()[layoutKey()] || {};
 // put every control where this layout says (or where the stylesheet puts it)
 export function applyLayout() {
     const L = currentLayout(), W = innerWidth, H = innerHeight;
-    for (const id of ["thr", "btns", "rud"]) {
+    for (const id of ["thr", "btns", "rud", "bBrake"]) {
         const el = $(id), v = L[id];
         el.style.transform = v ? `translate(${(v.dx || 0) * W}px,${(v.dy || 0) * H}px) scale(${v.s || 1})` : "";
         el.style.transformOrigin = save.hand === "left" ? "bottom right" : "bottom left";

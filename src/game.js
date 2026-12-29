@@ -283,7 +283,7 @@ export function taxiOn() {
     const is = islandOf(save.at);
     if (runwayUnder() !== is) spawnOn(is); else prepareLeg(is);
     state = "fly"; show(null);
-    flash(`Parked at ${is.name}`, "Add a little power to taxi; close the throttle and it brakes.", 4);
+    flash(`Parked at ${is.name}`, "Add a little power to taxi; close the throttle and brake to stop.", 4);
 }
 // ---------- the ground operations hub (ui/hub.js) ----------
 // Open the hub on the strip the plane stands on: after a landing (arrive, which pays first), or again from the pause

@@ -11,20 +11,23 @@ import { pad, pollPad } from "./gamepad.js";
 import { padNav } from "./padnav.js";
 import { tilt } from "./tilt.js";
 import { applyLayout, edit } from "./layout.js";
-import { autoStep } from "./auto.js";
+import { auto, autoStep } from "./auto.js";
 import { atlasOn } from "./atlas.js";
 
 // ---------- input ----------
 // Keyboard, the touch controls, a gamepad (ui/gamepad.js) and tilt (ui/tilt.js), mixed into one set of control
 // inputs `ctl` for the physics. The stick, gamepad and tilt go through the curve in the settings (ui/curves.js:
 // dead zone, softer centre, sensitivity); the control profile (src/data/profiles.js) decides what the game adds on
-// top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim. The flaps and the brakes
-// work themselves in every profile (ui/auto.js).
+// top: coordinated rudder, a turn coordinator, de-crabbing before touchdown, automatic trim. The flaps and the air brakes
+// work themselves in every profile (ui/auto.js); the wheel brakes are the player's: Space, #bBrake or the gamepad's button.
 export const keys = {}, ctl = { e: 0, a: 0, r: 0 }, stick = { x: 0, y: 0, id: null };
 // where the pilot's hands put the controls this frame; the surfaces (ctl) follow in the physics steps (controlStep)
 const aim = { e: 0, a: 0, r: 0, trim: 0 };
+// a place to type in: its keys are its own
+const typing = t => !!(t && t.closest && t.closest("input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=file]),textarea,[contenteditable]"));
 addEventListener("keydown", e => {
-    if (e.repeat) { keys[e.code] = true; return; }
+    if (e.code === "Space" && typing(e.target)) return;
+    if (e.repeat) { keys[e.code] = true; if (e.code === "Space") e.preventDefault(); return; }
     keys[e.code] = true;
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (state === "fly") {
@@ -37,8 +40,9 @@ addEventListener("keydown", e => {
     else if (FREE && e.code === "Enter" && $("pFly").classList.contains("on") && !atlasOn()) flyNow();
     else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
 });
-addEventListener("keyup", e => { keys[e.code] = false; });
-addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+// (a button that has the focus is pressed as Space comes up: not in flight, where Space is the brake)
+addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "Space" && state === "fly") e.preventDefault(); });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; brakeOff(); });
 // closing or reloading the page in the middle of a flight asks first (the browser's own question)
 addEventListener("beforeunload", e => { if (state !== "fly" || st.parked) return; for (const k in keys) keys[k] = false; e.preventDefault(); e.returnValue = true; });
 // a computer with a mouse: the touch controls hide (style.css body.mouse) until the screen is touched
@@ -81,6 +85,13 @@ thrEl.addEventListener("pointermove", e => { if (e.pointerId === thrId) st.thr =
 const relThr = () => { thrId = null; thrEl.classList.remove("live"); };
 thrEl.addEventListener("pointerup", relThr); thrEl.addEventListener("pointercancel", relThr);
 $("bGear").addEventListener("click", () => cycleGear());
+// the wheel brakes on a touch screen: on for as long as the thumb is on the button
+const brakeEl = $("bBrake");
+let brakeId = null;
+function brakeOff() { brakeId = null; brakeEl.classList.remove("act"); }
+brakeEl.addEventListener("pointerdown", e => { brakeId = e.pointerId; brakeEl.classList.add("act"); try { brakeEl.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
+for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) brakeEl.addEventListener(t, e => { if (e.pointerId === brakeId) brakeOff(); });
+brakeEl.addEventListener("contextmenu", e => e.preventDefault());
 // trim: hold a button (or [ and ] on a keyboard) to wind the trim; with assists off it is how you take the load off the stick
 const trimIn = { up: 0, dn: 0 };
 for (const [id, k] of [["bTrimUp", "up"], ["bTrimDn", "dn"]]) {
@@ -97,9 +108,12 @@ const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0
 rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
 $("pause").addEventListener("click", () => pauseGame());
 $("bCam").addEventListener("click", () => { if (state === "fly" || state === "paused") cycleCam(1); });
+// (A also presses the marked button in a menu, ui/padnav.js: held on from there into the flight it is not the brake)
+let padA = false;
 // once a frame in every state: the gamepad's buttons (pause and resume work in the menu and paused too)
 export function pollInput() {
     const P = pollPad(), dz = v => Math.abs(v) < 0.18 ? 0 : v;
+    padA = P.brake && (padA || state !== "fly");
     lookPad(P.connected && state === "fly" ? dz(P.lookX) : 0, P.connected && state === "fly" ? dz(P.lookY) : 0);
     for (const a of P.pressed) {
         if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
@@ -113,7 +127,7 @@ export function pollInput() {
 }
 // the control surfaces follow the pilot's hands with a short lag (about 0.14 s), and the trim winds. Stepped with the
 // physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames. So do the
-// flaps and the brakes, which work themselves.
+// flaps and the air brakes, which work themselves, and the brakes.
 export function controlStep(h) {
     autoStep(h);
     const s = Math.min(1, h * 7);
@@ -160,6 +174,7 @@ export function readControls(dt) {
         }
     }
     aim.e = te; aim.a = ta; aim.r = clamp(tr, -1, 1);
+    auto.pedal = state === "fly" && !editing && !!(k.Space || brakeId !== null || pad.brake && !padA);
     // (no Ctrl: with W, S or D it is the browser's own shortcut, and Ctrl+W closes the page; a page cannot stop that)
     if (k.KeyR || k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
     if (k.KeyF || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);
