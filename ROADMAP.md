@@ -21,6 +21,16 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Fewer and cheaper tests (29 December 2026)
+
+Tests and documents only; the game is unchanged.
+
+- Gone: the procedural plane's batching check (the authored plane's covers the code), five checks that a model wore upgrade
+  art that does not exist, and six vendored add-ons nothing imports from the add-ons check.
+- The grass, whole-game, free flying and Balanced pages draw a frame only when the card is free or a check looks at it.
+- GitHub does not test a merge again when main's files are exactly those the pull request passed with.
+- Which change needs which tests is in `CLAUDE.md`, and the regular review of the tests in `docs/DEVELOPMENT_MANAGER.md`.
+
 ## A lost frame, and tests that fail on GitHub (29 December 2026)
 
 - **No more lost frames** when the window changes size, the game lowers its drawing resolution or a graphics setting is changed. The last step of the picture still showed the one before it, already thrown away (`render/still.js`): the screen held the old frame and the console said *Destroyed texture*.

@@ -4,6 +4,7 @@
 // Every page here is opened the way a player opens the game, but for the one that asks for the full game.
 const fs = require("fs");
 const path = require("path");
+const { holdFrames, drawWhenFree } = require("./frames.js");
 
 // what may not be read anywhere in free flying
 const WORDS = /\b(coins?|upgrad\w*|cargo|crates?|loads?|loaded|overload\w*|freight|pays?|paid|payment|missions?|jobs?|contracts?|deliver\w*|prices?|costs?|buy|buying|bought|sell|sold|owned|own (it|this|strip)|your strips?|home base|repairs?|repaired|hangar bay|ground operations|reposition\w*|services?)\b/i;
@@ -57,12 +58,14 @@ async function freeTest(browser, base, check, openGame) {
         const p = await own({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" });
         p.on("pageerror", e => errs.push(e.message));
         // (each page has a storage of its own: newPage opens a context of its own)
-        await p.addInitScript(st => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; if (!sessionStorage.put) { sessionStorage.put = 1; for (const k in st) localStorage.setItem(k, st[k]); } }, store);
+        await p.addInitScript(holdFrames);
+        await p.addInitScript(st => { if (!sessionStorage.put) { sessionStorage.put = 1; for (const k in st) localStorage.setItem(k, st[k]); } }, store);
         const why = await openGame(p, `${base}?noenv${query}`);
         if (why) { check("free flying opens", false, why); return null; }
         await p.evaluate(() => window.__sky.ready);
         await p.evaluate(helpers);
         await p.evaluate(() => { Object.assign(window.__sky.save.fx, { aa: "off", ao: false, bloom: false, lens: false }); F.frames(2); });
+        await p.evaluate(drawWhenFree);
         return p;
     }
 
@@ -292,8 +295,10 @@ async function freeTest(browser, base, check, openGame) {
     // the same browser asked for the full game: it is all there; and back again, free flying is where it was
     const url = p.url();
     await p.goto(url + "&mode=full"); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 240000 });
+    await p.evaluate(drawWhenFree);
     const full = await p.evaluate(async () => { const s = __sky, v = s.save; await s.ready; return { free: s.FREE, coins: v.coins, engine: v.up.engine, job: v.job, plane: v.plane, owned: v.owned.length, visited: v.visited.length, finds: v.finds.length, trips: v.trips, hub: getComputedStyle(document.getElementById("bHub")).display !== "none", slots: ["bSlot0", "bExport", "bImport"].every(id => document.getElementById(id).getClientRects().length), free1: [...document.querySelectorAll(".free-only,.saved")].filter(e => e.getClientRects().length).length }; });
     await p.goto(url); await p.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250, timeout: 240000 });
+    await p.evaluate(drawWhenFree);
     const again = await p.evaluate(() => { const v = __sky.save; return { plane: v.plane, at: v.at, finds: v.finds.length, coins: v.coins }; });
     check("switched to the full game, everything is still there", !full.free && full.coins === 1375 && full.engine === 2 && full.job && full.job.crates === 3 && full.plane === "runner" && full.owned === 1 && full.visited === 5 && full.finds === 0 && full.trips === 19 && full.slots && full.free1 === 0,
         `${full.coins} coins, engine ${full.engine}, ${full.job && full.job.crates} crates for ${full.job && full.job.to}, ${full.trips} deliveries; its save slots in the menu: ${full.slots}, parts of free flying showing: ${full.free1}`);
