@@ -14,7 +14,7 @@ const PARTS = [
     ["flight", "islands", "replay", "scene", "hub", "map", "epic", "deliveries", "bases"],
     ["controls", "cameras", "balanced", "noscenery", "assets", "addons", "sights"],
     ["director", "aircraft", "content", "world", "planet", "scenery", "free"],
-    ["stream", "saves", "menu", "phone", "nomodels", "settlements", "solids", "wildlife", "challenges", "records"],
+    ["stream", "saves", "menu", "phone", "nomodels", "settlements", "solids", "wildlife", "icelife", "challenges", "records"],
     ["sea"],
     ["cover"],
     ["webgpu"],

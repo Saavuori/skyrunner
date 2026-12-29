@@ -8,7 +8,7 @@ export const COLONIES = {
     winterhark: {
         seed: 9911,
         // scale: × the art's own size (they are larger than life, to be seen from the air)
-        scale: { penguin: 1.8, penguinchick: 1.45 },
+        scale: { penguin: 2.1, penguinchick: 1.7 },
         // strip: nobody stands within `off` m of the line from a to b (the gravel strip beside the colony)
         keep: { a: [-160, 1930], b: [-160, 1420], off: 24 },
         // the heart of each crowd: an ellipse (rx, rz) thick in the middle and ragged at the edge; n: how many of them on Ultra

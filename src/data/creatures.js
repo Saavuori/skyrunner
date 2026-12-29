@@ -130,9 +130,9 @@ export const SEA_LIFE = {
         // the orcas of the ice fjord (SEA_LIFE.always; no tile draws them): an old male and his pod on patrol between the bergs, shallow
         // enough that their white shows through the water. scale: × the art's size; cruise: how deep they swim (m, before the scale);
         // show: within `near` m of the aircraft they come up and one leaps every `every` s; turn: radians a second
-        orca: { chance: 0, n: [7, 9], calf: 0, deep: [8, 9000], shore: [0, 1e9], roam: 700, wake: 5000, floor: 8, see: 420, reach: 2.6, body: [0.4, 0.1], call: { kind: "whistle", every: [6, 14] }, plume: [7, 3.2], mate: "orcacow", scale: 1.85, cruise: 0.95, turn: 0.14,
+        orca: { chance: 0, n: [7, 9], calf: 0, deep: [8, 9000], shore: [0, 1e9], roam: 700, wake: 5000, floor: 8, see: 420, reach: 2.6, body: [0.4, 0.1], call: { kind: "whistle", every: [6, 14] }, plume: [11, 3.8], mate: "orcacow", scale: 1.85, cruise: 0.95, turn: 0.14,
             breaths: [8, 14], gap: [2, 6], under: [5, 12], depth: 8, off: [100, 300], roll: 1.5, breach: 0, show: { near: 1100, every: [20, 38] } },
-        orcacow: { chance: 0, n: [1, 1], calf: 0, deep: [8, 9000], shore: [0, 1e9], roam: 700, wake: 5000, floor: 8, see: 420, reach: 2.4, body: [0.4, 0.1], call: { kind: "whistle", every: [6, 14] }, plume: [6, 2.8], scale: 1.6, cruise: 0.95, turn: 0.14,
+        orcacow: { chance: 0, n: [1, 1], calf: 0, deep: [8, 9000], shore: [0, 1e9], roam: 700, wake: 5000, floor: 8, see: 420, reach: 2.4, body: [0.4, 0.1], call: { kind: "whistle", every: [6, 14] }, plume: [9, 3.2], scale: 1.6, cruise: 0.95, turn: 0.14,
             breaths: [8, 14], gap: [2, 6], under: [5, 12], depth: 8, off: [100, 300], roll: 1.5, breach: 0 },
         humpback: { chance: 0.62, n: [1, 3], calf: 0.35, deep: [55, 1100], shore: [1300, 1e9], roam: 1500, wake: 5200, floor: 24, see: 420, reach: 4.6, body: [0.4, 0.1], call: { kind: "song", every: [9, 22] }, plume: [4.5, 4],
             breaths: [3, 5], gap: [5, 11], under: [110, 220], depth: 26, off: [300, 700], roll: 3, breach: 1 },

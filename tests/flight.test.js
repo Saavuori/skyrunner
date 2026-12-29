@@ -18,6 +18,7 @@ const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
 const { solidsTest } = require("./solids.test.js");
 const { wildlifeTest } = require("./wildlife.test.js");
+const { iceLifeTest } = require("./icelife.test.js");
 const { challengesTest } = require("./challenges.test.js");
 const { recordsTest } = require("./records.test.js");
 
@@ -4460,6 +4461,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("wildlife")) {
     // Veilcrown's herds and flocks, in Node: tests/wildlife.test.js
     await wildlifeTest(check);
+    }
+    if (section("icelife")) {
+    // Winterhark's penguins and orcas, in Node: tests/icelife.test.js
+    await iceLifeTest(check);
     }
 
     if (section("challenges")) {

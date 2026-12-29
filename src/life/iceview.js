@@ -54,7 +54,7 @@ function splash(W, eye, events, X, Z) {
         const d = Math.hypot(e.x - eye.x, e.z - eye.z); if (d > 900 || budget < 1) continue;
         budget--;
         const big = e.kind === "splash", s = e.size / 1.8;
-        puff(big ? 14 : 5, e.x + X, e.y + 0.1, e.z + Z, { v: [0, (big ? 4.6 : 2.6) * s, 0], out: (big ? 1.6 : 0.8) * s, wide: 0.35, size: (big ? 0.42 : 0.24) * s, grow: (big ? 0.7 : 0.35) * s, life: big ? 1.0 : 0.6, hold: 0.5, thick: 0.75, sea: e.y });
+        puff(big ? 16 : 8, e.x + X, e.y + 0.1, e.z + Z, { v: [0, (big ? 6 : 4) * s, 0], out: (big ? 2.2 : 1.1) * s, wide: 0.5, size: (big ? 0.7 : 0.42) * s, grow: (big ? 1.2 : 0.6) * s, life: big ? 1.3 : 0.9, hold: 0.5, thick: 0.75, sea: e.y });
         if (big || e.kind === "in") seaRing(e.x + X, e.z + Z, big ? 0.9 : 0.5, big ? 1.8 : 1.1, big ? 0.9 : 0.5, 0.35);
     }
 }
@@ -64,7 +64,7 @@ function splash(W, eye, events, X, Z) {
 // are thickest and along their paths (from where they are when it is made). Vertex colours, their alpha the cover.
 function underfoot(V, W, ground, spec) {
     const out = [], X = V.isle.X, Z = V.isle.Z, seed = spec.seed;
-    const snow = [0.80, 0.85, 0.93], trod = [0.40, 0.37, 0.36], stain = [0.55, 0.36, 0.26], edge = [0.62, 0.76, 0.86];
+    const snow = [0.66, 0.72, 0.82], trod = [0.30, 0.28, 0.28], stain = [0.45, 0.27, 0.19], edge = [0.62, 0.76, 0.86];
     for (const g of W.groups) {
         // how thick the crowd is, on a 3 m grid
         const S = 3, thick = new Map(), key = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
@@ -76,7 +76,8 @@ function underfoot(V, W, ground, spec) {
         const tint = (x, z) => {
             const d = thick.get(key(x, z)) || 0, n = fbm(vnoise, x / 14, z / 14, { octaves: 3, seed }), m = fbm(vnoise, x / 7, z / 7, { octaves: 3, seed: seed + 5 });
             const t = Math.min(0.85, Math.max(0, (d * 0.55 - 0.15) * (0.6 + 0.9 * n))), r = Math.min(0.8, Math.max(0, (m - 0.52) * 4) * Math.min(1, d * 0.8));
-            const fine = 0.94 + 0.12 * vnoise(x / 1.7, z / 1.7, seed + 9);
+            // (wind ripples and drifts in the snow: blue in the hollows)
+            const fine = 0.80 + 0.22 * fbm(vnoise, x / 9, z / 3.5, { octaves: 3, seed: seed + 11 }) + 0.14 * vnoise(x / 1.7, z / 1.7, seed + 9);
             return [0, 1, 2].map(i => (snow[i] * (1 - t) + trod[i] * t) * (1 - r) * fine + stain[i] * r);
         };
         const pos = [], col = [], idx = [];
@@ -92,7 +93,7 @@ function underfoot(V, W, ground, spec) {
             const top = rim.map(([x, z]) => put(x, g.floe - 0.02, z, snow)), low = rim.map(([x, z]) => put(g.x + (x - g.x) * 1.04, -2.5, g.z + (z - g.z) * 1.04, edge));
             for (let k = 0; k < N; k++) { const n = (k + 1) % N; idx.push(top[k], low[k], top[n], top[n], low[k], low[n]); }
         } else {
-            const C = 2.5, rx = g.rx * 1.75, rz = g.rz * 1.45, nx = Math.ceil(2 * rx / C), nz = Math.ceil(2 * rz / C);
+            const C = 2.5, rx = g.rx * 2.3, rz = g.rz * 1.9, nx = Math.ceil(2 * rx / C), nz = Math.ceil(2 * rz / C);
             for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
                 const x = g.x - rx + i * 2 * rx / nx, z = g.z - rz + j * 2 * rz / nz, h = ground(x, z);
                 const q = Math.hypot((x - g.x) / g.rx, (z - g.z) / g.rz) + (fbm(vnoise, x / 16, z / 16, { octaves: 3, seed: seed + 2 }) - 0.5) * 1.3;

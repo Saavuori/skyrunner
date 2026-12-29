@@ -16,7 +16,7 @@ const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Ma
 
 export function makeColony(art, C, spec, { tier = "high" } = {}) {
     const kinds = new Map(art.creatures.filter(c => c.id === "penguin" || c.id === "penguinchick").map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: {} }]));
-    const W = { agents: [], events: [], t: 0, kinds, groups: [], alarm: null, lure: null };
+    const W = { agents: [], events: [], t: 0, kinds, groups: [], herds: [], alarm: null, lure: null };
     if (!kinds.has("penguin")) return Object.assign(W, { step: () => W.events, seen: () => new Set(), perches: [] });
     const R = rng(spec.seed), K = spec.keep, low = tier !== "high";
 
@@ -39,7 +39,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
 
     // ----- the places of each group: where the edge is -----
     for (const q of spec.groups) {
-        const g = { ...q, edges: [], all: [], chicks: [] };
+        const g = { ...q, edges: [], all: [], young: [] };
         // out from the heart in 48 directions to the first water: the places to go in at
         for (let k = 0; k < 48; k++) {
             const a = k / 48 * TAU, sx = Math.sin(a), sz = Math.cos(a);
@@ -49,7 +49,19 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
                 if (floor(g, x, z) === null) { const bx = x - sx * 2.5, bz = z - sz * 2.5; if (floor(g, bx, bz) !== null) g.edges.push({ x: bx, z: bz, sx, sz }); break; }
             }
         }
-        if (g.edges.length) W.groups.push(g);
+        if (!g.edges.length) continue;
+        // (they do not go in anywhere: at a few worn places, well apart, so that a fright makes streams)
+        g.exits = [g.edges[Math.floor(R() * g.edges.length)]];
+        while (g.exits.length < 6) {
+            let best = null, far = 12;
+            for (const e of g.edges) { const d = Math.min(...g.exits.map(o => Math.hypot(o.x - e.x, o.z - e.z))) - 0.35 * Math.hypot(e.x - g.x, e.z - g.z) / 4; if (d > far) { far = d; best = e; } }
+            if (!best) break;
+            g.exits.push(best);
+        }
+        // knots in the crowd, thickest towards the heart
+        g.knots = [];
+        for (let i = 0; i < 40 && g.knots.length < Math.ceil(g.n / 45); i++) { const a = R() * TAU, d = R() * 0.85, x = g.x + Math.sin(a) * g.rx * d, z = g.z + Math.cos(a) * g.rz * d; if (stands(g, x, z)) g.knots.push({ x, z, r: 4 + R() * 6 }); }
+        W.groups.push(g);
     }
 
     function setClip(a, name, rate = 1) {
@@ -64,14 +76,15 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     function place(g, tries = 40) {
         for (let i = 0; i < tries; i++) {
             const a = R() * TAU, ragged = 1 + 0.35 * Math.sin(a * 3 + g.rx) + 0.2 * Math.sin(a * 7 + g.rz), d = Math.pow(R(), 0.72) * ragged * (R() < 0.06 ? 1.5 : 1);
-            const x = g.x + Math.sin(a) * g.rx * d, z = g.z + Math.cos(a) * g.rz * d;
-            if (stands(g, x, z) && stands(g, x + 1.5, z) && stands(g, x - 1.5, z) && !g.all.some(o => Math.abs(o.x - x) < 1.15 && Math.abs(o.z - z) < 1.15)) return { x, z };
+            let x = g.x + Math.sin(a) * g.rx * d, z = g.z + Math.cos(a) * g.rz * d;
+            if (g.knots.length && R() < 0.55) { const k = g.knots[Math.floor(R() * g.knots.length)], r = k.r * Math.sqrt(R()) * (R() < 0.5 ? 0.6 : 1); x = k.x + Math.sin(a) * r; z = k.z + Math.cos(a) * r; }
+            if (stands(g, x, z) && stands(g, x + 1.5, z) && stands(g, x - 1.5, z) && !g.all.some(o => Math.abs(o.x - x) < 0.95 && Math.abs(o.z - z) < 0.95)) return { x, z };
         }
         return null;
     }
     const nearest = (g, x, z, R2) => {
-        let best = g.edges[0], d = 1e9;
-        for (const e of g.edges) { const q = Math.hypot(e.x - x, e.z - z) * (R2 ? 0.75 + 0.5 * R2() : 1); if (q < d) { d = q; best = e; } }
+        let best = g.exits[0], d = 1e9;
+        for (const e of g.exits) { const q = Math.hypot(e.x - x, e.z - z) * (R2 ? 0.75 + 0.5 * R2() : 1); if (q < d) { d = q; best = e; } }
         return best;
     };
 
@@ -82,7 +95,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         for (let i = 0; i < g.creches && chicks; i++) { const p = place(g); if (p) huddles.push(p); }
         for (let i = 0; i < chicks && huddles.length; i++) {
             const h = huddles[i % huddles.length], a = R() * TAU, d = Math.sqrt(R()) * 4.5, x = h.x + Math.sin(a) * d, z = h.z + Math.cos(a) * d;
-            if (kinds.has("penguinchick") && stands(g, x, z)) g.chicks.push(Object.assign(make(g, "penguinchick", x, z, "stand"), { huddle: h }));
+            if (kinds.has("penguinchick") && stands(g, x, z)) g.young.push(Object.assign(make(g, "penguinchick", x, z, "stand"), { huddle: h }));
         }
         // the files: paths from places in the crowd down to the water
         const walkers = Math.round(adults * spec.files), paths = [];
