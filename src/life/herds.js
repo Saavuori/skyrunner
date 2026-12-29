@@ -94,7 +94,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     }
     function footing(a, force) {
         const F = a.foot, small = a.on, e = small ? a.k.length_m * a.size * 0.2 : clamp(a.k.length_m * 0.28, 1.2, 6);
-        if (!force && Math.hypot(a.x - F.x, a.z - F.z) < (small ? 0.12 : 0.9) && !(small && Math.abs(wrap(a.hd - F.hd)) > 0.2)) return;
+        if (!force && Math.hypot(a.x - F.x, a.z - F.z) < (small ? 0.12 : a.k.ways.leash ? 2 : 0.9) && !(small && Math.abs(wrap(a.hd - F.hd)) > 0.2)) return;
         // (a lizard lies on what is under its belly from end to end, a perch too)
         if (small) {
             const s = Math.sin(a.hd), c = Math.cos(a.hd), w = e * 0.4, at = (on, off) => small(a.x + s * on + c * off, a.z + c * on - s * off), h = at(0, 0), f = at(e, 0), b = at(-e, 0), l = at(0, w), r = at(0, -w), up = clamp((f - b) / (2 * e), -0.75, 0.75), side = clamp((l - r) / (2 * w), -0.75, 0.75);
@@ -125,7 +125,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         a.hd = wrap(a.hd + clamp(off, -1, 1) * Math.min(1, v / rad * dt * 1.6));
         // round what it can't cross
         a.probe = (a.probe || 0) - dt;
-        if (a.probe <= 0) { a.probe = 0.35 + R() * 0.2; const L = 4 + v * 1.6, side = q => standable(a.x + Math.sin(a.hd + q) * L, a.z + Math.cos(a.hd + q) * L, over); a.veer = side(0) ? 0 : side(0.7) ? 1 : side(-0.7) ? -1 : 2; if (!a.mother) { if (!a.veer) a.veer = around(a, L, side); apart(a, d); } }
+        if (a.probe <= 0) { a.probe = (a.k.ways.leash && !through ? 1.2 : 0.35) + R() * 0.2; const L = 4 + v * 1.6, side = q => standable(a.x + Math.sin(a.hd + q) * L, a.z + Math.cos(a.hd + q) * L, over); a.veer = side(0) ? 0 : side(0.7) ? 1 : side(-0.7) ? -1 : 2; if (!a.mother) { if (!a.veer) a.veer = around(a, L, side); apart(a, d); } }
         if (a.veer) a.hd = wrap(a.hd + (a.veer === 2 ? 1 : a.veer) * v / rad * dt * 1.8);
         a.x += Math.sin(a.hd) * v * dt; a.z += Math.cos(a.hd) * v * dt;
         return false;
@@ -463,7 +463,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         W.t += dt; W.events.length = 0; turn++; if (W.foot && !afoot) W.out = { x: W.foot.x, z: W.foot.z }; afoot = !!W.foot;      // (out: where they stepped out of the aircraft)
         W.herds.forEach((H, i) => {
             H.owed = (H.owed || 0) + dt;
-            if (eye) { const d = D2(H.all[0], eye), every = H.all[0].k.ways.leash ? d > 1500 ? 12 : d > 450 ? 4 : d > 250 ? 2 : 1 : d > 1200 ? 4 : 1; if ((turn + i) % every) return; }
+            if (eye) { const d = D2(H.all[0], eye), every = H.all[0].k.ways.leash ? d > 1800 ? 16 : d > 900 ? 8 : d > 450 ? 4 : d > 120 ? 2 : 1 : d > 1200 ? 4 : 1; if ((turn + i) % every) return; }
             const h = H.owed; H.owed = 0; stepHerd(H, h, P);
         });
         return W.events;
