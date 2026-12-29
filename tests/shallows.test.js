@@ -1,5 +1,5 @@
 // Wheeled aeroplanes in shallow water (src/flight/ditch.js, src/world/shelf.js, src/data/shallows.js): tests/flight.test.js runs
-// these with the rest; on their own, quicker:   node tests/shallows.test.js [--gpu] [--try] [--only=shelf|flight|picture]
+// these with the rest; on their own, quicker:   node tests/shallows.test.js [--gpu] [--try] [--only=shelf|flight|game|picture]
 // (--try: print how the landings come out, checking nothing)
 const fs = require("fs");
 const path = require("path");
@@ -87,6 +87,7 @@ async function inPage(browser, at, check, openGame, only, trial) {
     else {
         const runs = k => !only || only === k;
         if (runs("flight")) await flightChecks(p, check);
+        if (runs("game")) await gameChecks(p, check);
         // (each tier on a page of its own, started on it: switching tiers throws away pictures still being drawn)
         if (runs("picture")) for (const gfx of ["high", "low"]) {
             const q = await ctx.newPage(); await q.addInitScript(g => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; window.__skyGfx = g; localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })); }, gfx);
@@ -107,37 +108,52 @@ async function pure(check) {
     const url = require("url"), load = f => import(url.pathToFileURL(path.join(ROOT, "src", f)).href);
     const I = await load("world/islands.js"), S = await load("world/shelf.js"), { SHELF } = await load("data/shallows.js");
     const isles = []; for (let n = 0; n < 8; n++) { const is = I.island(n); isles.push(is, ...is.islets, I.island(I.EASY + n)); }
-    const rings = S.measureRings(isles, 0, 0, 1e9), bad = []; let off = 0, cliff = 0;
+    const rings = S.measureRings(isles, 0, 0, 1e9), bad = []; let beaches = 0, cliffs = 0;
     for (const g of rings.filter(q => q.out > 0)) for (let i = 0; i < SHELF.bearings; i += 7) {
-        const a = i / SHELF.bearings * Math.PI * 2, at = d => S.shelfDepth([g.is], g.cx + Math.cos(a) * (g.shore[i] + d), g.cz + Math.sin(a) * (g.shore[i] + d)), W = g.W[i];
-        if (!(W > 6)) { cliff++; continue; }
-        off++; let last = 0;
-        for (let d = 1; d <= W + 6; d += 1) { const v = at(d); if (v < last - 0.05 || v - last > 0.6) { bad.push(`${g.id} ${i}: a step of ${(v - last).toFixed(2)} m at ${d} m`); break; } last = v; }
-        if (!(at(W) > 1.5)) bad.push(`${g.id} ${i}: ${at(W).toFixed(2)} m at its outer end`);
+        if (!(g.shore[i] > 0)) continue;
+        const a = i / SHELF.bearings * Math.PI * 2, at = d => S.shelfDepth([g.is], g.cx + Math.cos(a) * (g.shore[i] + d), g.cz + Math.sin(a) * (g.shore[i] + d));
+        if (!(at(0) < 0.2)) bad.push(`${g.id} ${i}: ${at(0).toFixed(2)} m at the shore`);
+        if (g.W[i] > 30) { beaches++; if (!(at(12) < 0.8)) bad.push(`${g.id} ${i}: ${at(12).toFixed(2)} m, 12 m off a beach`); }
+        if (g.W[i] < 8) { cliffs++; if (!(at(8) > 0.3)) bad.push(`${g.id} ${i}: ${at(8).toFixed(2)} m, 8 m off a cliff`); }
     }
-    check("the wading shelf deepens evenly from the beach, deeper than a wheel stands in before it ends, and there is none under cliffs", !bad.length && off > 200 && cliff > 0, bad.slice(0, 5).join("; ") || `${rings.length} shores, ${off} bearings with a shelf, ${cliff} without`);
+    check("the wading shelf deepens evenly from the beach, deeper than a wheel stands in before it ends, and only a step under cliffs", !bad.length && beaches > 100, bad.slice(0, 5).join("; ") || `${rings.length} shores, ${beaches} beach bearings, ${cliffs} under cliffs`);
+    // no wall anywhere in the bed: round four islands and an atoll, out to sea and inland of the shore alike, never more
+    // than half a metre in a metre (unless the ground itself falls so steeply)
+    let atoll = 4; while (!I.island(atoll).lagoon) atoll++;
+    const walls = []; let n = 0, worst = 0;
+    for (const k of [0, 1, 2, 3, atoll]) {
+        const is = I.island(k), near = [is, ...is.islets, I.island(I.EASY + k)], ground = (x, z) => near.reduce((h, i) => Math.max(h, I.landH(i, x, z)), -25), bed = (x, z) => S.shelfBottom(near, x, z, ground(x, z)), L = is.R * 1.4 + 150;
+        for (let x = is.x - L; x <= is.x + L; x += 7) for (let z = is.z - L; z <= is.z + L; z += 7) {
+            const a = bed(x, z), g = ground(x, z);
+            for (const [u, v] of [[1, 0], [0, 1]]) { const d = Math.abs(a - bed(x + u, z + v)); if (d > 0.5 && d > Math.abs(g - ground(x + u, z + v)) + 0.02) walls.push(`${is.id} ${x.toFixed(0)},${z.toFixed(0)}: ${d.toFixed(2)} m`); else if (a < 0) worst = Math.max(worst, Math.abs(g - ground(x + u, z + v)) < d ? d : 0); n++; }
+        }
+    }
+    check("the bed has no wall in it, off the shore or inland of it", !walls.length, walls.slice(0, 5).join("; ") || `${n} steps of a metre round four islands and an atoll, the shelf's steepest ${worst.toFixed(2)} m`);
 }
 // what is drawn agrees with it: from straight above, pale sand where it is shallow and turquoise or darker where it is not
 async function pictureChecks(p, check, gfx) {
     const out = [];
-    for (const n of [0, 1, 2]) {
+    for (const n of [0, 1, 2, "atoll"]) {
         const spots = await p.evaluate(async ([n, gfx]) => {
             const s = __sky, st = s.st, P = st.pos.constructor, S = SW.S;
-            const is = s.island(n), g = S.ringsOf(is)[0]; S.measureRings([is], is.x, is.z, 1e9);
-            s.clock = 9.3; s.save.at = is.rw.id; s.respawn(); s.setWeather("calm"); s.setWind(0, 0);
+            let k0 = 4; while (!s.island(k0).lagoon) k0++;
+            const pool = n === "atoll", is = s.island(pool ? k0 : n), g = S.ringsOf(is)[pool ? 1 : 0]; S.measureRings([is], is.x, is.z, 1e9);
+            s.clock = 9.3; s.save.at = is.rw.id; s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0);
             // the middle of the longest beach, seen from straight above
             let best = 0, score = -1; const N = g.W.length;
             for (let i = 0; i < N; i++) { let m = 1e9; for (let k = -6; k <= 6; k++) m = Math.min(m, g.W[(i + k + N) % N]); if (m > score) { score = m; best = i; } }
-            const a = best / N * Math.PI * 2, r = g.shore[best], cx = is.x + Math.cos(a) * (r + 30), cz = is.z + Math.sin(a) * (r + 30);
+            const a = best / N * Math.PI * 2, r = g.shore[best], cx = g.cx + Math.cos(a) * (r + 30 * g.out), cz = g.cz + Math.sin(a) * (r + 30 * g.out);
             st.pos.set(cx + 600, 300, cz + 600);
             s.freeCam = { pos: new P(cx, 260, cz + 0.5), at: new P(cx, 0, cz), fov: 55 };
+            window.__raf(SW.now = (SW.now || performance.now()) + 1000 / 60); (await import("/src/render/shelf.js")).shelfFrame(cx, cz, true);
             for (let i = 0; i < 420; i++) window.__raf(SW.now = (SW.now || performance.now()) + 1000 / 60);
             const spots = [];
             for (let k = -5; k <= 5; k++) {
                 const i = (best + k + N) % N, b = i / N * Math.PI * 2;
                 for (const [want, d] of [["pale", g.W[i] * 0.2], ["deep", g.W[i] + 14]]) {
-                    const x = is.x + Math.cos(b) * (g.shore[i] + d), z = is.z + Math.sin(b) * (g.shore[i] + d), v = new P(x, 0, z).project(s.camera), depth = S.shelfDepth([is], x, z);
-                    if (Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.75) spots.push({ want, depth, x: (v.x + 1) / 2, y: (1 - v.y) / 2 });
+                    const x = g.cx + Math.cos(b) * (g.shore[i] + d * g.out), z = g.cz + Math.sin(b) * (g.shore[i] + d * g.out), v = new P(x, 0, z).project(s.camera), depth = S.shelfDepth([is], x, z);
+                    // (a spot counts by what the rule says there: off a wavy shore a bearing is not the shortest way to it)
+                    if (Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.75 && (want === "pale" ? depth < 0.7 : depth > 1.5) && s.groundAt(x, z) < -0.5) spots.push({ want, depth, x: (v.x + 1) / 2, y: (1 - v.y) / 2, pool });
                 }
             }
             return spots;
@@ -147,13 +163,13 @@ async function pictureChecks(p, check, gfx) {
         out.push(...await p.evaluate(async ([png, spots]) => {
             const img = await createImageBitmap(await (await fetch("data:image/png;base64," + png)).blob()), c = new OffscreenCanvas(img.width, img.height).getContext("2d");
             c.drawImage(img, 0, 0);
-            return spots.map(q => { const D = c.getImageData(Math.round(q.x * img.width) - 3, Math.round(q.y * img.height) - 3, 7, 7).data; let r = 0, b = 0; for (let i = 0; i < D.length; i += 4) { r += D[i]; b += D[i + 2]; } return { want: q.want, depth: q.depth, red: r / Math.max(b, 1), x: Math.round(q.x * img.width), y: Math.round(q.y * img.height) }; });
+            return spots.map(q => { const D = c.getImageData(Math.round(q.x * img.width) - 3, Math.round(q.y * img.height) - 3, 7, 7).data; let r = 0, b = 0; for (let i = 0; i < D.length; i += 4) { r += D[i]; b += D[i + 2]; } return { want: q.want, depth: q.depth, pool: q.pool, red: r / Math.max(b, 1), x: Math.round(q.x * img.width), y: Math.round(q.y * img.height) }; });
         }, [png, spots]));
         await p.evaluate(() => { __sky.freeCam = null; __sky.state = "fly"; });
     }
     if (process.env.SPOTS) console.log(gfx, out.filter(q => q.want === "pale" ? q.red < 0.6 : q.red > 0.3).map(q => `${q.want} ${q.depth.toFixed(2)} ${q.red.toFixed(2)} @${q.x},${q.y}`).join("; "));
     const pale = out.filter(q => q.want === "pale").map(q => q.red).sort((a, b) => a - b), deep = out.filter(q => q.want === "deep").map(q => q.red).sort((a, b) => a - b), at = (a, f) => a[Math.floor(f * (a.length - 1))];
-    check(`on ${gfx}, the drawn sand is pale where an aeroplane can stand and not where it cannot`, pale.length > 15 && deep.length > 15 && at(pale, 0.1) > at(deep, 0.9) + 0.1 && out.every(q => q.want === "pale" ? q.depth < 0.7 : q.depth > 1.5),
+    check(`on ${gfx}, the drawn sand is pale where an aeroplane can stand and not where it cannot`, pale.length > 15 && deep.length > 15 && out.filter(q => q.pool && q.want === "pale").length > 2 && at(pale, 0.1) > at(deep, 0.9) + 0.1 && out.filter(q => q.pool && q.want === "pale").every(q => q.red > at(deep, 0.9)),
         `red over blue, pale: ${[0.1, 0.5, 0.9].map(f => at(pale, f)?.toFixed(2)).join(" ")} (${pale.length} spots under 0.7 m); deep: ${[0.1, 0.5, 0.9].map(f => at(deep, f)?.toFixed(2)).join(" ")} (${deep.length} over 1.5 m)`);
 }
 async function flightChecks(p, check) {
@@ -226,6 +242,50 @@ async function flightChecks(p, check) {
         check("taxiing down a beach into the sea and up out of it again is smooth, waves and all", t.down.state === "fly" && t.up.state === "fly" && t.down.wet > 0.15 && t.down.end > 3 && t.up.wet > 0.1 && t.up.end < -2 && t.down.jump < 0.04 && t.up.jump < 0.04, JSON.stringify(t));
         check("a landing through the last of the shallows splashes through and rolls up the beach", t.roll.state === "fly" && t.roll.wet > 0.03 && t.roll.end < -15 && t.roll.ground > 0, JSON.stringify(t.roll));
     }
+}
+// what the game makes of it (tick.js): take-offs, landings and records; the ends a flight must have
+async function gameChecks(p, check) {
+    const t = await p.evaluate(async () => {
+        const s = __sky, st = s.st, B = SW.beach(), P = st.pos.constructor, ux = Math.cos(B.a), uz = Math.sin(B.a);
+        const msg = () => document.getElementById("msg").textContent, what = () => ({ to: s.save.best.to, coins: s.save.coins, visited: s.save.visited.join(), state: s.state });
+        const set = (out, y, v, heading, roll = 0) => {
+            const r = B.R + out; st.pos.set(B.x + ux * r, y, B.z + uz * r);
+            st.q.setFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.atan2(-ux * heading, -uz * heading)).multiply(new st.q.constructor().setFromAxisAngle({ x: 0, y: 0, z: 1 }, roll));
+            st.vel.set(ux * heading * v, 0, uz * heading * v); st.w.set(0, 0, 0); st.parked = false;
+        };
+        // driven out from the beach, standing in the shallows, on into water too deep to stand in
+        s.save.plane = "runner"; s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); s.save.best.to = 0; SW.pool(null);
+        set(5, 1.45 - 0.2, 2.5, 1);
+        const before = what(); let said = "", air = 0, floated = 0;
+        for (let i = 0; i < 90 * 60 && s.state === "fly"; i++) { const V = st.vel.length(); st.thr = V < 3 ? 0.35 : 0; st.brake = V > 3.5; if (st.engineOut && !st.floatT) { st.vel.x = ux * 2; st.vel.z = uz * 2; }   // (drowned on the way: pushed on, until it floats
+            s.tick(1 / 60); if (/take-off|Airborne/i.test(msg())) said = msg(); air = Math.max(air, st.airT); floated = Math.max(floated, st.floatT); }
+        st.brake = false;
+        const drive = { before, after: what(), kind: s.meas.kind, said, air: +air.toFixed(2), floated: +floated.toFixed(1), why: s.state === "crashed" ? document.getElementById("crashWhy").textContent : null };
+        // on its back into deep water, slowly
+        const back = [];
+        for (const [v, roll] of [[5, 2.0], [0.5, 3.0], [2, -2.4]]) {
+            s.refreshLand(); s.respawn(); s.setWind(0, 0); set(200, 1.8, v, 1, roll); st.airT = 5; st.wheels = 0; let n = 0;
+            for (; n < 30 * 60 && s.state === "fly"; n++) { st.thr = 0; s.tick(1 / 60); }
+            back.push({ state: s.state, secs: +(n / 60).toFixed(1) });
+        }
+        // a landing in the shallows, come to rest: no arrival, nothing paid, nothing recorded
+        s.save.best.to = 0; SW.pool(0.25);
+        SW.start({ rel: 1.08, pitch: 8, out: 320 }); const was = what(); s.ctl.e = 0.2;
+        for (let i = 0; i < 30 * 60 && s.state === "fly"; i++) { s.stick.y = st.wade > 0 ? 1 : 0.2; st.thr = st.vel.length() > 9 ? 0.3 : 0; s.tick(1 / 60); if (st.vel.length() < 0.3 && st.wade > 0) break; }
+        for (let i = 0; i < 120; i++) s.tick(1 / 60);
+        const land = { was, now: what(), kind: s.meas.kind, v: +st.vel.length().toFixed(2), said: msg().slice(0, 40), sink: +st.lastSink.toFixed(2) };
+        // and dry again, a half flooded aeroplane does not go on filling
+        st.flood = 0.3; st.floatT = 8; SW.pool(null); s.respawn(); st.flood = 0.3; st.floatT = 8;
+        for (let i = 0; i < 20 * 60 && s.state === "fly"; i++) { st.thr = 0; s.tick(1 / 60); }
+        const dry = { state: s.state, flood: st.flood, floatT: st.floatT };
+        return { drive, back, land, dry };
+    });
+    const D = t.drive;
+    check("driven off the shallows into deep water: no take-off, no record, and the flight ends", D.kind === "takeoff" && !D.said && D.air < 1.5 && D.floated > 1 && D.after.to === D.before.to && D.after.coins === D.before.coins && D.after.state === "crashed" && /^Ditched/.test(D.why), JSON.stringify(D));
+    check("on its back in deep water the flight ends within seconds, however slowly it got there", t.back.every(r => r.state === "crashed" && r.secs < 8), t.back.map(r => `${r.state} after ${r.secs} s`).join(", "));
+    const L = t.land;
+    check("a landing in the water is a landing, and no arrival: nothing paid, recorded or charted by it", L.now.state === "fly" && L.kind === "landing" && L.v < 0.5 && L.now.coins === L.was.coins && L.now.to === L.was.to && L.now.visited === L.was.visited, JSON.stringify(L));
+    check("out of the water the flooding stops and drains away", t.dry.state === "fly" && t.dry.flood === 0 && t.dry.floatT === 0, JSON.stringify(t.dry));
 }
 async function shallowsTest(browser, at, check, openGame) { await pure(check); await inPage(browser, at, check, openGame); }
 module.exports = { shallowsTest };

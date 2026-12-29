@@ -557,11 +557,20 @@ Numbers in `data/shallows.js`; the tests are `tests/shallows.test.js` (runs by i
 
 **The wading shelf** (`world/shelf.js`): off the authored home islands (islets, practice islands and an atoll's lagoon
 too) the heights fall to the sea floor within metres, so this is the depth the physics uses instead, never changing
-`groundAt`: along 256 bearings an island, the outermost shore, whether a beach is there, and the shelf's width; the depth
-grows from the shore to 1.8 m at its outer edge and then drops. Bearings are measured when first asked for, and a few a
-frame for the picture: `render/shelf.js` hands the same tables to the sea's shader, which draws pale sand by the depth
-(and by the true depth, from the lagoon's height picture, everywhere else). A wreck's pieces rest on it too
-(`plane/wreck.js`). It is part of the flight model: the headset game has to port it.
+`groundAt`. Along 256 bearings an island the outermost shore is found, a polygon, with whether a beach is at each corner
+and how wide the shelf is off it (6 m under a cliff, up to some 90 m off a beach). The depth at a point is the least any
+stretch of that polygon gives at its true distance: 0.05 m at the shore, 1.8 m at the shelf's width, then 0.3 m a metre
+deeper. So the bed has no wall in it anywhere. `render/shelf.js` draws the same rule into a tile for each of the sixteen
+nearest rings, a little each frame, and the sea's shader lays a soft strip of sand seen through water where that depth is
+less than about 0.7 m, over the lagoon as it was. A wreck's pieces rest on it too (`plane/wreck.js`). It is part of the
+flight model: the headset game has to port it.
+
+**In the water** (`st.inWater`, for half a second after the last drop): for `tick.js` the aircraft is then neither flying
+nor down, so driving into the sea is no take-off and drifting back onto the bottom no landing.
+
+**What is seen there**: `render/waterline.js wadeWater`, drawn by the sea and the lakes themselves, set each frame by
+`plane/touch.js`: a broken line of foam, ripples and a clearer tinted patch round each drawn wheel, and the aeroplane's
+shadow laid down the sun's rays to the depth; the spray is drops and thin sheets that fly and fall (`render/puffs.js`).
 
 ## World foundation
 
