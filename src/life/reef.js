@@ -44,7 +44,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
     let n = 0;
     const group = (kind, G) => { const r = rng(seed + 4100 + ++n * 131), g = { kind, G, r, all: [], a: r() * TAU, way: r() < 0.5 ? -1 : 1, x: 0, z: 0, hd: 0 }; R.groups.push(g); return g; };
     function* populate() {
-    for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark"]) for (const G of D[kind] || []) {
+    for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hammerhead"]) for (const G of D[kind] || []) {
         const count = G.n[col]; if (!count) { if (kind === "fish") R.shoals.push(null); continue; }
         const g = group(kind, G), r = g.r, K = KINDS[kind]; g.ring = G.oval ? { x: G.at[0], z: G.at[1], r: G.r, oval: G.oval } : ringAt(G.at, G.r, K.need);
         g.x = g.ring.x + dcos(g.a) * g.ring.r; g.z = g.ring.z + dsin(g.a) * g.ring.r; g.leap = 8 + r() * 25; g.act = 4 + r() * 10;
@@ -54,6 +54,8 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
             // (its place in the group: rays in a loose V, the others scattered)
             if (kind === "ray") { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; a.ox = side * row * 4.4 + (a.b - 0.5) * 1.6; a.oz = -row * 3.8 + (a.c - 0.5) * 1.8; }
             else if (kind === "manta") { const q = i * 2.4 + a.b, d = 7 + 6 * Math.sqrt(i) + a.c * 5; a.ox = dcos(q) * d * (i ? 1 : 0.2); a.oz = dsin(q) * d * (i ? 1 : 0.2); }
+            // (each in the school at its own distance from the middle, its own depth)
+            else if (kind === "hammerhead") { a.q = i * 2.399963; a.d = g.ring.r * (0.38 + 0.62 * Math.sqrt((i + 0.5) / count)); a.ox = dcos(a.q) * a.d; a.oz = dsin(a.q) * a.d; }
             else if (kind === "turtle") { const q = a.b * TAU, d = Math.sqrt(a.c) * G.r; a.hx = g.ring.x + dcos(q) * d; a.hz = g.ring.z + dsin(q) * d; if (!deep(a.hx, a.hz, K.need)) { a.hx = g.ring.x; a.hz = g.ring.z; } a.tx = a.hx; a.tz = a.hz; }
             else if (kind === "fish") { const q = a.b * TAU, d = Math.sqrt(a.c) * 8 * Math.cbrt(count / 110); a.q = q; a.d = d; a.px = 0; a.pz = 0; }
             if (kind === "manta") {
@@ -70,6 +72,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
             if (kind === "turtle") { a.state = a.a < 0.45 ? "up" : "down"; a.t = a.r() * (a.state === "up" ? 14 : 30); a.y = a.state === "up" ? -0.12 : ground(a.x, a.z) + 0.5; }
             else if (kind === "whaleshark") { a.state = "up"; a.t = a.r() * G.up * 0.5; a.y = -1.4; }
             else a.y = Math.max(ground(a.x, a.z) + 0.6, -0.8 - a.a);
+            if (kind === "hammerhead") a.hd = datan2(-dsin(a.q) * g.way, dcos(a.q) * g.way);
         }
         yield;
     }
@@ -97,7 +100,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
         yield;
     }
     for (const G of D.booby || []) {
-        const count = G.n[col], s = G.manta !== undefined ? R.groups.find(g => g.kind === "manta" && g.G === D.manta[G.manta]) : R.shoals[G.shoal]; if (!count || !s) continue;
+        const count = G.n[col], s = G.manta !== undefined ? R.groups.find(g => g.kind === "manta" && g.G === D.manta[G.manta]) : G.hammer !== undefined ? R.groups.find(g => g.kind === "hammerhead" && g.G === D.hammerhead[G.hammer]) : R.shoals[G.shoal]; if (!count || !s) continue;
         const g = group("booby", G); g.shoal = s;
         for (let i = 0; i < count; i++) {
             const a = animal("booby", g, rng(seed + 9000 + n * 977 + i * 7919)); g.all.push(a); a.i = i;
@@ -231,6 +234,19 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
                 // (now and then up, its fin through the surface)
                 const fin = dsin(R.t * 0.05 + a.a * 40) > 0.86, y = Math.max(ground(a.x, a.z) + 0.5, fin ? -0.32 : -1.2 - a.a - shy);
                 a.y += clamp(y - a.y, -0.5 * dt, 0.35 * dt); a.roll = clamp(turning * 0.5, -0.35, 0.35); a.ph += dt * (3 + a.b + shy * 4); a.amp = 1;
+            }
+        },
+        hammerhead(g, dt, c) {
+            const K = KINDS.hammerhead, ring = g.ring;
+            g.x = ring.x; g.z = ring.z;
+            for (const a of g.all) {
+                const shy = press(c, a.x, a.z, 11, 45);
+                // round the middle at its own pace, breathing in and out a little; low overhead they go wider and down
+                a.q += g.way * K.speed * (0.85 + a.b * 0.3) * (1 + shy) / Math.max(20, a.d) * dt;
+                const d = a.d * (1 + 0.12 * dsin(R.t * 0.07 + a.c * 9)) + shy * 14, ahead = a.q + g.way * 9 / d;
+                const turning = swim(a, ring.x + dcos(ahead) * d, ring.z + dsin(ahead) * d, K.speed * (0.9 + a.b * 0.25) * (1 + shy), dt);
+                const y = Math.max(ground(a.x, a.z) + 0.8, -0.8 - a.a * 1.7 - shy * 1.2 + 0.25 * dsin(R.t * 0.17 + a.ph));
+                a.y += clamp(y - a.y, -0.6 * dt, 0.45 * dt); a.roll = clamp(turning * 0.5, -0.3, 0.3); a.ph += dt * (2.4 + a.b * 0.8 + shy * 3); a.amp = 1;
             }
         },
         fish(g, dt, c) {

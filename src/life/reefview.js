@@ -27,7 +27,7 @@ const viewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 
 // aI: where (from the island's middle) and heading; aJ: its beat's phase, how hard, its size, its pitch; aK: roll, fold
 // flat: its shadow on the sand (aI then lies on the ground)
-const SHADOWED = { manta: 1, ray: 1 };
+const SHADOWED = { manta: 1, ray: 1, hammerhead: 1 };
 function material(V, flat = false) {
     const I = attribute("aI", "vec4"), J = attribute("aJ", "vec4"), Kk = attribute("aK", "vec2"), F = attribute("aFlex", "vec3"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3");
     const wave = sin(J.x.sub(F.z)).mul(J.y), fold = Kk.y;
