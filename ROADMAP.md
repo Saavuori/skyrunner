@@ -1625,6 +1625,15 @@ the grass in front of you is drawn. Pictures that were on the card several times
 
 **The menu in seconds over an ordinary line** (version 90, 29 December 2026). Your aircraft is fetched before the scenery and no longer waits in line behind it: over 50 Mbit/s the menu is there after about 3 to 6 seconds, before 18.
 
+## Trees and animals are solid (version 91, 29 December 2026)
+
+Until now an aircraft flew straight through every tree and every land animal; only the rock, the old houses, the dolphins and the whales could be hit. The headset game had it already: its rules and its shapes, measured from the models, are now here too.
+
+- **Trees.** A trunk or the thick heart of a crown ends the flight; the outer leaves only brush the wings, cost a little speed, shake the aircraft and rustle. At a walking pace on the ground a trunk stops you and does no harm. Bushes are still flown through. The whole aircraft meets them, wing tip to wing tip, each of the nine by its own shape.
+- **The great animals,** and the dragons on the shores: solid part by part, in the pose they are drawn in, neck and tail too. The small ones and the pterosaurs are left out, as in the headset game.
+- **Dolphins and whales** are now met by the whole aircraft, not by five points of it.
+- What is solid is what is drawn: a tree the graphics setting leaves out is not hit. It takes under a tenth of a millisecond a frame, and where nothing is touched the flight is the same to the last bit.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
