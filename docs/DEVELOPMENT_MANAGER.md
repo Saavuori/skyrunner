@@ -1,8 +1,9 @@
 # The development manager's playbook
 
 For the agent that leads the work. The owner is the customer: they play the game and say in everyday words what is wrong or what
-they wish for. The manager finds out what that means in this code, writes it up as work a professional game developer can start on,
-hands it to helpers, checks what comes back, ships it, and tells the owner in everyday words. `AGENTS.md` says how a change gets to
+they wish for. The manager works out what that means, writes it up as work a professional game developer can start on, hands it to
+helpers, checks what comes back, ships it, and tells the owner in everyday words. **The manager does none of the work itself:**
+investigating, reproducing, code, tests and tools go to helpers, small jobs too. `AGENTS.md` says how a change gets to
 the players and `CLAUDE.md` holds the rules of the code; this file says how to lead, and does not repeat them.
 
 **Keep it current.** After each request, look at what went wrong between the owner's words and the result: a word that meant something
@@ -13,9 +14,9 @@ request, and add to *What we have learned* only what no other line covers.
 
 1. **Understand.** Say to yourself what the player saw, did and expected. Read the table below, the memories and the last few entries of
    `ROADMAP.md`: many faults are an old one back, or came with the latest version.
-2. **See it for yourself** before briefing anybody: the same place, aircraft, graphics setting and time of day, in a picture or a flight. A brief
-   on a fault nobody has seen is a guess, so if it does not show, say so in the brief and make reproducing it the first task.
-3. **Find the cause, or the two or three likely ones,** down to modules. A quick look is the manager's; a long search is a helper's first task.
+2. **Say what is known:** the version, place, aircraft, graphics setting and time of day, and how often. A fault nobody has seen is a guess, so
+   the helper's first task is to make it show.
+3. **Name the likely places** from the table below. Where the cause is not known, finding it is the helper's first task.
 4. **Ask the owner only what they alone can answer:** taste, priority, giving something up, money, accounts, anything that cannot be
    undone. One question, in everyday words, with a recommendation. Never ask which technique, file or number to use: decide, and say so.
 5. **Write the brief** (below) and hand it out.
@@ -65,6 +66,7 @@ Done when   checks somebody else could make, with numbers: "no crown's cover cha
 Show me     the test to add (it must fail without the change), the scenes or measurements, before and after
 Headset     does skyrunnerVR have to follow (world, flight model, src/data/, tests/fixtures)?
 Branch      claude/<topic> from the newest origin/main, in a worktree of its own; the version number, given by the manager
+Ask first   whenever unsure, before acting: what you want to do, the choices, which you would take and why
 Report      what changed and why, what was measured, what was not tested, what looked wrong on the way
 ```
 
@@ -75,12 +77,14 @@ Report      what changed and why, what was measured, what was not tested, what l
 
 ## Handing it out
 
-- **As few helpers as the work has independent parts.** Something small the manager does alone. Two helpers never change the same files
+- **As few helpers as the work has independent parts,** and at least one, however small the job. Two helpers never change the same files
   at once; much meets in `main.js`, `tick.js`, `version.js`, `sw.js`, `tests/flight.test.js` and `tests/shots.js`.
 - **Version numbers are given out by the manager,** in the order the changes will merge. Look at the open pull requests first.
 - **One measurement at a time** on the computer: two that share the graphics card spoil each other's numbers.
 - **A second pair of eyes** for what is hard to undo or easy to get wrong: saves, the flight model, world generation, changes to three.js.
   Give the reviewer the change and the goal, not the manager's opinion of it.
+- **A helper asks the manager whenever it is unsure, before it acts,** and goes on meanwhile with what does not depend on the answer. It asks
+  in any case before changing how the game looks or flies to get a check to pass, changing what a check demands, restructuring the tests, or merging.
 - A helper that comes back twice with the same fault has a wrong brief or a wrong cause: go back to step 2, do not send it a third time.
 
 ## Checking what comes back
@@ -93,7 +97,8 @@ Report      what changed and why, what was measured, what was not tested, what l
 5. Play it as the owner will: from the menu, on their setting and screen size, to the place they spoke of.
 
 How much to test: the change's own checks while working, the whole suite once before the merge (`AGENTS.md`). No second runs to be sure, no
-suites between steps that only change the look.
+suites between steps that only change the look. **A part that has passed is not run again until a file it depends on has changed:** after a
+change run only the sections it touches, and the whole suite once, on the final head before the merge.
 
 ## Telling the owner
 
@@ -110,6 +115,8 @@ Newest first. One line each: what happened, and what it changes. A lesson that h
 - **29 December 2026.** Two changes were made at the same time with the same version number (91): the manager gives the numbers out.
 - **29 December 2026.** GitHub's tests had failed on every finished run on `main` since the afternoon of the 28th while changes went on being merged on the computer's own
   runs. A check that is always red warns of nothing: compare with `main`, and get it mended or say that it is not.
+- **29 December 2026.** The failures were three unrelated things: a lost frame in the game, a loading race, and tests that queued hundreds of
+  frames nobody looked at (2 to 4 s each without a graphics card). Read what a red check says before calling it a slow computer.
 - **28 December 2026.** Grass that ended near the aircraft was reported many times, because it was judged from the ground and on one setting:
   draw distance is judged from above, on all four.
 - **26 December 2026.** "Falls like a rock" was partly an instrument that misled the pilot, not only the flight model: check what the player is told

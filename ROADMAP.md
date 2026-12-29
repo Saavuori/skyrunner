@@ -27,6 +27,11 @@ Much of the "next level" list is already in the game:
 - **The pale sand is the truth.** Off the home beaches the heights fall to the sea floor in a few metres while the lagoon was drawn pale for hundreds. There is now a wading shelf (`world/shelf.js`), some 40 to 90 m wide off each beach and none under cliffs, that the wheels stand on and the sea's colour is drawn from; further out the lagoon is turquoise. The world's heights are as they were.
 - Spray from each wheel by depth and speed, rings, a wake and the splash's sound; a wreck that nosed over ends on its back.
 
+## A lost frame, and tests that fail on GitHub (29 December 2026)
+
+- **No more lost frames** when the window changes size, the game lowers its drawing resolution or a graphics setting is changed. The last step of the picture still showed the one before it, already thrown away (`render/still.js`): the screen held the old frame and the console said *Destroyed texture*.
+- **On a slow computer the aircraft still comes first:** it is given fifteen seconds, counted from when it can be asked for, not before the loaders are in.
+
 ## Crashes that look real (29 December 2026)
 
 - **No more freeze.** The game stood still for seconds at a crash and again at *Try again*; both now go on without a stop (the cause is in `docs/SPEED_AND_QUALITY.md`).
