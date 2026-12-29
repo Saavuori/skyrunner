@@ -23,7 +23,7 @@ Much of the "next level" list is already in the game:
 
 ## Emberhorn's fire and warm water (30 December 2026)
 
-Version VERSION_TBD.
+Version 107.
 
 - **Lava** (`render/fire.js`): a black crust in drifting rafts, open along a wandering middle and where it falls, closed and cracked at the banks, with a trembling surface near by. Clinker levees stand along both banks, part of the ground (`world/epic.js`). The rock beside it glows from dusk, and the steam where it meets the sea is lit orange.
 - **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
