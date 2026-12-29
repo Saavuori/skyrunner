@@ -83,7 +83,7 @@ export const REEFS = {
         // turtles lying out on the wet sand between the runway and the lagoon
         hauled: [{ at: [2008, 1816], r: 40, n: [12, 6] }],
         // the turtles that haul out: their tracks, from the water to where each lies
-        tracks: { at: [2905, -330], r: 60, n: 6 },
+        tracks: { at: [2993, -250], r: 45, n: 6 },
         // what the HUD's arrow says, and where it points until a manta is near
         lead: { name: "Mantas in the lagoon", say: "Mantas are gliding in the lagoon just off the beach.", near: 200 },
     },

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { attribute, cameraWorldMatrix, dot, exp, float, fract, min, mix, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraWorldMatrix, dot, exp, float, fract, luminance, min, mix, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
-import { skyUniforms } from "../render/sky.js";
+import { lightU, skyUniforms } from "../render/sky.js";
 import { noiseTex } from "../render/sea.js";
 
 // ---------- water in the air: breath and splashes ----------
@@ -30,7 +30,8 @@ function make(cap) {
     const n1 = texture(noiseTex, f.mul(vec2(0.13, 0.3)).add(own)).r.mul(0.55).add(texture(noiseTex, f.mul(vec2(0.5, 0.9)).add(own.yx)).r.mul(0.45)).toVar(), th = d.mul(-0.28).add(0.6).add(age.mul(0.17));
     const n2 = texture(noiseTex, f.mul(0.2).add(own)).r.mul(0.65).add(texture(noiseTex, f.mul(0.1).add(own.yx)).g.mul(0.35)).add(d.mul(0.12)), tb = age.mul(0.14).add(0.34);
     const sheet = min(thick.mul(1.7), 0.92).mul(smoothstep(th, th.add(0.2), n1)).add(thick.mul(0.07).mul(d).mul(d).mul(d)), mist = thick.mul(0.95).mul(smoothstep(0, 0.55, d)).mul(smoothstep(tb, tb.add(0.4), n2));
-    m.colorNode = vec3(0.91, 0.95, 0.98).mul(mix(float(0.96), n1.mul(0.5).add(0.7), wet)).min(1).mul(mix(float(1), float(0.14), skyUniforms.uNight));
+    // (as bright as the day that falls on it: white spray on a sea at dusk stood out like a lamp)
+    m.colorNode = vec3(0.91, 0.95, 0.98).mul(mix(float(0.96), n1.mul(0.5).add(0.7), wet)).min(1).mul(mix(float(1), float(0.14), skyUniforms.uNight)).mul(luminance(lightU.uFlat).div(2.4).clamp(0.16, 1));
     m.opacityNode = mix(mist, sheet, wet).mul(smoothstep(0, 0.02, d));
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 2; me.visible = false; me.name = "sea spray"; me.userData.stream = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0 };
