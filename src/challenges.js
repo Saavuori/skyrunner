@@ -71,7 +71,7 @@ export function resolve(C, isle) {
 
 // ---------- spot landing ----------
 // how long after the first touch the sink and drift are still taken, how long the roll is watched, and the speed it ends at
-const WINDOW = 0.35, ROLL = 9, SLOW = 12;
+const WINDOW = 0.35, ROLL = 5, SLOW = 12;
 function spot(G) {
     const C = G.C, { rw, dir, mark } = G, S = C.score;
     let touch = null, off = false, done = null;

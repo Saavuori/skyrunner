@@ -196,5 +196,7 @@ export function challengeLine() {
     $("chalSub").textContent = h.left === undefined ? h.sub : `${h.sub} · ${h.left} m left`;
 }
 
+// (a key still held from the flight must not press the card's button)
+$("pChal").addEventListener("keydown", e => { if (e.repeat && (e.code === "Space" || e.code === "Enter")) e.preventDefault(); });
 $("bChalMenu").onclick = () => openList("pMenu");
 $("bChalPause").onclick = () => openList("pPause");

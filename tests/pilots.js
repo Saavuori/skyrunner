@@ -1,0 +1,69 @@
+// ---------- the tests' pilots ----------
+// Fly the challenges as a clumsy, an ordinary and a good player would (and one worse still), in the physics steps, so that a
+// flight is the same at any frame rate: PILOTS[challenge](skill) -> pilot(t, st, ctl), for window.__sky.challenges.run.pilot.
+// What they score is what the computer pilots on the board have (src/data/rivals.js): tests/challenges.test.js holds the two
+// together.
+window.PILOTS = {
+    // spot landing: a glide path to an aim point, speed held with the throttle, a flare
+    spot(skill) {
+        const K = { poor: { aim: 125, flare: 0.2, cross: 9, v: 33 }, clumsy: { aim: 85, flare: 0, cross: 6, v: 33 }, ordinary: { aim: 20, flare: 0.6, cross: 2.5, v: 30 }, good: { aim: -105, flare: 1, cross: 0, v: 27 } }[skill];
+        const c = v => Math.max(-1, Math.min(1, v));
+        return (t, st, ctl) => {
+            const R = window.__sky.challenges.run, G = R.G, d = (st.pos.x - G.mark.x) * G.dir.x + (st.pos.z - G.mark.z) * G.dir.z, x = -(st.pos.x - G.mark.x) * G.dir.z + (st.pos.z - G.mark.z) * G.dir.x;
+            const h = st.pos.y - 1.55 - G.mark.y, V = Math.hypot(st.vel.x, st.vel.z), path = Math.max(0, -(d - K.aim)) * 0.065;
+            let vy = -V * 0.065 + c((path - h) / 12) * 2.5;
+            const flaring = h < (skill === 'good' ? 2.6 : 3.5) && d - K.aim > -150;
+            if (flaring && K.flare) vy = -((skill === 'good' ? 0.45 : 0.35) + (1 - K.flare) * 1.6 + Math.max(0, h - 0.3) * 0.28);
+            ctl.e = c((vy - st.vel.y) * 0.16 + (flaring && K.flare ? 0.1 : 0));
+            // bank towards the runway's line
+            const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q), r = new st.pos.constructor(1, 0, 0).applyQuaternion(st.q);
+            const vx = -st.vel.x * G.dir.z + st.vel.z * G.dir.x, off = x - K.cross * Math.min(1, t / 8);
+            const bank = c(-(off * 0.012 + vx * 0.09)) * 0.3, now = Math.asin(c(-r.y));
+            if (st.wheels === 0) ctl.a = c((bank - now) * 2.2);
+            else { ctl.a = c(-(off * 0.08 + vx * 0.2)); ctl.e = K.flare ? 0.15 : 0; ctl.r = c(-(off * 0.06 + vx * 0.2)); }
+            st.thr = st.wheels > 0 || (flaring && d > -40) ? 0 : Math.max(0, Math.min(1, 0.28 + (K.v - V) * 0.08 + (path - h) * 0.012));
+        };
+    },
+};
+// steer towards a point (x, z) at height y, at speed v: bank for the heading, stick for the climb, throttle for the speed
+const FLY = (M, st, ctl, x, y, z, v, o = {}) => {
+    const c = a => Math.max(-1, Math.min(1, a)), V3 = st.pos.constructor, f = new V3(0, 0, -1).applyQuaternion(st.q), r = new V3(1, 0, 0).applyQuaternion(st.q);
+    const V = Math.hypot(st.vel.x, st.vel.z), dx = x - st.pos.x, dz = z - st.pos.z, D = Math.hypot(dx, dz) || 1;
+    // the angle from the way it moves to the way to the point, + to the right
+    const err = Math.atan2(st.vel.x * dz - st.vel.z * dx, st.vel.x * dx + st.vel.z * dz);
+    const bank = Math.max(-0.7, Math.min(0.7, Math.atan(V * V * 2 * Math.sin(err) / (D * 9.81)) * (o.turn || 2.2) / 2)), now = Math.asin(c(-r.y));
+    const rate = (now - (M.b ?? now)) * 240; M.b = now;
+    ctl.a = c((bank - now) * 3 - rate * 0.6);
+    const vy = Math.max(-10, Math.min(5, (y - st.pos.y) * (o.kh || 0.6) * Math.min(1, 60 / D * 1) + (y - st.pos.y) * (V / Math.max(D, 40))));
+    const ay = (vy - st.vel.y) - (st.vel.y - (M.vy ?? st.vel.y)) * 240 * 0.5; M.vy = st.vel.y;
+    ctl.e = Math.max(-0.5, Math.min(0.7, ay * (o.ke || 0.07) + (1 / Math.cos(now) - 1) * 0.8));
+    st.thr = Math.max(0, Math.min(1, (o.thr || 0.35) + (v - V) * 0.08 + Math.max(0, vy) * 0.08 + Math.min(0, vy) * 0.02));
+};
+PILOTS.gates = skill => {
+    const K = { poor: { miss: 8, high: 5, v: 37, turn: 2.2, look: 90 }, clumsy: { miss: 13, high: 9, v: 34, turn: 1.8, look: 100 }, ordinary: { miss: 6, high: 4, v: 39, turn: 2.4, look: 95 }, good: { miss: 0.5, high: 0, v: 46, turn: 3, look: 90 } }[skill];
+    const M = {};
+    return (t, st, ctl) => {
+        const R = window.__sky.challenges.run, G = R.G, P = [[G.start.x, G.start.z, G.start.y], ...G.gates.map(g => [g.x, g.z, (g.y[0] + g.y[1]) / 2])];
+        P.push([P[P.length - 1][0] + 300, P[P.length - 1][1], P[P.length - 1][2] + 15]);
+        const at = x => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < x) i++; const a = P[i], b = P[i + 1], k = (x - a[0]) / (b[0] - a[0]); return [x, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
+        const [x, z, y] = at(st.pos.x + K.look), wob = Math.sin(t * 0.9) * K.miss;
+        FLY(M, st, ctl, x, y + Math.cos(t * 0.7) * K.high, z + wob, K.v, { turn: K.turn, kh: 0.8 });
+    };
+};
+PILOTS.skim = skill => {
+    const M = {};
+    const K = { poor: { h: 6, off: 10, v: 33, amp: 2.5 }, clumsy: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, ordinary: { h: 5, off: 6, v: 33, amp: 1.5 }, good: { h: 2.6, off: 1, v: 31, amp: 0.1 } }[skill];
+    return (t, st, ctl) => {
+        const R = window.__sky.challenges.run, G = R.G, L = G.line;
+        let best = 1e18, k = 0; for (let i = 0; i < L.length; i++) { const d = (L[i].x - st.pos.x) ** 2 + (L[i].z - st.pos.z) ** 2; if (d < best) { best = d; k = i; } }
+        let j = k; while (j < L.length - 1 && L[j].s < L[k].s + 100) j++;
+        const a = L[j], b = L[Math.min(L.length - 1, j + 1)], before = L[Math.max(0, j - 1)], dx = b.x - before.x, dz = b.z - before.z, l = Math.hypot(dx, dz) || 1, w = Math.sin(t * 0.7) * K.off;
+        const c = a => Math.max(-1, Math.min(1, a));
+        FLY(M, st, ctl, a.x - dz / l * w, 30, a.z + dx / l * w, K.v, { turn: 2.2 });
+        // the height held by the stick, gently near the water
+        const want = 1.55 + K.h + Math.sin(t * 1.1) * K.amp, vy = Math.max(-1.6, Math.min(2.5, (want - st.pos.y) * 0.4));
+        const acc = (st.vel.y - (M.sy ?? st.vel.y)) * 240; M.sy = st.vel.y;
+        ctl.e = Math.max(-0.4, Math.min(0.6, (vy - st.vel.y) * 0.12 - acc * 0.05 + 0.02));
+        st.thr = c(Math.max(0, 0.45 + (K.v - Math.hypot(st.vel.x, st.vel.z)) * 0.08));
+    };
+};
