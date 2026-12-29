@@ -73,7 +73,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 - **Winterhark**, a fjord with a glacier at its head, icebergs (one has a hole to fly through) and northern lights after dark.
 - **Hacklestone**, ranks of stone blades with narrow lanes between them.
 - **Veilcrown**, a drowned crater with a lake and waterfalls, and **the Stone Choir**, a bay of stone pillars.
-- **Skyglass**, a plain of salt under a film of water that mirrors the sky, best when the sun is low.
+- **Skyglass**, the mirror of salt: a film of water over the salt that shows the sky, the clouds, the hills and your own aeroplane the other way up, so that the horizon melts away. Fly past the salt towers and along the pink and green pools under the western hills, put your wheels in the water for a spray, and come back when the sun is low: there are two of them then.
 - **Palesand**, a sand sea: dunes over 200 m high with sharp crests that smoke in the wind, and turquoise lagoons winding between them. Head east from its strip and fly the pass between the two highest to the great lagoon; further on are an oasis of palms, a ship in the sand, a row of old columns and a long spit into the sea. **Highshade**, a dry table of umbrella trees and deep gorges. **Stillwater**, a ring of reef round a dark round hole.
 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.

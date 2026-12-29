@@ -4,6 +4,7 @@ import { lin } from "../render/graphics.js";
 import { noiseTex } from "../render/sea.js";
 import { VIEW } from "../data/isleview.js";
 import { reliefUv } from "./epicland.js";
+import { filmNode } from "../render/saltmirror.js";
 
 // ---------- the ground of the islands that are not green ----------
 // The authored islands' ground (world/epicland.js, world/epicground.js) is made for wet green mountains. An island of sand, salt, ash
@@ -106,10 +107,12 @@ export function skin(m, V, solid = false) {
     if (K.kind === "salt") {
         recolour(K.grass, K.rock);
         const r = length(P), plain = smoothstep(5.6, 4.35, y).mul(smoothstep(1.2, 2.2, y)).mul(smoothstep(K.r + 130, K.r - 60, r)), DR = K.dry;
-        // the wet part: a film over most of it, in great shallow lobes, none where the strip lies
-        const lobes = n(2300, "g").mul(0.62).add(n(790).mul(0.38)), film = solid ? float(0) : smoothstep(0.4, 0.47, lobes).mul(smoothstep(DR[2], DR[2] + 260, length(P.sub(vec2(DR[0], DR[1]))))).toVar();
-        const near1 = near(240), edge = fine ? border(P.div(1.35).add(n(23, "g").mul(0.6))).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.14, 0.02, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));
-        const salt = mix(C(K.salt), C(K.crust), smoothstep(0.5, 0.75, n(190, "g").mul(0.6).add(wide.mul(0.4))).mul(0.55)).mul(wide.mul(0.12).add(0.9)).mul(mix(float(1), float(1.06), ridge));
+        // the wet part (render/saltmirror.js lays its mirror on it), and none where the strip lies
+        const film = solid ? float(0) : filmNode(P, VIEW[V.isle.key].mirror).toVar();
+        const near1 = near(1100), edge = fine ? border(P.div(7.5).add(n(23, "g").mul(0.9))).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.075, 0.015, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));
+        const salt = mix(C(K.salt), C(K.crust), smoothstep(0.5, 0.75, n(190, "g").mul(0.6).add(wide.mul(0.4))).mul(0.55)).mul(wide.mul(0.12).add(0.9)).mul(mix(float(1), float(1.16), ridge)).mul(mix(float(1), float(0.93), smoothstep(0.2, 0.6, edge).mul(n(13, "g")).mul(near1)));
+        // (solid rock on the flat is the salt towers: crusted white, darker in the hollows and at the foot)
+        if (solid) { const tufa = mix(C("#efe9dc"), C("#b9a98d"), n(5.3).mul(0.5).add(texture(noiseTex, vec2(P.x.add(P.y).div(23), y.div(2.7))).g).sub(0.35).clamp(0, 1)); m.aoNode = null; m.colorNode = vec4(mix(m.colorNode.rgb, tufa.mul(shade.max(0.55)).mul(mix(float(0.7), float(1), smoothstep(4, 12, y))), smoothstep(K.r + 100, K.r - 60, r)), 1); m.normalNode = bump(n(2.1).sub(0.5).mul(1.2), n(1.7, "g").sub(0.5).mul(1.2)); }
         // (under the film the salt is wet: darker, and what you see is mostly the sky on it)
         const flat = normalize(cameraViewMatrix.mul(vec4(normalize(vec3(n(2.9).sub(0.5).mul(0.012), 1, n(3.7, "g").sub(0.5).mul(0.012))), 0)).xyz), rough = bump(ridge.mul(wide.sub(0.5)).mul(0.9), ridge.mul(n(5.1).sub(0.5)).mul(0.9));
         put(mix(salt, salt.mul(vec3(0.5, 0.53, 0.56)), film), plain, mix(float(0.86), float(0.045), film), solid ? null : mix(rough, flat, film));
