@@ -71,6 +71,8 @@ async function freeTest(browser, base, check, openGame) {
     if (!p) return;
     const first = await p.evaluate(async () => {
         const s = __sky, all = Object.keys(s.AC), out = { free: s.FREE, all, panel: F.on(), got: {}, stock: {} };
+        const sight = q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight ? e.textContent : ""; };
+        out.ver = [sight("#pMenu .ver")];
         for (const id of all) {
             F.click(`#pMenu [data-plane="${id}"]`); F.frames(1);
             out.got[id] = s.save.plane; out.stock[id] = Object.values(s.save.up).every(v => v === 0) && s.st.cargo === 0 && s.st.fuel === s.SP.cap;
@@ -80,11 +82,12 @@ async function freeTest(browser, base, check, openGame) {
         out.names = [...document.querySelectorAll("#pMenu select option")].map(o => o.textContent);
         out.hidden = s.epic.epicPlaces().filter(e => e.sub).map(e => e.name).filter(n => out.names.some(o => o.includes(n)));
         F.click("#bPlay"); F.frames(1);
-        out.flying = s.state; out.shown = F.on();
+        out.flying = s.state; out.shown = F.on(); out.ver.push(sight("#verFly"));
         return out;
     });
     check("free flying is the game as it opens, with every aircraft to pick on a new save", first.free && first.panel === "pMenu" && first.all.length >= 4 && first.all.every(id => first.got[id] === id && first.stock[id]) && first.flying === "fly" && first.shown === "",
         `${first.all.join(", ")}: each picked with one tap, as built, tank full; then Fly → ${first.flying}`);
+    check("the version is in sight in a phone's menu and in flight", /^Version \d+ /.test(first.ver[0]) && /^v\d+$/.test(first.ver[1]), first.ver.join("; "));
     check("every ordinary island and the big islands are places to start, and no hidden strip is named", first.starts[0].join() === "Big islands,11" && /^Dinosaur island: The Blank \(/.test(first.names[0]) && first.starts.slice(1, 3).every(([, n]) => n === 15) && first.starts.slice(3).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
         `${first.starts.map(([g, n]) => `${g}: ${n}`).join("; ")}; hidden ones named: ${first.hidden.join(", ") || "none"}`);
 

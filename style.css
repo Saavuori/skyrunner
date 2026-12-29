@@ -518,7 +518,7 @@ body.free #pMenu,#pFly{place-items:center start;padding-left:max(28px,env(safe-a
 body.free #pMenu,#pFly{place-items:end center;background:linear-gradient(0deg,rgba(5,22,38,.6),rgba(5,22,38,0) 80%)}}
 @media (max-height:500px) and (orientation:landscape){
 body.free #pMenu .card,#pFly .card{max-width:min(520px,62vw);padding:12px 16px}
-body.free #pMenu h1{font-size:30px}body.free #pMenu h1+p{display:none}
+body.free #pMenu h1{font-size:30px}body.free #pMenu .card>p.free-only{display:none}
 .crafts{gap:6px;margin-top:8px}.craft{padding:6px 8px 6px 14px}.craft b{font-size:15px}.craft span{display:none}
 #pFly .row,body.free #pMenu .row{margin-top:8px;gap:8px}}
 @media (max-width:420px){.craft{padding-right:6px}.craft span{font-size:13px}}
