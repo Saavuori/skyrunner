@@ -4,6 +4,102 @@
   "wait": 20,
   "assets": [
     {
+      "id": "loading.home",
+      "path": "loading/home.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 218372
+    },
+    {
+      "id": "loading.blank",
+      "path": "loading/blank.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 219604
+    },
+    {
+      "id": "loading.emberhorn",
+      "path": "loading/emberhorn.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 213552
+    },
+    {
+      "id": "loading.lanternwell",
+      "path": "loading/lanternwell.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 218620
+    },
+    {
+      "id": "loading.winterhark",
+      "path": "loading/winterhark.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 217892
+    },
+    {
+      "id": "loading.hacklestone",
+      "path": "loading/hacklestone.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 217852
+    },
+    {
+      "id": "loading.veilcrown",
+      "path": "loading/veilcrown.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 219870
+    },
+    {
+      "id": "loading.choir",
+      "path": "loading/choir.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 214360
+    },
+    {
+      "id": "loading.skyglass",
+      "path": "loading/skyglass.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 60256
+    },
+    {
+      "id": "loading.palesand",
+      "path": "loading/palesand.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 85360
+    },
+    {
+      "id": "loading.highshade",
+      "path": "loading/highshade.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 218932
+    },
+    {
+      "id": "loading.stillwater",
+      "path": "loading/stillwater.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 216962
+    },
+    {
       "id": "aircraft.runner",
       "path": "aircraft/runner.glb",
       "kind": "gltf",

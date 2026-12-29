@@ -15,21 +15,13 @@ import { EL, epicDrawn, epicWooded } from "../world/epicland.js";
 import { sceneryState } from "../world/scenery.js";
 import { PIPES } from "../render/engine.js";
 import { renderer } from "../render/graphics.js";
-import { loading } from "../assets.js";
+import { assetUrl, loading } from "../assets.js";
 import { st } from "../flight/physics.js";
 import { active, run as run_ } from "../run.js";
 import { state } from "../game.js";
 import { changeTier } from "./settings.js";
 import { openName, signSvg } from "./startlist.js";
 
-const TIPS = [
-    "Land into the wind: watch the windsock.",
-    "Two red and two white lights: you are on the glide path.",
-    "Pull back gently at take-off. The aircraft flies when it is ready.",
-    "Touch down early, close the throttle and hold the brake.",
-    "The two gold beams mark your runway, the bright one nearer.",
-    "Fly low over a new place to put it on your map.",
-];
 const LIMIT = 45000, AFTER_GROUND = 8000, SMALL = 6000;   // ms: the longest a cover stands (an island; an island once its ground is there; elsewhere)
 const IDLE = 8000;   // ms: nothing at all on the way and still not there (a file failed for good): no use waiting
 const SHOW_AFTER = 150;                                     // ms: a wait shorter than this needs no cover
@@ -37,7 +29,7 @@ const SHOW_AFTER = 150;                                     // ms: a wait shorte
 const veil = $("veil"), bar = window.__bar(veil, 15000);
 // (log: when each part of the wait that stands was first done, ms from its start: for measuring the bar's weights)
 export const COVER = { armed: false, on: false, skip: false, pressed: false, log: {} };
-let said = "", idleAt = 0, since = 0, groundAt_ = 0, quiet = 0, heldT = 0, shown = "", put = 0, forced = false, tip = 0, most = {};
+let idleAt = 0, since = 0, groundAt_ = 0, quiet = 0, heldT = 0, shown = "", put = 0, forced = false, most = {};
 const menuBar = window.__bar($("menuBusy"), 1e9);
 let busyT = 0, idleT = 0;
 
@@ -74,18 +66,42 @@ function missing(isle) {
     return { done: { ground, trees, files: !files, paint: !paint }, ok: ground && trees && !files && !paint, idle: !files && !paint && !jobs && !EL.ready.length, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
 }
 
-// the cover's words and sign for the place a flight starts on; the bar begins anew for another one
+// ---------- the pictures behind the cover ----------
+// A still of each big island and of Home Key, taken in the game (tests/shots.js "cover-"), in assets/loading/. Fetched when the
+// menu stands (the place one is at first), so that a press finds them there; until one is, the cover is plain blue.
+const PICS = new Map(), PIC_KEYS = ["home", ...Object.keys(VIEW)];
+const picKey = is => is.epic && PIC_KEYS.includes(is.epic.key) ? is.epic.key : "home";
+let picsAsked = false;
+function fetchPictures() {
+    if (picsAsked) return;
+    picsAsked = true;
+    const first = picKey(islandOf(save.at));
+    (async () => {
+        for (const key of [first, ...PIC_KEYS.filter(k => k !== first)]) {
+            const url = await assetUrl(`loading.${key}`);
+            if (!url) continue;
+            const img = new Image(); img.src = url;
+            try { await img.decode(); PICS.set(key, url); } catch (e) { /* (plain blue) */ }
+        }
+    })();
+}
+
+// the cover's picture, words and sign for the place a flight starts on; the bar begins anew for another one
 // (to: {is, id, name, say}: what a challenge says of itself)
 function dress(to) {
     const is = to.is, M = is.epic && (VIEW[is.epic.key] || {}).mark, key = `${to.id || is.id}`;
+    const pic = $("veilPic"), url = PICS.get(picKey(is));
     if (shown !== key) {
         shown = key;
         bar.reset();
-        $("veilSign").innerHTML = signSvg(is);
-        said = !to.say && !M ? TIPS[tip++ % TIPS.length] : "";
+        $("veilSign").innerHTML = M ? signSvg(is) : "";
+        pic.style.backgroundImage = "";
+        // (the slow push in begins again)
+        pic.style.animation = "none"; void pic.offsetWidth; pic.style.animation = "";
     }
+    if (url && !pic.style.backgroundImage) pic.style.backgroundImage = `url("${url}")`;
     $("veilName").textContent = to.name || openName(is) || is.name;
-    $("veilSay").textContent = to.say || (M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : said);
+    $("veilSay").textContent = to.say || (M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : "");
 }
 const destination = course => course ? { is: run_.G.isle.main, id: run_.id, name: run_.G.C.name, say: run_.brief || run_.G.C.tag } : { is: islandOf(save.at) };
 
@@ -100,6 +116,7 @@ function menuLine(now, busy) {
 // once a frame (main.js). true: the flight waits
 export function coverFrame(now) {
     // (a button has just been pressed: the cover is up, and what it starts has not begun)
+    if (state === "menu") fetchPictures();
     if (COVER.pressed) return false;
     // (a challenge waits for its island too, in either game, before the aircraft moves: src/run.js)
     const course = active() && !run_.over && run_.t === 0 && state === "fly";

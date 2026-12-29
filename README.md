@@ -14,8 +14,8 @@ There is nothing you have to do. The arrow at the top points to the nearest stri
 
 The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, how hard you hit decides whether the aircraft stays whole or comes apart and burns, and one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. **And the wheels can ski.** At flying speed (from about 40 knots) the water pushes the tyres back up: set her down flat on the sea, a lagoon or a river and she rides on her main wheels, throwing spray, for as long as you keep the power on. Ease the stick to sit lighter or deeper; touching flat never crashes, but it costs speed. Push her nose in, dive into it or catch a wing and it ends. As she slows below skiing speed she settles: **shallow water is another matter, even on wheels.** Where the sand shows through clear water close off a beach, arrive as slowly as it will fly, nose high, on the main wheels with a little power, and you stand upright in the sea and can taxi out; nose first and you go over onto your back. In deep water the aeroplane floats a moment, then sinks. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
 
-While the game loads, and before a flight whose place is not all there yet, a bar shows what is being made ready: the
-place's name and sign, and what there is to see. The flight begins when the ground, the trees and the animals near the
+While the game loads, and before a flight whose place is not all there yet, a picture of the place fills the screen with
+its name, what there is to see, a bar that shows what is being made ready and a line of help. The flight begins when the ground, the trees and the animals near the
 runway are there. If it takes long, the game says so.
 
 ## Challenges
