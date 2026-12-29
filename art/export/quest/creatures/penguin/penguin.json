@@ -1,0 +1,201 @@
+{
+ "id": "penguin",
+ "name": "Emperor penguin",
+ "kind": "penguin",
+ "what": "the crowd on the ice",
+ "length_m": 1.15,
+ "height_m": 1.15,
+ "mass_kg": 32,
+ "speeds": {
+  "walk": 0.42,
+  "toboggan": 2.2,
+  "swim": 3.0
+ },
+ "herd": {
+  "min": 40,
+  "max": 600,
+  "young": 0,
+  "spacing_m": 1.1
+ },
+ "habitat": [
+  "ice",
+  "cold sea"
+ ],
+ "diet": "fish and krill",
+ "senses": {
+  "notice_m": 400,
+  "look_m": 300,
+  "wake_m": 0,
+  "flee_m": 90,
+  "foot_notice_m": 20,
+  "foot_flee_m": 4
+ },
+ "group_speed_variation": 0.15,
+ "turn_radius_m": 0.3,
+ "behaviour": "Stands about in a crowd, waddles, tobogganes on its belly. An aircraft that comes low sends the colony streaming to the edge of the ice and into the sea.",
+ "sounds": [],
+ "material": "creatures.Penguins",
+ "atlas": "penguins",
+ "bones": 12,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "chest",
+  "neck1",
+  "head",
+  "ffl1_L",
+  "ffl1_R",
+  "ffl2_L",
+  "ffl2_R",
+  "foot_L",
+  "foot_R"
+ ],
+ "files": {
+  "skinned": "penguin.glb",
+  "herd": "penguin_herd.glb",
+  "bones": "penguin_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "penguin_LOD0",
+   "herd_node": null,
+   "triangles": 3776,
+   "vertices": 2154,
+   "to_m": 14
+  },
+  {
+   "lod": 1,
+   "node": "penguin_LOD1",
+   "herd_node": "penguin_herd_LOD1",
+   "triangles": 1198,
+   "vertices": 759,
+   "to_m": 45
+  },
+  {
+   "lod": 2,
+   "node": "penguin_LOD2",
+   "herd_node": "penguin_herd_LOD2",
+   "triangles": 412,
+   "vertices": 322,
+   "to_m": 140
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "penguin_herd_LOD3",
+   "triangles": 108,
+   "vertices": 109,
+   "to_m": 2200
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 7.0,
+   "fps": 12.0,
+   "frames": 84,
+   "speed_mps": 0.0,
+   "fade_s": 0.5,
+   "texture_row": 0,
+   "texture_rows": 85
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 0.72,
+   "fps": 30.556,
+   "frames": 22,
+   "speed_mps": 0.42,
+   "fade_s": 0.3,
+   "texture_row": 85,
+   "texture_rows": 23
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 4.0,
+   "fps": 20.0,
+   "frames": 80,
+   "speed_mps": 0.0,
+   "fade_s": 0.3,
+   "texture_row": 108,
+   "texture_rows": 80
+  },
+  {
+   "name": "flap",
+   "loop": true,
+   "seconds": 1.0,
+   "fps": 30.0,
+   "frames": 30,
+   "speed_mps": 0.0,
+   "fade_s": 0.25,
+   "texture_row": 188,
+   "texture_rows": 31
+  },
+  {
+   "name": "toboggan",
+   "loop": true,
+   "seconds": 0.8,
+   "fps": 30.0,
+   "frames": 24,
+   "speed_mps": 2.2,
+   "fade_s": 0.3,
+   "texture_row": 219,
+   "texture_rows": 25
+  },
+  {
+   "name": "swim",
+   "loop": true,
+   "seconds": 0.55,
+   "fps": 29.091,
+   "frames": 16,
+   "speed_mps": 3.0,
+   "fade_s": 0.2,
+   "texture_row": 244,
+   "texture_rows": 17
+  }
+ ],
+ "bone_texture": {
+  "width": 24,
+  "height": 261,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 100224
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.292,
+   0.003,
+   -0.3
+  ],
+  "max": [
+   0.292,
+   1.159,
+   0.24
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.082,
+   1.045,
+   0.06
+  ],
+  "eye_R": [
+   -0.082,
+   1.045,
+   0.06
+  ],
+  "mouth": [
+   0.0,
+   0.995,
+   0.21
+  ],
+  "chest": [
+   0.0,
+   0.66,
+   0.0
+  ]
+ }
+}
