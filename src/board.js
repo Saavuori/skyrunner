@@ -22,7 +22,7 @@ export const cleanName = s => [...String(s ?? "").replace(/[\u0000-\u001f\u007f-
 
 // migrations of the board's own record: BOARD_MIGRATE[v] turns version v into v + 1
 export const BOARD_MIGRATE = {};
-const empty = () => ({ version: BOARD_VERSION, name: "", entries: [] });
+const empty = () => ({ version: BOARD_VERSION, name: "", told: [], entries: [] });
 const good = e => e && typeof e === "object" && typeof e.t === "string" && Number.isInteger(e.v) && Number.isFinite(e.score) && e.score >= 0;
 // an entry with only what it may hold
 function clean(e) {
@@ -54,17 +54,19 @@ export function parseBoard(text) {
         // (from a newer game: read what this one knows, and don't write over it)
         const newer = v > BOARD_VERSION;
         while (v < BOARD_VERSION) { o = BOARD_MIGRATE[v](o); v = o.version; }
-        return { version: BOARD_VERSION, name: cleanName(o.name), entries: o.entries.filter(good).map(clean), newer };
+        return { version: BOARD_VERSION, name: cleanName(o.name), told: Array.isArray(o.told) ? o.told.filter(t => typeof t === "string").slice(0, 40) : [], entries: o.entries.filter(good).map(clean), newer };
     } catch (e) { return null; }
 }
 
 // store: localStorage, or anything with getItem and setItem
 export function makeBoard(store) {
     const load = () => { let t = null; try { t = store.getItem(BOARD_KEY); } catch (e) {} return (t != null && parseBoard(t)) || empty(); };
-    const save = b => { if (b.newer) return; try { const t = store.getItem(BOARD_KEY); if (t != null && !parseBoard(t)) store.setItem(BOARD_KEY + ".bad", t); store.setItem(BOARD_KEY, JSON.stringify({ version: b.version, name: b.name, entries: b.entries })); } catch (e) {} };
+    const save = b => { if (b.newer) return; try { const t = store.getItem(BOARD_KEY); if (t != null && !parseBoard(t)) store.setItem(BOARD_KEY + ".bad", t); store.setItem(BOARD_KEY, JSON.stringify({ version: b.version, name: b.name, told: b.told, entries: b.entries })); } catch (e) {} };
     const now = (b, id) => b.entries.filter(e => e.t === id && e.v === table(id).v);
     const api = {
         get name() { return load().name; },
+        // whether this is the first time challenge id is tried here (and from now on it is not)
+        first(id) { const b = load(); if (b.told.includes(id)) return false; b.told.push(id); save(b); return true; },
         // the ten best of table id, the computer pilots (cpu: true) among them (kept by aircraft: of aircraft ac, or of all)
         read(id, ac = null) { return [...now(load(), id).filter(e => !ac || e.ac === ac), ...rivals(id)].sort(order(table(id))).slice(0, TOP); },
         // the best a person has flown (of aircraft ac, for a table kept by aircraft), or null

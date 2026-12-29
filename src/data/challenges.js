@@ -6,7 +6,8 @@
 //
 // Every place is given in its island's own frame (metres from the island's middle, x east, z south), and heights over the
 // sea, so a course moves with its island.
-//   isle     the authored island (data/epic.js key)
+//   isle     the authored island (data/epic.js key); sign: its sign, until its own (data/isleview.js mark) says otherwise
+//   brief    the one thing that matters, said before the first try
 //   ac       the aircraft (data/aircraft.js), as built
 //   wx       { kind (data/weather.js), seed }; wind: { from (degrees), spd (m/s) }; clock: the hour
 //   limit    the run ends after this many seconds
@@ -18,7 +19,7 @@ export const MAX = 1000;
 
 export const CHALLENGES = [
     {
-        id: "spot", v: 1, kind: "spot", name: "Spot landing", tag: "Land on the painted line, softly.", place: "Stillwater's sandbank",
+        id: "spot", v: 1, kind: "spot", name: "Spot landing", brief: "Touch down on the striped line, softly.", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]], tag: "Land on the painted line, softly.", place: "Stillwater's sandbank",
         isle: "stillwater", ac: "runner", wx: { kind: "calm", seed: 11 }, wind: { from: 40, spd: 1.5 }, clock: 10, limit: 90,
         // strip: the island's place; sense: which way it is landed (1 along its heading, -1 against); line: metres past the threshold
         strip: "bank", sense: 1, line: 90,
@@ -33,7 +34,7 @@ export const CHALLENGES = [
         off: 0.5,
     },
     {
-        id: "gates", v: 1, kind: "gates", name: "Gate run", tag: "Down the canyon to the sea, against the clock.", place: "The stone blades",
+        id: "gates", v: 1, kind: "gates", name: "Gate run", brief: "Follow the canyon, fly through the gold gates.", sign: [["#ffc935", "M-13 12L-10.5 -8L-8 12zM-6 12L-3.5 -13L-1 12zM1 12L3.5 -10L6 12zM8 12L10.5 -14L13 12z"]], tag: "Down the canyon to the sea, against the clock.", place: "The stone blades",
         isle: "hacklestone", ac: "runner", wx: { kind: "calm", seed: 23 }, wind: { from: 250, spd: 2 }, clock: 17.2, limit: 75,
         start: { at: [-800, -536], y: 168, hdg: 90, speed: 40, throttle: 0.35 },
         // the gates, in order: middle, heading flown through, half width, and the opening's bottom and top
@@ -53,15 +54,15 @@ export const CHALLENGES = [
         time: [41, 68], miss: 4, each: 40,
     },
     {
-        id: "skim", v: 1, kind: "skim", name: "Sea skimmer", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
+        id: "skim", v: 1, kind: "skim", name: "Sea skimmer", brief: "Follow the floats. Stay below 8 m to score.", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]], tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
         isle: "stillwater", ac: "runner", wx: { kind: "calm", seed: 37 }, wind: { from: 300, spd: 1.2 }, clock: 12, limit: 80,
         // the line to follow: smoothed through these points; wide: how far off it still counts (m); under: how low the
         // wheels must be to score (m above the water)
-        line: [[-2638, -1409], [-2484, -1832], [-2268, -1833], [-1952, -2171], [-1746, -2541], [-1389, -2614]], wide: 25, under: 8,
+        line: [[-2650, -1420], [-2500, -1760], [-2220, -1970], [-2010, -2220], [-1800, -2490], [-1520, -2590]], wide: 25, under: 8,
         start: { back: 200, y: 18, speed: 34, throttle: 0.55 },
         // points per metre along the line: base × (1 + height × how low under `under`), × a multiplier that grows from 1 to
         // `mult` over `grow` metres flown under it; a wheel in the water costs `wet` points and the multiplier
-        rate: { base: 0.07, height: 3, mult: 4, grow: 500 }, wet: 40,
+        rate: { base: 0.062, height: 3, mult: 4, grow: 500 }, wet: 40,
     },
 ];
 export const challenge = id => CHALLENGES.find(c => c.id === id) || null;

@@ -6,6 +6,7 @@ import { AC } from "../progress.js";
 import { CHALLENGES, challenge } from "../data/challenges.js";
 import { medal, nextMedal } from "../challenges.js";
 import { medalSvg } from "./medals.js";
+import { VIEW } from "../data/isleview.js";
 import { NAME_MAX, TABLES, table } from "../board.js";
 import { PROFILES } from "../data/profiles.js";
 import { board, leaveChallenge, nextChallenge, prepare, run, startChallenge } from "../run.js";
@@ -35,6 +36,12 @@ function card(...parts) {
 }
 const focus = b => { if (b && matchMedia("(pointer: fine)").matches) b.focus({ preventScroll: true }); };
 
+// an island's sign (data/isleview.js mark; our own drawing on a dark disc with a gold rim)
+function sign(C) {
+    const M = (VIEW[C.isle] || {}).mark, s = el("span", "chsign");
+    s.innerHTML = `<svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="20.5" fill="#08182a" stroke="#ffc935" stroke-width="2"/>${(M ? M.sign : C.sign).map(([c, d, w]) => w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>` : `<path d="${d}" fill="${c}"/>`).join("")}</svg>`;
+    return s;
+}
 // the one to beat on a table, for your best so far
 function toBeat(T, mine) {
     const r = board.next(T.id, mine ? mine.score : null);
@@ -57,7 +64,7 @@ export function openList(back = view.back) {
         words.append(el("b", "", c.name), el("span", "", c.tag), el("small", "", c.place));
         if (next) words.append(next);
         const best = el("span", "chbest"); best.append(medalSvg(mine ? medalOf(mine) : "", 26)); if (mine) best.append(el("b", "", String(mine.score)));
-        b.append(words, best);
+        b.append(sign(c), words, best);
         b.onpointerenter = b.onfocus = () => prepare(c.id);
         list.append(b);
     }

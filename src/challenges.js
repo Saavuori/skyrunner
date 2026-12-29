@@ -195,7 +195,7 @@ function skim(G) {
             return done;
         },
         crash() { return done || finish(wet ? "A wheel dug in. You keep what you had." : "You keep what you had."); },
-        hud() { return { main: `${Math.round(pts)}`, sub: scoring ? `×${mult.toFixed(1)}` : far <= 0 ? "follow the line" : "get low", left: Math.max(0, Math.round(G.len - far)) }; },
+        hud() { return { main: `${Math.round(pts)}`, sub: scoring ? `×${mult.toFixed(1)}` : far >= G.len - 1 ? "" : `Get below ${C.under} m to score` }; },
     };
 }
 const KINDS = { spot, gates, skim };

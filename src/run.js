@@ -90,11 +90,12 @@ export function startChallenge(id, panel = "pPause") {
     setClock(C.clock);
     holdTrack();
     place(G);
-    Object.assign(run, { id, G, R: makeRun(G), seen: run.id === id && run.seen, t: 0, over: false, result: null, added: null, cheered: false, p: st.pos });
+    Object.assign(run, { id, G, R: makeRun(G), brief: board.first(id), seen: run.id === id && run.seen, t: 0, over: false, result: null, added: null, cheered: false, p: st.pos });
     dressPlane(); refreshLand(); meetStart(isle.main);
     buildCourse(G);
     setState("fly"); show(null);
     document.body.classList.add("chal");
+    document.body.classList.toggle("nosink", C.kind !== "spot");
     showLine(run);
 }
 // the aircraft flying at the course's start, trimmed to hold its speed, the clock of the flight at zero
@@ -161,7 +162,7 @@ export function leaveChallenge() {
     const b = run.back;
     if (!run.id || !b) return;
     Object.assign(run, { id: null, G: null, R: null, over: false, result: null, added: null, back: null });
-    document.body.classList.remove("chal");
+    document.body.classList.remove("chal", "nosink");
     showLine(null);
     dropCourse(); prepare(null);
     practice(false);

@@ -291,15 +291,17 @@ function groundWait(now) {
     if (course) {
         const sc = ground && epicWooded(isle) && sceneryState(), busy = !sc || sc.pending || sc.queued || PIPES.pending;
         quiet = busy ? 0 : quiet + 1;
-        more = quiet < (run.seen ? 2 : 20) && now - (heldT ||= now) < 45000;
+        heldT ||= now;
+        // (and the first time, long enough to read the one line that matters)
+        more = (quiet < (run.seen ? 2 : 20) || run.brief && now - heldT < 3500) && now - heldT < 45000;
         if (!more) { run.seen = true; heldT = 0; }
     } else quiet = heldT = 0;
     if (!isle || (!course && ground && epicWooded(isle))) groundT = treesT = 0; else { groundT ||= now; if (ground) treesT ||= now; }
     const on = course ? more : groundT > 0 && (now - groundT < 45000 || (treesT > 0 && now - treesT < 20000));
     EPIC.first = on ? isle.D.key : null;
     // (a cover only for a wait worth one)
-    const cover = on && (!course || now - groundT > 250);
-    if ($("veil").classList.toggle("wait", cover)) $("veilTxt").textContent = course ? "Getting the course ready…" : ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
+    const cover = on && (!course || run.brief || now - groundT > 250);
+    if ($("veil").classList.toggle("wait", cover)) $("veilTxt").textContent = course ? run.brief ? run.G.C.brief : "Getting the course ready…" : ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
     return on;
 }
 // Auto's test (render/quality.js), behind the menu or the pause card, once the view is all there

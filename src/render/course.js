@@ -9,7 +9,9 @@ import { lineAt } from "../challenges.js";
 
 const made = new Map();
 let shown = null;
-const GOLD = lin("#ffc935"), WHITE = lin("#ffffff"), NEXT = lin("#6fd8ff"), RED = lin("#e0392f"), GREEN = lin("#38c46a"), ORANGE = lin("#ff7a1a"), DIM = lin("#9aa4ad");
+// (the gates are unlit and the eye's bloom takes what is brighter than white: kept below it, so their edges stay clear. The next
+// one in full gold, those after it pale)
+const GOLD = lin("#ffc935"), WHITE = lin("#ffffff"), NEXT = lin("#ffc935").multiplyScalar(0.55), LATER = lin("#e8d8a8").multiplyScalar(0.22), RED = lin("#e0392f"), GREEN = lin("#38c46a"), ORANGE = lin("#ff7a1a"), DIM = lin("#9aa4ad");
 // (vertex colours, so a course's parts go into one draw)
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); g.deleteAttribute("uv"); return g; };
 const flat = o => new THREE.MeshBasicNodeMaterial({ toneMapped: false, ...o });
@@ -46,9 +48,9 @@ function gateCourse(G) {
         for (const [k, e] of [[0, -1], [1, 1]]) { put(k, g.x + rx * e * g.w, y0 + h / 2, g.z + rz * e * g.w, up, h); balls.setMatrixAt(i * 2 + k, M.compose(p.set(g.x + rx * e * g.w, y1 + 2.6, g.z + rz * e * g.w), q.identity(), s.set(2.2, 2.6, 2.2))); }
         put(2, g.x, y1, g.z, side, g.w * 2); put(3, g.x, y0, g.z, side, g.w * 2);
     });
-    // every colour set before the first draw: the next gate blue, the rest gold
-    for (let i = 0; i < n * 4; i++) bars.setColorAt(i, i < 4 ? NEXT : GOLD);
-    for (let i = 0; i < n * 2; i++) balls.setColorAt(i, RED);
+    // every colour set before the first draw: the next gate gold, the rest pale
+    for (let i = 0; i < n * 4; i++) bars.setColorAt(i, i < 4 ? NEXT : LATER);
+    for (let i = 0; i < n * 2; i++) balls.setColorAt(i, i < 2 ? RED : RED.clone().multiplyScalar(0.45));
     bars.computeBoundingSphere(); balls.computeBoundingSphere();
     let at = "";
     const state = (next, got) => {
@@ -56,9 +58,9 @@ function gateCourse(G) {
         if (key === at) return;
         at = key;
         for (let i = 0; i < n; i++) {
-            const c = i < next ? got[i] ? GREEN : DIM : i === next ? NEXT : GOLD;
+            const c = i < next ? got[i] ? GREEN.clone().multiplyScalar(0.5) : DIM.clone().multiplyScalar(0.35) : i === next ? NEXT : LATER;
             for (let k = 0; k < 4; k++) bars.setColorAt(i * 4 + k, c);
-            for (let k = 0; k < 2; k++) balls.setColorAt(i * 2 + k, i < next ? got[i] ? GREEN : DIM : RED);
+            for (let k = 0; k < 2; k++) balls.setColorAt(i * 2 + k, i < next ? got[i] ? GREEN : DIM : i === next ? RED : RED.clone().multiplyScalar(0.45));
         }
         bars.instanceColor.needsUpdate = balls.instanceColor.needsUpdate = true;
     };
