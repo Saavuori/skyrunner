@@ -610,7 +610,7 @@ const lp = {};
 // how far (x, z) is outside a lake's shore (under 0: in it); `far` and more: not asked
 export function lakeOut(l, x, z, far = 120) {
     if (l.P) {
-        const B = l.P.box, m = l.rmax + far; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) return far + 1;
+        const B = l.P.box, m = l.rmax * 1.45 + far; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) return far + 1;
         pathAt(l.P, x, z, lp);
         return lp.d - lp.w * (1 + 0.3 * gnoise(x / 170, z / 170, 931) + 0.12 * gnoise(x / 47, z / 47, 932));
     }
