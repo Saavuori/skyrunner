@@ -3437,6 +3437,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // The flights here look at numbers, and each sets the weather, which bakes the sky's light into pictures again: thousands of small jobs for the
     // graphics card that nobody looks at. Without a card they were 25 minutes of waiting at the first answer asked of it, so nothing is drawn meanwhile
     await page.evaluate(async () => { const { renderer } = await import("/src/render/graphics.js"), draw = renderer.render; window.__unseen = on => { renderer.render = on ? () => {} : draw; }; window.__unseen(true); });
+    // ---------- rocks standing in it (world/reefmask.js): the sea that floats ride is calm round them ----------
+    const calm = await page.evaluate(async () => {
+        const W = await import("/src/world/waves.js"), J = await import("/src/world/jobs.js"), E = await import("/src/world/epic.js"), R = await import("/src/world/reefmask.js");
+        const I = E.epicIsles.find(i => i.key === "stillwater"), s = I.made3d.find(s => s.id === "i17"), [cx, cz] = s.islet.at, S = W.setSea(W.makeSea(), 0, 6, "fair");
+        let d = 90; while (d > 0 && R.rockDist(I, cx + d, cz) > 1) d -= 0.5;
+        const at = x => W.localSea(S, J.groundAt, I.X + x, I.Z + cz, {}), foot = at(cx + d), off = at(cx + d + 30);
+        return { foot: foot.ks, off: off.ks, d, dist: R.rockDist(I, cx + d, cz) };
+    });
+    check("the waves lose their height at a rock's foot, and only near it (the floats ride what is drawn)", calm.dist <= 1 && calm.off > 0.3 && calm.foot < calm.off * 0.35, `the swell's scale at the foot ${calm.foot.toFixed(2)}, 30 m off ${calm.off.toFixed(2)}`);
     // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
     {
         const sea = await page.evaluate(async () => {

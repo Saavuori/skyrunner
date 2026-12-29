@@ -263,7 +263,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(F ? normalize(mix(bent, normalize(N.add(F.bump)), sunk)) : bent, 0)).xyz);
     }
     m.afterLight = U.warm ? c => farDim(underWater(c, W, { caustics: !!lib })) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, y.negate())));
-    if (U.warm) sunkLight(m, m.colorNode.rgb, W);
+    if (U.warm && !solid) sunkLight(m, m.colorNode.rgb, W);
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
     m.userData.epic = true;
@@ -276,7 +276,7 @@ function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
     m.afterLight = U.warm ? c => farDim(underWater(c, positionWorld)) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
-    if (U.warm) sunkLight(m, n.color.rgb, positionWorld);
+    if (U.warm && !solid) sunkLight(m, n.color.rgb, positionWorld);
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
 }

@@ -44,7 +44,8 @@ export function clearColour(albedo, d, light) {
 // water: (colour: its albedo) emissiveNode and where its shadow is looked up
 export function sunkLight(m, albedo, W) {
     const sunk = smoothstep(0, 1.6, W.y.negate()), t = seaU.uTime;
-    m.emissiveNode = albedo.mul(sunk).mul(luminance(lightU.uFlat)).mul(0.13);
+    m.emissiveNode = albedo.mul(vec3(1.2, 1, 0.84)).mul(sunk).mul(luminance(lightU.uFlat)).mul(0.44);
+    m.colorNode = vec4(vec3(m.colorNode).mul(sunk.mul(-0.36).add(1)), 1);
     const w = texture(noiseTex, W.xz.div(61).add(vec2(t.mul(0.017), t.mul(0.011)))).rg, w2 = texture(noiseTex, W.xz.div(17).sub(vec2(t.mul(0.023), t.mul(-0.019)))).gr;
     const off = w.sub(0.5).mul(5).add(w2.sub(0.5).mul(2.2)).mul(sunk).mul(W.y.negate().mul(0.12).add(0.7));
     m.receivedShadowPositionNode = W.add(vec3(off.x, 0, off.y));
