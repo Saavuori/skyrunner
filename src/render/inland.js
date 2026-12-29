@@ -18,6 +18,7 @@ import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
 import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
 import { dropFire, makeFire } from "./fire.js";
+import { ergRidges } from "../world/epic.js";
 
 // ---------- inland water: lakes, rivers, falls and mist ----------
 // docs/ARCHITECTURE.md ("Inland water"). The sea (render/sea.js) is one sheet at height 0; this is the water that stands or
@@ -84,7 +85,9 @@ export function waterMaterial(V, dark = null) {
     }
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
-    const body = mix(mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.2, 0.3, 0.2), run), mix(vec3(0.035, 0.19, 0.175), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
+    // (an island may have waters of its own colour, src/data/isleview.js)
+    const own0 = (VIEW[V.isle.key] || {}).water;
+    const body = mix(mix(mix(vec3(...(own0 ? own0.shallow : [0.27, 0.5, 0.38])), vec3(0.2, 0.3, 0.2), run), mix(vec3(...(own0 ? own0.deep : [0.035, 0.19, 0.175])), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, own0 ? 7 : 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
     const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     let c = mix(paintedLight(own), mirror, fres);
     // the sun's glitter
@@ -175,6 +178,13 @@ function mistMesh(V, bank = null) {
     }
     // cloud along a crown's crest: `ring` m out from it, but not between the bearings of its gap
     const crest = (D.relief.find(o => o.op === "crown") || {}).ring, crestAt = b => { let i = crest.length - 1; for (let j = 0; j < crest.length; j++) if (crest[j][0] <= b) i = j; const p = crest[i], q = crest[(i + 1) % crest.length], w = (q[0] - p[0] + 360) % 360 || 360; return p[1] + (q[1] - p[1]) * ((b - p[0] + 360) % 360) / w; };
+    // sand blowing off a sand sea's sharp crests
+    for (const o of D.relief) if (o.op === "erg") for (const q of ergRidges(o, D)) for (let t = 30; t < q.P.len; t += 42 / Math.max(k, 0.5)) {
+        let i = 0; const a = q.P.a; while (i + 2 < q.P.n && a[i * 5 + 9] < t) i++;
+        const f = Math.min(1, (t - a[i * 5 + 4]) / (a[i * 5 + 9] - a[i * 5 + 4] || 1)), x = a[i * 5] + (a[i * 5 + 5] - a[i * 5]) * f, z = a[i * 5 + 1] + (a[i * 5 + 6] - a[i * 5 + 1]) * f, H = a[i * 5 + 2] + (a[i * 5 + 7] - a[i * 5 + 2]) * f;
+        if (H < 45) continue;
+        const y = V.isle.C.ground(x, z); if (y > 35) { const s = (16 + r() * 24) * (0.6 + H / 220); add(x, y + s * 0.2, z, s, 7, 0.75 + 0.25 * r(), 3); }
+    }
     for (const m of D.mists || []) if (m.ring !== undefined) for (let i = 0, n = Math.round(m.n * Math.max(k, 0.6)); i < n; i++) { const b = m.gap[1] + (i + r()) / n * (360 - m.gap[1] + m.gap[0]), a = b * Math.PI / 180, d = crestAt(b % 360) + m.ring + (r() - 0.5) * 520; add(Math.sin(a) * d, m.y + (r() - 0.5) * m.h, -Math.cos(a) * d, m.size * (0.75 + r() * 0.6), m.kind, m.strength, m.wide); }
     for (const m of D.mists || []) if (m.ring === undefined) for (let i = 0, n = Math.round(m.n * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * m.r, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; add(x, m.y + (r() - 0.3) * m.h, z, m.size * (0.7 + r() * 0.7), m.kind, m.strength, m.wide); }
     const n = L.length, C = new Float32Array(n * 4), K = new Float32Array(n * 4);
@@ -183,17 +193,19 @@ function mistMesh(V, bank = null) {
     g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute("aC", new THREE.InstancedBufferAttribute(C, 4)); g.setAttribute("aK", new THREE.InstancedBufferAttribute(K, 4)); g.instanceCount = n;
     const U = V.U, aC = attribute("aC", "vec4"), aK = attribute("aK", "vec4"), t = U.time, ph = aK.x, kind = aK.y, corner = attribute("position", "vec3");
-    const is = v => float(1).sub(clamp(kind.sub(v).abs(), 0, 1)), spray = is(0), dawn = is(1), steam = is(2), cap = is(3), still = is(6);
+    const is = v => float(1).sub(clamp(kind.sub(v).abs(), 0, 1)), spray = is(0), dawn = is(1), steam = is(2), cap = is(3), still = is(6), sand = is(7);
+    // (a plume runs out downwind from its crest, over and over)
+    const blow = (V.isle.D.wind ? V.isle.D.wind.from : 0) * Math.PI / 180, flown = fract(t.mul(0.16).add(ph));
     // spray and steam rise and thin out, over and over; mist and cloud drift a little
     const life = fract(t.mul(mix(float(0.11), float(0.075), steam)).add(ph)), moving = max(spray, steam);
     const drift = vec3(t.mul(0.05).add(ph.mul(40)).sin().mul(aC.w.mul(0.16)), 0, t.mul(0.043).add(ph.mul(71)).cos().mul(aC.w.mul(0.16)));
-    const mid = aC.xyz.add(drift.mul(moving.oneMinus()).mul(still.oneMinus())).add(vec3(life.mul(aC.w).mul(0.35), life.mul(aC.w).mul(mix(float(0.35), float(1.1), steam)), life.mul(aC.w).mul(-0.12)).mul(moving));
-    const size = aC.w.mul(mix(float(1), life.mul(0.9).add(0.55), moving)), toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), up = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
+    const mid = aC.xyz.add(drift.mul(moving.oneMinus()).mul(still.oneMinus()).mul(sand.oneMinus())).add(vec3(float(-Math.sin(blow)).mul(flown.mul(95)), flown.mul(9), float(Math.cos(blow)).mul(flown.mul(95))).mul(sand)).add(vec3(life.mul(aC.w).mul(0.35), life.mul(aC.w).mul(mix(float(0.35), float(1.1), steam)), life.mul(aC.w).mul(-0.12)).mul(moving));
+    const size = aC.w.mul(mix(float(1), life.mul(0.9).add(0.55), moving)).mul(mix(float(1), flown.mul(1.5).add(0.35), sand)), toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), up = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     m.positionNode = mid.add(right.mul(corner.x.mul(size).mul(aK.w))).add(up.mul(corner.y.mul(size)));
     // the ground under a cloud's middle: one height for the whole card, so a crag doesn't cut a cloud to shreds
     const vY = varying(U.relief.sample(reliefUv(U, aC.xz)).level(0).r);
-    const vK = varying(aK), vLife = varying(life), vD = varying(dc), vS = varying(aC.w), W = positionWorld, q = uv().sub(0.5), sp = vK.x.mul(6.283).add(t.mul(0.012));
+    const vK = varying(aK), vFlown = varying(flown), vLife = varying(life), vD = varying(dc), vS = varying(aC.w), W = positionWorld, q = uv().sub(0.5), sp = vK.x.mul(6.283).add(t.mul(0.012));
     const u2 = vec2(q.x.mul(sp.cos()).sub(q.y.mul(sp.sin())), q.x.mul(sp.sin()).add(q.y.mul(sp.cos())));
     // torn at the edges: noise eats into a soft round
     const n1 = texture(noiseTex, u2.mul(0.3).add(vK.x.mul(7.3)).add(vec2(t.mul(0.0035), 0))).g, n2 = texture(noiseTex, u2.mul(0.85).add(vK.x.mul(3.1)).sub(vec2(0, t.mul(0.006)))).r;
@@ -202,10 +214,12 @@ function mistMesh(V, bank = null) {
     const cq = vec2(q.x.mul(vK.w), q.y).mul(0.62).add(vec2(vK.x.mul(5.1), vK.x.mul(8.7))), b1 = texture(noiseTex, cq.add(vec2(t.mul(0.0016), 0))).g, b2 = texture(noiseTex, cq.mul(2.7).sub(vec2(t.mul(0.003), 0.3))).r, puff = smoothstep(0.24, 0.8, round.mul(b1.mul(0.75).add(b2.mul(0.45)).add(0.3)));
     const kOf = v => float(1).sub(clamp(vK.y.sub(v).abs(), 0, 1)), mv = max(kOf(0), kOf(2));
     const cloud = max(max(kOf(4), kOf(5)), kOf(6));
-    const shape = mix(torn, puff, cloud);
+    // (a plume is all in streaks along the wind, not a round puff)
+    const gust = texture(noiseTex, vec2(q.x.mul(1.7).sub(t.mul(0.21)), q.y.mul(2.2)).add(vK.x.mul(4.7))).r, wisp = texture(noiseTex, vec2(q.x.mul(3.9).sub(t.mul(0.34)), q.y.mul(3.6)).add(vK.x.mul(9.1))).g, plume = smoothstep(0.5, 0.0, length(q.add(vec2(0, q.x.mul(q.x).mul(0.5))))).mul(smoothstep(0.3, 0.75, gust.mul(0.3).add(wisp.mul(0.2)).add(n1.mul(0.55)))).mul(1.3);
+    const shape = mix(mix(torn, puff, cloud), plume, float(1).sub(clamp(vK.y.sub(7).abs(), 0, 1)));
     // (a low island's bank: only in clear weather, gone as one comes near or over it)
     const clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), off = length(cameraPosition.xz.sub(U.at)).sub(V.isle.D.R), stand = clear.mul(smoothstep(BANK.near[0], BANK.near[1], off));
-    const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap)).add(kOf(4)).add(kOf(5).mul(mistU.door)).add(kOf(6).mul(stand));
+    const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap)).add(kOf(4)).add(kOf(5).mul(mistU.door)).add(kOf(6).mul(stand)).add(kOf(7).mul(smoothstep(0, 0.2, vFlown)).mul(smoothstep(1, 0.45, vFlown)).mul(0.32).mul(smoothstep(0.35, 0.65, texture(noiseTex, vec2(t.mul(0.021).add(vK.x.mul(0.23)), vK.x)).r)));
     // soft where it meets the ground, and thin right in front of the eye
     // (the ground a little to each side and behind too: a card must be gone before it reaches a wall)
     const hAt = d => U.relief.sample(reliefUv(U, W.xz.add(d))).r, vR = varying(right.xz.mul(aC.w.mul(0.16))), vF = varying(fwd.xz.mul(aC.w.mul(-0.12)));
@@ -219,6 +233,7 @@ function mistMesh(V, bank = null) {
     c = c.mul(mix(float(1), mix(float(0.7), float(0.93), smoothstep(0.3, 0.72, b1.mul(0.6).add(uv().y.mul(0.5)))), cloud));
     // (cloud and mist are white water: the sky's blue and the sun's yellow over one another would dye them turquoise)
     c = mix(c, vec3(luminance(c)), max(kOf(3).add(kOf(1)), cloud).mul(0.86));
+    c = mix(c, vec3(0.93, 0.84, 0.72).mul(skyShown.mul(0.45).add(sunShown.mul(l.r.mul(0.5).add(0.15).add(pow(into, 5).mul(0.25))))), kOf(7));
     // (the bank's underside is in its own shade, and warm from the white ground below)
     if (bank) { const t = lin(BANK.tint), under = smoothstep(bank.base + 260, bank.base, W.y); c = c.mul(mix(vec3(1), vec3(t.r, t.g, t.b).mul(BANK.shade), under)); }
     asLight(m).colorNode = paintedLight(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));

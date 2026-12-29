@@ -8,6 +8,7 @@
 //              ice    the glacier, snow over `from` m (up to `to`), dark rock, thin brown turf
 //              dry    the ground's own light and dark in other colours: grass, rock
 //   tufts    the grass that stands on it: 0 none; { to: m }: only under that height; else as on any island
+//   water    its lakes' own colours, as shown: over the shallows and in the deep
 //   strip    the ground's colour round its strips (0 to 255), for the runway's edges
 //   near     how near the aircraft must be (m) before the island is built, where it is less than src/data/epic.js BUILD says (so that
 //            what cannot be reached for a while costs nothing at Home Key)
@@ -41,7 +42,7 @@ export const VIEW = {
     palesand: {
         bank: { n: 60, r: 5200, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "dunes and flamingos", sign: [["#c79a46", "M-16 3L-6 -10L0 -3L8 -12L16 3z"], ["#ffc935", "M-16 13L-6 0L0 7L8 -2L16 13z"]] },
-        ground: { kind: "dune", sand: "#d9ccb2", shade: "#bba884" }, map: { low: [244, 236, 216], high: [255, 250, 236], from: 3, to: 45, green: true }, tufts: 0, strip: [226, 214, 188],
+        ground: { kind: "dune", sand: "#cfb78c", shade: "#b89569", rose: "#c28a6c", lee: "#a8654c", ship: [-652, 735], tracks: [[1550, 3550, 900, 3100], [900, 3100, -150, 3150], [-1500, 100, -450, 180], [-600, 900, -1500, 1700]] }, water: { shallow: [0.28, 0.86, 0.76], deep: [0.015, 0.36, 0.42] }, map: { low: [244, 236, 216], high: [255, 250, 236], from: 3, to: 45, green: true }, tufts: 0, strip: [226, 214, 188],
     },
     skyglass: {
         bank: { n: 54, r: 4800, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
