@@ -23,9 +23,19 @@ Much of the "next level" list is already in the game:
 
 ## Beams, blossom and far palms (30 December 2026)
 
+Version 110.
+
 - **The landing beams** were two opaque poles, 20 m and 10 m thick, across the view when one was near. Now slim soft shafts a few pixels wide at any distance, fading upwards, gone within 600 m of the eye and whole beyond 1.7 km; the lead-in lights on the ground show the way close in.
 - **Trees in flower** were flat pink blobs. Now blossom on about half their leaves, in clumps, softer in colour, keeping the leaves' light and shade; the far pictures the same.
 - **Far palms** were crowns floating over the sand, their trunks averaged away in the far picture's smaller copies. A trunk now stays at least a texel wide in every copy.
+
+## Skiing only at speed (29 December 2026)
+
+Version 103.
+
+- **The water carries only a fast tyre,** by each aircraft's own clean stall speed: wholly from 1.15 x, nothing below 0.93 x (the Island Runner about 55 and 45 kt; `ski.stall`). Too slow she sinks with the nose about level and goes under in a few seconds; power back by about 1.15 x stall gets her away. Shallow water where the wheels reach the bottom is as before.
+- **Not banked over:** no carrying past about 40 degrees (`ski.level`), nor just after a wing tip has been 0.3 m in (`ski.tip`), so a wing deep in the water ends the flight again.
+- A wheeled aircraft in deep water fills and sinks in 3 s (it floated for 18).
 
 ## Water skiing on the wheels (29 December 2026)
 
