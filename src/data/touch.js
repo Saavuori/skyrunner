@@ -1,6 +1,6 @@
 // ---------- content: what the wheels and the floats throw up (plane/touch.js, render/dust.js) ----------
 // Plain data. Drawn only: nothing here changes how an aircraft rolls or floats.
-export const VERSION = 3;
+export const VERSION = 4;
 // What lies under a wheel. colour: the dust's own (linear, 0 to 1); thick: how much one puff hides, close by; burst: puffs from
 // one wheel as it meets the ground gently (more, the harder it comes down); roll: puffs a second behind a wheel rolling fast;
 // up: how fast they rise (m/s); fall: how soon they sink back (m/s²); size: how wide a puff begins and how much it grows (m);
@@ -41,14 +41,20 @@ export const WADE = { v: [2, 18], ring: 0.14, wake: 1.3, sound: 0.11 };
 // small and large); life (s); hold: the air's (1/s). wall: from this share of the depth on, a wall of water. foam: the two lines
 // left on the water behind (as LINES below), and the churn between them
 export const SPRAY = {
-    drops: 2200, sheets: 200, kiss: 0.16,
-    fan: { out: [1.2, 0.09], up: [4, 8], keep: [0.72, 0.93] }, tail: { up: [3, 12], keep: [0.6, 0.82] },
-    drop: [0.012, 0.028], sheet: [0.07, 0.34], life: [0.35, 0.85], hold: 0.5, wall: 0.8,
-    foam: { wide: 0.12, grow: 0.05, fade: 0.1, strength: 0.5, churn: [0.3, 0.15] },
-    hiss: { gain: [0.03, 0.26], freq: [3200, 750] },
+    drops: 3000, sheets: 230, kiss: 0.16,
+    fan: { out: [2.2, 0.13], up: [5.5, 9], keep: [0.74, 0.93] }, tail: { up: [5, 13], keep: [0.66, 0.84] },
+    drop: [0.009, 0.026], sheet: [0.14, 0.7], life: [0.5, 1.15], hold: 0.5, wall: 0.8,
+    foam: { wide: 0.2, grow: 0.1, fade: 0.07, strength: 0.55, churn: [0.55, 0.3] },
+    hiss: { gain: [0.03, 0.26], freq: [3200, 750], roar: 0.22 },
+    // the sheet each wheel peels off to its own side (a second): out and up (m/s, and × the depth)
+    veil: { rate: 260, out: [3.2, 4.2], up: [4, 7] },
+    // the mist that hangs behind: a second, half widths (m), life (s), how much the air bears it up (m/s²)
+    mist: { rate: 34, size: [0.35, 1.9], life: [1, 2], thick: 0.11, bear: 9.3 },
+    // drops on the windscreen, from the seat: a second at full spray, the most at once
+    glass: { rate: 90, most: 150 },
 };
 // The lines the floats (or the hull's keel) draw on the water. wide: a line's half-width as it is drawn, and how fast it widens
 // (m/s); fade: how fast it goes (1/s); v: the speeds (m/s) between which it begins and is whole
 export const LINES = { wide: [0.34, 0.07], hull: 0.55, fade: 0.085, v: [0.8, 5] };
 // cap: the most puffs in the air; share: of the numbers above; spray: the most drops and sheets of water in the air
-export const TIERS = { high: { cap: 420, share: 1, spray: 3600 }, balanced: { cap: 150, share: 0.45, spray: 800 } };
+export const TIERS = { high: { cap: 420, share: 1, spray: 4400 }, balanced: { cap: 150, share: 0.45, spray: 800 } };

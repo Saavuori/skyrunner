@@ -22,6 +22,7 @@ import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
 import { syncSea } from "./world/seastate.js";
 import { WATER } from "./data/shallows.js";
+import { WETS } from "./flight/ditch.js";
 import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
@@ -212,7 +213,7 @@ function metAtSea(dt) {
         st.vel.x += (st.pos.x - a.wx) / l * k; st.vel.z += (st.pos.z - a.wz) / l * k; return;
     }
 }
-let waded = false, stuck = 0;
+let waded = false, stuck = 0, skiWarn = 0;
 // how to brake, said at a touchdown until the player has done it at a few landings (save.braked, a setting of the device)
 const LEARNT = 3;
 let braked = false;
@@ -240,6 +241,9 @@ export function gameTick(dt) {
     if (!active()) setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
     if (n) missionTick(n * STEP);
+    // skiing and getting too slow: the water is letting her in, said while there is still time
+    skiWarn = Math.max(0, skiWarn - dt);
+    if (!skiWarn && st.inWater && !st.wheels && [0, 1].some(i => WETS[i].h > WATER.ski.warn * SP.tyre * 0.5 && WETS[i].skim > 0.05 && WETS[i].skim < 0.9)) { skiWarn = 6; chime([392, 311]); flash("She is settling", "Too slow for the water to carry her: full power, now, and hold the nose a little up.", 2.5); }
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
     else if (st.feed > 0.95) starveWarned = false;
     if (SP.sail && st.furl === 1 && !sailTold && st.airT > 5) { sailTold = true; flash("Engine off", "Now you are sailing: look for rising air along the hills and under the white clouds. Open the throttle and the engine starts again.", 6); }
