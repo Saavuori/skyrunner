@@ -31,6 +31,7 @@ import * as creatures from "./creatures.js";
 import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
+import * as flyfish from "./flyfish.js";
 import * as sightshapes from "./sightshapes.js";
 import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
@@ -41,7 +42,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, challenges, records, rivals };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, flyfish, mode, graphics, wear, touch, shallows, challenges, records, rivals };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1015,6 +1016,14 @@ export function validateContent(C = CONTENT) {
             for (const k of ["where", "deep"]) if (L[k] && !(L[k][0] < L[k][1])) bad(`${w}.${k}`, "must rise");
         }
         if (!(G.DRAW.lod[0] < G.DRAW.lod[1] && G.DRAW.lod[1] < G.DRAW.far.balanced && G.DRAW.far.balanced <= G.DRAW.far.high)) bad("sights.DRAW", "distances must rise");
+    }
+
+    // the flying fish (src/life/flyfish.js): when they come, and how they fly
+    {
+        const F = C.flyfish.FLYFISH, two = (k, lo, hi) => { const v = F[k]; if (!(Array.isArray(v) && v.length === 2 && v[0] >= lo && v[1] >= v[0] && v[1] <= hi)) bad(`flyfish.${k}`, `two numbers from ${lo} to ${hi}, the smaller first`); };
+        num("flyfish.low", F.low, 2, 60); num("flyfish.fast", F.fast, 5, 100); num("flyfish.deep", F.deep, 1, 200); num("flyfish.first", F.first, 0, 30); str("flyfish.name", F.name);
+        two("every", 0.5, 120); two("n", 1, 100); two("lead", 0.2, 8); two("side", 3, 200); two("speed", 5, 60); two("height", 0.2, 10); two("air", 0.5, 30); two("size", 0.1, 3);
+        int("flyfish.most.high", F.most.high, 1, 500); int("flyfish.most.balanced", F.most.balanced, 1, F.most.high);
     }
 
     // how a crash looks: shares between 0 and 1, seconds and metres in their order, a number of puffs for both tables
