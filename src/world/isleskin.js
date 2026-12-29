@@ -69,15 +69,33 @@ export function skin(m, V, solid = false) {
         // old lava: black, ropy where it ran, broken where it cooled
         const rope = sin(dot(P, vec2(0.21, 0.13)).add(n(37, "g").mul(16)).add(n(11).mul(5))), crust = n(6.3, "g").mul(0.5).add(n(1.9).mul(0.5));
         const lava = mix(vec3(0.02, 0.019, 0.019), vec3(0.075, 0.068, 0.064), crust.mul(0.75).add(rope.mul(0.12)).clamp(0, 1));
-        const rust = smoothstep(0.55, 0.72, n(330, "r", 0.3).mul(0.65).add(n(83, "g").mul(0.35))), ash = mix(mix(vec3(0.052, 0.049, 0.049), vec3(0.115, 0.107, 0.1), n(47, "g").mul(0.6).add(crust.mul(0.4))), vec3(0.2, 0.066, 0.036).mul(crust.mul(0.6).add(0.6)), rust.mul(0.75));
-        const sulphur = smoothstep(0.64, 0.75, n(39, "g", 0.4)).mul(smoothstep(1180, 1330, y)).mul(0.6);
+        // (patches on a face that steep, read from above, would be drawn out into stripes: read them from a slant)
+        const Q = P.add(vec2(y.mul(0.83), y.mul(-0.61))), q = (k, ch = "r", o = 0) => texture(noiseTex, Q.div(k).add(o))[ch];
+        const rust = smoothstep(0.55, 0.72, q(330, "r", 0.3).mul(0.65).add(q(83, "g").mul(0.35))), ash = mix(mix(vec3(0.052, 0.049, 0.049), vec3(0.115, 0.107, 0.1), n(47, "g").mul(0.6).add(crust.mul(0.4))), vec3(0.2, 0.066, 0.036).mul(crust.mul(0.6).add(0.6)), rust.mul(0.75));
+        // sulphur lies only round the vents: a crust at the mouth, broken into blots further out, and a pale bloom round it all
+        const rag = q(41, "g").sub(0.5).mul(1.3).add(q(13, "r", 0.4).sub(0.5).mul(0.8)), blot = q(7.3, "g", 0.2).mul(0.55).add(q(19, "r", 0.7).mul(0.55));
+        let vent = float(0), bloom = float(0);
+        for (const [vx, vz, r] of K.vents || []) { const d = length(P.sub(vec2(vx, vz))).div(r * 0.72).add(rag); vent = max(vent, smoothstep(1.05, 0.15, d)); bloom = max(bloom, smoothstep(1.7, 0.4, d)); }
+        const sulphur = smoothstep(0.76, 0.9, vent.mul(0.52).add(blot.mul(0.66))).mul(smoothstep(0.02, 0.2, vent)), mouth = smoothstep(0.62, 0.92, vent.add(blot.sub(0.55).mul(0.5)));
         const high = smoothstep(K.from, K.to, hy), small = fine && !solid ? bump(rope.mul(0.16).add(crust.sub(0.5).mul(0.9)).mul(near(260)), crust.sub(0.5).mul(0.9).mul(near(260))) : null;
-        put(mix(ash, vec3(0.42, 0.36, 0.07), sulphur), dry.mul(high), float(0.95), small);
+        put(mix(mix(ash, vec3(0.2, 0.17, 0.11).mul(crust.mul(0.6).add(0.7)), bloom.mul(blot).mul(0.8)), mix(vec3(0.21, 0.14, 0.008), vec3(0.34, 0.29, 0.07), mouth).mul(crust.mul(0.45).add(0.75)), sulphur.mul(0.82)), dry.mul(high), float(0.95), small);
         put(lava, dry.mul(solid ? float(1) : smoothstep(0.3, 0.62, hot.add(crust.sub(0.5).mul(0.35)))), float(0.8), small);
         const beach = smoothstep(5.2, 3.4, y.add(n(19).mul(1.6))).mul(smoothstep(0.62, 0.8, up)), olive = smoothstep(O[2], O[2] * 0.7, length(P.sub(vec2(O[0], O[1]))));
         const trod = solid ? float(0) : max(attribute("aMix", "vec4").w.oneMinus(), attribute("aMix", "vec4").z.mul(0.9)).mul(smoothstep(60, 30, y));
         const grain = n(3.3, "g").mul(0.4).add(n(0.8).mul(0.3)).add(0.65);
+        // round a hot spring: black and glossy where the water laps, then a shelf of pale sinter with orange where it spills over
+        if (!solid) for (const [sx, sz, level, reach] of K.springs || []) {
+            const inside = smoothstep(reach, reach * 0.8, length(P.sub(vec2(sx, sz)))), over = y.sub(level).add(n(11, "g").sub(0.5).mul(0.7)), runs = smoothstep(0.52, 0.72, n(29, "r", 0.1).mul(0.6).add(n(9, "g").mul(0.4)));
+            const sinter = mix(vec3(0.34, 0.3, 0.23), vec3(0.55, 0.5, 0.4), n(3.7, "r").mul(0.6).add(n(13, "g").mul(0.5)));
+            put(mix(sinter, vec3(0.42, 0.17, 0.03), runs.mul(smoothstep(2, 0.7, over))), inside.mul(smoothstep(2.3, 1.2, over)), float(0.6));
+            put(mix(vec3(0.06, 0.045, 0.02), vec3(0.2, 0.09, 0.02), runs), inside.mul(smoothstep(0.75, 0.35, over)).mul(smoothstep(-0.4, 0.1, over)), float(0.08));
+        }
         if (!solid) put(mix(vec3(0.047, 0.045, 0.047), vec3(0.2, 0.235, 0.085), olive).mul(grain).mul(mix(float(0.6), float(1), smoothstep(0.2, 1.3, y))), dry.mul(max(max(beach, smoothstep(0.1, 0.5, trod.add(n(23).sub(0.5).mul(0.3)))), olive.mul(smoothstep(0.55, 0.75, up)))), mix(float(0.35), float(0.9), smoothstep(0.2, 1.3, y)));
+        // the rock beside running lava stands in its light: faint by day, plain at dusk (aMix.y by lava: world/epicgen.js wetness)
+        if (!solid) {
+            const lit = silt.mul(smoothstep(0.08, 0.6, hot)), evening = smoothstep(0.42, 0.04, U.sun.y);
+            m.emissiveNode = vec3(1, 0.17, 0.018).mul(lit.mul(lit)).mul(crust.mul(0.7).add(0.45)).mul(mix(float(0.006), float(0.038), max(evening, U.night)));
+        }
     }
 
     if (K.kind === "ice") {
