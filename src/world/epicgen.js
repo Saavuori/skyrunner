@@ -6,7 +6,7 @@ import { needleMesh } from "./needles.js";
 import { lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -57,7 +57,7 @@ export function buildTile(key, x0, z0, size, n) {
 // how near fresh water the ground is: 1 under it, fading out 14 m from it (and a little above it)
 function wetness(C, x, z, h) {
     let w = 0;
-    for (const l of C.lakes) { const dx = x - l.x, dz = z - l.z; if (dx > l.rmax + 30 || dx < -l.rmax - 30 || dz > l.rmax + 30 || dz < -l.rmax - 30) continue; const d = hypot(dx, dz) - ringAt(l.T, ringPos(dx, dz)); w = Math.max(w, smooth(14, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
+    for (const l of C.lakes) { const d = lakeOut(l, x, z, 40), rim = C.D.woods.rims ? 34 : 14; if (d < rim) w = Math.max(w, smooth(rim, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
     // (by lava: how much of its light the ground may catch, up the valley's walls)
     for (const r of C.rivers) if (r.lava) { const B = r.P.box; if (x < B[0] - 270 || x > B[2] + 270 || z < B[1] - 270 || z > B[3] + 270) continue; const q = C.riverAt(r, x, z), s = q.d - q.w; w = Math.max(w, smooth(260, 0, s) * smooth(260, 0, s) * smooth(q.level + 240, q.level + 60, h)); }
     for (const r of C.rivers) { const B = r.P.box; if (r.lava || x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); w = Math.max(w, smooth(q.w + 13, q.w + 2, q.d) * smooth(q.level + 6, q.level + 1, h)); }
@@ -158,6 +158,16 @@ function giantAt(S, I, J, giants) {
     if (u01(hash2(i, j, S + 63)) >= giants * G.chance) return false;
     return Math.floor((i + 0.25 + 0.5 * u01(hash2(i, j, S + 64))) * c / STEP) === I && Math.floor((j + 0.25 + 0.5 * u01(hash2(i, j, S + 65))) * c / STEP) === J;
 }
+// round a lagoon and in an oasis (woods.rims, woods.oases): 0 nothing here, 1 a bush, 2 a palm
+function greenRim(C, W, x, z, a, b, r) {
+    let d = 1e9; for (const l of C.lakes) d = Math.min(d, lakeOut(l, x, z, 60));
+    if (d < 3 || onStrip(C, x, z)) return 0;
+    for (const g of W.oases || []) if (hypot(x - g[0], z - g[1]) < g[2] * (0.75 + 0.5 * gnoise(x / 90, z / 90, 941))) return r < 0.62 ? 2 : r < 0.86 ? 1 : 0;
+    // (in clumps: here a thicket with its palms, there bare sand to the water)
+    const thick = smooth(0.02, 0.3, gnoise(x / 130, z / 130, C.D.seed + 947));
+    if (d > 48 || thick <= 0) return 0;
+    return r < W.rims.palm * thick * 3 ? 2 : d < 24 && r < W.rims.palm * 3 + W.rims.shrub * thick ? 1 : 0;
+}
 const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, UMBRELLA = 23, LA = {};
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
@@ -179,6 +189,7 @@ export function buildWoods(key, x0, z0, size, under) {
         if (wl !== null && h < wl + 0.2) continue;
         const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
         if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && !onStrip(C, x, z) && (!W.green || greenAt(C, x, z) > 0.4) && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
+        else if (W.rims && h < 40 && greenRim(C, W, x, z, a, b, r)) { kind = greenRim(C, W, x, z, a, b, r) > 1 ? palm[a * 4 | 0] : SR; sc = kind === SR ? 0.7 + b * 1.1 : 0.8 + b * 0.55; }
         else if (r < d) {
             let giants = W.giants;
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];

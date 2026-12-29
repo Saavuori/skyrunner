@@ -4,7 +4,7 @@ import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
 import { rng } from "../util.js";
-import { woodsAt } from "./epic.js";
+import { lakeOut, onStrip, woodsAt } from "./epic.js";
 import { landKind } from "./land.js";
 const LA = {};
 import { lightAt, tallHaze } from "./epicland.js";
@@ -105,6 +105,24 @@ function placeAll(V, L, seed) {
     const C = V.isle.C, r = rng(seed), out = [], W = L.where;
     // (things that never move: one so far from the one before, or strewn about)
     if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + V.isle.X, C.ground(x, z) - 0.05, z + V.isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
+    // (along a winding water's edge, in clumps: rim is the lake's id)
+    if (L.rim) {
+        const l = C.lakes.find(q => q.id === L.rim), B = l.P.box, m = l.rmax * 1.4 + 10;
+        for (let tries = 0; out.length < L.n && tries < L.n * 90; tries++) {
+            const x = B[0] - m + r() * (B[2] - B[0] + 2 * m), z = B[1] - m + r() * (B[3] - B[1] + 2 * m), s = lakeOut(l, x, z, 40), g = C.ground(x, z);
+            if (s < -4 || s > 5 || g < l.level - 1.1 || g > l.level + 0.9) continue;
+            for (let k = 0; k < 7 && out.length < L.n; k++) { const a = x + (r() - 0.5) * 9, b = z + (r() - 0.5) * 9, h = C.ground(a, b); if (h > l.level - 1.1 && h < l.level + 0.9) out.push([a + V.isle.X, h - 0.05, b + V.isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.7 + r() * 0.7)]); }
+        }
+        return out;
+    }
+    // (tufts in patches on flat ground: r m round at)
+    if (L.move === "still" && L.patch) {
+        for (let tries = 0; out.length < L.n && tries < L.n * 8; tries++) {
+            const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d;
+            for (let k = 0, n = 2 + (r() * L.patch | 0); k < n && out.length < L.n; k++) { const u = x + (r() - 0.5) * 16, v = z + (r() - 0.5) * 16, h = C.ground(u, v); if (C.water(u, v) !== null || h < 2.5 || h > 24 || onStrip(C, u, v) || Math.abs(C.ground(u + 3, v) - h) > 0.5 || Math.abs(C.ground(u, v + 3) - h) > 0.5) continue; out.push([u + V.isle.X, h - 0.03, v + V.isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.6 + r() * 0.8)]); }
+        }
+        return out;
+    }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
