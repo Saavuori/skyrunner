@@ -1,6 +1,6 @@
 import { riverShape } from "../world/watershape.js";
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uv, varying, vec2, vec3, vec4, luminance } from "three/tsl";
+import { attribute, cameraPosition, clamp, cross, dot, float, fract, length, max, min, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, step, texture, uv, varying, vec2, vec3, vec4, luminance } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { canvas, canvasTex } from "./graphics.js";
 import { asLight, skyColor, skyUniforms } from "./sky.js";
@@ -130,33 +130,51 @@ function fill(m, r) {
 export const riverMesh = (V, r) => { const m = waterMesh(V, riverShape(V.isle, r)); m.name = "river " + r.id; return m; };
 
 // ---------- the falls ----------
+// The shape is world/watershape.js fallShape, made in the island's worker. One material draws its four layers: the wet
+// rock, the foam at the foot, the veil and the strands. The water is white; only its shade side takes the sky's blue.
+// Its pattern comes down at the water's own speed, a second one faster over it.
 export function fallMaterial(V) {
-    const U = V.U, a = attribute("aFall", "vec4"), W = positionWorld, t = U.time, side = a.x, tf = a.y, sheet = a.z, w = a.w;
-    // streaks move evenly in the time water has been falling, so they stretch and speed up on the way down
-    const su = side.mul(w).div(33).add(sheet.mul(0.31)), sv = tf.mul(0.4).sub(t.mul(0.4)), s = vec2(su.add(sv.mul(0.23)), sv.add(su.mul(0.37)).add(texture(noiseTex, vec2(su.mul(0.7), 0.13)).g.mul(0.5)));
-    const n1 = texture(noiseTex, s).r, n2 = texture(noiseTex, s.mul(vec2(1.9, 2.3)).add(0.4)).g, n3 = texture(noiseTex, s.mul(vec2(0.6, 0.5)).add(0.7)).g;
-    const body = n1.mul(0.55).add(n2.mul(0.3)).add(n3.mul(0.35));
-    const torn = smoothstep(0, 7, tf), rim = smoothstep(1, float(0.72).sub(torn.mul(0.25)), side.abs().add(n3.sub(0.5).mul(torn.mul(0.5).add(0.12))));
-    const al = smoothstep(float(0.2).add(torn.mul(0.2)).add(sheet.mul(0.08)), float(0.62).add(torn.mul(0.1)), body).mul(rim).mul(float(0.97).sub(sheet.mul(0.2)));
-    const l = U.light.sample(reliefUv(U, W.xz)), c = mix(vec3(0.62, 0.74, 0.76), vec3(0.97, 0.985, 0.99), smoothstep(0.35, 0.8, body.add(torn.mul(0.2)))).mul(skyShown.mul(0.72).add(0.06).add(sunShown.mul(l.r.mul(0.42))));
-    const m = new THREE.MeshBasicNodeMaterial({ colorNode: paintedLight(c.min(1.2)).mul(1.35), opacityNode: clamp(al.mul(smoothstep(3, 22, length(cameraPosition.sub(W)))), 0, 1), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const U = V.U, a = attribute("aFall", "vec4"), D = attribute("aDir", "vec4"), sd = attribute("aSeed", "float"), t = U.time;
+    const side = a.x, tf = a.y, kind = a.z, hw = a.w, frac = D.w, W = positionWorld;
+    const is = v => float(1).sub(clamp(kind.sub(v).abs().mul(2), 0, 1)), veil = is(0), strand = is(1), rock = is(2), foamy = is(3);
+    // a strand's card is turned to the eye about the way the water goes, and never thinner than shows from where one is
+    const world = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz, toEye = cameraPosition.sub(world), wide = max(hw, length(toEye).mul(0.00045)).mul(step(0.001, hw));
+    const at = positionGeometry.add(normalize(cross(D.xyz, toEye)).mul(side.mul(wide)));
+    // the water's own pattern: drawn out along the fall
+    const su = mix(side.mul(0.9), side.mul(max(hw, 1).div(16)), strand).add(sd.mul(7.3)), s1 = tf.sub(t).mul(0.23), s2 = tf.sub(t.mul(1.55)).mul(0.47);
+    const n1 = texture(noiseTex, vec2(su.add(s1.mul(0.13)), s1.add(su.mul(0.3)))).r, n2 = texture(noiseTex, vec2(su.mul(2.3).add(0.4), s2.add(su.mul(0.5)))).g, n3 = texture(noiseTex, vec2(su.mul(0.8).add(0.7), tf.sub(t.mul(1.2)).mul(0.9))).g;
+    const dens = n1.mul(0.6).add(n2.mul(0.55)), dist = length(cameraPosition.sub(W)), ragged = side.abs().add(n3.sub(0.5).mul(0.9)), lip = smoothstep(0, 0.035, frac), solid = smoothstep(0.22, 0, frac).mul(0.26);
+    const core = smoothstep(1.05, 0.35, ragged);
+    // (lower down the water comes apart into falling clumps, with air between them)
+    const n4 = texture(noiseTex, vec2(su.mul(0.55).add(0.17), tf.sub(t).mul(0.85).add(sd.mul(3.1)))).r, clumps = mix(float(1), smoothstep(0.28, 0.62, n4.add(n3.sub(0.5).mul(0.3))), smoothstep(0.06, 0.45, frac).mul(0.85));
+    const aStrand = max(core.mul(smoothstep(float(0.42).sub(solid), float(0.72).sub(solid), dens)).mul(clumps), core.mul(smoothstep(500, 2600, dist)).mul(0.7)).mul(0.97);
+    const aVeil = smoothstep(1, 0.4, ragged).mul(smoothstep(float(0.36).sub(solid), 0.9, dens)).mul(0.6);
+    // the foam: rings of it pushed outward over the water
+    const nA = texture(noiseTex, W.xz.mul(0.033).sub(D.xz.mul(t.mul(0.05)))).r, nB = texture(noiseTex, W.xz.mul(0.09).add(vec2(t.mul(0.021), 0.3))).g;
+    const aFoam = smoothstep(1, 0.3, side.add(nA.sub(0.5).mul(1.3))).mul(smoothstep(0.25, 0.7, nB.add(float(1).sub(side).mul(0.45)))).mul(smoothstep(1, 0.85, side)).mul(0.95);
+    // the wet rock: dark, fading ragged into the dry
+    const g1 = texture(noiseTex, W.xz.add(W.y.mul(0.4)).mul(0.019)).r, aRock = smoothstep(1, 0.25, side.abs().add(g1.sub(0.5).mul(1.4))).mul(smoothstep(0, 0.1, frac)).mul(0.66);
+    const l = U.light.sample(reliefUv(U, W.xz)), sky = mix(skyShown, vec3(luminance(skyShown)), 0.6);
+    const light = sky.mul(0.74).add(0.05).add(sunShown.mul(l.r.mul(0.5)));
+    const tone = vec3(0.94, 0.965, 0.975).mul(light).mul(mix(float(0.74), float(1.12), smoothstep(0.34, 0.78, dens.add(mix(float(0), n3.sub(0.5).mul(0.3), strand))))).mul(mix(vec3(0.82, 0.91, 1.05), vec3(1), l.r.mul(0.8).add(0.2)));
+    const water = paintedLight(tone.min(1.15)).mul(1.35);
+    const alpha = aStrand.mul(strand).mul(lip).add(aVeil.mul(veil).mul(lip)).add(aFoam.mul(foamy)).add(aRock.mul(rock));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    m.positionNode = at;
+    m.colorNode = mix(water, vec3(0.008, 0.012, 0.015), rock);
+    m.opacityNode = clamp(alpha.mul(smoothstep(3, 22, dist)), 0, 1);
     m.hazeNode = tallHaze; m.forceSinglePass = true;
+    // (a little nearer the eye than it is, so that the coarser ground seen from afar doesn't swallow it)
+    m.setupPositionView = () => modelViewMatrix.mul(vec4(positionLocal, 1)).xyz.mul(mix(float(0.997), float(0.9985), rock));
     return asLight(m);
 }
-export function fallMesh(V, f) {
-    const pos = [], a = [], idx = [], H = f.lip[1] - f.foot[1], T = Math.sqrt(2 * H / 9.81), dx = f.foot[0] - f.lip[0], dz = f.foot[2] - f.lip[2], L = Math.hypot(dx, dz) || 1, ox = dx / L, oz = dz / L, sx = -oz, sz = ox, rows = 30, cols = 14;
-    let v = 0;
-    for (let k = 0; k < V.T.sheets; k++) {
-        for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
-            const t = r / rows * T * 1.01, y = 0.5 * 9.81 * t * t, tf = (Math.sqrt(170 + 2 * 9.81 * y) - 13) / 9.81, s = c / cols * 2 - 1, spread = 1 + 0.16 * (t / T), out = L * (0.55 + 0.45 * t / T) * (t / T) + k * 2.6 * (0.3 + t / T) + 3 * (1 - s * s) * Math.min(1, t);
-            // over the edge first level, then down
-            pos.push(f.lip[0] + ox * out + sx * s * f.width / 2 * spread, f.lip[1] + 0.3 - 0.5 * 9.81 * t * t, f.lip[2] + oz * out + sz * s * f.width / 2 * spread); a.push(s, tf, k, f.width);
-        }
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const p = v + r * (cols + 1) + c; idx.push(p, p + 1, p + cols + 1, p + 1, p + cols + 2, p + cols + 1); }
-        v += (rows + 1) * (cols + 1);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aFall", new THREE.Float32BufferAttribute(a, 4)); g.setIndex(idx); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, V.fmat); m.position.set(V.isle.X, 0, V.isle.Z); m.renderOrder = 3; m.name = "fall " + f.id; V.group.add(m);
+// ask(message, then): the island's worker. got(spots): when the shape is there
+export function fallMesh(V, f, i, ask, got) {
+    const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, V.fmat); m.position.set(V.isle.X, 0, V.isle.Z); m.renderOrder = 3; m.name = "fall " + f.id; m.visible = false; V.group.add(m);
+    ask({ what: "water", key: V.isle.key, kind: "fall", i, sheets: V.T.sheets }, r => {
+        g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3)); g.setAttribute("aFall", new THREE.BufferAttribute(r.fall, 4)); g.setAttribute("aDir", new THREE.BufferAttribute(r.dir, 4)); g.setAttribute("aSeed", new THREE.BufferAttribute(r.seed, 1)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.computeBoundingSphere();
+        m.userData.made = m.visible = true; if (got) got(r.spots);
+    });
     return m;
 }
 
@@ -169,12 +187,16 @@ export const mistU = { dawn: uniform(0), steam: uniform(1), cap: uniform(0.6), d
 // how thick the bank before a hidden way in lies at hour h: gone for a while after first light
 export const doorAt = h => 1 - ramp(4.9, 5.7, h) * (1 - ramp(8.2, 9.4, h));
 // (bank: the low island's own cloud instead, src/data/isleview.js: kind 6, which stands quite still and has a flat underside)
-function mistMesh(V, bank = null) {
-    const D = bank ? { falls: [], relief: [], mists: [{ x: 0, z: 0, kind: 6, ...bank }], seed: V.isle.D.seed + 71 } : V.isle.D, L = [], r = rng(D.seed + 5), k = bank ? Math.max(V.T.mist, 0.7) : V.T.mist, X = V.isle.X, Z = V.isle.Z;
+// (falls: the spray at the falls' feet and where they strike, in a mesh of its own, made when their shapes are)
+function mistMesh(V, bank = null, falls = null) {
+    const D = falls ? { falls, relief: [], mists: [], seed: V.isle.D.seed + 91 } : bank ? { falls: [], relief: [], mists: [{ x: 0, z: 0, kind: 6, ...bank }], seed: V.isle.D.seed + 71 } : V.isle.D, L = [], r = rng(D.seed + 5), k = bank ? Math.max(V.T.mist, 0.7) : V.T.mist, X = V.isle.X, Z = V.isle.Z;
     const add = (x, y, z, s, kind, str, wide) => L.push([x + X, y, z + Z, s, r(), kind, str, wide]);
-    for (const f of D.falls) {
-        const H = f.lip[1] - f.foot[1], n = Math.round((f.width > 30 ? 34 : 14) * k);
-        for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * f.width * 1.1, up = r() ** 1.6 * H * 0.42; add(f.foot[0] + Math.cos(a) * d, f.foot[1] + 6 + up, f.foot[2] + Math.sin(a) * d, f.width * (0.9 + r() * 0.9) + up * 0.4, 0, 0.42 * (1 - up / H), 1.15); }
+    for (const f of falls || []) {
+        const W = f.width, top = Math.min(95, f.H * 0.3), [fx, fy, fz] = f.foot;
+        for (let i = 0, n = Math.round((W > 30 ? 44 : 24) * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (W * 1.2 + 6), up = r() ** 1.7 * top; add(fx + Math.cos(a) * d, fy + 5 + up, fz + Math.sin(a) * d, W * (0.9 + r()) + 12 + up * 0.4, 0, 0.55 * (1 - up / (top * 1.15)), 1.2); }
+        // the low drift that wets the woods round about
+        for (let i = 0, n = Math.round(9 * k); i < n; i++) { const a = r() * 6.283, d = W * (1.2 + 2 * r()) + 15; add(fx + Math.cos(a) * d, fy + 6 + r() * 14, fz + Math.sin(a) * d, W * 1.6 + 30, 0, 0.3, 2.2); }
+        for (const [hx, hy, hz] of f.hits) for (let i = 0, n = Math.round(5 * k); i < n; i++) add(hx + (r() - 0.5) * W, hy + 2 + r() * 6, hz + (r() - 0.5) * W, W * 0.6 + 8 + r() * 8, 0, 0.45, 1.25);
     }
     // cloud along a crown's crest: `ring` m out from it, but not between the bearings of its gap
     const crest = (D.relief.find(o => o.op === "crown") || {}).ring, crestAt = b => { let i = crest.length - 1; for (let j = 0; j < crest.length; j++) if (crest[j][0] <= b) i = j; const p = crest[i], q = crest[(i + 1) % crest.length], w = (q[0] - p[0] + 360) % 360 || 360; return p[1] + (q[1] - p[1]) * ((b - p[0] + 360) % 360) / w; };
@@ -232,7 +254,7 @@ function mistMesh(V, bank = null) {
     c = c.add(vec3(band(0.741), band(0.752), band(0.764)).mul(kOf(0)).mul(l.r).mul(0.5).mul(dayK));
     c = c.mul(mix(float(1), mix(float(0.7), float(0.93), smoothstep(0.3, 0.72, b1.mul(0.6).add(uv().y.mul(0.5)))), cloud));
     // (cloud and mist are white water: the sky's blue and the sun's yellow over one another would dye them turquoise)
-    c = mix(c, vec3(luminance(c)), max(kOf(3).add(kOf(1)), cloud).mul(0.86));
+    c = mix(c, vec3(luminance(c)), max(max(kOf(3).add(kOf(1)), cloud).mul(0.86), kOf(0).mul(0.55)));
     c = mix(c, vec3(0.93, 0.84, 0.72).mul(skyShown.mul(0.45).add(sunShown.mul(l.r.mul(0.5).add(0.15).add(pow(into, 5).mul(0.25))))), kOf(7));
     // (the bank's underside is in its own shade, and warm from the white ground below)
     if (bank) { const t = lin(BANK.tint), under = smoothstep(bank.base + 260, bank.base, W.y); c = c.mul(mix(vec3(1), vec3(t.r, t.g, t.b).mul(BANK.shade), under)); }
@@ -249,12 +271,13 @@ function mistMesh(V, bank = null) {
 export function makeWaters(V, ask) {
     const later = (kind, q, i) => { const m = waterMesh(V, null); m.name = kind + " " + (q.id || i); ask({ what: "water", key: V.isle.key, kind, i }, r => fill(m, r)); return m; };
     V.wmat = waterMaterial(V); V.fmat = fallMaterial(V);
-    const C = V.isle.C, W = { meshes: [...C.lakes.map((l, i) => later("lake", l, i)), ...C.rivers.map((r, i) => later("river", r, i))], falls: V.isle.D.falls.map(f => fallMesh(V, f)), mist: mistMesh(V), bank: (VIEW[V.isle.key] || {}).bank ? mistMesh(V, VIEW[V.isle.key].bank) : null };
+    const C = V.isle.C, spots = [], W = { meshes: [...C.lakes.map((l, i) => later("lake", l, i)), ...C.rivers.map((r, i) => later("river", r, i))], falls: [], spray: null, mist: mistMesh(V), bank: (VIEW[V.isle.key] || {}).bank ? mistMesh(V, VIEW[V.isle.key].bank) : null };
+    W.falls = V.isle.D.falls.map((f, i) => fallMesh(V, f, i, ask, sp => { spots.push(sp); if (spots.length === V.isle.D.falls.length) W.spray = mistMesh(V, null, spots); }));
     // (on an island on fire some of the lakes and rivers are lava)
     if (V.isle.D.fire) { W.fire = makeFire(V, { sun: sunShown, sky: skyShown }); [...C.lakes, ...C.rivers].forEach((q, i) => { if (q.lava) { W.meshes[i].material = W.fire.lava; W.meshes[i].renderOrder = 0; } }); }
     return W;
 }
-export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material, ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
+export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material, ...(V.waters.spray ? [V.waters.spray.material] : []), ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
 
 // ---------- the sound of it ----------
 // a roar for the falls (low noise) and a rush for the rivers (higher), as loud as the nearest is near
@@ -277,6 +300,8 @@ export const dawnAt = h => Math.max(ramp(3.5, 5.6, h) * (1 - ramp(7.6, 9.8, h)),
 export function watersFrame(V, cam, t, dt) {
     const near = V.near < 9000;
     V.waters.mist.visible = V.near < (V.isle.D.clue ? 24000 : 9000);
+    if (V.waters.spray) V.waters.spray.visible = V.waters.mist.visible;
+    V.waters.falls.forEach(m => { m.visible = !!m.userData.made; });
     // (nothing of the bank is seen from near, nor in thick weather: its big cards are then not drawn at all)
     if (V.waters.bank) V.waters.bank.visible = V.near > BANK.near[0] - 500 && fogDensity.value < FAR.clear[1];
     // the light as shown: the sun's and the sky's colours by the sun's height

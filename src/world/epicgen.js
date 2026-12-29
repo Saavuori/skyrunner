@@ -3,7 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { needleMesh } from "./needles.js";
-import { lakeShape, riverShape } from "./watershape.js";
+import { fallShape, lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
@@ -364,7 +364,7 @@ export function runJob(m, state) {
         case "caverock": return buildCaveRock(m.key, m.x0, m.z0);
         case "cavefloor": return buildCaveFloor(m.key, m.x0, m.z0) || { idx: new Uint32Array(0) };
         case "needles": { const { D, needles } = epicIsle(m.key); return needleMesh(needles.list.filter(r => r.x >= m.x0 && r.x < m.x0 + m.size && r.z >= m.z0 && r.z < m.z0 + m.size), D.seed, m.fine); }
-        case "water": { const I = epicIsle(m.key); return m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
+        case "water": { const I = epicIsle(m.key); return m.kind === "fall" ? fallShape(I, I.D.falls[m.i], m.sheets) : m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
         case "heights": state[m.key] = m.H; return {};
         case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };
         default: throw new Error("unknown job " + m.what);
