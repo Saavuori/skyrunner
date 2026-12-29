@@ -52,16 +52,35 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
         for (let i = 0; i < count; i++) {
             const a = animal(kind, g, rng(seed + 9000 + n * 977 + i * 7919)); g.all.push(a); a.i = i;
             // (its place in the group: rays in a loose V, the others scattered)
-            if (kind === "ray") { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; a.ox = side * row * 2.6 + (a.b - 0.5) * 1.2; a.oz = -row * 2.4 + (a.c - 0.5) * 1.4; }
+            if (kind === "ray") { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; a.ox = side * row * 4.4 + (a.b - 0.5) * 1.6; a.oz = -row * 3.8 + (a.c - 0.5) * 1.8; }
             else if (kind === "manta") { const q = i * 2.4 + a.b, d = 7 + 6 * Math.sqrt(i) + a.c * 5; a.ox = dcos(q) * d * (i ? 1 : 0.2); a.oz = dsin(q) * d * (i ? 1 : 0.2); }
             else if (kind === "turtle") { const q = a.b * TAU, d = Math.sqrt(a.c) * G.r; a.hx = g.ring.x + dcos(q) * d; a.hz = g.ring.z + dsin(q) * d; if (!deep(a.hx, a.hz, K.need)) { a.hx = g.ring.x; a.hz = g.ring.z; } a.tx = a.hx; a.tz = a.hz; }
             else if (kind === "fish") { const q = a.b * TAU, d = Math.sqrt(a.c) * 9 * Math.cbrt(count / 110); a.q = q; a.d = d; a.px = 0; a.pz = 0; }
+            if (kind === "manta") {
+                const q = a.r(), abreast = i && a.r() < 0.28;
+                // (how far behind the leader, in mean gaps, and how far to one side of the train's line)
+                a.back = i ? g.all[i - 1].back + (abreast ? 0.15 + a.r() * 0.25 : 0.55 + a.r() * a.r() * 1.9) : 0;
+                a.side = abreast ? (a.r() < 0.5 ? -1 : 1) * (8 + a.r() * 7) : (a.r() - 0.5) * 9;
+                if (q < 0.34) a.size = K.small[0] + (K.small[1] - K.small[0]) * a.r();
+                a.ph = i * 0.9 + a.r() * 0.8;
+            }
             a.x = kind === "turtle" ? a.hx : kind === "fish" ? g.x + dcos(a.q) * a.d : g.x + (a.ox || 0); a.z = kind === "turtle" ? a.hz : kind === "fish" ? g.z + dsin(a.q) * a.d : g.z + (a.oz || 0);
-            if (kind === "manta") { const o = g.ring.oval, size = o ? hypot(o[2], o[3]) * 0.72 : Math.max(30, g.ring.r), Q = round(g, g.a - g.way * i * Math.min(15, size * 5.2 / count) / size); a.x = Q[0]; a.z = Q[1]; a.hd = datan2(Q[2], Q[3]); }
+            if (kind === "manta") { const o = g.ring.oval, size = o ? hypot(o[2], o[3]) * 0.72 : Math.max(30, g.ring.r), Q = round(g, g.a - g.way * a.back * Math.min(13, size * 4.4 / count) / size); a.x = Q[0] - Q[3] * a.side; a.z = Q[1] + Q[2] * a.side; a.hd = datan2(Q[2], Q[3]); }
             if (!deep(a.x, a.z, K.need)) { a.x = g.x; a.z = g.z; }
             if (kind === "turtle") { a.state = a.a < 0.45 ? "up" : "down"; a.t = a.r() * (a.state === "up" ? 14 : 30); a.y = a.state === "up" ? -0.12 : ground(a.x, a.z) + 0.5; }
             else if (kind === "whaleshark") { a.state = "up"; a.t = a.r() * G.up * 0.5; a.y = -1.4; }
             else a.y = Math.max(ground(a.x, a.z) + 0.6, -0.8 - a.a);
+        }
+        yield;
+    }
+    // turtles lying out on the wet sand: each where the ground is a hand or a metre over the sea, its head to the water
+    for (const G of D.hauled || []) {
+        const count = G.n[col], g = group("turtle", G); g.ring = { x: G.at[0], z: G.at[1], r: G.r }; g.x = G.at[0]; g.z = G.at[1]; g.beach = true;
+        for (let i = 0, k = 0; i < count && k < 400; k++) {
+            const q = k * 2.399963, d = Math.sqrt((k % 61) / 61) * G.r, x = G.at[0] + dcos(q) * d, z = G.at[1] + dsin(q) * d, h = ground(x, z);
+            if (h < 0.12 || h > 1.4 || g.all.some(o => hypot(o.x - x, o.z - z) < 3)) continue;
+            const a = animal("turtle", g, rng(seed + 9000 + n * 977 + i * 7919)); g.all.push(a); a.i = i++; a.x = x; a.z = z; a.y = h + 0.05; a.state = "beach";
+            const gx = ground(x + 6, z) - ground(x - 6, z), gz = ground(x, z + 6) - ground(x, z - 6); a.hd = datan2(-gx, -gz) + (a.a - 0.5) * 1.2; a.amp = 0;
         }
         yield;
     }
@@ -130,14 +149,13 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
             for (const a of g.all) {
                 const shy = press(c, a.x, a.z, 9, 40);
                 // each at its place behind the leader, weaving a little to one side and the other: a train in slow curves
-                const gap = Math.min(15, size * 5.2 / g.all.length), back = a.i * gap / size, Q = round(g, g.a - g.way * back), weave = dsin(R.t * 0.21 - a.i * 0.55) * 9 + (a.b - 0.5) * 7;
+                const gap = Math.min(13, size * 4.4 / g.all.length), back = a.back * gap / size, Q = round(g, g.a - g.way * back), weave = dsin(R.t * 0.21 - a.back * 0.55) * 10 + a.side + dsin(R.t * 0.11 + a.c * 20) * 3;
                 let tx = Q[0] - Q[3] * weave + Q[2] * 16, tz = Q[1] + Q[2] * weave + Q[3] * 16;
                 if (shy > 0) { tx += (a.x - c.x) * 2; tz += (a.z - c.z) * 2; }
                 const behind = hypot(tx - a.x - Q[2] * 16, tz - a.z - Q[3] * 16), turning = swim(a, tx, tz, K.speed * clamp(0.6 + behind / 25, 0.6, 2) * (1 + shy), dt);
                 const floor = ground(a.x, a.z) + 0.9;
-                // (it banks into its turns, and every so often right up on one wing: the white belly flashes)
-                const flash = Math.max(0, dsin(R.t * 0.33 + a.a * 40) - 0.86) * 7;
-                let y = -0.55 - a.a * 0.4 - 0.15 * dsin(R.t * 0.21 + a.ph) - shy * 1.2, pitch = 0, roll = clamp(turning * 1.4, -0.6, 0.6) + flash * (a.c < 0.5 ? -1 : 1), beat = 1.7 + a.b * 0.5, amp = 0.75;
+                // (wings mostly flat; a gentle lean into its turns. The white belly shows when one rolls right over, now and then)
+                let y = -0.55 - a.a * 0.4 - 0.15 * dsin(R.t * 0.21 + a.ph) - shy * 1.2, pitch = 0, roll = clamp(turning * 0.5, -0.22, 0.22), beat = 1.7 + a.b * 0.25, amp = 0.75;
                 if (a.state === "leap") {
                     // down a little, up and clear of the water, and in again flat
                     const T = 2.8; a.k += dt / T; const k = a.k;
@@ -183,6 +201,8 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
         turtle(g, dt, c) {
             const K = KINDS.turtle;
             for (const a of g.all) {
+                // (on the sand: now and then a heave with the flippers, and a little on its way)
+                if (g.beach) { const heave = Math.max(0, dsin(R.t * 0.25 + a.a * 40) - 0.7) * 3; a.amp = heave * 0.5; a.ph += dt * 2.5 * heave; continue; }
                 a.t -= dt; const shy = press(c, a.x, a.z, 12, 35);
                 if (shy > 0.3 && a.state === "up") { a.state = "down"; a.t = 8 + a.r() * 10; splash(a, 0.4, "ring"); }
                 else if (a.t <= 0) {
@@ -289,6 +309,14 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
         R.events.length = 0; R.eye = eye;
         R.left = Math.min(0.25, R.left + dt);
         while (R.left >= STEP) { step(craft); R.left -= STEP; }
+    };
+    // the animals within r m of p (from the island's middle), as src/life/near.js tells of them: a shoal is one; fleeing: an
+    // aircraft low and close is pressing it. craft: the aircraft from the island's middle, or null
+    R.near = (p, r, craft) => {
+        const out = [], add = (kind, x, y, z, length) => { if ((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) + (z - p.z) * (z - p.z) < r * r) out.push({ kind, name: KINDS[kind].name, pos: { x, y, z }, length, fleeing: !!craft && craft.y < 20 && hypot(craft.x - x, craft.z - z) < 45 }); };
+        for (const a of R.animals) if (a.kind !== "fish" && a.y > -3.6) add(a.kind, a.x, a.y, a.z, a.size * KINDS[a.kind].long);
+        for (const g of R.shoals) if (g) add("fish", g.x, -0.8, g.z, 18);
+        return out;
     };
     // the kinds met from p (from the island's middle): near enough, and where it can be seen (not far under the water)
     R.met = p => {

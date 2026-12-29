@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { attribute, cameraViewMatrix, cos, float, length, normalize, sin, varying, vec2, vec3, vec4 } from "three/tsl";
 import { KINDS, REEFS } from "../data/reeflife.js";
 import { makeReef } from "./reef.js";
+import { registerNear } from "./near.js";
 import { SHAPES } from "./reefshapes.js";
 import { puff } from "./seaspray.js";
 import { seaRing, sunDir } from "../render/sea.js";
@@ -14,7 +15,13 @@ import { tierOf } from "../render/tier.js";
 // src/life/reef.js says where each is and what it does; this draws them, one instanced draw a kind (six or seven draws), and turns
 // what they do into rings and spray. Everything an animal needs is in its instance's numbers, written each frame: the shader moves
 // wings, flippers and tails from them. Nothing comes into view at a line: out to KINDS far they shrink over the last sixth.
-export const REEFVIEW = { key: "", drawn: 0, draws: 0, triangles: 0, met: null, R: null };
+export const REEFVIEW = { key: "", drawn: 0, draws: 0, triangles: 0, met: null, R: null, off: false, ms: 0 };
+// for whoever asks which animals are near (src/life/near.js): p and the answers in the frame the game is in
+registerNear((p, r) => {
+    const R = REEFVIEW.R, I = REEFVIEW.isle; if (!R || !I) return [];
+    const craft = { x: st.pos.x - I.X, y: st.pos.y, z: st.pos.z - I.Z };
+    return R.near({ x: p.x - I.X, y: p.y, z: p.z - I.Z }, r, craft).map(a => (a.pos.x += I.X, a.pos.z += I.Z, a));
+});
 const low = () => tierOf({ high: false, balanced: true }, "reef");
 const viewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 
@@ -122,7 +129,7 @@ function tracks(V, T) {
 }
 
 export function makeReefView(V) { return REEFS[V.isle.key] ? { reef: null, meshes: [], still: [], low: low() } : null; }
-export function dropReefView(Q) { for (const q of Q.meshes) { q.me.material.dispose(); q.me.geometry.dispose(); } for (const q of Q.meshes) if (q.shade) { q.shade.me.material.dispose(); q.shade.me.geometry.dispose(); } if (Q.sand) { Q.sand.me.material.dispose(); Q.sand.me.geometry.dispose(); } for (const m of Q.still) { m.material.dispose(); m.geometry.dispose(); } REEFVIEW.met = REEFVIEW.R = null; }
+export function dropReefView(Q) { for (const q of Q.meshes) { q.me.material.dispose(); q.me.geometry.dispose(); } for (const q of Q.meshes) if (q.shade) { q.shade.me.material.dispose(); q.shade.me.geometry.dispose(); } if (Q.sand) { Q.sand.me.material.dispose(); Q.sand.me.geometry.dispose(); } for (const m of Q.still) { m.material.dispose(); m.geometry.dispose(); } REEFVIEW.met = REEFVIEW.R = REEFVIEW.isle = null; }
 
 // spray and rings for what one of them did, at x, z (from the island's middle)
 function show(V, e, cx, cz) {
@@ -144,7 +151,10 @@ export function reefFrame(V, cam, dt) {
     if (!Q.reef) { if (V.near > 3500) return; Q.reef = makeReef(V.isle.key, V.isle.D.seed, (x, z) => V.isle.C.ground(x, z), { low: Q.low, lazy: true }); }
     // (a group a frame, and the drawing when all are there)
     if (!Q.meshes.length) { if (Q.reef.more()) build(V, Q); return; }
+    // (off: left out altogether, to measure what it costs)
+    if (REEFVIEW.off) { for (const q of Q.meshes) { q.me.visible = false; if (q.shade) q.shade.me.visible = false; } Q.sand.me.visible = false; return; }
     const R = Q.reef, craft = { x: st.pos.x - I.X, y: st.pos.y, z: st.pos.z - I.Z };
+    const t0 = performance.now();
     R.step(dt, craft, { x: cx, z: cz });
     for (const e of R.events) show(V, e, cx, cz);
     sandFrame(V, Q, dt, cx, cz);
@@ -173,5 +183,5 @@ export function reefFrame(V, cam, dt) {
     }
     for (const m of Q.still) m.visible = Math.hypot(cx - R.D.tracks.at[0], cz - R.D.tracks.at[1]) < 900;
     REEFVIEW.drawn = drawn; REEFVIEW.draws = draws; REEFVIEW.triangles = triangles;
-    REEFVIEW.met = R.met({ x: craft.x, y: craft.y, z: craft.z }); REEFVIEW.key = I.key; REEFVIEW.R = R;
+    REEFVIEW.met = R.met({ x: craft.x, y: craft.y, z: craft.z }); REEFVIEW.key = I.key; REEFVIEW.R = R; REEFVIEW.isle = I; REEFVIEW.ms = performance.now() - t0;
 }

@@ -31,10 +31,11 @@ class Shape {
 
 // a ray's body: the wings from tip to tip (u) and front to back (v). le, te: where the front and back edges are at s = how far
 // out (0 middle, 1 tip); thick: at the middle; top(s, v), belly: colours; flap: how far the tips beat
-function wings(S, { le, te, thick, top, belly, flap, spots = 0, spot }) {
+// curl: the higher, the flatter the wing and the more it is the tip that bends
+function wings(S, { le, te, thick, top, belly, flap, curl = 1.5, spots = 0, spot }) {
     const at = (up, u, v) => {
         const x = u * 2 - 1, s = Math.abs(x), z = le(s) + (te(s) - le(s)) * v, t = (thick * Math.pow(1 - s, 1.8) + 0.008) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.999, v * 0.92 + 0.02))), 0.7);
-        return { p: [x, up ? t : -t * 0.6, z], c: up ? top(s, v, x, z) : belly, f: [flap * Math.pow(s, 1.5), 0, s * 1.7 + v * 0.7] };
+        return { p: [x, up ? t : -t * 0.6, z], c: up ? top(s, v, x, z) : belly, f: [flap * Math.pow(s, curl), 0, s * 1.7 + v * 0.7] };
     };
     S.grid(24, 10, (u, v) => at(true, u, v));
     S.grid(24, 10, (u, v) => at(false, u, v), true);
@@ -51,7 +52,7 @@ export const SHAPES = {
     manta() {
         const S = new Shape(), dark = [0.012, 0.018, 0.028], white = [0.72, 0.75, 0.76];
         wings(S, {
-            le: s => 0.46 - 0.2 * s - 0.3 * s * s * s, te: s => -0.42 + 0.3 * Math.pow(s, 0.8) + 0.04 * Math.sin(s * Math.PI), thick: 0.13, flap: 0.46, belly: white,
+            le: s => 0.46 - 0.2 * s - 0.3 * s * s * s, te: s => -0.42 + 0.3 * Math.pow(s, 0.8) + 0.04 * Math.sin(s * Math.PI), thick: 0.13, flap: 0.36, curl: 2.4, belly: white,
             top: (s, v) => s > 0.1 && s < 0.52 && v > 0.08 && v < 0.34 - (s - 0.1) * 0.35 ? [0.34, 0.37, 0.39] : [dark[0] * (1 + s), dark[1] * (1 + s), dark[2] * (1 + s)],
         });
         // the two horns by the mouth, and the whip of a tail

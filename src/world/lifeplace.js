@@ -13,7 +13,13 @@ export function placeLife(isle, L, seed) {
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
-        if (L.move === "circle" || L.move === "stream") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
+        if (L.move === "flush") {
+            reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]);
+            // (in the trees, or wading: where there is a tree's height to sit at, or water shallow enough to stand in)
+            if (L.roost === "water") { if (wl === null || wl - C.ground(x, z) > 0.9) continue; y = wl - 0.15; }
+            else { if (wl !== null) continue; y += L.roost[0] + r() * (L.roost[1] - L.roost[0]); }
+        }
+        else if (L.move === "circle" || L.move === "stream") { reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = (L.abs ? 0 : y) + L.y[0] + r() * (L.y[1] - L.y[0]); }
         else if (L.move === "leap" || (L.move === "swim" && L.sea)) { const h = C.ground(x, z); if (h > (L.sea || -5) || (L.move === "swim" && h < (L.floor || -7))) continue; y = L.move === "leap" ? 0 : -0.35; reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); }
         // out in the shallows, in water one can see down into
         else if (L.move === "swim" && W === "sea") { const h = C.ground(x, z); if (h > -1.2 || wl !== null) continue; y = -0.45; reach = 6 + r() * 22; }

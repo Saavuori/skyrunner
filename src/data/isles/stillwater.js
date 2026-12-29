@@ -48,6 +48,10 @@ export default {
         { model: "gull_flying", n: 34, at: [-1900, -900], r: 420, y: [25, 90], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 320, size: 1.1 },
         { model: "gull_flying", n: 26, at: [-1500, 1500], r: 380, y: [22, 80], abs: true, move: "circle", ring: [20, 80], speed: 10, stir: 320, size: 1.1 },
         { model: "gull_flying", n: 18, at: [2750, 900], r: 260, y: [8, 40], abs: true, move: "circle", ring: [18, 60], speed: 9, stir: 260 },
+        // (white terns resting on the sand between the runway and the lagoon: up as an aircraft comes by, src/life/flocks.js)
+        // (one towards each end of the strip: whichever way one takes off, a flock goes up ahead on the lagoon's side)
+        { model: "gull_flying", n: 45, at: [2063, 1899], r: 28, move: "flush", roost: [0, 0.1], y: [6, 30], ring: [18, 70], speed: 11, wake: 110, stay: 25, size: 2, tint: "#ffffff" },
+        { model: "gull_flying", n: 45, at: [2226, 1702], r: 28, move: "flush", roost: [0, 0.1], y: [6, 30], ring: [18, 70], speed: 11, wake: 110, stay: 25, size: 2, tint: "#ffffff" },
         { model: "crab", n: 16, at: [2330, 1980], r: 170, move: "crawl", where: "beach", size: 1.2 },
     ],
 };
