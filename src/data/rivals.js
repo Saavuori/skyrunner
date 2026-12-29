@@ -2,7 +2,7 @@
 // Somebody to beat on every table (src/board.js), marked as computer pilots wherever they stand, and never counted as
 // people. Each figure is a flight one of the tests' pilots flew (tests/challenges.test.js), from clumsy to very good, so
 // every one of them can truly be flown. Names of our own. Bump VERSION when a figure changes.
-export const VERSION = 2;
+export const VERSION = 3;
 
 // table id: [name, score, the thing in words (a record's figure says it itself)]
 export const RIVALS = {
@@ -18,5 +18,5 @@ export const RIVALS = {
     low: [["Pip", 446, ""], ["Tansy", 1072, ""], ["Bram", 3553, ""], ["Ottilie", 6673, ""]],
     takeoff: [["Pip", 277, ""], ["Tansy", 168, ""], ["Bram", 133, ""], ["Ottilie", 98, ""]],
     landing: [["Pip", 172, ""], ["Tansy", 103, ""], ["Bram", 71, ""], ["Ottilie", 54, ""]],
-    ski: [["Pip", 33, ""], ["Tansy", 52, ""], ["Bram", 96, ""], ["Ottilie", 162, ""]],
+    ski: [["Pip", 89, ""], ["Tansy", 304, ""], ["Bram", 527, ""], ["Ottilie", 1648, ""]],
 };

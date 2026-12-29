@@ -57,15 +57,15 @@ window.RECORD_FLIGHTS = (() => {
             }, 90, () => down !== null && st.vel.length() < 0.5);
             return took("landing");
         },
-        // the wheels brushing the water for so long, then up: held a hair over the surface, pushed back down as it lifts them
+        // the wheels skiing for so long, then up: held a little under the surface by a steady hand
         ski(skill) {
-            const K = { pip: { h: 0.02, secs: 2.4 }, tansy: { h: 0.02, secs: 3 }, bram: { h: 0.02, secs: 4.5 }, ottilie: { h: 0.02, secs: 30 } }[skill]; let M = {}, wet = null; atSea(3.55, 30);
+            const K = { pip: 2.6, tansy: 11, bram: 19, ottilie: 56 }[skill]; let wet = null; atSea(2, 30);
             run((t, st, ctl) => {
                 if (wet === null && st.wade > 0) wet = st.t;
-                const up = wet !== null && st.t - wet > K.secs, want = 1.55 + (up ? 25 : K.h), vy = Math.max(up ? -1 : -0.35, Math.min(3, (want - st.pos.y) * 2)), acc = (st.vel.y - (M.vy ?? st.vel.y)) * 240; M.vy = st.vel.y;
-                ctl.e = Math.max(-0.6, Math.min(0.7, (vy - st.vel.y) * 0.3 - acc * 0.04 + 0.03)); level(ctl);
-                st.thr = Math.max(0, Math.min(1, 0.55 + (30 - Math.hypot(st.vel.x, st.vel.z)) * 0.15));
-            }, 60, () => st.pos.y > 18);
+                const up = wet !== null && st.t - wet > K, want = up ? 27 : 1.45;
+                ctl.e = Math.max(-0.12, Math.min(0.5, (want - st.pos.y) * (up ? 0.05 : 0.8) - st.vel.y * 0.5)); ctl.r = 0; level(ctl);
+                st.thr = Math.max(0, Math.min(1, 0.6 + (30 - Math.hypot(st.vel.x, st.vel.z)) * 0.2));
+            }, 75, () => st.pos.y > 18);
             return took("ski");
         },
     };
