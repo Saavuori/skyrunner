@@ -33,13 +33,16 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 .barwrap{position:relative;width:max(40vw,min(84vw,520px));margin:3vh auto 1.6vh}
 .pbar{position:relative;height:clamp(8px,.75vw,22px);border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .pbar i{position:absolute;inset:0;border-radius:99px;background:#ffc935;transform-origin:0 50%;transform:scaleX(.02)}
-.pbar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:barsheen 1.3s linear infinite;will-change:transform}
+/* (a light running along the empty part: under the yellow) */
+.pbar::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:barsheen 1.3s linear infinite;will-change:transform}
 @keyframes barsheen{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
-/* a small aircraft flying along the bar, by itself */
-.flier{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;animation:fly 5s linear infinite;will-change:transform}
-.flier svg{position:absolute;left:0;width:clamp(26px,2.4vw,64px);height:auto;aspect-ratio:3/2;margin-left:-1.2vw;transform:translateY(-105%);fill:#fff;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
-@keyframes fly{from{transform:translateX(0)}to{transform:translateX(100%)}}
-.stopped .pbar::after,.stopped .flier{display:none}
+/* a small aircraft at the head of the yellow part, bobbing, its propeller turning */
+.flier{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;transform:translateX(2%);will-change:transform}
+.flier svg{position:absolute;left:0;bottom:0;width:clamp(30px,2.6vw,72px);height:auto;margin-left:calc(clamp(30px,2.6vw,72px) / -2);fill:#fff;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7));animation:bob 1.6s ease-in-out infinite}
+.flier .prop{fill:#fff;opacity:.85;transform-box:fill-box;transform-origin:center;animation:prop .16s linear infinite}
+@keyframes bob{0%,100%{transform:translateY(-8%)}50%{transform:translateY(-28%)}}
+@keyframes prop{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.12)}}
+.stopped .pbar::before,.stopped .flier *{animation:none}
 /* a line of help, another every four seconds */
 .hints{position:relative;height:2.8em;margin-top:2vh;font-size:clamp(14px,1.15vw,28px);opacity:.92}
 .hints span{position:absolute;left:0;right:0;top:0;opacity:0;animation:tip 24s infinite}
@@ -49,7 +52,7 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 .slow{margin-top:12px}.slow[hidden]{display:none}
 .slow button{font:14px "Russo One",system-ui,sans-serif;color:#fff;border:0;border-radius:12px;min-height:44px;padding:8px 16px;margin:4px;background:rgba(255,255,255,.18);cursor:pointer;pointer-events:auto}
 .slow button[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.cover .cpic{animation:none}.flier{display:none}.pbar::after{width:100%;background:rgba(255,255,255,.3);animation:barpulse 2s ease-in-out infinite}}
+@media (prefers-reduced-motion:reduce){.cover .cpic{animation:none}.flier svg,.flier .prop{animation:none}.pbar::before{width:100%;background:rgba(255,255,255,.3);animation:barpulse 2s ease-in-out infinite}}
 @keyframes barpulse{0%,100%{opacity:0}50%{opacity:1}}
 </style>
 </head>
@@ -58,7 +61,7 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
   <div class="cpic" style="background-image:url(assets/loading/first.webp)"></div><div class="cshade"></div>
   <div class="cinfo">
   <h1>Farwing<span>Lost Islands</span></h1>
-  <div class="barwrap"><div class="pbar" id="loadbar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="loadfill"></i></div><div class="flier" aria-hidden="true"><svg viewBox="-12 -8 24 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/></svg></div></div>
+  <div class="barwrap"><div class="pbar" id="loadbar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="loadfill"></i></div><div class="flier" aria-hidden="true"><svg viewBox="-12 -8 25 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/><ellipse class="prop" cx="11.7" cy="0" rx=".8" ry="5"/></svg></div></div>
   <p class="cstep" role="status"><span class="what" id="loadTxt">Fetching the game…</span><span class="pct" aria-hidden="true"></span></p>
   <p class="calm" hidden>Still working: a slow line or a first visit takes a while.</p>
   <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button></div>
@@ -70,19 +73,23 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 // The one loading bar, of this screen and of the cover before a flight (src/ui/loading.js). at(v, next, words): v (0 to 1) is
 // reached; it creeps on towards next by itself. Never backwards. With no step for a while (slow ms) it says so and offers a way out.
 window.__bar = function (root, slow) {
-    const bar = root.querySelector(".pbar"), fill = bar.firstElementChild, step = root.querySelector(".what") || root.querySelector(".cstep"), pct = root.querySelector(".pct"), out = root.querySelector(".slow"), calm = root.querySelector(".calm");
-    let done = 0, moved = 0, since = performance.now(), said = "", run = null;
+    const bar = root.querySelector(".pbar"), fill = bar.firstElementChild, step = root.querySelector(".what") || root.querySelector(".cstep"), pct = root.querySelector(".pct"), out = root.querySelector(".slow"), calm = root.querySelector(".calm"), plane = root.querySelector(".flier");
+    let done = 0, moved = 0, since = performance.now(), said = "", run = null, ride = null;
     const at = (v, next, words) => {
         const now = performance.now();
         if (words && words !== said) { step.textContent = said = words; bar.setAttribute("aria-valuenow", Math.round(100 * Math.max(v, done))); }
         if (!(v > done + 0.004) && run) return;
         const m = run ? new DOMMatrix(getComputedStyle(fill).transform).a : 0.02;
         done = Math.max(done, v); moved = now;
-        const a = Math.max(m, done), b = Math.max(a, a + ((next ?? done) - a) * 0.9), f = x => ({ transform: `scaleX(${x})` });
+        const a = Math.max(m, done), b = Math.max(a, a + ((next ?? done) - a) * 0.9);
+        const way = (el, as) => el.animate([[m], [a, 0.01], [a + (b - a) * 0.45, 0.12], [a + (b - a) * 0.75, 0.35], [b]].map(([x, offset]) => ({ transform: as(x), ...(offset ? { offset } : {}) })), { duration: 30000, fill: "forwards" });
         if (run) run.cancel();
-        run = fill.animate([f(m), { ...f(a), offset: 0.01 }, { ...f(a + (b - a) * 0.45), offset: 0.12 }, { ...f(a + (b - a) * 0.75), offset: 0.35 }, f(b)], { duration: 30000, fill: "forwards" });
+        run = way(fill, x => `scaleX(${x})`);
+        // (the aircraft rides at the head of the yellow: the same way, the same times)
+        if (ride) ride.cancel();
+        ride = plane && way(plane, x => `translateX(${100 * x}%)`);
     };
-    const reset = () => { done = 0; said = ""; if (run) run.cancel(); run = null; moved = since = performance.now(); if (out) out.hidden = true; if (calm) calm.hidden = true; root.classList.remove("stopped"); };
+    const reset = () => { done = 0; said = ""; if (run) run.cancel(); if (ride) ride.cancel(); run = ride = null; moved = since = performance.now(); if (out) out.hidden = true; if (calm) calm.hidden = true; root.classList.remove("stopped"); };
     const tell = why => { if (!out) return; out.hidden = false; out.querySelector("p").textContent = why; };
     const stop = why => { root.classList.add("stopped"); step.textContent = why; said = why; if (calm) calm.hidden = true; tell(""); clearInterval(watch); };
     // (the figure follows the bar as it is seen)
@@ -155,7 +162,7 @@ __boot.at(0.02, 0.12);
   <div id="veilSign" aria-hidden="true"></div>
   <h2 id="veilName"></h2>
   <p class="say" id="veilSay"></p>
-  <div class="barwrap"><div class="pbar" role="progressbar" aria-label="Getting the place ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i></i></div><div class="flier" aria-hidden="true"><svg viewBox="-12 -8 24 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/></svg></div></div>
+  <div class="barwrap"><div class="pbar" role="progressbar" aria-label="Getting the place ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i></i></div><div class="flier" aria-hidden="true"><svg viewBox="-12 -8 25 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/><ellipse class="prop" cx="11.7" cy="0" rx=".8" ry="5"/></svg></div></div>
   <p class="cstep" role="status"><span class="what" id="veilTxt"></span><span class="pct" aria-hidden="true"></span></p>
   <p class="calm" role="status" hidden>Still working: a slow line or a first visit takes a while.</p>
   <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button><button type="button" id="veilGo">Fly anyway</button></div>

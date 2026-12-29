@@ -260,11 +260,11 @@ graphics* (after 20 s in all it says it is still working). Two users:
   with nothing on the way (a file failed for good), at the latest after 20 to 45 s, or by *Fly anyway*.
 
 Both wear one look (`.cover` in `index.html`): a full-screen picture that drifts closer, the place's name, a wide bar
-with a small aircraft flying along it, the step and the per cent, and a line of help changing every 4 s; all of what moves
+with a small aircraft at the head of what is done, the step and the per cent, and a line of help changing every 4 s; all of what moves
 is CSS, so it goes on while the page's thread is busy. The pictures are stills from the game, `assets/loading/<island>.webp`
-(1920 wide, about 200 kB) and `first.webp` (1280 wide, about 55 kB, in the page's first load): the scene `cover-palesand`
-and others of `tests/shots.js` (02-runway, cropped, for Home Key) (`--gfx=ultra --size=1920x1080`), saved as webp. They are fetched when the
-menu stands; until one is in, the cover is plain blue.
+(1920 wide, about 220 kB) and `first.webp` (1280 wide, about 55 kB, in the page's first load): scenes of `tests/shots.js`, made anew
+with `node tests/covers.js <work folder> [island ...]`. They are fetched when the menu stands; until one is in, the cover
+is plain blue.
 
 While the cover stands the view is not seen, so even what has been drawn waits for a new shader from the driver's thread
 (`PIPES.covered`, `render/engine.js`): asked for the other way it holds everything that goes to the card, the bar too.
