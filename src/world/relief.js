@@ -94,6 +94,8 @@ export function atVertices(at, n, from, c, out = new from.constructor(at.length 
     }
     return out;
 }
+// the mesh, and at its vertices what q.layers has on the coarse grid ({ name: [values, how many a point] }), as r.layers
+export function reliefWith(q) { const r = reliefMesh(q); r.layers = {}; for (const k in q.layers || {}) r.layers[k] = atVertices(r.at, q.n, q.layers[k][0], q.layers[k][1]); return r; }
 // how much higher the drawn ground stands than the smooth one at (x, z) of the grid's own frame
 export function liftAt(R, x, z) {
     const u = Math.round(x / R.s), v = Math.round(z / R.s), k = u >= 0 && v >= 0 && u < R.fine && v < R.fine ? R.slot[v * R.fine + u] : -1;

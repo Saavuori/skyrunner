@@ -78,8 +78,9 @@ async function load(a, url) {
         case "gltf": return (await gltf()).loadAsync(url);
         case "texture": {
             if (/\.ktx2$/i.test(a.path)) return (await ktx2()).loadAsync(url);
-            const { TextureLoader, SRGBColorSpace } = await import("three");
-            const t = await new TextureLoader().loadAsync(url);
+            // (unpacked beside the game: an <img> is on the main thread, in the frame that first draws it, 20 ms and more for a big one)
+            const { Texture, SRGBColorSpace } = await import("three"), blob = await (await fetchOk(url)).blob();
+            const t = new Texture(await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" })); t.needsUpdate = true;
             if (a.color !== false) t.colorSpace = SRGBColorSpace;
             t.userData.url = url;
             return t;

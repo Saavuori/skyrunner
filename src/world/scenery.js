@@ -1,3 +1,4 @@
+import { built } from "../render/engine.js";
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
 import { GROUND_STATE, groundMaterial, splatWeights, wantGround, wantStrips } from "./ground.js";
@@ -64,7 +65,15 @@ function start() {
     });
 }
 // an island's ground material: the scanned surfaces (world/scanground.js), else, and until they are in, the painted sets
-function wear(is) { const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) wearLand(is, m); }
+// (its shader takes the driver a second the first time: what is there stays until it is ready, render/engine.js built)
+const READY = new WeakSet();
+function wear(is) {
+    const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (!m) return;
+    if (READY.has(m)) return wearLand(is, m);
+    if (is.wearing === m) return; is.wearing = m; SC.pending++;
+    const on = m.userData.ground === "scanned" && is.skin || is.ground;
+    built(m, on).then(() => { SC.pending--; READY.add(m); if (is.wearing === m) is.wearing = null; if (is.ground) wear(is); });
+}
 SCAN.onReady = () => { for (const is of SC.islands) if (is.ground) wear(is); };
 // the splat material on every island built so far (and on those built later, in sceneryAdd)
 function applyGround() {

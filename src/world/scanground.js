@@ -18,7 +18,7 @@ import { PM } from "../plane/model.js";
 import { tier, tierOf } from "../render/tier.js";
 import { realLayers } from "./realground.js";
 import { slabs, tarmac } from "./realstrip.js";
-import { atVertices, liftAt, reliefMesh } from "./relief.js";
+import { atVertices, liftAt, reliefWith } from "./relief.js";
 import { rwBlend } from "./islands.js";
 import { manyTextures } from "../render/graphics.js";
 
@@ -180,21 +180,24 @@ function shape(q) {
     if (!RW.worker && !RW.failed && typeof Worker !== "undefined" && !/[?&]noworkers\b/.test(location.search)) try {
         RW.worker = new Worker(new URL("./reliefworker.js", import.meta.url), { type: "module" });
         RW.worker.onmessage = e => { const f = RW.wait.get(e.data.id); RW.wait.delete(e.data.id); if (f) f.ok(e.data.r); };
-        RW.worker.onerror = e => { if (e.preventDefault) e.preventDefault(); RW.failed = true; RW.worker = null; for (const f of RW.wait.values()) f.ok(reliefMesh(f.q)); RW.wait.clear(); };
+        RW.worker.onerror = e => { if (e.preventDefault) e.preventDefault(); RW.failed = true; RW.worker = null; for (const f of RW.wait.values()) f.ok(reliefWith(f.q)); RW.wait.clear(); };
     } catch { RW.failed = true; }
-    if (!RW.worker) return Promise.resolve(reliefMesh(q));
+    if (!RW.worker) return Promise.resolve(reliefWith(q));
     return new Promise(ok => { const id = ++RW.id; RW.wait.set(id, { ok, q }); RW.worker.postMessage({ id, q }); });
 }
+const LAYERS = [["splatA", 4], ["splatB", 2], ["hzA", 4], ["hzB", 4]];
 function shapeLand(is, G) {
     const cut = hasRelief(); if (!cut) return;
     const mesh = is.ground, free = new Float32Array(G.n * G.n).fill(1);
     if (is.rw) for (let k = 0; k < free.length; k++) free[k] = smooth(0.15, 0.6, rwBlend(is.rw, G.x0 + k % G.n * G.step, G.z0 + Math.floor(k / G.n) * G.step));
-    is.shaping = shape({ n: G.n, step: G.step, h: Float32Array.from(G.h), ny: Float32Array.from(G.ny), free, shape: RELIEF[typeOf(is)], cut, seed: Math.floor((is.seed || 0) * 1000), x0: G.x0 - is.x, z0: G.z0 - is.z }).then(R => {
+    const A = mesh.geometry.attributes, layers = {}; for (const [k, c] of LAYERS) layers[k] = [A[k].array, c];
+    is.shaping = shape({ layers, n: G.n, step: G.step, h: Float32Array.from(G.h), ny: Float32Array.from(G.ny), free, shape: RELIEF[typeOf(is)], cut, seed: Math.floor((is.seed || 0) * 1000), x0: G.x0 - is.x, z0: G.z0 - is.z }).then(R => {
         if (is.ground !== mesh || !is.mesh) return;
         const g = new THREE.BufferGeometry(), a = mesh.geometry.attributes, half = G.size / 2;
         for (let k = 0; k < R.pos.length; k += 3) { R.pos[k] -= half; R.pos[k + 2] -= half; }
         g.setAttribute("position", new THREE.BufferAttribute(R.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(R.nrm, 3)); g.setIndex(new THREE.BufferAttribute(R.idx, 1));
-        for (const [k, c] of [["splatA", 4], ["splatB", 2], ["hzA", 4], ["hzB", 4]]) g.setAttribute(k, new THREE.BufferAttribute(atVertices(R.at, G.n, a[k].array, c), c, a[k].normalized));
+        for (const [k, c] of LAYERS) g.setAttribute(k, new THREE.BufferAttribute(R.layers[k], c, a[k].normalized));
+        R.layers = null;
         g.setAttribute("landShade", new THREE.BufferAttribute(new Uint8Array(R.mask.length * 4), 4, true));
         const s = new THREE.Mesh(g, mesh.material); s.position.copy(mesh.position); s.receiveShadow = s.castShadow = true; s.layers.mask = mesh.layers.mask; s.visible = false;
         R.pos = R.nrm = R.idx = null; s.userData.R = R; is.skin = s; shadeSkin(is); mesh.parent.add(s);
