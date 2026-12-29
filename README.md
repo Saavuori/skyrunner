@@ -6,8 +6,8 @@ A flying game in the browser, built with [three.js](https://threejs.org/). Pick 
 
 ## How to play
 
-1. **Pick an aircraft.** All of them are yours from the start.
-2. **Pick where to start:** tap *Start from* for the list, the big islands first, each with its own sign, or tap *Map* and choose there. Or leave it as it is. The aircraft opens the same way, under it.
+1. **Pick where to start:** tap *Start from* for the list, the big islands first, each with its own sign, or tap *Map* and choose there. Or leave it as it is.
+2. **Pick an aircraft.** All of them are yours from the start; they open the same way, under the place.
 3. **Press Fly.** Full throttle, hold the runway's centre line, and ease the stick back at about 50 knots (55 in the Twin Runner).
 
 There is nothing you have to do. The arrow at the top points to the nearest strip you haven't landed on; follow it or don't. When you land and stop, a card says how the landing went, and you can fly on, take another aircraft or start somewhere else. The same choice is in the pause menu at any time, even in mid-air.
