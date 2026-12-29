@@ -145,9 +145,10 @@ export function challengeStep(dt, x, y, z) {
     sample.p = st.pos; sample.vel = st.vel; sample.t = run.t; sample.dt = dt; sample.prev.set(x, y, z); sample.fwd.set(0, 0, -1).applyQuaternion(st.q);
     sample.wheels = st.wheels; sample.impact = st.impact; sample.drift = st.drift;
     sample.h = run.G.C.kind === "skim" ? overWater() : Infinity;
-    const gate = run.R.next, r = run.R.step(sample);
+    const gate = run.R.next, pairs = run.R.through ? run.R.through.length : 0, r = run.R.step(sample);
     // (a short, quiet word at each gate: higher through it, lower past it)
     if (run.R.next > gate) chime(run.R.got[gate] ? [988] : [262]);
+    if (run.R.through && run.R.through.length > pairs) chime(run.R.through[pairs] ? [784, 1175] : [262]);
     if (r) finish(r);
 }
 // the aircraft crashed: the run is over; true: there is one (game.js then shows its card, not the crash's)

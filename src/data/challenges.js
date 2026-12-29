@@ -24,12 +24,13 @@ export const CHALLENGES = [
         // strip: the island's place; sense: which way it is landed (1 along its heading, -1 against); line: metres past the threshold
         strip: "bank", sense: 1, line: 90,
         // the start: back m short of the line, up m above the strip, speed (m/s), throttle
-        start: { back: 900, up: 63, speed: 31, throttle: 0.2, flaps: 1 },
-        // points: by how far from the line (full within `full` m, none beyond `zero`), by the sink rate, and by how straight
+        // (short: some 13 seconds to the line)
+        start: { back: 420, up: 30, speed: 31, throttle: 0.2, flaps: 1 },
+        // points: by how far from the line ([metres, points], straight between them: the first metres count), by the sink rate, and by how straight
         // (sideways drift m/s, nose off its track in degrees, metres off the middle of the strip), each full and zero
         // nobody gets a medal without coming near the spot: `needs` the line's points for each, and below `near` of them the
         // rest of the points count only in that share
-        score: { line: [500, 2, 150], soft: [300, 0.5, 3], straight: [200, [0.3, 2.5], [2, 15], [1.5, 10]], near: 200, needs: { bronze: 200, silver: 300, gold: 425 } },
+        score: { line: [[3, 500], [22, 250], [100, 50], [150, 0]], soft: [300, 0.5, 3], straight: [200, [0.3, 2.5], [2, 15], [1.5, 10]], near: 150, needs: { bronze: 100, silver: 250, gold: 400 } },
         // off the runway, touching down or rolling: the points by this
         off: 0.5,
     },
@@ -54,15 +55,18 @@ export const CHALLENGES = [
         time: [41, 68], miss: 4, each: 40,
     },
     {
-        id: "skim", v: 1, kind: "skim", name: "Sea skimmer", brief: "Follow the floats. Stay below 8 m to score.", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
+        id: "skim", v: 1, kind: "skim", name: "Sea skimmer", brief: "Stay below 8 m. Through the buoy pairs below 3 m doubles it.", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
         isle: "stillwater", ac: "runner", wx: { kind: "calm", seed: 37 }, wind: { from: 300, spd: 1.2 }, clock: 12, limit: 80,
         // the line to follow: smoothed through these points; wide: how far off it still counts (m); under: how low the
         // wheels must be to score (m above the water)
-        line: [[-2650, -1420], [-2500, -1760], [-2220, -1970], [-2010, -2220], [-1800, -2490], [-1520, -2590]], wide: 25, under: 8,
+        line: [[-2650, -1420], [-2500, -1760], [-2220, -1970], [-2010, -2220]], wide: 25, under: 8,
         start: { back: 200, y: 18, speed: 34, throttle: 0.55 },
         // points per metre along the line: base × (1 + height × how low under `under`), × a multiplier that grows from 1 to
         // `mult` over `grow` metres flown under it; a wheel in the water costs `wet` points and the multiplier
-        rate: { base: 0.062, height: 3, mult: 4, grow: 500 }, wet: 40,
+        rate: { base: 0.076, height: 3, mult: 4, grow: 400 }, wet: 40,
+        // the narrows: pairs of buoys `at` m along the line, `w` m to each side of it. Between them with the wheels below `under`
+        // doubles what is scored for the next `for` m
+        narrows: { at: [300, 580, 860], w: 8, under: 3, for: 160 },
     },
 ];
 export const challenge = id => CHALLENGES.find(c => c.id === id) || null;

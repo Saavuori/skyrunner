@@ -79,13 +79,15 @@ function spot(G) {
     // on the runway, and metres off its middle
     const on = p => { const a = (p.x - rw.x) * dir.x + (p.z - rw.z) * dir.z, c = Math.abs((p.x - rw.x) * -dir.z + (p.z - rw.z) * dir.x); return { c, in: Math.abs(a) < rw.len / 2 && c < rw.hw }; };
     const where = () => { const d = Math.abs(touch.d); return d < 1 ? "On the line" : `${d < 10 ? d.toFixed(1) : Math.round(d)} m ${touch.d < 0 ? "short of" : "past"} the line`; };
+    // the line's points d metres from it
+    const lineAt_ = d => { const L = S.line; if (d <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (d <= L[i][0]) { const [a, p] = L[i - 1], [b, q] = L[i]; return p + (q - p) * (d - a) / (b - a); } return 0; };
     function worth() {
-        const d = Math.abs(touch.d), line = Math.round(S.line[0] * share(d, S.line[1], S.line[2])), soft = Math.round(S.soft[0] * share(touch.sink, S.soft[1], S.soft[2]));
+        const d = Math.abs(touch.d), line = Math.round(lineAt_(d)), soft = Math.round(S.soft[0] * share(touch.sink, S.soft[1], S.soft[2]));
         const [most, dr, nose, side] = S.straight, straight = Math.round(most * (0.5 * share(touch.drift, ...dr) + 0.25 * share(touch.nose, ...nose) + 0.25 * share(touch.side, ...side)));
         // (far from the line, the rest counts only in part)
         const share_ = Math.min(1, line / S.near), rest = Math.round((soft + straight) * share_), total = Math.round((line + rest) * (off ? C.off : 1));
         const parts = [
-            { label: where(), points: line, of: S.line[0] },
+            { label: where(), points: line, of: S.line[0][1] },
             { label: `${touch.sink.toFixed(1)} m/s sink`, points: soft, of: S.soft[0] },
             { label: "Straight", points: straight, of: S.straight[0] },
         ];
@@ -159,10 +161,12 @@ function gates(G) {
 // ---------- sea skimmer ----------
 function skim(G) {
     const C = G.C, L = G.line, R = C.rate;
-    let pts = 0, far = 0, run = 0, low = 0, best = 1, touches = 0, lost = 0, wet = false, i = 1, done = null, mult = 1, scoring = false;
+    let pts = 0, far = 0, run = 0, low = 0, best = 1, touches = 0, lost = 0, wet = false, i = 1, done = null, mult = 1, scoring = false, boost = 0, passed = 0;
+    const N = C.narrows, through = [];
     const finish = note => done = result(pts, `${metres(low)} under ${C.under} m`, [
         { label: `${metres(low)} flown low`, points: Math.round(pts) + lost, of: MAX },
         ...(touches ? [{ label: `${touches} ${touches === 1 ? "splash" : "splashes"}`, points: -lost, of: 0 }] : []),
+        { label: `${passed} of ${N.at.length} narrows`, points: null, of: 0 },
         ...(best > 1.05 ? [{ label: `best ×${best.toFixed(1)}`, points: null, of: 0 }] : []),
     ], note);
     // where p is along the line and how far off it, looked for round where it was last
@@ -176,11 +180,14 @@ function skim(G) {
         return { s: at, off: Math.sqrt(near) };
     }
     return {
-        get done() { return done; }, get mult() { return mult; }, get far() { return far; }, get scoring() { return scoring; }, get points() { return pts; },
+        get done() { return done; }, get mult() { return mult; }, get far() { return far; }, get scoring() { return scoring; }, get points() { return pts; }, through, get passed() { return passed; },
         step(s) {
             if (done) return done;
-            const q = where(s.p), ds = clamp(q.s - far, 0, 2);
+            const q = where(s.p), ds = clamp(q.s - far, 0, 2), was = far;
             far = Math.max(far, q.s);
+            // past a pair of buoys: between them and low enough?
+            const n = through.length;
+            if (n < N.at.length && was < N.at[n] && far >= N.at[n]) { const ok = q.off <= N.w && s.h > 0.03 && s.h < N.under; through.push(ok); if (ok) { passed++; boost = N.at[n] + N.for; } }
             const near = q.off <= C.wide && q.s > 0, inWater = s.h <= 0.03;
             if (inWater && !wet) { touches++; const cost = Math.min(pts, C.wet); pts -= cost; lost += cost; }
             wet = inWater;
@@ -188,14 +195,14 @@ function skim(G) {
             if (scoring) {
                 run += ds; low += ds;
                 mult = 1 + (R.mult - 1) * Math.min(1, run / R.grow); best = Math.max(best, mult);
-                pts = Math.min(MAX, pts + ds * R.base * (1 + R.height * (1 - s.h / C.under)) * mult);
+                pts = Math.min(MAX, pts + ds * R.base * (1 + R.height * (1 - s.h / C.under)) * mult * (far < boost ? 2 : 1));
             } else { run = 0; mult = 1; }
             if (far >= G.len - 1) finish("");
             else if (s.t > C.limit) finish("Out of time.");
             return done;
         },
         crash() { return done || finish(wet ? "A wheel dug in. You keep what you had." : "You keep what you had."); },
-        hud() { return { main: `${Math.round(pts)}`, sub: scoring ? `×${mult.toFixed(1)}` : far >= G.len - 1 ? "" : `Get below ${C.under} m to score` }; },
+        hud() { return { main: `${Math.round(pts)}`, sub: scoring ? `×${mult.toFixed(1)}${far < boost ? " ×2" : ""}` : far >= G.len - 1 ? "" : `Get below ${C.under} m to score` }; },
     };
 }
 const KINDS = { spot, gates, skim };

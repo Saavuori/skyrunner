@@ -7,7 +7,8 @@ const path = require("path");
 const url = require("url");
 const ROOT = path.join(__dirname, ".."), load = f => import(url.pathToFileURL(path.join(ROOT, "src", f)).href);
 const PILOTS = fs.readFileSync(path.join(__dirname, "pilots.js"), "utf8");
-const SKILLS = ["poor", "clumsy", "ordinary", "good"];
+// the four of them, from the worst to the best: a clumsy player, one still learning, an ordinary one, a good one
+const SKILLS = ["pip", "tansy", "bram", "ottilie"];
 
 async function pure(check) {
     const C = await load("challenges.js"), D = await load("data/challenges.js"), B = await load("board.js"), E = await load("world/epic.js"), R = await load("data/rivals.js");
@@ -27,7 +28,7 @@ async function pure(check) {
     {
         const c = D.CHALLENGES.find(q => q.kind === "skim"), at = isle(c), G = C.resolve(c, at); let deep = -99, shallow = 99;
         for (let s = 0; s < G.len; s += 10) { const a = C.lineAt(G.line, s); for (const d of [-c.wide, 0, c.wide]) { const g = at.C.ground(a.x - at.X - a.dz * d, a.z - at.Z + a.dx * d); deep = Math.max(deep, g); shallow = Math.min(shallow, g); } }
-        check("the skimmer's line runs over water all the way, along the reef", deep < -0.3 && shallow > -12 && G.len > 1400, `${Math.round(G.len)} m, ${(-deep).toFixed(1)} to ${(-shallow).toFixed(1)} m of water`);
+        check("the skimmer's line runs over water all the way, along the reef", deep < -0.3 && shallow > -12 && G.len > 900, `${Math.round(G.len)} m, ${(-deep).toFixed(1)} to ${(-shallow).toFixed(1)} m of water`);
     }
     // the rules on flights made of numbers
     {
@@ -38,9 +39,9 @@ async function pure(check) {
             for (let i = 0; i < 4000 && !r.done; i++) { t += dt; v = Math.max(0, v - 4 * dt); x += v * dt; r.step({ t, dt, p: at(x), prev: at(x), vel: { x: G.dir.x * v, y: 0, z: G.dir.z * v }, fwd: G.dir, wheels: 3, impact: sink, drift }); }
             return r;
         };
-        const perfect = land(0, 0.2, 0).done, near = land(30, 1, 0.3).done, far = land(130, 0.2, 0).done, lost = land(300, 0.2, 0).done;
-        check("a spot landing is judged by the line, the softness and the straightness, and no medal comes without the line", perfect.points >= 990 && perfect.medal === "gold" && near.points < perfect.points && near.points > 600 && far.medal === "" && far.points < 300 && lost.points === 0,
-            `on the line ${perfect.points} ${perfect.medal}, 30 m long ${near.points} ${near.medal}, 130 m long ${far.points} ${far.medal || "no medal"}, 300 m long ${lost.points}`);
+        const perfect = land(2, 0.2, 0).done, ten = land(10, 0.5, 0.2).done, near = land(30, 1, 0.3).done, far = land(130, 0.2, 0).done, lost = land(300, 0.2, 0).done;
+        check("a spot landing is judged by the line, the softness and the straightness, and no medal comes without the line", perfect.points >= 990 && perfect.medal === "gold" && ten.medal === "gold" && near.points < ten.points && near.medal === "bronze" && far.medal === "" && far.points < 200 && lost.points === 0,
+            `2 m off ${perfect.points} ${perfect.medal}, 10 m long ${ten.points} ${ten.medal}, 30 m long ${near.points} ${near.medal}, 130 m long ${far.points} ${far.medal || "no medal"}, 300 m long ${lost.points}`);
         const r = C.makeRun(G), dt = 1 / 240; r.step({ t: 0, dt, p: at(-1), prev: at(-1), vel: { x: G.dir.x * 20, y: -0.5, z: G.dir.z * 20 }, fwd: G.dir, wheels: 3, impact: 0.5, drift: 0 });
         const hurt = r.crash("Flew into a tree");
         check("a crash after a good touchdown scores nothing, and says what it would have been worth", hurt.points === 0 && /would have been worth \d{3}/.test(hurt.note), hurt.note);
@@ -62,10 +63,12 @@ async function pure(check) {
     }
     {
         const c = D.CHALLENGES.find(q => q.kind === "skim"), G = C.resolve(c, isle(c));
-        const fly = (h, dip = -1, speed = 33) => { const r = C.makeRun(G), dt = 1 / 240; let s = -c.start.back, t = 0; while (!r.done) { t += dt; s += speed * dt; const a = C.lineAt(G.line, Math.max(0, Math.min(G.len, s))), p = { x: a.x + a.dx * Math.min(0, s), y: h + 1.55, z: a.z + a.dz * Math.min(0, s) }; r.step({ t, dt, p, prev: p, vel: {}, fwd: {}, h: dip > 0 && s > dip && s < dip + 20 ? 0 : h }); } return r.done; };
-        const low = fly(3), high = fly(6), over = fly(20), dipped = fly(3, 600), slow = fly(3, -1, 26);
+        const fly = (h, dip = -1, speed = 33, off = 0) => { const r = C.makeRun(G), dt = 1 / 240; let s = -c.start.back, t = 0; while (!r.done) { t += dt; s += speed * dt; const a = C.lineAt(G.line, Math.max(0, Math.min(G.len, s))), p = { x: a.x + a.dx * Math.min(0, s) - a.dz * off, y: h + 1.55, z: a.z + a.dz * Math.min(0, s) + a.dx * off }; r.step({ t, dt, p, prev: p, vel: {}, fwd: {}, h: dip > 0 && s > dip && s < dip + 20 ? 0 : h }); } return r.done; };
+        const low = fly(4), high = fly(6), over = fly(20), dipped = fly(4, 450), slow = fly(4, -1, 26), threaded = fly(2.5), beside = fly(2.5, -1, 33, 12);
         check("the skimmer counts metres along the line, more the lower, whatever the speed, and a wheel in the water costs", low.points > high.points && high.points > 0 && over.points === 0 && dipped.points < low.points && dipped.parts.some(p => /splash/.test(p.label)) && Math.abs(slow.points - low.points) <= 3,
-            `3 m ${low.points}, 6 m ${high.points}, 20 m ${over.points}, with a splash ${dipped.points}, slower ${slow.points}`);
+            `4 m ${low.points}, 6 m ${high.points}, 20 m ${over.points}, with a splash ${dipped.points}, slower ${slow.points}`);
+        const n = r => +r.parts.find(p => /narrows/.test(p.label)).label.split(" ")[0];
+        check("a pair of buoys passed between and low doubles the points for a while; too high or beside them, nothing", n(threaded) === c.narrows.at.length && n(low) === 0 && n(beside) === 0 && threaded.points > beside.points * 1.2, `${n(threaded)} threaded ${threaded.points}, beside them ${beside.points}, at 4 m ${n(low)} narrows`);
     }
     // the board
     {
@@ -114,17 +117,17 @@ async function inGame(browser, at, check, openGame) {
     // each pilot's flight of each challenge
     const flown = why ? null : await p.evaluate(skills => Object.fromEntries(["spot", "gates", "skim"].map(id => [id, skills.map(k => window.CH.fly(id, k))])), SKILLS);
     const said = flown && Object.entries(flown).map(([id, L]) => `${id}: ${L.map((r, i) => `${SKILLS[i]} ${r ? `${r.points} (${r.measure}) ${r.medal}` : "no result"}`).join(", ")}`).join("; ");
-    check("a worse player, a clumsy, an ordinary and a good one score in that order: below bronze to bronze, bronze to silver, gold", flown && Object.values(flown).every(L => L.every(Boolean) && L[1].points < 700 && L[2].points >= 400 && L[2].points < 900 && L[3].medal === "gold" && L[0].points < L[2].points && L[1].points < L[2].points && L[2].points < L[3].points), why || said);
+    check("four pilots from clumsy to good score in that order: the second below bronze to bronze, the third bronze to silver, the best gold", flown && Object.values(flown).every(L => L.every(Boolean) && L.every((r, i) => !i || r.points > L[i - 1].points) && L[1].points < 700 && L[2].points >= 400 && L[2].points < 900 && L[3].medal === "gold"), why || said);
     check("the computer pilots on the board flew what it says they flew", flown && Object.entries(flown).every(([id, L]) => L.every(r => RIVALS[id].some(([, score, measure]) => r && r.points === score && r.measure === measure))), why || said);
-    const rates = why ? null : await p.evaluate(() => ["spot", "gates", "skim"].map(id => [id, [60, 30, 144].map(hz => { const r = window.CH.fly(id, "ordinary", hz); return r && `${r.points} ${r.measure} ${r.t}`; })]));
+    const rates = why ? null : await p.evaluate(() => ["spot", "gates", "skim"].map(id => [id, [60, 30, 144].map(hz => { const r = window.CH.fly(id, "bram", hz); return r && `${r.points} ${r.measure} ${r.t}`; })]));
     check("the same flight scores the same at 30, 60 and 144 frames a second", rates && rates.every(([, L]) => L[0] && L.every(x => x === L[0])), why || JSON.stringify(rates));
     // the rest of the game is untouched: after a result, after a crash, from the pause menu in mid-air, and after a reload
     const safe = why ? null : await p.evaluate(() => {
         const s = window.__sky, C = s.challenges, out = {};
         C.leave();
         // from the menu
-        s.save.clock = 9; s.state = "menu"; const before = CH.kept(); CH.fly("skim", "good"); C.leave(); out.done = CH.kept() === before && s.state === "menu";
-        CH.fly("gates", "poor"); C.leave(); out.again = CH.kept() === before;
+        s.save.clock = 9; s.state = "menu"; const before = CH.kept(); CH.fly("skim", "ottilie"); C.leave(); out.done = CH.kept() === before && s.state === "menu";
+        CH.fly("gates", "tansy"); C.leave(); out.again = CH.kept() === before;
         // flown into the ground
         C.run.pilot = null; C.start("spot"); C.run.pilot = (t, st, ctl) => { ctl.e = -1; st.thr = 1; }; for (let i = 0; i < 3000 && !C.run.over; i++) s.tick(1 / 60);
         out.crashed = !!C.run.result && C.run.result.points === 0 && s.state === "crashed"; C.leave(); out.afterCrash = CH.kept() === before && s.state === "menu";

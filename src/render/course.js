@@ -88,6 +88,15 @@ function skimCourse(G) {
             parts.push(paint(new THREE.CylinderGeometry(0.5, 0.5, 14, 8).translate(x, 6, z), c), paint(new THREE.SphereGeometry(1.8, 10, 8).translate(x, 14, z), c));
         }
     }
+    // the narrows: a post each side with a ball at the top, its top as high as the wheels may be
+    const N = G.C.narrows;
+    for (const s of N.at) {
+        const a = lineAt(G.line, s);
+        for (const side of [-1, 1]) {
+            const x = a.x - a.dz * side * N.w, z = a.z + a.dx * side * N.w;
+            parts.push(paint(new THREE.CylinderGeometry(0.35, 0.5, N.under + 0.5, 8).translate(x, (N.under - 0.5) / 2, z), WHITE), paint(new THREE.SphereGeometry(1, 10, 8).translate(x, N.under, z), RED));
+        }
+    }
     return { objects: [floats, mesh(parts)] };
 }
 const BUILD = { spot: spotCourse, gates: gateCourse, skim: skimCourse };

@@ -1156,9 +1156,9 @@ export function validateContent(C = CONTENT) {
                 else num(`${w}.line`, c.line, 20, rw.len * 0.6);
                 if (c.sense !== 1 && c.sense !== -1) bad(`${w}.sense`, "must be 1 or -1");
                 num(`${w}.start.back`, c.start.back, 200, 3000); num(`${w}.start.up`, c.start.up, 15, 400);
-                const S = c.score; if (S.line[0] + S.soft[0] + S.straight[0] !== MAX) bad(`${w}.score`, "the parts must add up to MAX");
-                if (!(S.line[1] < S.line[2] && S.soft[1] < S.soft[2])) bad(`${w}.score`, "full must be under zero");
-                for (const k of ["bronze", "silver", "gold"]) num(`${w}.score.needs.${k}`, S.needs[k], 0, S.line[0]);
+                const S = c.score; if (S.line[0][1] + S.soft[0] + S.straight[0] !== MAX) bad(`${w}.score`, "the parts must add up to MAX");
+                if (!(S.soft[1] < S.soft[2]) || S.line.some((p, i) => i && !(p[0] > S.line[i - 1][0] && p[1] < S.line[i - 1][1])) || S.line[S.line.length - 1][1] !== 0) bad(`${w}.score`, "full must be under zero, and the line's points fall to nothing");
+                for (const k of ["bronze", "silver", "gold"]) num(`${w}.score.needs.${k}`, S.needs[k], 0, S.line[0][1]);
                 num(`${w}.off`, c.off, 0, 1);
             } else if (c.kind === "gates") {
                 near(`${w}.start.at`, c.start.at); num(`${w}.start.y`, c.start.y, 5, 2000);
@@ -1168,6 +1168,7 @@ export function validateContent(C = CONTENT) {
             } else if (c.kind === "skim") {
                 if (!Array.isArray(c.line) || c.line.length < 2) bad(`${w}.line`, "a line of two points or more"); else c.line.forEach((p, i) => near(`${w}.line[${i}]`, p));
                 num(`${w}.wide`, c.wide, 5, 200); num(`${w}.under`, c.under, 2, 50); num(`${w}.start.back`, c.start.back, 50, 1000); num(`${w}.start.y`, c.start.y, 3, 100);
+                const N = c.narrows; if (!Array.isArray(N.at) || N.at.some((s, i) => !(s > (i ? N.at[i - 1] : 0)))) bad(`${w}.narrows.at`, "distances along the line, rising"); num(`${w}.narrows.w`, N.w, 6, c.wide); num(`${w}.narrows.under`, N.under, 1.5, c.under); num(`${w}.narrows.for`, N.for, 20, 1000);
                 num(`${w}.rate.base`, c.rate.base, 0.001, 1); num(`${w}.rate.height`, c.rate.height, 0, 10); num(`${w}.rate.mult`, c.rate.mult, 1, 10); num(`${w}.rate.grow`, c.rate.grow, 10, 5000); num(`${w}.wet`, c.wet, 0, MAX);
             } else bad(`${w}.kind`, "is not a kind of challenge");
         }

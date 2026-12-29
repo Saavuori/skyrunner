@@ -1,5 +1,5 @@
 // ---------- the tests' pilots ----------
-// Fly the challenges as a clumsy, an ordinary and a good player would (and one worse still), in the physics steps, so that a
+// Fly the challenges as four players would, from clumsy to good, named for the computer pilots they are on the board, in the physics steps, so that a
 // flight is the same at any frame rate: PILOTS[challenge](skill) -> pilot(t, st, ctl), for window.__sky.challenges.run.pilot.
 // What they score is what the computer pilots on the board have (src/data/rivals.js): tests/challenges.test.js holds the two
 // together.
@@ -9,14 +9,14 @@ const RUDDER = (st, ctl) => { if (st.wheels === 0) ctl.r = Math.max(-0.8, Math.m
 window.PILOTS = {
     // spot landing: a glide path to an aim point, speed held with the throttle, a flare
     spot(skill) {
-        const K = { poor: { aim: 125, flare: 0.2, cross: 9, v: 33 }, clumsy: { aim: 85, flare: 0, cross: 6, v: 33 }, ordinary: { aim: 20, flare: 0.6, cross: 2.5, v: 30 }, good: { aim: -105, flare: 1, cross: 0, v: 27 } }[skill];
+        const K = { pip: { aim: 90, flare: 0.2, cross: 9, v: 33 }, tansy: { aim: 40, flare: 0, cross: 6, v: 33 }, bram: { aim: -48, flare: 0.6, cross: 2.5, v: 30 }, ottilie: { aim: -171, flare: 1, cross: 0, v: 27 } }[skill];
         const c = v => Math.max(-1, Math.min(1, v));
         return (t, st, ctl) => {
             const R = window.__sky.challenges.run, G = R.G, d = (st.pos.x - G.mark.x) * G.dir.x + (st.pos.z - G.mark.z) * G.dir.z, x = -(st.pos.x - G.mark.x) * G.dir.z + (st.pos.z - G.mark.z) * G.dir.x;
             const h = st.pos.y - 1.55 - G.mark.y, V = Math.hypot(st.vel.x, st.vel.z), path = Math.max(0, -(d - K.aim)) * 0.065;
             let vy = -V * 0.065 + c((path - h) / 12) * 2.5;
-            const flaring = h < (skill === 'good' ? 2.6 : 3.5) && d - K.aim > -150;
-            if (flaring && K.flare) vy = -((skill === 'good' ? 0.45 : 0.35) + (1 - K.flare) * 1.6 + Math.max(0, h - 0.3) * 0.28);
+            const flaring = h < (skill === 'ottilie' ? 2.6 : 3.5) && d - K.aim > -150;
+            if (flaring && K.flare) vy = -((skill === 'ottilie' ? 0.45 : 0.35) + (1 - K.flare) * 1.6 + Math.max(0, h - 0.3) * 0.28);
             ctl.e = c((vy - st.vel.y) * 0.16 + (flaring && K.flare ? 0.1 : 0));
             // bank towards the runway's line
             const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q), r = new st.pos.constructor(1, 0, 0).applyQuaternion(st.q);
@@ -45,7 +45,7 @@ const FLY = (M, st, ctl, x, y, z, v, o = {}) => {
     st.thr = Math.max(0, Math.min(1, (o.thr || 0.35) + (v - V) * 0.08 + Math.max(0, vy) * 0.08 + Math.min(0, vy) * 0.02));
 };
 PILOTS.gates = skill => {
-    const K = { poor: { miss: 8, high: 5, v: 35.5, turn: 2.2, look: 90 }, clumsy: { miss: 13, high: 9, v: 34, turn: 1.8, look: 100 }, ordinary: { miss: 6, high: 4, v: 39, turn: 2.4, look: 95 }, good: { miss: 0.5, high: 0, v: 46, turn: 3, look: 90 } }[skill];
+    const K = { pip: { miss: 13, high: 9, v: 34, turn: 1.8, look: 100 }, tansy: { miss: 8, high: 5, v: 35.5, turn: 2.2, look: 90 }, bram: { miss: 6, high: 4, v: 39, turn: 2.4, look: 95 }, ottilie: { miss: 0.5, high: 0, v: 46, turn: 3, look: 90 } }[skill];
     const M = {};
     return (t, st, ctl) => {
         const R = window.__sky.challenges.run, G = R.G, P = [[G.start.x, G.start.z, G.start.y], ...G.gates.map(g => [g.x, g.z, (g.y[0] + g.y[1]) / 2])];
@@ -57,7 +57,7 @@ PILOTS.gates = skill => {
 };
 PILOTS.skim = skill => {
     const M = {};
-    const K = { poor: { h: 6, off: 10, v: 33, amp: 2.5 }, clumsy: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, ordinary: { h: 5, off: 6, v: 33, amp: 1.5 }, good: { h: 2.6, off: 1, v: 31, amp: 0.1 } }[skill];
+    const K = { pip: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, tansy: { h: 6, off: 10, v: 33, amp: 2.5 }, bram: { h: 3, off: 3, v: 33, amp: 1.2 }, ottilie: { h: 2.2, off: 1, v: 31, amp: 0.1 } }[skill];
     return (t, st, ctl) => {
         const R = window.__sky.challenges.run, G = R.G, L = G.line;
         let best = 1e18, k = 0; for (let i = 0; i < L.length; i++) { const d = (L[i].x - st.pos.x) ** 2 + (L[i].z - st.pos.z) ** 2; if (d < best) { best = d; k = i; } }
