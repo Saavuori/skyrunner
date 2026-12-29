@@ -2403,6 +2403,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
+            "watershape.js": "the shapes of the authored islands' water, drawn only (where water is, and how high, comes from epic.js, which is checked)",
             "weather.js": "the weather of a flight and its clouds (live simulation, not geography)",
         };
         const BANNED = /\bMath\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|pow|hypot|cbrt|random)\b|\*\*/;
