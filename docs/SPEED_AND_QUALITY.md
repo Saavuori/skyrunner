@@ -103,7 +103,25 @@ the forest on every setting from Medium up, 1 ms on the ground; 0.03 to 0.15 % o
 - Both passes must work out the same depth to the last bit: `@invariant` (`sameDepth` in `render/engine.js`), and the same nodes for the place.
 - The shape's material has no picture of its own: with one the alpha counts twice and the leaves are thin at their edges.
 - It has a shared value that no other shader reads: see the first trap below.
-- Not on Low: its leaves are lit by a short shader, and phones draw in tiles. Not tried yet: the grass and the far trees' pictures.
+- Not on Low: its leaves are lit by a short shader, and phones draw in tiles.
+- Not the grass: 0.6 to 1 ms *slower*. Its blades are thinner than their light is dear, and drawing them twice costs more than it saves.
+
+## Jerks: the slowest frames
+
+An even 9 ms with one frame in twenty at 17 feels worse than an even 11. So the slowest frames are measured by themselves (how many ms the slowest 5 % and 2 % take), and long ones over a whole
+flight to an island not seen before. Low over the forest on Ultra, the script's ms a frame:
+
+| | middle | slowest 5 % | slowest 2 % |
+| --- | --- | --- | --- |
+| Tables sent whole | 8.9 | 14.4 | 16.7 |
+| Only their changed rows | 8.3 | 10.8 | 12.4 |
+
+- **A table is sent whole when one row changes.** Three.js keeps where each tree of a batch stands in a picture; when a few trees come within reach, twenty of those, up to 0.8 MB each, went to the graphics
+  card in one frame. `markRow` and `rowsOnly` (`render/engine.js`) send the changed rows: at worst 1.3 MB in place of 11.4.
+- **What an island needs is made in its workers, in the form the card takes it.** Turning the relief picture into 16-bit floats took 35, 66 and 103 ms of three frames, the shapes of its lakes and rivers 57. Both are
+  made in the worker now (`reliefPicture`, `world/watershape.js`).
+- **An island's ground shader takes three.js about 100 ms to put together,** and it was done twice: plain, then with the scans. An island still over 6 km off now waits for its scans (5 s at most) and is
+  put together once. The rest, some 90 ms for the ground and 80 for the solid rock of each new island, cannot be split: `compileAsync` stops between objects, not within one.
 
 ## Leaves that go one at a time
 
@@ -185,6 +203,9 @@ what the last choice wanted is never thrown away (`evict` in `world/stream.js`).
   triangles cost 1.6 ms, the light on the pixels 6.5.
 - *Drawing near trees first saves the hidden ones.* 0 to 0.3 ms, because a cut-out writes its depth late. Taken out again.
 - *The sky and the sea are painted under everything and wasted.* 0.1 ms.
+- *The light's shader is what the pixels cost.* With the light left out altogether (the shader's text changed to return before it) a frame is only 1 ms shorter, once the leaves are drawn in two passes.
+- *The ground's and the far woods' hundred tiles cost the script most.* About 10 µs each.
+- *Tree batches that stand still could skip their update too.* No gain that can be measured. Taken out again.
 - *The grass is placed on the main thread after all.* Only in my measuring page: the aircraft was pinned there, not flying, and the worker is asked only in flight (4 ms of script too much in every such measurement).
 
 - *The page crashes on Low.* "Target crashed" came from the time limit set on the test command, which closed Chrome. The scene was only slow.
@@ -208,8 +229,8 @@ what the last choice wanted is never thrown away (`evict` in `world/stream.js`).
 
 ## Left to do, the most promising first
 
-- The same two passes for the grass and the far trees' pictures.
-- Script: some 100 draws a frame of ground and far woods, a tile each, that could be a few.
+- One ground material for all the authored islands, each island's pictures and numbers read from the object: no shader to put together when a new one comes into range.
+- What is made in one go when the home sea's houses come into range (`homesIn`, 19 ms).
 - Low's one shadow map kept the same way.
 - Hills hiding what is behind them, worked out on the processor.
 - Known differences: the dead tree's picture covers only 0.6 of its model at 800 m, where they change; the stilt tree's picture is up to half as bright
