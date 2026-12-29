@@ -446,6 +446,18 @@ function helpers() {
     };
 }
 
+// runs inside the shared page: a frame is stepped as ever, but drawn only while the graphics card has nothing left to draw, or when a check looks at it
+// (__raf(t, true)). Without a graphics card a picture takes 2 to 4 s, and the hundreds of frames a loop steps were all drawn after it, for nobody to see:
+// the next answer from the card, or the next page's start, waited many minutes for them
+async function drawWhenFree() {
+    const { renderer } = await import("/src/render/graphics.js"), queue = renderer.backend.device.queue, none = () => {};
+    let busy = false;
+    window.__frame = (step, t, show) => {
+        if (busy && !show) { const draw = renderer.render; renderer.render = none; try { step(t); } finally { renderer.render = draw; } }
+        else { step(t); busy = true; queue.onSubmittedWorkDone().then(() => busy = false); }
+    };
+}
+
 // runs inside a page: every vendored add-on imports, and the post-processing nodes later steps will use compile and
 // render a frame of the game on this backend
 async function addonCheck() {
@@ -555,11 +567,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // hold the render loop: run one frame to build the world, then step the simulation by hand
     // ?noenv: the island scenery (assets/env/) stays off in the pages that test other things: drawing it in SwiftShader
     // would slow every frame they step by many times; the scenery has its own tests below, on pages of their own
-    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = (t, show) => window.__frame ? window.__frame(cb, t, show) : cb(t); return 1; }; });
     await page.goto(`http://localhost:${srv.address().port}/index.html?noenv`);
     await page.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250 });
     await page.evaluate(() => window.__raf(performance.now()));
     await page.evaluate(helpers);
+    await page.evaluate(drawWhenFree);
     // the post effects cost SwiftShader a lot per frame: off for the game's tests (addonCheck draws each chain)
     await page.evaluate(() => Object.assign(window.__sky.save.fx, { aa: "off", ao: false, bloom: false, lens: false }));
 
@@ -973,7 +986,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // the switch is on the settings screen's Graphics tab now
         s.openSettings("pPause"); s.settingsTab("gfx");
         document.getElementById("sStat").click(); document.getElementById("sBack").click();
-        run(60);
+        // (it takes its draws from the frame a second after the first: that one is drawn, and its neighbours)
+        for (let i = 0; i < 60; i++) window.__raf(t0 + (i + 1) * 20, i >= 49 && i <= 52);
         const text = el.textContent, shown = getComputedStyle(el).display !== "none";
         s.openSettings("pPause"); s.settingsTab("gfx");
         document.getElementById("sStat").click(); document.getElementById("sBack").click();
@@ -2160,7 +2174,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const s = window.__sky, out = { modes: {} };
         const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
         s.respawn(); s.st.pos.y += 200; s.st.vel.set(0, 0, -40).applyQuaternion(s.st.q); s.st.airT = 10; s.st.wheels = 0; s.st.parked = false;
-        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(4); out.modes[m] = { cockpit: s.AIR.cockpitView, landing: s.cam.landing }; }
+        for (const m of s.CAM_ORDER) { s.setCam(m, true); run(3); window.__raf(t0 + ++n * 1000 / 60, true); out.modes[m] = { cockpit: s.AIR.cockpitView, landing: s.cam.landing }; }
         s.setCam("chase", true);
         const seen = [];
         for (let i = 0; i < s.CAM_ORDER.length; i++) { dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC" })); dispatchEvent(new KeyboardEvent("keyup", { code: "KeyC" })); seen.push(s.cam.mode); }
@@ -3465,8 +3479,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6;
                 // (two seconds of whole frames; only the first two, with the shore's map, and the last three are drawn: with no graphics card a
                 // picture takes about 20 s, and the next answer from the GPU waits for them all)
-                const draw = renderer.render, none = () => {}, t0 = performance.now();
-                try { for (let i = 0; i < 120; i++) { renderer.render = i < 2 || i > 116 ? draw : none; window.__raf(t0 + i * 1000 / 60); } } finally { renderer.render = draw; }
+                const t0 = performance.now();
+                for (let i = 0; i < 120; i++) window.__raf(t0 + i * 1000 / 60, i < 2 || i > 116);
                 return Object.assign({ state: s.state, detail: s.sea.detail(), lines: s.sea.seaU.lines.filter(l => l.x === s.sea.FLOATS.x && l.z > 0.2).length }, s.sea.fx()); })();
             s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
             return out;
@@ -4050,7 +4064,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const s = window.__sky; await s.ready;
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.respawn(); run(2); await s.sceneryReady(240000); run(30);
-                const o = s.objectsIn(() => run(1));
+                // (counted in a frame with the blinking wing lights dark, always the same moment of their blink (main.js: every 1.3 and 1.1 s,
+                // together every 14.3 s): lit, they are one or two sprites more, so 90 is not the most a frame may show)
+                const dark = (Math.ceil((t0 + (n + 1) * 1000 / 60) / 14300) * 14300) + 500;
+                const o = s.objectsIn(() => window.__raf(dark));
                 const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
                 // (unpacked in workers: the files themselves are looked at)
                 const { assetUrl } = await import("/src/assets.js"), loaded = await Promise.all(files.map(async id => { const u = await assetUrl(id), b = u && await createImageBitmap(await (await fetch(u)).blob()); return b ? b.width : 0; }));
@@ -4081,11 +4098,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("on Balanced too the impostors look like their models, morning and evening", bad.length === 0 && berr.length === 0, bad.length ? bad.join("; ") : `as bright as the models: ${say.join(", ")}`);
             // over the mainland: the ground's tiles come, and then stay (once, the coarse ones above those drawn were thrown away and made again for
             // ever: Low's cache is small), and the far trees' old lists don't stay on the graphics card when new ones take their place
+            // (each wait ends as soon as the ground is still; 400 s is for a computer without a graphics card, at 0.4 s a frame and more)
             const ti = await bp.evaluate(async () => {
                 const s = window.__sky, W = s.world, st = s.st, mem = (await import("/src/render/graphics.js")).renderer.info.memory, b = W.findBiome("tropical");
                 let now = window.__at = Math.max(window.__at || 0, performance.now());
                 const go = km => { const p = W.along(km, b.deg); W.teleport(p, Math.max(0, W.streamedAt(p)) + 70, (b.deg + 40) * Math.PI / 180, 41); st.parked = false; st.wheels = 0; return [st.pos.clone(), st.vel.clone(), st.q.clone()]; };
-                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 25000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } return { calm, n }; };
+                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 400000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } return { calm, n }; };
                 let at = go(b.km); const first = await settle(at), i0 = W.info(); let lo = i0.drawn, hi = i0.drawn;
                 for (let k = 0; k < 120; k++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const d = W.info().drawn; lo = Math.min(lo, d); hi = Math.max(hi, d); if (k % 4 === 0) await new Promise(r => setTimeout(r, 4)); }
                 const i1 = W.info(), size = []; for (let k = 1; k <= 3; k++) { size.push(mem.attributesSize / 1e6); await settle(at = go(b.km + k)); } size.push(mem.attributesSize / 1e6);
@@ -4244,6 +4262,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         gp.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
         await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         await gp.route(FONTS, r => r.abort());
+        // (the aircraft first, however long a computer without a graphics card takes over it: the game's own limit is 15 s)
+        await gp.addInitScript(() => { window.__skyFirstMs = 180000; });
         await gp.goto(`http://localhost:${srv.address().port}/index.html`, { waitUntil: "commit", timeout: 120000 }).catch(() => {});
         // a game that never starts is a failure to report, not a reason to stop the tests
         if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
@@ -4261,6 +4281,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
+            // the drawing resolution is lowered and raised as the game does (render/quality.js): the effects' pictures are made anew, and what shows the
+            // last of them must take the new one (render/still.js), or that frame is lost: "Destroyed texture used in a submit"
+            const lost = await gp.evaluate(async () => {
+                const { renderer } = await import("/src/render/graphics.js"), { STILL } = await import("/src/render/still.js"), d = renderer.backend.device, errs = [], on = e => errs.push(e.error.message.split("\n")[0]);
+                const was = renderer.getPixelRatio(), before = STILL.anew; let now = performance.now(); d.addEventListener("uncapturederror", on);
+                for (const pr of [was * 0.8, was]) { renderer.setPixelRatio(pr); for (let i = 0; i < 3; i++) window.__raf(now += 16); await d.queue.onSubmittedWorkDone(); }
+                await new Promise(ok => setTimeout(ok, 100)); d.removeEventListener("uncapturederror", on);
+                return { errs, anew: STILL.anew - before };
+            });
+            check("a new drawing resolution loses no frame", lost.errs.length === 0 && lost.anew > 0, lost.errs.length ? `${lost.errs.length} errors: ${lost.errs[0]}` : `${lost.anew} draws took the new picture`);
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
             check("the world's maths is the same in the WebGPU page", sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || `every number the same as the stored values (${via})`);

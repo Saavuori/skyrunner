@@ -9,7 +9,7 @@ import * as THREE from "three";
 // It needs each object's own values to come from the object alone: a value that also follows the camera, or the time, must be a shared one
 // (that is why render/precise.js replaces renderer.highPrecision). One made with three.js's own onObjectUpdate from anything but the
 // object's place would freeze: the tests run STILL.check, which does all the work as before and says what would have been missed.
-export const STILL = { on: true, check: false, full: 0, shared: 0, none: 0, missed: new Map() };
+export const STILL = { on: true, check: false, full: 0, shared: 0, none: 0, anew: 0, missed: new Map() };
 const NONE = 0, SHARED = 1, FULL = 2;   // three.js's RenderObjectRefreshType
 const WAIT = 3;                         // frames unchanged before it counts as still (the last frame's place has caught up by then)
 
@@ -32,7 +32,7 @@ function kindOf(state, ro) {
 const num = v => typeof v === "number" ? v : v === null || typeof v !== "object" ? 0 : v.isColor ? v.r + v.g * 3.1 + v.b * 7.3 : (v.x || 0) + (v.y || 0) * 3.1 + (v.z || 0) * 7.3 + (v.w || 0) * 11.7;
 const PROPS = ["opacity", "alphaTest", "roughness", "metalness", "emissiveIntensity", "envMapIntensity", "aoMapIntensity", "bumpScale", "color", "emissive", "normalScale"];
 // everything but the object's place, as one number
-function sum(ro, own, textures) {
+function sum(ro, own, backend) {
     const o = ro.object, m = ro.material, g = ro.geometry; let s = m.version * 1.37 + g.id + (ro.scene.environmentIntensity || 0) * 0.77;   // (render/sky.js materialEnvIntensity)
     for (const k of PROPS) { const v = m[k]; if (v !== undefined) s = s * 1.013 + num(v); }
     for (const n of own) s = s * 1.013 + num(n.value);
@@ -41,8 +41,8 @@ function sum(ro, own, textures) {
     if (o.instanceMatrix) s = s * 1.013 + o.instanceMatrix.version + nameOf(o.instanceMatrix) * 0.61;
     if (o.instanceColor) s = s * 1.013 + o.instanceColor.version + nameOf(o.instanceColor) * 0.61;
     for (const g of ro.getBindings()) for (const b of g.bindings) if (b.isSampledTexture) {
-        const t = b.textureNode ? b.textureNode.value : b.texture, d = t && textures.has(t) ? textures.get(t).generation : 0;
-        s = s * 1.013 + (t ? t.id + t.version * 0.37 : 0) + (d || 0) * 0.11;
+        const t = b.textureNode ? b.textureNode.value : b.texture, d = t && backend.has(t) && backend.get(t).texture;   // (the card's own picture: one made anew at another size keeps its version)
+        s = s * 1.013 + (t ? t.id + t.version * 0.37 : 0) + (d ? nameOf(d) * 0.61 : 0);
     }
     return s;
 }
@@ -58,7 +58,7 @@ export function skipStill(renderer) {
         const state = ro.getNodeBuilderState(), k = kindOf(state, ro);
         if (!k) return FULL;
         let r = kept.get(ro); if (!r) kept.set(ro, r = { at: new Float64Array(16).fill(NaN), sum: NaN, n: 0, target: null, state: null });
-        const e = o.matrixWorld.elements, s = sum(ro, k, textures), target = renderer.getRenderTarget(), at = r.at;
+        const e = o.matrixWorld.elements, s = sum(ro, k, renderer.backend), target = renderer.getRenderTarget(), at = r.at;
         let same = r.sum === s && r.target === target && r.state === state;
         for (let i = 12; same && i < 16; i++) same = at[i] === e[i];
         for (let i = 0; same && i < 12; i++) same = at[i] === e[i];
@@ -72,6 +72,15 @@ export function skipStill(renderer) {
         if (a === FULL) STILL.full++; else if (a === SHARED) STILL.shared++; else STILL.none++;
         if (STILL.check) { checking = a === FULL ? null : ro; return FULL; }
         return a;
+    };
+    // The first of a shader in a pass makes the pictures that shader reads (a step of the effects draws the step before it, at a new size after the window or
+    // the setting changed), and that is after it was looked at above: if one of them is another now, all of its own is brought up to date after all. Without this the
+    // old picture was drawn, which is gone, and the frame was lost
+    const shared = bindings.updateSharedForRender;
+    bindings.updateSharedForRender = function (ro) {
+        const r = kept.get(ro), k = r && kindOf(ro.getNodeBuilderState(), ro);
+        if (k && r.sum !== sum(ro, k, renderer.backend)) { STILL.anew++; r.sum = NaN; return this.updateForRender(ro); }
+        return shared.call(this, ro);
     };
     // the check: whatever an object said to be still sends of its own after all
     let checking = null; const update = bindings.updateForRender, send = renderer.backend.updateBinding, picture = textures.updateTexture;

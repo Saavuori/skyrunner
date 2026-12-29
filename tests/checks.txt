@@ -385,6 +385,7 @@ the Graphics settings set a tier, a part, a frame rate and the beams
 the touch controls hide while a mouse is used
 the aircraft comes before the scenery, and the menu with it
 the game renders on WebGPU
+a new drawing resolution loses no frame
 the world's maths is the same in the WebGPU page
 an island keeps as many trees as models as it does as pictures
 a start island's lizards stand on its ground as it is drawn
