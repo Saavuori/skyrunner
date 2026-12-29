@@ -443,7 +443,7 @@ const seaMaterial = ({ displace, waves }) => {
     const foamAll = max(max(max(reefSurf.mul(0.95), lace(clamp(max(max(displace ? max(foam, reefFoam) : foam, line), wake), 0, 1))), displace ? caps.mul(within.mul(-0.85).add(1)).mul(glass.mul(-0.6).add(1)).mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps), lace(clamp(rockFoam, 0, 1)).mul(0.8));
     // over a warm floor: the sky mirrored (nearly none looking down, nearly all along the water) and the sun's glitter, the
     // rest let through; under a rock's overhang, dark and still
-    const under = sstep(9, 1, rk.d), sunOn = spec.mul(0.7), mirror = fres.mul(mix(float(1), float(0.65), smoothstep(0.12, 0.55, V.y))), aG = clamp(mirror.add(sunOn).add(0.015), 0.001, 1);
+    const under = sstep(13, -1, rk.d.add(brk1.sub(0.5).mul(9)).add(brk2.sub(0.5).mul(7))), sunOn = spec.mul(0.7), mirror = fres.mul(mix(float(1), float(0.65), smoothstep(0.12, 0.55, V.y))), aG = clamp(mirror.add(sunOn).add(0.015), 0.001, 1);
     const colG = skyHere.mul(mirror).mul(under.mul(-0.75).add(1)).add(S.uSunC.mul(sunOn).mul(under.oneMinus())).div(aG);
     const colB = mix(colD, colG, glass), aB = mix(aS, aG, glass);
     const col2 = mix(colB, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aB, foamAll);

@@ -15,7 +15,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
 import { BUILD, TIERS } from "../data/epic.js";
-import { built } from "../render/engine.js";
+import { built, seenOnce } from "../render/engine.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
@@ -653,8 +653,14 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         EL.stats.tiles += V.drawn.size;
     }
     // the sea over the warm islands whose floors are drawn is glass, and knows their rocks (render/clearwater.js)
-    const wet = [...EL.views.values()].filter(V => V.U.warm && V.drawn.size && V.group.visible).sort((a, b) => a.near - b.near);
-    seaGlass(wet.map(V => V.isle)); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null); seaReef(wet.length ? wet[0].isle : null);
+    // (only once the floor is really on screen, its shader put together: glass over nothing would be dark; and it clears over a couple of
+    // seconds, not at once)
+    for (const V of EL.views.values()) {
+        V.floored ||= V.U.warm && V.group.visible && V.drawn.size > 0 && ((V.far && seenOnce(V.far)) || [...V.tiles.values()].some(c => c.mesh && seenOnce(c.mesh)));
+        V.glass = V.floored ? Math.min(1, (V.glass || 0) + dt / 2.5) : 0;
+    }
+    const wet = [...EL.views.values()].filter(V => V.floored && V.group.visible).sort((a, b) => a.near - b.near);
+    seaGlass(wet); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null); seaReef(wet.length ? wet[0].isle : null);
     reefFrame(wet.length && wet[0].near < 500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
     if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }
     if (quiet) warm();

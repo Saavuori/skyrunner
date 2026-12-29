@@ -48,7 +48,10 @@ export function sunkLight(m, albedo, W) {
     m.colorNode = vec4(vec3(m.colorNode).mul(sunk.mul(-0.36).add(1)), 1);
     const w = texture(noiseTex, W.xz.div(61).add(vec2(t.mul(0.017), t.mul(0.011)))).rg, w2 = texture(noiseTex, W.xz.div(17).sub(vec2(t.mul(0.023), t.mul(-0.019)))).gr;
     const off = w.sub(0.5).mul(5).add(w2.sub(0.5).mul(2.2)).mul(sunk).mul(W.y.negate().mul(0.12).add(0.7));
-    m.receivedShadowPositionNode = W.add(vec3(off.x, 0, off.y));
+    // (near a rock the sun's shadow map is stepped over, towards the sun: its hard outline would lie there as a mat; the
+    // rock's shade is painted on the floor instead, soft: rockShade)
+    const past = sunk.mul(ss(36, 24, rockAt(W.xz).d)).mul(70);
+    m.receivedShadowPositionNode = W.add(vec3(off.x, 0, off.y)).add(lightU.uSunDir.mul(past));
 }
 
 // the white water that runs up a rock's foot and drops again (so the sea meets no rock in a clean cut): 0..1 at world W
@@ -58,12 +61,21 @@ export function washUp(y, W) {
     return ss(top.add(0.25), top.sub(0.35), y).mul(ss(-0.7, -0.2, y)).mul(ss(0.34, 0.6, f.add(ss(top, -0.1, y).mul(0.2)))).mul(0.8);
 }
 
+// how much of a floor's light a rock takes from it (0..1) at world W: what lies towards the sun from there, soft over a
+// dozen metres, its edge moved by the waves, and some of it all round the foot, under the overhang
+function rockShade(W) {
+    const t = seaU.uTime, sun = lightU.uSunDir, up = float(13).sub(W.y).div(max(sun.y, 0.3));
+    const w = texture(noiseTex, W.xz.div(43).add(vec2(t.mul(0.013), t.mul(-0.017)))).rg.sub(0.5).mul(17);
+    const under = ss(11, -7, rockAt(W.xz.add(sun.xz.mul(up)).add(w)).d), foot = ss(10, -3, rockAt(W.xz.add(w.mul(0.5))).d);
+    return under.mul(0.38).add(foot.mul(0.25));
+}
+
 // ---------- the floor ----------
 // The albedo of a warm island's bed at Q (the island's own metres), d deep: rippled sand with patches, coral where
 // world/reefmask.js says (the same sums), sea grass, rubble on the outer flat. R: the island's `reef` data, or null (sand and
 // patches alone). Returns { albedo, bump }.
 export function floorPaint(R, Q, d, W, simple = false) {
-    const shut = mix(float(0.55), float(1), smoothstep(-3, 9, rockAt(W.xz).d));
+    const shut = rockShade(W).mul(smoothstep(0.1, 0.9, d)).oneMinus();
     const dist = length(cameraPosition.sub(W)), t = seaU.uTime;
     const n = (k, o = 0) => texture(noiseTex, Q.div(k).add(o));
     // (the water's surface bends what one sees: the pattern wavers, more the deeper)
@@ -127,7 +139,7 @@ export function floorPaint(R, Q, d, W, simple = false) {
 const G = [new THREE.Vector4(), new THREE.Vector4()];
 export const glassU = uniformArray(G);
 export function seaGlass(list) {
-    for (let i = 0; i < 2; i++) { const v = list[i]; if (v) G[i].set(v.X, v.Z, v.D.R, 1); else G[i].set(0, 0, 1, 0); }
+    for (let i = 0; i < 2; i++) { const V = list[i]; if (V) G[i].set(V.isle.X, V.isle.Z, V.isle.D.R, V.glass); else G[i].set(0, 0, 1, 0); }
 }
 // how clear the sea is at world (x, z) p (0..1), and (in y) how far out across its island that is (0 at the middle)
 export function glassAt(p) {
