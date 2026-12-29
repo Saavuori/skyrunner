@@ -1091,7 +1091,7 @@ export function validateContent(C = CONTENT) {
         const P = C.touch.SPRAY;
         num("touch.SPRAY.drops", P.drops, 0, 3000); num("touch.SPRAY.sheets", P.sheets, 0, 600); num("touch.SPRAY.kiss", P.kiss, 0, 1); num("touch.SPRAY.hold", P.hold, 0.05, 5); num("touch.SPRAY.wall", P.wall, 0.3, 1.5);
         for (const [k, v] of [["fan.out", P.fan.out], ["fan.up", P.fan.up], ["fan.keep", P.fan.keep], ["tail.up", P.tail.up], ["tail.keep", P.tail.keep], ["drop", P.drop], ["sheet", P.sheet], ["life", P.life], ["foam.churn", P.foam.churn], ["hiss.gain", P.hiss.gain], ["hiss.freq", P.hiss.freq]]) v.forEach((x, n) => num(`touch.SPRAY.${k}[${n}]`, x, 0, 8000));
-        num("touch.SPRAY.foam.wide", P.foam.wide, 0.02, 2); num("touch.SPRAY.foam.grow", P.foam.grow, 0, 1); num("touch.SPRAY.foam.fade", P.foam.fade, 0.01, 2);
+        num("touch.SPRAY.foam.wide", P.foam.wide, 0.02, 2); num("touch.SPRAY.foam.strength", P.foam.strength, 0, 1); num("touch.SPRAY.foam.grow", P.foam.grow, 0, 1); num("touch.SPRAY.foam.fade", P.foam.fade, 0.01, 2);
         for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); int(`touch.TIERS.${t}.spray`, C.touch.TIERS[t].spray, 100); }
     }
     // shallow water: the wading shelf off the home beaches and what water does to a wheeled aeroplane (world/shelf.js, flight/ditch.js)

@@ -10,7 +10,7 @@ import { noiseTex } from "./sea.js";
 // All of it is one instanced draw: each piece is thrown once and the vertex shader works out its whole way (thrown, held back by
 // the air, falling), so nothing is moved on the processor. A drop is drawn out along its way and lit through from the sun's
 // side; a sheet is torn by noise and thins as it goes. Gone at the water it fell from. The oldest are used again.
-const T = uniform(0), W = 16;
+const T = uniform(0), CARRY = uniform(new THREE.Vector3()), W = 16;
 let S = null;
 function make(cap) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * W), W);
@@ -23,9 +23,9 @@ function make(cap) {
     const k = C.z.max(0.05), held = exp(k.mul(t.max(0)).negate()), e = held.oneMinus().div(k), slip = t.sub(e), fall = 9.8;
     const size = live.select(C.x.add(C.y.mul(u)), float(0)), at = A.xyz.add(B.xyz.mul(e)).sub(vec3(0, float(fall).div(k), 0).mul(slip));
     const vel = B.xyz.mul(held).sub(vec3(0, float(fall).div(k), 0).mul(held.oneMinus()));
-    // drawn out along its way as the eye sees it
-    const go = cameraViewMatrix.mul(vec4(vel, 0)).xy, sp = length(go).max(0.001), way = go.div(sp);
-    const long = sp.mul(mix(float(0.011), float(0.02), C.w)).min(mix(float(0.22), float(0.7), C.w));
+    // drawn out along its way as an eye going with the aeroplane sees it
+    const go = cameraViewMatrix.mul(vec4(vel.sub(CARRY), 0)).xy, sp = length(go).max(0.001), way = go.div(sp);
+    const long = sp.mul(mix(float(0.016), float(0.028), C.w)).min(mix(float(0.26), float(0.75), C.w));
     const R = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz, U = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz;
     const along = p.x.mul(size.add(live.select(long, float(0)))), across = p.y.mul(size);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
@@ -33,18 +33,19 @@ function make(cap) {
     const f = varying(p.xy), age = varying(u), kind = varying(C.w), own = varying(vec2(D.z.mul(7.31).fract(), D.z.mul(3.77).fract())), sheet = varying(D.y), level = varying(D.x);
     const r2 = dot(f, f).oneMinus().clamp(0, 1), n = texture(noiseTex, f.mul(0.31).add(own).add(vec2(0, age.mul(0.12)))).r.mul(0.6).add(texture(noiseTex, f.mul(0.83).add(own.yx)).g.mul(0.4));
     const drop = smoothstep(0, 0.55, r2), torn = smoothstep(age.mul(0.25).add(0.4), age.mul(0.25).add(0.66), n.add(r2.mul(0.22))).mul(smoothstep(0, 0.7, r2));
-    const eye = smoothstep(0.5, 2.5, length(cameraPosition.sub(positionWorld))), over = smoothstep(-0.02, 0.06, positionWorld.y.sub(level));
+    const eye = smoothstep(1.5, 8, length(cameraPosition.sub(positionWorld))), over = smoothstep(-0.02, 0.06, positionWorld.y.sub(level));
     // white water: by the sky all round, and by the sun most where it is looked at through (the drops light up against it)
     const to = normalize(positionWorld.sub(cameraPosition)), through = dot(to, skyUniforms.uSun).max(0).pow(5);
-    m.colorNode = mix(lightU.uShade.mul(1.5), lightU.uFlat, float(0.72).add(through.mul(0.5))).mul(vec3(0.93, 0.97, 1)).mul(float(1).add(through.mul(drop).mul(0.5)));
-    m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.mul(age).oneMinus()).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
+    m.colorNode = mix(lightU.uShade.mul(1.6), lightU.uFlat, float(0.6).add(through.mul(0.4)).add(own.x.mul(0.2))).mul(vec3(0.36, 0.4, 0.43)).mul(float(1).add(through.mul(drop).mul(1.2)));
+    m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.oneMinus().mul(age.mul(0.6).add(1))).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0, warm: 3, from: -1, n: 0 };
 }
 // once a frame, before any are thrown; cap: the most in the air at once
-export function sprayFrame(dt, cap) {
+export function sprayFrame(dt, cap, carry) {
     if (S && S.cap !== cap) { scene.remove(S.me); S.me.geometry.dispose(); S.me.material.dispose(); S = null; }
     if (!S) S = make(cap);
+    CARRY.value.copy(carry);
     T.value += dt; if (T.value > 3000 && S.until <= T.value) { T.value = 0; dropSpray(); }
     // (there, though nothing shows, for its first few seconds, so that its shader is ready before the first touch)
     S.warm = Math.max(0, S.warm - dt); S.me.visible = S.until > T.value || S.warm > 0; S.me.geometry.instanceCount = S.me.visible ? S.cap : 0;

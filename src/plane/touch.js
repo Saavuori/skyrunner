@@ -62,7 +62,7 @@ function wheelSpray(i, W, dt, d, k, share) {
         const out = tail ? rand(-0.5, 0.5) : side * (P.fan.out[0] + P.fan.out[1] * V * deep) * rand(0.3, 0.8);
         const up = (tail ? P.tail.up[0] + P.tail.up[1] * deep : P.fan.up[0] * 0.6 + P.fan.up[1] * deep) * k * rand(0.3, 0.75) * (1 + 0.5 * wall), keep = rand(P.tail.keep[0], P.fan.keep[1]);
         sprayOne(W.x - Vx * ago - ax * 0.25, W.y + 0.04, W.z - Vz * ago - az * 0.25, Vx * keep + px * out, up, Vz * keep + pz * out,
-            P.sheet[0] * rand(0.7, 1.3), (P.sheet[1] - P.sheet[0]) * (0.4 + deep) * (1 + wall), rand(P.life[0], P.life[1]) * (0.6 + 0.4 * deep), P.hold * 1.6, 0.22 + 0.16 * Math.min(1, d) + 0.22 * wall, true, W.y, ago);
+            P.sheet[0] * rand(0.7, 1.3), (P.sheet[1] - P.sheet[0]) * (0.4 + deep) * (1 + wall), rand(P.life[0], P.life[1]) * (0.6 + 0.4 * deep), P.hold * 1.6, 0.4 + 0.25 * Math.min(1, d) + 0.25 * wall, true, W.y, ago);
     }
 }
 // what a wheeled aeroplane's wheels and belly throw up in the water (flight/ditch.js says what they meet): the spray
@@ -79,7 +79,7 @@ function wading(dt, share, few) {
                 const a = Math.random() * 6.283, o = rand(0.4, 1.5 + 0.06 * W.v);
                 sprayOne(W.x, W.y + 0.03, W.z, st.vel.x * rand(0.3, 0.75) + Math.cos(a) * o, rand(0.6, 2 + 3 * Math.min(1, d)), st.vel.z * rand(0.3, 0.75) + Math.sin(a) * o, rand(SPRAY.drop[0], SPRAY.drop[1]), 0.004, rand(0.3, 0.7), SPRAY.hold, 0.95, false, W.y);
             }
-            seaRing(W.x, W.z, 0.12 + 0.2 * k, 3.2, 1.2, 0.35); noiseBurst(0.3, 0.05 + 0.22 * k * (0.4 + Math.min(1, d)), 900 + 40 * W.v); TOUCH.splashes++;
+            if (W.skim < 0.5) seaRing(W.x, W.z, 0.12 + 0.2 * k, 3.2, 1.2, 0.35); noiseBurst(0.3, 0.05 + 0.22 * k * (0.4 + Math.min(1, d)), 900 + 40 * W.v); TOUCH.splashes++;
         }
         wetWas[i] = 1;
         most = Math.max(most, W.h); fast = Math.max(fast, W.v); carried = Math.max(carried, W.skim); depth = Math.max(depth, d);
@@ -102,12 +102,12 @@ function wading(dt, share, few) {
     ringT -= dt; soundT -= dt;
     if (k > 0) {
         // two clean lines, one from each main wheel, where they ski; a churned trail where they wade
-        const F = SPRAY.foam, at = wheelAt(0), line = { side: Math.abs(at.x), wide: F.wide, grow: F.grow, fade: F.fade, s: carried * k };
+        const F = SPRAY.foam, at = wheelAt(0), line = { side: Math.abs(at.x), wide: F.wide, grow: F.grow, fade: F.fade, s: F.strength * carried * k };
         _w.set(0, at.y, at.z).applyQuaternion(st.q).add(st.pos);
         if (!foamWas) seaTrailBreak(_w.x, _w.z);
         foamWas = true;
         const churn = 1 - carried;
-        seaTrail("plane", _w.x, _w.z, F.churn[0] + (WADE.wake - F.churn[0]) * churn, F.churn[1] + (0.4 + 0.08 * fast - F.churn[1]) * churn, (0.12 + 0.2 * deep) * carried + (0.25 + 0.6 * k) * churn, { v: fast, line });
+        seaTrail("plane", _w.x, _w.z, F.churn[0] + (WADE.wake - F.churn[0]) * churn, F.churn[1] + (0.4 + 0.08 * fast - F.churn[1]) * churn, (0.05 + 0.2 * deep) * carried + (0.25 + 0.6 * k) * churn, { v: fast, line });
     }
     if (ringT <= 0 && fast > 0.4 && carried < 0.5) { ringT = WADE.ring * (k > 0.3 ? 1 : 4); seaRing(st.pos.x, st.pos.z, 0.08 + 0.1 * k, 1.8, 1.6, 0.12); }
     if (soundT <= 0 && k > 0.02 && carried < 0.5) { soundT = WADE.sound; noiseBurst(0.16, 0.03 + 0.14 * k * Math.min(1, most * 5), 1100 + 50 * fast); }
@@ -167,7 +167,7 @@ function wadeDraw(dt, state, level) {
         let r = 0.3, bottom;
         if (G) { G.wheel.getWorldPosition(_c); r = G.r * (G.wheel.scale.x || 1); bottom = _c.y - r; }
         else if (at) { _c.copy(at).applyQuaternion(st.q).add(st.pos); bottom = _c.y + 0.12; }
-        const h = at && st.gear >= 0.5 ? level(_c.x, _c.z) - bottom : 0;
+        const h = at && st.gear >= 0.5 ? (level(_c.x, _c.z) - bottom) * (1 - WETS[i].skim * (WETS[i].h > 0 ? 1 : 0)) : 0;
         if (!(h > 0.01)) { wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); continue; }
         const half = h < 2 * r ? Math.sqrt(h * (2 * r - h)) : 0.07;
         wadeSpot(i, _c.x, _c.z, fx, fz, Math.max(0.07, half), 0.06 + 0.12 * r, Math.min(1, h * 12), V, Math.min(h, 2 * r));
@@ -198,8 +198,9 @@ function wadeDraw(dt, state, level) {
 export function touchFrame(dt, state, level) {
     const T = tierOf(TIERS, "touch");
     dustFrame(dt, T.cap);
+    sprayFrame(dt, T.spray, st.vel);
     wadeDraw(dt, state, level);
-    if (state !== "fly") return;
+    if (state !== "fly") { skiSound(0, 1000); return; }
     // (put somewhere else, a respawn say: whatever it stands on now it did not come down on)
     if (_was.distanceToSquared(st.pos) > 900) { off.fill(0); due.fill(0); dry = 0; sink = 0; }
     _was.copy(st.pos);
@@ -227,7 +228,8 @@ export function touchFrame(dt, state, level) {
     const bite = st.brake && st.wheels > 0 && V > 8;
     if (bite && !braking && dt > 0 && groundKind(st.pos.x, st.pos.z, groundAt(st.pos.x, st.pos.z)) === "paved") noiseBurst(0.18, 0.09, 3400);
     braking = bite;
-    if (dt > 0) wading(dt, few);
+    if (dt > 0) { wading(dt, T.share, few); spraySend(); }
+    else skiSound(0, 1000);
     // the floats, or the hull
     if (!st.afloat) dry += dt;
     else {
@@ -245,4 +247,4 @@ export function touchFrame(dt, state, level) {
     // (how fast it comes down, from the frame before: the step that meets the ground has already taken some of it)
     sink = Math.max(0, -st.vel.y);
 }
-export { dustNow };
+export { dustNow, sprayNow };
