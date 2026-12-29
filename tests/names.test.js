@@ -25,7 +25,7 @@ async function namesTest(check) {
     const animal = id => creatures.has(id) && loaded(id), perch = id => perches.has(id) && loaded(id);
     const bad = []; let n = 0;
     // the reefs' animals are shaped by a script (life/reefshapes.js)
-    const shapes = read("src/life/reefshapes.js"), SHAPES = new Set([...shapes.slice(shapes.indexOf("export const SHAPES")).matchAll(/^ {4}([a-z]+)\(\) \{/gm)].map(m => m[1]));
+    const shapes = read("src/life/reefshapes.js"), SHAPES = new Set([...shapes.slice(shapes.indexOf("export const SHAPES")).matchAll(/^ {4}([a-z]+)\((?:rough)?\) \{/gm)].map(m => m[1]));
     const want = (ok, where, name) => { n++; if (!ok) bad.push(`${where}: ${name}`); };
     for (const D of ISLES) {
         const k = D.key, V = VIEW[k] || {}, there = new Set();
@@ -35,7 +35,7 @@ async function namesTest(check) {
         for (const p of D.perches || []) want(perch(p.id), k + " perch", p.id);
         for (const f of D.finds || []) if (f.how === "see") want(there.has(f.species) || !!(REEFS[k] && REEFS[k][f.species] && SHAPES.has(f.species)), `${k} find ${f.id}: no herd of`, f.species);
         for (const r of [...(D.relics || []), ...(V.relics || [])]) want(relics.has(r.what), k + " relic", r.what);
-        for (const q of Object.keys(REEFS[k] || {})) if (Array.isArray(REEFS[k][q])) want(SHAPES.has(q), k + " reef", q);
+        for (const q of Object.keys(REEFS[k] || {})) if (Array.isArray(REEFS[k][q])) want(SHAPES.has(q === "hauled" ? "turtle" : q), k + " reef", q);
         if (MEET[k]) { for (const s of MEET[k].species) want(there.has(s), k + " led to, but no herd of", s); want(animal(MEET[k].hosts.herd.species), k + " host", MEET[k].hosts.herd.species); }
     }
     for (const I of NEARBY) { for (const h of I.herds) want(animal(h.species), `island ${I.island} herd`, h.species); for (const p of I.perches) want(perch(p.id), `island ${I.island} perch`, p.id); }

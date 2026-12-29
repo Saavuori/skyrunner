@@ -11,7 +11,7 @@ import { PI, TAU, clamp, datan2, dcos, dsin, hypot, rng } from "../world/dmath.j
 import { KINDS, REEFS } from "../data/reeflife.js";
 
 export const STEP = 1 / 30;
-const CELL = 6;
+const CELL = 6, FAR = 900;
 const wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
 const lerp = (p, u) => p[0] + (p[1] - p[0]) * u;
 
@@ -23,7 +23,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
     const kept = new Map();
     const at = (i, j) => { const k = i * 65536 + j; let h = kept.get(k); if (h === undefined) kept.set(k, h = land(i * CELL, j * CELL)); return h; };
     const ground = (x, z) => { const fx = x / CELL, fz = z / CELL, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j, a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1); return (a + (b - a) * u) * (1 - w) + (c + (d - c) * u) * w; };
-    const R = { key, D, t: 0, left: 0, animals: [], groups: [], shoals: [], events: [], kinds: {} };
+    const R = { key, D, ground, t: 0, left: 0, animals: [], groups: [], shoals: [], events: [], kinds: {} };
     const col = low ? 1 : 0, deep = (x, z, need) => ground(x, z) < -need;
     const animal = (kind, g, r) => {
         const K = KINDS[kind], a = { kind, g, x: 0, y: -1, z: 0, hd: r() * TAU - PI, pitch: 0, roll: 0, size: lerp(K.size, r()), ph: r() * TAU, amp: 1, fold: 0, v: K.speed, t: r() * 20, state: "", k: 0, a: r(), b: r(), c: r(), dry: 0, vy: 0, r };
@@ -297,11 +297,16 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
 
     // one fixed step; craft: the aircraft from the island's middle { x, y, z }, or null
     function step(craft) {
-        R.t += STEP;
+        R.t += STEP; R.n = (R.n || 0) + 1;
+        let i = 0;
         for (const g of R.groups) {
+            i++;
             // (a group out of everybody's sight waits)
             if (R.eye && hypot(g.x - R.eye.x, g.z - R.eye.z) > KINDS[g.kind].far + 500) continue;
-            MOVE[g.kind](g, STEP, craft);
+            // (and one far off moves at a third of the rate, in steps three times as long: nobody can tell)
+            const far = R.eye && hypot(g.x - R.eye.x, g.z - R.eye.z) > FAR;
+            if (far && (R.n + i) % 3) continue;
+            MOVE[g.kind](g, far ? STEP * 3 : STEP, craft);
         }
     }
     // dt: the frame's; eye: where it is watched from, or null for everything. The events of this call are left in R.events

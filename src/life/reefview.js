@@ -63,9 +63,10 @@ function build(V, Q) {
         V.group.add(me); const q = { kind, me, list, I, J, K, tris: src.index.count / 3 }; Q.meshes.push(q);
         // the big ones throw their shape on the sand, a little to one side: seen from above it doubles them
         if (SHADOWED[kind]) {
-            const h = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) h.setAttribute(k, src.attributes[k]); h.setIndex(src.index); h.instanceCount = 0;
+            const h = new THREE.InstancedBufferGeometry(); // (a coarser shape does for a shadow: a quarter of the faces)
+            const flat = SHAPES[kind](true); for (const k in flat.attributes) h.setAttribute(k, flat.attributes[k]); h.setIndex(flat.index); h.instanceCount = 0;
             const S = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); h.setAttribute("aI", S); h.setAttribute("aJ", J); h.setAttribute("aK", K); h.userData.shared = false;
-            const sh = new THREE.Mesh(h, material(V, true)); sh.frustumCulled = false; sh.visible = false; sh.renderOrder = -1; sh.name = "reef shade " + kind; sh.position.copy(me.position); V.group.add(sh); q.shade = { me: sh, S };
+            const sh = new THREE.Mesh(h, material(V, true)); sh.frustumCulled = false; sh.visible = false; sh.renderOrder = -1; sh.name = "reef shade " + kind; sh.position.copy(me.position); V.group.add(sh); q.shade = { me: sh, S, tris: flat.index.count / 3 };
         }
     }
     const t = tracks(V, R.D.tracks); if (t) { V.group.add(t); Q.still.push(t); }
@@ -94,7 +95,7 @@ function sandFrame(V, Q, dt, cx, cz) {
         for (const g of Q.reef.groups) {
             if (g.kind !== "ray" || Math.hypot(g.x - cx, g.z - cz) > 900) continue;
             const a = g.all[S.k++ % g.all.length]; if (a.state) continue;
-            S.list[S.next] = { x: a.x, y: V.isle.C.ground(a.x, a.z) + 0.2, z: a.z, age: 0 }; S.next = (S.next + 1) % SAND.n;
+            S.list[S.next] = { x: a.x, y: Q.reef.ground(a.x, a.z) + 0.2, z: a.z, age: 0 }; S.next = (S.next + 1) % SAND.n;
         }
     }
     const A = S.I.array; let n = 0;
@@ -170,15 +171,17 @@ export function reefFrame(V, cam, dt) {
             A[n * 4] = a.x; A[n * 4 + 1] = a.y; A[n * 4 + 2] = a.z; A[n * 4 + 3] = a.hd;
             B[n * 4] = a.ph % (Math.PI * 200); B[n * 4 + 1] = a.amp; B[n * 4 + 2] = a.size * s; B[n * 4 + 3] = a.pitch;
             C[n * 2] = a.roll; C[n * 2 + 1] = a.fold;
-            if (q.shade) {
+            // (far off no shadow is worked out: put under the ground, where it is not seen)
+            if (q.shade && d >= 900) q.shade.S.array[n * 4 + 1] = -60;
+            else if (q.shade) {
                 // where the sun throws it, and a couple of metres more to one side so that it shows beside its owner
-                const sun = sunDir(), S = q.shade.S.array, under = Math.max(0.5, a.y - V.isle.C.ground(a.x, a.z)), up = Math.max(0.35, sun.y), sx = a.x - sun.x / up * under + a.size * 0.5, sz = a.z - sun.z / up * under + a.size * 0.35;
-                S[n * 4] = sx; S[n * 4 + 1] = V.isle.C.ground(sx, sz) + 0.25; S[n * 4 + 2] = sz; S[n * 4 + 3] = a.hd;
+                const sun = sunDir(), S = q.shade.S.array, under = Math.max(0.5, a.y - R.ground(a.x, a.z)), up = Math.max(0.35, sun.y), sx = a.x - sun.x / up * under + a.size * 0.5, sz = a.z - sun.z / up * under + a.size * 0.35;
+                S[n * 4] = sx; S[n * 4 + 1] = R.ground(sx, sz) + 0.25; S[n * 4 + 2] = sz; S[n * 4 + 3] = a.hd;
             }
             n++;
         }
         q.me.visible = n > 0; q.me.geometry.instanceCount = n;
-        if (q.shade) { q.shade.me.visible = n > 0; q.shade.me.geometry.instanceCount = n; if (n) { q.shade.S.needsUpdate = true; draws++; triangles += n * q.tris; } }
+        if (q.shade) { q.shade.me.visible = n > 0; q.shade.me.geometry.instanceCount = n; if (n) { q.shade.S.needsUpdate = true; draws++; triangles += n * q.shade.tris; } }
         if (n) { q.I.needsUpdate = q.J.needsUpdate = q.K.needsUpdate = true; drawn += n; draws++; triangles += n * q.tris; }
     }
     for (const m of Q.still) m.visible = Math.hypot(cx - R.D.tracks.at[0], cz - R.D.tracks.at[1]) < 900;

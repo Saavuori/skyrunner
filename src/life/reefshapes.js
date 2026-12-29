@@ -32,11 +32,12 @@ class Shape {
 // a ray's body: the wings from tip to tip (u) and front to back (v). le, te: where the front and back edges are at s = how far
 // out (0 middle, 1 tip); thick: at the middle; top(s, v), belly: colours; flap: how far the tips beat
 // curl: the higher, the flatter the wing and the more it is the tip that bends
-function wings(S, { le, te, thick, top, belly, flap, curl = 1.5, spots = 0, spot }) {
+function wings(S, { le, te, thick, top, belly, flap, curl = 1.5, spots = 0, spot, rough = false }) {
     const at = (up, u, v) => {
         const x = u * 2 - 1, s = Math.abs(x), z = le(s) + (te(s) - le(s)) * v, t = (thick * Math.pow(1 - s, 1.8) + 0.008) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.999, v * 0.92 + 0.02))), 0.7);
         return { p: [x, up ? t : -t * 0.6, z], c: up ? top(s, v, x, z) : belly, f: [flap * Math.pow(s, curl), 0, s * 1.7 + v * 0.7] };
     };
+    if (rough) { S.grid(10, 3, (u, v) => at(true, u, v)); return; }
     S.grid(24, 10, (u, v) => at(true, u, v));
     S.grid(24, 10, (u, v) => at(false, u, v), true);
     for (let i = 0; i < spots; i++) {
@@ -49,10 +50,10 @@ const tail = (S, from, to, r, c) => { S.fin([[-r, 0, from], [r, 0, from], [0.004
 
 export const SHAPES = {
     // half span 1: a manta two metres each side at size 2. Near black above with the two pale shoulder marks, white under
-    manta() {
+    manta(rough) {
         const S = new Shape(), dark = [0.012, 0.018, 0.028], white = [0.72, 0.75, 0.76];
         wings(S, {
-            le: s => 0.46 - 0.2 * s - 0.3 * s * s * s, te: s => -0.42 + 0.3 * Math.pow(s, 0.8) + 0.04 * Math.sin(s * Math.PI), thick: 0.13, flap: 0.36, curl: 2.4, belly: white,
+            le: s => 0.46 - 0.2 * s - 0.3 * s * s * s, te: s => -0.42 + 0.3 * Math.pow(s, 0.8) + 0.04 * Math.sin(s * Math.PI), thick: 0.13, flap: 0.36, curl: 2.4, belly: white, rough,
             top: (s, v) => s > 0.1 && s < 0.52 && v > 0.08 && v < 0.34 - (s - 0.1) * 0.35 ? [0.34, 0.37, 0.39] : [dark[0] * (1 + s), dark[1] * (1 + s), dark[2] * (1 + s)],
         });
         // the two horns by the mouth, and the whip of a tail
@@ -61,9 +62,9 @@ export const SHAPES = {
         return S.done();
     },
     // half span 1: a spotted eagle ray, pointed wings, a blunt head standing out before them, a very long tail
-    ray() {
+    ray(rough) {
         const S = new Shape(), back = [0.03, 0.028, 0.05], pale = [0.7, 0.73, 0.76];
-        wings(S, { le: s => 0.3 - 0.36 * Math.pow(s, 1.25), te: s => -0.3 + 0.16 * s - 0.06 * Math.sin(s * Math.PI), thick: 0.14, flap: 0.5, belly: pale, top: () => back, spots: 54, spot: [0.62, 0.66, 0.7] });
+        wings(S, { le: s => 0.3 - 0.36 * Math.pow(s, 1.25), te: s => -0.3 + 0.16 * s - 0.06 * Math.sin(s * Math.PI), thick: 0.14, flap: 0.5, belly: pale, top: () => back, spots: rough ? 0 : 54, spot: [0.62, 0.66, 0.7], rough });
         S.ball([0, 0.03, 0.34], [0.13, 0.085, 0.16], (x, y) => y < -0.3 ? pale : back);
         tail(S, -0.27, -1.9, 0.02, back);
         return S.done();
