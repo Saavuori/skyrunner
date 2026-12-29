@@ -12,7 +12,7 @@ import { CL } from "../render/cloudfield.js";
 import { noiseTex, seaRing } from "../render/sea.js";
 import { asLight } from "../render/sky.js";
 import { paintedLight } from "../render/tone.js";
-import { FLAKE, STREAK, dropPuffs, hidePuffs, puffsFrame, puffsInfo, shiftPuffs, throwPuffs, warmPuffs } from "../render/puffs.js";
+import { DROP, FLAKE, STREAK, dropPuffs, hidePuffs, puffsFrame, puffsInfo, shiftPuffs, throwPuffs, warmPuffs } from "../render/puffs.js";
 import { groundAt, surfaceAt } from "../world/jobs.js";
 import { atHome } from "../world/origin.js";
 import { epicAt } from "../world/epic.js";
@@ -194,17 +194,38 @@ function move(b, h) {
     }
     if (b.touch) { const k = Math.exp(-PIECES.plough * (CRASH.broken ? 1 : 0.3) * h); b.v.multiplyScalar(k); b.w.multiplyScalar(k * k); b.p.addScaledVector(b.n, Math.min(deep * 0.3, 0.12)); }
 }
+// a sheet of water thrown from `at`, fanned round the way `dir`: drops leaving together at much the same speed keep a
+// sheet's shape as they rise and fall. n of them, `out` m/s away, `up` m/s upward, `half` radians to either side; a few
+// broad thin patches within it
+const _way = new V3();
+function sheet(at, dir, n, out, up, half) {
+    const a0 = Math.atan2(dir.z, dir.x), F = () => at.y - 0.6;
+    for (let i = 0; i < n; i++) {
+        const a = a0 + rand(-half, half), k = i % 3 ? rand(0.9, 1.06) : rand(0.45, 0.9);
+        throwPuffs(1, at, { kind: DROP, v: _way.set(Math.cos(a) * out * k, up * k * rand(0.85, 1.1), Math.sin(a) * out * k), out: 0.35, up: [0, 0], wide: 0.5, size: [0.035, 0.09], grow: [0.01, 0.07], life: [0.7, 1.25], hold: 0.25, fall: 9.8, color: WHITE, alpha: 0.85, ground: F, wind: 0.1 });
+    }
+    for (let i = 0; i < n / 14; i++) {
+        const a = a0 + rand(-half, half);
+        throwPuffs(1, at, { kind: DROP, v: _way.set(Math.cos(a) * out * 0.75, up * 0.7, Math.sin(a) * out * 0.75), out: 0.5, up: [0, 0.5], wide: 0.6, size: [0.22, 0.4], grow: [0.2, 0.5], life: [0.45, 0.8], hold: 0.3, fall: 9.8, color: WHITE, alpha: 0.3, ground: F, wind: 0.1 });
+    }
+}
 // over the nose and onto its back (data/crash.js OVER): a fall about the nose, where it dug in
 function flip(b, dt) {
     const F = b.flip; if (F.done) return;
     F.t += dt;
     const k = Math.min(1, F.t / OVER.time);
+    // (the nose and the engine going on into the water: a second sheet, and water still coming off for about a second)
+    if (b.level !== null && F.t < 1) {
+        const at = _a.set(F.piv.x, b.level + 0.1, F.piv.z);
+        if (!F.second && F.t > 0.3) { F.second = true; sheet(at, CRASH.dir, Math.round(220 * C.share), 6, 6.5, 2.4); }
+        sheet(at, CRASH.dir, due(F, "over", 160 * C.share, dt), rand(3, 6), rand(3, 6), 2.6);
+    }
     _q.setFromAxisAngle(F.axis, -F.turn * k ** OVER.ease);
     b.q.copy(_q).multiply(F.q0); b.p.copy(F.rel).applyQuaternion(_q).add(F.piv); b.p.y = Math.max(b.p.y, bedAt(b.p.x, b.p.z) + OVER.lies);
     b.v.set(0, 0, 0); b.w.set(0, 0, 0);
     if (k >= 1) {
         F.done = true; b.rest = 1;
-        throwPuffs(Math.round(60 * C.share), _a.set(b.p.x, b.level + 0.1, b.p.z), { kind: STREAK, out: 6, up: [2, 7], wide: 3, size: [0.03, 0.09], grow: [0.02, 0.1], life: [0.9, 2], hold: 0.4, fall: 9.8, color: WHITE, alpha: 0.65, wind: 0.2 });
+        sheet(_a.set(b.p.x, b.level + 0.1, b.p.z), CRASH.dir, Math.round(200 * C.share), 6, 4.5, 3.14);
         seaRing(b.p.x, b.p.z, 0.8, 2.6, 2, 0.16); noiseBurst(0.9, 0.5, 340);
     }
 }
@@ -259,7 +280,7 @@ function begun(t) {
     const at = _p.set(S.p.x, W2 ? L : wall ? S.p.y : Math.max(g, -20) + 0.3, S.p.z).clone(), ahead = _v.copy(CRASH.dir).multiplyScalar(wall ? -0.12 * V : 0.32 * V).clone(), F = (x, z) => W2 ? L - 0.4 : groundAt(x, z), big = 0.4 + 0.6 * hard;
     if (W2 && S.why === "Nosed over") {
         // (gone over in the shallows: water thrown in sheets and drops that fall back, no cloud of it)
-        throwPuffs(N(260 + 180 * hard), at, { kind: STREAK, v: ahead, out: 4 + 7 * hard, up: [2, 7 + 6 * hard], wide: 2.6, size: [0.025, 0.07], grow: [0.01, 0.06], life: [0.6, 1.6], hold: 0.3, fall: 9.8, color: WHITE, alpha: 0.75, ground: F, wind: 0.15 });
+        sheet(at, CRASH.dir, N(420), 7 + 4 * hard, 5 + 3 * hard, 1.5);
         if (L === 0) seaRing(S.p.x, S.p.z, 0.8, 2.4, 1.5, 0.16);
         noiseBurst(1.5, 0.35 + 0.35 * hard, 520); noiseBurst(0.5, 0.3 + 0.4 * hard, 150);
     } else if (W2) {

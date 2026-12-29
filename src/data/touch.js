@@ -33,7 +33,7 @@ export const THROW = { v: [5, 24], nose: 0.5, sink: 0.55, most: 3, off: 0.25, ca
 // How a wheel in the water throws it (plane/touch.js). film, sheet: the depths (m) by which it is all fan, and all sheet; v: the
 // speeds (m/s) between which spray begins and is whole; wide: how fast it flies out sideways, × the speed; ring: a ring on the
 // water every this many seconds; drops: at most this many drops a second from a wheel (no puffs: water flies and falls); wake: how wide the foam behind (m); sound: a splash every this many seconds
-export const WADE = { film: 0.05, sheet: 0.22, v: [2, 18], wide: 0.16, ring: 0.14, wake: 1.3, sound: 0.11, drops: 520 };
+export const WADE = { film: 0.05, sheet: 0.22, v: [2, 18], wide: 0.16, ring: 0.14, wake: 1.3, sound: 0.11, drops: 1100 };
 // The lines the floats (or the hull's keel) draw on the water. wide: a line's half-width as it is drawn, and how fast it widens
 // (m/s); fade: how fast it goes (1/s); v: the speeds (m/s) between which it begins and is whole
 export const LINES = { wide: [0.34, 0.07], hull: 0.55, fade: 0.085, v: [0.8, 5] };

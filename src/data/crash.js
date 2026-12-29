@@ -24,7 +24,7 @@ export const WET = { hold: 2.6, sinks: 0.55, floats: 25 };
 export const TIMES = { ball: 0.4, burns: 75, card: 2.6 };
 
 // most: puffs at once; share: of the numbers thrown
-export const PUFFS = { high: { most: 460, share: 1 }, balanced: { most: 200, share: 0.5 } };
+export const PUFFS = { high: { most: 900, share: 1 }, balanced: { most: 340, share: 0.5 } };
 
 // The camera: how far off and how high (m; the second after the hardest crash), how fast it goes round (rad/s) and at most how far
 export const VIEW = { far: [19, 31], high: [5.5, 10], round: 0.07, most: 0.9, shake: 0.035 };
