@@ -21,6 +21,14 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Crashes that look real (29 December 2026)
+
+- **No more freeze.** The game stood still for seconds at a crash and again at *Try again*; both now go on without a stop (the cause is in `docs/SPEED_AND_QUALITY.md`).
+- **The aircraft comes apart by how hard it hit.** A gentle crash leaves it whole on its belly with its wheels and propeller off and a little smoke. A hard one tears off the nose, tail and wings; the pieces tumble, dig in and slide.
+- **Fire and smoke:** a ball of burning fuel that rolls up into black smoke, then a wreck that burns, lights the ground round it and leaves a burnt mark. Earth, sparks and bits of metal fly, by what the ground is.
+- **In the water** there is a splash and no fire: the heavy pieces sink, the wings float for a while.
+- The camera stays with the wreck, draws back and goes slowly round. The card comes after 2.6 s instead of 1.4, with the wreck beside it.
+
 ## WebGPU only, and new graphics settings (28 December 2026)
 
 Step 1 of `docs/PC_REALISM_PLAN.md`, which makes the PC version look as real as it can. The look itself starts to change in step 2.

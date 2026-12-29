@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { V3 } from "../util.js";
 import { getAsset, wantAsset, whenAsset } from "../assets.js";
-import { PM, ailL, ailR, beacon, cockpit, elev, flapL, flapR, gearPiv, landLight, plane, proc, prop, rudder, spL, spR, strobes, twinProps } from "./model.js";
+import { LAMP, PM, ailL, ailR, beacon, cockpit, elev, flapL, flapR, gearPiv, plane, proc, prop, rudder, spL, spR, strobes, twinProps } from "./model.js";
 import { boat, isBoat, poseBoat } from "./boat.js";
 import { isJet, jetBody, poseJet } from "./jet.js";
 import { hasLikeness, likeness, poseLikeness, showLikeness } from "./likeness.js";
@@ -43,8 +43,8 @@ export function useModel(id) {
         if (R.root.parent !== plane) plane.add(R.root);
         // the landing light shines from the model's lamp, along it
         const L = R.lights.LandingLight;
-        if (L) { landLight.position.copy(L.position); landLight.target.position.copy(L.position).add(new V3(0, 0, -80).applyQuaternion(L.quaternion)).add(new V3(0, -6, 0)); }
-    } else { landLight.position.set(-1.6, 0.6, -1.2); landLight.target.position.set(-1.6, -14, -80); }
+        if (L) { LAMP.at.copy(L.position); LAMP.to.copy(L.position).add(new V3(0, 0, -80).applyQuaternion(L.quaternion)).add(new V3(0, -6, 0)); }
+    } else { LAMP.at.set(-1.6, 0.6, -1.2); LAMP.to.set(-1.6, -14, -80); }
     return R;
 }
 // the root that holds the model drawn now (what upgrades.js bakes)

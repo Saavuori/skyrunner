@@ -144,6 +144,16 @@ On Ultra it took 14 to 17 s from opening the page to the menu, the main thread b
 - **Islands ahead of time.** Parked, paused or in a menu, islands up to 62 km off are made and each of their materials is drawn once (`warm` in `world/epicland.js`). On the way to one, no frame over 50 ms; before, five of 90 to 107.
 - A ground's shader reads its scans from two stacks, not more: a card need allow only 16 samplers in a shader, and with the scans in five stacks it was refused.
 
+## A light must never come or go
+
+A crash stood still for 1.4 to 5 s, and starting again after it for up to 9. It was not the explosion: the landing light hung in the aircraft, the aircraft is hidden after a crash, and
+**three.js makes every lit material in view anew when the number of lights in the scene changes**: 50 shaders at once, each waited for.
+
+- `landLight` stands in the scene and is carried along (`carryLamp` in `plane/model.js`). A light that isn't wanted has no strength; it is never hidden, added or taken away. The fire of a wreck borrows the landing light.
+- What a crash draws is made ready before (`readyFrame` in `plane/wreck.js`): the pieces are skinned meshes with the aircraft's own materials, the smoke is one draw.
+- While a wreck is in view no islands are made ready ahead of time.
+- On Ultra, the 4.5 s after a crash: 2 frames before, 208 to 480 now, the longest mostly 20 to 45 ms (up to 138 at a first crash, above all from the cockpit, where the aircraft is then first seen from outside).
+
 ## Only the grass in view
 
 The grass is one circle of clumps round the camera, drawn whole: up to 70 % of it behind you. `drawSquares` (`render/engine.js`) draws the squares of ground the camera sees: 0.4 to 0.9 ms less, the same picture to the last value.

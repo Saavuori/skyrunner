@@ -97,7 +97,7 @@ export function inBackground(renderer, scene) {
             if (mayWait(ro)) { PIPES.late++; if (view) o.viewReady = false; return; }
             make.call(this, ro, null);
         }
-        if (o.onReady) { o.onReady(); return; }
+        if (o.onReady) { o.onReady(view); return; }   // (view: or for a shadow map)
         // (a crown's shape and its light, render/shapes.js: both or neither)
         if (view && o.partner) { o.viewReady = true; if (o.partner.visible && !o.partner.viewReady) return; }
         // (a tree's wood not before its leaves)

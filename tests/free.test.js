@@ -124,7 +124,7 @@ async function freeTest(browser, base, check, openGame) {
     const crash = await p.evaluate(async () => {
         const s = __sky, st = s.st, out = {};
         s.save.plane = "runner"; s.save.at = "home.strip.02"; s.free.flyNow();
-        const hit = async () => { st.pos.y += 60; st.vel.set(0, -45, -10); st.airT = 3; for (let i = 0; i < 400 && s.state === "fly"; i++) s.tick(1 / 60); const was = s.state; await new Promise(ok => setTimeout(ok, 1600)); return [was, F.on()]; };
+        const hit = async () => { st.pos.y += 60; st.vel.set(0, -45, -10); st.airT = 3; for (let i = 0; i < 400 && s.state === "fly"; i++) s.tick(1 / 60); const was = s.state; await new Promise(ok => setTimeout(ok, 2800)); return [was, F.on()]; };
         out.first = await hit();
         F.click("#bRetry"); F.frames(1);
         out.again = { state: s.state, panel: F.on(), at: s.save.at, fuel: st.fuel > s.SP.cap * 0.999, alt: st.pos.y };

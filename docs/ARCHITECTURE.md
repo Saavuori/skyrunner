@@ -116,7 +116,9 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/lagoon.js` | The lagoons and reefs round warm coasts, a map round the camera (the section "The sea"). |
 | | `render/sea.js` | The sea drawn from the wave model (`seaFrame` sends it to the shader; the moved polar grid on High, the flat grid on Balanced, `setSeaDetail`; whitecaps, streaks, the wake, rings and rain rings, `seaTrail`/`seaRing`/`seaFxFrame`), over the ripple map (ripples in five layers from a swell kilometres across to fine ripples, each layer's strength wandering with its own slow noise so no repeat lines up into a grid from the air; glint; turquoise shallows by depth, see-through over the sand and all but opaque in deep water; the waterline's foam line, wider with distance so an island keeps its rim of surf from 1,500 ft; surf), the shore map (an orthographic height render around the camera: the islands, and the streamed tiles through `SHORE.extra`, world/stream.js `drawStreamShore`, so the generated coasts have shallows and surf too), and the sea and its floor as grids finer near the camera, scaled to the view's reach (`seaReach`). |
 | | `render/curve.js` (26) | The planet's curve, drawn: every node material's vertices drop d²/2R in view space, beyond 1.5 km from the camera (`curveOn`/`curveOff` round the main view; `material.userData.flat` opts out). |
-| | `render/effects.js` (34) | Smoke, fire, spray particles. |
+| | `render/effects.js` (33) | Tyre smoke and spray particles (a sprite each: a few at a time). |
+| | `render/puffs.js` (124) | A crash's fire, smoke, dust, thrown earth and water: one instanced draw, sorted from back to front, and the thick of it once more into the depth, so that the clouds stay behind. |
+| | `plane/wreck.js` (344) | The crash: the aircraft drawn is cut into pieces (any model, by place and by the names of its moving parts), made ready while it stands at the start; the pieces' motion, the mark on the ground, what burns and smokes. Its numbers are in `data/crash.js`. |
 | | `data/graphics.js` | The four graphics tiers: what each draws (`DRAW`), which entry of the other tables it starts from (`BASE`: `balanced` for Low, `high` for the rest) and what it changes in them (`OVER`); the frame rates to choose from; the adaptive resolution's and Auto's numbers. |
 | | `render/tier.js` | The tier in use, and the only reader of `save.gfx`: `tier(part)` (a part, *shadows*, *trees* or *grass*, can have its own: `save.fx`), `draw(part)`, `tierOf(table, name, part)`. |
 | | `render/quality.js` | `applyGfx` sets the renderer up for the tier; `adaptQuality` moves the resolution to hold the player's frame rate, by the GPU's time where the browser gives it; Auto's test (`autoFrame`, `pickTier`) behind the menu. |
@@ -163,7 +165,8 @@ own module (`setSave`, `setState`, `setClock`, …), because an importer can't a
 - **menu**: the title card over the home strip, the camera circling the plane. Nothing is simulated.
 - **fly**: `gameTick` runs every frame; the HUD is up.
 - **paused**: nothing runs; the pause card has the settings, Ground operations (only while parked on a strip), Back to last airstrip, Main menu, and Reset progress.
-- **crashed**: the wreck burns; the plane is hidden.
+- **crashed**: the plane is hidden and `plane/wreck.js` has its pieces: how many, and whether they burn, by how hard it hit. `CRASH` says where to look for the camera (`crashCamera` in `render/cameras.js`); the
+  card comes after `TIMES.card` seconds. The next leg clears it (`endCrash`).
 - **hangar**: the ground operations hub (`ui/hub.js`) over a scene of its own (`ui/hangar.js`) with the plane under
   work lights; `main.js` hands the whole frame to `hangarFrame`. Stopping counts as an arrival (pay, then the hub)
   only after a touchdown (`meas.kind === "landing"`); stopping again while taxiing does not, so the hub opens from

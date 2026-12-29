@@ -203,8 +203,18 @@ export const strobes = [glow("#ffffff", 1.8, wing, -5.12, 0.83, -0.35), glow("#f
 export const beacon = glow("#ff3020", 0.9, proc, 0, 1.72, 4.3);
 // a landing light in the left wing, on from dusk to dawn: it lights the runway in front of you on the way in
 export const landLight = new THREE.SpotLight(lin("#fff4e0"), 0, 420, 0.32, 0.55, 0);
-landLight.position.set(-1.6, 0.6, -1.2); landLight.target.position.set(-1.6, -14, -80);
-plane.add(landLight, landLight.target);
+// It stands in the scene, not in the aircraft, and is carried along (carryLamp, once a frame): a light that is hidden with the aircraft changes the
+// number of lights, and three.js then makes every lit material in the world anew. A crash, and starting again after it, stood still for seconds
+//   at, to: where the lamp is and what it points at, in the aircraft's own frame; level: how bright the hour makes it; lent: a fire has it (plane/wreck.js)
+export const LAMP = { at: new V3(-1.6, 0.6, -1.2), to: new V3(-1.6, -14, -80), level: 0, lent: false,
+    set(level) { LAMP.level = level; if (!LAMP.lent) landLight.intensity = level; },
+    back() { LAMP.lent = false; landLight.color.copy(LAMP_COLOR); landLight.angle = 0.32; landLight.penumbra = 0.55; landLight.distance = 420; landLight.intensity = LAMP.level; } };
+const LAMP_COLOR = landLight.color.clone();
+scene.add(landLight, landLight.target);
+export function carryLamp() {
+    if (LAMP.lent) return;
+    landLight.position.copy(LAMP.at).applyQuaternion(plane.quaternion).add(plane.position); landLight.target.position.copy(LAMP.to).applyQuaternion(plane.quaternion).add(plane.position);
+}
 // cockpit: cabin lining, glare shield and an instrument panel drawn live; only shown in the cockpit view
 export const cockpit = new THREE.Group(); cockpit.userData.live = true; cockpit.visible = false; proc.add(cockpit);
 export const [panelCanvas, pctx] = canvas(1024, 300);
@@ -223,5 +233,4 @@ scene.add(plane); movers.set(plane, 1);
 // the parts that move (control surfaces, propellers, gear legs): render/batch.js leaves them out when it merges the
 // rest of the airframe into one mesh per material
 for (const o of [flapL, flapR, ailL, ailR, spL, spR, elev, rudder, prop, ...twinProps, ...gearPiv]) o.userData.moves = true;
-// the landing light belongs to the plane, whichever model is drawn: plane/aircraft.js moves it to the model's lamp
-landLight.userData.live = true;
+// (the landing light belongs to the plane, whichever model is drawn: plane/aircraft.js moves it to the model's lamp)

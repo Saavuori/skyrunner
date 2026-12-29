@@ -23,7 +23,8 @@ import { enterHangar, leaveHangar } from "./ui/hangar.js";
 import { hub, resetPick, setHtab } from "./ui/hub.js";
 import { openAtlas } from "./ui/atlas.js";
 import { openFly, syncPicker } from "./ui/freefly.js";
-import { crashFx } from "./render/effects.js";
+import { endCrash, startCrash } from "./plane/wreck.js";
+import { TIMES } from "./data/crash.js";
 import { ac, chime, noiseBurst, startAudio } from "./audio.js";
 import { hullReset } from "./flight/hull.js";
 import { _dq, _f, _r, mis, setHotWarned, setWind, sideLimit, sinkLimit, st, wind, windOn, rideHeight } from "./flight/physics.js";
@@ -157,7 +158,7 @@ function freshAircraft() {
 function newLeg(id) {
     camF.copy(_f.set(0, 0, -1).applyQuaternion(st.q));
     systemsReset(); hullReset();
-    plane.visible = true;
+    plane.visible = true; endCrash();
     snapPose();
     // the flight log: a flight that flew and didn't land or crash was given up; this leg starts a new one
     if (endTrack(save, "abandoned")) persist();
@@ -181,15 +182,14 @@ export const dist2 = is => { const rw = live(is).rw; return Math.hypot(rw.x - st
 export function crash(why, txt) {
     if (state !== "fly") return;
     state = "crashed";
-    plane.visible = false;
-    crashFx(st.pos, why.startsWith("Ditched"));
+    plane.visible = false; $("hud").classList.remove("on");
+    startCrash(st, why);
     trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, st.wheels === 0, true);
     if (endTrack(save, "crashed")) persist();
     if (/gear|Hard landing/i.test(why)) buzzGear();
-    noiseBurst(0.9, 0.6, 400);
     $("crashWhy").textContent = why;
     $("crashTxt").textContent = txt + ` You'll restart at ${islandOf(save.at).name} with a full tank.`;
-    setTimeout(() => { if (state === "crashed") show("pCrash"); }, 1400);
+    setTimeout(() => { if (state === "crashed") show("pCrash"); }, TIMES.card * 1000);
 }
 export let arrival = { lines: [], notes: [], ld: null, to: 0, toLen: 0, at: null, found: [], leads: [] };
 export function arrive(is) {
