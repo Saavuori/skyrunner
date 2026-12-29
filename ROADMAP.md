@@ -27,6 +27,14 @@ Much of the "next level" list is already in the game:
 - **Two new things to find**, a schooner on the north flat and the whale shark (save version 15: a game that had all six of Stillwater's finds is not paid their bonus twice).
 - **The arrow** says "Mantas in the lagoon" in free flying until a game has once been near them.
 - **A check** that every animal, prop and relic an island's data names is drawn by something, and that every group of animals is placed somewhere (`tests/names.test.js`); the reef's promise is flown in Node (`tests/reef.test.js`).
+## Water skiing on the wheels (29 December 2026)
+
+Version 102.
+
+- **The water carries a skiing tyre.** From about 25 to 40 knots it planes: lift that grows with depth and speed squared, damped, with a modest drag that power can hold (`ski` in `src/data/shallows.js`; each aircraft's `ski` in `src/data/aircraft.js`). Touching flat at flying speed with up to 3 m/s of sink no longer ends a flight (before, most touches at 2 m/s did, and many at 0.5): the old rule was the full drag of a wheel in water pulling her nose down. A dive, the nose pushed in with the stick, a wing tip or settling too slow in deep water still end it.
+- **Spray and foam:** fans and a rooster tail from each main wheel (`src/render/spray.js`), two lines of foam on the water behind, and a hiss. Larger, deeper-growing spray is to come.
+- **Tests:** `tests/shallows.test.js` has the table of speeds and sinks for all eight wheeled aircraft, 20 s of skimming, the second hands off, the dive, and the frame rates. Two older demands changed with the rule: flat and fast onto water no longer goes over, and a wheel pushed deeper is pushed back up instead of caught.
+- **To port to the headset game:** `flight/ditch.js wheelWater` and the nosewheel rule in `flight/physics.js`, `WATER.ski` in `shallows.js`, `ski` in `aircraft.js`.
 
 ## Four neighbourhoods (29 December 2026)
 

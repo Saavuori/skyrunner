@@ -45,8 +45,9 @@ import { boat } from "./plane/boat.js";
 import { jetBody } from "./plane/jet.js";
 import { likeness } from "./plane/likeness.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
-import { TOUCH, dustNow, groundKind, touchFrame } from "./plane/touch.js";
+import { TOUCH, dustNow, groundKind, sprayNow, touchFrame } from "./plane/touch.js";
 import { shiftDust } from "./render/dust.js";
+import { shiftSpray } from "./render/spray.js";
 import { LINES } from "./data/touch.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -141,7 +142,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -243,7 +244,7 @@ function waterFrame(dt) {
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
             emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
         }
-    } else if (lake === null && pos.y < 18 && V > 12) {
+    } else if (lake === null && pos.y < 18 && V > 12 && !st.inWater) {
         // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
         // water, a narrow streak runs under that tip instead; and a tip that cuts a wave throws it up (physics.js brush)
         _sp.set(5.1 * SP.span, 0.7, 0.5).applyQuaternion(q); _sr.set(-5.1 * SP.span, 0.7, 0.5).applyQuaternion(q);
@@ -522,7 +523,7 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab, syncToggles,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt, touch: { TOUCH, now: dustNow, kind: groundKind },
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt, touch: { TOUCH, now: dustNow, kind: groundKind, spray: sprayNow },
     risingAt, AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, drawn: epicDrawn, wooded: epicWooded, sound: waterSound }), finds, life: LIFE, nearby: nearbyViews, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
