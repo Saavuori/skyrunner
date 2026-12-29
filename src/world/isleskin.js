@@ -61,8 +61,8 @@ export function skin(m, V, solid = false) {
         // on the slip faces, where the sand slides: there, thin streaks running down
         const d = vec2(Math.sin(from), -Math.cos(from)), run = dot(P, d).add(y.mul(0.8)), wob = n(61, "g").mul(9).add(n(17).mul(3));
         const wave = (long, w, much) => { const ph = run.div(long).add(w), c = sin(ph); return vec2(c, cos(ph)).mul(much).mul(smoothstep(2.2, 0.7, fwidth(ph))); };
-        const still = silt.oneMinus().mul(lee.oneMinus()), w1 = wave(4.6, wob, float(0.08)).mul(near(1800)), w2 = wave(1.15, wob.mul(0.8).add(n(19, "g").mul(3)), n(130, "g", 0.6).mul(0.16).add(0.05)).mul(still), w3 = wave(0.3, wob.mul(1.6).add(n(5.3).mul(2)), float(0.13)).mul(still);
-        const r = w1.x.add(w2.x).add(w3.x), slope = w1.y.mul(0.8).add(w2.y.mul(1.0)).add(w3.y.mul(0.8));
+        const still = silt.oneMinus().mul(lee.oneMinus()), w1 = wave(4.6, wob, float(0.04)).mul(near(700)).mul(smoothstep(0.45, 0.68, n(340, "r", 0.21))), w2 = wave(1.15, wob.mul(0.8).add(n(19, "g").mul(3)), n(130, "g", 0.6).mul(0.08).add(0.025)).mul(still).mul(smoothstep(0.42, 0.66, n(210, "r", 0.47).mul(0.7).add(n(67, "g").mul(0.3)))).mul(near(420)), w3 = wave(0.3, wob.mul(1.6).add(n(5.3).mul(2)), float(0.13)).mul(still);
+        const r = w1.x.add(w2.x).add(w3.x), slope = w1.y.mul(0.5).add(w2.y.mul(0.6)).add(w3.y.mul(0.8));
         const streak = lee.mul(near(700)).mul(n(3.6, "r", 0.3).mul(0.3).add(texture(noiseTex, vec2(dot(P, vec2(d.y.negate(), d.x)).div(9), y.div(47))).g.sub(0.5)));
         sand = sand.mul(r.mul(-1.25).add(1)).mul(streak.mul(0.22).add(1));
         // the flats between the dunes: dark gravel here, a crust of white salt there; and the tracks of those who cross them
