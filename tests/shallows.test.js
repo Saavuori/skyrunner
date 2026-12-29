@@ -24,7 +24,7 @@ function driver() {
         },
         // put the aircraft `out` m off the shore, its wheels `high` m over the water, flying in at kt knots
         start({ plane = "runner", rel = 0, kt = 45, pitch = 7, sink = 0.6, thr = 0.3, flaps = 2, out = 140, high = 0.15, floats = false }) {
-            s.save.plane = plane; s.save.up.floats = floats ? 1 : 0; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0);
+            s.save.plane = plane; s.save.up.floats = floats ? 1 : 0; s.spec(); s.refreshLand(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0);   // (the full game builds its islands when asked)
             // (rel: the speed as a share of this aircraft's own stall with these flaps)
             if (rel) kt = rel * Math.sqrt((s.AC[plane].mass) * 9.81 / (0.6125 * s.SP.S * (1.6 + s.SP.flap * flaps))) * 1.944;
             const B = this.beach(), ux = Math.cos(B.a), uz = Math.sin(B.a), v = kt / 1.944, r = B.R + out, low = -Math.min(...[0, 1, 2].map(i => s.wheelAt(i)?.y ?? 0));
@@ -89,7 +89,7 @@ async function inPage(browser, at, check, openGame, only, trial) {
         if (runs("flight")) await flightChecks(p, check);
         // (each tier on a page of its own, started on it: switching tiers throws away pictures still being drawn)
         if (runs("picture")) for (const gfx of ["high", "low"]) {
-            const q = await ctx.newPage(); await q.addInitScript(g => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })); }, gfx);
+            const q = await ctx.newPage(); await q.addInitScript(g => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; window.__skyGfx = g; localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })); }, gfx);
             q.on("pageerror", e => errs.push(e.message)); q.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|fonts/.test(m.text())) errs.push(m.text()); });
             const no = await openGame(q, at);
             if (no) check("the game opens for the shallow water's picture", false, no);
