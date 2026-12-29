@@ -90,8 +90,7 @@ them makes a chord you can hear from the water, a different one each side of the
 
 ![Map](art/epic/emberhorn-map.webp) ![From the south-west](art/epic/emberhorn-view.webp)
 
-*Built in the headset version (December 2026); the browser game holds it back (`held` in `src/data/isles/emberhorn.js`) until it can
-draw the lava and the smoke.*
+*Built (December 2026), in the headset version and the browser game.*
 
 A steep dark cone, its crater wall broken on the south side, two side cones, black beaches and old lava running into the sea in capes.
 
@@ -178,8 +177,7 @@ river mouth on the far side, and inside it a valley that never got the news that
 
 ### 7. Lanternwell: the island with the fallen roof
 
-*Built in the headset version (December 2026); the browser game holds it back (`held` in `src/data/isles/lanternwell.js`) until it can
-draw what is under a roof.*
+*Built (December 2026), in the headset version and the browser game.*
 
 A table of limestone, sheer to the sea in the east, wooded slopes on the other sides, and a cave right through it.
 
@@ -200,8 +198,7 @@ A table of limestone, sheer to the sea in the east, wooded slopes on the other s
 
 ### 8. Winterhark: the fjord that is listened to
 
-*Built in the headset version (December 2026); the browser game holds it back (`held` in `src/data/isles/winterhark.js`) until it can draw
-the ice.*
+*Built (December 2026), in the headset version and the browser game.*
 
 A fjord some seven kilometres long and one and a quarter wide, in a slow S between dark mountains with snow on them. At its head stands a
 glacier's front, a wall of blue ice from shore to shore, 80 m high in its middle, that now and then lets a piece of itself fall. Bergs stand aground in the fjord, one
@@ -348,7 +345,7 @@ longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word
 
 ## The light islands
 
-Three islands with few plants (`src/data/isles/`). They are marked `held`: the tools and tests see them, the browser game does not have them yet.
+Three islands with few plants (`src/data/isles/`). 
 Each has six finds.
 
 - **Stillwater** (`stillwater.js`): a ring of reef and sandbanks round calm water, with a round hole 320 m across. Thirty islets
@@ -356,7 +353,7 @@ Each has six finds.
 - **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line
   beyond which plants grow, here a narrow belt on the west shore.
 - **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
-- **Hacklestone** (`hacklestone.js`, `held`): a `table` with canyons (`cut`, `near: 190`) and some 950 standing rocks (`rocks`, models of the headset game). Lay it out again with `node art/scripts/epic/needles.mjs`, which writes `hacklestone-rocks.js`; `needlemap.mjs` draws a map of it.
+- **Hacklestone** (`hacklestone.js`): a `table` with canyons (`cut`, `near: 190`) and some 950 standing rocks (`rocks`, models in the headset game, `world/needles.js` in the browser). Lay it out again with `node art/scripts/epic/needles.mjs`, which writes `hacklestone-rocks.js`; `needlemap.mjs` draws a map of it.
 
 `life` entries that move `still` are fixed things (cactuses, fence posts, heaps of salt); `line` puts each one so far from the last.
 
@@ -365,7 +362,7 @@ Each has six finds.
 1. Veilcrown (built): the data model, tools, inland water, finds, atlas.
 2. The Stone Choir (built, after The Blank): rows of gates, things that are there at an hour, stones that hum, scanned rock.
 3. The Blank (built, before the Stone Choir): the herds, the sound of the forest, an island on no chart.
-4. Emberhorn (built in the headset version; the browser game needs its lava, smoke and ash).
-5. Winterhark (built in the headset version; the browser game needs its bergs, its floes and its snow).
-6. Lanternwell (built in the headset version; the browser game needs a mesh for the cave, its light, and a ground that knows who is under the roof).
+4. Emberhorn (built).
+5. Winterhark (built).
+6. Lanternwell (built).
 7. Rainshelf (needs the cloud sea), Longsorrow (needs funnelled wind).

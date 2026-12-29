@@ -79,7 +79,7 @@ import hacklestone from "./isles/hacklestone.js";
 import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
-export const VERSION = 4;
+export const VERSION = 5;
 
 // how near the aircraft must be (m) before an island is built, and how far off it is let go
 export const BUILD = { near: 34000, drop: 42000 };

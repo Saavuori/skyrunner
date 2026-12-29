@@ -1232,6 +1232,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             for (const p of all) if (p.n < 900 || p.n > 1099) wrong.push(`${p.id}: ${p.n}`);
             check("every authored island has its own numbers, names and IDs, 1000 and over too", !wrong.length && all.some(p => p.n === 1000), wrong.slice(0, 6).join("; ") || `${all.length} places`);
         }
+        {
+            // sea between them all: the authored ones, the home chain, its practice islands and islets
+            const ids = await import(url.pathToFileURL(path.join(ROOT, "src/world/ids.js")).href), chain = Array.from({ length: 24 }, (_, k) => [I.island(k), I.island(ids.LEGACY_EASY + k)]).flat().flatMap(i => [i, ...(i.islets || [])]), close = []; let least = 1e9;
+            E.epicIsles.forEach((e, k) => { for (const o of [...chain.map(i => [i.name || i.id, i.x, i.z, i.R || 300]), ...E.epicIsles.slice(k + 1).map(q => [q.key, q.X, q.Z, q.D.R])]) { const d = Math.hypot(o[1] - e.X, o[2] - e.Z) - o[3] - e.D.R; least = Math.min(least, d); if (d < 5000) close.push(`${e.key} and ${o[0]}: ${(d / 1000).toFixed(1)} km`); } });
+            check("there is open sea between any two islands", !close.length, close.join("; ") || `${E.epicIsles.length} authored islands and ${chain.length} others, at least ${(least / 1000).toFixed(1)} km apart`);
+        }
         const bad = [], RAD = Math.PI / 180; let gates = 0, strips = 0, wet = 0;
         for (const isle of E.epicIsles) {
             const { C, D, X, Z } = isle;
@@ -3975,7 +3981,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let i = 0; i < 600 && s.world.info().scans === "loading"; i++) await new Promise(ok => setTimeout(ok, 100));
                 return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
-            const BUDGET = 80;
+            const BUDGET = 84;   // (80 until Low saw further, on 29 December 2026: three draws more)
             check("a phone's frame stays within its object budget", b.gfx === "low" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
             const heavy = b.scans.filter(id => !/_(a_512|h)$/.test(id));

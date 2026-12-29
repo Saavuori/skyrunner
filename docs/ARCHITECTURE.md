@@ -347,7 +347,7 @@ lead's area is always within sighting range of its island, so following a lead f
 
 ## The Sleeping Isles (authored islands)
 
-`docs/EPIC_ISLANDS.md` is the design. An island is a record in the list of `data/epic.js`, each new one in a file of its own (`data/isles/<key>.js`; list it in `sw.js` too). One with `held: true` is not in the game yet: `world/epic.js` leaves it out of `epicIsles`, and only `heldIsles()`, for tools, has it (Emberhorn, Lanternwell, Winterhark). One with a glacier (relief ops `trough` and `glacier`) may say what ice stands in its water (`ice`: the front, bergs, floes), and its land map tells ice from rock. An island may have a `cave` (`world/cave.js`): the rock's hollow as a field, and its floor as a ground of its own (`under`). One is built, **Veilcrown**
+`docs/EPIC_ISLANDS.md` is the design. An island is a record in the list of `data/epic.js`, each new one in a file of its own (`data/isles/<key>.js`; list it in `sw.js` too). One with `held: true` is not in the game yet: `world/epic.js` leaves it out of `epicIsles`, and only `heldIsles()`, for tools, has it (none now). One with a glacier (relief ops `trough` and `glacier`) may say what ice stands in its water (`ice`: the front, bergs, floes), and its land map tells ice from rock. An island may have a `cave` (`world/cave.js`): the rock's hollow as a field, and its floor as a ground of its own (`under`). One is built, **Veilcrown**
 (`epic.veilcrown`, 17.5 km east and 5.5 km north of Home Key). The generated world can't reach it (its sea stays empty
 for 200 km round the chain) and the chain runs the other way, so nothing that existed moved.
 
@@ -395,6 +395,15 @@ scenes 283 to 285 show each kind near, middle and far side by side. A card is cu
 `tallHaze` thins the haze by how much of the line of sight is above it (half gone 1,100 m over the lowest air), so a peak stands
 clearer than its foot. On the tiers with the big scans a face too steep for turf is bare rock whatever the land map's
 texel says (`MOUNTAIN.bare`), dark and grey; green holds on the ledges, in the gullies and on the gentler slopes.
+
+**The islands that are not green** (`data/isleview.js` says what each looks like here; the headset game does not read it). `world/isleskin.js` lays sand, salt, ash, ice or dry
+stone over the ground's own material, near, far and solid rock alike. `render/fire.js` is lava (a material for a lake's or river's mesh), the smoke and the glowing seam, and
+`world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/ice.js` draws floes, the broken front
+and the aurora. `world/needles.js` has one shape for the standing rocks, for the mesh and for `epicSolid`. `world/islemodels.js` makes the small models the pack lacks.
+
+**A cave** (`world/cave.js` is the hollow): `cavegen.js` meshes the rock and the floor in the workers, with the daylight at every corner; `caveview.js` draws them, and on the floor a view of its own
+(river, woods, glow, life). `epic.js setRoof`, called before each physics step, says whether the aircraft is under the roof: then `epicH` and `epicWater` answer with the cave's floor for everybody. The walls are
+`-hollow` in `epicSolid`. The eye opens in the dark: `uEye` brightens the rock as `dimFrame` lowers the light on all else.
 
 **Finds** (`finds.js`): `look(save, p, q, cond)` tests the path flown between two looks (every `CADENCE`, in the physics
 steps) against each find: `gate` (the crossing of a vertical plane inside an opening), `run` (a row of `gates` crossed one after
