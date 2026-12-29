@@ -1,0 +1,80 @@
+// ---------- content: a reef's animals ----------
+// Plain data, no logic. src/life/reef.js says how they go about it, src/life/reefview.js draws them. Places are [x, z] metres from
+// the island's middle (x east, z south). Numbers of animals are [High and above, Balanced (Low)].
+// The behaviour keeps each animal where the water is deep enough for it, so a place may be given roughly.
+export const VERSION = 1;
+
+// The kinds:
+//   speed      cruising speed, m/s; turn: the most it turns, rad/s
+//   size       [least, most]: what the model is scaled by (reefshapes.js: a manta's and a ray's half span, a turtle's and a fish's length,
+//              a shark's and a bird's half length or span)
+//   need       the least water over the ground it goes in, m
+//   see        how near (m) an aircraft must come to have met one; far: drawn out to this, m, shrinking to nothing over the last sixth
+export const KINDS = {
+    manta: { speed: 1.7, turn: 0.5, size: [2.7, 3.5], need: 2.0, see: 380, far: 2400 },
+    ray: { speed: 1.1, turn: 0.9, size: [1.3, 1.7], need: 1.2, see: 240, far: 1500 },
+    turtle: { speed: 0.45, turn: 0.8, size: [1.4, 1.9], need: 1.0, see: 200, far: 1100 },
+    shark: { speed: 1.5, turn: 0.7, size: [1.25, 1.65], need: 1.6, see: 240, far: 1300 },
+    fish: { speed: 0.8, turn: 1.6, size: [0.34, 0.5], need: 1.6, see: 320, far: 1200 },
+    booby: { speed: 11, turn: 1.6, size: [0.85, 1.0], need: 0, see: 800, far: 3800 },
+    whaleshark: { speed: 1.2, turn: 0.2, size: [5.6, 5.6], need: 4, see: 420, far: 2600 },
+};
+
+export const REEFS = {
+    stillwater: {
+        // manta groups, each round a slow ring of radius r; the first is off the strip's climb-out
+        manta: [
+            { at: [2000, 1440], r: 110, n: [5, 3] },
+            { at: [2150, -900], r: 120, n: [4, 3], feed: true },
+            { at: [-300, 1100], r: 230, n: [4, 0] },
+        ],
+        // squadrons of spotted rays over the sand
+        ray: [
+            { at: [2250, 1230], r: 90, n: [9, 6] },
+            { at: [1500, 1850], r: 110, n: [9, 6] },
+            { at: [600, -2200], r: 120, n: [9, 0] },
+            { at: [-2300, 600], r: 120, n: [9, 5] },
+            { at: [-200, 2450], r: 120, n: [9, 0] },
+        ],
+        // turtles, about their meadows
+        turtle: [
+            { at: [1970, 1660], r: 110, n: [11, 5] },
+            { at: [1650, 350], r: 220, n: [9, 4] },
+            { at: [2150, -880], r: 130, n: [6, 3] },
+            { at: [500, 500], r: 260, n: [7, 3] },
+            { at: [-300, -1900], r: 240, n: [6, 3] },
+            { at: [-2100, -700], r: 200, n: [6, 3] },
+            { at: [0, 2250], r: 220, n: [6, 3] },
+        ],
+        // reef sharks, up and down the inside of the reef: from a bearing to a bearing (degrees from north, round by east),
+        // about `in` metres inside the island's rim
+        shark: [
+            { from: 40, to: 100, r: 2850, n: [4, 3], feed: true },
+            { from: 100, to: 165, r: 2850, n: [3, 2] },
+            { from: 165, to: 245, r: 2850, n: [3, 1] },
+            { from: 245, to: 325, r: 2750, n: [3, 1] },
+            { from: -35, to: 40, r: 2700, n: [3, 1] },
+        ],
+        // shoals of small fish
+        fish: [
+            { at: [2150, -900], r: 60, n: [260, 130], feed: true },
+            { at: [1750, 800], r: 110, n: [110, 60] },
+            { at: [700, -500], r: 120, n: [110, 60] },
+            { at: [-900, 200], r: 140, n: [110, 0] },
+            { at: [1100, 2000], r: 110, n: [110, 60] },
+            { at: [-1400, -1500], r: 120, n: [110, 0] },
+        ],
+        // diving birds, each flock over one of the shoals (by its place in the list above): what one sees from far off
+        booby: [
+            { shoal: 0, n: [26, 14] },
+            { shoal: 1, n: [12, 7] },
+            { shoal: 3, n: [12, 0] },
+        ],
+        // the great one that comes up in the Round Dark: seconds down and up
+        whaleshark: [{ at: [420, -260], r: 85, n: [1, 1], under: 50, up: 80 }],
+        // the turtles that haul out: their tracks, from the water to where each lies
+        tracks: { at: [2905, -330], r: 60, n: 6 },
+        // what the HUD's arrow says, and where it points until a manta is near
+        lead: { name: "Mantas in the lagoon", say: "Mantas glide off the end of the strip, ahead on your left.", near: 220 },
+    },
+};

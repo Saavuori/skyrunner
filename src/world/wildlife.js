@@ -4,6 +4,7 @@ import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
 import { placeLife } from "./lifeplace.js";
+import { dropReefView, makeReefView, reefFrame } from "../life/reefview.js";
 import { lightAt, tallHaze } from "./epicland.js";
 import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
@@ -99,6 +100,7 @@ const cameraViewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 
 export function makeLife(V) {
     const life = { groups: [], on: false };
+    V.reef = makeReefView(V);
     wantPack().then(P => { if (P && !V.dead) life.ready = true; });
     return life;
 }
@@ -114,9 +116,10 @@ function build(V, life) {
         V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n });
     });
 }
-export function dropLife(V) { for (const g of V.life.groups) g.me.material.dispose(); }
+export function dropLife(V) { if (V.reef) dropReefView(V.reef); for (const g of V.life.groups) g.me.material.dispose(); }
 export function lifeFrame(V, cam, t, dt) {
     const life = V.life; uT.value = t % 7200;
+    if (V.reef) reefFrame(V, cam, dt);
     if (life.ready && !life.on && V.near < 3000) { life.on = true; build(V, life); }
     for (const g of life.groups) {
         // (some are only there at certain hours)

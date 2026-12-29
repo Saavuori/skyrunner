@@ -32,22 +32,22 @@ export default {
         { id: "needle", name: "The Hat Brims", at: [-600, -942], how: "gate", hdg: 133, w: 26, y: [2, 34], coins: 140, hint: "In the north-west two of the green mushrooms stand so close that their hats nearly touch.", text: "The sea has been eating at their feet from both sides. The birds go through in pairs, and so, it turns out, does one aeroplane at a time." },
         { id: "wreck", name: "The Good Landing", at: [-2262, -1900], how: "near", r: 230, agl: 130, coins: 70, hint: "On the north-west side something with wings has been sitting on the sand for a long time.", text: "She came down without a scratch, on the only bank for a mile, at the top of the highest tide of the year. They waited for the next one. It was four centimetres short." },
         { id: "low", name: "The Low Light", at: [-1040, 2590], how: "near", r: 240, agl: 150, coins: 70, hint: "There is a lighthouse on the south side of the ring, where no ship has any business.", text: "The visitors' book has eleven names in it, all in one hand. The lamp is clean." },
+        { id: "schooner", name: "Low Water", at: [-800, -2900], how: "near", r: 230, agl: 130, coins: 70, hint: "On the north side of the reef something with ribs lies where the water is thinnest.", text: "A schooner, sat down on the flat with her masts gone. Somebody has been back since for everything that unscrews." },
+        { id: "spots", name: "The Old Spotted One", at: [420, -260], how: "see", species: "whaleshark", coins: 120, hint: "The Round Dark is not empty. Wait over it: something in there comes up for air it does not need.", text: "A whale shark, eleven metres of her, going round the rim with her mouth open. The pale spots are in rows, and no two of her kind have the same." },
         { id: "tracks", name: "The Night Shift", at: [2905, -330], how: "near", r: 240, agl: 90, coins: 50, hint: "Fly low along the eastern bank. Something heavy comes up out of the water there, and goes back.", text: "Turtles. The tracks go up, stop at a hollow, and come down beside themselves. A hundred years old, some of them, and still nobody has seen one arrive." },
     ],
-    complete: { coins: 400, text: "All six. In the Low Light's book, under the eleventh name: 'Went east with the dry season, to where the sand walks and the rain stays. Back when the lamp needs me.'" },
+    complete: { coins: 400, text: "All eight. In the Low Light's book, under the eleventh name: 'Went east with the dry season, to where the sand walks and the rain stays. Back when the lamp needs me.'" },
     // (water: lamps that swim: the closed lake's jellyfish)
     glow: [{ x: -1450, z: 500, r: 118, n: 170, water: true }],
     props: [
         { model: "aircraft_wreck", at: [-2262, -1900], hdg: 128, y: 0.2 },
         { model: "lighthouse", at: [-1040, 2590], hdg: 20 },
+        { model: "shipwreck", at: [-800, -2900], hdg: 108, y: -0.6 },
     ],
     life: [
         { model: "gull_flying", n: 34, at: [-1900, -900], r: 420, y: [25, 90], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 320, size: 1.1 },
         { model: "gull_flying", n: 26, at: [-1500, 1500], r: 380, y: [22, 80], abs: true, move: "circle", ring: [20, 80], speed: 10, stir: 320, size: 1.1 },
         { model: "gull_flying", n: 18, at: [2750, 900], r: 260, y: [8, 40], abs: true, move: "circle", ring: [18, 60], speed: 9, stir: 260 },
-        { model: "turtle_swimming", n: 12, at: [500, 500], r: 900, move: "swim", where: "sea", speed: 0.7, size: 1.1 },
-        { model: "ray", n: 10, at: [420, -260], r: 330, move: "swim", where: "sea", speed: 1.3 },
-        { model: "ray", n: 12, at: [-1300, -900], r: 620, move: "swim", where: "sea", speed: 1.3 },
         { model: "crab", n: 16, at: [2330, 1980], r: 170, move: "crawl", where: "beach", size: 1.2 },
     ],
 };

@@ -12,7 +12,7 @@ function roots(f) { const b = fs.readFileSync(path.join(ROOT, f)), j = JSON.pars
 
 async function namesTest(check) {
     const mod = f => import(url.pathToFileURL(path.join(ROOT, f)).href);
-    const { ISLES } = await mod("src/data/epic.js"), { VIEW } = await mod("src/data/isleview.js"), { NEARBY } = await mod("src/data/creatures.js"), { MEET } = await mod("src/data/mode.js"), { SHORE } = await mod("src/data/sights.js"), { MODELS } = await mod("src/data/scenery.js");
+    const { ISLES } = await mod("src/data/epic.js"), { REEFS } = await mod("src/data/reeflife.js"), { VIEW } = await mod("src/data/isleview.js"), { NEARBY } = await mod("src/data/creatures.js"), { MEET } = await mod("src/data/mode.js"), { SHORE } = await mod("src/data/sights.js"), { MODELS } = await mod("src/data/scenery.js");
     const manifest = JSON.parse(read("assets/manifest.json")).assets, files = new Map(manifest.map(a => [a.id, a.path]));
     const has = id => files.has(id) && fs.existsSync(path.join(ROOT, "assets", files.get(id)));
     const pack = roots("assets/epic/props.glb"), sights = roots("assets/sights/sights.glb");
@@ -24,6 +24,8 @@ async function namesTest(check) {
     const loaded = id => has(`creature.${id}.herd`) && has(`creature.${id}.bones`);
     const animal = id => creatures.has(id) && loaded(id), perch = id => perches.has(id) && loaded(id);
     const bad = []; let n = 0;
+    // the reefs' animals are shaped by a script (life/reefshapes.js)
+    const shapes = read("src/life/reefshapes.js"), SHAPES = new Set([...shapes.slice(shapes.indexOf("export const SHAPES")).matchAll(/^ {4}([a-z]+)\(\) \{/gm)].map(m => m[1]));
     const want = (ok, where, name) => { n++; if (!ok) bad.push(`${where}: ${name}`); };
     for (const D of ISLES) {
         const k = D.key, V = VIEW[k] || {}, there = new Set();
@@ -31,8 +33,9 @@ async function namesTest(check) {
         for (const p of [...(D.props || []), ...(V.props || [])]) p.pack ? want(pack.has(p.pack), k + " prop (pack)", p.pack) : want(env.has(p.model) && has("env." + p.model), k + " prop", p.model);
         for (const h of D.herds || []) for (const s of h.young ? [h.species, h.species + "_young"] : [h.species]) { there.add(h.species); want(animal(s), k + " herd", s); }
         for (const p of D.perches || []) want(perch(p.id), k + " perch", p.id);
-        for (const f of D.finds || []) if (f.how === "see") want(there.has(f.species), `${k} find ${f.id}: no herd of`, f.species);
+        for (const f of D.finds || []) if (f.how === "see") want(there.has(f.species) || !!(REEFS[k] && REEFS[k][f.species] && SHAPES.has(f.species)), `${k} find ${f.id}: no herd of`, f.species);
         for (const r of [...(D.relics || []), ...(V.relics || [])]) want(relics.has(r.what), k + " relic", r.what);
+        for (const q of Object.keys(REEFS[k] || {})) if (Array.isArray(REEFS[k][q])) want(SHAPES.has(q), k + " reef", q);
         if (MEET[k]) { for (const s of MEET[k].species) want(there.has(s), k + " led to, but no herd of", s); want(animal(MEET[k].hosts.herd.species), k + " host", MEET[k].hosts.herd.species); }
     }
     for (const I of NEARBY) { for (const h of I.herds) want(animal(h.species), `island ${I.island} herd`, h.species); for (const p of I.perches) want(perch(p.id), `island ${I.island} perch`, p.id); }
